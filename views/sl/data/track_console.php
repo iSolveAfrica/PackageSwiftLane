@@ -145,6 +145,26 @@ function sl_tcFilters(): array
 }
 
 /**
+ * Riders with open assigned work, for the Rider live tracking chips:
+ * [driver_id => ['id', 'name', 'n' open records]], busiest first.
+ */
+function sl_tcRiders($user): array
+{
+    $parts = [];
+    foreach (sl_tcKinds($user, 'all') as [$mode, $tbl]) {
+        $del = $tbl === 'cdb_add_order' ? ' AND a.is_deleted = 0' : '';
+        $parts[] = "SELECT a.driver_id FROM $tbl a WHERE a.status_courier NOT IN (8,15,21,12) AND a.driver_id IS NOT NULL AND a.driver_id <> 0$del" . sl_opsScope('a');
+    }
+    if (!$parts) return [];
+    $out = [];
+    foreach (sl_rows('SELECT x.driver_id, COUNT(*) AS n FROM (' . implode(' UNION ALL ', $parts) . ') x GROUP BY x.driver_id ORDER BY n DESC LIMIT 40') as $r) {
+        $out[(int) $r->driver_id] = ['id' => (int) $r->driver_id, 'name' => '', 'n' => (int) $r->n];
+    }
+    foreach (sl_usersById(array_keys($out)) as $id => $u) $out[$id]['name'] = sl_userName($u);
+    return $out;
+}
+
+/**
  * The record kinds a viewer may track: [mode, table, prefix col, number col, date col, detail table, kind].
  * $source: shipments | consolidations | all (staff) | mine (customer).
  */
@@ -238,6 +258,10 @@ function sl_trackConsoleData($user, $core, string $source = 'shipments', int $li
     $seaCats = sl_tcSeaCategories();
     $seaIn = $seaCats ? implode(',', $seaCats) : '';
     $rows = [];
+    // Rider live tracking: only records assigned to a rider, optionally a single rider.
+    $ridW = '';
+    if (!empty($opt['riders'])) $ridW = ' AND a.driver_id IS NOT NULL AND a.driver_id <> 0';
+    if (!empty($opt['driver'])) $ridW = ' AND a.driver_id = ' . (int) $opt['driver'];
     foreach ($kinds as [$mode, $tbl, $px, $nx, $dcol, $detail, $kind]) {
         $idc = $detail ? 'consolidate_id' : 'order_id';
         $scope = $client ? " AND a.sender_id = $uid" : sl_opsScope('a') . ($forSender ? " AND a.sender_id = $forSender" : '');
@@ -248,9 +272,9 @@ function sl_trackConsoleData($user, $core, string $source = 'shipments', int $li
         $airW = $mixed ? " AND COALESCE(a.order_item_category, 0) NOT IN ($seaIn)" : '';
         // page-wide tallies (open records of each kind, whatever the filter)
         $tk = $kind === 'consolidation' ? $mode . '_con' : $mode;
-        $out['tally'][$tk] = ($out['tally'][$tk] ?? 0) + (int) sl_scalar("SELECT COUNT(*) FROM $tbl a WHERE $openW$del$scope$airW");
+        $out['tally'][$tk] = ($out['tally'][$tk] ?? 0) + (int) sl_scalar("SELECT COUNT(*) FROM $tbl a WHERE $openW$ridW$del$scope$airW");
         if ($mixed) {
-            $nSea = (int) sl_scalar("SELECT COUNT(*) FROM $tbl a WHERE $openW$del$scope$seaW");
+            $nSea = (int) sl_scalar("SELECT COUNT(*) FROM $tbl a WHERE $openW$ridW$del$scope$seaW");
             if ($nSea) $out['tally']['sea'] = ($out['tally']['sea'] ?? 0) + $nSea;
         }
         // does this kind take part in the filter? (travel mode: air / sea)
@@ -275,7 +299,7 @@ function sl_trackConsoleData($user, $core, string $source = 'shipments', int $li
             elseif ($tbl === 'cdb_customers_packages') { $qW .= ' OR a.tracking_purchase LIKE :q3'; $b[':q3'] = "%$q%"; }
             $qW .= ')';
         }
-        $where = "$statusW$del$scope$modeW$qW";
+        $where = "$statusW$ridW$del$scope$modeW$qW";
         $out['total'] += (int) sl_scalar("SELECT COUNT(*) FROM $tbl a WHERE $where", $b);
         $cnt = $detail ? "(SELECT COUNT(*) FROM $detail d WHERE d.consolidate_id = a.consolidate_id)" : '0';
         $vol = $detail ? "(SELECT COALESCE(SUM(d.length * d.width * d.height), 0) FROM $detail d WHERE d.consolidate_id = a.consolidate_id)" : '0';

@@ -104,6 +104,7 @@ function sl_navStaff(): array
                 'count2' => fn() => '/ ' . sl_navCount("SELECT COUNT(*) FROM cdb_users WHERE userlevel = 3")],
             ['id' => 'deliverydispatch', 'label' => 'Delivery Requests', 'icon' => 'truck', 'board' => 'DeliveryDispatch', 'perm' => ['manage_freight','dispatch_riders','assign_drivers','manage_rider_fees']],
             ['id' => 'dispatch', 'label' => 'Dispatch Board', 'icon' => 'route', 'board' => 'RiderDispatch', 'perm' => 'dispatch_riders'],
+            ['id' => 'ridertrack', 'label' => 'Rider Live Tracking', 'icon' => 'route', 'board' => 'RiderTracking', 'perm' => ['dispatch_riders', 'assign_drivers', 'view_shipment_list']],
             ['id' => 'dtrack', 'label' => 'Delivery Tracking', 'icon' => 'route', 'board' => 'DeliveryTracking', 'perm' => 'view_shipment_list',
                 'count' => fn() => sl_navCount("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier = 7 $w")],
             ['id' => 'lastmile', 'label' => 'Last-Mile Delivery', 'icon' => 'truck', 'board' => 'LastMile', 'perm' => ['view_freight', 'view_pickup_list']],

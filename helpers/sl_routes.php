@@ -115,6 +115,7 @@ function sl_routes(): array
         'RiderAccount'     => 'rider_account.php',
         'RiderRatings'     => 'rider_ratings.php',
         'RiderDispatch'    => 'rider_dispatch.php',
+        'RiderTracking'    => 'rider_tracking.php',
         'RiderDetail'      => 'rider_detail.php',
         'StaffRoles'       => 'users_list.php',
         'InviteStaff'      => 'users_add.php',
