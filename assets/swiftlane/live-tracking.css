@@ -1,5 +1,5 @@
-/* Live tracking (Bridges-style console): map + card rail + tally bar.
-   Markup: views/sl/pages/LiveTracking.php · behaviour: live-tracking.js */
+/* Rider live tracking (Bridges-style console): map + card rail + tally bar.
+   Markup: views/sl/pages/RiderTracking.php · behaviour: live-tracking.js */
 
 .lv { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 14px; align-items: stretch; }
 
@@ -76,6 +76,9 @@
 .lv-chips a { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 13px; color: var(--ink-2); background: var(--field); white-space: nowrap; }
 .lv-chips a.on { background: var(--ink); color: var(--inverse); border-color: var(--ink); }
 .lv-found { margin: 0; }
+.lv-riders a { display: inline-flex; align-items: center; gap: 6px; }
+.lv-riders .sl-av.xs { width: 20px; height: 20px; font-size: 9px; }
+.lv-riders a.on .sl-av.xs { background: var(--inverse); color: var(--ink); }
 
 .lv-cards { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 0; padding-right: 2px; }
 .lv-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--r-lg, 14px); border: 1px solid var(--line); background: var(--card); cursor: pointer; }
