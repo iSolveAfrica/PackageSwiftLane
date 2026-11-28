@@ -159,7 +159,7 @@ if (!function_exists('cdp_staffWorkspace')) {
             $links[] = ['href' => 'support_inbox.php', 'label' => 'Support desk'];
         }
         if (cdp_opsTableExists('cdb_message_log')) {
-            $k[] = ['label' => 'Messages failed (24 h)', 'value' => (int) cdp_opsVal("SELECT COUNT(*) FROM cdb_message_log WHERE status = 'failed' AND created_at >= :c", [':c' => cdp_opsNow(-86400)])];
+            $k[] = ['label' => 'Messages failed', 'value' => (int) cdp_opsVal("SELECT COUNT(*) FROM cdb_message_log WHERE status = 'failed' AND created_at >= :c", [':c' => cdp_opsNow(-86400)])];
             $links[] = ['href' => 'comms_outbox.php', 'label' => 'Outbox'];
         }
         $links[] = ['href' => 'comms_customers.php', 'label' => 'Customer history'];

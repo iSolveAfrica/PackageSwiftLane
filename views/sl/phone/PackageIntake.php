@@ -32,6 +32,7 @@ $opts = function (array $rows, $cur): string {
 <p class="mx-note" aria-live="polite" hidden data-ix-loading>Looking for a pre-alert<?= $d['ai'] ? ' and reading the items' : '' ?>…</p>
 <p class="mx-note" hidden data-ix-msg></p>
 </section>
+<section class="mx-card mx-form ix-match" hidden data-ix-match aria-live="polite"></section>
 <section class="mx-card mx-form" hidden data-ix-details>
 <p class="mx-note"><b data-ix-conf>Check and edit</b></p>
 <label class="mx-fld"><span>Find customer by locker, name or phone</span><span class="mx-nsfind"><input data-ix-cq placeholder="Locker ID or name" autocomplete="off" enterkeyhint="search"><button type="button" class="mx-chipbtn" data-ix-cfind>Find</button></span></label>

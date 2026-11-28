@@ -83,7 +83,11 @@ function sl_phoneHomeData($user): array
     $p['activity'] = [];
     if (sl_tableExists('cdb_activity_log')) {
         foreach (sl_rows("SELECT actor_name, summary, entity_label, module, created_at, outcome FROM cdb_activity_log WHERE action <> 'page_view' AND action NOT LIKE 'system.%' AND action NOT LIKE 'auth.%' AND (verb IS NULL OR verb <> 'view') AND summary NOT LIKE 'Opened %' ORDER BY id DESC LIMIT 4") as $r) {
-            $p['activity'][] = ['who' => (string) ($r->actor_name ?: 'System'), 'ini' => sl_initials($r->actor_name ?: 'S'), 'what' => (string) $r->summary, 'sub' => trim((string) ($r->entity_label ?: ucfirst((string) $r->module))), 'at' => sl_ago($r->created_at), 'bad' => $r->outcome === 'fail'];
+            $what = (string) $r->summary;
+            if (preg_match('/^(.*) \([a-z0-9_.-]+\.php\)$/i', $what, $m)) { // auto-logged "Customers · Other (customer_ajax.php)" reads as a sentence
+                $what = 'Worked in ' . preg_replace('/\s*·\s*Other$/u', '', $m[1]);
+            }
+            $p['activity'][] = ['who' => (string) ($r->actor_name ?: 'System'), 'ini' => sl_initials($r->actor_name ?: 'S'), 'what' => $what, 'sub' => trim((string) ($r->entity_label ?: ucfirst((string) $r->module))), 'at' => sl_ago($r->created_at), 'bad' => $r->outcome === 'fail'];
         }
     }
     $p['unread'] = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0', [':u' => (int) ($_SESSION['userid'] ?? 0)]);

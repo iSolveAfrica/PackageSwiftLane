@@ -19,7 +19,7 @@ $firstOwing = null;
 foreach ($bills as $b) { if (empty($b['settled'])) { $firstOwing = $b; break; } }
 $cur = $bars ? $bars[count($bars) - 1] : null;
 ?>
-<?= sl_phoneTop('My bills', '', ['avatar' => $me['ini'], 'href' => sl_route('MyAccount'), 'online' => true], sl_phoneIcon('search', 'Search', sl_route('LiveTracking')) . sl_phoneIcon('bell', 'Notifications', sl_route('MyNotifications'))) ?>
+<?= sl_phoneTop('Bills', '', ['avatar' => $me['ini'], 'href' => sl_route('MyAccount'), 'online' => true], sl_phoneIcon('search', 'Search', sl_route('LiveTracking')) . sl_phoneIcon('bell', 'Notifications', sl_route('MyNotifications'))) ?>
 <main class="mx-body">
 <div class="b2-lock"><i class="ic ic-sm i-user" aria-hidden="true"></i>Locker <b><?= h($d['locker'] ?? '') ?></b> · <?= h($d['name'] ?? $me['name']) ?><a href="<?= h(sl_route('UserHome')) ?>"><i class="ic ic-sm i-pin" aria-hidden="true"></i>Addresses</a></div>
 <h2 class="b2-hl">My bills<span><?= $owingN > 0 ? h($owingN . ' to pay.') : 'All paid.' ?></span></h2>

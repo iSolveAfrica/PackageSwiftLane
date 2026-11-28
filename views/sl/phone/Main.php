@@ -67,7 +67,7 @@ $wh = $d['warehouse'] ?? [];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-ops.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-home.css')) ?>">
-<header class="mx-top"><a class="mx-av" href="<?= h(sl_route('Workspace')) ?>" aria-label="My account"><?= h($me['ini']) ?><i aria-hidden="true"></i></a><div class="mx-ttl"><h1><span data-sl-greet><?= h((int) date('G') < 12 ? 'Good morning' : ((int) date('G') < 17 ? 'Good afternoon' : 'Good evening')) ?></span>, <?= h($me['first']) ?></h1></div><?= sl_phoneIcon('search', 'Search', sl_route('LockerSearch')) . sl_phoneIcon('bell', 'Notifications', sl_route('Notifications'), $ph['unread']) ?></header>
+<header class="mx-top"><a class="mx-av" href="<?= h(sl_route('Workspace')) ?>" aria-label="My account"><?= h($me['ini']) ?><i aria-hidden="true"></i></a><div class="mx-ttl"><small data-sl-greet><?= h((int) date('G') < 12 ? 'Good morning' : ((int) date('G') < 17 ? 'Good afternoon' : 'Good evening')) ?></small><h1><?= h($me['first']) ?></h1></div><?= sl_phoneIcon('search', 'Search', sl_route('LockerSearch')) . sl_phoneIcon('bell', 'Notifications', sl_route('Notifications'), $ph['unread']) ?></header>
 <main class="mx-body">
 <?php if ($ph['fx'] !== ''): ?>
 <div class="mx-fx"><i class="ic ic-sm i-globe" aria-hidden="true"></i><span>USD <b><?= h($ph['fx']) ?></b></span><small>GH₵ · system rate</small></div>
