@@ -1,9 +1,45 @@
 <?php
-/** Security and reliability (Swift Lane design: SecurityCenter). Behaviour: dataJs/sl/security_center.js. */
+/**
+ * Security Center — the operations-console view (views/console/shell.php +
+ * dataJs/ops_console.js, sections served by ajax/console/security_ajax.php).
+ * The previous one-page Swift Lane board stays at ?view=classic: it holds
+ * the per-check pop-ups and the per-person device/passkey actions.
+ */
 require_once 'loader.php';
 $user = new User();
 $core = new Core();
 require_once 'helpers/sl_view.php';
 sl_gate('view_system_logs');
-require_once 'views/sl/data/security.php';
-sl_render('SecurityCenter', ['id' => 'security', 'title' => 'Security and reliability', 'board' => 'SecurityCenter', 'scripts' => ['dataJs/sl/security_center.js']], sl_securityData($user, $core));
+
+if (($_GET['view'] ?? '') === 'classic') {
+    require_once 'views/sl/data/security.php';
+    sl_render('SecurityCenter', ['id' => 'security', 'title' => 'Security and reliability', 'board' => 'SecurityCenter', 'scripts' => ['dataJs/sl/security_center.js']], sl_securityData($user, $core));
+    exit;
+}
+
+$cs = [
+    'title' => 'Security Center',
+    'sub' => 'Security & reliability',
+    'icon' => 'ph-shield-check',
+    'endpoint' => 'ajax/console/security_ajax.php',
+    'can_act' => false,
+    'links' => [
+        ['security_center.php?view=classic', 'Classic view', 'ph-layout'],
+        [sl_route('SystemLogs'), 'System logs', 'ph-clipboard-text'],
+    ],
+    'nav' => [
+        ['Posture', [
+            ['overview', 'Overview', 'ph-gauge'],
+            ['checks', 'Security checks', 'ph-list-checks'],
+        ]],
+        ['Identity', [
+            ['people', 'Devices & log-ins', 'ph-identification-card'],
+            ['signins', 'Sign-ins', 'ph-sign-in'],
+        ]],
+        ['Settings', [
+            ['policy', 'Policy & coverage', 'ph-gavel'],
+            ['x_classic', 'Classic view', 'ph-layout', 'security_center.php?view=classic'],
+        ]],
+    ],
+];
+include 'views/console/shell.php';
