@@ -69,6 +69,17 @@ if (defined('CDP_ERROR_LOG') && CDP_ERROR_LOG) {
 if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     $cdpSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    // Keep people signed in while they work. PHP's default session life is 24 minutes
+    // (1440 s), after which the server deletes the session and the next menu click
+    // lands on the login page. Default here: 8 hours of inactivity; override with
+    // define('CDP_SESSION_LIFETIME', seconds) in config.
+    $cdpLife = defined('CDP_SESSION_LIFETIME') ? max(1440, (int) CDP_SESSION_LIFETIME) : 28800;
+    ini_set('session.gc_maxlifetime', (string) $cdpLife);
+    // Own save folder, so the host's shared session clean-up (which uses the
+    // php.ini lifetime, not ours) cannot delete live sessions early.
+    $cdpSessDir = sys_get_temp_dir() . '/swiftlane_sessions';
+    if (!is_dir($cdpSessDir)) { @mkdir($cdpSessDir, 0700, true); }
+    if (is_dir($cdpSessDir) && is_writable($cdpSessDir)) { session_save_path($cdpSessDir); }
     session_set_cookie_params([
         'lifetime' => 0,
         'path'     => '/',
@@ -78,7 +89,7 @@ if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     ]);
     session_name(defined('CDP_SESSION_NAME') ? CDP_SESSION_NAME : 'swiftlane_session');
     session_start();
-    unset($cdpSecure);
+    unset($cdpSecure, $cdpLife, $cdpSessDir);
 }
 
 // Security headers for every web response (the API sets its own in api/v1/bootstrap.php).
