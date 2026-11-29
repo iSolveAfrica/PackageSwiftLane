@@ -83,9 +83,9 @@
     <button class="nav-item" data-go="account"><i class="ph ph-user-circle"></i>My Account Security</button>
     <div class="nav-label">Swift Lane DevOps</div>
 <?php foreach ($sl_dcTools as $t): ?>
-    <a class="nav-item sl-tool" href="<?= h($t['href']) ?>"><i class="ph <?= h($t['icon']) ?>"></i><?= h($t['label']) ?><i class="ph ph-arrow-square-out sl-out"></i></a>
+    <a class="nav-item sl-tool" href="<?= h($t['href']) ?>"><i class="ph <?= h($t['icon']) ?>"></i><?= h($t['label']) ?><i class="ph ph-arrow-right sl-out"></i></a>
 <?php endforeach; ?>
-    <a class="nav-item sl-tool" href="index.php"><i class="ph ph-house-line"></i>Back to <?= h($sl_dcCompany) ?></a>
+    <a class="nav-item sl-tool" href="index.php"><i class="ph ph-arrow-u-up-left"></i>Back to <?= h($sl_dcCompany) ?></a>
   </div>
   <div class="side-foot">
     <div class="envcard" id="envBtn"><i class="ph ph-stack"></i><div><small>Environment</small><b id="envName"><?= h($sl_dcEnv) ?></b></div><i class="ph ph-caret-right chev muted"></i></div>

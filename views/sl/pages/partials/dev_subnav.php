@@ -12,7 +12,7 @@
  *
  * Each section is shown only when its page exists and the user may see it: cdp_devCanUse() and,
  * when the access package is installed, cdp_devSectionAllowed($user, $key). Section keys:
- *   overview services logs metrics infrastructure deployments alerts github integrations issues
+ *   console overview services logs metrics infrastructure deployments alerts github integrations issues
  *   database modules access
  */
 if (!function_exists('sl_dvxSections')) {
@@ -21,6 +21,7 @@ if (!function_exists('sl_dvxSections')) {
     {
         $ex = fn(string $f) => is_file(CDP_ROOT . '/' . $f);
         $s = [
+            ['console', 'Shield console', 'dev_console.php', 'i-shield', 'Observe'],
             ['overview', 'Overview', 'dev_overview.php', 'i-grid', 'Observe'],
             ['services', 'Services', 'dev_services.php', 'i-server', 'Observe'],
             ['logs', 'Logs', 'dev_logs.php', 'i-terminal', 'Observe'],
@@ -53,7 +54,8 @@ if (!function_exists('sl_dvxSections')) {
             return [];
         }
         return array_values(array_filter(sl_dvxSections(), function ($x) use ($user) {
-            return !function_exists('cdp_devSectionAllowed') || cdp_devSectionAllowed($user, $x[0]);
+            // the Shield console (dev_console.php) is gated like the overview
+            return !function_exists('cdp_devSectionAllowed') || cdp_devSectionAllowed($user, $x[0] === 'console' ? 'overview' : $x[0]);
         }));
     }
 

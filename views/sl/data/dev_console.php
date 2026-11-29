@@ -51,6 +51,13 @@ function sl_dcMins(?string $ts): int
     return $t ? max(0, (int) floor((time() - $t) / 60)) : 0;
 }
 
+/** Stored application-clock time as ISO 8601 with offset, so the browser places it correctly. */
+function sl_dcIso(string $ts): string
+{
+    $t = $ts !== '' ? strtotime((string) sl_dvxFixTs($ts)[0]) : false;
+    return $t ? date('c', $t) : '';
+}
+
 /** Stable avatar colour for a name (the design's palette). */
 function sl_dcColor(string $name): string
 {
@@ -84,17 +91,20 @@ function sl_dcTools($user): array
         ob_end_clean();
     }
     $icons = ['overview' => 'ph-gauge', 'services' => 'ph-stack', 'logs' => 'ph-terminal-window', 'metrics' => 'ph-chart-line', 'infrastructure' => 'ph-hard-drives',
-        'alerts' => 'ph-bell-ringing', 'deployments' => 'ph-rocket-launch', 'github' => 'ph-github-logo', 'integrations' => 'ph-plugs-connected', 'issues' => 'ph-bug',
-        'database' => 'ph-database', 'modules' => 'ph-sliders-horizontal', 'access' => 'ph-lock-key'];
+        'alerts' => 'ph-bell-ringing', 'deployments' => 'ph-arrow-circle-up', 'github' => 'ph-git-branch', 'integrations' => 'ph-plugs-connected', 'issues' => 'ph-wrench',
+        'database' => 'ph-database', 'modules' => 'ph-gear', 'access' => 'ph-lock-key'];
     $labels = ['overview' => 'DevOps overview', 'services' => 'Service checks', 'logs' => 'Log search', 'metrics' => 'Server metrics', 'infrastructure' => 'Infrastructure & overrides',
         'alerts' => 'Alert rules', 'deployments' => 'Deploy pipeline', 'integrations' => 'Integrations / GitHub', 'issues' => 'Issues & change log', 'database' => 'Database upload',
         'modules' => 'Modules', 'access' => 'Developer access & shutdown'];
     $out = [];
     foreach (sl_dcTry(fn() => sl_dvxVisibleSections($user)) as [$k, $label, $href]) {
+        if ($k === 'console') {
+            continue;
+        }
         $out[] = ['label' => $labels[$k] ?? $label, 'href' => $href, 'icon' => $icons[$k] ?? 'ph-wrench'];
     }
     if (is_file(CDP_ROOT . '/dev_billing.php') || isset(sl_routes()['DevBilling'])) {
-        $out[] = ['label' => 'Message costs', 'href' => sl_route('DevBilling'), 'icon' => 'ph-receipt'];
+        $out[] = ['label' => 'Message costs', 'href' => sl_route('DevBilling'), 'icon' => 'ph-file-text'];
     }
     return $out;
 }
@@ -104,9 +114,9 @@ function sl_dcTools($user): array
 /** Component health in the design's shape: st ok|warn|bad|off, uptime %, check time. */
 function sl_dcComponents(): array
 {
-    $icon = ['web' => 'ph-browser', 'api' => 'ph-plugs-connected', 'clients' => 'ph-devices', 'db' => 'ph-database', 'storage' => 'ph-hard-drives', 'cron' => 'ph-clock-clockwise',
+    $icon = ['web' => 'ph-browser', 'api' => 'ph-plugs-connected', 'clients' => 'ph-device-mobile', 'db' => 'ph-database', 'storage' => 'ph-hard-drives', 'cron' => 'ph-arrows-clockwise',
         'outbox' => 'ph-paper-plane-tilt', 'email' => 'ph-envelope-simple', 'sms' => 'ph-chat-text', 'whatsapp' => 'ph-whatsapp-logo', 'payments' => 'ph-credit-card',
-        'ai' => 'ph-sparkle', 'github' => 'ph-github-logo', 'backups' => 'ph-archive'];
+        'ai' => 'ph-sparkle', 'github' => 'ph-git-branch', 'backups' => 'ph-archive'];
     $out = [];
     foreach (sl_dcTry(fn() => sl_dvxComponents()) as $k => $c) {
         $st = $c['status'] === 'operational' ? 'ok' : ($c['status'] === 'degraded' ? 'warn' : ($c['status'] === 'down' ? 'bad' : 'off'));
@@ -191,10 +201,11 @@ function sl_dcDeploys(int $limit = 12): array
     if (function_exists('sl_ghDeployments')) {
         $all = sl_dcTry(fn() => sl_ghDeployments()['all'] ?? []);
         foreach (array_slice($all, 0, $limit) as $i => $x) {
-            $ok = in_array($x['state'], ['success', 'ok', 'superseded'], true);
-            $run = in_array($x['state'], ['running', 'queued'], true);
+            $state = (string) $x['state'];
+            $ok = in_array($state, ['success', 'ok', 'superseded', 'live'], true);
+            $run = in_array($state, ['running', 'queued', 'in_progress', 'pending', 'unknown'], true);
             $rows[] = ['id' => '#DEP-' . (count($all) - $i), 'svc' => (string) ($x['workflow'] ?: 'swiftlane'), 't' => (string) $x['title'], 'ver' => $x['sha'] ? substr((string) $x['sha'], 0, 7) : '—',
-                'env' => $x['branch'] ? (string) $x['branch'] : 'Production', 'st' => $ok ? 'ok' : ($run ? 'warn' : 'bad'), 'by' => (string) ($x['actor'] ?: 'deploy'),
+                'env' => (string) (($x['env'] ?? '') ?: ($x['branch'] ?: 'Production')), 'branch' => (string) ($x['branch'] ?? ''), 'st' => $ok ? 'ok' : ($run ? 'warn' : 'bad'), 'label' => $state === 'live' ? 'Live' : ($ok ? 'Success' : ($run ? ucfirst($state) : 'Failed')), 'by' => (string) ($x['actor'] ?: 'deploy'),
                 'ago' => $x['at'] ? sl_dvxAgo((string) $x['at']) : '', 'ticket' => '—'];
         }
     }
@@ -202,8 +213,8 @@ function sl_dcDeploys(int $limit = 12): array
         $dep = sl_dcTry(fn() => cdp_devDeployments($snap['services'] ?? []), ['history' => []]);
         $hist = array_slice($dep['history'] ?? [], 0, $limit);
         foreach ($hist as $i => $h) {
-            $rows[] = ['id' => '#' . $h['hash'], 'svc' => 'swiftlane', 't' => (string) $h['message'], 'ver' => (string) $h['hash'], 'env' => 'Production',
-                'st' => $h['kind'] === 'reset' ? 'warn' : 'ok', 'by' => (string) $h['author'], 'ago' => sl_dvxAgo((string) $h['ts']), 'ticket' => (string) $h['kind']];
+            $rows[] = ['id' => '#' . $h['hash'], 'svc' => 'swiftlane', 't' => (string) $h['message'], 'ver' => (string) $h['hash'], 'env' => 'Production', 'branch' => '',
+                'st' => $h['kind'] === 'reset' ? 'warn' : 'ok', 'label' => $h['kind'] === 'reset' ? 'Reset' : 'Success', 'by' => (string) $h['author'], 'ago' => sl_dvxAgo((string) $h['ts']), 'ticket' => (string) $h['kind']];
         }
     }
     return $rows;
@@ -213,7 +224,7 @@ function sl_dcDeploys(int $limit = 12): array
 function sl_dcLogRows(array $f): array
 {
     $lv = ['ERROR' => 'ERROR', 'WARN' => 'WARN', 'INFO' => 'INFO'];
-    return array_map(fn($r) => ['id' => (string) $r['id'], 'ts' => (string) $r['ts'], 'lv' => $lv[$r['level']] ?? 'INFO', 's' => (string) $r['source'] . '/' . mb_strtolower((string) $r['service']),
+    return array_map(fn($r) => ['id' => (string) $r['id'], 'ts' => (string) $r['ts'], 'iso' => sl_dcIso((string) $r['ts']), 'lv' => $lv[$r['level']] ?? 'INFO', 's' => (string) $r['source'] . '/' . mb_strtolower((string) $r['service']),
         'src' => (string) $r['source'], 'm' => (string) $r['message'], 'json' => (string) ($r['json'] ?? ''), 'raw' => (string) ($r['raw'] ?? '')],
         sl_dcTry(fn() => sl_dvxLogs($f)));
 }
@@ -237,8 +248,8 @@ function sl_dcPayments(int $limit = 60): array
             $amt = (float) $p->amount_ghs;
             $risk = min(99, (int) round(15 + ($amt > 5000 ? 30 : ($amt > 1000 ? 12 : 0)) + ($rev ? 35 : 0) + ($gw && !$p->gateway_checked_at ? 15 : 0) + (in_array($status, ['failed', 'abandoned'], true) ? 25 : 0)));
             $actor = $p->username ? (string) $p->username : ($gw ? 'gateway' : 'system');
-            $ev[] = ['id' => 'PAY-' . $p->id, 'ts' => (string) $p->recorded_at, 'mins' => sl_dcMins($p->recorded_at), 'k' => $rev ? 'Payment reversal' : ($gw ? 'Gateway payment' : 'Manual payment'),
-                'ic' => $rev ? 'ph-arrow-u-up-left' : ($gw ? 'ph-credit-card' : 'ph-hand-coins'), 'actor' => $actor, 'role' => (string) ($p->role_name ?: ($gw ? 'Payment gateway' : '')),
+            $ev[] = ['id' => 'PAY-' . $p->id, 'ts' => (string) $p->recorded_at, 'iso' => sl_dcIso((string) $p->recorded_at), 'mins' => sl_dcMins($p->recorded_at), 'k' => $rev ? 'Payment reversal' : ($gw ? 'Gateway payment' : 'Manual payment'),
+                'ic' => $rev ? 'ph-arrow-u-up-left' : ($gw ? 'ph-credit-card' : 'ph-coins'), 'actor' => $actor, 'role' => (string) ($p->role_name ?: ($gw ? 'Payment gateway' : '')),
                 'merchant' => trim((string) $p->sf . ' ' . (string) $p->sl2) ?: (string) ($p->su ?: 'Customer'), 'mid' => (string) $p->id, 'amt' => $amt, 'approval' => $approval,
                 'src' => $gw ? 'Gateway' : 'In-house', 'via' => $gw ? ucfirst((string) ($p->gateway_channel ?: $p->mode)) : ucfirst((string) $p->mode), 'risk' => $risk,
                 'ref' => $p->reference ? substr((string) $p->reference, 0, 4) . '••' . substr((string) $p->reference, -4) : null, 'status' => $status ?: ($rev ? 'reversed' : 'recorded'),
@@ -250,7 +261,7 @@ function sl_dcPayments(int $limit = 60): array
             LEFT JOIN cdb_users u ON u.id = g.order_track_customer_id ORDER BY g.id DESC LIMIT ' . (int) ($limit - count($ev))));
         foreach ($rows as $g) {
             $ok = in_array(strtolower((string) $g->status), ['success', 'completed', 'paid', 'approved', '1'], true);
-            $ev[] = ['id' => 'GW-' . $g->id, 'ts' => (string) $g->date_payment, 'mins' => sl_dcMins($g->date_payment), 'k' => 'Gateway payment', 'ic' => 'ph-credit-card', 'actor' => 'gateway',
+            $ev[] = ['id' => 'GW-' . $g->id, 'ts' => (string) $g->date_payment, 'iso' => sl_dcIso((string) $g->date_payment), 'mins' => sl_dcMins($g->date_payment), 'k' => 'Gateway payment', 'ic' => 'ph-credit-card', 'actor' => 'gateway',
                 'role' => ucfirst((string) $g->gateway), 'merchant' => trim((string) $g->fname . ' ' . (string) $g->lname) ?: (string) ($g->username ?: 'Customer'), 'mid' => (string) $g->order_track,
                 'amt' => (float) $g->amount, 'approval' => $ok ? 'Gateway verified' : 'Pending check', 'src' => 'Gateway', 'via' => ucfirst((string) $g->gateway),
                 'risk' => $ok ? 18 : 52, 'ref' => (string) $g->order_track, 'status' => (string) $g->status, 'narration' => '—'];
@@ -448,6 +459,69 @@ function sl_dcTraces(int $limit = 12): array
         'code' => (int) $r['status'], 'mem' => sl_devBytes((int) $r['mem_kb'] * 1024), 'ago' => sl_dvxAgo((string) $r['ts'])], sl_dcTry(fn() => cdp_reqmRecent([], $limit)));
 }
 
+/**
+ * Alert history (cdb_dev_alerts, 30 days): severity mix, rules that fired most, daily opened vs
+ * auto-resolved, recently resolved alerts and the mean time to resolve. Feeds the overview's
+ * posture, detection-rules, detection & response, remediation and DORA cards.
+ */
+function sl_dcAlertStats(array $deploys): array
+{
+    $out = ['sev' => ['Critical' => [0, 0], 'High' => [0, 0], 'Medium' => [0, 0], 'Low' => [0, 0]], 'rules' => [], 'daily' => [], 'resolved' => [], 'mttr' => null, 'mtta' => null, 'n30' => 0,
+        'deploys30' => 0, 'cfr' => null];
+    $days = [];
+    for ($i = 29; $i >= 0; $i--) {
+        $days[date('Y-m-d', strtotime("-$i days"))] = [0, 0];
+    }
+    $sevMap = ['critical' => 'Critical', 'high' => 'High', 'warning' => 'Medium', 'medium' => 'Medium', 'info' => 'Low', 'low' => 'Low'];
+    $rows = sl_tableExists('cdb_dev_alerts') ? sl_dcTry(fn() => sl_rows('SELECT alert_key, severity, service, title, status, first_seen, resolved_at, ack_at, ack_by FROM cdb_dev_alerts WHERE first_seen >= :s ORDER BY id DESC LIMIT 3000', [':s' => date('Y-m-d H:i:s', time() - 30 * 86400)])) : [];
+    $ttr = [];
+    $tta = [];
+    $rules = [];
+    foreach ($rows as $a) {
+        $sev = $sevMap[strtolower((string) $a->severity)] ?? 'Medium';
+        $open = in_array((string) $a->status, ['active', 'acknowledged'], true);
+        $out['sev'][$sev][0] += $open ? 1 : 0;
+        $out['sev'][$sev][1]++;
+        $first = strtotime((string) sl_dvxFixTs((string) $a->first_seen)[0]);
+        $res = $a->resolved_at ? strtotime((string) sl_dvxFixTs((string) $a->resolved_at)[0]) : null;
+        $d = date('Y-m-d', $first);
+        if (isset($days[$d])) {
+            $days[$d][0]++;
+            if ($res && !$a->ack_by) {
+                $days[$d][1]++;
+            }
+        }
+        if ($res && $res >= $first) {
+            $ttr[] = ($res - $first) / 60;
+        }
+        if ($a->ack_at) {
+            $tta[] = max(0, (strtotime((string) $a->ack_at) - $first) / 60);
+        }
+        $k = (string) $a->alert_key;
+        $rules[$k] = $rules[$k] ?? ['k' => $k, 't' => (string) $a->title, 'sev' => $sev, 'fired' => 0, 'resolved' => 0, 'ttr' => []];
+        $rules[$k]['fired']++;
+        if ($res) {
+            $rules[$k]['resolved']++;
+            $rules[$k]['ttr'][] = max(0, ($res - $first) / 60);
+        }
+        if ($res && count($out['resolved']) < 5) {
+            $out['resolved'][] = ['t' => (string) $a->title, 'svc' => (string) $a->service, 'sev' => $sev, 'ago' => sl_dvxAgo(date('Y-m-d H:i:s', $res)), 'auto' => !$a->ack_by];
+        }
+    }
+    usort($rules, fn($a, $b) => $b['fired'] <=> $a['fired']);
+    foreach (array_slice($rules, 0, 6) as $r) {
+        $out['rules'][] = ['k' => $r['k'], 't' => $r['t'], 'sev' => $r['sev'], 'fired' => $r['fired'], 'resolved' => $r['resolved'], 'ttr' => $r['ttr'] ? (int) round(array_sum($r['ttr']) / count($r['ttr'])) : null];
+    }
+    $out['daily'] = ['labels' => array_map(fn($d) => date('d M', strtotime($d)), array_keys($days)), 'opened' => array_column(array_values($days), 0), 'auto' => array_column(array_values($days), 1)];
+    $out['mttr'] = $ttr ? (int) round(array_sum($ttr) / count($ttr)) : null;
+    $out['mtta'] = $tta ? (int) round(array_sum($tta) / count($tta)) : null;
+    $out['n30'] = count($rows);
+    $out['deploys30'] = count($deploys);
+    $bad = count(array_filter($deploys, fn($d) => $d['st'] === 'bad'));
+    $out['cfr'] = $deploys ? round($bad / count($deploys) * 100, 1) : null;
+    return $out;
+}
+
 /** Developer issues (Remediation counts) and the change log. */
 function sl_dcIssues(): array
 {
@@ -465,6 +539,29 @@ function sl_dcIssues(): array
         $list[] = ['id' => 'ISS-' . $r->id, 't' => (string) ($r->title ?? ''), 'sev' => ucfirst((string) ($r->severity ?? ($r->priority ?? 'medium'))), 'st' => $st, 'ago' => sl_ago($r->created_at ?? '')];
     }
     return ['open' => $open, 'list' => $list];
+}
+
+/** Business pulse for the Management Center: payments today, customers, shipments. */
+function sl_dcBusiness(array $money): array
+{
+    $today = date('Y-m-d');
+    $pay = array_filter($money, fn($e) => strpos((string) $e['ts'], $today) === 0 && $e['k'] !== 'Payment reversal');
+    $days = [];
+    for ($i = 29; $i >= 0; $i--) {
+        $days[date('Y-m-d', strtotime("-$i days"))] = 0;
+    }
+    if (sl_tableExists('cdb_fs_payments')) {
+        foreach (sl_dcTry(fn() => sl_rows('SELECT DATE(recorded_at) AS d, SUM(amount_ghs) AS a FROM cdb_fs_payments WHERE recorded_at >= :s AND reversed_at IS NULL GROUP BY d', [':s' => date('Y-m-d', strtotime('-29 days'))])) as $r) {
+            if (isset($days[(string) $r->d])) {
+                $days[(string) $r->d] = round((float) $r->a, 2);
+            }
+        }
+    }
+    $customers = (int) sl_dcTry(fn() => sl_scalar('SELECT COUNT(*) FROM cdb_users u JOIN cdb_user_roles r ON r.role_id = u.userlevel WHERE r.is_client = 1 AND u.active = 1'), 0);
+    $newCust = (int) sl_dcTry(fn() => sl_scalar('SELECT COUNT(*) FROM cdb_users u JOIN cdb_user_roles r ON r.role_id = u.userlevel WHERE r.is_client = 1 AND u.created >= :s', [':s' => date('Y-m-01')]), 0);
+    $ship = (int) sl_dcTry(fn() => sl_tableExists('cdb_add_order') ? sl_scalar('SELECT COUNT(*) FROM cdb_add_order WHERE DATE(order_datetime) = :d', [':d' => $today]) : 0, 0);
+    $pk = (int) sl_dcTry(fn() => sl_tableExists('cdb_customers_packages') ? sl_scalar('SELECT COUNT(*) FROM cdb_customers_packages WHERE DATE(order_datetime) = :d', [':d' => $today]) : 0, 0);
+    return ['payToday' => round(array_sum(array_column($pay, 'amt')), 2), 'payN' => count($pay), 'payDays' => array_values($days), 'customers' => $customers, 'newCust' => $newCust, 'shipToday' => $ship + $pk];
 }
 
 /**
@@ -500,6 +597,7 @@ function sl_dcLive($user, bool $light = false): array
     }
     $d['series'] = sl_dcSeries('24h');
     $d['deploys'] = sl_dcDeploys();
+    $d['astats'] = sl_dcAlertStats($d['deploys']);
     $d['integ'] = sl_dcIntegrations($comps);
     $d['identity'] = sl_dcIdentity();
     $d['keys'] = sl_dcKeys();
@@ -511,5 +609,6 @@ function sl_dcLive($user, bool $light = false): array
     $d['issues'] = sl_dcIssues();
     $d['sources'] = sl_dcTry(fn() => sl_dvxSources());
     $d['me'] = sl_dcMe($user);
+    $d['biz'] = sl_dcBusiness($money);
     return $d;
 }

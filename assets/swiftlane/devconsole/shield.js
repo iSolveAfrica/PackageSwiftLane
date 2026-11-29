@@ -151,7 +151,7 @@ function areaChart(el,o){
     let lastI=0;const d=s.data.map((v,i)=>{if(v==null)return '';const c=(lastI===0&&!s.data.slice(0,i).some(x=>x!=null))?'M':'L';lastI=i;return c+X(i).toFixed(1)+' '+Y(v).toFixed(1)}).join('');
     if(o.bars){const bw=(W-L-Rr)/n*.62;s.data.forEach((v,i)=>{const after=o.shade&&o.shade(i);paths+=`<rect x="${X(i)-bw/2}" y="${Y(v)}" width="${bw}" height="${Y(0)-Y(v)}" rx="3" style="fill:${after?'var(--rf-c-amber)':s.c}" opacity="${after?.9:.85}"/>`});return}
     paths+=`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${s.c};stop-opacity:${o.series.length>1?.18:.32}"/><stop offset="1" style="stop-color:${s.c};stop-opacity:0"/></linearGradient></defs>`;
-    if(s.fill!==false)paths+=`<path d="${d}L${X(lastI)} ${Y(0)}L${X(0)} ${Y(0)}Z" fill="url(#${id})"/>`;
+    const firstI=Math.max(0,s.data.findIndex(v=>v!=null));if(s.fill!==false)paths+=`<path d="${d}L${X(lastI)} ${Y(0)}L${X(firstI)} ${Y(0)}Z" fill="url(#${id})"/>`;
     paths+=`<path d="${d}" fill="none" style="stroke:${s.c}" stroke-width="${s.w||1.7}" stroke-linejoin="round" ${s.dash?'stroke-dasharray="5 4"':''}/>`;
   });
   let pill='';
@@ -398,7 +398,7 @@ const LT=[
 function ri(n){return Math.floor(Math.random()*n)} function pick(a){return a[ri(a.length)]} function hex(n){return [...Array(n)].map(()=>'0123456789abcdef'[ri(16)]).join('')}
 let LOGS=[],LOGSEQ=0,liveTail=true,selLog=null;
 function mkLog(d=new Date(),bias){const w=bias??Math.random();const t=LT[w<.62?ri(4)+(ri(2)?0:4):ri(LT.length)];return {id:++LOGSEQ,t:d,lv:t[0],s:t[1],m:t[2](),rid:'req_'+hex(10),tr:'trace_'+hex(10),host:'ip-10-0-'+ri(9)+'-'+ri(250)}}
-for(let i=0;i<80;i++)LOGS.unshift(mkLog(new Date(Date.now()-(80-i)*4100)));
+if(!window.SL)for(let i=0;i<80;i++)LOGS.unshift(mkLog(new Date(Date.now()-(80-i)*4100)));
 BUILD.logs=()=>{$('#lgSrc').innerHTML='<option value="">All sources</option>'+LSRC.map(s=>`<option>${s}</option>`).join('');renderLogs();showLog(LOGS.find(l=>l.lv==='ERROR')||LOGS[0])};
 function logFilter(){const s=$('#lgSrc').value,l=$('#lgLv').value,q=$('#lgSearch').value.toLowerCase();return LOGS.filter(x=>(!s||x.s===s)&&(!l||x.lv===l)&&(!q||(x.m+x.s).toLowerCase().includes(q)))}
 function renderLogs(){if(!built.logs)return;const L=logFilter();$('#logList').innerHTML=L.slice(0,160).map(x=>`<div class="logline ${selLog===x.id?'sel':''}" data-log="${x.id}"><span class="t">${nowT(x.t)}</span><span class="s">${x.s}</span><span><span class="lv ${x.lv}">${x.lv}</span></span><span class="m">${h(x.m)}</span></div>`).join('');$('#lgCount').textContent=fmt(1241+LOGSEQ)+' logs';}
@@ -516,7 +516,7 @@ const who=(k,short)=>`<div class="who">${av(k,1)}<div><b>${short?P[k].n.split(' 
 const rag=r=>`<span class="chip ${r==='G'?'ok':r==='A'?'warn':'bad'}">${r==='G'?'On track':r==='A'?'At risk':'Off track'}</span>`;
 const pbar=(p,c)=>`<div style="min-width:90px"><div class="bar"><span style="width:${p}%;--c:${c||(p>=100?'var(--rf-ok)':'var(--rf-accent)')}"></span></div><small class="faint">${p}%</small></div>`;
 function auditLog(m){LOGS.unshift({id:++LOGSEQ,t:new Date(),lv:'AUDIT',s:'shield-ui',m,rid:'req_'+hex(10),tr:'trace_'+hex(10),host:'shield-ui'});renderLogs();if($('#v-overview.on'))renderMiniLog()}
-const canApprove=()=>ME==='hc'||ME==='ta';
+const canApprove=()=>ME==='hc'||ME==='ta'||ME==='me';
 
 /* ---------- MANAGEMENT CENTER ---------- */
 const TEAMINFO={
@@ -924,7 +924,7 @@ document.addEventListener('click',e=>{
   const seg=t.closest('.seg button');if(seg){$$('button',seg.parentElement).forEach(b=>b.classList.toggle('on',b===seg));const p=seg.parentElement;
     if(p.id==='gwSeg')renderGw();else if(p.id==='sevSeg')renderQueue();else if(p.id==='remSeg')renderRem();
     else if(p.id==='archMode'){$('#arch').classList.toggle('threat',seg.textContent.includes('Threat'))}
-    else if(p.hasAttribute('data-range')){reseedOverview(seg.textContent)}}
+    else if(p.hasAttribute('data-range')){(window.slRange||reseedOverview)(seg.textContent)}}
   const tb=t.closest('.tabs button');if(tb){$$('button',tb.parentElement).forEach(b=>b.classList.toggle('on',b===tb));if(tb.dataset.i){const k=tb.dataset.i;$('[data-ipane="ov"]').hidden=k!=='ov';$('[data-ipane="tbl"]').hidden=k==='ov';if(k!=='ov')renderInf(k);else requestAnimationFrame(drawFlow)}if(tb.dataset.t){$$('#caseCard [data-pane]').forEach(p=>p.hidden=p.dataset.pane!==tb.dataset.t)}}
   if(!t.closest('.dd')&&!t.closest('#bellBtn')&&!t.closest('#userBtn'))$$('.dd').forEach(d=>d.classList.remove('on'));
 });
@@ -979,6 +979,7 @@ let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{redraw
 /* ===================== LIVE TICKERS ===================== */
 let upd=0;
 setInterval(()=>{ // logs
+  if(window.SL)return;
   const l=mkLog();LOGS.unshift(l);if(LOGS.length>400)LOGS.pop();
   if($('#v-overview.on'))renderMiniLog();
   if(liveTail&&$('#v-logs.on'))renderLogs();
@@ -990,7 +991,7 @@ setInterval(()=>{upd++;const u=$('#updAgo');if(u)u.textContent=upd+'s';
   const sl=$('#sessLeft');if(sl){const s=8*3600-((Date.now()/1000|0)%(8*3600));sl.textContent=`${Math.floor(s/3600)}h ${pad(Math.floor(s%3600/60))}m`}
 },1000);
 setInterval(()=>{ // new money event
-  if(feedPaused)return;
+  if(feedPaused||window.SL)return;
   EVENTS.forEach(e=>e.mins++);
   const e=mkEvent(rng(Date.now()%99999),0);EVENTS.unshift(e);if(EVENTS.length>60)EVENTS.pop();
   if(built.overview){renderOvMoney();$('#ovMoney tbody tr')?.classList.add('flash')}
@@ -1048,7 +1049,7 @@ document.addEventListener('mouseout',e=>{
 /* live KPI ticking + sparkline shift */
 const LIVE=[['Throughput',.014],['Avg. response time',.03],['TPV today',.0016,1],['Transactions today',.0011,1],['Messages sent',.0008,1],['Runs today',.0015,1],['Money actions',.0015,1],['Total float',.0012],['MTN OVA',.0015],['Error rate',.18],['Server uptime',0],['Active merchants',0]];
 setInterval(()=>{if(document.hidden)return;
-  $$('.view.on .kpi').forEach(k=>{const lb=(k.querySelector('.lbl')||{}).textContent||'';const L=LIVE.find(x=>lb.includes(x[0]));if(!L)return;k.classList.add('live');if(!L[1])return;
+  $$('.view.on .kpi').forEach(k=>{const lb=(k.querySelector('.lbl')||{}).textContent||'';const L=LIVE.find(x=>lb.includes(x[0]));if(!L)return;k.classList.add('live');if(!L[1]||k.dataset.real)return;
     const sp=k.querySelector('.val>span');if(!sp||sp._cu||k.matches(':hover'))return;const p=parseNum(sp.textContent);if(!p)return;
     let dlt=p.v*L[1]*(L[2]?(.3+Math.random()):(Math.random()-.5)*2);if(p.dec===0&&Math.abs(dlt)<1)dlt=L[2]?1+Math.floor(Math.random()*3):(Math.random()<.5?-1:1);
     const nv=Math.max(0,p.v+dlt);tween(sp,p,p.v,nv,700);
@@ -1060,7 +1061,7 @@ setInterval(()=>{if(document.hidden)return;
 /* live streaming charts */
 const LIVECH=['rtChart','errChart','evChart','mtChart','dlvChart','latChart','floatChart'];
 setInterval(()=>{if(document.hidden)return;NOANIM=true;
-  LIVECH.forEach(id=>{const el=$('#'+id),o=CHARTS[id];if(!o||!el||!el.offsetParent||el.matches(':hover'))return;
+  LIVECH.forEach(id=>{const el=$('#'+id),o=CHARTS[id];if(!o||o.real||!el||!el.offsetParent||el.matches(':hover'))return;
     o.series.forEach(s=>{const d=s.data;if(d.some(v=>v==null))return;const last=d[d.length-1],avg=d.reduce((a,b)=>a+b,0)/d.length;let nv=last+(avg-last)*.35+(Math.random()-.5)*avg*.14;if(o.ymax)nv=Math.min(o.ymax*.97,nv);d.push(+Math.max(0,nv).toFixed(3));d.shift()});
     if(o.labels)o.labels.push(o.labels.shift());areaChart(el,o)});
   NOANIM=false},2600);
@@ -1070,5 +1071,6 @@ setInterval(()=>{const u=$('#utc');if(u)u.textContent=nowT()+' UTC'},1000);
 
 /* ===================== INIT ===================== */
 try{const th=localStorage.getItem('sl-dc-theme');if(th){document.documentElement.dataset.rfTheme=th;$('#themeBtn i').className='ph '+(th==='dark'?'ph-moon-stars':'ph-sun')}}catch(e){}
-go((location.hash||'#overview').slice(1)in TITLES?(location.hash||'#overview').slice(1):'overview');
-document.fonts&&document.fonts.ready.then(()=>{redrawCharts();drawWires()});
+function slStart(){go((location.hash||'#overview').slice(1)in TITLES?(location.hash||'#overview').slice(1):'overview');
+document.fonts&&document.fonts.ready.then(()=>{redrawCharts();drawWires()});}
+if(!window.SL)slStart();

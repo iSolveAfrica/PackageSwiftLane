@@ -117,7 +117,8 @@ function sl_navStaff(): array
             ['id' => 'accountsec', 'label' => 'My Account Security', 'icon' => 'lock', 'board' => 'AccountSecurity', 'perm' => 'customers_profile_edit'],
         ]],
         ['label' => 'Developer', 'items' => [
-            ['id' => 'devov', 'label' => 'Developer Console', 'icon' => 'terminal', 'board' => 'DevOverview', 'perm' => 'view_developer'],
+            ['id' => 'devconsole', 'label' => 'Developer Console', 'icon' => 'shield', 'board' => 'DevConsole', 'perm' => 'view_developer'],
+            ['id' => 'devov', 'label' => 'DevOps Overview', 'icon' => 'terminal', 'board' => 'DevOverview', 'perm' => 'view_developer'],
             ['id' => 'devsvc', 'label' => 'Services', 'icon' => 'server', 'board' => 'DevServices', 'perm' => 'view_developer'],
             ['id' => 'devlogs', 'label' => 'Logs', 'icon' => 'activity', 'board' => 'DevLogs', 'perm' => 'view_developer'],
             ['id' => 'devmet', 'label' => 'Metrics', 'icon' => 'cpu', 'board' => 'DevMetrics', 'perm' => 'view_developer'],

@@ -1,1 +1,28 @@
-/* live overlay */
+/* Swift Lane Shield: additions for the live data layer (live.js). Uses the design's tokens only. */
+
+/* "Live data" pill: the design's pill in the healthy colour, with a pulse */
+.synthetic.sl-live{background:color-mix(in srgb,var(--rf-ok) 14%,transparent);color:var(--rf-ok);border-color:color-mix(in srgb,var(--rf-ok) 32%,transparent)}
+.synthetic.sl-live i{animation:slPulse 2s ease-in-out infinite}
+.synthetic.sl-live.sl-stale{background:color-mix(in srgb,var(--rf-warn) 14%,transparent);color:var(--rf-warn);border-color:color-mix(in srgb,var(--rf-warn) 30%,transparent)}
+.synthetic.sl-live.sl-stale i{animation:none}
+/* "Reference data" pill: views with no Swift Lane source keep the design's content */
+.synthetic.sl-ref{background:color-mix(in srgb,var(--rf-faint) 14%,transparent);color:var(--rf-muted);border-color:color-mix(in srgb,var(--rf-faint) 30%,transparent)}
+@keyframes slPulse{0%,100%{opacity:1}50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.synthetic.sl-live i{animation:none}}
+
+/* top bar status in the measured state */
+.pill-status.sl-warn{color:var(--rf-warn)}
+.pill-status.sl-bad{color:var(--rf-bad)}
+
+/* components that are not set up */
+.off-t{color:var(--rf-faint)}
+.chip.off{background:var(--rf-line);color:var(--rf-muted)}
+
+/* sidebar links to the existing developer tools */
+a.nav-item{text-decoration:none}
+.nav-item.sl-tool .sl-out{margin-left:auto;font-size:12px;opacity:0;transition:opacity .15s}
+.nav-item.sl-tool:hover .sl-out,.nav-item.sl-tool:focus-visible .sl-out{opacity:.7}
+.nav-item.sl-tool:focus-visible{outline:2px solid var(--rf-accent);outline-offset:-2px}
+
+/* drawer links that look like the design's buttons */
+a.btn{text-decoration:none}

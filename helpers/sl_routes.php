@@ -180,6 +180,7 @@ function sl_routes(): array
         'AgentPortal'       => 'agent_portal.php',
 
         // Developer
+        'DevConsole'        => 'dev_console.php',
         'DevOverview'       => 'dev_overview.php',
         'DevServices'       => 'dev_services.php',
         'DevLogs'           => 'dev_logs.php',
