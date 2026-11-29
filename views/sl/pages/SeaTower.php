@@ -38,3 +38,4 @@ $city = trim(implode(', ',array_filter([$place->city ?? '',$place->country ?? ''
 <div class="row between sm"><b><?= h($v['st']) ?></b><span class="mut">Shipment progress</span></div><div class="sea-stages"><?php foreach ($v['steps'] as $i=>$step): ?><span class="<?= $i<$v['stage']?'done':'' ?>" title="<?= h($step) ?>"></span><?php endforeach; ?></div>
 <?php if ($v['events']): ?><div class="sea-events"><?php foreach ($v['events'] as $event): ?><div><b><?= h($event['t']) ?></b><small><?= h($event['s']) ?></small></div><?php endforeach; ?></div><?php else: ?><small class="mut">Awaiting first tracking scan.</small><?php endif; ?>
 <?php else: ?><p class="sl-empty"><?= $d['rows']?'Shipment details require package-detail access.':'Select a shipment to see its transit history.' ?></p><?php endif; ?></section></section>
+<?php $ops = $t['ops'] ?? []; include __DIR__ . '/partials/ops_modes.php'; ?>
