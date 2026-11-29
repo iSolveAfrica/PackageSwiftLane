@@ -7,7 +7,7 @@
  *     <?php $dvxActive = 'overview'; include CDP_ROOT . '/views/sl/pages/partials/dev_subnav.php'; ?>
  *     ... page content ...
  *     <?= sl_dvxSubnavEnd() ?>
- * The include opens <div class="dvx-layout"><nav class="dvx-sub">…</nav><div class="dvx-body">;
+ * The include opens a full-width layout and body; navigation lives in the application sidebar.
  * sl_dvxSubnavEnd() closes both.
  *
  * Each section is shown only when its page exists and the user may see it: cdp_devCanUse() and,
@@ -69,14 +69,5 @@ $dvxActive = $dvxActive ?? '';
 $dvxItems = sl_dvxVisibleSections($user ?? null);
 $dvxGroup = '';
 ?>
-<div class="dvx-layout">
-<nav class="dvx-sub" aria-label="Developer console">
-  <div class="dvx-sub-h"><span class="dvx-brand"><i class="ic ic-sm i-terminal" aria-hidden="true"></i></span><span class="col"><b>DevOps console</b><small class="mono"><?= h((string) gethostname()) ?></small></span></div>
-  <div class="dvx-sub-l">
-  <?php foreach ($dvxItems as [$k, $label, $href, $icon, $grp]): ?>
-    <?php if ($grp !== $dvxGroup): $dvxGroup = $grp; ?><span class="dvx-sub-g"><?= h($grp) ?></span><?php endif; ?>
-    <a class="dvx-sub-a<?= $k === $dvxActive ? ' on' : '' ?>" href="<?= h($href) ?>"<?= $k === $dvxActive ? ' aria-current="page"' : '' ?>><i class="ic ic-sm <?= h($icon) ?>" aria-hidden="true"></i><span><?= h($label) ?></span></a>
-  <?php endforeach; ?>
-  </div>
-</nav>
-<div class="dvx-body">
+<!-- The application Developer menu is the single workspace navigation. -->
+<div class="dvx-layout"><div class="dvx-body">

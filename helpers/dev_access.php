@@ -29,6 +29,8 @@ if (!function_exists('cdp_devSections')) {
     {
         return [
             'overview'       => ['Overview', 'Observe', 'KPIs, system architecture, status, live logs'],
+            'engineering'    => ['Engineering health', 'Observe', 'Test results, remediation, DORA evidence and automation records'],
+            'security'       => ['ISO 27001 evidence', 'Control', 'Control assessments, accountable owners and review evidence'],
             'services'       => ['Services', 'Observe', 'Service health, response time, uptime, throughput'],
             'logs'           => ['Logs', 'Observe', 'PHP error log, activity, messages, cron, live tail'],
             'metrics'        => ['Metrics', 'Observe', 'CPU, memory, network, disk I/O, request rate'],

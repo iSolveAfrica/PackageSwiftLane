@@ -130,9 +130,12 @@ function sl_navStaff(): array
         ]],
         ['label' => 'Developer', 'items' => [
             ['id' => 'devov', 'label' => 'Developer Console', 'icon' => 'terminal', 'board' => 'DevOverview', 'perm' => 'view_developer'],
+            ['id' => 'deveng', 'label' => 'Engineering Health', 'icon' => 'chart', 'board' => 'DevEngineering', 'perm' => 'view_developer'],
+            ['id' => 'devsec', 'label' => 'ISO 27001 Security', 'icon' => 'shield', 'board' => 'DevSecurity', 'perm' => 'view_developer'],
             ['id' => 'devsvc', 'label' => 'Services', 'icon' => 'server', 'board' => 'DevServices', 'perm' => 'view_developer'],
             ['id' => 'devlogs', 'label' => 'Logs', 'icon' => 'activity', 'board' => 'DevLogs', 'perm' => 'view_developer'],
             ['id' => 'devmet', 'label' => 'Metrics', 'icon' => 'cpu', 'board' => 'DevMetrics', 'perm' => 'view_developer'],
+            ['id' => 'devtrace', 'label' => 'Traces', 'icon' => 'activity', 'board' => 'DevTraces', 'perm' => 'view_developer'],
             ['id' => 'devinfra', 'label' => 'Infrastructure', 'icon' => 'cloud', 'board' => 'DevInfrastructure', 'perm' => 'view_developer'],
             ['id' => 'devdep', 'label' => 'Deployments', 'icon' => 'rocket', 'board' => 'DevDeployments', 'perm' => 'view_developer'],
             ['id' => 'devalert', 'label' => 'Alerts', 'icon' => 'alert', 'board' => 'DevAlerts', 'perm' => 'view_developer',

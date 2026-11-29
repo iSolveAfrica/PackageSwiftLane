@@ -199,6 +199,9 @@ function sl_render(string $view, array $page, array $d = []): void
 {
     global $user, $core, $lang, $permissions, $userData, $config_lang, $direction_layout;
     $page += ['id' => '', 'title' => $core->site_name ?? 'Swift Lane', 'board' => '', 'actions' => '', 'theme' => '', 'plain' => false, 'scripts' => [], 'styles' => []];
+    if (strpos($page['theme'], 'dvx') !== false) {
+        $page['scripts'][] = 'dataJs/sl/dev_workspace.js';
+    }
     $slPage = $page;
     $viewFile = CDP_ROOT . '/views/sl/pages/' . $view . '.php';
     // Phones get the phone app screen of this page when there is one (helpers/sl_phone.php); computers and

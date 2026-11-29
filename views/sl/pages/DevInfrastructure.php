@@ -20,7 +20,7 @@ $tone = ['ok' => 'ok', 'warn' => 'warn', 'bad' => 'bad', 'off' => 'off', 'info' 
 </header>
 <?php if ($d['samples'] < 2): ?><div class="dvx-note" role="note"><i class="ic i-info" aria-hidden="true"></i><span>Usage trends come from the server samples the console stores at most once a minute while a developer page is open. Schedule <span class="mono">cron/devops_collector.php</span> every minute for a continuous history.</span></div><?php endif; ?>
 
-<section class="dinf-kpis" aria-label="Resource usage">
+<section data-workspace-region="1" class="dinf-kpis" aria-label="Resource usage">
 <?php foreach ($d['kpis'] as $k): ?>
   <a class="dinf-kpi <?= h($k['tone']) ?>" href="<?= h($k['href']) ?>" style="--k:<?= h($k['c']) ?>">
     <span class="dinf-kpi-t"><i class="ic ic-sm <?= h($k['icon']) ?>" aria-hidden="true"></i><?= h($k['t']) ?><?php if ($k['ovr']): ?><span class="dvx-ovr" title="<?= h($k['ovr']) ?>">override</span><?php endif; ?></span>
@@ -35,7 +35,7 @@ $tone = ['ok' => 'ok', 'warn' => 'warn', 'bad' => 'bad', 'off' => 'off', 'info' 
 </section>
 
 <div class="dvx-grid dinf-g-store" id="storage">
-  <section class="dvx-card" aria-labelledby="dinf-dist">
+  <section data-workspace-region="2" class="dvx-card" aria-labelledby="dinf-dist">
     <div class="dvx-ch"><div><h2 class="dvx-ct" id="dinf-dist">Resource distribution</h2><p class="dvx-cs">Disk space by what uses it · <?= h($d['donut']['total']) ?> <?= $d['donut']['ovr'] ? 'total' : 'disk' ?></p></div><?php if ($d['donut']['ovr']): ?><span class="dvx-ovr" title="<?= h($d['donut']['ovr']) ?>">override</span><?php endif; ?></div>
     <div class="dinf-donut-w">
       <svg class="dinf-donut" viewBox="0 0 132 132" role="img" aria-label="Disk space distribution">
@@ -52,7 +52,7 @@ $tone = ['ok' => 'ok', 'warn' => 'warn', 'bad' => 'bad', 'off' => 'off', 'info' 
     <div class="dinf-rings"><span><i aria-hidden="true"></i>Outer ring: whole disk</span><span><i class="in" aria-hidden="true"></i>Inner ring: the app's own data (<?= h($d['donut']['app']) ?>)</span></div>
     <?php if ($d['donut']['ovr']): ?><p class="dinf-by">Disk figures <?= h($d['donut']['ovr']) ?>.</p><?php endif; ?>
   </section>
-  <section class="dvx-card dvx-flush" aria-labelledby="dinf-store">
+  <section data-workspace-region="3" class="dvx-card dvx-flush" aria-labelledby="dinf-store">
     <div class="dvx-ch pad"><div><h2 class="dvx-ct" id="dinf-store">Storage breakdown</h2><p class="dvx-cs">App folders (scanned <?= h(sl_ago($d['storage']['at'])) ?><?= $d['storage']['partial'] ? ', partial: very many files' : '' ?>) and the database · <?= h(sl_dinfPlural((int) $d['storage']['files'], 'file')) ?></p></div>
       <?php if ($d['canScan']): ?><button type="button" class="dvx-btn sm" data-sl-action="<?= h($d['ajax']) ?>" data-p-op="rescan"><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Re-scan</button><?php endif; ?></div>
     <div class="dinf-store">
@@ -70,7 +70,7 @@ $tone = ['ok' => 'ok', 'warn' => 'warn', 'bad' => 'bad', 'off' => 'off', 'info' 
 </div>
 
 <div class="dvx-grid dinf-g-top">
-  <section class="dvx-card" aria-labelledby="dinf-topo">
+  <section data-workspace-region="4" class="dvx-card" aria-labelledby="dinf-topo">
     <div class="dvx-ch"><div><h2 class="dvx-ct" id="dinf-topo">Nodes and zones</h2><p class="dvx-cs">The real parts of this installation, grouped by where they run · same health checks as Overview · click a part for its detail</p></div><a class="dvx-link" href="<?= h(sl_route('DevServices')) ?>">All services</a></div>
     <div class="dinf-zones">
       <?php foreach ($d['zones'] as $z): ?>
@@ -84,7 +84,7 @@ $tone = ['ok' => 'ok', 'warn' => 'warn', 'bad' => 'bad', 'off' => 'off', 'info' 
       <?php if (!$d['zones']): ?><div class="dvx-empty"><i class="ic i-info" aria-hidden="true"></i>Component checks are not available.</div><?php endif; ?>
     </div>
   </section>
-  <section class="dvx-card" aria-labelledby="dinf-facts">
+  <section data-workspace-region="5" class="dvx-card" aria-labelledby="dinf-facts">
     <div class="dvx-ch"><div><h2 class="dvx-ct" id="dinf-facts">Server facts</h2><p class="dvx-cs">From PHP, the operating system and MySQL</p></div></div>
     <dl class="dvx-dl dinf-facts">
       <?php foreach ($d['facts'] as $f): ?><dt><?= h($f['k']) ?></dt><dd class="<?= !empty($f['unset']) ? 'dvx-mut' : 'mono' ?>"><?= h($f['v']) ?><?php if (!empty($f['ovr'])): ?><span class="dvx-ovr" title="<?= h($f['ovr']) ?>">override</span><small class="dinf-by"><?= h($f['ovr']) ?></small><?php endif; ?><?php if (!empty($f['unset']) && $d['canEdit']): ?> · <a class="dvx-link" href="#overrides">set</a><?php endif; ?></dd><?php endforeach; ?>
@@ -93,7 +93,7 @@ $tone = ['ok' => 'ok', 'warn' => 'warn', 'bad' => 'bad', 'off' => 'off', 'info' 
 </div>
 
 <div class="dvx-grid dinf-g-plan">
-  <section class="dvx-card" aria-labelledby="dinf-plan">
+  <section data-workspace-region="6" class="dvx-card" aria-labelledby="dinf-plan">
     <div class="dvx-ch"><div><h2 class="dvx-ct" id="dinf-plan">Plan and capacity</h2><p class="dvx-cs">Limits only the provider knows, entered by a super admin, against what this server measures</p></div></div>
     <div class="dinf-cap">
       <a class="dinf-cap-i" href="<?= h(sl_route('CostSettings')) ?>"><span class="dinf-cap-t"><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Monthly server cost<?php if ($pl['costOvr']): ?><span class="dvx-ovr">override</span><?php endif; ?></span><b class="mono"><?= h($pl['cost'] ?? '—') ?></b><small><?= h($pl['costSrc']) ?></small></a>
@@ -104,7 +104,7 @@ $tone = ['ok' => 'ok', 'warn' => 'warn', 'bad' => 'bad', 'off' => 'off', 'info' 
       <a class="dinf-cap-i" href="#ovr-renewal_date"><span class="dinf-cap-t"><i class="ic ic-sm i-calendar" aria-hidden="true"></i>Plan renewal<?php if ($pl['renew']): ?><span class="dvx-ovr">override</span><?php endif; ?></span><?php if ($pl['renew']): ?><b class="mono <?= $pl['renew']['days'] < 0 ? 'dvx-bad' : ($pl['renew']['days'] <= 14 ? 'dvx-warn' : '') ?>"><?= h($pl['renew']['date']) ?></b><small><?= $pl['renew']['days'] >= 0 ? 'in ' . (int) $pl['renew']['days'] . ' days' : (int) abs($pl['renew']['days']) . ' days ago' ?> · <?= h($pl['renew']['by']) ?></small><?php else: ?><b class="mono dvx-mut">not set</b><small>From the provider's invoices.</small><?php endif; ?></a>
     </div>
   </section>
-  <section class="dvx-card" aria-labelledby="dinf-ev">
+  <section data-workspace-region="7" class="dvx-card" aria-labelledby="dinf-ev">
     <div class="dvx-ch"><div><h2 class="dvx-ct" id="dinf-ev">Recent infrastructure events</h2><p class="dvx-cs">Alerts, failed jobs, backups, database jobs, deployments and override changes · 14 days</p></div><a class="dvx-link" href="<?= h(sl_route('DevLogs')) ?>">Logs</a></div>
     <div class="dinf-feed">
       <?php foreach ($d['events'] as $e): ?><a class="dvx-row" href="<?= h($e['href']) ?>"><span class="dinf-ev-i <?= h($e['tone']) ?>"><i class="ic ic-sm <?= h($e['icon']) ?>" aria-hidden="true"></i></span><span class="col dvx-min grow"><b class="dvx-ell"><?= h($e['t']) ?></b><small class="dvx-ell"><?= h($e['s']) ?></small></span><small class="mono" title="<?= h($e['when']) ?>"><?= h($e['ago']) ?></small></a><?php endforeach; ?>
@@ -113,7 +113,7 @@ $tone = ['ok' => 'ok', 'warn' => 'warn', 'bad' => 'bad', 'off' => 'off', 'info' 
   </section>
 </div>
 
-<section class="dvx-card dvx-flush dinf-ovr" id="overrides" aria-labelledby="dinf-ovr-h">
+<section data-workspace-region="8" class="dvx-card dvx-flush dinf-ovr" id="overrides" aria-labelledby="dinf-ovr-h">
   <div class="dvx-ch pad"><div><h2 class="dvx-ct" id="dinf-ovr-h"><i class="ic ic-sm i-lock" aria-hidden="true"></i>Super-admin overrides</h2><p class="dvx-cs">For figures this host cannot report, or reports wrongly. An override replaces the measured value on every developer page and is labelled with who set it and when. Clear it to go back to the measurement. Every change is written to the activity log.<?php if (!$d['canEdit']): ?> <b>View only:</b> changing these needs the “Infrastructure overrides” section.<?php endif; ?> Also shown on <a class="dvx-link" href="<?= h(sl_route('CostSettings')) ?>#infra-overrides">Operating costs</a>.</p></div><span class="dvx-badge"><?= (int) $d['ovrSet'] ?> set</span></div>
   <div class="dvx-tw"><table class="dvx-table dinf-ovr-t">
     <thead><tr><th scope="col">Figure</th><th scope="col">Measured on this server</th><th scope="col">Override</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
@@ -132,7 +132,7 @@ $tone = ['ok' => 'ok', 'warn' => 'warn', 'bad' => 'bad', 'off' => 'off', 'info' 
 </section>
 
 <div class="dvx-grid dinf-g-jobs">
-  <section class="dvx-card dvx-flush" aria-labelledby="dinf-jobs">
+  <section data-workspace-region="9" class="dvx-card dvx-flush" aria-labelledby="dinf-jobs">
     <div class="dvx-ch pad"><div><h2 class="dvx-ct" id="dinf-jobs">Scheduled jobs and queues</h2><p class="dvx-cs">Scripts in cron/ and their last recorded run (cdb_cron_runs) · 24 h counts</p></div><a class="dvx-link" href="<?= h(sl_route('DevLogs', ['source' => 'cron'])) ?>">Cron log</a></div>
     <div class="dvx-tw"><table class="dvx-table">
       <thead><tr><th scope="col">Job</th><th scope="col">State</th><th scope="col">Last run</th><th scope="col" class="num">Runs / failed</th></tr></thead>
@@ -142,7 +142,7 @@ $tone = ['ok' => 'ok', 'warn' => 'warn', 'bad' => 'bad', 'off' => 'off', 'info' 
       </tbody>
     </table></div>
   </section>
-  <section class="dvx-card dinf-bk" aria-labelledby="dinf-bk">
+  <section data-workspace-region="10" class="dvx-card dinf-bk" aria-labelledby="dinf-bk">
     <div class="dvx-ch"><div><h2 class="dvx-ct" id="dinf-bk">Backups</h2><p class="dvx-cs">Database dumps (.sql, .sql.gz, .zip) in backups/ and the console's private backup folder · not web-accessible</p></div></div>
     <dl class="dvx-dl">
       <dt>Last backup</dt><dd class="mono <?= !$b['latest'] || $b['latest_at'] < time() - 7 * 86400 ? 'dvx-warn' : '' ?>"><?= $b['latest'] ? h(sl_date($b['latest_at'], 'M j, Y H:i') . ' · ' . sl_ago($b['latest_at'])) : 'none yet' ?></dd>

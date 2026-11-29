@@ -17,7 +17,7 @@
     var u = new URL(AJAX, location.href);
     Object.keys(params).forEach(function (k) { if (params[k] != null && params[k] !== '') u.searchParams.set(k, params[k]); });
     return fetch(u, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
-      if (r.status === 401 || r.status === 403) { var e = new Error(r.status === 401 ? 'Signed out' : 'Not allowed'); e.stop = true; throw e; }
+      if (r.status === 401 || r.status === 403 || r.status === 423) { var e = new Error(r.status === 401 ? 'Signed out' : 'Not allowed'); e.stop = true; throw e; }
       return r.json();
     });
   }
@@ -118,26 +118,6 @@
         if (paused) { tail.stop(); live('off', 'Paused'); } else { tail.start(); live('on', 'Live'); }
       });
     }
-    // KPI values and component health every 30 s
-    function pulse() {
-      get({ op: 'pulse', sec: 'overview' }).then(function (j) {
-        if (!j || !j.success) return;
-        (j.kpis || []).forEach(function (k) {
-          var card = page.querySelector('[data-dvx-kpi="' + k.k + '"]'); if (!card) return;
-          var v = card.querySelector('[data-dvx-v]'); if (v && v.textContent !== k.v) { v.textContent = k.v; card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop'); }
-          var u = card.querySelector('.dvx-kpi-v small'); if (u) u.textContent = k.u;
-          var d = card.querySelector('.dvx-delta'); if (d && k.delta) { d.textContent = k.delta.t; d.className = 'dvx-delta ' + k.delta.c; }
-          var s = card.querySelector('.dvx-kpi-s'); if (s) s.textContent = k.sub;
-        });
-        (j.components || []).forEach(function (c) {
-          page.querySelectorAll('a[href*="svc=' + c.key + '#"]').forEach(function (a) {
-            var dot = a.querySelector('.dvx-dot'); if (dot) { dot.className = 'dvx-dot ' + c.cls; dot.setAttribute('aria-label', c.st); }
-            if (a.classList.contains('dvx-node')) { a.className = 'dvx-node ' + c.cls; var sm = a.querySelector('small'); if (sm) sm.textContent = c.sub; }
-          });
-        });
-      }).catch(function () {}).finally(function () { setTimeout(pulse, document.hidden ? 60000 : 30000); });
-    }
-    setTimeout(pulse, 30000);
     // Range switch for the two charts without reloading the page
     page.addEventListener('click', function (e) {
       var a = e.target.closest('[data-dvx-range]');
@@ -183,6 +163,7 @@
         apply();
       });
     });
+    document.addEventListener('workspace:updated', apply);
     if (qIn) {
       qIn.addEventListener('input', apply);
       qIn.form.addEventListener('submit', function (e) { e.preventDefault(); apply(); });

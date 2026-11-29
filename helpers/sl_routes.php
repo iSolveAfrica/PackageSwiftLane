@@ -223,6 +223,9 @@ function sl_routes(): array
         'AgentPortal'       => 'agent_portal.php',
 
         // Developer
+        'DevTraces' => 'dev_traces.php',
+        'DevEngineering' => 'dev_engineering.php',
+        'DevSecurity' => 'dev_security.php',
         'DevOverview'       => 'dev_overview.php',
         'DevServices'       => 'dev_services.php',
         'DevLogs'           => 'dev_logs.php',

@@ -155,6 +155,8 @@ function sl_moduleRouteMap(): array
 function sl_moduleDevPages(): array
 {
     return [
+        'dev_traces.php' => 'metrics',
+        'dev_engineering.php' => 'engineering', 'dev_security.php' => 'security',
         'dev_overview.php' => 'overview', 'dev_services.php' => 'services', 'dev_logs.php' => 'logs', 'dev_metrics.php' => 'metrics',
         'dev_infrastructure.php' => 'infrastructure', 'dev_overrides.php' => 'overrides', 'dev_alerts.php' => 'alerts',
         'dev_deployments.php' => 'deployments', 'dev_github.php' => 'github', 'dev_integrations.php' => 'github',
@@ -168,6 +170,8 @@ function sl_moduleDevPages(): array
 function sl_moduleDevNav(): array
 {
     return [
+        'devtrace' => 'metrics',
+        'deveng' => 'engineering', 'devsec' => 'security',
         'devov' => 'overview', 'devsvc' => 'services', 'devlogs' => 'logs', 'devmet' => 'metrics', 'devinfra' => 'infrastructure',
         'devdep' => 'deployments', 'devalert' => 'alerts', 'devissues' => 'issues', 'devint' => 'github', 'devgh' => 'github',
         'devdb' => 'database', 'devover' => 'overrides', 'devmod' => 'modules', 'devaccess' => 'access', 'devbilling' => 'logs',

@@ -12,14 +12,14 @@ include CDP_ROOT . '/views/sl/pages/partials/dev_subnav.php';
 ?>
 <div class="dvx-page" data-dvx-page="services" data-dvx-ajax="<?= h($d['ajax']) ?>">
 <header class="dvx-head">
-  <div class="col g4"><h1 class="dvx-title">Services</h1><p class="dvx-lede"><?= (int) $c['all'] ?> components · <span class="dvx-ok"><?= (int) $c['ok'] ?> healthy</span> · <span class="dvx-warn"><?= (int) $c['degraded'] ?> degraded</span> · <span class="dvx-bad"><?= (int) $c['down'] ?> down</span> · <?= (int) $c['other'] ?> not set up or idle · checked <?= h(date('H:i:s')) ?></p></div>
+  <div class="col g4"><h1 class="dvx-title">Services</h1><p class="dvx-lede" data-workspace-region="service-counts"><?= (int) $c['all'] ?> components · <span class="dvx-ok"><?= (int) $c['ok'] ?> healthy</span> · <span class="dvx-warn"><?= (int) $c['degraded'] ?> degraded</span> · <span class="dvx-bad"><?= (int) $c['down'] ?> down</span> · <?= (int) $c['other'] ?> not set up or idle · checked <?= h(date('H:i:s')) ?></p></div>
   <div class="row g8 wrap"><a class="dvx-btn" href="<?= h(sl_url(['svc' => null])) ?>"><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Check again</a></div>
 </header>
 <?php if (!empty($d['blocked'])): ?><div class="dvx-note" role="note"><i class="ic i-info" aria-hidden="true"></i><span>This copy runs on the single-threaded PHP built-in server, so the web and API checks use the recorded requests of the last 15 minutes instead of an HTTP request to itself.</span></div><?php endif; ?>
 
-<section class="dvx-card dvx-flush">
+<section data-workspace-region="1" class="dvx-card dvx-flush">
   <form class="dvx-toolbar" method="get" data-dvx-filter>
-    <div class="dvx-tabs" role="group" aria-label="Status"><?php foreach ($d['tabs'] as $t): ?><a class="<?= h($t['cls']) ?>" href="<?= h($t['href']) ?>" data-dvx-tab="<?= h($t['k']) ?>"><?= h($t['label']) ?> <span class="mono"><?= (int) $t['n'] ?></span></a><?php endforeach; ?></div>
+    <div class="dvx-tabs" role="group" aria-label="Status"><?php foreach ($d['tabs'] as $t): ?><a class="<?= h($t['cls']) ?>" href="<?= h($t['href']) ?>" data-dvx-tab="<?= h($t['k']) ?>"><?= h($t['label']) ?> <span class="mono" data-workspace-region="service-tab-<?= h($t['k']) ?>"><?= (int) $t['n'] ?></span></a><?php endforeach; ?></div>
     <span class="grow"></span>
     <?php if ($d['filter'] !== 'all'): ?><input type="hidden" name="filter" value="<?= h($d['filter']) ?>"><?php endif; ?>
     <label class="dvx-search"><i class="ic ic-sm i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q']) ?>" placeholder="Search services" aria-label="Search services" data-dvx-q></label>
