@@ -103,6 +103,13 @@ function sl_dcTools($user): array
         }
         $out[] = ['label' => $labels[$k] ?? $label, 'href' => $href, 'icon' => $icons[$k] ?? 'ph-wrench'];
     }
+    // pages added beside the section sub-navigation: shown when present and granted
+    foreach ([['dev_engineering.php', 'engineering', 'Engineering health', 'ph-heartbeat'], ['dev_security.php', 'security', 'ISO 27001 evidence', 'ph-certificate'],
+        ['dev_traces.php', 'metrics', 'Request traces', 'ph-path'], ['developer_console.php', 'overview', 'Console (ops shell)', 'ph-terminal-window']] as [$file, $sec, $label, $icon]) {
+        if (is_file(CDP_ROOT . '/' . $file) && sl_dcTry(fn() => sl_dvxAllowed($user, $sec), false)) {
+            $out[] = ['label' => $label, 'href' => $file, 'icon' => $icon];
+        }
+    }
     if (is_file(CDP_ROOT . '/dev_billing.php') || isset(sl_routes()['DevBilling'])) {
         $out[] = ['label' => 'Message costs', 'href' => sl_route('DevBilling'), 'icon' => 'ph-file-text'];
     }

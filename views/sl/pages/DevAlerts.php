@@ -17,7 +17,7 @@ $ajax = $d['ajax'];
   <div class="row g8 wrap"><button type="button" class="dvx-btn" data-sl-action="<?= h($ajax) ?>" data-p-op="evaluate"><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Evaluate rules now</button><?php if ($d['rulesReady']): ?><button type="button" class="dvx-btn primary" data-dal-rule="{}"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New rule</button><?php endif; ?></div>
 </header>
 
-<section class="dal-totals" aria-label="Alert totals">
+<section data-workspace-region="1" class="dal-totals" aria-label="Alert totals">
 <?php foreach ($d['totals'] as $t): ?>
   <a class="dal-tot <?= h($t['tone']) ?><?= $d['sev'] === $t['k'] ? ' on' : '' ?>" href="<?= h($t['href']) ?>"><span class="dal-tot-h"><span class="dal-tot-i"><i class="ic ic-sm <?= h($t['icon']) ?>" aria-hidden="true"></i></span><?= h($t['t']) ?></span><b class="mono"><?= h((string) $t['n']) ?></b><small><?= h($t['sub']) ?></small></a>
 <?php endforeach; ?>
@@ -25,7 +25,7 @@ $ajax = $d['ajax'];
 
 <?php if (!empty($d['selOutside'])): ?><div class="dvx-note" role="note"><i class="ic i-info" aria-hidden="true"></i><span>The alert you opened is not in this filter. <a class="dvx-link" href="<?= h($d['selOutside']) ?>">Show all alerts</a></span></div><?php endif; ?>
 
-<section class="dvx-card dvx-flush" aria-labelledby="dal-list" data-sl-scope>
+<section data-workspace-region="2" class="dvx-card dvx-flush" aria-labelledby="dal-list" data-sl-scope>
   <div class="dvx-ch pad">
     <div><h2 class="dvx-ct" id="dal-list">Alerts</h2><p class="dvx-cs">Click an alert for its detail and timeline · acknowledge to take ownership</p></div>
     <div class="row g8 wrap">
@@ -36,7 +36,7 @@ $ajax = $d['ajax'];
   </div>
   <div class="dvx-tw"><table class="dvx-table dal-table">
     <thead><tr><th scope="col">Alert · service</th><th scope="col">Status</th><th scope="col">Severity</th><th scope="col">Triggered</th><th scope="col">Duration</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-    <tbody>
+    <tbody data-workspace-delegated data-workspace-region="table-1">
     <?php foreach ($d['alerts'] as $a): ?>
       <tr class="dal-row<?= $a['sel'] ? ' on' : '' ?>" tabindex="0" data-dinf-alert="<?= h(json_encode($a)) ?>" aria-label="<?= h($a['t'] . ', ' . $a['stLabel'] . ', ' . $a['sev']) ?>">
         <td><span class="row g10 dvx-min"><span class="dvx-dot <?= $a['st'] === 'resolved' ? 'ok' : h($a['sevCls']) ?>" aria-hidden="true"></span><span class="col dvx-min"><b class="fw5 dal-t"><?= h($a['t']) ?></b><small class="dvx-mut dal-sub"><span class="dal-svc"><?= h($a['svc']) ?></span> · <?= h($a['value'] !== '' ? $a['value'] . ($a['limit'] ? ' · limit ' . $a['limit'] : '') : $a['detail']) ?></small></span></span></td>
@@ -53,7 +53,7 @@ $ajax = $d['ajax'];
 </section>
 
 <div class="dvx-grid dal-g">
-  <section class="dvx-card" aria-labelledby="dal-trend">
+  <section data-workspace-region="3" class="dvx-card" aria-labelledby="dal-trend">
     <div class="dvx-ch"><div><h2 class="dvx-ct" id="dal-trend">Alerts opened per day</h2><p class="dvx-cs">Last 14 days, by severity</p></div><span class="dvx-legend"><span><i style="background:var(--red)"></i>Critical</span><span><i style="background:var(--yellow)"></i>Warning</span><span><i style="background:var(--sky)"></i>Info</span></span></div>
     <div class="dal-bars" role="img" aria-label="Alerts opened per day, last 14 days">
       <?php foreach ($d['perDay'] as $p): ?><a class="dal-bar" href="<?= h(sl_url(['tab' => 'all', 'q' => null, 'alert' => null])) ?>" title="<?= h($p['l'] . ': ' . $p['n'] . ' (' . $p['c'] . ' critical, ' . $p['w'] . ' warning, ' . $p['i'] . ' info)') ?>"><span class="dal-stack"><i class="i" style="height:<?= $p['hi'] ?>%"></i><i class="w" style="height:<?= $p['hw'] ?>%"></i><i class="c" style="height:<?= $p['hc'] ?>%"></i></span><small><?= h($p['short']) ?></small></a><?php endforeach; ?>
@@ -62,7 +62,7 @@ $ajax = $d['ajax'];
     <h3 class="dvx-h3">Most frequent sources · 14 days</h3>
     <div class="dvx-bars"><?php foreach ($d['sources'] as $x): ?><a class="dvx-bar" href="<?= h($x['href']) ?>"><span class="dvx-ell"><?= h($x['svc']) ?></span><span class="dvx-bar-t"><i style="width:<?= max(2, $x['pct']) ?>%"></i></span><b class="mono"><?= (int) $x['n'] ?></b><small><?= (int) $x['n'] === 1 ? 'alert' : 'alerts' ?></small></a><?php endforeach; ?><?php if (!$d['sources']): ?><span class="dvx-mut sm">No alert in 14 days.</span><?php endif; ?></div>
   </section>
-  <section class="dvx-card" aria-labelledby="dal-ntf">
+  <section data-workspace-region="4" class="dvx-card" aria-labelledby="dal-ntf">
     <div class="dvx-ch"><div><h2 class="dvx-ct" id="dal-ntf"><i class="ic ic-sm i-mail" aria-hidden="true"></i>Notification channel</h2><p class="dvx-cs">E-mail to the developers assigned to this console when an alert opens (sent after each rule evaluation)</p></div></div>
     <form class="col g10" data-sl-form data-sl-reload action="<?= h($ajax) ?>" method="post">
       <input type="hidden" name="op" value="notify_save">
@@ -77,11 +77,11 @@ $ajax = $d['ajax'];
   </section>
 </div>
 
-<section class="dvx-card dvx-flush" aria-labelledby="dal-rules" id="rules">
+<section data-workspace-region="5" class="dvx-card dvx-flush" aria-labelledby="dal-rules" id="rules">
   <div class="dvx-ch pad"><div><h2 class="dvx-ct" id="dal-rules">Alert rules</h2><p class="dvx-cs"><?= count($d['rules']) ?> rules on measured metrics, plus the built-in service checks that run with every server sample · value now is measured as you load this page</p></div><?php if ($d['rulesReady']): ?><button type="button" class="dvx-btn sm" data-dal-rule="{}"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New rule</button><?php endif; ?></div>
   <div class="dvx-tw"><table class="dvx-table dal-rules">
     <thead><tr><th scope="col">Rule</th><th scope="col">Condition</th><th scope="col">Value now</th><th scope="col">Severity</th><th scope="col">Notify</th><th scope="col">On</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-    <tbody>
+    <tbody data-workspace-delegated data-workspace-region="table-2">
     <?php foreach ($d['rules'] as $r): ?>
       <tr>
         <td><b class="fw5"><?= h($r['label']) ?></b></td>

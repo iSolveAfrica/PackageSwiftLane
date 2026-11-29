@@ -1,4 +1,4 @@
 <?php
-/** developer.php Replaced by the developer console dev_console.php; old URL kept for bookmarks. */
+/** developer.php Old URL kept for bookmarks: opens the developer console dev_console.php (Shield design). The console shell developer_console.php stays available. */
 header("Location: dev_console.php", true, 301);
 exit;

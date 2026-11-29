@@ -77,7 +77,7 @@ class User
      */
     private function cdp_checkInactivity()
     {
-        if (isset($_SESSION['LAST_ACTIVITY']) && (time() - $_SESSION['LAST_ACTIVITY'] > 1440)) {
+        if (isset($_SESSION['LAST_ACTIVITY']) && (time() - $_SESSION['LAST_ACTIVITY'] > (int) ini_get('session.gc_maxlifetime'))) {
             if (isset($_SESSION['userlevel']) && $_SESSION['userlevel'] == 1) {
                 $this->cdp_logout();
                 $this->cdp_clearBrowserCache();
