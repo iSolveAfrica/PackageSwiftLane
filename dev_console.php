@@ -27,5 +27,4 @@ $sl_dcLive['me'] = $sl_dcMe;
 $sl_dcLive['env'] = $sl_dcEnv;
 $sl_dcLive['company'] = $sl_dcCompany;
 $sl_dcAjax = 'ajax/sl/dev_console_ajax.php';
-$sl_dcVer = (string) max(@filemtime(CDP_ROOT . '/assets/swiftlane/devconsole/shield.js'), @filemtime(CDP_ROOT . '/assets/swiftlane/devconsole/live.js'), @filemtime(CDP_ROOT . '/assets/swiftlane/devconsole/live.css'));
 require CDP_ROOT . '/views/sl/pages/DevConsole.php';

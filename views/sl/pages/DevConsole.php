@@ -7,7 +7,8 @@
  * content and say so with a "Reference data" pill.
  *
  * Variables: $sl_dcBrand, $sl_dcCompany, $sl_dcEnv, $sl_dcMe [name, ini, role, mail], $sl_dcTools
- * [label, href, icon], $sl_dcLive (payload), $sl_dcAjax, $sl_dcVer.
+ * [label, href, icon], $sl_dcLive (payload), $sl_dcAjax. Asset URLs go through cdp_asset() so they
+ * resolve from the site root inside the staff app (apps/staff/app.php/...) and carry a version stamp.
  */
 ?><!doctype html>
 <html lang="en" data-rf-theme="dark">
@@ -16,16 +17,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title><?= h($sl_dcBrand) ?></title>
-<link rel="icon" href="assets/swiftlane/brand/favicon-64.png">
-<link rel="stylesheet" href="assets/swiftlane/devconsole/shield.css?v=<?= h($sl_dcVer) ?>">
-<link rel="stylesheet" href="assets/swiftlane/devconsole/live.css?v=<?= h($sl_dcVer) ?>">
+<link rel="icon" href="<?= h(cdp_asset('assets/swiftlane/brand/favicon-64.png')) ?>">
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/devconsole/shield.css')) ?>">
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/devconsole/live.css')) ?>">
 </head>
 <body>
 
 <!-- ===================== TOP BAR ===================== -->
 <header class="topbar">
   <div class="brand">
-    <img src="assets/swiftlane/brand/swift-mark.png" alt="<?= h($sl_dcBrand) ?>">
+    <img src="<?= h(cdp_asset('assets/swiftlane/brand/swift-mark.png')) ?>" alt="<?= h($sl_dcBrand) ?>">
     <div><b><?= h($sl_dcBrand) ?></b><small><?= h($sl_dcCompany) ?> · Developer</small></div>
     <button class="iconbtn collapse" id="navToggle" aria-label="Toggle navigation"><i class="ph ph-sidebar-simple"></i></button>
   </div>
@@ -531,7 +532,7 @@
 <div class="ct" id="ct"></div>
 
 <script>window.SL=<?= json_encode($sl_dcLive, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;window.SL_AJAX=<?= json_encode($sl_dcAjax) ?>;</script>
-<script src="assets/swiftlane/devconsole/shield.js?v=<?= h($sl_dcVer) ?>"></script>
-<script src="assets/swiftlane/devconsole/live.js?v=<?= h($sl_dcVer) ?>"></script>
+<script src="<?= h(cdp_asset('assets/swiftlane/devconsole/shield.js')) ?>"></script>
+<script src="<?= h(cdp_asset('assets/swiftlane/devconsole/live.js')) ?>"></script>
 </body>
 </html>
