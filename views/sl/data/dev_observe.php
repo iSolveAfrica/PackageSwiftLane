@@ -52,6 +52,10 @@ function sl_dvxAllowed($user, string $section): bool
 /** Super-admin override for an infrastructure figure (package "infra"); null when none is set. */
 function sl_dvxOverride(string $key)
 {
+    // load the overrides store wherever this is used, so every developer page applies the same figures
+    if (!function_exists('cdp_devOverride') && is_file(CDP_ROOT . '/helpers/dev_infra.php')) {
+        require_once CDP_ROOT . '/helpers/dev_infra.php';
+    }
     if (function_exists('cdp_devOverride')) {
         try {
             $v = cdp_devOverride($key);
@@ -683,6 +687,21 @@ function sl_dvxComponents(): array
         'logs' => 'backup.php']);
 
     foreach ($c as $k => &$x) {
+        // Manual data switch (Shield console / infrastructure overrides): a forced status or uptime
+        // replaces the measured one here, so every developer page shows the same figure.
+        $x['measured_status'] = $x['status'];
+        $x['measured_uptime'] = $x['uptime'];
+        $ovSt = sl_dvxOverride('comp_' . $k . '_status');
+        if ($ovSt !== null && in_array($ovSt, ['operational', 'degraded', 'down', 'not_configured'], true)) {
+            $x['status'] = $ovSt;
+            $x['manual'] = true;
+            $x['sub'] = trim($x['sub'] . ' · manual status');
+        }
+        $ovUp = sl_dvxOverride('comp_' . $k . '_uptime');
+        if ($ovUp !== null && is_numeric($ovUp)) {
+            $x['uptime'] = (float) $ovUp;
+            $x['manual'] = true;
+        }
         $st = sl_dvxSt($x['status']);
         $x['st'] = $st[0];
         $x['cls'] = $st[1];

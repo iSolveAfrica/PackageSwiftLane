@@ -26,3 +26,43 @@ a.nav-item{text-decoration:none}
 
 /* drawer links that look like the design's buttons */
 a.btn{text-decoration:none}
+
+/* sidebar: one line per label, so the footer never squeezes the menu (long server names, long company names) */
+.brand .sl-brand-t{min-width:0}
+.brand .sl-brand-t b,.brand .sl-brand-t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-foot{gap:6px;padding:8px 10px}
+.envcard{padding:7px 10px;min-width:0}
+.envcard>div:not(.avatar){min-width:0;flex:1}
+.envcard b,.envcard small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.envcard b{font-size:12.5px}
+.side-body{min-height:0}
+/* short screens: keep the menu usable; status stays in the top bar, the server on Infrastructure */
+@media (max-height:860px){.side-foot .sl-short-hide{display:none}}
+@media (max-height:640px){.side-foot{display:none}}
+
+/* editable data: inputs, drawers, switches (Manual data, Billing & Pricing, ISO 27001 / SOC 2 register) */
+.sl-in{height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--rf-line);background:var(--rf-surface-2);color:var(--rf-text);font:inherit;font-size:12.5px;min-width:0;max-width:100%}
+textarea.sl-in{height:auto;padding:8px 10px;resize:vertical;line-height:1.45;width:100%}
+input[type=file].sl-in{padding:5px 8px;height:auto}
+.sl-in:focus{outline:2px solid color-mix(in srgb,var(--rf-accent) 60%,transparent);outline-offset:0;border-color:var(--rf-accent)}
+.sl-in:disabled{opacity:.6;cursor:not-allowed}
+.sl-form{display:grid;gap:12px}
+.sl-form label{display:grid;gap:5px;font-size:11.5px;font-weight:700;color:var(--rf-muted)}
+.sl-form label .sl-in{width:100%}
+.sl-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.sl-grid2{grid-template-columns:1fr}}
+.sl-static{font-weight:600;color:var(--rf-text);font-size:12.5px;padding:7px 0}
+.sl-list{display:grid;gap:6px}
+.sl-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;background:var(--rf-surface-2);border:1px solid var(--rf-line)}
+.sl-row>i{font-size:17px;color:var(--rf-muted)}
+.sl-row b{display:block;font-size:12.8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl-row b a{color:var(--rf-a300);text-decoration:none}
+.sl-row small{display:block;font-size:11px;color:var(--rf-faint)}
+.sl-row.click{cursor:pointer}
+.sl-row.click:hover{border-color:var(--rf-accent)}
+.sl-add{display:grid;gap:10px;padding:12px;border:1px dashed var(--rf-line);border-radius:10px}
+.sl-ro{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--rf-warn);background:color-mix(in srgb,var(--rf-warn) 10%,var(--rf-surface-2));border:1px solid color-mix(in srgb,var(--rf-warn) 28%,transparent);margin-bottom:12px}
+.sl-seg button{height:26px;font-size:11.5px}
+.sl-seg button:disabled{cursor:not-allowed;opacity:.7}
+#manTbl td,#billMsg td,#billFixed td{vertical-align:middle}
+.exc.click{cursor:pointer}

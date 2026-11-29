@@ -16,6 +16,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="csrf-token" content="<?= h($sl_dcCsrf) ?>">
 <title><?= h($sl_dcBrand) ?></title>
 <link rel="icon" href="<?= h(cdp_asset('assets/swiftlane/brand/favicon-64.png')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/devconsole/shield.css')) ?>">
@@ -27,7 +28,7 @@
 <header class="topbar">
   <div class="brand">
     <img src="<?= h(cdp_asset('assets/swiftlane/brand/swift-mark.png')) ?>" alt="<?= h($sl_dcBrand) ?>">
-    <div><b><?= h($sl_dcBrand) ?></b><small><?= h($sl_dcCompany) ?> · Developer</small></div>
+    <div class="sl-brand-t" title="<?= h($sl_dcCompany) ?> · Developer console"><b><?= h($sl_dcBrand) ?></b><small>Developer console</small></div>
     <button class="iconbtn collapse" id="navToggle" aria-label="Toggle navigation"><i class="ph ph-sidebar-simple"></i></button>
   </div>
   <div class="page-head">
@@ -80,6 +81,8 @@
     <button class="nav-item" data-go="changes"><i class="ph ph-git-branch"></i>Change &amp; Deploys</button>
     <div class="nav-label">Administration</div>
     <button class="nav-item" data-go="apikeys"><i class="ph ph-key"></i>API Keys</button>
+    <button class="nav-item" data-go="manual"><i class="ph ph-hand"></i>Manual data<span class="tag n" id="manTag">Auto</span></button>
+    <button class="nav-item" data-go="billing"><i class="ph ph-coins"></i>Billing &amp; Pricing</button>
     <button class="nav-item" data-go="settings"><i class="ph ph-gear-six"></i>Settings</button>
     <button class="nav-item" data-go="account"><i class="ph ph-user-circle"></i>My Account Security</button>
     <div class="nav-label">Swift Lane DevOps</div>
@@ -90,14 +93,14 @@
   </div>
   <div class="side-foot">
     <div class="envcard" id="envBtn"><i class="ph ph-stack"></i><div><small>Environment</small><b id="envName"><?= h($sl_dcEnv) ?></b></div><i class="ph ph-caret-right chev muted"></i></div>
-    <div class="envcard" data-go="infra"><i class="ph ph-globe-hemisphere-east"></i><div><small>Regions</small><b>3 active · Accra primary</b></div><i class="ph ph-caret-right chev muted"></i></div>
-    <div class="envcard" data-go="services"><i class="ph ph-pulse"></i><div><small>Status</small><b class="warn-t" style="font-size:12px">2 degraded · 1 down</b></div><i class="ph ph-caret-right chev muted"></i></div>
+    <div class="envcard sl-short-hide" data-go="infra"><i class="ph ph-globe-hemisphere-east"></i><div><small>Regions</small><b>3 active · Accra primary</b></div><i class="ph ph-caret-right chev muted"></i></div>
+    <div class="envcard sl-short-hide" data-go="services"><i class="ph ph-pulse"></i><div><small>Status</small><b class="warn-t" style="font-size:12px">2 degraded · 1 down</b></div><i class="ph ph-caret-right chev muted"></i></div>
     <div class="envcard" id="sideUser" data-go="account" style="background:none"><div class="avatar sm" id="sideAv" style="background:#2f6fb0"><?= h($sl_dcMe['ini']) ?></div><div style="min-width:0"><b id="sideName"><?= h($sl_dcMe['name']) ?></b><small id="sideMail"><?= h($sl_dcMe['mail']) ?></small></div><i class="ph ph-caret-right chev muted"></i></div>
   </div>
 </aside>
 
 <main id="main">
-  <div class="ro-banner card" style="margin-bottom:14px;align-items:center;gap:10px;border-left:3px solid var(--rf-info)"><i class="ph ph-eye info-t" style="font-size:20px"></i><div><b>External Auditor: read-only, scoped session granted by Amandoxa El-yeram.</b> <span class="muted">Comments, unmasking and response actions are disabled. Access auto-expires 30 Nov 2026.</span></div></div>
+  <div class="ro-banner card" style="margin-bottom:14px;align-items:center;gap:10px;border-left:3px solid var(--rf-info)"><i class="ph ph-eye info-t" style="font-size:20px"></i><div><b>External Auditor: read-only, scoped session granted by Henry Cobblah.</b> <span class="muted">Comments, unmasking and response actions are disabled. Access auto-expires 30 Nov 2026.</span></div></div>
 
   <!-- ============ OVERVIEW ============ -->
   <section class="view" id="v-overview">
@@ -217,7 +220,7 @@
       <div class="card" id="caseCard">
         <div class="chead" style="align-items:flex-start"><div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="chip bad">Critical</span><span class="chip acc">Insider fraud · PB-07</span><span class="mono faint">INC-2026-0417</span></div>
           <h3 style="font-size:17px;margin-top:8px">Settlement redirection — merchant ••7731 bank account changed, then Trigger Selected</h3>
-          <div class="sub" style="margin-top:3px">Opened 08:09 GMT by rule CR-02 · Commander Henry Cobblah · Analyst Kwame Asante · Watchers 7</div></div></div>
+          <div class="sub" style="margin-top:3px">Opened 08:09 GMT by rule CR-02 · Commander Henry Cobblah · Analyst Samson · Watchers 7</div></div></div>
         <div class="grid g3" style="gap:10px;margin-bottom:14px">
           <div class="card" style="background:var(--rf-surface-2);padding:12px"><div class="cap">BoG CISD notice</div><div class="clock bad-t" id="clkBog">--:--:--</div><small class="faint">24h window · started 08:30</small></div>
           <div class="card" style="background:var(--rf-surface-2);padding:12px"><div class="cap">DPC (Act 843)</div><div class="clock" style="color:var(--rf-faint);font-size:18px;padding:6px 0 4px">Not triggered</div><small class="faint">No PII exfil confirmed</small></div>
@@ -341,7 +344,7 @@
       <div class="card"><div class="chead"><h3>Governance calendar</h3><span class="sub">ISMS · SOC 2 · regulators</span></div><div id="govCal"></div></div>
     </div>
     <div class="grid g-7-5 mt">
-      <div class="card"><div class="chead"><h3>Security programme portfolio</h3><span class="sub">PMO · Olanero Tunde</span></div><div class="tscroll"><table class="tbl" id="projTbl"></table></div></div>
+      <div class="card"><div class="chead"><h3>Security programme portfolio</h3><span class="sub">PMO · Samson</span></div><div class="tscroll"><table class="tbl" id="projTbl"></table></div></div>
       <div class="card"><div class="chead"><h3>Risk register — top risks</h3><span class="sub">likelihood × impact</span></div><div class="rrwrap"><div class="rr" id="rr"></div><div id="rrList" class="dl" style="font-size:12px"></div></div></div>
     </div>
     <div class="card mt"><div class="chead"><h3>Decisions &amp; action items</h3><span class="sub">from ISMS committee · 04 Nov 2026</span></div><div class="tscroll"><table class="tbl" id="actTbl"></table></div></div>
@@ -423,7 +426,7 @@
       <div class="card"><div class="chead"><h3>Audit outcome</h3><span class="chip ok">Recommended &amp; certified</span></div>
         <div class="statmini" id="isoStats"></div>
         <div class="cap mt" style="margin-bottom:8px">Scope</div><p style="margin:0;font-size:13px" class="muted">The information security management system supporting the design, development, operation and support of the Swift Lane payments platform (admin console, merchant portal, APIs, settlement and wallet services, POS terminal management), operated from Accra HQ, Kumasi DR site and cloud hosting, per Statement of Applicability v3.2 dated 28 Apr 2026.</p>
-        <div class="cap mt" style="margin-bottom:6px">Lead auditor's conclusion</div><p style="margin:0;font-size:13px">"The ISMS is effectively implemented and maintained. Leadership commitment is strong, with a CEO-chaired ISMS committee. Three minor nonconformities were raised; none affects the integrity of the ISMS. Certification is recommended." <span class="faint">— R. Quartey, Lead Auditor</span></p></div>
+        <div class="cap mt" style="margin-bottom:6px">Lead auditor's conclusion</div><p style="margin:0;font-size:13px">"The ISMS is effectively implemented and maintained. Leadership commitment is strong, with a CEO-chaired ISMS committee. Three minor nonconformities were raised; none affects the integrity of the ISMS. Certification is recommended." <span class="faint">— Lead auditor (certification body), Lead Auditor</span></p></div>
     </div>
     <div class="card mt"><div class="chead"><h3>Certification cycle</h3></div><div class="pipe" id="isoPipe" style="--p:43%"></div></div>
     <div class="grid g-7-5 mt">
@@ -518,6 +521,34 @@
       <div class="card"><div class="chead"><h3>Detection thresholds</h3></div><div class="form" id="thr"></div></div>
       <div class="card"><div class="chead"><h3>Masking policy</h3><span class="chip grey"><i class="ph ph-lock-simple"></i>Locked by ISMS policy</span></div><div id="maskPol"></div>
         <div class="chead mt"><h3>Alert routing</h3></div><div id="routing"></div></div>
+    </div>
+  </section>
+
+  <!-- ============ MANUAL DATA (Swift Lane addition) ============ -->
+  <section class="view" id="v-manual">
+    <div class="vhead"><div><h2>Manual data</h2><p>Every figure the console measures, with a switch per figure: <b>Auto</b> uses the live measurement, <b>Manual</b> uses the value you enter. Manual values apply on every developer page.</p></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="synthetic sl-live"><i class="ph ph-broadcast"></i>Live data</span><span class="chip grey" id="manRights"></span></div></div>
+    <div class="grid g4" id="manKpis" style="margin-bottom:16px"></div>
+    <div class="card"><div class="chead"><h3>Figures</h3><span class="sub" id="manSub"></span><div class="right"><select class="sel" id="manGroup"><option value="">All groups</option></select><input class="sel" id="manQ" placeholder="Search figures…" style="min-width:180px"></div></div>
+      <div class="tscroll"><table class="tbl" id="manTbl"></table></div></div>
+  </section>
+
+  <!-- ============ BILLING & PRICING (Swift Lane addition) ============ -->
+  <section class="view" id="v-billing">
+    <div class="vhead"><div><h2>Billing &amp; Pricing</h2><p>What the platform costs to run: per-message prices against real usage, and the fixed price of each server and service. Prices are shared with Message costs and Operating costs.</p></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="synthetic sl-live"><i class="ph ph-broadcast"></i>Live data</span><span class="chip grey" id="billRights"></span></div></div>
+    <div class="grid g4" id="billKpis" style="margin-bottom:16px"></div>
+    <div class="grid g-main">
+      <div class="stack">
+        <div class="card"><div class="chead"><h3>Spend per day</h3><span class="sub">last 30 days · messages + fixed resources</span></div><div id="billChart" style="height:210px;position:relative"></div>
+          <div class="legend"><span><i class="sw" style="background:var(--rf-c-sky)"></i>SMS</span><span><i class="sw" style="background:var(--rf-ok)"></i>WhatsApp</span><span><i class="sw" style="background:var(--rf-c-peri)"></i>E-mail</span><span><i class="sw" style="background:var(--rf-warn)"></i>Fixed resources</span></div></div>
+        <div class="card"><div class="chead"><h3>Usage-priced resources</h3><span class="sub">price per message · usage this month</span></div><div class="tscroll"><table class="tbl" id="billMsg"></table></div></div>
+        <div class="card"><div class="chead"><h3>Fixed resources</h3><span class="sub">servers, backups, staging and services</span><div class="right"><button class="btn sm rw" id="billAdd"><i class="ph ph-plus"></i>Add resource</button></div></div><div class="tscroll"><table class="tbl" id="billFixed"></table></div></div>
+      </div>
+      <div class="stack">
+        <div class="card"><div class="chead"><h3>Where the money goes</h3><span class="sub">this month</span></div><div class="donut-wrap"><div id="billDonut"></div><div class="dl" id="billLegend" style="flex:1"></div></div></div>
+        <div class="card"><div class="chead"><h3>How spend is worked out</h3></div><div class="feed" id="billHow"></div></div>
+      </div>
     </div>
   </section>
 

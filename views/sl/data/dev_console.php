@@ -15,6 +15,7 @@
  * Personal data is masked the same way the design masks it: e-mail a***@domain, phone ••• 123.
  */
 require_once __DIR__ . '/dev_observe.php';
+require_once CDP_ROOT . '/helpers/dev_shield.php';
 
 /** Run a block, returning $fallback when it throws (missing table, old schema). */
 function sl_dcTry(callable $fn, $fallback = [])
@@ -592,7 +593,8 @@ function sl_dcLive($user, bool $light = false): array
     $posture = max(0, min(100, (int) round(100 - $cnt['bad'] * 15 - $cnt['warn'] * 6 - $crit * 8 - count($alerts) * 2 - $cnt['off'] * 1.5)));
     $verified = count(array_filter($money, fn($e) => in_array($e['approval'], ['Gateway verified', 'Recorded by staff'], true)));
     $d = [
-        'at' => date('H:i:s'), 'ts' => date('Y-m-d H:i:s'), 'tz' => date_default_timezone_get(), 'host' => (string) gethostname(),
+        'at' => date('H:i:s'), 'ts' => date('Y-m-d H:i:s'), 'tz' => date_default_timezone_get(), 'host' => (string) (sl_dvxOverride('server_label') ?? gethostname()),
+        'region' => (string) (sl_dvxOverride('region') ?? ''),
         'sys' => ['ok' => $cnt['bad'] === 0 && $cnt['warn'] === 0, 'degraded' => $cnt['warn'], 'down' => $cnt['bad'], 'healthy' => $cnt['ok'], 'off' => $cnt['off'], 'total' => count($comps)],
         'health' => sl_dcHealthKpis(),
         'sec' => ['posture' => $posture, 'coverage' => $money ? (int) round($verified / count($money) * 100) : null, 'anomalies' => $anom, 'incidents' => $crit, 'alerts' => count($alerts)],
@@ -617,5 +619,11 @@ function sl_dcLive($user, bool $light = false): array
     $d['sources'] = sl_dcTry(fn() => sl_dvxSources());
     $d['me'] = sl_dcMe($user);
     $d['biz'] = sl_dcBusiness($money);
+    // editable data (helpers/dev_shield.php): people, rights, compliance register, manual switch, billing
+    $d['admins'] = sl_shieldAdmins();
+    $d['can'] = sl_shieldCan($user);
+    $d['compliance'] = sl_shieldCompliance();
+    $d['manual'] = sl_shieldManualRows();
+    $d['billing'] = sl_shieldBilling();
     return $d;
 }
