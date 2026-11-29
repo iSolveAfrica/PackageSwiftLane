@@ -13,6 +13,11 @@ if ($key === 'smtp') {
     header('Location: comms_settings.php#cs-email');
     exit;
 }
+// Google key and map centre are part of Settings > Maps & addresses (one place for every map).
+if ($key === 'google') {
+    header('Location: maps_settings.php');
+    exit;
+}
 if (!isset($forms[$key])) {
     header('Location: tools.php');
     exit;

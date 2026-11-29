@@ -1,5 +1,6 @@
 /* Journey map: draws the direct route (great circle) on a real map and places the aircraft
- * along it at the shipment's stage. Needs Leaflet (assets/vendor/libs/leaflet). */
+ * along it at the shipment's stage. Needs Leaflet (assets/vendor/libs/leaflet); the base map is the one chosen
+ * in Settings > Maps & addresses (assets/swiftlane/slmaps.js). */
 (function () {
   var rad = function (d) { return d * Math.PI / 180; };
   var deg = function (r) { return r * 180 / Math.PI; };
@@ -38,9 +39,10 @@
     var frac = Math.max(0, Math.min(1, parseFloat(el.getAttribute('data-frac')) || 0));
     el.setAttribute('data-jm-ready', '1');
     var map = L.map(el, { zoomControl: true, scrollWheelZoom: false, attributionControl: true });
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 6, attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map);
+    // base map from Settings > Maps & addresses (Google or an OpenStreetMap style)
+    if (window.SLMaps) window.SLMaps.baseLayer(map);
+    else L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+    map.setMaxZoom(6);
 
     var pts = greatCircle(from, to, 120);
     // Point index of the aircraft: 0 at JFK (still at the warehouse), the last point at Accra.

@@ -11,7 +11,8 @@
  *   map.update(data); map.focus(stopId); map.destroy();
  *   SLRouteMap.navUrl(stop, 'google' | 'apple' | 'auto');
  *
- * Leaflet (assets/vendor/libs/leaflet) with OpenStreetMap tiles is loaded lazily. When the device is
+ * Leaflet (assets/vendor/libs/leaflet) is loaded lazily; the base map (Google Maps or an OpenStreetMap
+ * style) comes from Settings > Maps & addresses through assets/swiftlane/slmaps.js. When the device is
  * offline, or no tile loads within 4 s, the map swaps to a schematic SVG: projected stops, numbered
  * markers, the route line and straight-line distances, labelled "Schematic — map tiles offline".
  * Nothing here is cached or queued (PWA policy: private data never goes to the service worker).
@@ -191,7 +192,8 @@
     if (!state.map) {
       host.innerHTML = '';
       state.map = L.map(host, { zoomControl: opts.interactive !== false, scrollWheelZoom: false, dragging: opts.interactive !== false, attributionControl: true, tap: false });
-      state.tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(state.map);
+      // base map from Settings > Maps & addresses (Google or an OpenStreetMap style), shared by every map
+      state.tilesP = window.SLMaps ? window.SLMaps.baseLayer(state.map) : Promise.resolve(L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(state.map));
       state.layer = L.layerGroup().addTo(state.map);
     }
     var layer = state.layer; layer.clearLayers();
@@ -256,11 +258,16 @@
         setProvider('leaflet');
         drawLeaflet(L, host, normalise(state.data), opts, state);
         if (!state.tileOk) {
-          var tileErrors = 0;
-          state.tiles.on('tileload', function () { state.tileOk = true; clearTimeout(state.timer); });
-          // Tiles blocked or offline: stop asking after a few errors instead of waiting the full 4 s.
-          state.tiles.on('tileerror', function () { if (!state.tileOk && ++tileErrors >= 3 && !state.dead) schematic('map tiles offline'); });
           state.timer = setTimeout(function () { if (!state.tileOk && !state.dead) schematic('map tiles offline'); }, TILE_TIMEOUT);
+          state.tilesP.then(function (tiles) {
+            state.tiles = tiles;
+            // Google (GoogleMutant) reports its own failures and falls back to OpenStreetMap in SLMaps
+            if (!tiles.on || (L.GridLayer.GoogleMutant && tiles instanceof L.GridLayer.GoogleMutant)) { state.tileOk = true; clearTimeout(state.timer); return; }
+            var tileErrors = 0;
+            tiles.on('tileload', function () { state.tileOk = true; clearTimeout(state.timer); });
+            // Tiles blocked or offline: stop asking after a few errors instead of waiting the full 4 s.
+            tiles.on('tileerror', function () { if (!state.tileOk && ++tileErrors >= 3 && !state.dead) schematic('map tiles offline'); });
+          });
         }
       }).catch(function () { if (!state.dead) schematic('map library unavailable'); });
     }

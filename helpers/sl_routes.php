@@ -199,6 +199,7 @@ function sl_routes(): array
         'LoginSettings'     => 'login_settings.php',
         'ModuleController'  => 'module_controller.php',
         'ApiConnections'    => 'api_connections.php',
+        'MapsSettings'      => 'maps_settings.php',
         'NewIntegration'    => 'api_connections.php?new=1',
         'ApiAccess'         => 'api_access.php',
         'ApiMonitor'        => 'api_monitor.php',

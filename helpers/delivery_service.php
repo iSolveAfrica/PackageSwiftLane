@@ -8,7 +8,15 @@ function dl_config(): array
     $defaults=['enabled'=>false,'modes'=>['zone'],'default_mode'=>'zone','currency'=>'GHS','country'=>'GH','base_cents'=>0,'minimum_cents'=>0,'per_km_cents'=>0,'per_package_cents'=>0,'rider_pct'=>70,'max_km'=>100,'origin_place_id'=>'','browser_key'=>'','server_key'=>'','origins'=>[],'ready_statuses'=>[6,32]];
     if(!sl_tableExists('cdb_delivery_config'))return $defaults+['revision'=>0];
     $r=sl_row('SELECT * FROM cdb_delivery_config WHERE id=1');
-    return array_replace($defaults,json_decode($r->config_json??'{}',true)?:[],['revision'=>(int)($r->revision??0)]);
+    $c=array_replace($defaults,json_decode($r->config_json??'{}',true)?:[],['revision'=>(int)($r->revision??0)]);
+    // one set of Google keys for the whole system (helpers/sl_maps.php, Settings > Maps & addresses)
+    if(($c['browser_key']===''||$c['server_key']==='')&&is_file(CDP_ROOT.'/helpers/sl_maps.php')){
+        require_once CDP_ROOT.'/helpers/sl_maps.php';
+        $m=sl_mapsConfig();
+        if($c['browser_key']==='')$c['browser_key']=$m['browserKey'];
+        if($c['server_key']==='')$c['server_key']=$m['serverKey'];
+    }
+    return $c;
 }
 function dl_ready($parcel,array $config): bool
 {
