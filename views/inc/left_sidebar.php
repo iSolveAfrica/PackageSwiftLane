@@ -564,7 +564,40 @@ if (empty($userData) && isset($user) && is_object($user) && method_exists($user,
 					</li>
 					<?php } ?>
 
-					<?php 
+					<?php if ($user->cdp_hasPermission('view_dashboard')) { ?>
+					<li class="sidebar-item nav-divider"></li>
+					<!-- Module rider operations-->
+					<li class="sidebar-item">
+						<a class="sidebar-link has-arrow waves-effect waves-dark" href="javascript:void(0)" aria-expanded="false">
+							<iconify-icon icon="solar:scooter-linear" class="fs-5"></iconify-icon>
+							<span class="hide-menu"> Rider Operations</span>
+						</a>
+						<ul aria-expanded="false" class="collapse  first-level">
+							<li class="sidebar-item">
+								<a class="sidebar-link waves-effect waves-dark" href="rider_tracking.php" aria-expanded="false">
+									<iconify-icon icon="solar:alt-arrow-right-outline" class="fs-5" style="color:#fc3f7"></iconify-icon>
+									<span class="hide-menu"> Live Tracking </span>
+								</a>
+							</li>
+							<li class="sidebar-item">
+								<a class="sidebar-link waves-effect waves-dark" href="rider_dispatch.php" aria-expanded="false">
+									<iconify-icon icon="solar:alt-arrow-right-outline" class="fs-5" style="color:#fc3f7"></iconify-icon>
+									<span class="hide-menu"> Rider Dispatch </span>
+								</a>
+							</li>
+							<?php if ($user->cdp_hasPermission('view_user_list')) { ?>
+							<li class="sidebar-item">
+								<a class="sidebar-link waves-effect waves-dark" href="drivers_list.php" aria-expanded="false">
+									<iconify-icon icon="solar:alt-arrow-right-outline" class="fs-5" style="color:#fc3f7"></iconify-icon>
+									<span class="hide-menu"> Riders </span>
+								</a>
+							</li>
+							<?php } ?>
+						</ul>
+					</li>
+					<?php } ?>
+
+					<?php
 
 						$perModule = [
 						'view_user_list',
@@ -1708,6 +1741,15 @@ if (empty($userData) && isset($user) && is_object($user) && method_exists($user,
 						<a class="sidebar-link waves-effect waves-dark" href="push_notifications.php" aria-expanded="false">
 							<iconify-icon icon="mdi:message-text-fast-outline" class="fs-5"></iconify-icon>
 							<span class="hide-menu"> <?php echo $lang['left-menu-sidebar-66'] ?></span>
+						</a>
+					</li>
+					<?php } ?>
+
+					<?php if ((int) $userData->userlevel === 3) { ?>
+					<li class="sidebar-item">
+						<a class="sidebar-link waves-effect waves-dark" href="rider_my_tracking.php" aria-expanded="false">
+							<iconify-icon icon="solar:map-point-wave-linear" class="fs-5"></iconify-icon>
+							<span class="hide-menu"> My Tracking </span>
 						</a>
 					</li>
 					<?php } ?>
