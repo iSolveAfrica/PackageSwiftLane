@@ -11,8 +11,17 @@ $(function() {
     "use strict";
      var url = window.location + "";
         var path = url.replace(window.location.protocol + "//" + window.location.host + "/", "");
+        // Compare by pathname (ignoring querystring and hash) so pages opened
+        // with parameters - e.g. rider_dispatch.php?order=... - still highlight.
+        var currentPath = window.location.pathname.replace(/\/+$/, "");
         var element = $('ul#sidebarnav a').filter(function() {
-            return this.href === url || this.href === path;// || url.href.indexOf(this.href) === 0;
+            if (this.href === url || this.href === path) return true;
+            try {
+                var a = document.createElement('a');
+                a.href = this.href;
+                return a.hostname === window.location.hostname &&
+                       a.pathname.replace(/\/+$/, "") === currentPath;
+            } catch (e) { return false; }
         });
         element.parentsUntil(".sidebar-nav").each(function (index)
         {
