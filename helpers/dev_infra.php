@@ -73,7 +73,30 @@ function sl_dinfCatalog(): array
             'hint' => 'Replaces the sum of the "Servers" lines of Operating costs on the developer pages.'],
         'server_cost_currency' => ['label' => 'Server cost currency', 'unit' => '', 'type' => 'enum', 'opts' => ['USD', 'GHS', 'EUR', 'GBP'], 'group' => 'Cost', 'icon' => 'i-dollar',
             'hint' => 'Currency of the monthly server cost.'],
+    ] + sl_dinfConsoleCatalog();
+}
+
+/**
+ * Figures added for the Shield console's Manual data switch: console labels and, per component, a
+ * forced status and uptime. Component overrides are applied in sl_dvxComponents(), so the Shield
+ * console and every classic developer page show the same value.
+ */
+function sl_dinfConsoleCatalog(): array
+{
+    $out = [
+        'env_name' => ['label' => 'Environment name', 'unit' => '', 'type' => 'text', 'group' => 'Console', 'icon' => 'i-server', 'hint' => 'Shown in the console sidebar, e.g. "Production" or "Staging".'],
+        'server_label' => ['label' => 'Server name', 'unit' => '', 'type' => 'text', 'group' => 'Console', 'icon' => 'i-server', 'hint' => 'Friendly name instead of the host name, e.g. "Cloudways Frankfurt".'],
     ];
+    $names = ['web' => 'Web application', 'api' => 'REST API v1', 'clients' => 'Browsers & apps', 'db' => 'Database', 'storage' => 'File storage', 'cron' => 'Cron worker',
+        'outbox' => 'Notification outbox', 'email' => 'E-mail', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'payments' => 'Payment gateways', 'ai' => 'AI provider',
+        'github' => 'GitHub', 'backups' => 'Database backups'];
+    foreach ($names as $k => $n) {
+        $out['comp_' . $k . '_status'] = ['label' => $n . ' · status', 'unit' => '', 'type' => 'enum', 'opts' => ['operational', 'degraded', 'down', 'not_configured'], 'group' => 'Components',
+            'icon' => 'i-activity', 'hint' => 'Force the status shown everywhere (planned maintenance, a check that cannot run on this host).'];
+        $out['comp_' . $k . '_uptime'] = ['label' => $n . ' · uptime', 'unit' => '%', 'type' => 'num', 'group' => 'Components', 'icon' => 'i-activity',
+            'hint' => 'Uptime % to show instead of the measured one (e.g. from the provider\'s status page).'];
+    }
+    return $out;
 }
 
 function sl_dinfEnsure(): bool
@@ -155,6 +178,9 @@ function sl_dinfValidate(string $key, $raw): array
             $raw = str_replace([',', ' '], '', $raw);
             if (!is_numeric($raw) || (float) $raw < 0 || (float) $raw > 1000000000) {
                 return [null, 'A number from 0 upwards'];
+            }
+            if (substr($key, -7) === '_uptime' && (float) $raw > 100) {
+                return [null, 'A percentage from 0 to 100'];
             }
             if ($key === 'cpu_cores' && ((float) $raw < 1 || (float) $raw > 1024 || floor((float) $raw) != (float) $raw)) {
                 return [null, 'A whole number of cores (1-1024)'];

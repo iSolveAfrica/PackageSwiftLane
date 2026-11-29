@@ -41,6 +41,14 @@ const wrapBuild = (k, fn) => { const orig = BUILD[k] || (() => {}); BUILD[k] = (
 
 /* ---------- people: the signed-in developer and real staff ---------- */
 function people() {
+  // the console's people are this system's administrators (Henry and Samson); the design's fictional
+  // registry keys all point at them, so no one outside this Swift Lane system is ever shown
+  const A = D.admins || [];
+  A.forEach(a => { P['a:' + a.id] = { n: a.n, r: a.r, c: a.c, i: a.ini }; });
+  const H = A.find(a => a.key === 'henry') || A[0], S = A.find(a => a.key === 'samson') || A[1] || H;
+  if (H) ['hc', 'ta', 'ae', 'yb'].forEach(k => { P[k] = { n: H.n, r: H.r, c: H.c, i: H.ini }; });
+  if (S) ['sp', 'ot', 'ka', 'ad'].forEach(k => { P[k] = { n: S.n, r: S.r, c: S.c, i: S.ini }; });
+  P.ext = { n: 'External auditor', r: 'Read-only reviewer', c: '#5a6bd0', i: 'EA' };
   if (D.me) { P.me = { n: D.me.name, r: D.me.role, c: D.me.c }; ME = 'me'; }
   ((D.identity && D.identity.team) || []).forEach(t => { P['u:' + t.u] = { n: t.n, r: t.r, c: t.c }; });
   (D.keys || []).forEach(k => { const id = 'k:' + k.owner; if (!P[id]) P[id] = { n: k.owner || 'Unknown', r: 'Token owner', c: k.c }; });
@@ -80,6 +88,7 @@ function applyData(full) {
     if (D.autos && D.autos.list) AUTOS = D.autos.list.map(a => [a.n, a.trig, a.act, a.appr, a.runs, a.ok, a.on ? 1 : 0, a.total, a.last]);
   }
   if (D.logs && !LOGS.length) applyLogs(D.logs, false);
+  if (full && typeof window.slOverlays === 'function') window.slOverlays();
 }
 
 /* ---------- top bar, sidebar, status ---------- */
@@ -99,6 +108,12 @@ function chrome() {
   tag('services', s.down ? s.down + ' down' : s.degraded ? s.degraded + ' degraded' : 'OK', s.down || s.degraded ? '' : 'n');
   const inc = (D.alerts || []).length; tag('incidents', inc ? String(inc) : '0', inc ? '' : 'n');
   if (D.issues) tag('remediation', D.issues.open + ' open', 'n');
+  // compliance badges follow the register once anything is assessed
+  const ci = D.compliance || {}, isoN = Object.keys((ci.iso || {}).controls || {}).length, socN = Object.keys((ci.soc2 || {}).controls || {}).length;
+  const iss = ((ci.iso || {}).issues || []).concat((ci.soc2 || {}).issues || []).filter(x => x.st !== 'closed').length;
+  if (isoN) tag('iso', isoN + '/93 assessed', 'n');
+  if (socN) tag('soc2', socN + ' assessed', 'n');
+  if (iss) tag('remediation', iss + ' open', 'n');
   const bell = $('#bellN'); if (bell) { bell.textContent = inc; bell.style.display = inc ? '' : 'none'; }
 }
 
@@ -505,7 +520,7 @@ const refCard = id => { const el = $('#' + id); const card = el && el.closest('.
 Object.entries(REFCARDS).forEach(([v, ids]) => wrapBuild(v, () => ids.forEach(refCard)));
 
 /* reference-content views say so */
-['compliance', 'iso', 'soc2', 'remediation', 'wallets', 'pos', 'infra', 'settings'].forEach(v => wrapBuild(v, () => markView(v, false)));
+['compliance', 'wallets', 'pos', 'infra', 'settings'].forEach(v => wrapBuild(v, () => markView(v, false)));
 wrapBuild('infra', () => {
   // infrastructure tables: real database, storage and server rows in front of the design's cluster view
   const S = D.server || {};
@@ -517,13 +532,372 @@ wrapBuild('infra', () => {
   }
 });
 
-/* ---------- user menu: real account links in front of the demo role switcher ---------- */
-const _user = $('#userBtn').onclick;
-$('#userBtn').onclick = (ev) => {
-  _user && _user(ev);
-  const d = $('#userDD');
-  d.insertAdjacentHTML('afterbegin', `<div class="ddh">Signed in</div><div class="opt" onclick="location.href='index.php'"><div class="avatar sm" style="background:${D.me.c}">${h(D.me.ini)}</div><div><b>${h(D.me.name)}</b><small>${h(D.me.role)}</small></div></div><div class="opt" onclick="location.href='index.php'"><i class="ph ph-arrow-u-up-left"></i><div><b>Back to ${h(D.company || 'Swift Lane')}</b><small>Leave the developer console</small></div></div><div class="opt" onclick="location.href='logout.php'"><i class="ph ph-sign-out"></i><div><b>Sign out</b><small>End this session</small></div></div>`);
+/* ===================== EDITABLE DATA (Swift Lane) =====================
+   ISO 27001 and SOC 2 register (status, owner, notes, review date, evidence,
+   issues, certificate details), Remediation from those issues, the Manual data
+   switch and Billing & pricing. Writes: ajax/sl/dev_shield_ajax.php and, for the
+   manual switch, ajax/sl/dev_infra_ajax.php. Rights come from Developer access:
+   shield_edit, overrides, billing; everyone else sees the same data read-only.
+   ===================================================================== */
+const CSRF = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+const SHIELD = AJAX.replace('dev_console_ajax.php', 'dev_shield_ajax.php');
+const INFRA = AJAX.replace('dev_console_ajax.php', 'dev_infra_ajax.php');
+const can = k => !!(D.can && D.can[k]);
+const RIGHT = { compliance: 'Shield: edit compliance', overrides: 'Infrastructure overrides', billing: 'Billing & pricing' };
+const roNote = k => `<div class="sl-ro"><i class="ph ph-lock-simple"></i>View only · the console owner can grant “${RIGHT[k]}” on the Developer access page</div>`;
+const dis = k => can(k) ? '' : ' disabled';
+async function post(url, data) {
+  const fd = data instanceof FormData ? data : new FormData();
+  if (!(data instanceof FormData)) Object.entries(data).forEach(([k, v]) => Array.isArray(v) ? v.forEach(x => fd.append(k + '[]', x)) : fd.append(k, v === null || v === undefined ? '' : v));
+  fd.append('_csrf_token', CSRF);
+  let j;
+  try {
+    const r = await fetch(url, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-CSRF-Token': CSRF, Accept: 'application/json' } });
+    try { j = await r.json(); } catch (e) { j = { success: false, message: 'Unexpected answer from the server (' + r.status + ')' }; }
+  } catch (e) { j = { success: false, message: 'No connection: not saved' }; }
+  toast(j.success ? (j.message || 'Saved') : (j.message || 'Not saved'), j.success ? 'ph-check-circle' : 'ph-warning', j.success ? 'var(--rf-ok)' : 'var(--rf-bad)');
+  return j;
+}
+const fdate = d => { if (!d) return '—'; const x = new Date(d + 'T00:00:00'); return isNaN(x) ? d : x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); };
+const ownerKey = id => id && P['a:' + id] ? 'a:' + id : null;
+const ownerOpts = sel => '<option value="">— nobody —</option>' + (D.admins || []).map(a => `<option value="${a.id}"${+sel === a.id ? ' selected' : ''}>${h(a.n)}</option>`).join('');
+const optList = (obj, sel) => Object.entries(obj).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${h(v)}</option>`).join('');
+const comp = fw => (D.compliance && D.compliance[fw]) || { controls: {}, evidence: {}, issues: [], meta: [], ledger: {} };
+const ISO_ST = { conforming: 'Conforming', partial: 'Partially implemented', planned: 'Planned', gap: 'Gap', minor_nc: 'Minor NC', ofi: 'OFI', not_applicable: 'Excluded' };
+const SOC_ST = { no_exceptions: 'No exceptions', exception: 'Exception', in_testing: 'In testing', not_tested: 'Not yet tested' };
+const ISSUE_T = { nc_major: 'Major NC', nc_minor: 'Minor NC', ofi: 'OFI', exception: 'Exception', request: 'Auditor request', issue: 'Issue' };
+const ISO_RES = { conforming: ['Conforming', 'Implemented'], partial: ['Partial', 'Partially implemented'], planned: ['Planned', 'Planned'], gap: ['Gap', 'Not implemented'], minor_nc: ['Minor NC', 'Implemented (corrective action open)'], ofi: ['OFI', 'Implemented'], not_applicable: ['Excluded', '—'] };
+const isoKeyOf = res => ({ Conforming: 'conforming', OFI: 'ofi', 'Minor NC': 'minor_nc', Excluded: 'not_applicable', Partial: 'partial', Planned: 'planned', Gap: 'gap' })[res] || 'conforming';
+const socKeyOf = st => ({ 'No exceptions': 'no_exceptions', Exception: 'exception', 'In testing': 'in_testing', 'Not yet tested': 'not_tested' })[st] || 'not_tested';
+const hasData = fw => { const C = comp(fw); return Object.keys(C.controls).length + C.issues.length + C.meta.length + Object.keys(C.evidence).length > 0; };
+function setViewPill(v, live, txt) {
+  const head = $('#v-' + v + ' .vhead'); if (!head) return;
+  head.querySelectorAll('.sl-live,.sl-ref').forEach(x => x.remove());
+  const tgt = head.children[1] && head.children[1].tagName === 'DIV' ? head.children[1] : head;
+  tgt.insertAdjacentHTML(tgt === head ? 'beforeend' : 'afterbegin', live ? `<span class="synthetic sl-live"><i class="ph ph-broadcast"></i>${txt || 'Live data'}</span>` : `<span class="synthetic sl-ref"><i class="ph ph-flask"></i>${txt || 'Reference data'}</span>`);
+}
+const headBtn = (anchorId, id, html) => {
+  const el = $('#' + anchorId); const card = el && el.closest('.card'); if (!card || card.querySelector('#' + id)) return;
+  const hd = card.querySelector('.chead');
+  if (!hd) { el.insertAdjacentHTML('beforebegin', `<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn sm" id="${id}">${html}</button></div>`); return; }
+  let r = hd.querySelector('.right'); if (!r) { r = document.createElement('div'); r.className = 'right'; hd.appendChild(r); }
+  r.insertAdjacentHTML('afterbegin', `<button class="btn sm" id="${id}">${html}</button>`);
 };
+
+/* ---------- overlays: saved data on top of the design's register ---------- */
+window.slOverlays = function () {
+  const I = comp('iso');
+  ANNEX.forEach(c => {
+    if (!c._ref) c._ref = { res: c.res, impl: c.impl, own: c.own, ev: c.ev, rev: c.rev };
+    const s = I.controls[c.id], evn = (I.evidence[c.id] || []).length + (I.ledger && I.ledger[c.id] ? 1 : 0);
+    if (s) { const m = ISO_RES[s.st] || [s.st, s.st]; c.res = m[0]; c.impl = m[1]; c.own = ownerKey(s.own) || c._ref.own; c.rev = s.review ? fdate(s.review).slice(0, 6) : s.at; c.edited = 1; }
+    else { Object.assign(c, c._ref); c.edited = 0; }
+    c.ev = s || evn ? evn : c._ref.ev;
+  });
+  const S = comp('soc2');
+  CTL.forEach(c => {
+    if (!c._ref) c._ref = { st: c.st, note: c.note, own: c.own };
+    const s = S.controls[c.id];
+    if (s) { c.st = SOC_ST[s.st] || c._ref.st; c.note = s.notes || ''; c.own = ownerKey(s.own) || c._ref.own; c.edited = 1; }
+    else { Object.assign(c, c._ref); c.edited = 0; }
+  });
+  // Remediation: the register's issues (ISO + SOC 2) replace the design's walkthrough findings
+  const issues = I.issues.concat(S.issues);
+  if (issues.length) {
+    const sev = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' }, st = { open: 'Open', in_progress: 'In progress', closed: 'Closed' };
+    FIND.splice(0, FIND.length, ...issues.map(x => ({ id: x.ref, t: x.t, sev: sev[x.sev] || 'Medium', map: (I.issues.includes(x) ? 'ISO 27001' : 'SOC 2') + (x.ctl ? ' · ' + x.ctl : '') + ' · ' + (ISSUE_T[x.type] || x.type),
+      own: ownerKey(x.own) || 'hc', due: x.due || '----------', st: st[x.st] || 'Open', pct: x.st === 'closed' ? 100 : x.st === 'in_progress' ? 50 : 10,
+      ev: x.ctl ? ((I.issues.includes(x) ? I : S).evidence[x.ctl] || []).length : 0, _issue: x, _fw: I.issues.includes(x) ? 'iso' : 'soc2' })));
+  }
+};
+
+/* ---------- control drawer (both frameworks) ---------- */
+function controlDrawer(fw, id, title, sub, refKey) {
+  const C = comp(fw), s = C.controls[id] || {}, ev = C.evidence[id] || [], led = fw === 'iso' && C.ledger ? C.ledger[id] : null;
+  const issues = C.issues.filter(x => x.ctl === id), ST = fw === 'iso' ? ISO_ST : SOC_ST, cur = s.st || refKey;
+  const fwName = fw === 'iso' ? 'ISO/IEC 27001:2022 · A.' + id : 'SOC 2 · ' + id;
+  openDrawer(`<div class="dh"><div style="flex:1;min-width:0"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="mono faint">${h(fwName)}</span><span class="chip ${s.st ? 'ok' : 'grey'}">${s.st ? 'Assessed' : 'Not assessed yet'}</span></div><h3 style="font-size:17px;margin-top:6px">${h(title)}</h3><div class="muted" style="font-size:12px">${h(sub)}</div></div><button class="iconbtn" data-close><i class="ph ph-x"></i></button></div>
+  <div class="db sl-form">
+    ${can('compliance') ? '' : roNote('compliance')}
+    <div class="sl-grid2">
+      <label>Status<select class="sl-in" id="slCtlSt"${dis('compliance')}>${optList(ST, cur)}</select></label>
+      <label>Owner<select class="sl-in" id="slCtlOwn"${dis('compliance')}>${ownerOpts(s.own)}</select></label>
+      <label>Next review<input class="sl-in" type="date" id="slCtlRev" value="${h(s.review || '')}"${dis('compliance')}></label>
+      <label>Last change<span class="sl-static">${s.by ? h(s.by) + ' · ' + h(s.at) : 'never'}</span></label>
+    </div>
+    <label>Notes / how the control works here<textarea class="sl-in" id="slCtlNotes" rows="3" maxlength="4000"${dis('compliance')} placeholder="What is in place, where it is documented, known gaps">${h(s.notes || '')}</textarea></label>
+    ${can('compliance') ? '<div><button class="btn primary" id="slCtlSave"><i class="ph ph-floppy-disk"></i>Save control</button></div>' : ''}
+    <div class="cap">Evidence <span class="faint" style="text-transform:none;letter-spacing:0">· ${ev.length + (led ? 1 : 0)} item${ev.length + (led ? 1 : 0) === 1 ? '' : 's'}</span></div>
+    <div class="sl-list">${ev.map(e => `<div class="sl-row"><i class="ph ${e.file ? 'ph-file-text' : 'ph-link'}"></i><div style="min-width:0;flex:1"><b>${e.url ? `<a href="${h(e.url)}" target="_blank" rel="noopener noreferrer">${h(e.t)}</a>` : `<a href="${SHIELD}?op=file&id=${e.id}">${h(e.t)}</a>`}</b><small>${e.file ? h(e.file) + ' · ' + Math.max(1, Math.round(e.size / 1024)) + ' KB · ' : ''}${h(e.by)} · ${h(e.date)}${e.note ? ' · ' + h(e.note) : ''}</small></div>${can('compliance') ? `<button class="iconbtn" title="Remove" data-sl-evdel="${e.id}"><i class="ph ph-x"></i></button>` : ''}</div>`).join('')}
+      ${led ? `<div class="sl-row"><i class="ph ph-seal-check"></i><div style="min-width:0;flex:1"><b><a href="${h(led.url)}" target="_blank" rel="noopener noreferrer">ISO 27001 evidence page record</a></b><small>${h(led.owner)} · ${h(led.st)} · ${h(led.at)}${led.review ? ' · review ' + h(led.review) : ''}</small></div></div>` : ''}
+      ${ev.length || led ? '' : '<div class="faint" style="font-size:12.5px">No evidence yet.</div>'}</div>
+    ${can('compliance') ? `<div class="sl-add"><div class="sl-grid2"><label>Title<input class="sl-in" id="slEvT" maxlength="190" placeholder="e.g. Access review Q4 export"></label><label>Link (https)<input class="sl-in" id="slEvU" placeholder="https://…"></label></div>
+      <div class="sl-grid2"><label>or upload a file (10 MB)<input class="sl-in" type="file" id="slEvF" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.xlsx,.docx,.zip,.json,.log"></label><label>Note<input class="sl-in" id="slEvN" maxlength="500"></label></div>
+      <div><button class="btn" id="slEvAdd"><i class="ph ph-paperclip"></i>Add evidence</button></div></div>` : ''}
+    <div class="cap">Issues on this control</div>
+    <div class="sl-list">${issues.map(x => `<div class="sl-row click" data-sl-issue="${fw}|${x.id}"><span class="chip ${x.st === 'closed' ? 'ok' : x.type.startsWith('nc') || x.type === 'exception' ? 'bad' : 'info'}">${h(x.typeLabel)}</span><div style="min-width:0;flex:1"><b>${h(x.t)}</b><small>${h(x.ref)} · ${h(x.ownName || 'no owner')} · ${x.st.replace('_', ' ')}${x.due ? ' · due ' + fdate(x.due) : ''}</small></div></div>`).join('') || '<div class="faint" style="font-size:12.5px">None raised.</div>'}</div>
+    ${can('compliance') ? `<div><button class="btn" data-sl-newissue="${fw}|${h(id)}"><i class="ph ph-plus"></i>Raise issue</button></div>` : ''}
+  </div>`);
+  const save = $('#slCtlSave');
+  if (save) save.onclick = async () => { save.disabled = true; const j = await post(SHIELD, { op: 'control_save', fw, id, status: $('#slCtlSt').value, owner_id: $('#slCtlOwn').value, review_on: $('#slCtlRev').value, notes: $('#slCtlNotes').value }); save.disabled = false; if (j.success) afterCompliance(j, () => controlDrawer(fw, id, title, sub, refKey)); };
+  const add = $('#slEvAdd');
+  if (add) add.onclick = async () => {
+    const fd = new FormData(); fd.append('op', 'evidence_add'); fd.append('fw', fw); fd.append('id', id); fd.append('title', $('#slEvT').value); fd.append('url', $('#slEvU').value); fd.append('note', $('#slEvN').value);
+    const f = $('#slEvF').files[0]; if (f) fd.append('file', f);
+    add.disabled = true; const j = await post(SHIELD, fd); add.disabled = false; if (j.success) afterCompliance(j, () => controlDrawer(fw, id, title, sub, refKey));
+  };
+  $$('#drawer [data-sl-evdel]').forEach(b => b.onclick = async () => { if (!confirm('Remove this evidence item? It stays in the audit trail.')) return; const j = await post(SHIELD, { op: 'evidence_delete', id: b.dataset.slEvdel }); if (j.success) afterCompliance(j, () => controlDrawer(fw, id, title, sub, refKey)); });
+}
+
+/* ---------- issue drawer ---------- */
+function issueDrawer(fw, issue, ctl) {
+  const x = issue || { type: fw === 'soc2' ? 'exception' : 'nc_minor', sev: 'medium', st: 'open', ctl: ctl || '', t: '', detail: '', cause: '', action: '', own: 0, due: '' };
+  openDrawer(`<div class="dh"><div style="flex:1;min-width:0"><div class="mono faint">${issue ? h(issue.ref) + ' · raised by ' + h(issue.by) + ' · ' + h(issue.at) : 'New issue'}</div><h3 style="font-size:17px;margin-top:4px">${issue ? h(issue.t) : (fw === 'iso' ? 'ISO 27001' : 'SOC 2') + ' issue'}</h3></div><button class="iconbtn" data-close><i class="ph ph-x"></i></button></div>
+  <div class="db sl-form">${can('compliance') ? '' : roNote('compliance')}
+    <div class="sl-grid2">
+      <label>Framework<select class="sl-in" id="slIsFw"${dis('compliance')}><option value="iso"${fw === 'iso' ? ' selected' : ''}>ISO 27001</option><option value="soc2"${fw === 'soc2' ? ' selected' : ''}>SOC 2</option></select></label>
+      <label>Type<select class="sl-in" id="slIsTy"${dis('compliance')}>${optList(ISSUE_T, x.type)}</select></label>
+      <label>Control<input class="sl-in" id="slIsCtl" value="${h(x.ctl)}" placeholder="${fw === 'iso' ? 'e.g. 5.18' : 'e.g. CC6.1'}" maxlength="20"${dis('compliance')}></label>
+      <label>Severity<select class="sl-in" id="slIsSev"${dis('compliance')}>${optList({ critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' }, x.sev)}</select></label>
+      <label>Owner<select class="sl-in" id="slIsOwn"${dis('compliance')}>${ownerOpts(x.own)}</select></label>
+      <label>Due<input class="sl-in" type="date" id="slIsDue" value="${h(x.due || '')}"${dis('compliance')}></label>
+      <label>Status<select class="sl-in" id="slIsSt"${dis('compliance')}>${optList({ open: 'Open', in_progress: 'In progress', closed: 'Closed' }, x.st)}</select></label>
+    </div>
+    <label>Title<input class="sl-in" id="slIsT" value="${h(x.t)}" maxlength="190"${dis('compliance')}></label>
+    <label>Finding / detail<textarea class="sl-in" id="slIsD" rows="3"${dis('compliance')}>${h(x.detail || '')}</textarea></label>
+    <label>Root cause<textarea class="sl-in" id="slIsC" rows="2"${dis('compliance')}>${h(x.cause || '')}</textarea></label>
+    <label>Corrective action<textarea class="sl-in" id="slIsA" rows="2"${dis('compliance')}>${h(x.action || '')}</textarea></label>
+    ${can('compliance') ? '<div><button class="btn primary" id="slIsSave"><i class="ph ph-floppy-disk"></i>Save issue</button></div>' : ''}
+  </div>`);
+  const b = $('#slIsSave');
+  if (b) b.onclick = async () => {
+    b.disabled = true;
+    const j = await post(SHIELD, { op: 'issue_save', issue_id: issue ? issue.id : '', fw: $('#slIsFw').value, ctl: $('#slIsCtl').value.trim().replace(/^A\./i, ''), type: $('#slIsTy').value, severity: $('#slIsSev').value, owner_id: $('#slIsOwn').value,
+      due_on: $('#slIsDue').value, status: $('#slIsSt').value, title: $('#slIsT').value, detail: $('#slIsD').value, cause: $('#slIsC').value, action: $('#slIsA').value });
+    b.disabled = false; if (j.success) afterCompliance(j, closeAll);
+  };
+}
+
+/* ---------- certificate / report details ---------- */
+function metaDrawer(fw, rows) {
+  openDrawer(`<div class="dh"><div style="flex:1"><div class="mono faint">${fw === 'iso' ? 'ISO 27001 certificate' : 'SOC 2 report'}</div><h3 style="font-size:17px;margin-top:4px">Edit details</h3></div><button class="iconbtn" data-close><i class="ph ph-x"></i></button></div>
+  <div class="db sl-form">${can('compliance') ? '' : roNote('compliance')}<div id="slMetaRows">${rows.map(r => `<div class="sl-grid2 sl-meta"><input class="sl-in" value="${h(r[0])}" maxlength="60"${dis('compliance')}><input class="sl-in" value="${h(r[1])}" maxlength="500"${dis('compliance')}></div>`).join('')}</div>
+  ${can('compliance') ? '<div style="display:flex;gap:8px"><button class="btn" id="slMetaAdd"><i class="ph ph-plus"></i>Add line</button><button class="btn primary" id="slMetaSave"><i class="ph ph-floppy-disk"></i>Save details</button></div><div class="faint" style="font-size:11.5px">Clear a label to remove its line.</div>' : ''}</div>`);
+  const add = $('#slMetaAdd'); if (add) add.onclick = () => $('#slMetaRows').insertAdjacentHTML('beforeend', '<div class="sl-grid2 sl-meta"><input class="sl-in" maxlength="60" placeholder="Label"><input class="sl-in" maxlength="500" placeholder="Value"></div>');
+  const sv = $('#slMetaSave'); if (sv) sv.onclick = async () => { const k = [], v = []; $$('#slMetaRows .sl-meta').forEach(r => { const i = r.querySelectorAll('input'); k.push(i[0].value); v.push(i[1].value); }); const j = await post(SHIELD, { op: 'meta_save', fw, k, v }); if (j.success) afterCompliance(j, closeAll); };
+}
+const kvRows = id => $$('#' + id + ' dt').map(dt => [dt.textContent, dt.nextElementSibling ? dt.nextElementSibling.textContent : '']);
+
+function afterCompliance(j, then) {
+  if (j.compliance) { D.compliance = j.compliance; window.SL = D; }
+  window.slOverlays();
+  ['iso', 'soc2', 'remediation'].forEach(v => { if (built[v]) BUILD[v](); });
+  then && then();
+}
+
+/* ---------- ISO 27001 view ---------- */
+const _isoDrawer = isoDrawer;
+isoDrawer = function (id) { const c = ANNEX.find(x => x.id === id); if (!c) return _isoDrawer(id); controlDrawer('iso', c.id, c.t, c.theme + ' control · ' + c.impl, isoKeyOf(c._ref ? c._ref.res : c.res)); };
+const _renderSoa = renderSoa;
+renderSoa = function () {
+  _renderSoa();
+  $$('#soaTbl tr[data-iso]').forEach(tr => { const c = ANNEX.find(x => x.id === tr.dataset.iso); if (c && c.edited && tr.children[1]) tr.children[1].insertAdjacentHTML('beforeend', ' <span class="chip ok" style="height:18px;font-size:10px">Assessed</span>'); });
+};
+wrapBuild('iso', () => {
+  const C = comp('iso'), live = hasData('iso'), n = Object.keys(C.controls).length;
+  setViewPill('iso', live, live ? n + ' of 93 assessed' : 'Reference data');
+  const rs = $('#soaRes'); if (rs && !rs.dataset.sl) { rs.dataset.sl = 1; ['Partial', 'Planned', 'Gap'].forEach(x => rs.insertAdjacentHTML('beforeend', `<option>${x}</option>`)); }
+  if (C.meta.length) $('#certKv').innerHTML = C.meta.map(r => `<dt>${h(r[0])}</dt><dd>${h(r[1])}</dd>`).join('');
+  headBtn('certKv', 'slIsoMeta', '<i class="ph ph-gear"></i>' + (can('compliance') ? 'Edit details' : 'Details'));
+  const mb = $('#slIsoMeta'); if (mb) mb.onclick = () => metaDrawer('iso', C.meta.length ? C.meta : kvRows('certKv'));
+  const isNC = x => ['nc_major', 'nc_minor', 'issue', 'exception'].includes(x.type);
+  if (C.issues.length) {
+    const cnt = t => C.issues.filter(x => x.type === t).length;
+    $('#isoStats').innerHTML = [['Major NCs', cnt('nc_major'), cnt('nc_major') ? 'bad' : 'ok'], ['Minor NCs', cnt('nc_minor'), cnt('nc_minor') ? 'warn' : 'ok'], ['OFIs', cnt('ofi'), 'info'], ['Open issues', C.issues.filter(x => x.st !== 'closed').length, 'warn']].map(s => `<div><small>${s[0]}</small><b class="${s[2]}-t">${s[1]}</b></div>`).join('');
+    const nc = C.issues.filter(isNC), ofi = C.issues.filter(x => x.type === 'ofi');
+    $('#ncTbl').innerHTML = TB(['NC', 'Clause / control', 'Finding', 'Root cause', 'Corrective action', 'Owner', 'Status', '#Evidence'], nc.map(x => `<tr class="click" data-sl-issue="iso|${x.id}"><td class="mono">${h(x.ref)}</td><td class="mono">${x.ctl ? 'A.' + h(x.ctl) : '—'}</td><td style="white-space:normal;min-width:200px"><b style="font-size:12.5px">${h(x.t)}</b><div class="faint" style="font-size:11px">${h(x.typeLabel)}</div></td><td class="muted" style="white-space:normal">${h(x.cause || '—')}</td><td class="muted" style="white-space:normal">${h(x.action || '—')}</td><td>${ownerKey(x.own) ? who(ownerKey(x.own), 1) : '—'}</td><td><span class="chip ${x.st === 'closed' ? 'ok' : 'warn'}">${x.st === 'closed' ? 'Closed ' + h(x.closed) : x.st.replace('_', ' ')}</span></td><td class="num">${x.ctl ? (C.evidence[x.ctl] || []).length : 0}</td></tr>`)) || '';
+    if (!nc.length) $('#ncTbl').innerHTML = '<tbody>' + empty(8, 'No nonconformities raised') + '</tbody>';
+    const chip = $('#ncTbl').closest('.card').querySelector('.chead .chip'); if (chip) { const cl = nc.filter(x => x.st === 'closed').length; chip.className = 'chip ' + (cl === nc.length ? 'ok' : 'warn'); chip.textContent = cl + ' / ' + nc.length + ' closed'; }
+    $('#ofiTbl').innerHTML = TB(['OFI', 'Control', 'Observation', 'Status'], ofi.map(x => `<tr class="click" data-sl-issue="iso|${x.id}"><td class="mono">${h(x.ref)}</td><td class="mono">${x.ctl ? 'A.' + h(x.ctl) : '—'}</td><td style="white-space:normal">${h(x.t)}</td><td><span class="chip ${x.st === 'closed' ? 'ok' : 'info'}">${x.st === 'closed' ? 'Done' : x.st.replace('_', ' ')}</span></td></tr>`)) || '';
+    if (!ofi.length) $('#ofiTbl').innerHTML = '<tbody>' + empty(4, 'No improvements recorded') + '</tbody>';
+  }
+  headBtn('ncTbl', 'slIsoNew', '<i class="ph ph-plus"></i>Raise issue');
+  const nb = $('#slIsoNew'); if (nb) nb.onclick = () => can('compliance') ? issueDrawer('iso', null, '') : toast('View only', 'ph-lock-simple', 'var(--rf-warn)', 'Ask the console owner for “' + RIGHT.compliance + '”');
+  const p = $('#v-iso .vhead p'); if (p && !p.dataset.sl) { p.dataset.sl = 1; p.insertAdjacentHTML('beforeend', ' <b>Click any control to assess it, attach evidence or raise an issue.</b>'); }
+});
+
+/* ---------- SOC 2 view ---------- */
+renderCtl = function () {
+  const st = $('#ctlSt').value, q = $('#ctlQ').value.toLowerCase(); const L = CTL.filter(c => (!ctlFilter || c.c === ctlFilter) && (!st || c.st === st) && (!q || (c.id + c.d).toLowerCase().includes(q)));
+  $('#ctlFilterLbl').innerHTML = ctlFilter ? `${ctlFilter} · <button class="link" id="clrTsc">clear</button>` : 'All criteria';
+  $('#ctlTbl').innerHTML = TB(['Control', 'Description', 'Frequency', 'Test', '#Population', '#Sample', 'Result', 'Owner'], L.map(c => `<tr class="click" data-sl-soc="${CTL.indexOf(c)}" title="${h(c.note)}"><td class="mono"><b>${h(c.id)}</b></td><td style="white-space:normal;min-width:260px">${h(c.d)}${c.edited ? ' <span class="chip ok" style="height:18px;font-size:10px">Assessed</span>' : ''}${c.note ? `<div class="faint" style="font-size:11px">${h(c.note)}</div>` : ''}</td><td>${c.f}</td><td class="muted">${c.test}</td><td class="num">${c.pop}</td><td class="num">${c.sample}</td><td><span class="chip ${c.st === 'No exceptions' ? 'ok' : c.st === 'Exception' ? 'warn' : c.st === 'In testing' ? 'info' : 'grey'}">${c.st}</span></td><td>${who(c.own, 1)}</td></tr>`));
+};
+wrapBuild('soc2', () => {
+  const C = comp('soc2'), live = hasData('soc2');
+  setViewPill('soc2', live, live ? Object.keys(C.controls).length + ' of ' + CTL.length + ' assessed' : 'Reference data');
+  if (C.meta.length) $('#socKv').innerHTML = C.meta.map(r => `<dt>${h(r[0])}</dt><dd>${h(r[1])}</dd>`).join('');
+  headBtn('socKv', 'slSocMeta', '<i class="ph ph-gear"></i>' + (can('compliance') ? 'Edit details' : 'Details'));
+  const mb = $('#slSocMeta'); if (mb) mb.onclick = () => metaDrawer('soc2', C.meta.length ? C.meta : kvRows('socKv'));
+  if (Object.keys(C.controls).length) $('#socExc').innerHTML = CTL.filter(c => c.st === 'Exception').map(c => `<div class="exc click" data-sl-soc="${CTL.indexOf(c)}"><div style="display:flex;gap:8px;align-items:center"><span class="mono"><b>${h(c.id)}</b></span><span class="chip warn">Exception</span><span class="faint" style="margin-left:auto;font-size:11px">Owner ${h(P[c.own].n)}</span></div><b style="font-size:12.8px;display:block;margin-top:4px">${h(c.d)}</b><p class="muted" style="margin:4px 0 0;font-size:12.5px">${h(c.note || 'No note yet')}</p></div>`).join('') || '<div class="faint" style="padding:10px">No exceptions.</div>';
+  const req = C.issues.filter(x => x.type === 'request');
+  if (req.length) {
+    $('#pbcN').textContent = req.filter(x => x.st !== 'closed').length + ' open';
+    $('#socPbc').innerHTML = TB(['ID', 'Request', 'Owner', 'Due', 'Status'], req.map(x => `<tr class="click" data-sl-issue="soc2|${x.id}"><td class="mono">${h(x.ref)}</td><td style="white-space:normal;min-width:180px">${h(x.t)}</td><td>${ownerKey(x.own) ? who(ownerKey(x.own), 1) : '—'}</td><td class="mono">${x.due ? fdate(x.due) : '—'}</td><td><span class="chip ${x.st === 'closed' ? 'ok' : x.st === 'open' ? 'warn' : 'info'}">${x.st === 'closed' ? 'Done' : x.st.replace('_', ' ')}</span></td></tr>`));
+  }
+  headBtn('socPbc', 'slSocNew', '<i class="ph ph-plus"></i>Add request');
+  const nb = $('#slSocNew');
+  if (nb) nb.onclick = () => { if (!can('compliance')) return toast('View only', 'ph-lock-simple', 'var(--rf-warn)', 'Ask the console owner for “' + RIGHT.compliance + '”'); issueDrawer('soc2', null, ''); const ty = $('#slIsTy'); if (ty) ty.value = 'request'; };
+  const p = $('#v-soc2 .vhead p'); if (p && !p.dataset.sl) { p.dataset.sl = 1; p.insertAdjacentHTML('beforeend', ' <b>Click any control to record its result, evidence or an exception.</b>'); }
+});
+
+/* ---------- Remediation: the register's issues ---------- */
+const _findDrawer = findDrawer;
+findDrawer = function (id) { const f = FIND.find(x => x.id === id); if (f && f._issue) return issueDrawer(f._fw, f._issue); return _findDrawer(id); };
+wrapBuild('remediation', () => {
+  const live = FIND.some(f => f._issue);
+  setViewPill('remediation', live, live ? 'From ISO 27001 + SOC 2 issues' : 'Reference data');
+  const nb = $('#v-remediation .vhead > .btn'); if (nb) { nb.classList.remove('rw'); nb.innerHTML = '<i class="ph ph-plus"></i>Raise issue'; nb.onclick = () => can('compliance') ? issueDrawer('iso', null, '') : toast('View only', 'ph-lock-simple', 'var(--rf-warn)', 'Ask the console owner for “' + RIGHT.compliance + '”'); }
+  if (!live) return;
+  const h2 = $('#v-remediation .vhead h2'); if (h2) h2.textContent = 'Remediation Tracker — compliance issues';
+  const p = $('#v-remediation .vhead p'); if (p) p.textContent = 'Every nonconformity, improvement, exception and issue raised on ISO 27001 and SOC 2 controls: owner, due date, status and evidence.';
+  const n = FIND.length, c = s => FIND.filter(f => f.st === s).length;
+  $('#remPipe').innerHTML = [['Raised', n + ' issues', 'ok'], ['Owned', FIND.filter(f => f._issue.own).length + ' with an owner', 'ok'], ['In progress', c('In progress') + ' in progress', 'run'], ['Open', c('Open') + ' open', 'wait'], ['Evidence', FIND.reduce((a, f) => a + f.ev, 0) + ' items', 'wait'], ['Closed', c('Closed') + ' closed', c('Closed') === n ? 'ok' : 'wait']].map(s => `<div class="st ${s[2] === 'ok' ? '' : s[2]}"><span class="c"><i class="ph${s[2] === 'ok' ? '-bold ph-check' : s[2] === 'run' ? ' ph-circle-notch' : ' ph-circle-dashed'}"></i></span><b>${s[0]}</b><small>${s[1]}</small></div>`).join('');
+  // burn-down: open issues at the end of each of the last 8 weeks
+  const weeks = Array.from({ length: 8 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (7 - i) * 7); return d; });
+  const open = weeks.map(w => { const ds = w.toISOString().slice(0, 10); return FIND.filter(f => f._issue.cd <= ds && (!f._issue.xd || f._issue.xd > ds)).length; });
+  areaChart('burn', { left: 28, labels: weeks.map(w => w.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })), ymax: Math.max(2, ...open) * 1.2, series: [{ n: 'Open issues', c: 'var(--rf-accent)', data: open }] });
+});
+
+/* delegated clicks for the editing drawers */
+document.addEventListener('click', e => {
+  const t = e.target;
+  const is = t.closest && t.closest('[data-sl-issue]');
+  if (is) { const [fw, id] = is.dataset.slIssue.split('|'); const x = comp(fw).issues.find(i => String(i.id) === id); if (x) issueDrawer(fw, x); return; }
+  const ni = t.closest && t.closest('[data-sl-newissue]');
+  if (ni) { const [fw, ctl] = ni.dataset.slNewissue.split('|'); issueDrawer(fw, null, ctl); return; }
+  const sc = t.closest && t.closest('[data-sl-soc]');
+  if (sc) { const c = CTL[+sc.dataset.slSoc]; if (c) controlDrawer('soc2', c.id, c.d, c.c + ' · ' + c.f + ' · ' + c.test, socKeyOf(c._ref ? c._ref.st : c.st)); }
+});
+
+/* ---------- MANUAL DATA ---------- */
+TITLES.manual = 'Manual data';
+TITLES.billing = 'Billing & Pricing';
+function manualInput(r) {
+  const v = r.manual !== null && r.manual !== undefined ? r.manual : '';
+  if (r.type === 'enum') return `<select class="sl-in" data-man-v="${r.k}"${dis('overrides')}>${r.opts.map(o => `<option${o === v ? ' selected' : ''}>${h(o)}</option>`).join('')}</select>`;
+  return `<input class="sl-in" data-man-v="${r.k}" value="${h(v)}" type="${r.type === 'date' ? 'date' : 'text'}" ${r.type === 'num' ? 'inputmode="decimal"' : ''} placeholder="${r.type === 'num' ? 'number' : ''}" style="width:${r.type === 'text' ? 180 : 110}px"${dis('overrides')}>${r.unit && r.type === 'num' ? ' <span class="faint">' + h(r.unit) + '</span>' : ''}`;
+}
+function renderManual() {
+  const R = D.manual || [], g = $('#manGroup').value, q = ($('#manQ').value || '').toLowerCase();
+  const groups = [...new Set(R.map(r => r.group))];
+  if ($('#manGroup').options.length <= 1) $('#manGroup').insertAdjacentHTML('beforeend', groups.map(x => `<option>${h(x)}</option>`).join(''));
+  const on = R.filter(r => r.manual !== null && r.manual !== undefined);
+  $('#manKpis').innerHTML = [['Figures', R.length, 'ph-table', 'var(--rf-accent)', groups.length + ' groups'], ['On manual', on.length, 'ph-hand', 'var(--rf-warn)', on.length ? 'override the measurement' : 'all automatic'],
+    ['Components forced', on.filter(r => r.group === 'Components').length, 'ph-stack', 'var(--rf-bad)', 'status or uptime'], ['Your right', can('overrides') ? 'Edit' : 'View only', can('overrides') ? 'ph-lock-key-open' : 'ph-lock-simple', can('overrides') ? 'var(--rf-ok)' : 'var(--rf-faint)', RIGHT.overrides]]
+    .map(k => `<div class="card"><div class="kpi" style="cursor:default"><div class="lbl" style="color:${k[3]}"><i class="ph ${k[2]}"></i>${k[0]}</div><div class="val">${k[1]}<small>${k[4]}</small></div></div></div>`).join('');
+  const L = R.filter(r => (!g || r.group === g) && (!q || (r.label + ' ' + r.k + ' ' + r.group).toLowerCase().includes(q)));
+  $('#manSub').textContent = `${L.length} of ${R.length}`;
+  $('#manRights').textContent = can('overrides') ? 'You can switch figures' : 'View only';
+  $('#manTbl').innerHTML = TB(['Figure', 'Group', 'Measured (Auto)', 'Source', 'Manual value', '', 'Changed'], L.map(r => {
+    const man = r.manual !== null && r.manual !== undefined;
+    return `<tr data-man="${r.k}"><td style="white-space:normal;min-width:200px"><b style="font-size:12.8px">${h(r.label)}</b><div class="faint" style="font-size:11px">${h(r.hint)}</div></td><td class="muted">${h(r.group)}</td><td class="mono" style="font-size:12px">${h(String(r.auto))}</td>
+      <td><div class="seg sl-seg"><button class="${man ? '' : 'on'}" data-man-mode="auto"${dis('overrides')}>Auto</button><button class="${man ? 'on' : ''}" data-man-mode="manual"${dis('overrides')}>Manual</button></div></td>
+      <td>${manualInput(r)}</td><td>${can('overrides') ? `<button class="btn sm primary" data-man-save="${r.k}">Save</button>` : ''}</td><td class="faint" style="font-size:11.5px">${man ? h(r.by) + '<br>' + h(r.at) : '—'}</td></tr>`;
+  })) || '';
+  const tag = $('#manTag'); if (tag) tag.textContent = on.length ? on.length + ' manual' : 'Auto';
+  if (!can('overrides') && !$('#v-manual .sl-ro')) $('#manTbl').closest('.card').insertAdjacentHTML('beforebegin', roNote('overrides'));
+}
+async function manSave(k, mode) {
+  const r = (D.manual || []).find(x => x.k === k); if (!r) return;
+  let j;
+  if (mode === 'auto') { if (r.manual === null || r.manual === undefined) return; j = await post(INFRA, { op: 'ovr_clear', key: k }); }
+  else { const el = $(`[data-man-v="${k}"]`); j = await post(INFRA, { op: 'ovr_save', key: k, value: el ? el.value : '', note: 'Shield console · Manual data' }); }
+  if (j.success) { busy = false; await pull(false); renderManual(); }
+}
+BUILD.manual = () => {
+  renderManual();
+  $('#manGroup').onchange = renderManual; $('#manQ').oninput = renderManual;
+  $('#manTbl').onclick = e => {
+    const m = e.target.closest('[data-man-mode]'), s = e.target.closest('[data-man-save]');
+    if (m && !m.disabled) { const k = m.closest('tr').dataset.man; if (m.dataset.manMode === 'auto') manSave(k, 'auto'); else { m.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === m)); const el = $(`[data-man-v="${k}"]`); el && el.focus(); } }
+    if (s) manSave(s.dataset.manSave, 'manual');
+  };
+};
+
+/* ---------- BILLING & PRICING ---------- */
+const money = (v, c) => (c || 'USD') + ' ' + (+v || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: v && Math.abs(v) < 1 ? 4 : 2 });
+function renderBilling() {
+  const B = D.billing || { channels: [], fixed: [], totals: {}, daily: {}, labels: [] }, cur = B.currency || 'USD';
+  const msgM = B.channels.reduce((a, c) => a + c.spend, 0), msgP = B.channels.reduce((a, c) => a + c.proj, 0);
+  const fixedM = B.fixed.filter(f => f.cur === cur).reduce((a, f) => a + f.monthly, 0);
+  const others = Object.entries(B.totals || {}).filter(([c]) => c !== cur);
+  const fixedOther = [...new Set(B.fixed.filter(f => f.cur !== cur).map(f => f.cur))].map(c => money(B.fixed.filter(f => f.cur === c).reduce((a, f) => a + f.monthly, 0), c) + ' / month');
+  const daily = (B.labels || []).map((_, i) => ['sms', 'whatsapp', 'email', 'fixed'].reduce((a, k) => a + ((B.daily[k] || [])[i] || 0), 0));
+  $('#billKpis').innerHTML = real([
+    kpi({ l: 'Spend this month', ic: 'ph-coins', v: money((B.totals || {})[cur] || 0, cur), s: others.length ? '+ ' + others.map(([c, v]) => money(v, c)).join(' + ') : 'so far', d: safe(daily), c: 'var(--rf-c-sky)', dl: 'messages + fixed', di: 'ph-plus', dn: 'month to date' }),
+    kpi({ l: 'Projected month end', ic: 'ph-chart-line', v: money(msgP + fixedM, cur), d: safe(daily.map((v, i) => v * (i + 1))), c: 'var(--rf-warn)', dl: money(msgP, cur), di: 'ph-chat-text', dn: 'messages at this pace' }),
+    kpi({ l: 'Messages this month', ic: 'ph-paper-plane-tilt', v: money(msgM, cur), s: fmt(B.channels.reduce((a, c) => a + c.sent, 0)) + ' sent', d: safe((B.daily.sms || []).map((v, i) => v + (B.daily.whatsapp[i] || 0) + (B.daily.email[i] || 0))), c: 'var(--rf-ok)', dl: B.channels.filter(c => !c.rate).length ? B.channels.filter(c => !c.rate).length + ' without a price' : 'all priced', di: B.channels.filter(c => !c.rate).length ? 'ph-warning' : 'ph-check', dc: B.channels.filter(c => !c.rate).length ? 'var(--rf-warn)' : 'var(--rf-ok)', dn: '' }),
+    kpi({ l: 'Fixed resources', ic: 'ph-hard-drives', v: money(fixedM, cur) , s: '/ month' + (fixedOther.length ? ' · + ' + fixedOther.join(' + ') : ''), d: safe(B.daily.fixed), c: 'var(--rf-bad)', dl: B.fixed.length + ' resources', di: 'ph-stack', dn: 'servers, backups, staging…' })
+  ].join(''));
+  $('#billRights').textContent = can('billing') ? 'You can set prices' : 'View only';
+  areaChart('billChart', { real: 1, left: 44, labels: B.labels, ymax: Math.max(0.01, ...daily) * 1.2, fy: v => v < 10 ? v.toFixed(2) : Math.round(v), fv: v => money(v, cur), series: [{ n: 'SMS', c: 'var(--rf-c-sky)', data: (B.daily.sms || []).length ? B.daily.sms : [0, 0] }, { n: 'WhatsApp', c: 'var(--rf-ok)', data: B.daily.whatsapp || [0, 0] }, { n: 'E-mail', c: 'var(--rf-c-peri)', data: B.daily.email || [0, 0] }, { n: 'Fixed (' + cur + ')', c: 'var(--rf-warn)', data: B.daily.fixed || [0, 0] }] });
+  const icon = { sms: 'ph-chat-text', whatsapp: 'ph-whatsapp-logo', email: 'ph-envelope-simple' };
+  $('#billMsg').innerHTML = TB(['Resource', 'Price (' + cur + ')', 'Unit', '#Sent this month', '#Billable units', '#Spend', '#Projected', 'Price history'], B.channels.map(c => `<tr><td><div class="svc"><span class="ic"><i class="ph ${icon[c.ch] || 'ph-chat-text'}"></i></span><b>${h(c.n)}</b></div></td>
+    <td><input class="sl-in" data-rate="${c.ch}" value="${c.rate}" inputmode="decimal" style="width:96px"${dis('billing')}>${can('billing') ? ` <button class="btn sm primary" data-rate-save="${c.ch}">Save</button>` : ''}</td><td class="muted">${h(c.unit)}</td><td class="num">${fmt(c.sent)}</td><td class="num">${fmt(c.units)}</td><td class="num"><b>${money(c.spend, cur)}</b></td><td class="num">${money(c.proj, cur)}</td>
+    <td class="faint" style="font-size:11px">${c.hist.map(x => h(String(x.rate)) + ' from ' + fdate(x.from)).join('<br>') || (c.rate ? '' : '<span class="warn-t">no price yet</span>')}</td></tr>`));
+  const freq = { monthly: 'Monthly', yearly: 'Yearly', weekly: 'Weekly', daily: 'Daily', once: 'One-off' };
+  const row = f => `<tr data-cost="${f.id || ''}"><td><input class="sl-in" data-f="name" value="${h(f.n || '')}" list="slResList" maxlength="120" style="width:170px"${dis('billing')}></td>
+    <td><input class="sl-in" data-f="amount" value="${f.amt !== undefined ? f.amt : ''}" inputmode="decimal" style="width:100px"${dis('billing')}></td>
+    <td><select class="sl-in" data-f="currency"${dis('billing')}>${['GHS', 'USD'].map(c => `<option${c === (f.cur || cur) ? ' selected' : ''}>${c}</option>`).join('')}</select></td>
+    <td><select class="sl-in" data-f="freq"${dis('billing')}>${optList(freq, f.freq || 'monthly')}</select></td><td class="num">${f.id ? money(f.monthly, f.cur) : '—'}</td><td class="num">${f.id ? money(f.mtd, f.cur) : '—'}</td><td class="faint" style="font-size:11px">${h(f.updated || '')}</td>
+    <td style="white-space:nowrap">${can('billing') ? `<button class="btn sm primary" data-cost-save>Save</button>${f.id ? ' <button class="btn sm danger" data-cost-del>Remove</button>' : ''}` : ''}</td></tr>`;
+  $('#billFixed').innerHTML = `<thead><tr><th>Resource</th><th>Price</th><th>Currency</th><th>Billed</th><th class="num">Per month</th><th class="num">This month</th><th>Updated</th><th></th></tr></thead><tbody>${B.fixed.map(row).join('') || (can('billing') ? '' : empty(8, 'No fixed resources priced yet'))}${can('billing') && !B.fixed.length ? (B.templates || []).slice(0, 3).map(n => row({ n })).join('') : ''}</tbody>`
+    + `<datalist id="slResList">${(B.templates || []).map(n => `<option value="${h(n)}">`).join('')}</datalist>`;
+  const parts = B.channels.map(c => ({ n: c.n, v: c.spend, c: { sms: 'var(--rf-c-sky)', whatsapp: 'var(--rf-ok)', email: 'var(--rf-c-peri)' }[c.ch] })).concat(B.fixed.filter(f => f.cur === cur).map((f, i) => ({ n: f.n, v: f.mtd, c: ['var(--rf-warn)', 'var(--rf-bad)', 'var(--emergent)', 'var(--rf-c-teal)', 'var(--rf-c-amber)'][i % 5] }))).filter(x => x.v > 0);
+  const tot = parts.reduce((a, x) => a + x.v, 0);
+  $('#billDonut').innerHTML = donut(tot ? parts.map(x => ({ n: x.n, v: Math.max(0.5, x.v / tot * 100), c: x.c })) : [{ n: 'Nothing yet', v: 100, c: 'var(--rf-line)' }], 124, 18, `<text x="62" y="58" text-anchor="middle" style="fill:var(--rf-faint);font-size:10px">${h(cur)}</text><text x="62" y="76" text-anchor="middle" style="fill:var(--rf-text);font-family:Sora;font-weight:600;font-size:14px">${tot >= 1000 ? (tot / 1000).toFixed(1) + 'k' : tot.toFixed(tot < 10 ? 2 : 0)}</text>`);
+  $('#billLegend').innerHTML = parts.map(x => `<span><span class="sq" style="background:${x.c}"></span>${h(x.n)}<b>${tot ? Math.round(x.v / tot * 100) : 0}%</b></span>`).join('') || '<span class="faint">No spend recorded this month yet.</span>';
+  $('#billHow').innerHTML = [['ph-chat-text', 'Messages: sent (not failed) messages this month × the price in force on the day they were sent. The same prices drive Message costs.'],
+    ['ph-hard-drives', 'Fixed resources: the monthly equivalent (yearly ÷ 12, weekly × 52 ÷ 12) spread over the days of the month. These are Operating costs lines in the Servers group.'],
+    ['ph-calendar', 'Projected: message spend so far scaled to the whole month, plus the fixed resources.'],
+    ['ph-coins', 'Amounts stay in their own currency; nothing is converted.']].concat(B.serverOverride ? [['ph-hand', `Manual data sets the monthly server cost to ${money(B.serverOverride.amt, B.serverOverride.cur)}; the infrastructure pages show that figure.`]] : [])
+    .map(r => `<div class="heal"><i class="ph ${r[0]}"></i><span style="font-size:12.5px">${r[1]}</span></div>`).join('');
+  if (!can('billing') && !$('#v-billing .sl-ro')) $('#billKpis').insertAdjacentHTML('afterend', roNote('billing'));
+}
+BUILD.billing = () => {
+  renderBilling();
+  $('#billAdd').onclick = () => { if (!can('billing')) return toast('View only', 'ph-lock-simple', 'var(--rf-warn)', 'Ask the console owner for “' + RIGHT.billing + '”'); const tb = $('#billFixed tbody'); tb.insertAdjacentHTML('beforeend', `<tr data-cost=""><td><input class="sl-in" data-f="name" list="slResList" maxlength="120" style="width:200px" placeholder="e.g. Staging server"></td><td><input class="sl-in" data-f="amount" inputmode="decimal" style="width:100px"></td><td><select class="sl-in" data-f="currency"><option>GHS</option><option>USD</option></select></td><td><select class="sl-in" data-f="freq">${optList({ monthly: 'Monthly', yearly: 'Yearly', weekly: 'Weekly', daily: 'Daily', once: 'One-off' }, 'monthly')}</select></td><td class="num">—</td><td class="num">—</td><td></td><td><button class="btn sm primary" data-cost-save>Save</button></td></tr>`); tb.lastElementChild.querySelector('input').focus(); };
+  $('#v-billing').onclick = async e => {
+    const rs = e.target.closest('[data-rate-save]');
+    if (rs) { const ch = rs.dataset.rateSave; const j = await post(SHIELD, { op: 'rate_save', channel: ch, rate: $(`[data-rate="${ch}"]`).value }); if (j.success && j.billing) { D.billing = j.billing; renderBilling(); } return; }
+    const cs = e.target.closest('[data-cost-save]'), cd = e.target.closest('[data-cost-del]');
+    if (cs || cd) {
+      const tr = (cs || cd).closest('tr'), v = f => (tr.querySelector(`[data-f="${f}"]`) || {}).value || '';
+      if (cd && !confirm('Remove ' + v('name') + ' from the billable resources? (Operating costs keeps the history.)')) return;
+      const j = await post(SHIELD, cd ? { op: 'cost_delete', cost_id: tr.dataset.cost } : { op: 'cost_save', cost_id: tr.dataset.cost, name: v('name'), amount: v('amount'), currency: v('currency'), freq: v('freq') });
+      if (j.success && j.billing) { D.billing = j.billing; renderBilling(); }
+    }
+  };
+};
+
+/* refresh the editable views when the full poll brings new data (other administrators' changes) */
+let lastComp = '';
+window.slEditRefresh = function () {
+  const sig = JSON.stringify(D.compliance || {});
+  if (sig !== lastComp) { lastComp = sig; ['iso', 'soc2', 'remediation'].forEach(v => { if (built[v]) BUILD[v](); }); }
+  if (built.manual && !document.activeElement.closest('#v-manual')) renderManual();
+  if (built.billing && !document.activeElement.closest('#v-billing')) renderBilling();
+};
+
+/* ---------- account menu: the signed-in administrator, no demo role switching ---------- */
+$('#userBtn').onclick = () => {
+  const d = $('#userDD');
+  d.innerHTML = `<div class="ddh">Signed in</div><div class="opt" data-go="account"><div class="avatar sm" style="background:${D.me.c}">${h(D.me.ini)}</div><div><b>${h(D.me.name)}</b><small>${h(D.me.role)}</small></div></div>`
+    + `<div class="ddh">Your rights in this console</div>` + Object.entries(RIGHT).map(([k, v]) => `<div class="opt" style="cursor:default"><i class="ph ${can(k) ? 'ph-lock-key-open ok-t' : 'ph-lock-simple faint'}"></i><div><b>${h(v)}</b><small>${can(k) ? 'Can edit' : 'View only'}</small></div></div>`).join('')
+    + `<div class="opt" onclick="location.href='index.php'"><i class="ph ph-arrow-u-up-left"></i><div><b>Back to ${h(D.company || 'Swift Lane')}</b><small>Leave the developer console</small></div></div><div class="opt" onclick="location.href='logout.php'"><i class="ph ph-sign-out"></i><div><b>Sign out</b><small>End this session</small></div></div>`;
+  d.classList.toggle('on');
+};
+
 
 /* ===================== LIVE POLLING ===================== */
 const flash = sel => { const r = $(sel); if (r) { r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash'); } };
@@ -539,6 +913,7 @@ function rerender(full) {
   if (built.services && full) BUILD.services();
   if (built.gateways && full) renderGw();
   if (full) ['identity', 'changes', 'metrics', 'apikeys', 'ai', 'comms', 'management'].forEach(v => { if (built[v]) BUILD[v](); });
+  if (full && typeof window.slEditRefresh === 'function') window.slEditRefresh();
   const on = $('.view.on'); if (on) animateIn(on);
 }
 let busy = false, fails = 0;
