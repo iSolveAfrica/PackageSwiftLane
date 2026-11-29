@@ -82,6 +82,15 @@
 						</a>
 					</li>
 					<?php } ?>
+					<?php require_once __DIR__ . '/../../helpers/swift_ai.php'; ?>
+					<?php if (swiftai_canManage($user)) { ?>
+					<li class="list-group-item  sidebar-item">
+						<a href="swift_ai.php?tab=settings" class="list-group-item-action">
+							<iconify-icon icon="solar:magic-stick-3-linear" class="tools-menu-icon"></iconify-icon>
+							AI Assistant
+						</a>
+					</li>
+					<?php } ?>
 
 					<?php 
 

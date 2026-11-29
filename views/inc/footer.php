@@ -200,6 +200,9 @@ if (cdp_spBeaconWanted()) : ?>
 <script src="<?= cdp_asset('dataJs/check_user_update.js') ?>"></script>
 <?php endif; ?>
 
+<?php /* AI customer chat bubble - customers only, while the assistant is on (Tools > AI Assistant) */ ?>
+<?php include __DIR__ . '/swift_ai_widget.php'; ?>
+
 <?php /* Real-time "cleared, awaiting delivery" badge on the Warehouse nav item */ ?>
 <script src="<?= cdp_asset('dataJs/warehouse_nav_badge.js') ?>"></script>
 

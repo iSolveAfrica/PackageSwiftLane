@@ -80,6 +80,19 @@ if (empty($userData) && isset($user) && is_object($user) && method_exists($user,
 							<span class="hide-menu"> <?php echo $lang['left-menu-sidebar-2'] ?></span>
 						</a>
 					</li>
+					<?php
+						// AI customer chat: chats handed to the team, what it knows, settings.
+						require_once __DIR__ . '/../../helpers/swift_ai.php';
+						if (swiftai_canAnswer($user)) {
+							$swlAiWaiting = swiftai_waitingCount();
+					?>
+					<li class="sidebar-item">
+						<a class="sidebar-link waves-effect waves-dark" href="swift_ai.php" aria-expanded="false">
+							<iconify-icon icon="solar:chat-round-dots-linear" class="fs-5"></iconify-icon>
+							<span class="hide-menu"> AI Customer Chat<?php if ($swlAiWaiting > 0) { ?> <span class="badge badge-pill badge-danger"><?php echo (int) $swlAiWaiting; ?></span><?php } ?></span>
+						</a>
+					</li>
+					<?php } ?>
 					<?php if ($user->cdp_hasPermission('view_shipment_list')) { ?>
 					<li class="sidebar-item nav-divider"></li>
                     <li class="sidebar-item">
