@@ -34,7 +34,7 @@ if ($ready && !empty($_GET['about']) && strpos((string) $_GET['about'], ':') !==
 }
 $cfg = [
     'url' => 'ajax/support/customer_ajax.php',
-    'king' => ['on' => $ready && cdp_csKingOn(), 'name' => (string) cdp_csSetting('king_name', 'King'), 'greeting' => (string) cdp_csSetting('king_greeting')],
+    'king' => ['on' => $ready && cdp_csAiFirst(), 'name' => (string) cdp_csSetting('king_name', 'King'), 'greeting' => (string) cdp_csSetting('king_greeting')],
     'hours' => (string) cdp_csSetting('business_hours', ''),
     'entity' => $entity,
     'openTicket' => (int) ($_GET['t'] ?? 0),

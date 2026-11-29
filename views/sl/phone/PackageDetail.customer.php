@@ -33,5 +33,6 @@ $p = [
     'pay' => $pay, 'payLink' => !empty($d['can']['pay']) ? 'add_payment_gateways_package.php?id_order=' . (int) $d['id'] : '',
     'code' => $done ? 'done' : ($ready ? 'ready' : ''), 'driver' => null,
     'publicUrl' => sl_route('PublicTracking') . '?order_track=' . rawurlencode((string) $d['trk']), 'deliver' => !$done,
+    'deliverTo' => (string) ($d['deliverTo'] ?? ''), 'deliverHref' => !$done ? sl_route('DeliveryRequest', ['parcel' => (int) $d['id'], 'module' => 'sea']) : '',
 ];
 include __DIR__ . '/_cparcel.php';

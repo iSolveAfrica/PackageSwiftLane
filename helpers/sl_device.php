@@ -281,7 +281,9 @@ if (!function_exists('sl_isPhone')) {
         }
         $want = (string) ($_GET['view'] ?? '');
         if (($want === 'web' || $want === 'app') && PHP_SAPI !== 'cli' && !headers_sent()) {
-            setcookie('sl_view', $want === 'web' ? 'web' : '', ['expires' => $want === 'web' ? time() + 86400 * 30 : time() - 3600, 'path' => '/', 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
+            // The web layout on a phone is an escape hatch for one sitting, not a mode: a session cookie,
+            // so the next visit is back in the app design (harmonised with the installed PWA).
+            setcookie('sl_view', $want === 'web' ? 'web' : '', ['expires' => $want === 'web' ? 0 : time() - 3600, 'path' => '/', 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
             $_COOKIE['sl_view'] = $want === 'web' ? 'web' : '';
         }
         if (($_COOKIE['sl_view'] ?? '') === 'web') {

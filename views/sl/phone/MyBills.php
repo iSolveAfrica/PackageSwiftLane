@@ -21,11 +21,12 @@ $cur = $bars ? $bars[count($bars) - 1] : null;
 ?>
 <?= sl_phoneTop('Bills', '', ['avatar' => $me['ini'], 'href' => sl_route('MyAccount'), 'online' => true], sl_phoneIcon('search', 'Search', sl_route('LiveTracking')) . sl_phoneIcon('bell', 'Notifications', sl_route('MyNotifications'))) ?>
 <main class="mx-body">
-<div class="b2-lock"><i class="ic ic-sm i-user" aria-hidden="true"></i>Locker <b><?= h($d['locker'] ?? '') ?></b> · <?= h($d['name'] ?? $me['name']) ?><a href="<?= h(sl_route('UserHome')) ?>"><i class="ic ic-sm i-pin" aria-hidden="true"></i>Addresses</a></div>
-<h2 class="b2-hl">My bills<span><?= $owingN > 0 ? h($owingN . ' to pay.') : 'All paid.' ?></span></h2>
+<?php $per = (string) ($d['period'] ?? 'year'); $perName = $per === 'month' ? 'This month' : 'This year'; ?>
+<div class="b2-hr"><h2 class="b2-hl">My bills<span><?= $owingN > 0 ? h($owingN . ' to pay.') : 'All paid.' ?></span></h2>
+<form method="get" action="<?= h(sl_route('MyBills')) ?>" class="b2-perf"><input type="hidden" name="filter" value="<?= h($f) ?>"><div class="mx-seg b2-per" role="group" aria-label="Period"><?php foreach (['month' => 'This month', 'year' => 'This year'] as $k => $l): ?><button type="submit" name="period" value="<?= h($k) ?>" aria-pressed="<?= $per === $k ? 'true' : 'false' ?>" class="<?= $per === $k ? 'on' : '' ?>"><?= h($l) ?></button><?php endforeach; ?></div></form></div>
 <section class="b2-ov">
 <div class="b2-ot"><div class="b2-oh"><span class="b2-oi"><i class="ic i-receipt" aria-hidden="true"></i></span><span class="b2-dd">Now</span></div><b><?= h($d['owing'] ?? '') ?></b><small>Owing now</small><div class="b2-of"><em><?php if ($owingN > 0): ?><i class="dn">↓ <?= $owingN ?> bill<?= $owingN === 1 ? '' : 's' ?></i> <?= !empty($d['dueDate']) ? 'next due ' . h($d['dueDate']) : 'to pay' ?><?php else: ?>Nothing overdue<?php endif; ?></em><a href="<?= h(sl_route('MyBills', ['filter' => 'owing'])) ?>" aria-label="Open Owing now"><i class="ic ic-sm i-right" aria-hidden="true"></i></a></div></div>
-<div class="b2-ot"><div class="b2-oh"><span class="b2-oi"><i class="ic i-check" aria-hidden="true"></i></span><span class="b2-dd">This year</span></div><b><?= h($d['paidY'] ?? '') ?></b><small>Paid this year</small><div class="b2-of"><em><i class=""><?= (int) ($d['paidPct'] ?? 0) ?>%</i> of <?= h($d['billedY'] ?? '') ?></em><a href="<?= h(sl_route('MyBills', ['filter' => 'settled'])) ?>" aria-label="Open Paid this year"><i class="ic ic-sm i-right" aria-hidden="true"></i></a></div></div>
+<div class="b2-ot"><div class="b2-oh"><span class="b2-oi"><i class="ic i-check" aria-hidden="true"></i></span><span class="b2-dd"><?= h($perName) ?></span></div><b><?= h($d['paidY'] ?? '') ?></b><small>Paid <?= h(strtolower($perName)) ?></small><div class="b2-of"><em><i class=""><?= (int) ($d['paidPct'] ?? 0) ?>%</i> of <?= h($d['billedY'] ?? '') ?></em><a href="<?= h(sl_route('MyBills', ['filter' => 'settled', 'period' => $per])) ?>" aria-label="Open paid bills"><i class="ic ic-sm i-right" aria-hidden="true"></i></a></div></div>
 </section>
 <?php if ($owingN > 0): ?>
 <section class="b2-hd"><div class="b2-hdt"><span class="mx-rm"><small><?= $canOnline ? 'Choose packages to pay' : 'Owing now' ?></small><b><?= h($canOnline && $owingGhs > 0 ? 'GHS ' . number_format($owingGhs, 2) : ($d['owing'] ?? '')) ?></b></span><span class="b2-st am">Owing</span></div>
@@ -42,7 +43,7 @@ $cur = $bars ? $bars[count($bars) - 1] : null;
 </div></div>
 <div class="b2-lg"><span><i class=""></i>Billed</span><span><i class="ow"></i>Owing</span><span><i class="cur"></i>This month</span></div></section>
 <?php endif; ?>
-<form method="get" action="<?= h(sl_route('MyBills')) ?>"><div class="mx-seg"><?php foreach (['all' => 'All', 'owing' => 'Owing', 'settled' => 'Settled'] as $k => $l): ?><button type="submit" name="filter" value="<?= h($k) ?>" aria-pressed="<?= $f === $k ? 'true' : 'false' ?>" class="<?= $f === $k ? 'on' : '' ?>"><?= h($l) ?><?= $k === 'owing' && $owingN ? ' ' . $owingN : ($k === 'settled' && (int) ($d['settledN'] ?? 0) ? ' ' . (int) $d['settledN'] : '') ?></button><?php endforeach; ?></div></form>
+<form method="get" action="<?= h(sl_route('MyBills')) ?>"><input type="hidden" name="period" value="<?= h($per) ?>"><div class="mx-seg"><?php foreach (['all' => 'All', 'owing' => 'Owing', 'settled' => 'Settled'] as $k => $l): ?><button type="submit" name="filter" value="<?= h($k) ?>" aria-pressed="<?= $f === $k ? 'true' : 'false' ?>" class="<?= $f === $k ? 'on' : '' ?>"><?= h($l) ?><?= $k === 'owing' && $owingN ? ' ' . $owingN : ($k === 'settled' && (int) ($d['settledN'] ?? 0) ? ' ' . (int) $d['settledN'] : '') ?></button><?php endforeach; ?></div></form>
 <?php if ($bills): ?>
 <section class="mx-card mx-list">
 <?php foreach ($bills as $b):

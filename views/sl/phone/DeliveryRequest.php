@@ -14,6 +14,9 @@ $r = $d['request'] ?? null;
 $c = $d['config'];
 $nReady = 0;
 foreach ($d['parcels'] as $list) { $nReady += count($list); }
+// A parcel detail page can hand over its parcel: ?parcel=<order id>&module=air|sea pre-ticks it.
+$preParcel = (int) ($_GET['parcel'] ?? 0);
+$preModule = in_array((string) ($_GET['module'] ?? ''), ['air', 'sea'], true) ? (string) $_GET['module'] : '';
 $modeText = ['zone' => 'one price for each delivery zone', 'kilometre' => 'priced on the road distance', 'package' => 'priced per parcel'][$c['default_mode']] ?? '';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pages/CustomerApp.css')) ?>">
@@ -64,12 +67,12 @@ $modeText = ['zone' => 'one price for each delivery zone', 'kilometre' => 'price
 <input type="hidden" name="op" value="quote"><input type="hidden" name="place_id" id="dl-place"><input type="hidden" name="mode" value="<?= h($c['default_mode']) ?>">
 <div class="mx-sec"><h2>1 · Which parcels</h2></div>
 <?php if (count($modules) > 1): ?>
-<label class="mx-f"><small>Shipment type</small><select name="module" id="dl-module" class="mx-in"><?php foreach ($modules as $m): ?><option value="<?= h($m) ?>"><?= $m === 'air' ? 'Air shipments' : 'Sea packages' ?></option><?php endforeach; ?></select></label>
+<label class="mx-f"><small>Shipment type</small><select name="module" id="dl-module" class="mx-in"><?php foreach ($modules as $m): ?><option value="<?= h($m) ?>"<?= $m === $preModule ? ' selected' : '' ?>><?= $m === 'air' ? 'Air shipments' : 'Sea packages' ?></option><?php endforeach; ?></select></label>
 <?php else: ?><input type="hidden" name="module" id="dl-module" value="<?= h($modules[0]) ?>"><?php endif; ?>
 <?php foreach ($d['parcels'] as $module => $parcels): ?>
 <section class="mx-card cd-pks" data-dl-module="<?= h($module) ?>">
 <?php foreach ($parcels as $p): $trk = $p->order_prefix . $p->order_no; ?>
-<label class="cd-pk"><input type="checkbox" name="parcels[]" value="<?= (int) $p->order_id ?>" aria-label="<?= h($trk) ?>"><span class="cd-cb" aria-hidden="true"><i class="ic ic-sm i-check" aria-hidden="true"></i></span><span class="mx-li"><i class="ic i-<?= $module === 'air' ? 'plane' : 'box' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= $module === 'air' ? 'Air shipment' : 'Sea package' ?></b><small class="mono"><?= h($trk) ?></small><small><?= h(str_replace('_', ' ', (string) $p->status_name)) ?></small></span></label>
+<label class="cd-pk"><input type="checkbox" name="parcels[]" value="<?= (int) $p->order_id ?>"<?= $preParcel === (int) $p->order_id && ($preModule === '' || $preModule === $module) ? ' checked' : '' ?> aria-label="<?= h($trk) ?>"><span class="cd-cb" aria-hidden="true"><i class="ic ic-sm i-check" aria-hidden="true"></i></span><span class="mx-li"><i class="ic i-<?= $module === 'air' ? 'plane' : 'box' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= $module === 'air' ? 'Air shipment' : 'Sea package' ?></b><small class="mono"><?= h($trk) ?></small><small><?= h(str_replace('_', ' ', (string) $p->status_name)) ?></small></span></label>
 <?php endforeach; ?>
 </section>
 <?php endforeach; ?>

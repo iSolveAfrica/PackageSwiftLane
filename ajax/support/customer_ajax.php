@@ -138,6 +138,15 @@ if ($method !== 'POST') {
             if (!$conv) {
                 $reply(['ok' => false, 'error' => 'Chat not found.'], 404);
             }
+            // Fully automated support: a chat the team has not answered in time goes back to King, who
+            // answers the waiting message right away (when the AI is configured).
+            $wasOwner = (string) $conv->owner_state;
+            $conv = cdp_csAutoReclaim($conv);
+            if ($wasOwner !== (string) $conv->owner_state && $conv->owner_state === 'ai_active' && cdp_csKingOn()) {
+                session_write_close();
+                cdp_csKingRespond($conv->id, $user, $user->cdp_getUserData());
+                $conv = cdp_csConv($conv->id);
+            }
             $msgs = cdp_csMessages($conv->id, null, 'customer', (int) ($_GET['after'] ?? 0));
             if (empty($_GET['peek'])) { // the closed chat bubble only peeks: what the customer has not seen stays unread
                 $markRead($conv->id, $msgs);
@@ -189,7 +198,7 @@ if ($method !== 'POST') {
         default: // bootstrap
             $reply([
                 'ok' => true,
-                'king' => ['on' => cdp_csKingOn(), 'name' => cdp_csSetting('king_name', 'King'), 'greeting' => cdp_csSetting('king_greeting')],
+                'king' => ['on' => cdp_csAiFirst(), 'name' => cdp_csSetting('king_name', 'King'), 'greeting' => cdp_csSetting('king_greeting')],
                 'hours' => cdp_csSetting('business_hours', ''),
                 'conversations' => cdp_csConvListForCustomer($uid),
                 'tickets' => $myTickets(),
@@ -220,7 +229,7 @@ $customerWrote = function ($conv, $text, $messageId) use ($uid) {
             }
             cdp_csOwnerMove($conv->id, $tk && $tk->assignee_id ? 'human_active' : 'handoff_queued', 'customer', $uid, 'Customer wrote again', null, $tk ? $tk->assignee_id : null);
         } else {
-            cdp_csOwnerMove($conv->id, cdp_csKingOn() ? 'ai_active' : 'handoff_queued', 'customer', $uid, 'Customer wrote again');
+            cdp_csOwnerMove($conv->id, cdp_csAiFirst() ? 'ai_active' : 'handoff_queued', 'customer', $uid, 'Customer wrote again');
         }
         $conv = cdp_csConv($conv->id);
     }
@@ -389,6 +398,7 @@ switch ($action) {
             $reply(['ok' => false, 'error' => $e], 429);
         }
         $conv = $kingChatConv($conv);
+        $conv = cdp_csAutoReclaim($conv);
         $m = cdp_csMessageAdd($conv->id, $conv->ticket_id, 'customer', $uid, $text, 'public', ['client_msg_id' => $_POST['client_msg_id'] ?? null, 'attachments' => $files]);
         if (!$m['id']) {
             $reply(['ok' => false, 'error' => 'Your message could not be saved. Try again.']);
@@ -439,6 +449,7 @@ switch ($action) {
             $reply(['ok' => false, 'error' => $e], 429);
         }
         $conv = $kingChatConv($conv);
+        $conv = cdp_csAutoReclaim($conv);
         $m = cdp_csMessageAdd($conv->id, $conv->ticket_id, 'customer', $uid, $intents[$intent], 'public', ['client_msg_id' => $_POST['client_msg_id'] ?? null, 'meta' => ['kind' => 'quick', 'intent' => $intent]]);
         if (!$m['id']) {
             $reply(['ok' => false, 'error' => 'Your message could not be saved. Try again.']);

@@ -11,7 +11,7 @@ $slPhone['nav'] = 'none';
 $slPhone['scripts'][] = 'dataJs/sl/support_help.js';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-cust.css')) ?>">
-<header class="mx-top"><a class="mx-ib" href="<?= h(sl_route('Main')) ?>" data-mx-back aria-label="Back"><i class="ic i-left" aria-hidden="true"></i></a><div class="mx-ttl"><h1>Help and support</h1><small id="hp-state"><?= !empty($king['on']) ? h($kName) . ' · a person takes over any time' : 'Our team replies here' ?></small></div><button type="button" class="mx-ib" data-sl-open="hp-new" aria-label="New request"><i class="ic i-newdoc" aria-hidden="true"></i></button></header>
+<header class="mx-top"><a class="mx-ib" href="<?= h(sl_route('Main')) ?>" data-mx-back aria-label="Back"><i class="ic i-left" aria-hidden="true"></i></a><div class="mx-ttl"><h1>Help and support</h1><small id="hp-state"><?= !empty($king['on']) ? h($kName) . ' · a person takes over any time' : 'Our team replies here' ?></small></div><button type="button" class="mx-ib" data-hp-ask aria-label="Ask a new question"><i class="ic i-newdoc" aria-hidden="true"></i></button></header>
 <main class="mx-body" id="hp-scroll" data-sl-tabs>
 <nav class="b3-ls" aria-label="Sections" role="tablist"><a class="on" href="#chat" data-sl-tab="chat" role="tab" aria-selected="true">Chat</a><a href="#requests" data-sl-tab="req" role="tab" aria-selected="false">My requests <span id="hp-req-n"></span></a><a href="#help" data-sl-tab="help" id="hp-help-tab" role="tab" aria-selected="false">Help</a></nav>
 <?php if (empty($d['ready'])): ?><div class="mx-ban bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Support is not available right now. Please try again later.</span></div><?php endif; ?>
@@ -26,7 +26,7 @@ $slPhone['scripts'][] = 'dataJs/sl/support_help.js';
 <div class="mx-chan"><span id="hp-av" hidden><?= h(mb_substr($kName, 0, 1)) ?></span><span id="hp-name"><?= h($kName) ?></span></div>
 <section class="mx-chat pc-chat" id="hp-thread" role="log" aria-live="polite"></section>
 <div class="mx-msg ai" id="hp-typing" hidden></div>
-<div class="b3-solv"><button type="button" class="b3-cta" id="hp-solved" hidden><i class="ic ic-sm i-check" aria-hidden="true"></i>This solved it</button><a class="b3-lk" href="#new" data-sl-open="hp-new">Open a ticket<i class="ic ic-sm i-right" aria-hidden="true"></i></a></div>
+<div class="b3-solv"><button type="button" class="b3-cta" id="hp-solved" hidden><i class="ic ic-sm i-check" aria-hidden="true"></i>This solved it</button><button type="button" class="b3-lk" data-hp-ask>Ask something else<i class="ic ic-sm i-right" aria-hidden="true"></i></button></div>
 <p class="b3-cap"><span id="hp-disclose">Never share passwords, one-time codes or card numbers in chat.</span><?= !empty($cfg['hours']) ? ' Support hours: ' . h($cfg['hours']) . '.' : '' ?> Photos and PDFs up to 8 MB.</p>
 </div>
 
@@ -34,7 +34,8 @@ $slPhone['scripts'][] = 'dataJs/sl/support_help.js';
 <div id="hp-reqs" class="pc-list"><div class="mxp-empty"><b>Loading…</b></div></div>
 <div class="mx-sec"><h2>Earlier chats</h2></div>
 <section class="mx-card pc-pad"><div id="hp-chats" class="pc-list"></div></section>
-<button type="button" class="b3-gh" data-sl-open="hp-new"><i class="ic ic-sm i-newdoc" aria-hidden="true"></i>New request</button>
+<button type="button" class="b3-gh" data-hp-ask><i class="ic ic-sm i-newdoc" aria-hidden="true"></i>New request — just ask</button>
+<p class="mx-note">No forms here: describe what you need in the chat. <?= h($kName) ?> works out what it is about, answers from your account, and opens a request with our team whenever one is needed.</p>
 </div>
 
 <div data-sl-tabpanel="help" class="pc-panel" hidden>
@@ -43,18 +44,6 @@ $slPhone['scripts'][] = 'dataJs/sl/support_help.js';
 </div>
 </main>
 <div class="mx-foot"><div id="hp-files" class="pc-files"></div><form id="hp-form" autocomplete="off"><div class="mx-comp"><label class="mx-ib" aria-label="Attach a photo or PDF" style="cursor:pointer"><i class="ic i-paperclip" aria-hidden="true"></i><input type="file" id="hp-file" accept="image/*,application/pdf,text/plain" hidden></label><textarea id="hp-text" rows="1" maxlength="4000" placeholder="Ask a question" aria-label="Message" class="pc-comp"></textarea><button type="submit" class="mx-send" id="hp-send" aria-label="Send"><i class="ic i-send" aria-hidden="true"></i></button></div></form></div>
-
-<div class="sl-dialog" id="hp-new" hidden><form class="sl-modal col g12" id="hp-new-form" role="dialog" aria-label="New request" autocomplete="off">
-  <div class="row between"><h2 class="sl-ct">New request</h2><button type="button" class="mx-ib" data-sl-close aria-label="Close"><i class="ic i-x" aria-hidden="true"></i></button></div>
-  <label class="mx-f"><small>What is it about?</small><select class="mx-in mx-inp" name="category" id="hp-cat"></select></label>
-  <label class="mx-f"><small>Related shipment or package (optional)</small><select class="mx-in mx-inp" name="entity" id="hp-ent"><option value="">None</option></select></label>
-  <label class="mx-f"><small>Subject</small><input class="mx-in mx-inp" name="subject" maxlength="190" required></label>
-  <label class="mx-f"><small>What happened, and what do you need?</small><textarea class="mx-in mx-inp pc-ta" name="description" rows="4" maxlength="4000" required></textarea></label>
-  <label class="mx-f"><small>Evidence (optional)</small><input class="mx-in mx-inp" type="file" id="hp-new-file" accept="image/*,application/pdf"><small class="mx-fh">A receipt, a photo or a tracking screenshot helps. Photos or PDF, up to 8 MB.</small></label>
-  <div class="pc-files" id="hp-new-files"></div>
-  <small class="mx-fh">Never include passwords, one-time codes or card numbers.</small>
-  <div class="b3-row2"><button type="button" class="b3-gh" data-sl-close>Cancel</button><button type="submit" class="b3-cta" id="hp-new-send"><i class="ic ic-sm i-send" aria-hidden="true"></i>Send request</button></div>
-</form></div>
 
 <div class="sl-dialog" id="hp-tk" hidden><div class="sl-modal col g12" role="dialog" aria-labelledby="hp-tk-title">
   <div class="row between"><h2 class="sl-ct" id="hp-tk-title">Request</h2><button type="button" class="mx-ib" data-sl-close aria-label="Close"><i class="ic i-x" aria-hidden="true"></i></button></div>
