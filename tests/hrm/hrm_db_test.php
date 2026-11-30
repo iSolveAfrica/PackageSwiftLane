@@ -64,7 +64,8 @@ function check($cond, $label)
 function q($sql, $b = []) { return cdp_opsQ($sql, $b); }
 function v($sql, $b = []) { return cdp_opsVal($sql, $b); }
 
-require_once $root . '/helpers/payroll.php';
+require_once $root . '/helpers/hr_people.php';
+$_SESSION = [];
 
 $ids = array_map(function ($r) { return (int) $r->id; }, cdp_opsQ("SELECT id FROM cdb_users WHERE userlevel IN (2,4,9) ORDER BY id"));
 if (count($ids) < 4) {
@@ -275,6 +276,107 @@ check($ret['ok'] && ($ret['amount'] ?? '') === '452.38', 'arrears = 19/21 x 500 
 check((int) v("SELECT COUNT(*) FROM cdb_hr_run_inputs WHERE run_id = :r AND code = 'ARREARS'", [':r' => $dec['id']]) === 1, 'arrears line added to the December run');
 cdp_opsSettingSet('hrm', 'salary_two_person', '1');
 check(hr_runReverse($dec['id'], 'Test clean-up')['ok'], 'run reversed with a reason');
+
+
+echo "Office sign-in and attendance\n";
+$user = new User(9, $hrA);
+check(cdp_opsTableExists('cdb_hr_attendance') && cdp_opsTableExists('cdb_hr_exits'), 'part 2 tables applied by hr_ready()');
+check(hr_branchGeoSave(['branch_id' => $acc, 'lat' => '5.6037', 'lng' => '-0.1870'])['ok'], 'Accra office location saved');
+check(!hr_branchGeoSave(['branch_id' => $acc, 'lat' => '95', 'lng' => '0'])['ok'], 'impossible latitude refused');
+hr_branchGeoSave(['branch_id' => $usb, 'lat' => '40.7357', 'lng' => '-74.1724', 'radius_m' => 80]);
+$cfgA = hr_accessConfig(true);
+$offX = hr_accessOffices($empX, $cfgA);
+check(count($offX) === 1 && $offX[0]['branch_id'] === $acc, 'employee X may sign in at Accra');
+$offZ = hr_accessOffices($empZ, $cfgA);
+check(count($offZ) === 1 && $offZ[0]['branch_id'] === $usb, 'hourly employee Z: US office only');
+hr_saveBranchRate(['branch_id' => $acc, 'user_id' => $empZ, 'hourly_rate' => '26.00', 'currency' => 'GHS', 'effective_from' => '2026-12-01']);
+check(count(hr_accessOffices($empZ, $cfgA)) === 2, 'a personal rate at Accra lets Z sign in there too');
+$dec = hr_geoDecide($offX, 5.6039, -0.1870, 10, $cfgA);
+check($dec['ok'] && $dec['branch_id'] === $acc, 'X inside Accra radius');
+check(!hr_geoDecide($offX, 5.6100, -0.1870, 10, $cfgA)['ok'], 'X 700 m away refused');
+$_SESSION = ['userid' => $empX, 'userlevel' => 4];
+$attId = hr_accessOpen(['branch_id' => $acc, 'lat' => 5.6039, 'lng' => -0.187, 'accuracy_m' => 10, 'distance_m' => 22]);
+cdp_opsX("UPDATE cdb_hr_attendance SET sign_in_at = DATE_SUB(NOW(), INTERVAL 125 MINUTE), work_date = CURDATE() WHERE id = :id", [':id' => $attId]);
+hr_accessEnd('logout');
+$att = cdp_opsOne("SELECT * FROM cdb_hr_attendance WHERE id = :id", [':id' => $attId]);
+check($att->sign_out_reason === 'logout' && (int) $att->minutes >= 124, 'logout closes the work session (125 min)');
+check($att->timesheet_id && (int) v("SELECT hours FROM cdb_hr_timesheets WHERE id = :t", [':t' => $att->timesheet_id]) === 208, 'session became 2.08 timesheet hours');
+$_SESSION = ['userid' => $empX, 'userlevel' => 4];
+$a2 = hr_accessOpen(['branch_id' => $acc]);
+cdp_opsX("UPDATE cdb_hr_attendance SET sign_in_at = DATE_SUB(NOW(), INTERVAL 40 MINUTE), last_seen_at = DATE_SUB(NOW(), INTERVAL 15 MINUTE) WHERE id = :id", [':id' => $a2]);
+hr_accessEnd('idle', time() - 900);
+check(v("SELECT sign_out_reason FROM cdb_hr_attendance WHERE id = :id", [':id' => $a2]) === 'idle', 'idle logout recorded');
+check((int) v("SELECT minutes FROM cdb_hr_attendance WHERE id = :id", [':id' => $a2]) === 25, 'idle session ends at the last activity (25 min)');
+check(empty($_SESSION), 'idle logout clears the session');
+$_SESSION = ['userid' => $empX, 'userlevel' => 4];
+$a3 = hr_accessOpen(['branch_id' => $acc]);
+$a4 = hr_accessOpen(['branch_id' => $acc]);
+check(v("SELECT sign_out_reason FROM cdb_hr_attendance WHERE id = :id", [':id' => $a3]) === 'next_login', 'a session left open is closed by the next sign-in');
+$_SESSION = [];
+$user = new User(9, $hrA);
+$atv = hr_attendance(['from' => date('Y-m-d', strtotime('-1 day')), 'to' => date('Y-m-d')]);
+check(count($atv['rows']) >= 4 && isset($atv['config']['geo']), 'attendance report');
+
+echo "Performance\n";
+$cy = hr_cycleCreate(['name' => '2026 review', 'period_start' => '2026-01-01', 'period_end' => '2026-12-31']);
+check($cy['ok'], $cy['message'] ?? 'cycle');
+$apX = cdp_opsOne("SELECT id FROM cdb_hr_appraisals WHERE cycle_id = :c AND user_id = :u", [':c' => $cy['id'], ':u' => $empX]);
+check($apX && (int) v("SELECT reviewer_id FROM cdb_hr_appraisals WHERE id = :i", [':i' => $apX->id]) === $hrB, 'reviewer is the line manager');
+$user = new User(4, $empX, []);
+check(hr_appraisalSave($apX->id, ['kpis' => [['self' => 4], ['self' => 4], ['self' => 5], ['self' => 4], ['self' => 3]], 'self_comment' => 'Good year'], 'self')['ok'], 'employee saves self-review');
+check(!hr_appraisalSave($apX->id, ['kpis' => [['score' => 5]]], 'final')['ok'], 'employee cannot score own review');
+$user = new User(2, $hrB, []);
+$fin = hr_appraisalSave($apX->id, ['kpis' => [['score' => 4], ['score' => 4], ['score' => 5], ['score' => 4], ['score' => 3]], 'propose_increment' => 1], 'final');
+check($fin['ok'] && $fin['score'] == 4.05 && $fin['rating'] === 'Exceeds expectations', 'manager finalises: 4.05, Exceeds expectations');
+check((float) v("SELECT increment_pct FROM cdb_hr_appraisals WHERE id = :i", [':i' => $apX->id]) === 7.0, 'increment 7% from the rating');
+check((int) v("SELECT COUNT(*) FROM cdb_hr_change_requests WHERE user_id = :u AND status = 'pending' AND kind = 'salary'", [':u' => $empX]) >= 1, 'increment proposed as a salary change (needs approval)');
+
+echo "Training\n";
+$user = new User(9, $hrA);
+$tr = hr_trainingSave(['title' => 'Forklift safety', 'start_date' => '2026-11-02', 'end_date' => '2026-11-03', 'cost' => '1500', 'bond_months' => 12, 'certificate_months' => 24, 'user_ids' => [$empY, $empZ]]);
+check($tr['ok'], 'training planned with two invitees');
+hr_trainingMark($tr['id'], $empY, 'passed');
+$ta = cdp_opsOne("SELECT * FROM cdb_hr_training_attendees WHERE training_id = :t AND user_id = :u", [':t' => $tr['id'], ':u' => $empY]);
+check($ta->certificate_expiry === '2028-11-03' && $ta->bond_end === '2027-11-03', 'pass sets certificate expiry and bond end');
+check((int) v("SELECT COUNT(*) FROM cdb_hr_documents WHERE user_id = :u AND doc_type = 'certificate'", [':u' => $empY]) === 1, 'certificate added to the document vault (expiry alerts)');
+
+echo "Cases\n";
+$cs = hr_caseSave(['user_id' => $empY, 'kind' => 'discipline', 'title' => 'Repeated lateness', 'severity' => 'low']);
+check($cs['ok'], 'case opened');
+check(!hr_caseSave(['id' => $cs['id'], 'status' => 'closed'])['ok'], 'cannot close without an outcome');
+check(hr_caseSave(['id' => $cs['id'], 'status' => 'closed', 'outcome' => 'Verbal warning given', 'sanction' => 'verbal_warning', 'note' => 'Met on Monday'])['ok'], 'case closed with outcome');
+check(count(hr_cases(['status' => 'closed'])[0]->notes) >= 3, 'case trail kept');
+
+echo "Exit and final settlement\n";
+cdp_opsX("UPDATE cdb_hr_employees SET hire_date = '2024-12-01' WHERE user_id = :u", [':u' => $empY]);
+cdp_opsSettingSet('hrm', 'gratuity_days_per_year', '10');
+$ex = hr_exitStart(['user_id' => $empY, 'exit_type' => 'resignation', 'notice_date' => '2026-11-01', 'last_day' => '2026-11-30']);
+check($ex['ok'], 'exit started');
+check(!hr_exitStart(['user_id' => $empY, 'exit_type' => 'resignation'])['ok'], 'one exit at a time');
+$st = hr_exitSettlement($ex['id']);
+check($st['ok'] && count($st['settlement']['lines']) >= 2, 'settlement computed (leave pay, gratuity, loan recovery)');
+check(!hr_exitComplete($ex['id'])['ok'], 'cannot complete with open clearance items');
+$all = [];
+foreach (hr_clearanceItems() as $k => $l) { $all[$k] = '1'; }
+hr_exitUpdate($ex['id'], ['clearance' => $all, 'interview' => ['reason_for_leaving' => 'Further studies']]);
+check(!hr_exitComplete($ex['id'])['ok'], 'the person who started the exit cannot complete it');
+$user = new User(2, $hrB);
+$cpl = hr_exitComplete($ex['id']);
+check($cpl['ok'], 'second person completes the exit');
+check(v("SELECT status FROM cdb_hr_employees WHERE user_id = :u", [':u' => $empY]) === 'exited', 'employee is exited');
+check((int) v("SELECT active FROM cdb_users WHERE id = :u", [':u' => $empY]) === 0, 'app login switched off');
+check((int) v("SELECT COUNT(*) FROM cdb_hr_loans WHERE user_id = :u AND status = 'active'", [':u' => $empY]) === 0, 'outstanding loans closed');
+cdp_opsX("UPDATE cdb_users SET active = 1 WHERE id = :u", [':u' => $empY]);
+
+echo "Insights\n";
+$user = new User(9, $hrA);
+cdp_opsSettingSet('hrm', 'payment_two_person', '0');
+hr_proposePayment($empX, ['pay_method' => 'momo', 'momo_provider' => 'mtn', 'momo_no' => '0244999888']);
+hr_proposePayment($empZ, ['pay_method' => 'momo', 'momo_provider' => 'mtn', 'momo_no' => '233244999888']);
+$ins = hr_insights();
+check(count($ins['duplicates']) === 1 && count($ins['duplicates'][0]['people']) === 2, 'shared MoMo wallet found (0244… and 233244… are the same)');
+check(count($ins['after_exit']) === 0 || $ins['after_exit'][0]['period'] > '2026-11', 'paid-after-exit check runs');
+check(is_array($ins['risk']) && is_array($ins['ghost']), 'attrition and ghost-worker checks run');
 
 echo "Permissions\n";
 $user = new User(4, $empY, []);

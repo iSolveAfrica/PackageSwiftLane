@@ -510,6 +510,44 @@ if (!function_exists('hr_pctOf')) {
         return $n;
     }
 
+    /**
+     * Final settlement on exit (pure). Amounts in pesewas.
+     * $p: basic (monthly), days_month (for the daily rate), leave_days (unused annual leave, may be fractional string/float),
+     *     service_days, gratuity_days_per_year, redundancy_weeks_per_year, exit_type, loan_balance, recover_loans, leave_pay
+     * Returns ['lines' => [[code, name, kind earning|deduction, amount]], 'earnings', 'deductions', 'daily_rate'].
+     * The prorated salary of the last month is paid by the normal payroll run (exit date proration).
+     */
+    function hr_settlement(array $p)
+    {
+        $basic = (int) ($p['basic'] ?? 0);
+        $daily = hr_ratio($basic, 1, max(1, (int) ($p['days_month'] ?? 22)));
+        $lines = [];
+        $leaveCenti = (int) round(((float) ($p['leave_days'] ?? 0)) * 100);   // hundredths of a day
+        if (!empty($p['leave_pay']) && $leaveCenti > 0) {
+            $lines[] = ['LEAVE_PAY', 'Unused annual leave (' . rtrim(rtrim(number_format($leaveCenti / 100, 2, '.', ''), '0'), '.') . ' days)', 'earning', hr_ratio($daily, $leaveCenti, 100)];
+        }
+        $svc = max(0, (int) ($p['service_days'] ?? 0));
+        $gd = (int) round(((float) ($p['gratuity_days_per_year'] ?? 0)) * 100);
+        if ($gd > 0 && $svc > 0) {
+            $lines[] = ['GRATUITY', 'Gratuity / end of service', 'earning', hr_ratio($daily * $gd, $svc, 36500)];
+        }
+        $rw = (int) round(((float) ($p['redundancy_weeks_per_year'] ?? 0)) * 100);
+        if (($p['exit_type'] ?? '') === 'redundancy' && $rw > 0 && $svc > 0) {
+            $weekly = hr_ratio($basic * 12, 1, 52);
+            $lines[] = ['REDUNDANCY', 'Redundancy pay', 'earning', hr_ratio($weekly * $rw, $svc, 36500)];
+        }
+        $loan = max(0, (int) ($p['loan_balance'] ?? 0));
+        if (!empty($p['recover_loans']) && $loan > 0) {
+            $lines[] = ['LOAN_RECOVERY', 'Outstanding loans and advances', 'deduction', $loan];
+        }
+        $e = 0;
+        $d = 0;
+        foreach ($lines as $l) {
+            $l[2] === 'earning' ? $e += $l[3] : $d += $l[3];
+        }
+        return ['lines' => $lines, 'earnings' => $e, 'deductions' => $d, 'daily_rate' => $daily];
+    }
+
     /** Equal instalment for a loan (flat interest on principal, per month). */
     function hr_loanSchedule($principal, $months, $annualRateBp = 0, $method = 'flat')
     {

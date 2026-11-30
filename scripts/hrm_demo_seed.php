@@ -35,7 +35,8 @@ class User
     public function cdp_hasPermission(...$p) { return true; }
     public function cdp_getUserPermissions() { return ['*']; }
 }
-require_once $root . '/helpers/payroll.php';
+require_once $root . '/helpers/hr_people.php';
+$_SESSION = [];
 mt_srand(42);
 
 $admins = array_map(function ($r) { return (int) $r->id; }, cdp_opsQ("SELECT id FROM cdb_users WHERE userlevel IN (9,2) ORDER BY id"));
@@ -159,4 +160,53 @@ foreach (['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'] as $
     echo "  {$p}: locked\n";
 }
 cdp_opsSettingSet('hrm', 'block_on_flags', '1');
+
+// office locations (sign-in geofence), attendance for the last 3 weeks, a review cycle, training and a case
+hr_branchGeoSave(['branch_id' => $br['ACC-HQ'], 'lat' => '5.6037', 'lng' => '-0.1870']);
+hr_branchGeoSave(['branch_id' => $br['KSI-WH'], 'lat' => '6.6885', 'lng' => '-1.6244', 'radius_m' => 80]);
+hr_branchGeoSave(['branch_id' => $br['US-NJ'], 'lat' => '40.7357', 'lng' => '-74.1724']);
+$geo = [];
+foreach (cdp_opsQ("SELECT branch_id, lat, lng FROM cdb_hr_branch_geo") as $g) {
+    $geo[(int) $g->branch_id] = $g;
+}
+cdp_opsX("DELETE FROM cdb_hr_attendance");
+for ($t = strtotime('-21 days'); $t <= time(); $t += 86400) {
+    if ((int) date('N', $t) > 5) {
+        continue;
+    }
+    foreach (cdp_opsQ("SELECT user_id, branch_id FROM cdb_hr_employees WHERE status = 'active' AND user_id <> :a", [':a' => $admins[0]]) as $e) {
+        if (mt_rand(1, 100) <= 7 || empty($geo[(int) $e->branch_id])) {
+            continue;
+        }
+        $g = $geo[(int) $e->branch_id];
+        $in = date('Y-m-d', $t) . sprintf(' %02d:%02d:00', 7 + mt_rand(0, 1), mt_rand(0, 59));
+        $mins = mt_rand(420, 560);
+        if (mt_rand(1, 100) <= 6) {
+            cdp_opsX("INSERT INTO cdb_hr_attendance (user_id, branch_id, work_date, status, sign_in_at, lat, lng, accuracy_m, distance_m, note, created_at) VALUES (:u, :b, :d, 'denied', :i, :lat, :lng, 12, :dist, 'outside', NOW())",
+                [':u' => $e->user_id, ':b' => $e->branch_id, ':d' => date('Y-m-d', $t), ':i' => $in, ':lat' => $g->lat + 0.004, ':lng' => $g->lng, ':dist' => mt_rand(300, 900)]);
+        }
+        $out = date('Y-m-d H:i:s', strtotime($in) + $mins * 60);
+        $today = date('Y-m-d', $t) === date('Y-m-d');
+        cdp_opsX("INSERT INTO cdb_hr_attendance (user_id, branch_id, work_date, status, sign_in_at, sign_out_at, last_seen_at, sign_out_reason, lat, lng, accuracy_m, distance_m, minutes, created_at)
+                  VALUES (:u, :b, :d, 'ok', :i, :o, :o, :r, :lat, :lng, :acc, :dist, :m, NOW())", [':u' => $e->user_id, ':b' => $e->branch_id, ':d' => date('Y-m-d', $t), ':i' => $in,
+            ':o' => $today ? null : $out, ':r' => $today ? null : (mt_rand(1, 100) <= 25 ? 'idle' : 'logout'), ':lat' => $g->lat + mt_rand(-20, 20) / 100000, ':lng' => $g->lng + mt_rand(-20, 20) / 100000,
+            ':acc' => mt_rand(5, 30), ':dist' => mt_rand(3, 45), ':m' => $today ? null : $mins]);
+    }
+}
+$cy = hr_cycleCreate(['name' => '2026 annual review', 'period_start' => '2026-01-01', 'period_end' => '2026-12-31']);
+foreach (cdp_opsQ("SELECT id, user_id, reviewer_id FROM cdb_hr_appraisals WHERE cycle_id = :c", [':c' => $cy['id']]) as $i => $a) {
+    if ($i % 3 === 2 || !$a->reviewer_id) {
+        continue;
+    }
+    $user = new User((int) $a->reviewer_id);
+    hr_appraisalSave($a->id, ['kpis' => array_map(function () { return ['score' => mt_rand(25, 50) / 10]; }, range(1, 5)), 'reviewer_comment' => 'Demo review'], 'final');
+}
+$user = new User($admins[0]);
+$tr = hr_trainingSave(['title' => 'Dangerous goods handling (IATA)', 'provider' => 'GCAA Training School', 'start_date' => date('Y-m-d', strtotime('-20 days')), 'end_date' => date('Y-m-d', strtotime('-18 days')),
+    'cost' => '4800', 'bond_months' => 12, 'certificate_months' => 24, 'status' => 'done', 'user_ids' => array_slice(array_map(function ($e) { return (int) $e->user_id; }, $emps), 1, 4)]);
+foreach (array_slice($emps, 1, 4) as $i => $e) {
+    hr_trainingMark($tr['id'], (int) $e->user_id, $i === 3 ? 'failed' : 'passed');
+}
+hr_trainingSave(['title' => 'Customer service excellence', 'provider' => 'In-house', 'start_date' => date('Y-m-d', strtotime('+10 days')), 'cost' => '1200', 'user_ids' => [(int) $emps[2]->user_id, (int) $emps[7]->user_id]]);
+hr_caseSave(['user_id' => (int) $emps[4]->user_id, 'kind' => 'discipline', 'category' => 'Lateness', 'title' => 'Late sign-ins in November', 'severity' => 'low', 'details' => 'Five late sign-ins this month.']);
 echo "HR demo data ready.\n";

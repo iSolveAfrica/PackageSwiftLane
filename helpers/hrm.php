@@ -44,7 +44,12 @@ if (!defined('CDP_HRM_MIGRATION')) {
 
 if (!function_exists('hr_ready')) {
 
-    /** Applies the migration file once (same SQL operators run by hand). */
+    /** HR migrations, in order. Each is applied once (the same SQL operators can run by hand). */
+    function hr_migrations()
+    {
+        return ['2026_11_30_hrm_payroll', '2026_12_01_hrm_people_ops'];
+    }
+
     function hr_ready()
     {
         static $ready = null;
@@ -52,18 +57,21 @@ if (!function_exists('hr_ready')) {
             return $ready;
         }
         cdp_staffEnsureTables();
-        if (cdp_opsTableExists('cdb_schema_migrations')
-            && (int) cdp_opsVal("SELECT COUNT(*) FROM cdb_schema_migrations WHERE name = :n", [':n' => CDP_HRM_MIGRATION]) > 0
-            && cdp_opsTableExists('cdb_hr_employees')) {
-            return $ready = true;
+        $ok = true;
+        foreach (hr_migrations() as $name) {
+            if (cdp_opsTableExists('cdb_schema_migrations') && (int) cdp_opsVal("SELECT COUNT(*) FROM cdb_schema_migrations WHERE name = :n", [':n' => $name]) > 0) {
+                continue;
+            }
+            $file = dirname(__DIR__) . '/migrations/' . $name . '.sql';
+            if (!is_file($file)) {
+                $ok = false;
+                continue;
+            }
+            $sql = preg_replace('/^\s*--.*$/m', '', (string) file_get_contents($file));
+            $stmts = array_filter(array_map('trim', preg_split('/;\s*\n/', $sql)), function ($s) { return $s !== ''; });
+            $ok = cdp_opsDdl(array_values($stmts)) && $ok;
         }
-        $file = dirname(__DIR__) . '/migrations/' . CDP_HRM_MIGRATION . '.sql';
-        if (!is_file($file)) {
-            return $ready = false;
-        }
-        $sql = preg_replace('/^\s*--.*$/m', '', (string) file_get_contents($file));
-        $stmts = array_filter(array_map('trim', preg_split('/;\s*\n/', $sql)), function ($s) { return $s !== ''; });
-        return $ready = cdp_opsDdl(array_values($stmts));
+        return $ready = $ok && cdp_opsTableExists('cdb_hr_employees');
     }
 
     function hr_now()
@@ -148,6 +156,27 @@ if (!function_exists('hr_settingSchema')) {
             'gl_tier3_payable' => ['gl', 'Tier 3 payable account', 'text', '2222', ''],
             'gl_deductions_payable' => ['gl', 'Other deductions payable account', 'text', '2230', ''],
             'gl_net_payable' => ['gl', 'Net pay payable account', 'text', '2240', ''],
+            // Work sign-in & security (helpers/hr_access.php). Administrators and super administrators are never affected.
+            'geo_login' => ['signin', 'Staff must sign in for work at their office', 'bool', '1', 'Location checked against the office of the branches they are assigned to'],
+            'geo_radius_m' => ['signin', 'Office radius (metres)', 'number', '50', 'Default for offices without their own radius'],
+            'geo_max_accuracy_m' => ['signin', 'Reject locations less precise than (metres)', 'number', '100', 'Stops sign-in from a rough Wi-Fi / IP location'],
+            'geo_scope' => ['signin', 'Offices a person may sign in at', 'select:any_assigned,home', 'any_assigned', 'any_assigned = HR branch or any branch they have access to'],
+            'geo_unassigned' => ['signin', 'Staff with no office location set', 'select:allow,block', 'allow', 'allow = let them in (recorded); block = refuse until HR assigns an office'],
+            'geo_drivers' => ['signin', 'Apply to drivers / riders too', 'bool', '0', 'Riders usually work on the road'],
+            'idle_logout' => ['signin', 'Sign staff out after inactivity', 'bool', '1', ''],
+            'idle_minutes' => ['signin', 'Minutes without activity', 'number', '10', ''],
+            'idle_warning_seconds' => ['signin', 'Warn this many seconds before', 'number', '60', '0 = no warning'],
+            'attendance_to_timesheets' => ['signin', 'Turn office sessions into timesheet hours', 'bool', '1', 'Hourly staff are paid from these hours'],
+            // Performance
+            'rating_bands' => ['performance', 'Rating bands (min score:label)', 'text', '4.5:Outstanding,3.5:Exceeds expectations,2.5:Meets expectations,1.5:Below expectations,0:Unsatisfactory', 'Scores are 1 to 5'],
+            'increment_by_rating' => ['performance', 'Suggested increment % by rating', 'text', 'Outstanding:10,Exceeds expectations:7,Meets expectations:4,Below expectations:0,Unsatisfactory:0', 'Pre-fills the increment on a final review'],
+            // Exits
+            'notice_days' => ['exits', 'Default notice period (days)', 'number', '30', ''],
+            'leave_pay_on_exit' => ['exits', 'Pay unused annual leave on exit', 'bool', '1', ''],
+            'gratuity_days_per_year' => ['exits', 'Gratuity (days of basic per year of service)', 'number', '0', '0 = no gratuity'],
+            'redundancy_weeks_per_year' => ['exits', 'Redundancy pay (weeks of basic per year of service)', 'number', '2', 'Used for exit type "redundancy"'],
+            'recover_loans_on_exit' => ['exits', 'Recover outstanding loans from the final pay', 'bool', '1', ''],
+            'deactivate_on_exit' => ['exits', 'Switch off the app login when the exit is completed', 'bool', '1', ''],
             // Productivity
             'productivity_target' => ['productivity', 'Target packages per active hour', 'number', '6', 'Drives the productivity score'],
             'productivity_days' => ['productivity', 'Productivity window (days)', 'number', '30', ''],
@@ -199,6 +228,7 @@ if (!function_exists('hr_settingSchema')) {
             }
         }
         if ($changed) {
+            unset($_SESSION['hr_access_cfg']);   // sign-in / idle settings apply at once for this session
             hr_audit('settings', 'update', 'HR & Payroll settings changed', 'hr_settings', 'hrm', $changed);
         }
         return ['ok' => true, 'changed' => count($changed)];

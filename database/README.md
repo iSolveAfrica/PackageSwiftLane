@@ -36,9 +36,10 @@ Not yet in the two package files. Apply it on its own (additive, re-runnable), a
 
 ```bash
 mysql -u USER -p DBNAME < migrations/2026_11_30_hrm_payroll.sql
+mysql -u USER -p DBNAME < migrations/2026_12_01_hrm_people_ops.sql
 ```
 
-Rollback: `database/rollback_2026_11_30_hrm_payroll.sql` (drops only the `cdb_hr_*` tables and the HRM_PAYROLL permission rows; export HR data first). Details: `docs/handover/HRM_PAYROLL.md`.
+Rollback: `database/rollback_2026_12_01_hrm_people_ops.sql` (part 2 only) or `database/rollback_2026_11_30_hrm_payroll.sql` (both parts; drops only the `cdb_hr_*` tables and the HRM_PAYROLL permission rows; export HR data first). Details: `docs/handover/HRM_PAYROLL.md`.
 
 ## Fresh installation
 

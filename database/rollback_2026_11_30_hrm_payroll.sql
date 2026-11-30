@@ -13,6 +13,9 @@
 -- =============================================================================
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
+-- part 2 (2026_12_01_hrm_people_ops) depends on part 1, so it goes too
+DROP TABLE IF EXISTS cdb_hr_exits, cdb_hr_cases, cdb_hr_training_attendees, cdb_hr_trainings, cdb_hr_appraisals, cdb_hr_appraisal_cycles,
+    cdb_hr_attendance, cdb_hr_branch_geo;
 DROP TABLE IF EXISTS cdb_hr_loan_repayments, cdb_hr_loans, cdb_hr_payslips, cdb_hr_run_inputs, cdb_hr_payroll_runs,
     cdb_hr_holidays, cdb_hr_leave_adjustments, cdb_hr_leave_requests, cdb_hr_leave_types, cdb_hr_timesheets, cdb_hr_branch_rates,
     cdb_hr_employee_elements, cdb_hr_pay_elements, cdb_hr_pay_groups, cdb_hr_statutory_rates, cdb_hr_tax_bands,
@@ -32,5 +35,5 @@ SET @t := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = D
 SET @sql := IF(@t > 0, 'DELETE FROM cdb_ops_settings WHERE ns = ''hrm''', 'DO 0');
 PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
 
-DELETE FROM cdb_schema_migrations WHERE name = '2026_11_30_hrm_payroll';
+DELETE FROM cdb_schema_migrations WHERE name IN ('2026_11_30_hrm_payroll', '2026_12_01_hrm_people_ops');
 SELECT 'rollback done: 2026_11_30_hrm_payroll' AS result;

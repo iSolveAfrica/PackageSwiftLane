@@ -201,6 +201,17 @@ eq('reliefs: disability 25%', 150000 + 250000, hr_annualReliefs($cfg, ['age' => 
 eq('working days Sep 2026', 22, hr_workingDays('2026-09-01', '2026-09-30'));
 eq('working days with holiday', 21, hr_workingDays('2026-09-01', '2026-09-30', ['2026-09-21']));
 
+// ---- final settlement on exit ----------------------------------------------------
+$st = hr_settlement(['basic' => 440000, 'days_month' => 22, 'leave_days' => '7.5', 'leave_pay' => true, 'service_days' => 730, 'gratuity_days_per_year' => 10,
+    'exit_type' => 'resignation', 'loan_balance' => 50000, 'recover_loans' => true]);
+eq('settlement: daily rate 4,400/22', 20000, $st['daily_rate']);
+eq('settlement: leave pay 7.5 days', 150000, $st['lines'][0][3]);
+eq('settlement: gratuity 10 days x 2 years', 400000, $st['lines'][1][3]);
+eq('settlement: loan recovered', 50000, $st['deductions']);
+eq('settlement: no redundancy for a resignation', 2, count(array_filter($st['lines'], function ($l) { return $l[2] === 'earning'; })));
+$st = hr_settlement(['basic' => 520000, 'service_days' => 1095, 'redundancy_weeks_per_year' => 2, 'exit_type' => 'redundancy']);
+eq('settlement: redundancy 2 weeks x 3 years', 720000, $st['earnings']);
+
 // ---- loans --------------------------------------------------------------------
 $s = hr_loanSchedule(100000, 3, 0);
 eq('loan 3 instalments', 3, count($s));

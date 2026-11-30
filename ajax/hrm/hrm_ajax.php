@@ -11,7 +11,7 @@
 
 require_once("../../loader.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
-require_once(__DIR__ . '/../../helpers/payroll.php');
+require_once(__DIR__ . '/../../helpers/hr_people.php');
 require_login();
 
 if (!hr_ready()) {
@@ -33,7 +33,7 @@ $demo = defined('CDP_APP_MODE_DEMO') && CDP_APP_MODE_DEMO === true;
 
 $reads = ['meta', 'dashboard', 'employees', 'employee', 'org', 'changes', 'leave_requests', 'leave_balances', 'leave_calendar', 'holidays', 'leave_types', 'rates',
     'timesheets', 'runs', 'run', 'payslip', 'payslip_pdf', 'elements', 'pay_groups', 'statutory', 'bands', 'settings', 'loans', 'my', 'export', 'import_template',
-    'doc_download', 'positions', 'productivity', 'rates_preview'];
+    'doc_download', 'positions', 'productivity', 'rates_preview', 'attendance', 'branch_geo', 'cycles', 'appraisals', 'trainings', 'cases', 'exits', 'insights'];
 if (!in_array($action, $reads, true)) {
     if (!$isPost) {
         cdp_opsOut(['ok' => false, 'error' => 'Use POST.'], 405);
@@ -51,7 +51,7 @@ switch ($action) {
     case 'meta':
         $perms = [];
         foreach (['hr_view', 'hr_employee_edit', 'salary_view_sensitive', 'salary_change', 'salary_approve', 'payroll_view', 'payroll_prepare', 'payroll_approve', 'payroll_lock',
-                     'leave_approve', 'loan_approve', 'timesheet_approve', 'hr_settings', 'hr_reports'] as $p) {
+                     'leave_approve', 'loan_approve', 'timesheet_approve', 'hr_settings', 'hr_reports', 'attendance_view', 'performance_manage', 'training_manage', 'cases_manage', 'exit_manage'] as $p) {
             $perms[$p] = hr_can($p);
         }
         $mine = hr_employeeRow($me);
@@ -554,6 +554,110 @@ switch ($action) {
         $need('loan_approve');
         cdp_opsOut(hr_loanDecide((int) $P('id'), (string) $P('decision'), (string) $P('note')));
 
+    // ------------------------------------------------------------ attendance and office locations
+    case 'attendance':
+        $f = ['from' => $G('from'), 'to' => $G('to'), 'branch_id' => $G('branch_id'), 'status' => $G('status'), 'user_id' => $G('user_id')];
+        if (!hr_can(['attendance_view', 'hr_view'])) {
+            $f['user_id'] = $me;
+        }
+        cdp_opsOut(['ok' => true] + hr_attendance($f));
+
+    case 'branch_geo':
+        hr_can(['hr_settings', 'attendance_view']) || $deny();
+        cdp_opsOut(['ok' => true, 'rows' => hr_branchGeoList()]);
+
+    case 'save_branch_geo':
+        $need('hr_settings');
+        $r = hr_branchGeoSave($_POST);
+        cdp_opsOut($r, !empty($r['errors']) ? 422 : 200);
+
+    // ------------------------------------------------------------ performance
+    case 'cycles':
+        cdp_opsOut(['ok' => true, 'rows' => hr_cycles(), 'default_kpis' => hr_defaultKpis()]);
+
+    case 'cycle_create':
+        $need('performance_manage');
+        cdp_opsOut(hr_cycleCreate($_POST));
+
+    case 'cycle_close':
+        $need('performance_manage');
+        cdp_opsOut(hr_cycleClose((int) $P('id')));
+
+    case 'appraisals':
+        $scope = (string) $G('scope', 'all');
+        $cid = (int) $G('cycle_id');
+        if ($scope === 'mine') {
+            cdp_opsOut(['ok' => true, 'rows' => hr_appraisals($cid, 0, $me)]);
+        }
+        if ($scope === 'team' || !hr_can('performance_manage')) {
+            cdp_opsOut(['ok' => true, 'rows' => hr_appraisals($cid, $me)]);
+        }
+        cdp_opsOut(['ok' => true, 'rows' => hr_appraisals($cid)]);
+
+    case 'appraisal_save':
+        $r = hr_appraisalSave((int) $P('id'), $_POST, (string) $P('mode', 'review'));
+        cdp_opsOut($r, $r['ok'] ? 200 : 422);
+
+    // ------------------------------------------------------------ training
+    case 'trainings':
+        hr_can(['training_manage', 'hr_view']) || $deny();
+        cdp_opsOut(['ok' => true, 'rows' => hr_trainings()]);
+
+    case 'training_save':
+        $need('training_manage');
+        $r = hr_trainingSave($_POST);
+        cdp_opsOut($r, !empty($r['errors']) ? 422 : 200);
+
+    case 'training_mark':
+        $need('training_manage');
+        cdp_opsOut(hr_trainingMark((int) $P('training_id'), (int) $P('user_id'), (string) $P('status')));
+
+    // ------------------------------------------------------------ cases
+    case 'cases':
+        $need('cases_manage');
+        cdp_opsOut(['ok' => true, 'rows' => hr_cases(['status' => (string) $G('status', 'open')])]);
+
+    case 'case_save':
+        $need('cases_manage');
+        $r = hr_caseSave($_POST);
+        cdp_opsOut($r, !empty($r['errors']) ? 422 : 200);
+
+    // ------------------------------------------------------------ exits
+    case 'exits':
+        $need('exit_manage');
+        cdp_opsOut(['ok' => true, 'rows' => hr_exits((string) $G('status')), 'clearance_items' => hr_clearanceItems(),
+            'runs' => cdp_opsQ("SELECT id, ref, period FROM cdb_hr_payroll_runs WHERE status IN ('draft','rejected') ORDER BY period DESC")]);
+
+    case 'exit_start':
+        $need('exit_manage');
+        cdp_opsOut(hr_exitStart($_POST));
+
+    case 'exit_update':
+        $need('exit_manage');
+        cdp_opsOut(hr_exitUpdate((int) $P('id'), ['clearance' => cdp_opsDecode($P('clearance'), []), 'interview' => cdp_opsDecode($P('interview'), []), 'last_day' => $P('last_day')]));
+
+    case 'exit_settlement':
+        $need('exit_manage');
+        cdp_opsOut(hr_exitSettlement((int) $P('id')));
+
+    case 'exit_to_run':
+        $need('exit_manage');
+        $need('payroll_prepare');
+        cdp_opsOut(hr_exitToRun((int) $P('id'), (int) $P('run_id')));
+
+    case 'exit_complete':
+        $need('exit_manage');
+        cdp_opsOut(hr_exitComplete((int) $P('id')));
+
+    case 'exit_cancel':
+        $need('exit_manage');
+        cdp_opsOut(hr_exitCancel((int) $P('id')));
+
+    // ------------------------------------------------------------ insights
+    case 'insights':
+        hr_can(['hr_view', 'payroll_view']) || $deny();
+        cdp_opsOut(['ok' => true] + hr_insights());
+
     // ------------------------------------------------------------ self-service
     case 'my':
         $e = hr_employee($me, false);
@@ -567,7 +671,11 @@ switch ($action) {
         cdp_opsOut(['ok' => true, 'employee' => $e, 'leave' => $e ? hr_leaveBalances($me) : [], 'payslips' => $slips,
             'requests' => hr_leaveRequests(['user_id' => $me]), 'loans' => hr_loans(['user_id' => $me]),
             'team_pending' => hr_leaveRequests(['manager_id' => $me, 'status' => 'pending_manager']),
-            'hours' => hr_timesheets(['user_id' => $me, 'from' => date('Y-m-01'), 'to' => date('Y-m-t')])]);
+            'hours' => hr_timesheets(['user_id' => $me, 'from' => date('Y-m-01'), 'to' => date('Y-m-t')]),
+            'appraisals' => cdp_opsQ("SELECT a.id, a.status, a.score, a.rating, c.name cycle_name, c.status cycle_status FROM cdb_hr_appraisals a JOIN cdb_hr_appraisal_cycles c ON c.id = a.cycle_id WHERE a.user_id = :u ORDER BY c.period_end DESC", [':u' => $me]),
+            'team_reviews' => (int) cdp_opsVal("SELECT COUNT(*) FROM cdb_hr_appraisals a JOIN cdb_hr_appraisal_cycles c ON c.id = a.cycle_id WHERE a.reviewer_id = :u AND a.status <> 'final' AND c.status = 'open'", [':u' => $me]),
+            'trainings' => cdp_opsQ("SELECT t.title, t.start_date, t.end_date, a.status, a.certificate_expiry, a.bond_end FROM cdb_hr_training_attendees a JOIN cdb_hr_trainings t ON t.id = a.training_id WHERE a.user_id = :u ORDER BY t.start_date DESC", [':u' => $me]),
+            'attendance' => cdp_opsQ("SELECT work_date, status, sign_in_at, sign_out_at, sign_out_reason, minutes, distance_m FROM cdb_hr_attendance WHERE user_id = :u ORDER BY sign_in_at DESC LIMIT 15", [':u' => $me])]);
 
     case 'my_profile_request':
         // employees ask HR to update personal details; HR applies after review

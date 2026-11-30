@@ -1,6 +1,29 @@
 # HR & Payroll (Ghana)
 
-Page: `hrm.php` (nav: People › HR & Payroll). Every staff member also gets **My HR** there.
+HR & Payroll is its own section of the app: sidebar group **HR & PAYROLL**, one page per area
+(`hrm.php?view=dashboard|employees|attendance|leave|time|payroll|approvals|loans|performance|training|cases|exits|insights|reports|settings|my`).
+It is also its own module in Settings › Modules (switching it off hides the section and turns off office sign-in and idle logout).
+Every staff member gets **My HR**; the other pages follow the HRM_PAYROLL permissions.
+
+## 0. Office sign-in and idle logout (staff)
+
+- **Sign in for work within 50 m of the office.** After logging in, staff (not administrators or super administrators) land on
+  `hr_signin.php`, which reads the device location; the server compares it with the office coordinates of the branches the person is
+  assigned to (HR branch, or any branch they have access to in Staff & Branches) and opens a work session. Until then every page goes
+  back to the sign-in page and every AJAX call is refused (403). Refused attempts are logged with the distance.
+- The fix counts as inside when the office is within radius + reported accuracy (accuracy credit capped at the radius); fixes less precise
+  than *Reject locations less precise than* (100 m) are refused. Offices can have their own radius.
+- **Idle logout after 10 minutes.** The page warns 60 s before and signs out; the server enforces the same limit (background polling does
+  not count as activity), so a closed laptop or background tab is signed out too. The work session is closed at the last activity.
+- **Attendance:** each sign-in → sign-out / idle logout is a work session (`cdb_hr_attendance`) and becomes timesheet hours
+  (setting), which pay hourly staff at the branch rate.
+- **Settings** (HR settings › *Work sign-in & security*): on/off for each rule, radius, accuracy limit, which offices count, what to do with
+  staff who have no office location (allow / block), apply to drivers too, idle minutes, warning seconds, sessions → timesheets.
+  Office coordinates: HR settings › *Office locations* (stand in the office and press *Use my location*, or paste map coordinates).
+- **Never affected:** administrators and super administrators (role rank 3+, incl. custom admin roles), customers, partner agencies, and
+  drivers unless switched on.
+- Limitation: browser location can be faked with developer tools or spoofing apps; the check stops casual off-site sign-ins, not a
+  determined person. Pair it with the refused-attempt log and attendance insights.
 
 ## 1. How it connects to the existing system
 
@@ -91,6 +114,24 @@ php scripts/hrm_demo_seed.php --i-know-this-is-a-dev-database           # demo d
 Engine cases: below the tax-free threshold, mid and top band, above the SSNIT maximum, minimum contribution, junior overtime tax (and senior / over-cap), bonus above 15 % and with year-to-date bonus, non-resident, joiner mid-month, unpaid leave, hourly and multi-branch (incl. US office), casual flat, Tier 3 cap, deduction priority / cap / floor, safeguards, reliefs, working days, loans, and the 31 Aug / 1 Sep 2026 band change (GHS 5,000 chargeable: 848.50 old vs 854.50 new).
 DB run: backfill without data loss, encryption and masking, second-person approvals (single, bulk, bank), branch rates and shift hours, leave route and eligibility, loans, full run to lock, payment files, returns, GL balance, payslip PDF, P9, retro arrears, reversal, rollback and re-apply, permission checks. Browser: an employee without HR permissions gets 403 from all 18 protected actions and 200 from self-service; POST without CSRF is refused.
 
+## 7b. Part 2 (2026-12-01): performance, training, cases, exits, insights
+
+- **Performance**: appraisal cycles with weighted KPIs; employee self-rating, line manager scores, weighted score 1–5, rating bands and
+  suggested increment (settings); a final review can propose the increment as a salary change (second person approves).
+- **Training**: courses, invitees, results; a pass adds the certificate (with expiry alert) to the document vault and sets the training bond end.
+- **Discipline & grievance**: confidential case log with status, sanction, outcome (required to close) and a dated trail.
+- **Exits**: notice and last day, clearance checklist, exit interview, final settlement (unused leave pay, gratuity, redundancy, loan
+  recovery — `hr_settlement()` in the engine), added to the final payroll run; a second person completes the exit, which marks the
+  employee exited, closes loans and switches off the app login (setting).
+- **Insights**: possible ghost workers, shared bank / MoMo accounts (compared decrypted in memory), sudden pay jumps, pay after the exit date,
+  missing Ghana Card / SSNIT, and an explainable attrition-risk score.
+- New permissions: `attendance_view`, `performance_manage`, `training_manage`, `cases_manage`, `exit_manage`.
+- Migration `migrations/2026_12_01_hrm_people_ops.sql`, rollback `database/rollback_2026_12_01_hrm_people_ops.sql`.
+- Tests: `php tests/hrm/access_test.php` (39: distance, geofence decisions, who is exempt, open paths, appraisal scoring); the DB run is now
+  134 checks. Browser-verified: far-away sign-in refused (403 on every API call), at-office sign-in accepted and returns to the page asked
+  for, admin never asked, idle warning then logout at 60 s with a 1-minute setting, server refuses the session after the limit with only
+  background polling.
+
 ## 8. Assumptions and decisions for you
 
 1. **Statutory values must be verified before go-live.** Seeded from the brief and public sources: Act 1178 bands from 1 Sep 2026 (0 % on GHS 588, 5 % on 80, 10 % on 100, 17.5 % on 2,900, 25 % on 16,000, 30 % on 30,332, 35 % above 50,000). Secondary sources quote the 30 % band as 30,332 or 30,334; 30,332 was used because it makes the top band start exactly at GHS 50,000. Also: minimum insurable earnings GHS 587.78 (gives the GHS 79.35 minimum Tier 1 contribution), daily minimum wage GHS 21.77, relief amounts, 2026 holiday dates (Eid dates marked "verify").
@@ -101,4 +142,5 @@ DB run: backfill without data loss, encryption and masking, second-person approv
 6. **2FA for approvers** relies on the app's existing OTP / passkey login; enforcing it per role needs a small change in the login flow — say if you want it.
 7. **Encryption key**: define `CDP_HRM_KEY` in `config/config.php` (long random string, keep a copy). Without it the key is derived from the install secret in the database, which is weaker.
 8. **Database package**: `database/fresh_install_schema.sql` / `upgrade_existing_database.sql` were not regenerated, because the generator would also pull in other recent migrations that are not yet in the package. Apply `migrations/2026_11_30_hrm_payroll.sql` directly (the app also applies it on first visit to HR & Payroll if the DB user may create tables).
-9. Not built yet (later phases of the brief): biometric import / geofenced check-in, performance appraisals, training, discipline, the full exit / final-settlement workflow, AI anomaly detection, WhatsApp payslips.
+9. Not built: biometric device import, an HR policy chatbot (the app's AI assistant could be pointed at an HR policy document), WhatsApp payslips.
+10. Apply `migrations/2026_12_01_hrm_people_ops.sql` after the first HR migration (or let the app apply both on first visit).

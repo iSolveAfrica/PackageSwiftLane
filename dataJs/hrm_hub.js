@@ -637,9 +637,11 @@
 
     // ================================================================ SETTINGS
     var setSection = 'company';
-    var groups = { company: 'Company & employer', calendar: 'Pay calendar & currency', time: 'Time & hourly pay', controls: 'Payroll controls', leave: 'Leave rules', loans: 'Loans & advances', alerts: 'Alerts', payslip: 'Payslips & payments', gl: 'GL account mapping', productivity: 'Productivity' };
-    var extra = { rates: 'Statutory rates (SSNIT, reliefs…)', bands: 'PAYE tax bands', elements: 'Pay elements', paygroups: 'Pay groups', leavetypes: 'Leave types', holidays: 'Public holidays', positions: 'Positions & headcount', access: 'Who can do what' };
+    var groups = { company: 'Company & employer', calendar: 'Pay calendar & currency', time: 'Time & hourly pay', controls: 'Payroll controls', leave: 'Leave rules', loans: 'Loans & advances', alerts: 'Alerts', payslip: 'Payslips & payments', gl: 'GL account mapping', productivity: 'Productivity', signin: 'Work sign-in & security', performance: 'Performance reviews', exits: 'Exits & settlement' };
+    var extra = { offices: 'Office locations (sign-in)', rates: 'Statutory rates (SSNIT, reliefs…)', bands: 'PAYE tax bands', elements: 'Pay elements', paygroups: 'Pay groups', leavetypes: 'Leave types', holidays: 'Public holidays', positions: 'Positions & headcount', access: 'Who can do what' };
     function settings() {
+        var hs = (location.hash || '').slice(1);
+        if (hs && (groups[hs] || extra[hs])) { setSection = hs; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ } }
         var nav = '<nav aria-label="Settings sections">' + Object.keys(groups).concat(Object.keys(extra)).map(function (k) { return '<button type="button" data-set="' + k + '" aria-selected="' + (k === setSection ? 'true' : 'false') + '">' + esc(groups[k] || extra[k]) + '</button>'; }).join('') + '</nav>';
         mount('settings', '<div class="hrm-settings">' + nav + '<div id="set_body"><p class="swl-ops-muted">Loading…</p></div></div>');
         var out = function (html) { $('#set_body').html(html); bindCharts($('#set_body')[0]); };
@@ -656,6 +658,8 @@
                 }).join('');
                 out(card(groups[setSection], '', rows + '<div style="margin-top:14px"><button class="btn" id="set_save">Save ' + esc(groups[setSection].toLowerCase()) + '</button></div>'));
             });
+        } else if (window.HRM && HRM.settingsHooks[setSection]) {
+            HRM.settingsHooks[setSection](out);
         } else if (setSection === 'rates') {
             api('statutory').then(function (r) {
                 var keys = {}; r.rows.forEach(function (x) { (keys[x.rate_key] = keys[x.rate_key] || []).push(x); });
@@ -797,6 +801,13 @@
                 + '<div class="c6">' + card('Bank / MoMo for salary', 'Changes are checked by HR before they apply', '<p>Paid by <b>' + nice(e.pay_method) + '</b> ' + esc(e.pay_method === 'momo' ? e.momo_no : e.account_no) + '</p>' + paymentForm(M.me, { pay_method: e.pay_method })) + '</div>'
                 + '<div class="c6">' + card('Update my details', 'HR reviews the request', F.form('my_profile_request', 'mySaved', F.select('marital_status', 'Marital status', [['', '—'], ['single', 'Single'], ['married', 'Married'], ['divorced', 'Divorced'], ['widowed', 'Widowed']], e.marital_status)
                     + F.input('children', 'Children in school', e.children, 'type="number" min="0"') + F.input('dependants', 'Dependants', e.dependants, 'type="number" min="0"') + F.date('date_of_birth', 'Date of birth', e.date_of_birth), 'Send to HR')) + '</div>'
+                + '<div class="c4">' + card('My reviews', r.team_reviews ? r.team_reviews + ' team reviews waiting for you' : 'Performance appraisals', OPS.table([{ key: 'cycle_name', label: 'Cycle' }, { label: 'Status', render: function (a) { return chip(a.status === 'final' ? 'completed' : a.status).replace('completed', 'final'); } },
+                    { label: 'Score', render: function (a) { return a.score ? '<b>' + esc(a.score) + '</b> ' + esc(a.rating || '') : '—'; } }], r.appraisals || [], 'No reviews yet.')
+                    + '<a class="btn btn-sm btn-secondary" style="margin-top:10px" href="hrm.php?view=performance">' + (r.team_reviews ? 'Review my team' : 'Open my review') + '</a>') + '</div>'
+                + '<div class="c4">' + card('My training', '', OPS.table([{ label: 'Course', render: function (t) { return esc(t.title) + '<div class="swl-ops-small swl-ops-muted">' + esc(t.start_date || '') + '</div>'; } },
+                    { label: 'Result', render: function (t) { return chip(t.status) + (t.bond_end ? '<div class="swl-ops-small swl-ops-muted">Bond to ' + esc(t.bond_end) + '</div>' : ''); } }], r.trainings || [], 'No training yet.')) + '</div>'
+                + '<div class="c4">' + card('My office sign-ins', 'Recent work sessions', OPS.table([{ label: 'Signed in', render: function (a) { return esc(String(a.sign_in_at).slice(0, 16)) + (a.distance_m !== null ? '<div class="swl-ops-small swl-ops-muted">' + (Number(a.distance_m) >= 1000 ? esc((a.distance_m / 1000).toFixed(1)) + ' km' : esc(a.distance_m) + ' m') + ' from office</div>' : ''); } },
+                    { label: 'Out', render: function (a) { return a.status === 'denied' ? OPS.chip('refused', 'bad') : a.sign_out_at ? esc(String(a.sign_out_at).slice(11, 16)) + ' <span class="swl-ops-muted swl-ops-small">' + nice(a.sign_out_reason) + '</span>' : OPS.chip('working', 'ok'); } }], r.attendance || [], 'No sign-ins yet.')) + '</div>'
                 + '</div>';
             mount('my', h);
         });
@@ -806,14 +817,13 @@
     after.empSaved = function () {};
 
     // ------------------------------------------------------------ boot
+    // Each view is its own page (hrm.php?view=…); dataJs/hrm_people.js adds the people-operations views.
     var loaders = { dashboard: dashboard, employees: employees, leave: leave, time: time, payroll: payroll, approvals: approvals, loans: loans, reports: reports, settings: settings, my: my };
-    var current = null;
-    function showCurrent() { if (current && loaders[current]) { loaders[current](); loaded[current] = true; } }
-    function refreshMeta() { return api('meta').then(function (m) { M = m; return m; }); }
-    refreshMeta().then(function () {
-        OPS.tabs('hr', function (key) {
-            current = key;
-            if (!loaded[key]) { loaders[key](); loaded[key] = true; }
-        });
-    });
+    var current = $('[data-hrm-view]').data('hrm-view') || 'my';
+    function showCurrent() { if (loaders[current]) { loaders[current](); } }
+    function refreshMeta() { return api('meta').then(function (m) { M = m; window.HRM.M = m; return m; }); }
+    window.HRM = { api: api, M: M, can: function (p) { return can(p); }, card: card, kpi: kpi, F: F, mount: mount, money: money, mp: mp, pes: pes, num: num, nice: nice, chip: chip, person: person, opts: opts,
+        today: function () { return today(); }, openDialog: openDialog, closeDialog: closeDialog, after: after, loaders: loaders, yes: yes, aggregate: aggregate, reqCols: reqCols, refresh: function () { showCurrent(); },
+        settingsGroups: groups, settingsExtra: extra, settingsHooks: {} };
+    $(function () { refreshMeta().then(showCurrent); });
 })(window.jQuery);
