@@ -12,6 +12,7 @@ $steps = sl_get($d, 'latestSteps');
         <?php /* King is the icon at the bottom right (views/sl/inc/shell_end.php), not a panel on the dashboard */ ?>
         <?php include __DIR__ . '/partials/mobile_dashboard.php'; ?>
         <div class="sl-dashboard-detail"><?php include __DIR__ . (!empty($d['cc']) ? '/partials/client_overview.php' : '/partials/client_hero.php'); ?></div>
+        <?php include __DIR__ . '/partials/customer_next_actions.php'; ?>
         <?php if (!empty($d['tracking']['items'])): $tc = $d['tracking']; $tcTitle = 'On the move'; $tcNoun = 'parcels'; $tcExpand = sl_route('LiveTracking'); ?>
         <?php include __DIR__ . '/partials/track_console.php'; ?>
         <?php endif; ?>

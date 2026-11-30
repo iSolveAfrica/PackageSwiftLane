@@ -34,8 +34,11 @@ function sl_preAlertsData($user, $core): array
     if ($filter === 'week') $where .= ' AND p.is_package = 0 AND p.estimated_date >= CURDATE() AND p.estimated_date < CURDATE() + INTERVAL 7 DAY';
     if ($filter === 'matched') $where .= ' AND p.is_package = 1';
     if ($filter === 'closed') $where .= ' AND p.is_package = 2';
+    $openId = is_scalar($_GET['open'] ?? null) ? max(0, (int) $_GET['open']) : 0;
+    // Keep a directly linked record on the first page, within the existing ownership/agency scope.
+    $openOrder = $openId ? '(p.pre_alert_id = ' . $openId . ') DESC, ' : '';
     $count = (int) sl_scalar("SELECT COUNT(*) FROM cdb_pre_alert p WHERE $where", $binds);
-    $rows = sl_rows("SELECT p.*, c.name_com FROM cdb_pre_alert p LEFT JOIN cdb_courier_com c ON c.id = p.courier_com WHERE $where ORDER BY p.prealert_date DESC LIMIT " . (($page - 1) * $per) . ", $per", $binds);
+    $rows = sl_rows("SELECT p.*, c.name_com FROM cdb_pre_alert p LEFT JOIN cdb_courier_com c ON c.id = p.courier_com WHERE $where ORDER BY {$openOrder}p.prealert_date DESC LIMIT " . (($page - 1) * $per) . ", $per", $binds);
     $users = sl_usersById(array_map(fn($r) => $r->customer_id, $rows));
     $list = [];
     $canStaffEdit = !$isClient && $user->cdp_hasPermission('prealert_edit');
@@ -83,7 +86,7 @@ function sl_preAlertsData($user, $core): array
         'couriers' => sl_rows('SELECT id, name_com FROM cdb_courier_com ORDER BY name_com'),
         'openForm' => !empty($_GET['new']),
         'canStaffEdit' => $canStaffEdit,
-        'openId' => (int) ($_GET['open'] ?? 0),
+        'openId' => $openId,
         'closeDays' => function_exists('cdp_automationParam') ? (int) cdp_automationParam('prealert_close_overdue', 'days', 30) : 30,
     ];
 }

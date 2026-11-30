@@ -26,6 +26,7 @@ $modeText = ['zone' => 'one price for each delivery zone', 'kilometre' => 'price
 <?php if (!empty($d['notFound'])): ?><div class="mx-ban bad" role="alert"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>We could not find that delivery on your account.</span></div><?php endif; ?>
 
 <?php if ($r && $r->state === 'quoted'): $b = json_decode((string) $r->breakdown_json, true) ?: []; $expired = strtotime((string) $r->expires_at) <= time(); ?>
+<div class="mx-btns"><a class="mx-btn sec" href="customer_workspace.php">Save destination</a><?php if($r):?><a class="mx-btn sec" href="delivery_request.php?repeat=<?= (int)$r->id ?>">Use destination again</a><?php endif;?></div>
 <section class="mx-card mx-intro"><b>Confirm your delivery price</b><p>Check the drop-off point and the price. No rider is sent until you approve.</p></section>
 <section class="mx-card dp-addr"><span class="mx-li"><i class="ic i-pin" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r->address) ?></b><small><?= h(number_format($r->distance_m / 1000, 1)) ?> km by road<?= !empty($b['zone_name']) ? ' · ' . h($b['zone_name']) : '' ?></small></span></section>
 <section class="mx-card mx-kv">
@@ -75,6 +76,7 @@ $modeText = ['zone' => 'one price for each delivery zone', 'kilometre' => 'price
 <?php endforeach; ?>
 <p class="mx-note">One delivery carries parcels of one shipment type from one branch.</p>
 <div class="mx-sec"><h2>2 · Drop-off point</h2></div>
+<?php if(!empty($d['savedLocations'])):?><label class="mx-f"><small>Saved destination</small><select class="mx-in" data-dl-saved><option value="">Choose a destination</option><?php foreach($d['savedLocations'] as $location):?><option value="<?= h($location->place_id) ?>" data-name="<?= h($location->contact_name) ?>" data-phone="<?= h($location->contact_phone) ?>" data-instructions="<?= h($location->instructions) ?>"><?= h($location->label.' · '.$location->address) ?></option><?php endforeach;?></select></label><?php endif;?><a class="mx-btn sec" href="customer_workspace.php">Manage saved destinations</a>
 <div id="dl-place-search"></div>
 <section class="dp-map"><div id="dl-map" class="dl-map" role="region" aria-label="Delivery location map"></div><div class="dp-hint"><i class="ic ic-sm i-pin" aria-hidden="true"></i><span>Search above or tap the map</span></div><button type="button" class="mx-ib dp-loc" id="dl-locate" aria-label="Use my current location"><i class="ic ic-sm i-pin" aria-hidden="true"></i></button></section>
 <div id="dl-map-error" class="mx-ban warn" role="alert" hidden>Google Maps could not load. Please retry or contact support.</div>
@@ -88,6 +90,7 @@ $modeText = ['zone' => 'one price for each delivery zone', 'kilometre' => 'price
 <button type="submit" class="mx-btn" id="dl-quote-button" disabled>Get delivery price</button>
 <p class="mx-note">We work out the price from the road distance to your pin (<?= h($modeText) ?>, in <?= h($c['currency']) ?>). You see it and approve it before a rider is sent. See <a class="mx-lnk" href="<?= h(sl_route('DeliveryPricing')) ?>">how delivery pricing works</a>.</p>
 </form>
+<?php if(!empty($d['repeatLocation'])):$repeat=$d['repeatLocation'];?><div data-dl-repeat data-place="<?= h($repeat->place_id) ?>" data-name="<?= h($repeat->contact_name) ?>" data-phone="<?= h($repeat->contact_phone) ?>" data-instructions="<?= h($repeat->instructions) ?>"></div><?php endif;?>
 <div id="dl-map-config" data-browser-key="<?= h(getenv('CDP_GOOGLE_MAPS_BROWSER_KEY') ?: $c['browser_key']) ?>" data-country="<?= h($c['country']) ?>" data-origin="<?= h($c['origin_place_id']) ?>"></div>
 <?php endif; ?>
 

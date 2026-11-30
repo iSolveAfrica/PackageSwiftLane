@@ -55,8 +55,9 @@ $mPeak = max(1, max($ch['months']));
           <div><span><?= $ch['done'] ? 'Took' : 'On the way' ?></span><b><?= h($ch['days']) ?> <small>days</small></b><small><?php if ($ch['laneAvg'] !== null): $diff = round($ch['days'] - $ch['laneAvg'], 1); ?><?= $diff > 0.5 ? '<span class="sdx-slow">' . h($diff) . ' days slower</span> than usual' : ($diff < -0.5 ? '<span class="sdx-fast">' . h(abs($diff)) . ' days faster</span> than usual' : 'about usual') ?><?php else: ?>no comparison yet<?php endif; ?></small></div>
         </div>
 
+        <?php $cwEntityType='shipment'; include __DIR__.'/partials/customer_shipment_support.php'; ?>
         <div class="sdx-charts">
-          <section class="sl-card col g12" aria-labelledby="sdx-time-h">
+        <section class="sl-card col g12" aria-labelledby="sdx-time-h">
             <div class="row between wrap g8"><div><h2 class="sl-ct" id="sdx-time-h">Time in each step</h2><span class="mut sm"><?= h($ch['startLabel']) ?> → <?= h($ch['endLabel']) ?> · from <?= (int) $d['eventCount'] ?> tracking update<?= (int) $d['eventCount'] === 1 ? '' : 's' ?></span></div></div>
             <div class="sdx-stack" <?= sl_chartAttrs([['name' => 'Time', 'values' => array_map(fn($v) => round($v / 86400, 2), array_values($ch['stage'])), 'unit' => 'days']], $stageNames, 'Days in each step') ?> role="img" aria-label="Time in each step">
               <?php foreach ($ch['stage'] as $n => $sec): if ($sec <= 0) continue; ?><i class="<?= $stageCls[$n - 1] ?>" style="flex:<?= round($sec / $stageTotal * 1000) ?>" title="<?= h($stageNames[$n - 1] . ': ' . $fmtDur($sec)) ?>"></i><?php endforeach; ?>

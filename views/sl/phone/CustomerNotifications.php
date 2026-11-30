@@ -62,3 +62,5 @@ $sw = fn(bool $on, string $label, string $attrs) => '<button type="button" class
 <?php endif; ?>
 </main>
 <div class="mx-foot"><div class="b3-ft"><a class="mx-btn" href="<?= h(sl_route('MyAccount')) ?>">Done · changes save straight away</a></div></div>
+
+<?php include CDP_ROOT.'/views/sl/pages/partials/customer_communication_history.php'; ?>

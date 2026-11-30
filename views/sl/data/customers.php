@@ -17,6 +17,11 @@ function sl_customersScope(): array
         $ctx = function_exists('cdp_getAgencyContext') ? cdp_getAgencyContext() : ['is_restricted' => false];
         $scope = empty($ctx['is_restricted']) ? ['', []] : [' AND u.agency_id = :cx_ag', [':cx_ag' => (int) ($ctx['agency_id'] ?? 0)]];
     }
+    $group = is_scalar($_GET['group_id'] ?? null) ? max(0,(int)$_GET['group_id']) : 0;
+    if ($group) {
+        if (!sl_tableExists('cdb_customer_group_members')) return [$scope[0] . ' AND 1=0', $scope[1]];
+        return [$scope[0] . ' AND EXISTS (SELECT 1 FROM cdb_customer_group_members gm WHERE gm.customer_id=u.id AND gm.group_id=' . $group . ')', $scope[1]];
+    }
     return $scope;
 }
 
@@ -107,6 +112,8 @@ function sl_customersData($user, $core, bool $listOnly = false): array
     // The CSV export (views/sl/export/customers_csv.php) only writes the rows: skip the statistics.
     if (($_GET['export'] ?? '') === 'csv') $listOnly = true;
     $d = ['listOnly' => $listOnly];
+    $d['customerGroups'] = sl_tableExists('cdb_customer_groups') ? sl_rows('SELECT id,name FROM cdb_customer_groups ORDER BY name') : [];
+    $d['groupId'] = is_scalar($_GET['group_id'] ?? null) ? max(0,(int)$_GET['group_id']) : 0;
     $hasApprove = sl_columnExists('cdb_users', 'approve');
     $hasSource = sl_columnExists('cdb_users', 'signup_source');
     [$scope, $sb] = sl_customersScope();

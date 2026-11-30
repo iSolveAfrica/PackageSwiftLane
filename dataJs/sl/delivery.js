@@ -14,6 +14,14 @@
    var map=new maps.Map(document.getElementById('dl-map'),{center:{lat:5.6037,lng:-0.187},zoom:11,mapId:'DEMO_MAP_ID',streetViewControl:false,mapTypeControl:false});
    var marker=new markers.AdvancedMarkerElement({map:map}),geocoder=new google.maps.Geocoder();
    function select(place){input.value=place.id;marker.position=place.location;map.setCenter(place.location);map.setZoom(17);locationLabel.textContent=place.formattedAddress;error.hidden=true;button.disabled=false;}
+   async function saved(placeId,details){
+     button.disabled=true;input.value='';
+     try{var place=new places.Place({id:placeId});await place.fetchFields({fields:['id','formattedAddress','location']});select(place);
+       var form=document.getElementById('dl-quote');form.elements.contact_name.value=details.name||'';form.elements.contact_phone.value=details.phone||'';form.elements.instructions.value=details.instructions||'';
+     }catch(e){fail('This saved destination could not be verified. Search for the address again.');}
+   }
+   var savedSelect=document.querySelector('[data-dl-saved]');if(savedSelect)savedSelect.addEventListener('change',function(){if(this.value)saved(this.value,this.selectedOptions[0].dataset);});
+   var repeat=document.querySelector('[data-dl-repeat]');if(repeat)saved(repeat.dataset.place,repeat.dataset);
    var search=new places.PlaceAutocompleteElement({includedRegionCodes:[cfg.dataset.country.toLowerCase()]});search.setAttribute('aria-label','Search delivery address or landmark');document.getElementById('dl-place-search').appendChild(search);
    search.addEventListener('gmp-select',async function(event){button.disabled=true;input.value='';try{var place=event.placePrediction.toPlace();await place.fetchFields({fields:['id','formattedAddress','location']});select(place);}catch(e){fail('Could not verify that location. Choose another Google Maps result.');}});
    search.addEventListener('gmp-error',function(){fail();});

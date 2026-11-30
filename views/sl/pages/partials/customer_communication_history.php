@@ -1,0 +1,3 @@
+<?php if(!sl_userIs('client'))return; ?>
+<section class="sl-card" style="padding:18px;margin-top:16px"><h2 class="sl-ct">Communication preference history</h2><p class="mut sm">Recorded changes to your channels, marketing choices, quiet hours and update preferences.</p>
+<?php foreach($d['communicationHistory']??[] as $event):?><div style="padding:12px 0;border-top:1px solid var(--line)"><b><?= h($event->summary) ?></b><p class="mut sm"><?= h($event->created_at) ?> · actor #<?= (int)$event->user_id ?></p></div><?php endforeach;?><?php if(empty($d['communicationHistory'])):?><p>No preference changes recorded yet.</p><?php endif;?></section>

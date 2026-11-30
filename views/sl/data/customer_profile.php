@@ -121,5 +121,7 @@ function sl_customerProfileData($user, $core, int $id): ?array
     } catch (Throwable $e) {
     }
     $return += ['avatar' => $avatar, 'first' => trim((string) $u->fname) ?: $name, 'year' => $yearN, 'deliveredYear' => $doneN, 'ready' => $readyN, 'onWay' => $wayN, 'parcelActivity' => $act, 'tracking' => $tracking];
+    require_once CDP_ROOT . '/helpers/customer_actions.php';
+    $return['nextActions'] = sl_customerActions($user, $core, $id);
     return $return;
 }

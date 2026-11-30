@@ -68,6 +68,7 @@ function sl_caAccountData($user, $core, $userData): array
     }
     $account[] = ['help', 'Help and support', 'support.php', 0];
 
+    $account[] = ['users', 'Account details & contacts', 'customer_workspace.php', 0];
     $addresses = [];
     foreach (sl_customerAddresses($userData, $core) as $a) {
         $lines = array_values(array_filter([$a['recipient'], $a['address1'], $a['address2'], trim($a['city'] . ' ' . $a['zip']), $a['phone']], fn($v) => trim((string) $v) !== ''));

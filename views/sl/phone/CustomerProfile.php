@@ -15,6 +15,8 @@ $actions = $d['canEdit'] ? sl_phoneIcon('edit', 'Edit customer', 'customers_edit
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-people.css')) ?>">
 <?= sl_phoneTop($d['name'], '', ['back' => sl_route('Customers')], $actions) ?>
 <main class="mx-body">
+<?php include CDP_ROOT . '/views/sl/pages/partials/customer_next_actions.php'; ?>
+<a class="sl-btn ghost" href="customer_workspace.php?customer_id=<?= (int)$d['id'] ?>">Account contacts, addresses &amp; groups</a>
 <section class="mx-hero lt">
   <div class="mx-hk">Customer since <?= h($d['since']) ?> · <?= h($d['st'][0]) ?><span class="mx-tag"><?= h($d['locker']) ?></span></div>
   <b class="mx-hv"><?= sl_num($parcels) ?> parcel<?= $parcels === 1 ? '' : 's' ?></b>

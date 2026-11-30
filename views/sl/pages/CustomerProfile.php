@@ -19,6 +19,8 @@ $heads = ['ship' => ['Tracking', 'Date', 'Destination', 'Weight', 'Amount', 'Sta
         ?>
         <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/overview-hero.css')) ?>">
         <a href="<?= sl_route('Customers') ?>" class="row g6 mut sm"><i class="ic ic-sm i-left" aria-hidden="true"></i>Customers</a>
+        <?php include __DIR__ . '/partials/customer_next_actions.php'; ?>
+<a class="sl-btn ghost" href="customer_workspace.php?customer_id=<?= (int)$d['id'] ?>">Account contacts, addresses &amp; groups</a>
         <section class="ovh-me cp-hero" aria-label="Customer <?= h($d['name']) ?>">
           <div class="ovh-me-top">
             <span class="me-pic" style="width:72px;height:72px;font-size:26px;<?= $cpPic ?>"><?= $d['avatar'] !== '' ? '' : h($d['ini']) ?></span>

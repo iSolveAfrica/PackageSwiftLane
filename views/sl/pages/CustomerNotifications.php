@@ -26,3 +26,5 @@ $tog = fn(bool $on) => 'sl-toggle ' . ($on ? 'on' : '');
 <section class="sl-card col g12"><h2 class="sl-ct">Recent messages to you</h2><?php foreach ((array) sl_get($d, 'recent', []) as $r): ?><div class="row g10 sm" style="padding:6px 0;border-top:1px solid var(--line)"><i class="ic ic-sm <?= sl_v($r, 'icon') ?>" aria-hidden="true"></i><span class="grow"><?= sl_v($r, 't') ?></span><span class="mut"><?= sl_v($r, 'w') ?></span></div><?php endforeach; ?><?php if (!sl_get($d, 'recent')): ?><div class="sl-empty mut sm">No messages yet.</div><?php endif; ?><a class="sm fw5" href="<?= sl_route('Notifications') ?>">See all →</a></section>
 </div>
 <div class="row between wrap g8 sm mut"><span>Want to stop everything? You can pause all messages except security codes.</span><button class="sl-btn ghost sm" type="button" data-sl-action="<?= $ep ?>" data-p-op="pref" data-p-key="notif_paused" data-p-value="<?= $paused ? '0' : '1' ?>" data-sl-reload><?= sl_v($d, 'pauseLabel') ?></button></div>
+
+<?php include CDP_ROOT.'/views/sl/pages/partials/customer_communication_history.php'; ?>
