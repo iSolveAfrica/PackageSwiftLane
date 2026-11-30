@@ -11,3 +11,11 @@
 .ich-chat{gap:10px}.ich-chat-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ich-chat-prev{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ich-chat-ago{align-self:flex-start;font-size:11px;color:var(--muted);white-space:nowrap}.ich-av.grp{background:color-mix(in srgb,#14b8a6 15%,transparent);color:#0f766e}
 .ich-ai{color:var(--violet,#6b5bff)}
 .ich-suggest{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ich-sug{border:1px solid color-mix(in srgb,var(--violet,#6b5bff) 35%,var(--line));background:color-mix(in srgb,var(--violet,#6b5bff) 7%,transparent);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;text-align:left}.ich-sug:hover{background:color-mix(in srgb,var(--violet,#6b5bff) 14%,transparent)}.ich-sug-x{border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer;margin-left:auto}
+.ich-message.poll{min-width:min(360px,80vw)}.ich-poll{display:flex;flex-direction:column;gap:8px;margin-top:6px}.ich-poll-q{font-weight:600;margin:0}
+.ich-opt{position:relative;display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card,#fff);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;overflow:hidden;text-align:left}
+.ich-opt::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p,0);background:color-mix(in srgb,var(--violet,#6b5bff) 14%,transparent);transition:width .3s}.ich-opt>span{position:relative}
+.ich-opt.on{border-color:var(--violet,#6b5bff)}.ich-opt.win{border-color:#16a34a}.ich-opt.win::before{background:color-mix(in srgb,#16a34a 18%,transparent)}.ich-opt:disabled{cursor:default}.ich-opt-n{color:var(--muted);white-space:nowrap}
+.ich-poll-f{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ich-readonly{margin:0;padding:14px;border-top:1px solid var(--line)}
+.ich-prefs{display:grid;grid-template-columns:1fr auto auto;gap:12px 18px;align-items:center}.ich-prefs b{font-size:12px;color:var(--muted);text-align:center}.ich-prefs small{display:block;font-size:11px;color:var(--muted)}.ich-prefs input{width:20px;height:20px;justify-self:center;accent-color:var(--violet,#6b5bff)}
+[data-ic-poll-opts]{display:flex;flex-direction:column;gap:8px}

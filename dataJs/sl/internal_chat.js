@@ -18,8 +18,8 @@
    const j=await r.json();if(!r.ok||!j.success){const e=Error(j.message||'Chat request failed');e.code=r.status;throw e;}return j;
   }finally{clearTimeout(timeout);}
  }
- function renderList(){const q=$('[data-ic-search]').value.trim().toLowerCase();list.replaceChildren();const filtered=chats.filter(c=>c.title.toLowerCase().includes(q));
-  filtered.forEach(c=>{const b=el('button','ich-chat'+(Number(c.id)===current?' on':''));b.type='button';b.dataset.chat=c.id;b.setAttribute('aria-current',Number(c.id)===current?'true':'false');const ini=c.kind==='group'?'#':(c.title.split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase()||'?');const txt=el('span','ich-chat-text');txt.append(el('span','ich-chat-title',c.title+(Number(c.archived)?' · Archived':'')),el('span','ich-chat-prev',c.preview||'No messages yet'));b.append(el('span','ich-av'+(c.kind==='group'?' grp':''),ini),txt,el('span','ich-chat-ago',ago(c.updated_at)));if(Number(c.unread))b.append(el('span','ich-count',Number(c.unread)>99?'99+':c.unread));b.addEventListener('click',()=>openChat(Number(c.id)));list.append(b);});
+ function renderList(){const q=$('[data-ic-search]').value.trim().toLowerCase();list.replaceChildren();const filtered=chats.filter(c=>c.title.toLowerCase().includes(q)).sort((a,b)=>(b.kind==='announce')-(a.kind==='announce'));
+  filtered.forEach(c=>{const b=el('button','ich-chat'+(Number(c.id)===current?' on':''));b.type='button';b.dataset.chat=c.id;b.setAttribute('aria-current',Number(c.id)===current?'true':'false');const ini=c.kind==='announce'?'📢':c.kind==='group'?'#':(c.title.split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase()||'?');const txt=el('span','ich-chat-text');txt.append(el('span','ich-chat-title',c.title+(Number(c.archived)?' · Archived':'')),el('span','ich-chat-prev',c.preview||'No messages yet'));b.append(el('span','ich-av'+(c.kind==='group'?' grp':''),ini),txt,el('span','ich-chat-ago',ago(c.updated_at)));if(Number(c.unread))b.append(el('span','ich-count',Number(c.unread)>99?'99+':c.unread));b.addEventListener('click',()=>openChat(Number(c.id)));list.append(b);});
   if(!filtered.length)list.append(el('div','sl-empty',q?'No matching conversations.':'No conversations yet. Start a direct message or create a group.'));
  }
  function setAttachment(file,kind){if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;attachment=file?{file,kind}:null;preview.replaceChildren();preview.hidden=!file;picker.value='';videoPicker.value='';if(!file)return;
@@ -30,6 +30,7 @@
  function resetDraft(){pending=null;body.value='';setAttachment(null);$('[data-ic-progress]').hidden=true;controls();}
  function renderMessage(m){const item=el('article','ich-message'+(Number(m.sender_id)===uid?' mine':'')+(m.kind==='system'?' system':''));item.dataset.messageId=m.id;
   const meta=el('div','ich-meta');meta.append(el('b','',m.author),el('time','',m.created_at));item.append(meta);
+  if(m.kind==='poll'){item.classList.add('poll');const pb=el('div','ich-poll');pb.dataset.poll=m.id;pb.append(el('p','',m.body),el('span','mut sm','Loading poll…'));item.append(pb);setTimeout(()=>window.__icPolls&&window.__icPolls(),0);return item;}
   if(m.body)item.append(el('p','',m.body));
   if(m.media_url){const media=el(m.kind==='video'?'video':'audio');media.controls=true;media.preload='none';media.src=m.media_url;media.setAttribute('aria-label',m.kind==='voice'?'Voice note':m.file_name);item.append(media);const link=el('a','',m.file_name+' · '+(Number(m.bytes)/1048576).toFixed(1)+' MB');link.href=m.media_url;link.target='_blank';link.rel='noopener';item.append(link);}
   return item;
@@ -42,7 +43,7 @@
   while(box.children.length>600){const old=box.firstElementChild;seen.delete(Number(old.dataset.messageId));old.remove();first=Number(box.firstElementChild.dataset.messageId);$('[data-ic-older]').hidden=false;}
  }
  function updateMeta(data){chat=data.chat;if(chat.archived&&recorder)stopRecording(true);members=data.members;const found=chats.find(c=>Number(c.id)===current);$('[data-ic-title]').textContent=chat.kind==='direct'?(found?.title||'Direct message'):chat.title;
-  $('[data-ic-members]').textContent=members.map(m=>(m.fname+' '+m.lname).trim()+(Number(m.active)?'':' (inactive)')).join(', ')+(chat.archived?' · Archived':'');$('[data-ic-settings]').hidden=chat.kind!=='group';composer.hidden=chat.archived;controls();}
+  $('[data-ic-members]').textContent=members.map(m=>(m.fname+' '+m.lname).trim()+(Number(m.active)?'':' (inactive)')).join(', ')+(chat.archived?' · Archived':'');$('[data-ic-settings]').hidden=chat.kind!=='group';const ro=chat.kind==='announce'&&!window.__icCanAnnounce;$('[data-ic-readonly]').hidden=!ro;composer.hidden=chat.archived||ro;if(chat.kind==='announce')$('[data-ic-members]').textContent='Everyone in the company · '+members.length+' people';controls();}
  function clearConversation(message){stopRecording(true);current=0;chat=null;members=[];box.replaceChildren(el('div','sl-empty',message));composer.hidden=true;$('[data-ic-title]').textContent='Select a conversation';$('[data-ic-members]').textContent='';$('[data-ic-settings]').hidden=true;settingsDialog.close();resetDraft();renderList();}
  async function markRead(){if(!document.hidden&&current&&last&&history.scrollHeight-history.scrollTop-history.clientHeight<120)try{await api('read',{chat_id:current,last_id:last},true);}catch(e){if(!stopped)status.textContent=e.message;}}
  async function openChat(id){if(loading||id===current)return;if((body.value.trim()||attachment||pending||recorder)&&!confirm('Discard this draft and open the other conversation? A pending message may already have been sent.'))return;
@@ -52,7 +53,7 @@
  }
  function schedule(){clearTimeout(timer);if(!stopped)timer=setTimeout(poll,document.hidden?20000:Math.min(30000,4000*Math.pow(2,failures)));}
  async function poll(){if(stopped||busy||loading){schedule();return;}busy=true;
-  try{const data=await api('list');chats=data.chats;renderList();if(!window.__icFirst){window.__icFirst=1;if(!chats.length)setTimeout(()=>showTab('people'));}if(current&&!chats.some(c=>Number(c.id)===current)){clearConversation('You no longer have access to this conversation.');}
+  try{const data=await api('list');chats=data.chats;window.__icCanAnnounce=!!data.can_announce;renderList();if(!window.__icFirst){window.__icFirst=1;if(!chats.length)setTimeout(()=>showTab('people'));}if(current&&!chats.some(c=>Number(c.id)===current)){clearConversation('You no longer have access to this conversation.');}
    const id=current;if(id){const updates=await api('messages',{chat_id:id,after:last});if(current===id){box.querySelector('.sl-empty')?.remove();updateMeta(updates);addMessages(updates.messages);await markRead();}}
    failures=0;status.textContent=document.hidden?'Updates slowed while this tab is in the background':'Connected · updated '+new Date().toLocaleTimeString();
   }catch(e){failures++;if(!stopped){status.textContent='Connection interrupted · retrying. '+e.message;if(e.code===422&&current)clearConversation('Conversation access has changed. Select another chat.');}}
@@ -143,4 +144,30 @@
    if(mode==='refine'){body.value=j.text||body.value;body.focus();}
    else{sug.replaceChildren();(j.suggestions||[]).forEach(t=>{const c=el('button','ich-sug',t);c.type='button';c.addEventListener('click',()=>{body.value=t;sug.hidden=true;body.focus();});sug.append(c);});const x=el('button','ich-sug-x','×');x.type='button';x.setAttribute('aria-label','Close suggestions');x.addEventListener('click',()=>sug.hidden=true);sug.append(x);sug.hidden=!(j.suggestions||[]).length;if(sug.hidden)status.textContent='AI had no suggestion.';}
   }catch(e){status.textContent=e.message;}finally{btn.disabled=false;btn.textContent=label;}}));
+
+ /* Polls: draw, vote, close, refresh */
+ function drawPoll(p){const box2=root.querySelector('[data-poll="'+p.id+'"]');if(!box2)return;box2.replaceChildren();const total=p.options.reduce((a,o)=>a+o.votes,0);
+  box2.append(el('p','ich-poll-q','📊 '+p.question));
+  p.options.forEach((o,i)=>{const on=p.mine.includes(i),win=p.closed&&p.winners.includes(i),pct=total?Math.round(100*o.votes/total):0;
+   const b=el('button','ich-opt'+(on?' on':'')+(win?' win':''));b.type='button';b.disabled=p.closed;b.title=o.names.join(', ')||'No votes yet';b.style.setProperty('--p',pct+'%');
+   b.append(el('span','ich-opt-l',(on?'✓ ':'')+(win?'🏆 ':'')+o.label),el('span','ich-opt-n',o.votes+' · '+pct+'%'));
+   b.addEventListener('click',async()=>{let pick=p.multi?(on?p.mine.filter(x=>x!==i):[...p.mine,i]):(on?[]:[i]);try{await api('poll_vote',{message_id:p.id,choices:pick.length?pick:['-1']},true);refreshPolls();}catch(e){status.textContent=e.message;}});box2.append(b);});
+  const f=el('div','ich-poll-f');f.append(el('span','mut sm',(p.closed?'Closed · ':'')+p.voters+' voted'+(p.multi?' · multiple choice':'')));
+  if(p.can_close){const c=el('button','sl-btn ghost sm','Close & decide');c.type='button';c.addEventListener('click',async()=>{if(!confirm('Close this poll and post the decision?'))return;try{await api('poll_close',{message_id:p.id},true);refreshPolls();}catch(e){status.textContent=e.message;}});f.append(c);}
+  box2.append(f);}
+ let pollBusy=false;
+ async function refreshPolls(){if(pollBusy||!current||!root.querySelector('[data-poll]'))return;pollBusy=true;try{const j=await api('polls',{chat_id:current});j.polls.forEach(drawPoll);}catch(e){}finally{pollBusy=false;}}
+ window.__icPolls=(()=>{let t;return()=>{clearTimeout(t);t=setTimeout(refreshPolls,150);};})();
+ setInterval(()=>{if(!document.hidden)refreshPolls();},10000);
+ const pollDialog=$('[data-ic-poll-dialog]'),pollForm=$('[data-ic-poll-form]'),optBox=$('[data-ic-poll-opts]');
+ function addOpt(v=''){if(optBox.children.length>=10)return;const inp=el('input','sl-in');inp.name='options';inp.maxLength=120;inp.placeholder='Option '+(optBox.children.length+1);inp.value=v;optBox.append(inp);}
+ $('[data-ic-poll-open]').addEventListener('click',()=>{if(!current)return;pollForm.reset();optBox.replaceChildren();addOpt();addOpt();addOpt();$('[data-ic-poll-status]').textContent='';pollDialog.showModal();});
+ $('[data-ic-poll-add]').addEventListener('click',()=>addOpt());
+ pollForm.addEventListener('submit',async e=>{e.preventDefault();const opts=[...optBox.querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean);if(opts.length<2){$('[data-ic-poll-status]').textContent='Add at least two options.';return;}
+  const btn=pollForm.querySelector('[type=submit]');btn.disabled=true;try{await api('poll_create',{chat_id:current,question:pollForm.elements.question.value,options:opts,multi:pollForm.elements.multi.checked?1:0},true);pollDialog.close();await poll();}catch(err){$('[data-ic-poll-status]').textContent=err.message;}finally{btn.disabled=false;}});
+ /* Notification settings */
+ const prefsDialog=$('[data-ic-prefs-dialog]'),prefsForm=$('[data-ic-prefs-form]');
+ $('[data-ic-prefs-open]').addEventListener('click',async()=>{$('[data-ic-prefs-status]').textContent='Loading…';prefsDialog.showModal();try{const j=await api('prefs');Object.entries(j.prefs).forEach(([k,v])=>{if(prefsForm.elements[k])prefsForm.elements[k].checked=!!v;});$('[data-ic-prefs-status]').textContent='';}catch(e){$('[data-ic-prefs-status]').textContent=e.message;}});
+ prefsForm.addEventListener('submit',async e=>{e.preventDefault();const a={};['chat_whatsapp','chat_email','announce_whatsapp','announce_email'].forEach(k=>a[k]=prefsForm.elements[k].checked?1:0);try{await api('prefs_save',a,true);$('[data-ic-prefs-status]').textContent='Saved.';setTimeout(()=>prefsDialog.close(),600);}catch(err){$('[data-ic-prefs-status]').textContent=err.message;}});
+ [pollDialog,prefsDialog].forEach(d=>d.querySelectorAll('[data-ic-close]').forEach(b=>b.addEventListener('click',()=>d.close())));
 })();

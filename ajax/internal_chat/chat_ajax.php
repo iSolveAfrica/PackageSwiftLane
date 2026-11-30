@@ -1,10 +1,10 @@
 <?php
-require_once __DIR__.'/../../loader.php';require_once CDP_ROOT.'/helpers/ajax_guard.php';require_once CDP_ROOT.'/helpers/sl_view.php';require_once CDP_ROOT.'/helpers/rbac.php';require_once CDP_ROOT.'/helpers/internal_chat.php';require_login();
+require_once __DIR__.'/../../loader.php';require_once CDP_ROOT.'/helpers/ajax_guard.php';require_once CDP_ROOT.'/helpers/sl_view.php';require_once CDP_ROOT.'/helpers/rbac.php';require_once CDP_ROOT.'/helpers/internal_chat.php';require_once CDP_ROOT.'/helpers/internal_chat_plus.php';require_login();
 $core=new Core();header('Cache-Control: no-store');
 if(!ic_canUse($user))sl_json(['success'=>false,'message'=>'Employee access required'],403);
 if(!sl_tableExists('cdb_internal_chat_events'))sl_json(['success'=>false,'message'=>'Open Internal Chat to install its database tables'],409);
 $method=$_SERVER['REQUEST_METHOD']??'GET';$op=is_string(($_POST+$_GET)['op']??null)?($_POST+$_GET)['op']:'';
-$read=in_array($op,['list','directory','messages'],true);
+$read=in_array($op,['list','directory','messages','polls','prefs'],true);
 if(($read&&$method!=='GET')||(!$read&&$method!=='POST'))sl_json(['success'=>false,'message'=>'Invalid method'],405);
 if(!$read&&defined('CDP_APP_MODE_DEMO')&&CDP_APP_MODE_DEMO)sl_json(['success'=>false,'message'=>'Demo mode: chat changes disabled'],403);
 $uid=(int)$_SESSION['userid'];if($read||$op==='read')$GLOBALS['cdp_activity_logged']=true;
@@ -14,10 +14,16 @@ if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
 $s=new InternalChat((new Conexion())->dbh,$uid,ic_roleIds());$stored=null;
 try{
  $s->employee($uid);$in=$read?$_GET:$_POST;
- foreach(['chat_id','after','before','target','last_id'] as $field)if(isset($in[$field])&&(!is_scalar($in[$field])||!preg_match('/^\d{1,18}$/',(string)$in[$field])))throw new DomainException('Invalid reference');
+ ic_plusInstall($s->db);foreach(['chat_id','after','before','target','last_id','message_id'] as $field)if(isset($in[$field])&&(!is_scalar($in[$field])||!preg_match('/^\d{1,18}$/',(string)$in[$field])))throw new DomainException('Invalid reference');
  $id=(int)($in['chat_id']??0);
  switch($op){
- case 'list':$out=['chats'=>$s->list()];break;
+ case 'list':ic_announceChat($s);$out=['chats'=>$s->list(),'can_announce'=>ic_canAnnounce()];break;
+ case 'polls':$out=['polls'=>ic_polls($s,$id)];break;
+ case 'poll_create':$opts=$_POST['options']??[];if(!is_array($opts))throw new DomainException('Add poll options');$mid=ic_pollCreate($s,$id,(string)($_POST['question']??''),$opts,!empty($_POST['multi']));ic_notify($s->db,$id,$uid,'📊 Poll: '.(string)$_POST['question']."\n- ".implode("\n- ",array_filter(array_map('strval',$opts))));$out=['message_id'=>$mid];break;
+ case 'poll_vote':$c=$_POST['choices']??[];ic_pollVote($s,(int)($in['message_id']??0),is_array($c)?$c:[$c]);$out=[];break;
+ case 'poll_close':ic_pollClose($s,(int)($in['message_id']??0));$out=[];break;
+ case 'prefs':$out=['prefs'=>ic_prefs($s,$uid)];break;
+ case 'prefs_save':$out=['prefs'=>ic_prefsSave($s,$uid,$_POST)];break;
  case 'directory':$out=['employees'=>$s->directory()];break;
  case 'messages':$out=$s->messages($id,(int)($in['after']??0),(int)($in['before']??0));break;
  case 'create':$members=$_POST['members']??[];if(!is_array($members))throw new DomainException('Select employees');$out=['chat_id'=>$s->create(ic_text($_POST['kind']??'',8,true),ic_text($_POST['title']??'',120),$members)];break;
@@ -43,7 +49,7 @@ try{
  case 'read':$s->read($id,(int)($_POST['last_id']??0));$out=[];break;
  case 'manage':$s->manage($id,ic_text($_POST['action']??'',20,true),(int)($_POST['target']??0),ic_text($_POST['title']??'',120));$out=[];break;
  case 'send':
-  $s->requireMember($id);$file=null;$upload=$_FILES['media']??null;
+  $cr=$s->requireMember($id);if($cr->kind==='announce'&&!ic_canAnnounce())throw new DomainException('Only admins can post in Company announcements');$file=null;$upload=$_FILES['media']??null;
   if($upload&&($upload['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_NO_FILE){
    if(($upload['error']??1)!==UPLOAD_ERR_OK||!is_uploaded_file($upload['tmp_name']))throw new DomainException('Upload failed. Check the server upload limit and try again');
    $bytes=(int)filesize($upload['tmp_name']);$mime=(new finfo(FILEINFO_MIME_TYPE))->file($upload['tmp_name']);$type=ic_mediaType((string)$mime,ic_text($_POST['media_kind']??'',12),$bytes);
@@ -54,7 +60,7 @@ try{
   }
   $sent=$s->send($id,ic_text($_POST['client_key']??'',64,true),ic_text($_POST['body']??'',8000),$file);
   if($stored&&($sent['file_key']??null)!==($file['key']??null)){@unlink($stored);}$stored=null;
-  $out=['message_id'=>(int)$sent['id']];break;
+  ic_notify($s->db,$id,$uid,trim((string)($_POST['body']??''))!==''?(string)$_POST['body']:'Sent a '.($file['kind']??'media').' message');$out=['message_id'=>(int)$sent['id']];break;
  default:throw new DomainException('Unknown action');
  }
  sl_json(['success'=>true]+$out);
