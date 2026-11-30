@@ -84,7 +84,7 @@ class InternalChat
  public function list(): array
  {
   $this->employee($this->uid);
-  $rows=$this->sql("SELECT c.id,c.kind,c.title,c.owner_id,c.archived,c.updated_at,(SELECT MAX(id) FROM cdb_internal_chat_messages WHERE chat_id=c.id) latest_id,(SELECT COUNT(*) FROM cdb_internal_chat_messages msg WHERE msg.chat_id=c.id AND msg.id>m.last_read_id AND (msg.sender_id IS NULL OR msg.sender_id<>?)) unread FROM cdb_internal_chats c JOIN cdb_internal_chat_members m ON m.chat_id=c.id WHERE m.user_id=? ORDER BY c.updated_at DESC,c.id DESC LIMIT 200",[$this->uid,$this->uid])->fetchAll(PDO::FETCH_ASSOC);
+  $rows=$this->sql("SELECT c.id,c.kind,c.title,c.owner_id,c.archived,c.updated_at,(SELECT MAX(id) FROM cdb_internal_chat_messages WHERE chat_id=c.id) latest_id,(SELECT CASE WHEN l.body<>'' THEN l.body WHEN l.file_name IS NOT NULL THEN 'Media attachment' ELSE '' END FROM cdb_internal_chat_messages l WHERE l.chat_id=c.id ORDER BY l.id DESC LIMIT 1) preview,(SELECT COUNT(*) FROM cdb_internal_chat_messages msg WHERE msg.chat_id=c.id AND msg.id>m.last_read_id AND (msg.sender_id IS NULL OR msg.sender_id<>?)) unread FROM cdb_internal_chats c JOIN cdb_internal_chat_members m ON m.chat_id=c.id WHERE m.user_id=? ORDER BY c.updated_at DESC,c.id DESC LIMIT 200",[$this->uid,$this->uid])->fetchAll(PDO::FETCH_ASSOC);
   foreach($rows as &$r){if($r['kind']==='direct'){$other=$this->sql('SELECT u.fname,u.lname FROM cdb_internal_chat_members m JOIN cdb_users u ON u.id=m.user_id WHERE m.chat_id=? AND m.user_id<>? LIMIT 1',[$r['id'],$this->uid])->fetch(PDO::FETCH_OBJ);$r['title']=$other?trim($other->fname.' '.$other->lname):'Direct conversation';}}
   return $rows;
  }

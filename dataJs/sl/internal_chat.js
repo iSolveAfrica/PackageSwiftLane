@@ -12,14 +12,14 @@
  function disconnected(message){stopped=true;clearTimeout(timer);stopRecording(true);status.textContent=message;composer.hidden=true;box.replaceChildren(el('div','sl-empty',message));current=0;}
  async function api(op,args={},post=false){const url=new URL(endpoint,location.href);let payload;
   if(post){payload=new FormData();payload.set('op',op);Object.entries(args).forEach(([k,v])=>{if(Array.isArray(v))v.forEach(x=>payload.append(k+'[]',x));else payload.set(k,v);});csrf(payload);}else{url.searchParams.set('op',op);Object.entries(args).forEach(([k,v])=>url.searchParams.set(k,v));}
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),op==='ai'?60000:20000);
   try{const r=await fetch(url,{method:post?'POST':'GET',body:payload,headers:{'X-Requested-With':'XMLHttpRequest'},credentials:'same-origin',cache:'no-store',signal:controller.signal});
    if([401,403,423].includes(r.status)||r.redirected){disconnected('Your chat access expired. Reload to sign in again.');throw Error('Sign-in required');}
    const j=await r.json();if(!r.ok||!j.success){const e=Error(j.message||'Chat request failed');e.code=r.status;throw e;}return j;
   }finally{clearTimeout(timeout);}
  }
  function renderList(){const q=$('[data-ic-search]').value.trim().toLowerCase();list.replaceChildren();const filtered=chats.filter(c=>c.title.toLowerCase().includes(q));
-  filtered.forEach(c=>{const b=el('button','ich-chat'+(Number(c.id)===current?' on':''));b.type='button';b.dataset.chat=c.id;b.setAttribute('aria-current',Number(c.id)===current?'true':'false');b.append(el('span','ich-chat-title',(c.kind==='group'?'# ':'')+c.title+(Number(c.archived)?' · Archived':'')));if(Number(c.unread))b.append(el('span','ich-count',Number(c.unread)>99?'99+':c.unread));b.addEventListener('click',()=>openChat(Number(c.id)));list.append(b);});
+  filtered.forEach(c=>{const b=el('button','ich-chat'+(Number(c.id)===current?' on':''));b.type='button';b.dataset.chat=c.id;b.setAttribute('aria-current',Number(c.id)===current?'true':'false');const ini=c.kind==='group'?'#':(c.title.split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase()||'?');const txt=el('span','ich-chat-text');txt.append(el('span','ich-chat-title',c.title+(Number(c.archived)?' · Archived':'')),el('span','ich-chat-prev',c.preview||'No messages yet'));b.append(el('span','ich-av'+(c.kind==='group'?' grp':''),ini),txt,el('span','ich-chat-ago',ago(c.updated_at)));if(Number(c.unread))b.append(el('span','ich-count',Number(c.unread)>99?'99+':c.unread));b.addEventListener('click',()=>openChat(Number(c.id)));list.append(b);});
   if(!filtered.length)list.append(el('div','sl-empty',q?'No matching conversations.':'No conversations yet. Start a direct message or create a group.'));
  }
  function setAttachment(file,kind){if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;attachment=file?{file,kind}:null;preview.replaceChildren();preview.hidden=!file;picker.value='';videoPicker.value='';if(!file)return;
@@ -134,4 +134,13 @@
  $('[data-ic-people-search]').addEventListener('input',renderPeople);
  $('[data-ic-group-clear]').addEventListener('click',()=>{picked.clear();$('[data-ic-group-title]').value='';renderPeople();groupbar();});
  $('[data-ic-group-go]').addEventListener('click',async()=>{const ids=[...picked];if(ids.length===1){dm(ids[0]);}else{const names=directory.filter(u=>picked.has(String(u.id))).map(u=>u.fname).slice(0,3).join(', ');await startChat('group',ids,$('[data-ic-group-title]').value.trim()||names+(ids.length>3?' +'+(ids.length-3):''));}picked.clear();$('[data-ic-group-title]').value='';groupbar();});
+
+ function ago(ts){if(!ts)return '';const d=new Date(String(ts).replace(' ','T'));if(isNaN(d))return '';const m=Math.round((Date.now()-d)/60000);if(m<1)return 'now';if(m<60)return m+'m';if(m<1440)return Math.round(m/60)+'h';if(m<10080)return Math.round(m/1440)+'d';return d.toLocaleDateString(undefined,{day:'numeric',month:'short'});}
+ /* AI: refine the draft, or suggest replies */
+ const sug=$('[data-ic-suggest]');
+ root.querySelectorAll('[data-ic-ai]').forEach(btn=>btn.addEventListener('click',async()=>{if(!current)return;const mode=btn.dataset.icAi,label=btn.textContent;btn.disabled=true;btn.textContent='✨ Thinking…';
+  try{const j=await api('ai',{chat_id:current,mode,draft:body.value},true);
+   if(mode==='refine'){body.value=j.text||body.value;body.focus();}
+   else{sug.replaceChildren();(j.suggestions||[]).forEach(t=>{const c=el('button','ich-sug',t);c.type='button';c.addEventListener('click',()=>{body.value=t;sug.hidden=true;body.focus();});sug.append(c);});const x=el('button','ich-sug-x','×');x.type='button';x.setAttribute('aria-label','Close suggestions');x.addEventListener('click',()=>sug.hidden=true);sug.append(x);sug.hidden=!(j.suggestions||[]).length;if(sug.hidden)status.textContent='AI had no suggestion.';}
+  }catch(e){status.textContent=e.message;}finally{btn.disabled=false;btn.textContent=label;}}));
 })();
