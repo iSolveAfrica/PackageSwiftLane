@@ -4,7 +4,7 @@ $core=new Core();header('Cache-Control: no-store');
 if(!ic_canUse($user))sl_json(['success'=>false,'message'=>'Employee access required'],403);
 if(!sl_tableExists('cdb_internal_chat_events'))sl_json(['success'=>false,'message'=>'Open Internal Chat to install its database tables'],409);
 $method=$_SERVER['REQUEST_METHOD']??'GET';$op=is_string(($_POST+$_GET)['op']??null)?($_POST+$_GET)['op']:'';
-$read=in_array($op,['list','directory','messages','polls','prefs'],true);
+$read=in_array($op,['list','directory','messages','polls','prefs','lookup'],true);
 if(($read&&$method!=='GET')||(!$read&&$method!=='POST'))sl_json(['success'=>false,'message'=>'Invalid method'],405);
 if(!$read&&defined('CDP_APP_MODE_DEMO')&&CDP_APP_MODE_DEMO)sl_json(['success'=>false,'message'=>'Demo mode: chat changes disabled'],403);
 $uid=(int)$_SESSION['userid'];if($read||$op==='read')$GLOBALS['cdp_activity_logged']=true;
@@ -22,6 +22,7 @@ try{
  case 'poll_create':$opts=$_POST['options']??[];if(!is_array($opts))throw new DomainException('Add poll options');$mid=ic_pollCreate($s,$id,(string)($_POST['question']??''),$opts,!empty($_POST['multi']));ic_notify($s->db,$id,$uid,'📊 Poll: '.(string)$_POST['question']."\n- ".implode("\n- ",array_filter(array_map('strval',$opts))));$out=['message_id'=>$mid];break;
  case 'poll_vote':$c=$_POST['choices']??[];ic_pollVote($s,(int)($in['message_id']??0),is_array($c)?$c:[$c]);$out=[];break;
  case 'poll_close':ic_pollClose($s,(int)($in['message_id']??0));$out=[];break;
+ case 'lookup':$out=['info'=>ic_lookup($s,$user,(string)($_GET['q']??''))];break;
  case 'prefs':$out=['prefs'=>ic_prefs($s,$uid)];break;
  case 'prefs_save':$out=['prefs'=>ic_prefsSave($s,$uid,$_POST)];break;
  case 'directory':$out=['employees'=>$s->directory()];break;
@@ -35,6 +36,10 @@ try{
   $me=$s->sql('SELECT fname FROM cdb_users WHERE id=?',[$uid])->fetchColumn();
   $log=implode("\n",array_map(fn($m)=>((int)$m['sender_id']===$uid?'Me':($m['author']??'System')).': '.mb_substr((string)($m['body']??($m['file_name']?'[media]':'')),0,600),$rows));
   $draft=ic_text($_POST['draft']??'',4000);
+  $facts='';foreach(ic_refs(implode("\n",array_map(fn($m)=>(string)($m['body']??''),array_slice($rows,-6)))."\n".$draft) as $ref){try{$f=ic_lookup($s,$user,$ref);
+   foreach($f['customers'] as $c)$facts.="\n- $ref: customer {$c['name']}, locker {$c['locker']}, phone {$c['phone']}, {$c['air']} air shipments, {$c['sea']} sea packages, unpaid ".number_format($c['owed'],2).'; latest: '.implode('; ',array_map(fn($p)=>$p['trk'].' '.$p['status'].' '.$p['date'],array_slice($c['recent'],0,3)));
+   if(!$f['customers'])foreach($f['parcels'] as $p)$facts.="\n- $ref: {$p['kind']} {$p['trk']}, status {$p['status']}, {$p['kg']} kg, dated {$p['date']}";}catch(Throwable $e){}}
+  if($facts!=='')$log.="\n\nFacts from the system about references mentioned (use them in replies when useful):".$facts;
   if($mode==='refine'){if($draft==='')throw new DomainException('Write a message first, then refine it');
    $r=cdp_aiComplete('You polish internal workplace chat messages for a courier and logistics company in Ghana. Keep the meaning, language and roughly the length. Make it clear, friendly and professional. Fix spelling and grammar. Reply with only the rewritten message, no quotes or notes.',"Recent conversation:\n$log\n\nMy draft:\n$draft",null,null,null,600);
    if(!$r['ok'])throw new DomainException('AI: '.$r['error']);$out=['text'=>trim($r['text'],"\" \n")];

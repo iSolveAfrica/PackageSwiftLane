@@ -7,6 +7,10 @@ function ic_roleIds(): array
  foreach(cdp_roleFlagsMap() as $id=>$row)if((int)$id!==1&&!cdp_roleIsClient($id)&&!cdp_roleHasFlag($id,'is_agency')&&cdp_roleRankById($id)>=1)$ids[]=(int)$id;
  return $ids;
 }
+/** Public URL of a stored profile photo, '' when there is none. */
+function ic_avatar($stored): string
+{$v=trim((string)$stored);if($v===''||stripos($v,'blank')!==false)return '';
+ if(function_exists('cdp_avatarUrl'))return (string)cdp_avatarUrl($v);return 'assets/'.ltrim($v,'/');}
 function ic_canUse($user): bool
 {return !empty($user->logged_in)&&in_array((int)$user->userlevel,ic_roleIds(),true);}
 function ic_text($v,int $limit,bool $required=false): string
@@ -55,7 +59,7 @@ class InternalChat
   if(!$r||!$r->active||!in_array((int)$r->userlevel,$this->roles,true))throw new DomainException('Employee access is unavailable');return $r;
  }
  public function directory(): array
- {$this->employee($this->uid);return $this->sql('SELECT id,fname,lname FROM cdb_users WHERE active=1 AND userlevel IN ('.implode(',',$this->roles?:[0]).') ORDER BY fname,lname,id LIMIT 1000')->fetchAll(PDO::FETCH_ASSOC);}
+ {$this->employee($this->uid);$rows=$this->sql('SELECT id,fname,lname,avatar FROM cdb_users WHERE active=1 AND userlevel IN ('.implode(',',$this->roles?:[0]).') ORDER BY fname,lname,id LIMIT 1000')->fetchAll(PDO::FETCH_ASSOC);foreach($rows as &$r)$r['avatar']=ic_avatar($r['avatar']);return $rows;}
  public function requireMember(int $id,bool $lock=false): object
  {
   $this->employee($this->uid);
@@ -85,17 +89,17 @@ class InternalChat
  {
   $this->employee($this->uid);
   $rows=$this->sql("SELECT c.id,c.kind,c.title,c.owner_id,c.archived,c.updated_at,(SELECT MAX(id) FROM cdb_internal_chat_messages WHERE chat_id=c.id) latest_id,(SELECT CASE WHEN l.body<>'' THEN l.body WHEN l.file_name IS NOT NULL THEN 'Media attachment' ELSE '' END FROM cdb_internal_chat_messages l WHERE l.chat_id=c.id ORDER BY l.id DESC LIMIT 1) preview,(SELECT COUNT(*) FROM cdb_internal_chat_messages msg WHERE msg.chat_id=c.id AND msg.id>m.last_read_id AND (msg.sender_id IS NULL OR msg.sender_id<>?)) unread FROM cdb_internal_chats c JOIN cdb_internal_chat_members m ON m.chat_id=c.id WHERE m.user_id=? ORDER BY c.updated_at DESC,c.id DESC LIMIT 200",[$this->uid,$this->uid])->fetchAll(PDO::FETCH_ASSOC);
-  foreach($rows as &$r){if($r['kind']==='direct'){$other=$this->sql('SELECT u.fname,u.lname FROM cdb_internal_chat_members m JOIN cdb_users u ON u.id=m.user_id WHERE m.chat_id=? AND m.user_id<>? LIMIT 1',[$r['id'],$this->uid])->fetch(PDO::FETCH_OBJ);$r['title']=$other?trim($other->fname.' '.$other->lname):'Direct conversation';}}
+  foreach($rows as &$r){if($r['kind']==='direct'){$other=$this->sql('SELECT u.fname,u.lname,u.avatar FROM cdb_internal_chat_members m JOIN cdb_users u ON u.id=m.user_id WHERE m.chat_id=? AND m.user_id<>? LIMIT 1',[$r['id'],$this->uid])->fetch(PDO::FETCH_OBJ);$r['title']=$other?trim($other->fname.' '.$other->lname):'Direct conversation';$r['avatar']=$other?ic_avatar($other->avatar??''):'';}}
   return $rows;
  }
  public function messages(int $id,int $after=0,int $before=0): array
  {
   $r=$this->requireMember($id);$args=[$id];$where='chat_id=?';
   if($after>0){$where.=' AND msg.id>?';$args[]=$after;}elseif($before>0){$where.=' AND msg.id<?';$args[]=$before;}
-  $rows=$this->sql('SELECT msg.id,msg.sender_id,msg.kind,msg.body,msg.file_name,msg.mime,msg.bytes,msg.created_at,u.fname,u.lname FROM cdb_internal_chat_messages msg LEFT JOIN cdb_users u ON u.id=msg.sender_id WHERE '.$where.' ORDER BY msg.id '.($after>0?'ASC':'DESC').' LIMIT 60',$args)->fetchAll(PDO::FETCH_ASSOC);
+  $rows=$this->sql('SELECT msg.id,msg.sender_id,msg.kind,msg.body,msg.file_name,msg.mime,msg.bytes,msg.created_at,u.fname,u.lname,u.avatar FROM cdb_internal_chat_messages msg LEFT JOIN cdb_users u ON u.id=msg.sender_id WHERE '.$where.' ORDER BY msg.id '.($after>0?'ASC':'DESC').' LIMIT 60',$args)->fetchAll(PDO::FETCH_ASSOC);
   if(!$after)$rows=array_reverse($rows);
-  foreach($rows as &$m){$m['author']=trim(($m['fname']??'').' '.($m['lname']??''))?:'System';unset($m['fname'],$m['lname']);if($m['file_name'])$m['media_url']='internal_chat_media.php?id='.(int)$m['id'];}
-  $members=$this->sql('SELECT m.user_id,m.last_read_id,u.fname,u.lname,u.active FROM cdb_internal_chat_members m JOIN cdb_users u ON u.id=m.user_id WHERE m.chat_id=? ORDER BY u.fname,u.lname',[$id])->fetchAll(PDO::FETCH_ASSOC);
+  foreach($rows as &$m){$m['author']=trim(($m['fname']??'').' '.($m['lname']??''))?:'System';$m['avatar']=ic_avatar($m['avatar']??'');unset($m['fname'],$m['lname']);if($m['file_name'])$m['media_url']='internal_chat_media.php?id='.(int)$m['id'];}
+  $members=$this->sql('SELECT m.user_id,m.last_read_id,u.fname,u.lname,u.active,u.avatar FROM cdb_internal_chat_members m JOIN cdb_users u ON u.id=m.user_id WHERE m.chat_id=? ORDER BY u.fname,u.lname',[$id])->fetchAll(PDO::FETCH_ASSOC);
   return ['chat'=>['id'=>$id,'kind'=>$r->kind,'title'=>$r->title,'owner_id'=>(int)$r->owner_id,'archived'=>(bool)$r->archived],'members'=>$members,'messages'=>$rows,'has_more'=>count($rows)===60];
  }
  public function send(int $id,string $key,string $body,?array $file=null): array

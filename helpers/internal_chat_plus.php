@@ -208,3 +208,64 @@ function ic_notify(PDO $db, int $chatId, int $senderId, string $text): void
     }
     $task();
 }
+
+/* ---------------------------------------------------------------- lookup */
+
+/**
+ * Everything about a locker ID, tracking number, phone or e-mail typed in a chat:
+ * the customer (photo, contact, counts, latest parcels) or the parcel itself.
+ * Staff with view_client_list see customers; view_shipment_list adds parcels.
+ */
+function ic_lookup(InternalChat $s, $user, string $q): array
+{
+    $q = trim($q);
+    if ($q === '' || mb_strlen($q) > 80) throw new DomainException('Type a locker ID, tracking number, phone or e-mail');
+    $canCust = $user->cdp_hasPermission('view_client_list');
+    $canShip = $user->cdp_hasPermission('view_shipment_list') || $canCust;
+    $route = fn($n, $a) => function_exists('sl_route') ? sl_route($n, $a) : '#';
+    $out = ['q' => $q, 'customers' => [], 'parcels' => []];
+    $parcel = function ($table, $kind, $where, $args) use ($s, $route) {
+        $rows = $s->sql("SELECT p.order_id,p.order_prefix,p.order_no,p.order_date,p.total_weight,p.total_order,p.status_invoice,p.sender_id,s.mod_style status
+            FROM $table p LEFT JOIN cdb_styles s ON s.id=p.status_courier WHERE $where ORDER BY p.order_id DESC LIMIT 5", $args)->fetchAll(PDO::FETCH_ASSOC);
+        return array_map(fn($r) => ['kind' => $kind, 'trk' => $r['order_prefix'] . $r['order_no'], 'date' => substr((string) $r['order_date'], 0, 10),
+            'kg' => (float) $r['total_weight'], 'amount' => (float) $r['total_order'], 'status' => (string) $r['status'], 'paid' => (string) $r['status_invoice'],
+            'sender_id' => (int) $r['sender_id'],
+            'href' => $route($kind === 'Air shipment' ? 'ShipmentDetail' : 'PackageDetail', ['id' => $r['order_id']])], $rows);
+    };
+    $digits = preg_replace('/\D+/', '', $q);
+    if ($canShip) {
+        $out['parcels'] = array_merge(
+            $parcel('cdb_add_order', 'Air shipment', 'p.is_deleted=0 AND CONCAT(p.order_prefix,p.order_no)=?', [$q]),
+            $parcel('cdb_customers_packages', 'Sea package', 'CONCAT(p.order_prefix,p.order_no)=?', [$q]));
+    }
+    if ($canCust) {
+        $where = 'u.userlevel=1 AND (u.locker=? OR u.email=?' . (strlen($digits) >= 9 ? ' OR REPLACE(REPLACE(REPLACE(u.phone," ",""),"+",""),"-","") LIKE ?' : '') . ')';
+        $args = [$q, $q];
+        if (strlen($digits) >= 9) $args[] = '%' . substr($digits, -9);
+        $ids = $s->sql("SELECT u.id FROM cdb_users u WHERE $where LIMIT 3", $args)->fetchAll(PDO::FETCH_COLUMN);
+        if (!$ids && $out['parcels']) $ids = array_values(array_unique(array_column($out['parcels'], 'sender_id')));
+        foreach (array_slice($ids, 0, 3) as $id) {
+            $u = $s->sql('SELECT id,fname,lname,locker,email,phone,avatar,created FROM cdb_users WHERE id=?', [(int) $id])->fetch(PDO::FETCH_ASSOC);
+            if (!$u) continue;
+            $air = (int) $s->sql('SELECT COUNT(*) FROM cdb_add_order WHERE sender_id=? AND is_deleted=0', [$id])->fetchColumn();
+            $sea = (int) $s->sql('SELECT COUNT(*) FROM cdb_customers_packages WHERE sender_id=?', [$id])->fetchColumn();
+            $owed = 0.0;
+            try {
+                $owed = (float) $s->sql("SELECT COALESCE(SUM(total_order),0) FROM (SELECT total_order,status_invoice FROM cdb_add_order WHERE sender_id=? AND is_deleted=0 UNION ALL SELECT total_order,status_invoice FROM cdb_customers_packages WHERE sender_id=?) x WHERE status_invoice=23", [$id, $id])->fetchColumn();
+            } catch (Throwable $e) {
+            }
+            $out['customers'][] = ['id' => (int) $u['id'], 'name' => trim($u['fname'] . ' ' . $u['lname']), 'locker' => (string) $u['locker'],
+                'email' => (string) $u['email'], 'phone' => (string) $u['phone'], 'avatar' => ic_avatar($u['avatar'] ?? ''), 'since' => substr((string) ($u['created'] ?? ''), 0, 10),
+                'air' => $air, 'sea' => $sea, 'owed' => $owed, 'href' => $route('CustomerProfile', ['id' => $u['id']]),
+                'recent' => $canShip ? array_slice(array_merge($parcel('cdb_add_order', 'Air shipment', 'p.is_deleted=0 AND p.sender_id=?', [$id]), $parcel('cdb_customers_packages', 'Sea package', 'p.sender_id=?', [$id])), 0, 6) : []];
+        }
+    }
+    return $out;
+}
+
+/** Locker IDs / tracking numbers / phones mentioned in text (for AI context). */
+function ic_refs(string $text): array
+{
+    preg_match_all('/\b(?=[A-Z0-9-]*\d)(?=[A-Z0-9-]*[A-Z])[A-Z][A-Z0-9-]{3,19}\b|\+?\b\d{9,13}\b/i', $text, $m);
+    return array_slice(array_values(array_unique($m[0])), 0, 4);
+}

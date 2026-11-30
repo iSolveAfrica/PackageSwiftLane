@@ -19,7 +19,7 @@
   }finally{clearTimeout(timeout);}
  }
  function renderList(){const q=$('[data-ic-search]').value.trim().toLowerCase();list.replaceChildren();const filtered=chats.filter(c=>c.title.toLowerCase().includes(q)).sort((a,b)=>(b.kind==='announce')-(a.kind==='announce'));
-  filtered.forEach(c=>{const b=el('button','ich-chat'+(Number(c.id)===current?' on':''));b.type='button';b.dataset.chat=c.id;b.setAttribute('aria-current',Number(c.id)===current?'true':'false');const ini=c.kind==='announce'?'📢':c.kind==='group'?'#':(c.title.split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase()||'?');const txt=el('span','ich-chat-text');txt.append(el('span','ich-chat-title',c.title+(Number(c.archived)?' · Archived':'')),el('span','ich-chat-prev',c.preview||'No messages yet'));b.append(el('span','ich-av'+(c.kind==='group'?' grp':''),ini),txt,el('span','ich-chat-ago',ago(c.updated_at)));if(Number(c.unread))b.append(el('span','ich-count',Number(c.unread)>99?'99+':c.unread));b.addEventListener('click',()=>openChat(Number(c.id)));list.append(b);});
+  filtered.forEach(c=>{const b=el('button','ich-chat'+(Number(c.id)===current?' on':''));b.type='button';b.dataset.chat=c.id;b.setAttribute('aria-current',Number(c.id)===current?'true':'false');const ini=c.kind==='announce'?'📢':c.kind==='group'?'#':(c.title.split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase()||'?');const txt=el('span','ich-chat-text');txt.append(el('span','ich-chat-title',c.title+(Number(c.archived)?' · Archived':'')),el('span','ich-chat-prev',c.preview||'No messages yet'));b.append(c.kind==='direct'?av(c.title,c.avatar):el('span','ich-av'+(c.kind==='group'?' grp':''),ini),txt,el('span','ich-chat-ago',ago(c.updated_at)));if(Number(c.unread))b.append(el('span','ich-count',Number(c.unread)>99?'99+':c.unread));b.addEventListener('click',()=>openChat(Number(c.id)));list.append(b);});
   if(!filtered.length)list.append(el('div','sl-empty',q?'No matching conversations.':'No conversations yet. Start a direct message or create a group.'));
  }
  function setAttachment(file,kind){if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;attachment=file?{file,kind}:null;preview.replaceChildren();preview.hidden=!file;picker.value='';videoPicker.value='';if(!file)return;
@@ -28,10 +28,13 @@
  }
  function controls(){$('[data-ic-discard-pending]').hidden=!pending||sending;preview.querySelectorAll('[data-ic-remove]').forEach(b=>b.disabled=!!pending||sending);body.readOnly=!!pending||sending;send.disabled=sending||!!recorder||!current||!!chat?.archived;send.textContent=sending?'Sending…':(pending?'Retry send':'Send');picker.disabled=videoPicker.disabled=!!pending||sending||!!recorder;$('[data-ic-attach-video]').disabled=$('[data-ic-attach-audio]').disabled=picker.disabled;$('[data-ic-record]').disabled=!!pending||sending||!current;}
  function resetDraft(){pending=null;body.value='';setAttachment(null);$('[data-ic-progress]').hidden=true;controls();}
+ function av(name,url,size){const a=el('span','ich-av'+(size?' '+size:''));const ini=String(name||'?').split(/\s+/).filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase()||'?';if(url){a.classList.add('img');a.style.backgroundImage='url("'+String(url).replace(/"/g,'%22')+'")';a.setAttribute('aria-label',name||'');}else a.textContent=ini;return a;}
+ const REF=/\b(?=[A-Z0-9-]*\d)(?=[A-Z0-9-]*[A-Z])[A-Z][A-Z0-9-]{3,19}\b|\+?\b\d{9,13}\b/gi;
+ function refChips(item,text){const refs=[...new Set(String(text).match(REF)||[])].slice(0,4);if(!refs.length)return;const r=el('div','ich-refs');refs.forEach(x=>{const b=el('button','ich-ref','ℹ️ '+x);b.type='button';b.title='Show everything about '+x;b.addEventListener('click',()=>openInfo(x));r.append(b);});item.append(r);}
  function renderMessage(m){const item=el('article','ich-message'+(Number(m.sender_id)===uid?' mine':'')+(m.kind==='system'?' system':''));item.dataset.messageId=m.id;
-  const meta=el('div','ich-meta');meta.append(el('b','',m.author),el('time','',m.created_at));item.append(meta);
+  const meta=el('div','ich-meta');if(m.kind!=='system')meta.append(av(m.author,m.avatar,'sm'));meta.append(el('b','',m.author),el('time','',m.created_at));item.append(meta);
   if(m.kind==='poll'){item.classList.add('poll');const pb=el('div','ich-poll');pb.dataset.poll=m.id;pb.append(el('p','',m.body),el('span','mut sm','Loading poll…'));item.append(pb);setTimeout(()=>window.__icPolls&&window.__icPolls(),0);return item;}
-  if(m.body)item.append(el('p','',m.body));
+  if(m.body){item.append(el('p','',m.body));refChips(item,m.body);}
   if(m.media_url){const media=el(m.kind==='video'?'video':'audio');media.controls=true;media.preload='none';media.src=m.media_url;media.setAttribute('aria-label',m.kind==='voice'?'Voice note':m.file_name);item.append(media);const link=el('a','',m.file_name+' · '+(Number(m.bytes)/1048576).toFixed(1)+' MB');link.href=m.media_url;link.target='_blank';link.rel='noopener';item.append(link);}
   return item;
  }
@@ -121,7 +124,7 @@
  function renderPeople(){const box2=$('[data-ic-people]'),q=$('[data-ic-people-search]').value.trim().toLowerCase();box2.replaceChildren();
   const rows=directory.filter(u=>nameOf(u).toLowerCase().includes(q));
   rows.forEach(u=>{const row=el('div','ich-person'),b=el('button','ich-person-main');b.type='button';
-   b.append(el('span','ich-av',initials(u).toUpperCase()),el('span','ich-chat-title',nameOf(u)));
+   b.append(av(nameOf(u),u.avatar),el('span','ich-chat-title',nameOf(u)));
    b.title='Message '+nameOf(u);b.addEventListener('click',()=>dm(u.id));
    const cb=el('input');cb.type='checkbox';cb.className='ich-pick';cb.checked=picked.has(String(u.id));cb.setAttribute('aria-label','Add '+nameOf(u)+' to a group');
    cb.addEventListener('change',()=>{cb.checked?picked.add(String(u.id)):picked.delete(String(u.id));groupbar();});
@@ -170,4 +173,20 @@
  $('[data-ic-prefs-open]').addEventListener('click',async()=>{$('[data-ic-prefs-status]').textContent='Loading…';prefsDialog.showModal();try{const j=await api('prefs');Object.entries(j.prefs).forEach(([k,v])=>{if(prefsForm.elements[k])prefsForm.elements[k].checked=!!v;});$('[data-ic-prefs-status]').textContent='';}catch(e){$('[data-ic-prefs-status]').textContent=e.message;}});
  prefsForm.addEventListener('submit',async e=>{e.preventDefault();const a={};['chat_whatsapp','chat_email','announce_whatsapp','announce_email'].forEach(k=>a[k]=prefsForm.elements[k].checked?1:0);try{await api('prefs_save',a,true);$('[data-ic-prefs-status]').textContent='Saved.';setTimeout(()=>prefsDialog.close(),600);}catch(err){$('[data-ic-prefs-status]').textContent=err.message;}});
  [pollDialog,prefsDialog].forEach(d=>d.querySelectorAll('[data-ic-close]').forEach(b=>b.addEventListener('click',()=>d.close())));
+
+ /* More information: locker ID, tracking number, phone or e-mail */
+ const infoDialog=$('[data-ic-info-dialog]'),infoBody=$('[data-ic-info]');
+ function money(v){return 'GH₵ '+Number(v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+ function parcelRow(p){const a=el('a','ich-parcel');a.href=p.href;a.append(el('b','',p.trk),el('span','mut sm',p.kind+' · '+p.date+' · '+p.kg+' kg'),el('span','ich-pill',p.status||'—'));return a;}
+ async function openInfo(q){if(!q)return;infoBody.replaceChildren(el('p','mut','Looking up '+q+'…'));infoDialog.showModal();
+  try{const {info}=await api('lookup',{q});infoBody.replaceChildren();
+   info.customers.forEach(c=>{const card=el('section','ich-cust');const top=el('div','ich-cust-top');top.append(av(c.name,c.avatar,'lg'));const t=el('div','col g4');t.append(el('b','ich-cust-n',c.name),el('span','mut sm','Locker '+(c.locker||'—')+(c.since?' · customer since '+c.since:'')));top.append(t);card.append(top);
+    const facts=el('div','ich-facts');[['Phone',c.phone||'—'],['E-mail',c.email||'—'],['Air shipments',c.air],['Sea packages',c.sea],['Unpaid',money(c.owed)]].forEach(([k,v])=>{const d=el('div');d.append(el('span','mut sm',k),el('b','',String(v)));facts.append(d);});card.append(facts);
+    if(c.recent.length){card.append(el('h3','up','Latest parcels'));c.recent.forEach(p=>card.append(parcelRow(p)));}
+    const act=el('div','row g8 wrap');const pr=el('a','sl-btn sm','Open full profile');pr.href=c.href;const ins=el('button','sl-btn ghost sm','Insert into message');ins.type='button';ins.addEventListener('click',()=>{body.value=(body.value?body.value+'\n':'')+c.name+' (locker '+(c.locker||'—')+', '+(c.phone||'no phone')+') · '+c.air+' air, '+c.sea+' sea · unpaid '+money(c.owed);infoDialog.close();body.focus();});act.append(pr,ins);card.append(act);infoBody.append(card);});
+   if(!info.customers.length&&info.parcels.length){infoBody.append(el('h3','up','Parcels'));info.parcels.forEach(p=>infoBody.append(parcelRow(p)));}
+   if(!info.customers.length&&!info.parcels.length)infoBody.append(el('p','mut','Nothing found for '+q+'. Try a locker ID, tracking number, phone or e-mail.'));
+  }catch(e){infoBody.replaceChildren(el('p','mut',e.message));}}
+ infoDialog.querySelectorAll('[data-ic-close]').forEach(b=>b.addEventListener('click',()=>infoDialog.close()));
+ $('[data-ic-lookup]').addEventListener('click',()=>{const sel=(body.value.match(REF)||[])[0]||'';const q=prompt('Locker ID, tracking number, phone or e-mail',sel);if(q)openInfo(q.trim());});
 })();
