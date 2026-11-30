@@ -17,6 +17,7 @@ function sl_routes(): array
     }
     $routes = [
         // Foundation and dashboards
+        'InternalChat' => 'internal_chat.php',
         'Main'                 => 'index.php',
         'ControlPanels'        => 'control_panels.php',
         'ControlPanelsMobile'  => 'control_panels.php',

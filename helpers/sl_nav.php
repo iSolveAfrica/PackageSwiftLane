@@ -171,6 +171,8 @@ function sl_navStaff(): array
             ['id' => 'frpart', 'label' => 'Freight Partners', 'icon' => 'users', 'board' => 'FreightPartners', 'perm' => 'view_freight'],
         ]],
         ['label' => 'People', 'items' => [
+            ['id' => 'internalchat', 'label' => 'Internal Chat', 'icon' => 'message', 'board' => 'InternalChat', 'perm' => 'internal:chat',
+                'count' => fn() => sl_tableExists('cdb_internal_chat_messages') ? sl_navCount('SELECT COUNT(*) FROM cdb_internal_chat_messages msg JOIN cdb_internal_chat_members m ON m.chat_id=msg.chat_id WHERE m.user_id=:u AND msg.id>m.last_read_id AND (msg.sender_id IS NULL OR msg.sender_id<>:sender)', [':u'=>(int)($_SESSION['userid']??0),':sender'=>(int)($_SESSION['userid']??0)]) : 0],
             ['id' => 'cust', 'label' => 'Customers', 'icon' => 'users', 'board' => 'Customers', 'perm' => 'view_client_list',
                 'count' => fn() => sl_num(sl_navCount("SELECT COUNT(*) FROM cdb_users WHERE userlevel = 1"))],
             ['id' => 'recip', 'label' => 'Recipients', 'icon' => 'pin', 'board' => 'Recipients', 'perm' => 'view_recipients'],
@@ -332,6 +334,10 @@ function sl_navAllowed($perm, array $ctx): bool
                 break;
             case 'cs:manage':
                 if (sl_userIs('admin')) return true;
+                break;
+            case 'internal:chat':
+                require_once CDP_ROOT . '/helpers/internal_chat.php';
+                if (ic_canUse($user)) return true;
                 break;
             case 'ops:staff':   // Notifications & Messages pages, Staff & Branches (rank 2+)
             case 'ops:admin':   // Notifications & Messages settings (administrators, rank 3+)
