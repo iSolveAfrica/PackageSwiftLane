@@ -39,5 +39,6 @@ $p = [
     'code' => !empty($pc['verified']) ? 'verified' : (!empty($pc['live']) ? 'ready' : ($done ? 'done' : '')),
     'driver' => !empty($d['driver']) ? ['name' => $d['driver']['name'], 'ini' => $d['driver']['ini'], 'phone' => (string) ($d['driver']['phone'] ?? '')] : null,
     'publicUrl' => (string) ($d['publicUrl'] ?? ''), 'deliver' => !$done,
+    'deliverTo' => (string) ($r['addr'] ?? ''), 'deliverHref' => !$done ? sl_route('DeliveryRequest', ['parcel' => (int) $d['id'], 'module' => 'air']) : '',
 ];
 include __DIR__ . '/_cparcel.php';

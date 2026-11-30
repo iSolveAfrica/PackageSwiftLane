@@ -40,8 +40,16 @@ if (!$rows) $rows = array_slice((array) ($d['rows'] ?? []), 0, 3);
 <header class="mx-top"><a class="mx-av" href="<?= h(sl_route('MyAccount')) ?>" aria-label="My account"><?= h($d['ini'] ?? '?') ?><i aria-hidden="true"></i></a><div class="mx-ttl"><h1>Home</h1></div><?= sl_phoneIcon('search', 'Track a parcel', sl_route('LiveTracking')) . sl_phoneIcon('bell', 'Notifications', sl_route('MyNotifications'), $unread) ?></header>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-customer-home.css')) ?>">
 <main class="mx-body">
+<header class="b3-hh"><a class="b3-av" href="<?= h(sl_route('MyAccount')) ?>" aria-label="My account"><?= h($d['ini'] ?? '?') ?></a><span class="b3-hg"><small><i class="ic ic-sm i-sun" aria-hidden="true"></i><?= h($greet) ?></small><b><?= h($cuteFirst) ?> <span class="b3-wave" aria-hidden="true">👋</span></b></span><a class="b3-chat ch-ic" href="support.php" aria-label="Chat with us" title="Chat with us"><i class="ic i-spark" aria-hidden="true"></i><i class="ch-dot" aria-hidden="true"></i></a><a class="b3-bell" href="<?= h(sl_route('MyNotifications')) ?>" aria-label="Notifications<?= $unread ? ', ' . $unread . ' unread' : '' ?>"><i class="ic i-bell" aria-hidden="true"></i><?php if ($unread): ?><i><?= $unread > 99 ? '99+' : $unread ?></i><?php endif; ?></a></header>
+<?php if (!empty($d['addresses'])): $addrs = (array) $d['addresses']; $locker = (string) ($d['locker'] ?? ''); ?>
+<section class="b3-wl b3-wl-top" id="addresses" aria-label="Locker ID and shipping addresses">
+<div class="b3-lkx"><div class="b3-lkx-r"><span class="b3-lkx-ic" aria-hidden="true"><i class="ic i-box"></i></span><span class="b3-lkx-t"><small>Your locker ID</small><b class="mono"><?= h($locker !== '' ? $locker : '—') ?></b></span>
+<?php if ($locker !== ''): ?><button type="button" class="b3-lkx-cp" data-sl-copy="<?= h($locker) ?>"><i class="ic ic-sm i-copy" aria-hidden="true"></i>Copy</button><?php endif; ?></div>
+<small class="b3-lkx-hint"><?= count($addrs) > 1 ? 'It goes in every address below · swipe the cards or tap a flag' : 'Use it in your shipping address at checkout' ?></small></div>
+<?php $awName = (string) ($d['name'] ?? ''); $awAssets = true; include CDP_ROOT . '/views/sl/pages/partials/address_wallet.php'; ?>
+</section>
+<?php endif; ?>
 <?php include CDP_ROOT . "/views/sl/pages/partials/customer_next_actions.php"; ?>
-<header class="b3-hh"><a class="b3-av" href="<?= h(sl_route('MyAccount')) ?>" aria-label="My account"><?= h($d['ini'] ?? '?') ?></a><span class="b3-hg"><small><i class="ic ic-sm i-sun" aria-hidden="true"></i><?= h($greet) ?></small><b><?= h($cuteFirst) ?> <span class="b3-wave" aria-hidden="true">👋</span></b></span><a class="b3-chat ch-ic" href="support.php" aria-label="Chat with us" title="Chat with us"><i class="ic i-message" aria-hidden="true"></i><i class="ch-dot" aria-hidden="true"></i></a><a class="b3-bell" href="<?= h(sl_route('MyNotifications')) ?>" aria-label="Notifications<?= $unread ? ', ' . $unread . ' unread' : '' ?>"><i class="ic i-bell" aria-hidden="true"></i><?php if ($unread): ?><i><?= $unread > 99 ? '99+' : $unread ?></i><?php endif; ?></a></header>
 <h2 class="b3-hl">Your parcels<span><?= (int) ($d['active'] ?? 0) > 0 ? (int) $d['active'] . ' on the move.' : 'Nothing on the move.' ?></span></h2>
 <div class="b3-sr"><a class="b3-sp" href="<?= h(sl_route('PublicTracking')) ?>"><i class="ic i-search" aria-hidden="true"></i><span>Where’s your parcel?</span></a><a class="b3-scan" href="<?= h(sl_route('LiveTracking')) ?>" aria-label="Track my parcels"><i class="ic i-route" aria-hidden="true"></i></a></div>
 <section class="b3-kp">
@@ -58,9 +66,24 @@ if (!$rows) $rows = array_slice((array) ($d['rows'] ?? []), 0, 3);
 <div class="b3-ot"><div class="b3-oh"><span class="b3-oi"><i class="ic i-box" aria-hidden="true"></i></span></div><b><?= (int) ($d['active'] ?? 0) ?></b><small>Parcels moving</small><div class="b3-of"><em><?= (int) ($d['atWh'] ?? 0) ?> at the warehouse</em><a href="<?= h(sl_route('LiveTracking')) ?>" aria-label="Open parcels moving"><i class="ic ic-sm i-arrow" aria-hidden="true"></i></a></div></div>
 <div class="b3-ot"><div class="b3-oh"><span class="b3-oi"><i class="ic i-check" aria-hidden="true"></i></span></div><b><?= (int) ($d['deliveredYear'] ?? 0) ?></b><small>Delivered this year</small><div class="b3-of"><em><?= ($d['since'] ?? '') !== '' ? 'With us since ' . h($d['since']) : (int) ($d['year'] ?? 0) . ' this year' ?></em><a href="<?= h(sl_route('MyParcels') . '?filter=delivered') ?>" aria-label="Open delivered parcels"><i class="ic ic-sm i-arrow" aria-hidden="true"></i></a></div></div>
 </section>
-<?php if ($week): ?>
-<section class="b3-wk" aria-label="Parcels registered in the last 7 days"><div class="b3-wkh"><b>Weekly overview</b><span class="b3-dd">Last 7 days</span></div><div class="b3-wkb"><div class="b3-ya" aria-hidden="true"><?php for ($k = 5; $k >= 0; $k--): ?><span><?= h((string) round($weekTop * $k / 5)) ?></span><?php endfor; ?></div><div class="b3-bs"><?php $last = array_key_last($week); foreach ($week as $day => $n): ?><span class="<?= $day === $last ? 'cur' : '' ?>" title="<?= h(sl_date($day, 'D j M')) ?>: <?= (int) $n ?>"><i style="height:<?= max(3, round($n / $weekTop * 100)) ?>%"></i><small><?= h(date('D', strtotime($day))) ?></small></span><?php endforeach; ?><div class="b3-tip" style="right:0"><span><?= h(sl_date($last, 'D j M Y')) ?></span><div><small>Registered</small><b><?= (int) $week[$last] ?></b></div><div><small>This week</small><em><?= $weekSum ?><?= $prevSum ? ' vs ' . $prevSum : '' ?></em></div></div></div></div></section>
-<p class="mx-note">Parcels registered for you each day over the last 7 days.</p>
+<?php if ($week):
+    // Range picker data: the last 7 days, this month by day, this year by month.
+    $hc = [
+        'week' => ['name' => 'This week', 'note' => 'Parcels registered for you each day over the last 7 days.', 'prev' => (int) $prevSum,
+            'tip' => sl_date((string) array_key_last($week), 'D j M Y'),
+            'bars' => array_map(fn($day, $n) => ['l' => date('D', strtotime($day)), 't' => sl_date($day, 'D j M'), 'v' => (int) $n], array_keys($week), array_values($week))],
+        'month' => ['name' => 'This month', 'note' => 'Parcels registered for you each day in ' . date('F') . '.', 'prev' => (int) ($d['actPrevMonth'] ?? 0),
+            'tip' => h(date('F Y')),
+            'bars' => array_map(fn($day, $n) => ['l' => (string) (int) date('j', strtotime($day)), 't' => sl_date($day, 'D j M'), 'v' => (int) $n], array_keys((array) ($d['actMonth'] ?? [])), array_values((array) ($d['actMonth'] ?? [])))],
+        'year' => ['name' => 'This year', 'note' => 'Parcels registered for you each month in ' . date('Y') . '.', 'prev' => (int) ($d['actPrevYear'] ?? 0),
+            'tip' => h(date('Y')),
+            'bars' => array_map(fn($ym, $n) => ['l' => date('M', strtotime($ym . '-01')), 't' => date('F Y', strtotime($ym . '-01')), 'v' => (int) $n], array_keys((array) ($d['actYear'] ?? [])), array_values((array) ($d['actYear'] ?? [])))],
+    ];
+    $slPhone['scripts'][] = 'dataJs/sl/phone/home_chart.js';
+?>
+<section class="b3-wk" data-hc aria-label="Parcels registered for you"><div class="b3-wkh"><b>Overview</b><div class="b3-rng" role="group" aria-label="Range"><button type="button" class="on" data-hc-r="week" aria-pressed="true">7 days</button><button type="button" data-hc-r="month" aria-pressed="false">Month</button><button type="button" data-hc-r="year" aria-pressed="false">Year</button></div></div><div class="b3-wkb"><div class="b3-ya" aria-hidden="true" data-hc-ya><?php for ($k = 5; $k >= 0; $k--): ?><span><?= h((string) round($weekTop * $k / 5)) ?></span><?php endfor; ?></div><div class="b3-bs" data-hc-bars><?php $last = array_key_last($week); foreach ($week as $day => $n): ?><span class="<?= $day === $last ? 'cur' : '' ?>" title="<?= h(sl_date($day, 'D j M')) ?>: <?= (int) $n ?>"><i style="height:<?= max(3, round($n / $weekTop * 100)) ?>%"></i><small><?= h(date('D', strtotime($day))) ?></small></span><?php endforeach; ?><div class="b3-tip" style="right:0"><span><?= h(sl_date($last, 'D j M Y')) ?></span><div><small>Registered</small><b><?= (int) $week[$last] ?></b></div><div><small>This week</small><em><?= $weekSum ?><?= $prevSum ? ' vs ' . $prevSum : '' ?></em></div></div></div></div></section>
+<p class="mx-note" data-hc-note>Parcels registered for you each day over the last 7 days.</p>
+<script type="application/json" id="hc-data"><?= json_encode($hc, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 <?php endif; ?>
 <?= sl_mxSec('Quick links') ?>
 <section class="b3-qa">
@@ -77,13 +100,6 @@ if (!$rows) $rows = array_slice((array) ($d['rows'] ?? []), 0, 3);
 <section class="b3-cd b3-pl2"><?php foreach ($rows as $r): ?><a class="b3-pr" href="<?= h($r['href']) ?>"><span class="b3-oi"><i class="ic <?= $r['mode'] === 'Air' ? 'i-plane' : 'i-ship' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r['id']) ?><?= $r['from'] !== '—' ? ' · ' . h($r['from']) : '' ?></b><small><?= h($r['st']) ?> · <?= h($r['date']) ?><?= $r['c'] !== '—' ? ' · ' . h($r['c']) : '' ?></small><span class="b3-pb"><i style="<?= h($r['pg']) ?>"></i></span></span><span class="b3-st <?= $st($r) ?>"><?= h($r['st']) ?></span></a><?php endforeach; ?></section>
 <?php else: ?>
 <?= sl_mxEmpty('box', 'No parcels yet', 'Shop with your shipping address below and your parcels show up here.', !empty($d['canPrealert']) ? 'Pre-alert a parcel' : '', 'prealert_add.php') ?>
-<?php endif; ?>
-<?php if (!empty($d['addresses'])): $addrs = (array) $d['addresses']; ?>
-<?= sl_mxSec(count($addrs) > 1 ? 'Your ' . count($addrs) . ' shipping addresses' : 'Your shipping address', 'How it works', sl_route('MyAccount')) ?>
-<section class="b3-wl" aria-label="Shipping addresses">
-<div class="b3-wl-lk"><span><small>Locker ID</small><b class="mono"><?= h(($d['locker'] ?? '') !== '' ? $d['locker'] : '—') ?></b></span><?php if (($d['locker'] ?? '') !== ''): ?><button type="button" class="b3-cp" data-sl-copy="<?= h($d['locker']) ?>" aria-label="Copy locker ID"><i class="ic ic-sm i-copy" aria-hidden="true"></i></button><?php endif; ?><small class="b3-wl-hint"><?= count($addrs) > 1 ? 'Swipe the cards or tap a flag' : 'Use it at checkout' ?></small></div>
-<?php $locker = (string) ($d['locker'] ?? ''); $awName = (string) ($d['name'] ?? ''); $awAssets = true; include CDP_ROOT . '/views/sl/pages/partials/address_wallet.php'; ?>
-</section>
 <?php endif; ?>
 <?= sl_mxSec('Need a hand?', 'Help centre', 'support.php') ?>
 <div class="hh-grid">

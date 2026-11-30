@@ -70,3 +70,26 @@
 .b3-wl .co-wc{touch-action:pan-y}
 .b3-wl .co-wc .la-lines li{grid-template-columns:54px minmax(0,1fr) 30px;font-size:13.5px}
 .b3-wl .la-ib{opacity:1}
+
+/* Overview range picker (7 days / month / year) */
+.b3-rng{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--field)}
+.b3-rng button{border:0;background:transparent;color:var(--muted);font:600 12px var(--font);padding:5px 11px;border-radius:999px;cursor:pointer}
+.b3-rng button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.b3-bs.many span small{font-size:8.5px}
+.b3-bs.many{gap:2px}
+
+/* Locker ID hero: the first thing on the home screen */
+.b3-wl-top{margin-top:2px}
+.b3-lkx{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:22px;color:#fff;
+  background:radial-gradient(130% 160% at 100% 0%,rgba(46,196,125,.55) 0%,transparent 55%),linear-gradient(135deg,#0A3D2C,#0E5A40);
+  box-shadow:0 14px 30px -18px rgba(10,61,44,.65)}
+.b3-lkx-r{display:flex;align-items:center;gap:12px}
+.b3-lkx-ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);flex:none}
+.b3-lkx-ic .ic{width:20px;height:20px;background:#fff}
+.b3-lkx-t{display:flex;flex-direction:column;min-width:0;flex:1}
+.b3-lkx-t small{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;opacity:.78}
+.b3-lkx-t b{font-size:28px;font-weight:700;letter-spacing:.14em;line-height:1.1}
+.b3-lkx-cp{flex:none;display:flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.14);color:#fff;font:600 13px var(--font);cursor:pointer}
+.b3-lkx-cp .ic{background:#fff}
+.b3-lkx-cp:active{transform:scale(.97)}
+.b3-lkx-hint{font-size:12px;opacity:.82}

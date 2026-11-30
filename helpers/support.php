@@ -370,6 +370,8 @@ if (!function_exists('cdp_csSettings')) {
         return [
             'seeded'            => '0',
             'king_mode'         => 'off',        // off | copilot | customer
+            'king_always'       => '1',          // AI-first support: King opens and owns every new chat until a person takes it
+            'king_reclaim_min'  => '60',         // minutes with no reply from the team before King takes a waiting chat back; 0 = never
             'king_name'         => 'King',
             'king_greeting'     => "Hi, I'm King, the Swift Lane support assistant. I can check your shipments, packages and bills, explain where things stand, and get you to a person whenever you want.",
             'king_instructions' => '',
@@ -619,10 +621,20 @@ if (!function_exists('cdp_csNewRef')) {
 
 if (!function_exists('cdp_csConvCreate')) {
 
+    /**
+     * AI-first support: every new chat starts with King (the account answers, plus the AI when a provider is
+     * configured) and only reaches people through a handover. On unless king_always is switched off AND King
+     * is not answering customers.
+     */
+    function cdp_csAiFirst()
+    {
+        return cdp_csSetting('king_always', '1') === '1' || cdp_csSetting('king_mode') === 'customer';
+    }
+
     function cdp_csConvCreate($customerId, $channel = 'web', $subject = null)
     {
         $now = cdp_csNow();
-        $state = cdp_csSetting('king_mode') === 'customer' ? 'ai_active' : 'handoff_queued';
+        $state = cdp_csAiFirst() ? 'ai_active' : 'handoff_queued';
         $r = cdp_csX("INSERT INTO cdb_cs_conversations (public_ref, customer_id, channel, subject, owner_state, created_at, updated_at, last_message_at)
             VALUES (:r, :c, :ch, :s, :st, :n, :n2, :n3)", [
             ':r' => cdp_csNewRef('cdb_cs_conversations', 'CH'), ':c' => $customerId ? (int) $customerId : null,
@@ -917,6 +929,39 @@ if (!function_exists('cdp_csOwnerTransitions')) {
             cdp_csNotifyTeam($ticketId, 'Chat waiting for a person: ' . ($tk ? $tk->subject : ''));
         }
         return $ticketId;
+    }
+
+    /**
+     * Fully automated support: a chat waiting for a person (queued, or taken but silent) goes back to King
+     * after king_reclaim_min minutes without a staff reply, so the customer is never left hanging. Only when
+     * the customer is actually waiting (the last public message is not the team's); the ticket stays open for
+     * the team, and King says honestly why it is stepping back in. Returns the conversation as it is now.
+     */
+    function cdp_csAutoReclaim($conv)
+    {
+        $min = (int) cdp_csSetting('king_reclaim_min', '60');
+        if (!$conv || $min <= 0 || !cdp_csAiFirst() || !in_array($conv->owner_state, ['handoff_queued', 'human_active'], true)) {
+            return $conv;
+        }
+        $staff = cdp_csOne("SELECT MAX(created_at) AS t FROM cdb_cs_messages WHERE conversation_id = :c AND visibility = 'public' AND author_type = 'staff'", [':c' => (int) $conv->id]);
+        $since = max((string) ($staff->t ?? ''), (string) ($conv->handover_at ?? ''), (string) ($conv->accepted_at ?? ''));
+        if ($since === '' || strtotime($since) > strtotime(cdp_csNow()) - $min * 60) {
+            return $conv;
+        }
+        $last = cdp_csOne("SELECT author_type FROM cdb_cs_messages WHERE conversation_id = :c AND visibility = 'public' ORDER BY id DESC LIMIT 1", [':c' => (int) $conv->id]);
+        if (!$last || $last->author_type === 'staff') {
+            return $conv; // the team spoke last: the customer is not waiting on us
+        }
+        if (!cdp_csOwnerMove($conv->id, 'ai_active', 'system', null, 'No reply from the team in ' . $min . ' min — ' . cdp_csSetting('king_name', 'King') . ' took the chat back')) {
+            return $conv;
+        }
+        $king = cdp_csSetting('king_name', 'King');
+        cdp_csMessageAdd($conv->id, $conv->ticket_id, 'king', null,
+            "Sorry for the wait — our team hasn't been able to get back to you yet, so I'm stepping back in to help right away."
+            . ($conv->ticket_id ? ' Your request stays with the team, and' : ' And') . " you can ask for a person again any time.",
+            'public', ['meta' => ['kind' => 'reclaim']]);
+        cdp_csEvent('ownership.reclaimed', $conv->ticket_id, $conv->id, 'system', null, ['after_min' => $min, 'by' => $king]);
+        return cdp_csConv($conv->id);
     }
 
     /**

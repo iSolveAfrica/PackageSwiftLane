@@ -170,7 +170,7 @@ function sl_url(array $params = [], ?string $base = null): string
 }
 
 /** Pager markup in the design's .sl-pager style. */
-function sl_pager(int $page, int $perPage, int $total, string $noun = 'rows'): string
+function sl_pager(int $page, int $perPage, int $total, string $noun = 'rows', string $param = 'page'): string
 {
     $pages = max(1, (int) ceil($total / max(1, $perPage)));
     $from = $total ? ($page - 1) * $perPage + 1 : 0;
@@ -179,13 +179,13 @@ function sl_pager(int $page, int $perPage, int $total, string $noun = 'rows'): s
     $start = max(1, $page - 2);
     $end = min($pages, $start + 4);
     if ($page > 1) {
-        $out .= '<a href="' . h(sl_url(['page' => $page - 1])) . '" aria-label="Previous page">‹</a>';
+        $out .= '<a href="' . h(sl_url([$param => $page - 1])) . '" aria-label="Previous page">‹</a>';
     }
     for ($i = $start; $i <= $end; $i++) {
-        $out .= '<a class="' . ($i === $page ? 'on' : '') . '" href="' . h(sl_url(['page' => $i])) . '">' . $i . '</a>';
+        $out .= '<a class="' . ($i === $page ? 'on' : '') . '" href="' . h(sl_url([$param => $i])) . '">' . $i . '</a>';
     }
     if ($page < $pages) {
-        $out .= '<a href="' . h(sl_url(['page' => $page + 1])) . '" aria-label="Next page">›</a>';
+        $out .= '<a href="' . h(sl_url([$param => $page + 1])) . '" aria-label="Next page">›</a>';
     }
     return $out . '</div></div>';
 }

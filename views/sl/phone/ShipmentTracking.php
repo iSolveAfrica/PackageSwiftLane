@@ -39,7 +39,7 @@ $sel = function (string $name, string $options, string $label) { return '<label 
 <section class="mx-card mx-form">
 <?= $sel('status_courier', implode('', array_map(fn($s) => '<option value="' . (int) $s->id . '"' . ((int) $s->id === $d['statusId'] ? ' selected' : '') . '>' . h(str_replace('_', ' ', $s->mod_style)) . '</option>', $d['statuses'])), 'New status') ?>
 <?= $sel('office', implode('', array_map(fn($o) => '<option value="' . (int) $o->id . '"' . ((int) $o->id === $d['office'] ? ' selected' : '') . '>' . h($o->name_off) . '</option>', $d['offices'])), 'Office') ?>
-<label class="mx-f"><small>Location</small><input class="mx-in" name="address" placeholder="Where the parcel is now" required autocomplete="off"></label>
+<label class="mx-f"><small>Location</small><input class="mx-in" name="address" placeholder="Where the parcel is now" required autocomplete="off" data-sl-address></label>
 <?= $sel('country', implode('', array_map(fn($c) => '<option value="' . h($c->name) . '">' . h($c->name) . '</option>', $d['countries'])), 'Country') ?>
 <label class="mx-f"><small>Date</small><input class="mx-in" type="date" name="t_date" value="<?= h(date('Y-m-d')) ?>" required></label>
 <div class="mx-two"><label class="mx-f"><small>Flight number</small><input class="mx-in mono" name="flight_no" autocomplete="off" autocapitalize="characters"></label><label class="mx-f"><small>AWB number</small><input class="mx-in mono" name="awb_no" autocomplete="off"></label></div>

@@ -1,6 +1,6 @@
 <?php
 /**
- * Journey map: a real map (Leaflet with OpenStreetMap tiles) showing the direct
+ * Journey map: a real map (Leaflet; Google Maps or OpenStreetMap per Settings > Maps & addresses) showing the direct
  * route, with the aircraft drawn on it at the shipment's stage.
  * Expects $d['map'] = ['from' => [lat, lon, label], 'to' => [...], 'frac' => 0..1] or null (sea freight).
  * The chip text comes from $d['vName'], $d['vSub'], $d['vNow'], $d['vIcon'] when present.

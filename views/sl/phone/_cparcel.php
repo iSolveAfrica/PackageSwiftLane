@@ -42,6 +42,11 @@ $sum = ['qty' => 0];
 <?php endif; ?>
 <?= sl_mxSec('Sender and recipient') ?>
 <section class="mx-card mx-kv"><?php foreach ((array) $p['kv'] as $kv): if ((string) $kv[1] === '') continue; ?><div><span><?= h($kv[0]) ?></span><b><?= h($kv[1]) ?></b></div><?php endforeach; ?></section>
+<?php if (!empty($p['deliverHref'])): ?>
+<?= sl_mxSec('Delivery location') ?>
+<section class="mx-card b1-dlv"><div class="b1-dlv-r"><span class="mx-li"><i class="ic i-pin" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h(($p['deliverTo'] ?? '') !== '' && ($p['deliverTo'] ?? '') !== '—' ? $p['deliverTo'] : 'No delivery address set yet') ?></b><small>Want it brought to your door? Drop a pin on Google Maps so the rider finds you exactly.</small></span></div>
+<a class="b3-cta" href="<?= h($p['deliverHref']) ?>"><i class="ic ic-sm i-truck" aria-hidden="true"></i>Home delivery · choose on Google Maps</a></section>
+<?php endif; ?>
 <?php if ($p['files']): ?>
 <div class="b1-shd"><h2>Photos and documents</h2></div>
 <div class="b1-thumbs"><?php foreach (array_slice((array) $p['files'], 0, 8) as $f): ?><a href="<?= h($f['url']) ?>" target="_blank" rel="noopener"><i class="ic <?= !empty($f['img']) ? 'i-image' : 'i-file' ?>" aria-hidden="true"></i><small><?= h(mb_strimwidth((string) $f['name'], 0, 14, '…')) ?></small></a><?php endforeach; ?></div>
@@ -55,7 +60,7 @@ $sum = ['qty' => 0];
 <?php endif; ?>
 <section class="mx-card mx-list" id="cp-more">
 <a class="mx-row" href="<?= h($p['publicUrl']) ?>"><span class="mx-li"><i class="ic i-link" aria-hidden="true"></i></span><span class="mx-rm"><b>Public tracking page</b><small>Share it with whoever collects</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
-<?php if (!empty($p['deliver'])): ?><a class="mx-row" href="delivery_request.php"><span class="mx-li"><i class="ic i-truck" aria-hidden="true"></i></span><span class="mx-rm"><b>Deliver to my door instead</b><small>Request a delivery</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endif; ?>
+<?php if (!empty($p['deliver'])): ?><a class="mx-row" href="<?= h($p['deliverHref'] ?? '' ?: 'delivery_request.php') ?>"><span class="mx-li"><i class="ic i-truck" aria-hidden="true"></i></span><span class="mx-rm"><b>Deliver to my door instead</b><small>Pick your spot on Google Maps</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endif; ?>
 <a class="mx-row" href="support.php?q=<?= rawurlencode('Help with ' . $p['trk']) ?>"><span class="mx-li"><i class="ic i-help" aria-hidden="true"></i></span><span class="mx-rm"><b>Get help</b><small>About this parcel</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
 </section>
 </div>

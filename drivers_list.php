@@ -16,4 +16,4 @@ if (($_GET['export'] ?? '') === 'csv' && $d['canMoney']) {
     fclose($out);
     exit;
 }
-sl_render('Drivers', ['id' => 'drivers', 'title' => 'Riders', 'board' => 'Drivers'], $d);
+sl_render('Drivers', ['id' => 'drivers', 'title' => 'Riders', 'board' => 'Drivers', 'styles' => ['assets/swiftlane/ghana-ids.css']], $d);

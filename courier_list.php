@@ -20,4 +20,19 @@ if (($_GET['export'] ?? '') === 'csv') {
     require 'views/sl/export/shipments_csv.php';
     exit;
 }
-sl_render('AirShipments', ['id' => 'air', 'title' => sl_userIs('client') ? 'My air shipments' : 'Air Shipments', 'board' => 'AirShipments', 'wide' => true], sl_airShipmentsData($user, $core));
+$d = sl_airShipmentsData($user, $core);
+if (in_array($_GET['panel'] ?? '', ['tower', 'tracking'], true) && !sl_userIs('client')) {
+    // Air control tower (same design as the sea tower): analytics, tracking, live transit, ops overview.
+    require_once 'views/sl/data/air_tower.php';
+    require_once 'helpers/sl_nav.php';
+    $d['tower'] = sl_airTowerData($user, $core, $d);
+    $vector = 'assets/template/assets/extra-libs/jvector/';
+    sl_render('AirTower', [
+        'id' => 'air', 'title' => 'Air shipping control tower', 'board' => 'AirShipments',
+        'styles' => ['assets/swiftlane/pages/SeaTower.css', $vector . 'jquery-jvectormap-2.0.2.css'],
+        'scripts' => ['assets/js/jquery.min.js', $vector . 'jquery-jvectormap-2.0.2.min.js',
+            $vector . 'jquery-jvectormap-world-mill-en.js', 'dataJs/sl/sea_tower.js'],
+    ], $d);
+    return;
+}
+sl_render('AirShipments', ['id' => 'air', 'title' => sl_userIs('client') ? 'My air shipments' : 'Air Shipments', 'board' => 'AirShipments', 'wide' => true], $d);

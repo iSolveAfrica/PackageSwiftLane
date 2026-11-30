@@ -11,7 +11,7 @@
  window.gm_authFailure=function(){fail('Google Maps access is unavailable. Please contact the office.');};
  window.dlMapsReady=async function(){try{
    var maps=await google.maps.importLibrary('maps'),places=await google.maps.importLibrary('places'),markers=await google.maps.importLibrary('marker');
-   var map=new maps.Map(document.getElementById('dl-map'),{center:{lat:5.6037,lng:-0.187},zoom:11,mapId:'DEMO_MAP_ID',streetViewControl:false,mapTypeControl:false});
+   var map=new maps.Map(document.getElementById('dl-map'),(window.SLMaps?SLMaps.googleOptions({center:{lat:5.6037,lng:-0.187},zoom:11,mapId:'DEMO_MAP_ID',streetViewControl:false,mapTypeControl:false}):{center:{lat:5.6037,lng:-0.187},zoom:11,mapId:'DEMO_MAP_ID',streetViewControl:false,mapTypeControl:false}));
    var marker=new markers.AdvancedMarkerElement({map:map}),geocoder=new google.maps.Geocoder();
    function select(place){input.value=place.id;marker.position=place.location;map.setCenter(place.location);map.setZoom(17);locationLabel.textContent=place.formattedAddress;error.hidden=true;button.disabled=false;}
    async function saved(placeId,details){
@@ -32,5 +32,6 @@
    document.getElementById('dl-locate').addEventListener('click',function(){if(!navigator.geolocation){fail('Location access is unavailable. Search for your address instead.');return;}navigator.geolocation.getCurrentPosition(function(p){point({lat:p.coords.latitude,lng:p.coords.longitude});},function(){fail('Location access was denied or timed out. Search for your address instead.');},{enableHighAccuracy:true,timeout:12000,maximumAge:30000});});
    if(cfg.dataset.origin)geocoder.geocode({placeId:cfg.dataset.origin}).then(function(r){if(r.results[0]&&!input.value)map.setCenter(r.results[0].geometry.location);}).catch(function(){});
  }catch(e){fail();}};
- var script=document.createElement('script');script.src='https://maps.googleapis.com/maps/api/js?'+new URLSearchParams({key:cfg.dataset.browserKey,loading:'async',callback:'dlMapsReady',v:'weekly'});script.async=true;script.onerror=function(){fail();};document.head.appendChild(script);
+ // one Google script per page (assets/swiftlane/slmaps.js); map type and colour scheme from Settings > Maps & addresses
+ if(window.google&&google.maps&&google.maps.importLibrary){window.dlMapsReady();}else{var script=document.createElement('script');script.src='https://maps.googleapis.com/maps/api/js?'+new URLSearchParams({key:cfg.dataset.browserKey,libraries:'places',loading:'async',callback:'dlMapsReady',v:'weekly'});script.async=true;script.onerror=function(){fail();};document.head.appendChild(script);}
 })();

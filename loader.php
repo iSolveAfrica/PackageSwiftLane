@@ -166,3 +166,9 @@ if (is_file(CDP_ROOT . '/helpers/sl_modules.php')) {
 // Data exports (CSV / Excel) are for administrators and super administrators only (helpers/export_guard.php).
 require_once CDP_ROOT . '/helpers/export_guard.php';
 cdp_exportGuardRequest();
+// Work sign-in at the office (geofence) and idle logout for staff; administrators are never affected
+// (helpers/hr_access.php, HR & Payroll › Settings › Work sign-in & security).
+if (is_file(CDP_ROOT . '/helpers/hr_access.php')) {
+    require_once CDP_ROOT . '/helpers/hr_access.php';
+    hr_accessGuard();
+}

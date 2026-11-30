@@ -30,6 +30,17 @@ Then deploy the code, copy `config/config.example.php` to `config/config.php` (k
 
 The upgrade runs the migration files in this order: `2026_11_06_swiftlane_ui_core`, `2026_11_06_legacy_drift`, then the remaining `migrations/*.sql` alphabetically. Every file ends with `SELECT 'ok: <name>'` so you can see progress; a ledger row is written to `cdb_schema_migrations`.
 
+## HR & Payroll (2026-11-30)
+
+Not yet in the two package files. Apply it on its own (additive, re-runnable), after a backup:
+
+```bash
+mysql -u USER -p DBNAME < migrations/2026_11_30_hrm_payroll.sql
+mysql -u USER -p DBNAME < migrations/2026_12_01_hrm_people_ops.sql
+```
+
+Rollback: `database/rollback_2026_12_01_hrm_people_ops.sql` (part 2 only) or `database/rollback_2026_11_30_hrm_payroll.sql` (both parts; drops only the `cdb_hr_*` tables and the HRM_PAYROLL permission rows; export HR data first). Details: `docs/handover/HRM_PAYROLL.md`.
+
 ## Fresh installation
 
 ```bash

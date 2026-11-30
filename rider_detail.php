@@ -11,4 +11,4 @@ if (!$d) {
     header('Location: ' . sl_route('Drivers'));
     exit;
 }
-sl_render('RiderDetail', ['id' => 'drivers', 'title' => $d['name'], 'board' => 'RiderDetail'], $d);
+sl_render('RiderDetail', ['id' => 'drivers', 'title' => $d['name'], 'board' => 'RiderDetail', 'styles' => ['assets/swiftlane/ghana-ids.css'], 'scripts' => ['dataJs/sl/rider_licence.js']], $d);

@@ -34,6 +34,6 @@
  setInterval(refresh,30000);
  if(!root.dataset.key){get('[data-fleet-status]').textContent='Map key unavailable. Active stops are listed below.';return;}
  window.gm_authFailure=()=>get('[data-fleet-status]').textContent='Map unavailable. Active stops are listed below.';
- window.slFleetMapReady=()=>{map=new google.maps.Map(get('[data-fleet-map]'),{center:{lat:0,lng:0},zoom:2,streetViewControl:false,mapTypeControl:false});render();};
- const script=document.createElement('script');script.async=true;script.onerror=window.gm_authFailure;script.src='https://maps.googleapis.com/maps/api/js?'+new URLSearchParams({key:root.dataset.key,callback:'slFleetMapReady',loading:'async'});document.head.append(script);
+ window.slFleetMapReady=()=>{map=new google.maps.Map(get('[data-fleet-map]'),(window.SLMaps?SLMaps.googleOptions({center:{lat:0,lng:0},zoom:2,streetViewControl:false,mapTypeControl:false}):{center:{lat:0,lng:0},zoom:2,streetViewControl:false,mapTypeControl:false}));if(window.SLMaps)SLMaps.applyGoogle(map);render();};
+ if(window.google&&google.maps&&google.maps.Map){window.slFleetMapReady();}else{const script=document.createElement('script');script.async=true;script.onerror=window.gm_authFailure;script.src='https://maps.googleapis.com/maps/api/js?'+new URLSearchParams({key:root.dataset.key,libraries:'places',callback:'slFleetMapReady',loading:'async'});document.head.append(script);}
 })();

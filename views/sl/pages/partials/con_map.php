@@ -21,6 +21,8 @@ $chip = function (float $x, float $y, string $k, string $val, string $anchor) us
 };
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pages/ConsolidationMap.css')) ?>">
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/track-realmap.css')) ?>">
+<script defer src="<?= h(cdp_asset('assets/swiftlane/track-realmap.js')) ?>"></script>
 <section class="cdm" aria-label="Route and packages of <?= h($d['code']) ?>">
   <aside class="cdm-list">
     <div class="cdm-lh"><h2>Packages</h2><span class="cdm-count"><?= (int) $d['pkN'] ?> · <?= h($d['wt']) ?></span></div>
@@ -40,7 +42,9 @@ $chip = function (float $x, float $y, string $k, string $val, string $anchor) us
     </div>
   </aside>
 
-  <div class="cdm-map">
+  <?php $cdmLane = fn($p) => $p ? ['lat' => (float) $p['lat'], 'lon' => (float) $p['lon'], 'city' => (string) $p['city']] : null; ?>
+  <div class="cdm-map" data-cdm-real="<?= h(json_encode(['key' => 'con', 'from' => $cdmLane($lane['from']), 'via' => $cdmLane($lane['via'] ?? null), 'to' => $cdmLane($lane['to']), 'pct' => (int) $mp['pct'],
+      'mode' => ($lane === (sl_tcLanes()['sea'] ?? null)) ? 'sea' : 'air', 'arrived' => !empty($mp['arrived']), 'office' => false, 'where' => (string) ($mp['where'] ?? '')], JSON_UNESCAPED_SLASHES)) ?>">
     <img class="cdm-world" src="<?= h(cdp_asset('assets/swiftlane/maps/world-dots.svg')) ?>" alt="" aria-hidden="true">
     <svg class="cdm-over" viewBox="0 0 <?= $W ?> <?= $H ?>" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Route from <?= h($lane['from']['city']) ?> to <?= h($lane['to']['city']) ?>, <?= (int) $mp['pct'] ?>% covered">
       <defs><radialGradient id="cdm-glow"><stop offset="0" stop-color="#1f6fb0" stop-opacity=".28"/><stop offset="1" stop-color="#1f6fb0" stop-opacity="0"/></radialGradient><radialGradient id="cdm-sun"><stop offset="0" stop-color="#ffc72c" stop-opacity=".55"/><stop offset="1" stop-color="#ffc72c" stop-opacity="0"/></radialGradient></defs>

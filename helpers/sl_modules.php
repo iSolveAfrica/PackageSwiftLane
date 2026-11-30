@@ -41,6 +41,7 @@ function sl_modules(): array
         // People
         'customers'     => ['label' => 'Customers', 'group' => 'people', 'desc' => 'Customer accounts and recipients', 'nav' => ['cust', 'recip'], 'customer' => false, 'api' => ['customers', 'recipients'], 'jobs' => [], 'core' => true],
         'drivers'       => ['label' => 'Drivers and riders', 'group' => 'people', 'desc' => 'Rider accounts and the rider app', 'nav' => ['drivers', 'drvapp'], 'customer' => false, 'api' => [], 'jobs' => []],
+        'hrm'           => ['label' => 'HR & Payroll', 'group' => 'hr', 'desc' => 'Employees, office sign-in and attendance, leave, hourly rates, Ghana payroll, loans, performance, training, cases and exits', 'nav' => ['hrm_dashboard', 'hrm_employees', 'hrm_attendance', 'hrm_leave', 'hrm_time', 'hrm_payroll', 'hrm_approvals', 'hrm_loans', 'hrm_performance', 'hrm_training', 'hrm_cases', 'hrm_exits', 'hrm_insights', 'hrm_reports', 'hrm_settings', 'hrm_my'], 'customer' => false, 'api' => [], 'jobs' => []],
         'staff'         => ['label' => 'Staff and roles', 'group' => 'people', 'desc' => 'Staff accounts, roles and permissions', 'nav' => ['staff', 'perm'], 'customer' => false, 'api' => [], 'jobs' => [], 'core' => true],
         // Finance
         'finance'       => ['label' => 'Financial', 'group' => 'finance', 'desc' => 'Billing, payments, transactions, receivables, financial overview, My bills', 'nav' => ['billhub', 'trans', 'sendp', 'ar', 'fin', 'pay', 'mybills'], 'customer' => true, 'api' => ['payments', 'invoices'], 'jobs' => []],
@@ -68,6 +69,7 @@ function sl_moduleGroups(): array
     return [
         'ops' => ['label' => 'Operations', 'icon' => 'i-box', 'desc' => 'Shipping, consolidation, pickups, warehouse, delivery and freight'],
         'people' => ['label' => 'People', 'icon' => 'i-users', 'desc' => 'Customers, riders and staff'],
+        'hr' => ['label' => 'HR & Payroll', 'icon' => 'i-card', 'desc' => 'People, attendance, payroll and exits'],
         'finance' => ['label' => 'Finance', 'icon' => 'i-dollar', 'desc' => 'Billing, payments and loyalty'],
         'messaging' => ['label' => 'Communications', 'icon' => 'i-message', 'desc' => 'Messages and automations'],
         'support' => ['label' => 'Support and AI', 'icon' => 'i-ticket', 'desc' => 'Customer care and assistants'],
@@ -122,6 +124,9 @@ function sl_moduleRouteMap(): array
         // Financial (finance_switch_ajax.php stays reachable so the Billing hub can switch it back on)
         ['~^(financial_(?!sheet\.php)|transactions|accounts_receivable|global_payments_gateways|my_bills|pay_checkout|send_prices|print_charge|report_customers_balance_|report_payments_received_)~', ['finance']],
         ['~^ajax/(accounts_receivable/|customer/my_bills_ajax|global_payments_gateways_ajax|dashboard/account_receivable/|reports/financial_|sl/ar_remind_ajax|sl/record_payment_ajax|sl/send_prices_ajax)~', ['finance']],
+        // HR & Payroll (when off, the office sign-in and idle logout are off too)
+        ['~^(hrm|hr_signin)\.php~', ['hrm']],
+        ['~^ajax/hrm/~', ['hrm']],
         // Loyalty
         ['~^loyalty_~', ['loyalty']],
         ['~^ajax/sl/loyalty_ajax~', ['loyalty']],

@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/air_tower.php'; // sl_opsModesData: the air + sea operations overview both towers share
+
 /** Registration cohorts and scoped details for the sea control tower. */
 function sl_seaTowerData($user, $core, array $packages): array
 {
@@ -50,5 +52,6 @@ function sl_seaTowerData($user, $core, array $packages): array
     $detail = $selected && $packages['can']['view'] ? sl_packageDetailData($user,$core,$selected) : null;
     $place = $detail ? sl_row("SELECT sender_city AS city,sender_country AS country FROM cdb_address_shipments
         WHERE order_track=:track ORDER BY id DESC LIMIT 1", [':track'=>$detail['trk']]) : null;
-    return compact('months','labels','charts','selected','detail','place');
+    $ops = sl_opsModesData($user);
+    return compact('months','labels','charts','selected','detail','place','ops');
 }

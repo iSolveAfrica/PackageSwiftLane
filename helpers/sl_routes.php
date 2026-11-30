@@ -203,6 +203,7 @@ function sl_routes(): array
         'LoginSettings'     => 'login_settings.php',
         'ModuleController'  => 'module_controller.php',
         'ApiConnections'    => 'api_connections.php',
+        'MapsSettings'      => 'maps_settings.php',
         'NewIntegration'    => 'api_connections.php?new=1',
         'ApiAccess'         => 'api_access.php',
         'ApiMonitor'        => 'api_monitor.php',
@@ -223,10 +224,12 @@ function sl_routes(): array
         'NotificationPrefs' => 'comms_preferences.php',
         'MasterView'        => 'master_view.php',
         'StaffHub'          => 'staff_hub.php',
+        'HrmHub'            => 'hrm.php',
         'Workspace'         => 'workspace.php',
         'AgentPortal'       => 'agent_portal.php',
 
         // Developer
+        'DevConsole'        => 'dev_console.php',
         'DevTraces' => 'dev_traces.php',
         'DevEngineering' => 'dev_engineering.php',
         'DevSecurity' => 'dev_security.php',

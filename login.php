@@ -105,6 +105,9 @@ switch ((string) ($_GET['notice'] ?? '')) {
         $notice = 'You have been signed out.';
         break;
 }
+if (isset($_GET['idle'])) {
+    $notice = 'You were signed out because there was no activity. Log in again to continue.';
+}
 require_once 'helpers/webauthn.php';
 $pics = sl_loginPicturesHtml('login', 'lg');
 sl_render('Login', ['title' => 'Log in', 'board' => 'Login', 'plain' => true, 'scripts' => ['dataJs/sl/auth.js', 'dataJs/sl/passkey.js'], 'styles' => ['assets/swiftlane/passkey.css']], [

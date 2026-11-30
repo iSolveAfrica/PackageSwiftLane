@@ -187,7 +187,7 @@
     list = list || [];
     var open = list.filter(function (t) { return ['resolved', 'closed'].indexOf(t.status_key) === -1; }).length;
     $('hp-req-n').textContent = open ? '(' + open + ' open)' : '';
-    if (!list.length) { $('hp-reqs').innerHTML = '<div class="sl-empty mut sm"><span class="sl-tile"><i class="ic i-inbox" aria-hidden="true"></i></span>No requests yet. Chat with us, or use New request.</div>'; return; }
+    if (!list.length) { $('hp-reqs').innerHTML = '<div class="sl-empty mut sm"><span class="sl-tile"><i class="ic i-inbox" aria-hidden="true"></i></span>No requests yet. Just ask in the chat \u2014 we open a request with the team whenever one is needed.</div>'; return; }
     $('hp-reqs').innerHTML = list.map(function (t) {
       return '<button type="button" class="sl-card col g4" data-ticket="' + t.id + '" style="text-align:left;padding:12px;cursor:pointer;color:inherit;font:inherit">'
         + '<span class="row between g8"><b class="mono sm">' + esc(t.ref) + '</b>' + pill(t.status_key, t.status) + '</span>'
@@ -208,7 +208,7 @@
       if (!r || !r.ok) { $('hp-reqs').innerHTML = '<div class="sl-empty mut sm">' + esc(r && r.error ? r.error : 'Support is not available right now.') + '</div>'; return; }
       boot = r; renderReqs(r.tickets); renderChats(r.conversations);
       var cat = $('hp-cat');
-      if (!cat.options.length) {
+      if (cat && !cat.options.length) {
         cat.innerHTML = Object.keys(r.categories || {}).map(function (k) { return '<option value="' + esc(k) + '">' + esc(r.categories[k]) + '</option>'; }).join('');
         $('hp-ent').insertAdjacentHTML('beforeend', (r.records || []).map(function (e) { return '<option value="' + esc(e.type + ':' + e.id) + '">' + esc(e.label + ' ' + e.ref + (e.status ? ' · ' + e.status : '')) + '</option>'; }).join(''));
       }
@@ -236,7 +236,18 @@
     post({ action: 'kb_vote', id: b.getAttribute('data-id'), helpful: b.getAttribute('data-vote') }).then(function () { b.closest('[data-vote-box]').textContent = 'Thanks for the feedback.'; });
   });
 
-  /* ---- new request ---- */
+  /* ---- new request: no form, just ask. The chat triages it and opens a ticket when needed. ---- */
+  function askNew() {
+    startNew();
+    var tab = document.querySelector('[data-sl-tab="chat"]');
+    if (tab) tab.click();
+    text.placeholder = 'Describe what you need\u2026';
+    text.focus();
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-hp-ask]'); if (b) askNew(); });
+
+  /* ---- new request form (web page only; the phone screen asks in the chat instead) ---- */
+  if ($('hp-new-form')) {
   $('hp-new-file').addEventListener('change', function () { var f = this.files[0]; this.value = ''; if (f) upload(f, newFiles, $('hp-new-files'), function () { drawFiles(newFiles, $('hp-new-files')); }); });
   $('hp-new-files').addEventListener('click', function (e) { var b = e.target.closest('[data-rm]'); if (b) { newFiles.splice(+b.getAttribute('data-rm'), 1); drawFiles(newFiles, $('hp-new-files')); } });
   $('hp-new-form').addEventListener('submit', function (e) {
@@ -248,6 +259,7 @@
       renderReqs(r.tickets); SL.toast('Request ' + r.ticket.ref + ' received. We will reply here and notify you.');
     }).catch(fail).finally(function () { btn.disabled = false; });
   });
+  }
 
   /* ---- one request ---- */
   function openTicket(id) {
@@ -300,6 +312,10 @@
 
   /* ---- start ---- */
   header();
+  try {
+    var q0 = new URLSearchParams(location.search).get('q');
+    if (q0) { text.value = q0; text.dispatchEvent(new Event('input')); }
+  } catch (e) {}
   refresh(function () {
     if (CFG.openTicket) { openTicket(CFG.openTicket); }
     var live = (boot.conversations || []).filter(function (c) { return c.owner !== 'resolved'; })[0];

@@ -132,3 +132,15 @@ node scripts/check_pwa_runtime.cjs http://localhost:8084
 node scripts/check_pwa_handover.cjs
 php scripts/check_customer_parcels.php   # disposable test/audit DB, read-only
 ```
+
+## HR & Payroll
+
+See [HR & Payroll](HRM_PAYROLL.md): data model, permissions (module `HRM_PAYROLL`),
+payroll workflow, settings and tests. Calculation lives in the pure
+`helpers/payroll_engine.php` (integer pesewas, no statutory value hard-coded);
+add a Ghana case to `tests/hrm/payroll_engine_test.php` for every rule change.
+
+```bash
+php tests/hrm/payroll_engine_test.php
+HRM_TEST_DB=swl_test php tests/hrm/hrm_db_test.php   # disposable DB only
+```

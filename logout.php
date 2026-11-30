@@ -78,6 +78,12 @@
       ]);
   }
 
+  // Close the work session (HR attendance) before the session goes away.
+  if ($user->logged_in && is_file('helpers/hr_access.php')) {
+      require_once 'helpers/hr_access.php';
+      hr_accessEnd('logout');
+  }
+
   if ($user->logged_in)
       $user->cdp_logout();
 	  

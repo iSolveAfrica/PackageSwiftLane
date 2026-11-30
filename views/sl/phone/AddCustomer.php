@@ -24,8 +24,8 @@ $countries = function () use ($d) { $o = '<option value="">Choose</option>'; for
   <button type="button" class="mx-btn sec" id="ac-gen">Generate a password</button>
 </section>
 <section class="mx-card mx-form">
-  <label class="mx-f"><small>Country</small><select class="mx-in" name="country[0]" required><?= $countries() ?></select></label>
-  <label class="mx-f"><small>Address</small><input class="mx-in" name="address[0]" required autocomplete="street-address"></label>
+  <label class="mx-f"><small>Country</small><select class="mx-in" name="country[0]" required data-sl-address-country><?= $countries() ?></select></label>
+  <label class="mx-f"><small>Address</small><input class="mx-in" name="address[0]" required autocomplete="street-address" data-sl-address></label>
   <div class="mx-two"><label class="mx-f"><small>Region (id)</small><input class="mx-in" name="state[0]" inputmode="numeric"></label><label class="mx-f"><small>City (id)</small><input class="mx-in" name="city[0]" inputmode="numeric"></label></div>
   <label class="mx-f"><small>Postal / GPS code</small><input class="mx-in" name="postal[0]" autocomplete="postal-code"></label>
   <div class="mx-two"><label class="mx-f"><small>ID type</small><select class="mx-in" name="document_type"><option value="">—</option><option value="PSP">Passport</option><option value="ECW">National ID card</option><option value="DNI">Other ID</option></select></label><label class="mx-f"><small>ID number</small><input class="mx-in" name="document_number" autocomplete="off"></label></div>
@@ -86,8 +86,8 @@ $countries = function () use ($d) { $o = '<option value="">Choose</option>'; for
   <label class="mx-f"><small>E-mail (optional)</small><input class="mx-in" type="email" name="email" inputmode="email"></label>
 </section>
 <section class="mx-card mx-form">
-  <label class="mx-f"><small>Country</small><select class="mx-in" name="country" required><?= $countries() ?></select></label>
-  <label class="mx-f"><small>Address</small><input class="mx-in" name="address" required></label>
+  <label class="mx-f"><small>Country</small><select class="mx-in" name="country" required data-sl-address-country><?= $countries() ?></select></label>
+  <label class="mx-f"><small>Address</small><input class="mx-in" name="address" required data-sl-address></label>
   <div class="mx-two"><label class="mx-f"><small>Region (id)</small><input class="mx-in" name="state" inputmode="numeric"></label><label class="mx-f"><small>City (id)</small><input class="mx-in" name="city" inputmode="numeric"></label></div>
   <label class="mx-f"><small>Postal / GPS code</small><input class="mx-in" name="postal"></label>
 </section>

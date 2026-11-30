@@ -70,7 +70,8 @@ function sl_caAccountData($user, $core, $userData): array
 
     $account[] = ['users', 'Account details & contacts', 'customer_workspace.php', 0];
     $addresses = [];
-    foreach (sl_customerAddresses($userData, $core) as $a) {
+    $addressesRaw = sl_customerAddresses($userData, $core);
+    foreach ($addressesRaw as $a) {
         $lines = array_values(array_filter([$a['recipient'], $a['address1'], $a['address2'], trim($a['city'] . ' ' . $a['zip']), $a['phone']], fn($v) => trim((string) $v) !== ''));
         $addresses[] = ['label' => $a['label'], 'line' => implode(' · ', array_filter([trim($a['address1'], " ·\u{00B7}"), trim($a['address2'])], fn($v) => $v !== '')), 'copy' => implode("\n", $lines)];
     }
@@ -83,7 +84,7 @@ function sl_caAccountData($user, $core, $userData): array
         'tier' => $acc ? sl_loyaltyTierLabel($acc->tier) : '', 'points' => $acc ? (int) $acc->points_balance : null,
         'active' => $active, 'unread' => $unread, 'canPickup' => $can('pickup_add'),
         'idVerified' => (int) ($userData->approve ?? 0) === 1,
-        'addresses' => $addresses, 'shipping' => $shipping, 'account' => $account,
+        'addresses' => $addresses, 'addressesRaw' => $addressesRaw, 'shipping' => $shipping, 'account' => $account,
     ];
 }
 

@@ -18,7 +18,7 @@ function sl_riderAdminData($user): array
         $reached = [];
         $started = $q->starts_at <= $now;
         if ($started) {
-            foreach (sl_rdStats(substr($q->starts_at, 0, 10), substr(min($q->ends_at, $now), 0, 10)) as $id => $s) {
+            foreach (sl_rdStats(substr($q->starts_at, 0, 10), substr(min($q->ends_at, $now), 0, 10), null, false) as $id => $s) {
                 if ($s['done'] >= (int) $q->target_trips) $reached[] = $s['rider']->name;
             }
         }

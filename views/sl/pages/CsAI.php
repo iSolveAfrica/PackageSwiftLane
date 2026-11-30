@@ -38,21 +38,36 @@ $tg = function (string $key, bool $on, string $label) use ($admin) {
 <div class="row g8"><button type="submit" class="sl-btn">Save</button><button type="button" class="sl-btn ghost" data-sl-close>Cancel</button></div></form></div>
 <script>
 (function () {
-  function save(data, sw) {
+  // The switch's new state is decided here, from its state BEFORE the click.
+  // This listener runs in the capture phase, so it always sees the switch
+  // before swiftlane.js flips it (that file loads after this page, so a
+  // plain listener here used to read the old state and save it back: the
+  // King switch "would not turn on").
+  function setSwitch(sw, on) { sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  function save(data, sw, want) {
+    // Flip it now and mark it busy: swiftlane.js skips busy switches, so it
+    // cannot flip it a second time.
+    if (sw) { setSwitch(sw, want); sw.setAttribute('aria-busy', 'true'); }
     CS.post(CS.admin, 'settings', data).then(function (j) {
+      if (!j.success && sw) { setSwitch(sw, !want); sw.removeAttribute('aria-busy'); }
       SL.toast(j.success ? 'Saved' : j.message, !j.success);
-      if (j.success) setTimeout(function () { location.reload(); }, 300); else if (sw) sw.classList.toggle('on');
+      if (j.success) setTimeout(function () { location.reload(); }, 300);
+    }).catch(function () {
+      if (sw) { setSwitch(sw, !want); sw.removeAttribute('aria-busy'); }
+      SL.toast('Network error. Please try again.', true);
     });
   }
   document.addEventListener('click', function (e) {
     var sw = e.target.closest('[data-ai-key]');
     if (sw) {
-      var on = sw.classList.contains('on'), key = sw.getAttribute('data-ai-key');
-      if (key === 'agent') save({ king_mode: on ? 'customer' : 'copilot' }, sw);
-      else save(on ? { copilot_enabled: 1, king_mode: '<?= $s['king_mode'] === 'off' ? 'copilot' : h($s['king_mode']) ?>' } : { copilot_enabled: 0 }, sw);
+      if (sw.getAttribute('aria-busy') === 'true') return;
+      var want = !sw.classList.contains('on'), key = sw.getAttribute('data-ai-key');
+      if (key === 'agent') save({ king_mode: want ? 'customer' : 'copilot' }, sw, want);
+      else save(want ? { copilot_enabled: 1, king_mode: '<?= $s['king_mode'] === 'off' ? 'copilot' : h($s['king_mode']) ?>' } : { copilot_enabled: 0 }, sw, want);
+      return;
     }
     if (e.target.closest('[data-ai-all]')) save({ king_mode: 'customer', copilot_enabled: 1 });
-  });
+  }, true);
 })();
 </script>
 <?php endif; ?>

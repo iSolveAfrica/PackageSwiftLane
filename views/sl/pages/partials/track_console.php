@@ -38,6 +38,8 @@ $chip = function (float $x, float $y, string $k, string $v, string $anchor = 'le
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/track-console.css')) ?>">
 <?php if ($tcLight): ?><link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/track-console-light.css')) ?>"><?php endif; ?>
 <script defer src="<?= h(cdp_asset('assets/swiftlane/track-console.js')) ?>"></script>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/track-realmap.css')) ?>">
+<script defer src="<?= h(cdp_asset('assets/swiftlane/track-realmap.js')) ?>"></script>
 <div class="tc-wrap"><section class="tc<?= $tcLight ? ' tc--light' : '' ?>" id="<?= h($tcUid) ?>" data-tc aria-label="Live tracking">
 <svg class="tc-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="<?= $tcUid ?>-plane" viewBox="0 0 600 190"><defs>
 <linearGradient id="<?= $tcUid ?>-fus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE58A"/><stop offset=".28" stop-color="#FFCC33"/><stop offset=".7" stop-color="#F2B400"/><stop offset="1" stop-color="#B98600"/></linearGradient>
@@ -104,7 +106,13 @@ $chip = function (float $x, float $y, string $k, string $v, string $anchor = 'le
     </div>
   </aside>
 
-    <div class="tc-map">
+    <?php
+    // real map (Settings > Maps & addresses): lanes for assets/swiftlane/track-realmap.js
+    $tcLane = fn($p) => $p ? ['lat' => (float) $p['lat'], 'lon' => (float) $p['lon'], 'city' => (string) $p['city']] : null;
+    $tcReal = array_map(fn($it) => ['key' => $it['key'], 'from' => $tcLane($it['from']), 'via' => $tcLane($it['via'] ?? null), 'to' => $tcLane($it['to']), 'pct' => (int) $it['pct'],
+        'mode' => $it['mode'] === 'sea' ? 'sea' : 'air', 'arrived' => !empty($it['arrived']), 'office' => !empty($it['office']), 'where' => (string) ($it['where'] ?? '')], $items);
+    ?>
+    <div class="tc-map" data-tc-real="<?= h(json_encode($tcReal, JSON_UNESCAPED_SLASHES)) ?>">
       <img class="tc-world" src="<?= h(cdp_asset('assets/swiftlane/maps/world-dots.svg')) ?>" alt="" aria-hidden="true" loading="lazy">
       <svg class="tc-over" viewBox="0 0 <?= $vw ?> <?= $vh ?>" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Route map of the selected <?= h($tcNounOne) ?>">
         <defs>

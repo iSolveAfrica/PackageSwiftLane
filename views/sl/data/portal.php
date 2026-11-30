@@ -337,6 +337,45 @@ function sl_clientDashboardData($user, $core, $userData): array
         $activity[$registration->registered_day] = (int) $registration->parcel_count;
     }
     $d['parcelActivity'] = $activity;
+    // Overview range picker: parcels registered per day this month, and per month this year (plus the
+    // previous month / year totals, so the chart can say "12 vs 9" for any range).
+    $regBy = function (string $expr, string $start, string $end) use ($uid): array {
+        $out = [];
+        foreach (sl_rows(
+            "SELECT k, SUM(n) AS n FROM (
+                SELECT $expr AS k, COUNT(*) AS n FROM cdb_add_order
+                WHERE sender_id = :au AND is_deleted = 0 AND is_pickup = 0 AND order_date >= :as AND order_date < :ae GROUP BY k
+                UNION ALL
+                SELECT $expr, COUNT(*) FROM cdb_customers_packages
+                WHERE sender_id = :su AND order_date >= :ss AND order_date < :se GROUP BY k
+            ) x GROUP BY k",
+            [':au' => $uid, ':su' => $uid, ':as' => $start, ':ss' => $start, ':ae' => $end, ':se' => $end]
+        ) as $r) {
+            $out[(string) $r->k] = (int) $r->n;
+        }
+        return $out;
+    };
+    $tomorrow = $today->modify('+1 day')->format('Y-m-d');
+    $monthStart = $today->modify('first day of this month');
+    $month = [];
+    for ($day = $monthStart; $day <= $today; $day = $day->modify('+1 day')) {
+        $month[$day->format('Y-m-d')] = 0;
+    }
+    foreach ($regBy('DATE(order_date)', $monthStart->format('Y-m-d'), $tomorrow) as $k => $n) {
+        if (isset($month[$k])) $month[$k] = $n;
+    }
+    $yearStart = $today->modify('first day of january');
+    $yearMonths = [];
+    for ($m = $yearStart; $m <= $today; $m = $m->modify('+1 month')) {
+        $yearMonths[$m->format('Y-m')] = 0;
+    }
+    foreach ($regBy("DATE_FORMAT(order_date, '%Y-%m')", $yearStart->format('Y-m-d'), $tomorrow) as $k => $n) {
+        if (isset($yearMonths[$k])) $yearMonths[$k] = $n;
+    }
+    $d['actMonth'] = $month;
+    $d['actYear'] = $yearMonths;
+    $d['actPrevMonth'] = array_sum($regBy('1', $monthStart->modify('-1 month')->format('Y-m-d'), $monthStart->format('Y-m-d')));
+    $d['actPrevYear'] = array_sum($regBy('1', $yearStart->modify('-1 year')->format('Y-m-d'), $yearStart->format('Y-m-d')));
     $billed = $d['finance'] ? (float) sl_scalar('SELECT COALESCE(SUM(total_order),0) FROM cdb_add_order WHERE sender_id = :u AND is_deleted = 0 AND status_courier <> 21', [':u' => $uid]) : 0;
     $d['duePct'] = sl_pct($d['dueAmt'], max(1, $billed));
     $d['rows'] = sl_portalShipments($uid, 6);
@@ -387,6 +426,15 @@ function sl_userHomeData($user, $core, $userData): array
     $d['email'] = (string) ($u->email ?? '');
     $d['phone'] = (string) ($u->phone ?? '');
     $d['created'] = sl_date($u->created ?? '', 'j M Y');
+    $d['since'] = !empty($u->created) ? sl_date($u->created, 'F Y') : '';
+    $d['addresses'] = function_exists('sl_customerAddresses') ? sl_customerAddresses($userData, $core) : [];
+    $d['tier'] = '';
+    $d['points'] = null;
+    require_once CDP_ROOT . '/helpers/loyalty.php';
+    if (function_exists('sl_loyaltyEnabled') && sl_loyaltyEnabled() && sl_loyaltySettings()['loyalty_enabled'] === '1') {
+        $acc = sl_loyaltyAccount($uid, false);
+        if ($acc) { $d['tier'] = sl_loyaltyTierLabel($acc->tier); $d['points'] = (int) $acc->points_balance; }
+    }
     $d['lastLogin'] = $u && $u->lastlogin ? sl_ago($u->lastlogin) : '—';
     $d['recips'] = (int) ($u->recips ?? 0);
     $d['avatar'] = !empty($u->avatar) && strpos((string) $u->avatar, 'blank') === false ? cdp_avatarUrl($u->avatar) : '';
@@ -499,6 +547,8 @@ function sl_billsData($user, $core, $userData): array
     $uid = $d['uid'];
     $filter = (string) ($_GET['filter'] ?? 'owing');
     $d['filter'] = in_array($filter, ['all', 'owing', 'settled'], true) ? $filter : 'owing';
+    $period = (string) ($_GET['period'] ?? 'year');
+    $d['period'] = in_array($period, ['month', 'year'], true) ? $period : 'year';
     $d['canPay'] = $user->cdp_hasPermission('pay_my_bills');
     $d['consolidated'] = sl_tableExists('cdb_consolidate_customer_billing');
     $d['gateway'] = false;
@@ -510,11 +560,12 @@ function sl_billsData($user, $core, $userData): array
     $bills = sl_customerBillRecords($uid, $core);
     $fmt = fn($b, $v) => $b['ghs'] ? 'GHS ' . number_format($v, 2) : sl_money($v);
     $owing = 0.0; $owingN = 0; $paidY = 0.0; $billedY = 0.0; $settledN = 0;
+    $inPeriod = fn(string $date): bool => $d['period'] === 'month' ? substr($date, 0, 7) === date('Y-m') : substr($date, 0, 4) === date('Y');
     foreach ($bills as &$b) {
         $b['money'] = $fmt($b, $b['amount']);
         $b['balMoney'] = $fmt($b, $b['balance']);
         if (!$b['settled']) { $owing += $b['ghs'] ? 0 : $b['balance']; $owingN++; }
-        if (substr($b['date'], 0, 4) === date('Y') && !$b['ghs']) { $billedY += $b['amount']; $paidY += $b['amount'] - $b['balance']; if ($b['settled']) $settledN++; }
+        if ($inPeriod($b['date']) && !$b['ghs']) { $billedY += $b['amount']; $paidY += $b['amount'] - $b['balance']; if ($b['settled']) $settledN++; }
     }
     unset($b);
     $d['owingN'] = $owingN;

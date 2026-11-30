@@ -25,3 +25,9 @@ body.mx-page .mx-body .mx-seg a.on{background:var(--ink);color:var(--inverse);bo
 .b1-thumbs a{aspect-ratio:1;border-radius:16px;background:#E2DDD3;display:grid;place-items:center;color:#8F877A;position:relative;overflow:hidden}
 .b1-thumbs a small{position:absolute;left:6px;right:6px;bottom:5px;font-size:9.5px;color:#6E6658;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .b1-mlab{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* M-CParcel: delivery location card (Google Maps home delivery) */
+.b1-dlv{display:flex;flex-direction:column;gap:12px}
+.b1-dlv-r{display:flex;align-items:flex-start;gap:12px}
+.b1-dlv-r .mx-rm b{line-height:1.3}
+.b1-dlv .b3-cta{width:100%}

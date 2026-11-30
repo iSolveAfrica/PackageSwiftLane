@@ -81,7 +81,7 @@ $deliveryLink = function_exists('dl_parcelLink') ? dl_parcelLink('air', (int) $d
 <label class="mx-fld"><span>Date</span><input type="date" name="t_date" value="<?= h(date('Y-m-d')) ?>" required></label>
 <label class="mx-fld"><span>Office</span><select name="office" required><?php foreach ($d['offices'] as $o): ?><option value="<?= (int) $o->id ?>"<?= (int) $o->id === $d['office'] ? ' selected' : '' ?>><?= h($o->name_off) ?></option><?php endforeach; ?></select></label>
 <label class="mx-fld"><span>Country</span><select name="country" required><?php foreach ($d['countries'] as $c): ?><option value="<?= h($c->name) ?>"><?= h($c->name) ?></option><?php endforeach; ?></select></label>
-<label class="mx-fld"><span>Location / address</span><input name="address" placeholder="Where the parcel is now" required autocomplete="off"></label>
+<label class="mx-fld"><span>Location / address</span><input name="address" placeholder="Where the parcel is now" required autocomplete="off" data-sl-address></label>
 <label class="mx-fld"><span>Flight number</span><input class="mono" name="flight_no" placeholder="Flight" autocomplete="off" autocapitalize="characters"></label>
 <label class="mx-fld"><span>AWB number</span><input class="mono" name="awb_no" placeholder="AWB" autocomplete="off" inputmode="numeric"></label>
 <label class="mx-fld"><span>Comment</span><input name="comments" maxlength="250" placeholder="Shown to the customer"></label>

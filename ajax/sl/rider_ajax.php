@@ -101,7 +101,7 @@ switch ($op) {
         $from = (string) ($_POST['from'] ?? ''); $to = (string) ($_POST['to'] ?? '');
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) || $from > $to) sl_json(['success' => false, 'message' => 'Bad period'], 422);
         if (sl_scalar('SELECT COUNT(*) FROM cdb_rider_settlements WHERE driver_id = :d AND period_end >= :f', [':d' => $rid, ':f' => $from])) sl_json(['success' => false, 'message' => 'This period is already settled'], 422);
-        $s = sl_rdStats($from, $to, $rid)[$rid];
+        $s = sl_rdStats($from, $to, $rid, false)[$rid];
         $pick = count(array_filter($s['jobs'], fn($x) => $x['st'][2] === 'done' && $x['j']->is_pickup));
         $db->cdp_query('INSERT INTO cdb_rider_settlements (driver_id, period_start, period_end, deliveries, pickups, gross, rider_share, status, paid_at, paid_by, note) VALUES (:d, :f, :t, :n, :p, :g, :r, :st, :pa, :pb, :no)');
         $paid = !empty($_POST['paid']);

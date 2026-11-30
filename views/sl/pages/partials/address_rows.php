@@ -10,7 +10,8 @@ $slSel = function (string $name, array $opts, int $sel, string $ph, string $kind
     foreach ($opts as $x) {
         $o .= '<option value="' . (int) $x->id . '"' . ((int) $x->id === $sel ? ' selected' : '') . '>' . h($x->name) . '</option>';
     }
-    return '<span class="sl-sel native"><select name="' . h($name) . '[]" data-addr-' . $kind . ' aria-label="' . h(ucfirst($kind)) . '">' . $o . '</select><i class="ic ic-sm i-down" aria-hidden="true"></i></span>';
+    // data-sl-address-*: filled from the address suggestion (assets/swiftlane/slmaps.js)
+    return '<span class="sl-sel native"><select name="' . h($name) . '[]" data-addr-' . $kind . ' data-sl-address-' . ($kind === 'state' ? 'region' : $kind) . ' aria-label="' . h(ucfirst($kind)) . '">' . $o . '</select><i class="ic ic-sm i-down" aria-hidden="true"></i></span>';
 };
 $slRowHtml = function (array $r) use ($slSel, $slA) {
     ob_start(); ?>
@@ -23,7 +24,7 @@ $slRowHtml = function (array $r) use ($slSel, $slA) {
     <label class="sl-field"><span class="sl-lab">City</span><?= $slSel('city', $r['cities'], (int) $r['city'], 'Choose a city', 'city') ?></label>
   </div>
   <div class="grid cols2" style="gap:12px">
-    <label class="sl-field"><span class="sl-lab">Address</span><input class="sl-in" name="address[]" value="<?= h($r['address']) ?>" placeholder="Street, house number, landmark"></label>
+    <label class="sl-field"><span class="sl-lab">Address</span><input class="sl-in" name="address[]" value="<?= h($r['address']) ?>" placeholder="Start typing: street, building or landmark" data-sl-address></label>
     <label class="sl-field"><span class="sl-lab">Postal / GPS code</span><input class="sl-in" name="postal[]" value="<?= h($r['postal']) ?>"></label>
   </div>
 </div>
