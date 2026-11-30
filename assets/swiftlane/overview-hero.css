@@ -212,3 +212,14 @@
 }
 .customer-next h2 { margin: 3px 0; font-size: 20px; }
 .customer-next small, .customer-next p { color: var(--muted); }
+
+/* Greeting with Ghana / US clocks */
+.ovh-hello { font-size: 24px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; color: var(--muted); }
+.ovh-hello-n { color: var(--ink, inherit); background: linear-gradient(90deg, var(--violet, #7c5cff), color-mix(in srgb, var(--violet, #7c5cff) 55%, #22c3e6)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.ovh-clocks { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 6px; }
+.ovh-clock { display: inline-flex; align-items: baseline; gap: 10px; width: fit-content; padding: 5px 12px 5px 8px; border-radius: 999px; border: 1px solid var(--line); background: color-mix(in srgb, var(--violet, #7c5cff) 6%, var(--card, transparent)); font-size: 13px; }
+.ovh-clock-f { font-size: 15px; line-height: 1; align-self: center; }
+.ovh-clock-d { letter-spacing: .1em; color: var(--muted); font-size: 12px; }
+.ovh-clock-t { font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; }
+.ovh-clock-l { color: var(--muted); font-size: 12px; }
+.ovh-clock-l::before { content: "("; } .ovh-clock-l::after { content: ")"; }

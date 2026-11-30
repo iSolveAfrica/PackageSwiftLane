@@ -99,9 +99,15 @@ function sl_ovAgo(?string $when): string
 function sl_ovProfile($user, $userData, array $view): array
 {
     $uid = (int) ($_SESSION['userid'] ?? 0);
-    $h = (int) date('G');
+    $gh = new DateTime('now', new DateTimeZone('Africa/Accra'));
+    $us = new DateTime('now', new DateTimeZone('America/New_York'));
+    $h = (int) $gh->format('G');
     $p = [
-        'greet' => ($h < 12 ? 'Good morning' : ($h < 17 ? 'Good afternoon' : 'Good evening')) . ' · ' . date('l j M'),
+        'greet' => ($h < 12 ? 'Good morning' : ($h < 17 ? 'Good afternoon' : 'Good evening')),
+        'clocks' => [
+            ['k' => 'gh', 'tz' => 'Africa/Accra', 'label' => 'Ghana', 'flag' => "\u{1F1EC}\u{1F1ED}", 'day' => strtoupper($gh->format('D j M')), 'time' => $gh->format('H:i')],
+            ['k' => 'us', 'tz' => 'America/New_York', 'label' => 'US Time', 'flag' => "\u{1F1FA}\u{1F1F8}", 'day' => strtoupper($us->format('D j M')), 'time' => $us->format('H:i')],
+        ],
         'name' => trim(($userData->fname ?? '') . ' ' . ($userData->lname ?? '')),
         'last' => !empty($userData->lastlogin) && $userData->lastlogin !== '0000-00-00 00:00:00' ? sl_date($userData->lastlogin, 'j M, H:i') : '',
         'today' => 0, 'week' => 0, 'weekDelta' => null, 'active' => 0, 'mine' => 0, 'bars' => [], 'logOn' => false,
