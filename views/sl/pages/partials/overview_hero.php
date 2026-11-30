@@ -64,8 +64,12 @@ if (!$adminView) include __DIR__ . '/overview_work.php';
     <div class="ovh-me-top">
       <?= $slPic(64, false) ?>
       <div class="col grow" style="min-width:0">
-        <span class="ovh-eyebrow"><?= h($hp['greet']) ?></span>
-        <b class="ovh-name"><?= h($hp['name']) ?></b>
+        <b class="ovh-hello"><?= h($hp['greet']) ?>, <span class="ovh-hello-n"><?= h($hp['name']) ?></span></b>
+        <div class="ovh-clocks" data-ovh-clocks>
+          <?php foreach ((array) ($hp['clocks'] ?? []) as $ck): ?>
+          <span class="ovh-clock" data-tz="<?= h($ck['tz']) ?>"><span class="ovh-clock-f" aria-hidden="true"><?= $ck['flag'] ?></span><span class="ovh-clock-d" data-d><?= h($ck['day']) ?></span><b class="ovh-clock-t" data-t><?= h($ck['time']) ?></b><span class="ovh-clock-l"><?= h($ck['label']) ?></span></span>
+          <?php endforeach; ?>
+        </div>
         <span class="mut sm"><?= h($slSub ?? '') ?><?= $hp['last'] ? ' · last visit ' . h($hp['last']) : '' ?></span>
       </div>
       <a class="sl-btn sm ghost ovh-prof" href="<?= h($slProfileUrl ?? '#') ?>"><i class="ic ic-sm i-user" aria-hidden="true"></i>My profile</a>
@@ -184,3 +188,5 @@ if (!$adminView) include __DIR__ . '/overview_work.php';
 <?php endif; ?>
 
 <?php if ($adminView) include __DIR__ . '/overview_work.php'; ?>
+
+<script>(function(){var b=document.querySelector('[data-ovh-clocks]');if(!b||!window.Intl)return;function t(){b.querySelectorAll('.ovh-clock').forEach(function(c){var z=c.getAttribute('data-tz'),n=new Date();try{var d=new Intl.DateTimeFormat('en-GB',{timeZone:z,weekday:'short',day:'numeric',month:'short'}).formatToParts(n),o={};d.forEach(function(p){o[p.type]=p.value;});c.querySelector('[data-d]').textContent=(o.weekday+' '+o.day+' '+o.month).toUpperCase();c.querySelector('[data-t]').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:z,hour:'2-digit',minute:'2-digit',hour12:false}).format(n);}catch(e){}});}t();setInterval(t,20000);})();</script>
