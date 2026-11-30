@@ -177,6 +177,9 @@ function sl_navStaff(): array
             ['id' => 'staffact', 'label' => 'Staff Activity', 'icon' => 'clock', 'board' => 'StaffActivity', 'perm' => 'view_staff_activity'],
             ['id' => 'staff', 'label' => 'Staff & Roles', 'icon' => 'shield', 'board' => 'StaffRoles', 'perm' => ['view_user_list', 'view_role_assignment']],
             ['id' => 'staffhub', 'label' => 'Staff & Branches', 'icon' => 'warehouse', 'board' => 'StaffHub', 'perm' => 'ops:staff'],
+            // HR & Payroll (hrm.php): HR/payroll roles see the full hub; every staff member gets "My HR" self-service.
+            ['id' => 'hrm', 'label' => 'HR & Payroll', 'icon' => 'card', 'board' => 'HrmHub', 'perm' => ['hr_view', 'payroll_view', 'payroll_prepare', 'payroll_approve', 'leave_approve', 'hr_settings', 'ops:member'],
+                'count' => fn() => sl_tableExists('cdb_hr_leave_requests') && sl_navAllowed(['leave_approve', 'salary_approve'], []) ? sl_navCount("SELECT (SELECT COUNT(*) FROM cdb_hr_leave_requests WHERE status IN ('pending_manager','pending_hr')) + (SELECT COUNT(*) FROM cdb_hr_change_requests WHERE status = 'pending')") : 0],
             ['id' => 'workspace', 'label' => 'My Workspace', 'icon' => 'grid', 'board' => 'Workspace', 'perm' => 'ops:member'],
             ['id' => 'agentportal', 'label' => 'Partner Portal', 'icon' => 'users', 'board' => 'AgentPortal', 'perm' => 'ops:agent'],
         ]],

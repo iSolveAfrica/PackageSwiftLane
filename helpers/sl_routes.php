@@ -220,6 +220,7 @@ function sl_routes(): array
         'NotificationPrefs' => 'comms_preferences.php',
         'MasterView'        => 'master_view.php',
         'StaffHub'          => 'staff_hub.php',
+        'HrmHub'            => 'hrm.php',
         'Workspace'         => 'workspace.php',
         'AgentPortal'       => 'agent_portal.php',
 
