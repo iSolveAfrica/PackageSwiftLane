@@ -106,7 +106,7 @@ function sl_ovProfile($user, $userData, array $view): array
         'greet' => ($h < 12 ? 'Good morning' : ($h < 17 ? 'Good afternoon' : 'Good evening')),
         'clocks' => [
             ['k' => 'gh', 'tz' => 'Africa/Accra', 'label' => 'Ghana', 'flag' => "\u{1F1EC}\u{1F1ED}", 'day' => strtoupper($gh->format('D j M')), 'time' => $gh->format('H:i')],
-            ['k' => 'us', 'tz' => 'America/New_York', 'label' => 'US Time', 'flag' => "\u{1F1FA}\u{1F1F8}", 'day' => strtoupper($us->format('D j M')), 'time' => $us->format('H:i')],
+            ['k' => 'us', 'tz' => 'America/New_York', 'label' => 'US', 'flag' => "\u{1F1FA}\u{1F1F8}", 'day' => strtoupper($us->format('D j M')), 'time' => $us->format('H:i')],
         ],
         'name' => trim(($userData->fname ?? '') . ' ' . ($userData->lname ?? '')),
         'last' => !empty($userData->lastlogin) && $userData->lastlogin !== '0000-00-00 00:00:00' ? sl_date($userData->lastlogin, 'j M, H:i') : '',

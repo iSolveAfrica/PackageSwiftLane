@@ -64,12 +64,10 @@ if (!$adminView) include __DIR__ . '/overview_work.php';
     <div class="ovh-me-top">
       <?= $slPic(64, false) ?>
       <div class="col grow" style="min-width:0">
-        <b class="ovh-hello"><?= h($hp['greet']) ?>, <span class="ovh-hello-n"><?= h($hp['name']) ?></span></b>
-        <div class="ovh-clocks" data-ovh-clocks>
-          <?php foreach ((array) ($hp['clocks'] ?? []) as $ck): ?>
-          <span class="ovh-clock" data-tz="<?= h($ck['tz']) ?>"><span class="ovh-clock-f" aria-hidden="true"><?= $ck['flag'] ?></span><span class="ovh-clock-d" data-d><?= h($ck['day']) ?></span><b class="ovh-clock-t" data-t><?= h($ck['time']) ?></b><span class="ovh-clock-l"><?= h($ck['label']) ?></span></span>
-          <?php endforeach; ?>
-        </div>
+        <b class="ovh-hello"><?= h($hp['greet']) ?>, <?= h($hp['name']) ?></b>
+        <?php $ck = (array) ($hp['clocks'] ?? []); ?>
+        <span class="ovh-date" data-ovh-date><?= h(ucwords(strtolower((string) ($ck[0]['day'] ?? '')))) ?></span>
+        <span class="ovh-times" data-ovh-clocks><?php foreach ($ck as $i => $c): ?><?= $i ? '<span class="ovh-sep">·</span>' : '' ?><span data-tz="<?= h($c['tz']) ?>"><b data-t><?= h($c['time']) ?></b> <?= h($c['label']) ?></span><?php endforeach; ?></span>
         <span class="mut sm"><?= h($slSub ?? '') ?><?= $hp['last'] ? ' · last visit ' . h($hp['last']) : '' ?></span>
       </div>
       <a class="sl-btn sm ghost ovh-prof" href="<?= h($slProfileUrl ?? '#') ?>"><i class="ic ic-sm i-user" aria-hidden="true"></i>My profile</a>
@@ -189,4 +187,4 @@ if (!$adminView) include __DIR__ . '/overview_work.php';
 
 <?php if ($adminView) include __DIR__ . '/overview_work.php'; ?>
 
-<script>(function(){var b=document.querySelector('[data-ovh-clocks]');if(!b||!window.Intl)return;function t(){b.querySelectorAll('.ovh-clock').forEach(function(c){var z=c.getAttribute('data-tz'),n=new Date();try{var d=new Intl.DateTimeFormat('en-GB',{timeZone:z,weekday:'short',day:'numeric',month:'short'}).formatToParts(n),o={};d.forEach(function(p){o[p.type]=p.value;});c.querySelector('[data-d]').textContent=(o.weekday+' '+o.day+' '+o.month).toUpperCase();c.querySelector('[data-t]').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:z,hour:'2-digit',minute:'2-digit',hour12:false}).format(n);}catch(e){}});}t();setInterval(t,20000);})();</script>
+<script>(function(){var b=document.querySelector('[data-ovh-clocks]');if(!b||!window.Intl)return;var dt=document.querySelector('[data-ovh-date]');function t(){var n=new Date();try{b.querySelectorAll('[data-tz]').forEach(function(c){c.querySelector('[data-t]').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:c.getAttribute('data-tz'),hour:'2-digit',minute:'2-digit',hour12:false}).format(n);});if(dt)dt.textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Accra',weekday:'short',day:'numeric',month:'short'}).format(n).replace(',','');}catch(e){}}t();setInterval(t,20000);})();</script>
