@@ -1,0 +1,24 @@
+.nb-page{display:flex;flex-direction:column;gap:16px;min-width:0}
+.nb-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:14px}.nb-filters .grow{flex:1 1 240px}
+.nb-list{padding:0;overflow:hidden}.nb-list .sl-table td{vertical-align:top}.nb-h{font-weight:600;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:8px}.nb-h:hover{text-decoration:underline}
+.nb-list .sub{display:block;margin-top:3px;max-width:60ch}.nb-dot{width:8px;height:8px;border-radius:50%;background:var(--violet,#6b5bff);display:inline-block}.nb-count{padding:10px 16px;margin:0}
+.nb-view{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.nb-body{padding:24px;display:flex;flex-direction:column;gap:18px}.nb-rich{line-height:1.65;font-size:15px;overflow-wrap:anywhere}.nb-rich h3,.nb-rich h4{margin:12px 0 6px}.nb-rich a{color:var(--violet,#6b5bff)}
+.nb-file{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;width:fit-content;max-width:100%}.nb-file:hover{background:var(--field)}.nb-file-i{font-size:22px}
+.nb-reads{padding:18px;display:flex;flex-direction:column;gap:12px}.nb-bar{height:6px;border-radius:6px;background:var(--field);overflow:hidden}.nb-bar i{display:block;height:100%;background:#16a34a}
+.nb-people{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto}.nb-people li{display:flex;gap:10px;align-items:center}
+.nb-av{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;font-weight:600;background:color-mix(in srgb,var(--violet,#6b5bff) 15%,transparent) center/cover;color:var(--violet,#6b5bff)}
+.nb-form{padding:24px;display:flex;flex-direction:column;gap:20px}.nb-aud{display:flex;gap:22px;flex-wrap:wrap}.nb-aud label{display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:500}.nb-aud input,.nb-send input{accent-color:var(--violet,#6b5bff);width:18px;height:18px}
+.nb-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.req{color:#dc2626}
+.nb-pick{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}.nb-chips{display:flex;flex-wrap:wrap;gap:6px;min-height:24px;align-items:center}
+.nb-chip{border:0;border-radius:999px;padding:4px 10px;background:color-mix(in srgb,var(--violet,#6b5bff) 14%,transparent);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.nb-opts{display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow:auto}.nb-opt{border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}.nb-opt:hover{background:var(--field)}
+.nb-editor{border:1px solid var(--line);border-radius:12px;overflow:hidden}.nb-tools{display:flex;flex-wrap:wrap;gap:2px;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--field)}
+.nb-tools button,.nb-emojis button{min-width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}.nb-tools button:hover,.nb-emojis button:hover{background:var(--card,#fff)}.nb-sep{width:1px;margin:6px 4px;background:var(--line)}
+.nb-emojis{display:flex;flex-wrap:wrap;gap:2px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.nb-area{min-height:180px;padding:14px;outline:none;line-height:1.6;overflow-wrap:anywhere}.nb-area:empty::before{content:"Write the notice…";color:var(--muted)}
+.nb-drop{position:relative;display:grid;place-items:center;text-align:center;min-height:130px;border:1.5px dashed var(--line);border-radius:12px;cursor:pointer;padding:16px}.nb-drop.over,.nb-drop:hover{border-color:var(--violet,#6b5bff);background:color-mix(in srgb,var(--violet,#6b5bff) 5%,transparent)}.nb-drop.has{border-style:solid}
+.nb-drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.nb-send{display:flex;flex-direction:column;gap:10px}.nb-send label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nb-page [hidden]{display:none!important}
+@media(max-width:860px){.nb-view,.nb-grid{grid-template-columns:1fr}}

@@ -64,6 +64,8 @@ function sl_navStaff(): array
         ['label' => 'Chat', 'items' => [
             ['id' => 'internalchat', 'label' => 'Chat', 'icon' => 'message', 'board' => 'InternalChat', 'perm' => 'internal:chat',
                 'count' => fn() => sl_tableExists('cdb_internal_chat_messages') ? sl_navCount('SELECT COUNT(*) FROM cdb_internal_chat_messages msg JOIN cdb_internal_chat_members m ON m.chat_id=msg.chat_id WHERE m.user_id=:u AND msg.id>m.last_read_id AND (msg.sender_id IS NULL OR msg.sender_id<>:sender)', [':u'=>(int)($_SESSION['userid']??0),':sender'=>(int)($_SESSION['userid']??0)]) : 0],
+            ['id' => 'noticeboard', 'label' => 'Notice Board', 'icon' => 'bell', 'board' => 'NoticeBoard', 'perm' => null,
+                'count' => fn() => sl_tableExists('cdb_notices') ? sl_navCount("SELECT COUNT(*) FROM cdb_notices n WHERE n.deleted=0 AND n.audience='staff' AND n.created_at > NOW() - INTERVAL 14 DAY AND NOT EXISTS (SELECT 1 FROM cdb_notice_reads r WHERE r.notice_id=n.id AND r.user_id=:u)", [':u' => (int) ($_SESSION['userid'] ?? 0)]) : 0],
         ]],
         ['label' => 'Operations', 'items' => [
             ['id' => 'dash', 'label' => 'Overview', 'icon' => 'grid', 'board' => 'Main', 'perm' => null],
@@ -305,6 +307,7 @@ function sl_navCustomer(): array
             ['id' => 'pay', 'label' => 'Payments', 'icon' => 'card', 'board' => 'Payments', 'perm' => 'view_payment_shipment_list'],
             ['id' => 'profile', 'label' => 'Profile', 'icon' => 'sliders', 'board' => 'AiStudio', 'perm' => null],
             ['id' => 'mybills', 'label' => 'My bills', 'icon' => 'receipt', 'board' => 'MyBills', 'perm' => 'view_my_bills', 'finance' => true],
+            ['id' => 'noticeboard', 'label' => 'Notice Board', 'icon' => 'bell', 'board' => 'NoticeBoard', 'perm' => null],
             ['id' => 'notif', 'label' => 'Notifications', 'icon' => 'bell', 'board' => 'MyNotifications', 'perm' => null,
                 'count' => fn() => sl_navCount("SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0", [':u' => $uid])],
             ['id' => 'rewards', 'label' => 'Rewards', 'icon' => 'star', 'board' => 'MyRewards', 'perm' => null, 'loyalty' => true],
