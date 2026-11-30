@@ -61,6 +61,10 @@ function sl_navStaff(): array
     $w = sl_navAgencyWhere('a');
     return [
         // Operations is the cross-mode desk only; air, sea and warehouse work live in their own groups.
+        ['label' => 'Chat', 'items' => [
+            ['id' => 'internalchat', 'label' => 'Chat', 'icon' => 'message', 'board' => 'InternalChat', 'perm' => 'internal:chat',
+                'count' => fn() => sl_tableExists('cdb_internal_chat_messages') ? sl_navCount('SELECT COUNT(*) FROM cdb_internal_chat_messages msg JOIN cdb_internal_chat_members m ON m.chat_id=msg.chat_id WHERE m.user_id=:u AND msg.id>m.last_read_id AND (msg.sender_id IS NULL OR msg.sender_id<>:sender)', [':u'=>(int)($_SESSION['userid']??0),':sender'=>(int)($_SESSION['userid']??0)]) : 0],
+        ]],
         ['label' => 'Operations', 'items' => [
             ['id' => 'dash', 'label' => 'Overview', 'icon' => 'grid', 'board' => 'Main', 'perm' => null],
             ['id' => 'panels', 'label' => 'Control Panels', 'icon' => 'gauge', 'board' => 'ControlPanels', 'perm' => ['view_dashboard_ship', 'view_dashboard_pack', 'view_dashboard_pick', 'view_dashboard_shipments', 'view_dashboard']],
@@ -171,8 +175,6 @@ function sl_navStaff(): array
             ['id' => 'frpart', 'label' => 'Freight Partners', 'icon' => 'users', 'board' => 'FreightPartners', 'perm' => 'view_freight'],
         ]],
         ['label' => 'People', 'items' => [
-            ['id' => 'internalchat', 'label' => 'Internal Chat', 'icon' => 'message', 'board' => 'InternalChat', 'perm' => 'internal:chat',
-                'count' => fn() => sl_tableExists('cdb_internal_chat_messages') ? sl_navCount('SELECT COUNT(*) FROM cdb_internal_chat_messages msg JOIN cdb_internal_chat_members m ON m.chat_id=msg.chat_id WHERE m.user_id=:u AND msg.id>m.last_read_id AND (msg.sender_id IS NULL OR msg.sender_id<>:sender)', [':u'=>(int)($_SESSION['userid']??0),':sender'=>(int)($_SESSION['userid']??0)]) : 0],
             ['id' => 'cust', 'label' => 'Customers', 'icon' => 'users', 'board' => 'Customers', 'perm' => 'view_client_list',
                 'count' => fn() => sl_num(sl_navCount("SELECT COUNT(*) FROM cdb_users WHERE userlevel = 1"))],
             ['id' => 'recip', 'label' => 'Recipients', 'icon' => 'pin', 'board' => 'Recipients', 'perm' => 'view_recipients'],
