@@ -2,3 +2,9 @@
 .ich-media-icon{width:44px;height:44px;display:inline-grid;place-items:center;flex:none;border:1px solid var(--line);border-radius:50%;background:var(--field);color:var(--ink);cursor:pointer;padding:10px}
 .ich-media-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .ich-media-icon:hover{background:var(--hover)}.ich-media-icon:focus-visible{outline:2px solid var(--sky,#2563eb);outline-offset:3px}.ich-media-icon:disabled{opacity:.4;cursor:default}.ich-media-icon.ich-recording{color:var(--red-ink,#c62828);background:var(--red-bg,#fee)}
+.ich-tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;background:var(--field);border-radius:10px}.ich-tabs button{flex:1;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-weight:500;cursor:pointer}.ich-tabs button.on{background:var(--card,#fff);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.ich-sidebar .sl-in[type=search]{width:100%}.ich-hint{margin:8px 2px 0}
+.ich-person{display:flex;align-items:center;gap:6px;border-radius:10px}.ich-person:hover{background:var(--field)}.ich-person-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:8px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.ich-av{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;background:color-mix(in srgb,var(--violet,#6b5bff) 15%,transparent);color:var(--violet,#6b5bff)}
+.ich-pick{width:18px;height:18px;margin-right:10px;cursor:pointer;accent-color:var(--violet,#6b5bff)}
+.ich-groupbar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);background:var(--card,#fff)}.ich-groupbar .sl-in{flex:1 1 100%}

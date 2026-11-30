@@ -3,7 +3,14 @@
 <?php if(!$d['ready']):?><div class="sl-banner warn">Internal Chat could not initialize. Apply the internal chat database migration or ask your administrator to check database permissions.</div><?php return;endif;?>
 <p class="ich-status mut sm" role="status" data-ic-status>Connecting to team chat…</p>
 <div class="ich-layout">
-<aside class="sl-card ich-sidebar"><label class="sl-field"><span class="sl-lab">Find a conversation</span><input class="sl-in" type="search" data-ic-search placeholder="Search chats" autocomplete="off"></label><div data-ic-list class="ich-list" aria-label="Conversations"></div></aside>
+<aside class="sl-card ich-sidebar">
+<div class="ich-tabs" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" data-ic-tab="chats">Chats</button><button type="button" role="tab" aria-selected="false" data-ic-tab="people">People</button></div>
+<div data-ic-pane="chats"><input class="sl-in" type="search" data-ic-search placeholder="Search chats" aria-label="Search chats" autocomplete="off"><div data-ic-list class="ich-list" aria-label="Conversations"></div></div>
+<div data-ic-pane="people" hidden><input class="sl-in" type="search" data-ic-people-search placeholder="Search people" aria-label="Search people" autocomplete="off">
+<p class="mut sm ich-hint">Tap a person to chat. Tick two or more to start a group.</p>
+<div data-ic-people class="ich-list ich-people" aria-label="People in the company"></div>
+<div class="ich-groupbar" data-ic-groupbar hidden><input class="sl-in" data-ic-group-title maxlength="120" placeholder="Group name"><button type="button" class="sl-btn" data-ic-group-go>Create group</button><button type="button" class="sl-btn ghost sm" data-ic-group-clear>Clear</button></div>
+</div></aside>
 <section class="sl-card ich-conversation" aria-label="Current conversation">
 <header class="ich-heading"><div><h2 class="sl-ct" data-ic-title>Select a conversation</h2><p class="mut sm" data-ic-members></p></div><button class="sl-btn ghost sm" type="button" data-ic-settings hidden>Group settings</button></header>
 <div class="ich-history"><button class="sl-btn ghost sm" type="button" data-ic-older hidden>Load earlier messages</button><div class="ich-messages" data-ic-messages role="log" aria-live="polite" aria-relevant="additions"><div class="sl-empty">Choose a teammate or create a group to start a conversation.</div></div><button class="sl-btn ghost sm" data-ic-bottom type="button" hidden>New messages · scroll down</button></div>

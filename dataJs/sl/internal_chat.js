@@ -52,7 +52,7 @@
  }
  function schedule(){clearTimeout(timer);if(!stopped)timer=setTimeout(poll,document.hidden?20000:Math.min(30000,4000*Math.pow(2,failures)));}
  async function poll(){if(stopped||busy||loading){schedule();return;}busy=true;
-  try{const data=await api('list');chats=data.chats;renderList();if(current&&!chats.some(c=>Number(c.id)===current)){clearConversation('You no longer have access to this conversation.');}
+  try{const data=await api('list');chats=data.chats;renderList();if(!window.__icFirst){window.__icFirst=1;if(!chats.length)setTimeout(()=>showTab('people'));}if(current&&!chats.some(c=>Number(c.id)===current)){clearConversation('You no longer have access to this conversation.');}
    const id=current;if(id){const updates=await api('messages',{chat_id:id,after:last});if(current===id){box.querySelector('.sl-empty')?.remove();updateMeta(updates);addMessages(updates.messages);await markRead();}}
    failures=0;status.textContent=document.hidden?'Updates slowed while this tab is in the background':'Connected · updated '+new Date().toLocaleTimeString();
   }catch(e){failures++;if(!stopped){status.textContent='Connection interrupted · retrying. '+e.message;if(e.code===422&&current)clearConversation('Conversation access has changed. Select another chat.');}}
@@ -111,4 +111,27 @@
  window.addEventListener('pagehide',()=>{stopped=true;clearTimeout(timer);stopRecording(true);if(objectUrl)URL.revokeObjectURL(objectUrl);});
  if(!window.isSecureContext)$('[data-ic-record-status]').textContent='Use HTTPS for microphone recording.';
  poll();
+
+ /* People tab: every active colleague, tap to message, tick to group */
+ const picked=new Set();
+ function initials(u){return ((u.fname||'')[0]||'')+((u.lname||'')[0]||'')||'?';}
+ function nameOf(u){return ((u.fname||'')+' '+(u.lname||'')).trim()||('User '+u.id);}
+ function groupbar(){const bar=$('[data-ic-groupbar]');bar.hidden=picked.size<1;const go=$('[data-ic-group-go]');go.textContent=picked.size>1?'Create group ('+(picked.size+1)+' people)':'Message';}
+ function renderPeople(){const box2=$('[data-ic-people]'),q=$('[data-ic-people-search]').value.trim().toLowerCase();box2.replaceChildren();
+  const rows=directory.filter(u=>nameOf(u).toLowerCase().includes(q));
+  rows.forEach(u=>{const row=el('div','ich-person'),b=el('button','ich-person-main');b.type='button';
+   b.append(el('span','ich-av',initials(u).toUpperCase()),el('span','ich-chat-title',nameOf(u)));
+   b.title='Message '+nameOf(u);b.addEventListener('click',()=>dm(u.id));
+   const cb=el('input');cb.type='checkbox';cb.className='ich-pick';cb.checked=picked.has(String(u.id));cb.setAttribute('aria-label','Add '+nameOf(u)+' to a group');
+   cb.addEventListener('change',()=>{cb.checked?picked.add(String(u.id)):picked.delete(String(u.id));groupbar();});
+   row.append(b,cb);box2.append(row);});
+  if(!rows.length)box2.append(el('div','sl-empty',q?'No one matches.':'No other active staff.'));}
+ async function startChat(kind,ids,title){try{const data=await api('create',{kind,title:title||'',members:ids},true);chats=(await api('list')).chats;showTab('chats');renderList();await openChat(Number(data.chat_id));}catch(e){status.textContent=e.message;}}
+ function dm(id){startChat('direct',[String(id)]);}
+ function showTab(t){document.querySelectorAll('[data-ic-tab]').forEach(b=>{const on=b.dataset.icTab===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});document.querySelectorAll('[data-ic-pane]').forEach(p=>p.hidden=p.dataset.icPane!==t);
+  if(t==='people'){const box2=$('[data-ic-people]');if(!directory.length){box2.replaceChildren(el('div','sl-empty','Loading people…'));getDirectory().then(renderPeople).catch(e=>box2.replaceChildren(el('div','sl-empty',e.message)));}else renderPeople();}}
+ document.querySelectorAll('[data-ic-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.icTab)));
+ $('[data-ic-people-search]').addEventListener('input',renderPeople);
+ $('[data-ic-group-clear]').addEventListener('click',()=>{picked.clear();$('[data-ic-group-title]').value='';renderPeople();groupbar();});
+ $('[data-ic-group-go]').addEventListener('click',async()=>{const ids=[...picked];if(ids.length===1){dm(ids[0]);}else{const names=directory.filter(u=>picked.has(String(u.id))).map(u=>u.fname).slice(0,3).join(', ');await startChat('group',ids,$('[data-ic-group-title]').value.trim()||names+(ids.length>3?' +'+(ids.length-3):''));}picked.clear();$('[data-ic-group-title]').value='';groupbar();});
 })();
