@@ -226,3 +226,6 @@
 .ovh-times b { color: var(--ink, inherit); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ovh-sep { margin: 0 8px; opacity: .5; }
 @media (max-width: 560px) { .ovh-when { padding-left: 0; } .ovh-hello { font-size: 21px; } }
+.ovh-badge { flex: none; margin-left: auto; display: inline-flex; align-items: center; }
+.ovh-badge .sl-role-img { height: 58px; width: auto; }
+@media (max-width: 560px) { .ovh-badge .sl-role-img { height: 46px; } }

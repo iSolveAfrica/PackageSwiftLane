@@ -699,3 +699,6 @@ textarea.sl-in{height:96px;padding:10px 12px;resize:vertical}
 .rb-orange { --rb: #ea580c; } .rb-pink { --rb: #db2777; } .rb-sky { --rb: #0284c7; } .rb-rose { --rb: #e11d48; } .rb-lime { --rb: #65a30d; } .rb-slate { --rb: #475569; }
 @media (prefers-color-scheme: dark) { .sl-role-badge { color: color-mix(in srgb, var(--rb) 55%, #fff); } }
 [data-theme="dark"] .sl-role-badge, .dk .sl-role-badge { color: color-mix(in srgb, var(--rb) 55%, #fff); }
+.sl-role-img { display: inline-block; height: auto; max-width: 100%; vertical-align: middle; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(15, 23, 42, .14)); transition: transform .15s ease; }
+.sl-role-img:hover { transform: translateY(-1px) scale(1.04); }
+.sl-role-img.sm { filter: drop-shadow(0 1px 2px rgba(15, 23, 42, .12)); }

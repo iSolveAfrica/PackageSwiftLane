@@ -59,7 +59,7 @@ class InternalChat
   if(!$r||!$r->active||!in_array((int)$r->userlevel,$this->roles,true))throw new DomainException('Employee access is unavailable');return $r;
  }
  public function directory(): array
- {$this->employee($this->uid);$rows=$this->sql('SELECT id,fname,lname,avatar FROM cdb_users WHERE active=1 AND userlevel IN ('.implode(',',$this->roles?:[0]).') ORDER BY fname,lname,id LIMIT 1000')->fetchAll(PDO::FETCH_ASSOC);foreach($rows as &$r)$r['avatar']=ic_avatar($r['avatar']);return $rows;}
+ {$this->employee($this->uid);$rows=$this->sql('SELECT u.id,u.fname,u.lname,u.avatar,r.role_name role FROM cdb_users u LEFT JOIN cdb_user_roles r ON r.role_id=u.userlevel WHERE u.active=1 AND u.userlevel IN ('.implode(',',$this->roles?:[0]).') ORDER BY u.fname,u.lname,u.id LIMIT 1000')->fetchAll(PDO::FETCH_ASSOC);foreach($rows as &$r){$r['avatar']=ic_avatar($r['avatar']);$k=function_exists('sl_roleBadgeKey')?sl_roleBadgeKey((string)$r['role']):'';$r['badge']=$k!==''?'assets/swiftlane/badges/'.$k.'.webp':'';}return $rows;}
  public function requireMember(int $id,bool $lock=false): object
  {
   $this->employee($this->uid);

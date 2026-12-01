@@ -355,31 +355,51 @@ function sl_brandLogo(string $variant = 'color', int $height = 34, string $class
     return '<img class="sl-brand-logo ' . h($class) . '" src="' . h($src) . '" alt="' . h($core->site_name ?? 'Swift Lane Logistics') . '" height="' . $height . '" width="' . (int) round($height * $ratio) . '" decoding="async">';
 }
 
+/** Badge image of a role (assets/swiftlane/badges/<key>.webp), '' when the role has none. */
+function sl_roleBadgeKey(string $role): string
+{
+    $l = strtolower(trim($role));
+    if ($l === '') return '';
+    $map = [
+        'super' => 'super-admin', 'customer serv' => 'customer-service', 'customer care' => 'customer-service', 'client serv' => 'customer-service',
+        'admin' => 'admin', 'director' => 'director', 'supervis' => 'supervisor', 'manag' => 'manager',
+        'accountant' => 'accountant', 'accounts' => 'accountant', 'cashier' => 'cashier', 'financ' => 'finance',
+        'support' => 'support', 'warehouse' => 'warehouse', 'operation' => 'operations', 'agent' => 'agent', 'agency' => 'agent',
+        'driver' => 'driver', 'rider' => 'rider', 'courier' => 'courier', 'develop' => 'developer',
+        'customer' => 'customer', 'client' => 'customer',
+    ];
+    foreach ($map as $k => $f) {
+        if (strpos($l, $k) !== false) return is_file(CDP_ROOT . '/assets/swiftlane/badges/' . $f . '.webp') ? $f : '';
+    }
+    return '';
+}
+
 /**
- * Coloured badge for a role. Known roles get a fixed colour (super admin gold, admin violet,
- * managers blue, finance green, support teal, warehouse amber, riders orange, customers grey);
- * any other role gets a steady colour picked from its name, so every role has its own badge.
+ * A role's badge. Roles with a SwiftLane badge image show the image at $height px
+ * (alt / title = the role); any other role gets a coloured pill so every role has a badge.
  */
-function sl_roleBadge(string $role, string $extra = ''): string
+function sl_roleBadge(string $role, string $extra = '', int $height = 0): string
+{
+    $role = trim($role);
+    if ($role === '') return '';
+    $key = sl_roleBadgeKey($role);
+    if ($key !== '') {
+        $src = function_exists('cdp_asset') ? cdp_asset('assets/swiftlane/badges/' . $key . '.webp') : 'assets/swiftlane/badges/' . $key . '.webp';
+        $h = $height > 0 ? $height : 48;
+        return '<img class="sl-role-img' . ($extra !== '' ? ' ' . h($extra) : '') . '" src="' . h($src) . '" alt="' . h($role) . ' badge" title="' . h($role) . '" height="' . $h . '" width="' . (int) round($h * 294 / 250) . '" loading="lazy" decoding="async">';
+    }
+    return sl_rolePill($role, $extra);
+}
+
+/**
+ * Coloured pill for a role without a badge image.
+ */
+function sl_rolePill(string $role, string $extra = ''): string
 {
     $role = trim($role);
     if ($role === '') return '';
     $l = strtolower($role);
-    $map = [
-        ['super', 'gold', '★'], ['admin', 'violet', '◆'], ['manag', 'blue', '▲'], ['director', 'blue', '▲'], ['supervis', 'blue', '▲'],
-        ['financ', 'green', '₵'], ['account', 'green', '₵'], ['cashier', 'green', '₵'],
-        ['support', 'teal', '●'], ['custom', 'slate', '●'], ['client', 'slate', '●'], ['service', 'teal', '●'],
-        ['warehouse', 'amber', '■'], ['operat', 'amber', '■'], ['agent', 'amber', '■'], ['agency', 'amber', '■'],
-        ['driver', 'orange', '➜'], ['rider', 'orange', '➜'], ['courier', 'orange', '➜'], ['dev', 'pink', '⌘'], ['employee', 'sky', '●'],
-    ];
-    $tone = '';
-    $mark = '●';
-    foreach ($map as [$k, $t, $m]) {
-        if (strpos($l, $k) !== false) { $tone = $t; $mark = $m; break; }
-    }
-    if ($tone === '') {
-        $pal = ['violet', 'blue', 'green', 'teal', 'amber', 'orange', 'pink', 'sky', 'rose', 'lime'];
-        $tone = $pal[crc32($l) % count($pal)];
-    }
-    return '<span class="sl-role-badge rb-' . $tone . ($extra !== '' ? ' ' . h($extra) : '') . '"><span class="rb-m" aria-hidden="true">' . $mark . '</span>' . h($role) . '</span>';
+    $pal = ['violet', 'blue', 'green', 'teal', 'amber', 'orange', 'pink', 'sky', 'rose', 'lime'];
+    $tone = $pal[crc32($l) % count($pal)];
+    return '<span class="sl-role-badge rb-' . $tone . ($extra !== '' ? ' ' . h($extra) : '') . '"><span class="rb-m" aria-hidden="true">●</span>' . h($role) . '</span>';
 }

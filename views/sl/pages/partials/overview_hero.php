@@ -66,8 +66,9 @@ if (!$adminView) include __DIR__ . '/overview_work.php';
         <?= $slPic(64, false) ?>
         <div class="col g4" style="min-width:0">
           <b class="ovh-hello"><?= h($hp['greet']) ?>, <span class="ovh-first"><?= h($slFirst ?? $hp['name']) ?></span></b>
-          <span class="ovh-badges"><?= sl_roleBadge((string) (($slRole ?? '') ?: (!empty($slIsClient) ? 'Customer' : ''))) ?><?php if (!empty($slOffice)): ?><span class="ovh-office"><i class="ic ic-sm i-pin" aria-hidden="true"></i><?= h($slOffice) ?></span><?php endif; ?></span>
+          <?php if (!empty($slOffice)): ?><span class="ovh-office"><i class="ic ic-sm i-pin" aria-hidden="true"></i><?= h($slOffice) ?></span><?php endif; ?>
         </div>
+        <span class="ovh-badge"><?= sl_roleBadge((string) (($slRole ?? '') ?: (!empty($slIsClient) ? 'Customer' : '')), '', 58) ?></span>
       </div>
       <a class="sl-btn sm ghost ovh-prof" href="<?= h($slProfileUrl ?? '#') ?>"><i class="ic ic-sm i-user" aria-hidden="true"></i>My profile</a>
       <?php $ck = (array) ($hp['clocks'] ?? []); ?>

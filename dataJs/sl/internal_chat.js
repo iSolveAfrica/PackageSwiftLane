@@ -124,7 +124,7 @@
  function renderPeople(){const box2=$('[data-ic-people]'),q=$('[data-ic-people-search]').value.trim().toLowerCase();box2.replaceChildren();
   const rows=directory.filter(u=>nameOf(u).toLowerCase().includes(q));
   rows.forEach(u=>{const row=el('div','ich-person'),b=el('button','ich-person-main');b.type='button';
-   b.append(av(nameOf(u),u.avatar),el('span','ich-chat-title',nameOf(u)));
+   const nt=el('span','ich-chat-text');nt.append(el('span','ich-chat-title',nameOf(u)),el('span','ich-chat-prev',u.role||''));b.append(av(nameOf(u),u.avatar),nt);if(u.badge){const im=el('img','ich-badge');im.src=u.badge;im.alt=(u.role||'')+' badge';im.title=u.role||'';im.loading='lazy';b.append(im);}
    b.title='Message '+nameOf(u);b.addEventListener('click',()=>dm(u.id));
    const cb=el('input');cb.type='checkbox';cb.className='ich-pick';cb.checked=picked.has(String(u.id));cb.setAttribute('aria-label','Add '+nameOf(u)+' to a group');
    cb.addEventListener('change',()=>{cb.checked?picked.add(String(u.id)):picked.delete(String(u.id));groupbar();});
