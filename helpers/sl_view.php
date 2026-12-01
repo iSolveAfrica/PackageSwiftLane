@@ -354,3 +354,32 @@ function sl_brandLogo(string $variant = 'color', int $height = 34, string $class
     $ratio = $variant === 'mark' ? 1 : 720 / 400;
     return '<img class="sl-brand-logo ' . h($class) . '" src="' . h($src) . '" alt="' . h($core->site_name ?? 'Swift Lane Logistics') . '" height="' . $height . '" width="' . (int) round($height * $ratio) . '" decoding="async">';
 }
+
+/**
+ * Coloured badge for a role. Known roles get a fixed colour (super admin gold, admin violet,
+ * managers blue, finance green, support teal, warehouse amber, riders orange, customers grey);
+ * any other role gets a steady colour picked from its name, so every role has its own badge.
+ */
+function sl_roleBadge(string $role, string $extra = ''): string
+{
+    $role = trim($role);
+    if ($role === '') return '';
+    $l = strtolower($role);
+    $map = [
+        ['super', 'gold', '★'], ['admin', 'violet', '◆'], ['manag', 'blue', '▲'], ['director', 'blue', '▲'], ['supervis', 'blue', '▲'],
+        ['financ', 'green', '₵'], ['account', 'green', '₵'], ['cashier', 'green', '₵'],
+        ['support', 'teal', '●'], ['custom', 'slate', '●'], ['client', 'slate', '●'], ['service', 'teal', '●'],
+        ['warehouse', 'amber', '■'], ['operat', 'amber', '■'], ['agent', 'amber', '■'], ['agency', 'amber', '■'],
+        ['driver', 'orange', '➜'], ['rider', 'orange', '➜'], ['courier', 'orange', '➜'], ['dev', 'pink', '⌘'], ['employee', 'sky', '●'],
+    ];
+    $tone = '';
+    $mark = '●';
+    foreach ($map as [$k, $t, $m]) {
+        if (strpos($l, $k) !== false) { $tone = $t; $mark = $m; break; }
+    }
+    if ($tone === '') {
+        $pal = ['violet', 'blue', 'green', 'teal', 'amber', 'orange', 'pink', 'sky', 'rose', 'lime'];
+        $tone = $pal[crc32($l) % count($pal)];
+    }
+    return '<span class="sl-role-badge rb-' . $tone . ($extra !== '' ? ' ' . h($extra) : '') . '"><span class="rb-m" aria-hidden="true">' . $mark . '</span>' . h($role) . '</span>';
+}

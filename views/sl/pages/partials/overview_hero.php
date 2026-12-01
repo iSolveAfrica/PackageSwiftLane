@@ -62,15 +62,19 @@ if (!$adminView) include __DIR__ . '/overview_work.php';
 <div class="ovh-wrap"><div class="ovh-grid<?= count($hc) <= 2 ? ' few' : '' ?>" style="--rows:<?= max(1, (int) ceil(count($hc) / 2)) ?>">
   <section class="ovh-me" aria-label="You">
     <div class="ovh-me-top">
-      <?= $slPic(64, false) ?>
-      <div class="col grow" style="min-width:0">
-        <b class="ovh-hello"><?= h($hp['greet']) ?>, <?= h($hp['name']) ?></b>
-        <?php $ck = (array) ($hp['clocks'] ?? []); ?>
-        <span class="ovh-date" data-ovh-date><?= h(ucwords(strtolower((string) ($ck[0]['day'] ?? '')))) ?></span>
-        <span class="ovh-times" data-ovh-clocks><?php foreach ($ck as $i => $c): ?><?= $i ? '<span class="ovh-sep">·</span>' : '' ?><span data-tz="<?= h($c['tz']) ?>"><b data-t><?= h($c['time']) ?></b> <?= h($c['label']) ?></span><?php endforeach; ?></span>
-        <span class="mut sm"><?= h($slSub ?? '') ?><?= $hp['last'] ? ' · last visit ' . h($hp['last']) : '' ?></span>
+      <div class="ovh-hi">
+        <?= $slPic(64, false) ?>
+        <div class="col g4" style="min-width:0">
+          <b class="ovh-hello"><?= h($hp['greet']) ?>, <span class="ovh-first"><?= h($slFirst ?? $hp['name']) ?></span></b>
+          <span class="ovh-badges"><?= sl_roleBadge((string) (($slRole ?? '') ?: (!empty($slIsClient) ? 'Customer' : ''))) ?><?php if (!empty($slOffice)): ?><span class="ovh-office"><i class="ic ic-sm i-pin" aria-hidden="true"></i><?= h($slOffice) ?></span><?php endif; ?></span>
+        </div>
       </div>
       <a class="sl-btn sm ghost ovh-prof" href="<?= h($slProfileUrl ?? '#') ?>"><i class="ic ic-sm i-user" aria-hidden="true"></i>My profile</a>
+      <?php $ck = (array) ($hp['clocks'] ?? []); ?>
+      <div class="ovh-when">
+        <span class="ovh-date" data-ovh-date><?= h(ucwords(strtolower((string) ($ck[0]['day'] ?? '')))) ?></span>
+        <span class="ovh-times" data-ovh-clocks><?php foreach ($ck as $i => $c): ?><?= $i ? '<span class="ovh-sep">·</span>' : '' ?><span data-tz="<?= h($c['tz']) ?>"><b data-t><?= h($c['time']) ?></b> <?= h($c['label']) ?></span><?php endforeach; ?></span>
+      </div>
     </div>
     <?php if ($hp['logOn']):
         $tiles = [
