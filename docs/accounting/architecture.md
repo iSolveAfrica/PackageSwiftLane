@@ -4,7 +4,7 @@ This design targets the existing PHP and MySQL application on temp. The implemen
 
 ## Decisions required before financial migration
 
-Choose the ledger base currency, cutover date, and whether historical shipment invoices and payments become opening balances or individual dated postings. Configure fiscal year, tax codes and rates explicitly before posting. Preserve original transaction currency, rate, source date and source identifiers.
+The user confirmed USD for operational source amounts and GHS for accounting. Use the exchange rate effective when each value is entered and retain that rate on the financial record. Choose the cutover date and whether historical shipment invoices and payments become opening balances or individual dated postings. Configure fiscal year, tax codes and rates explicitly before posting. Preserve original transaction currency, rate, source date and source identifiers.
 
 ## Shared accounting core
 
@@ -80,3 +80,7 @@ Invalidate relevant caches across users and agencies after commit. Open pages mu
 Revenue and cash receipts remain separate measures. Reports must identify which measure they display and use the same authoritative figures as their detail rows. AI tools use the same authorized queries and include the financial revision behind an amount.
 
 Acceptance must cover an upward and downward price change, grouped items, discounts, taxes, partial payment, overpayment, cancellation, refund, customer transfer, consolidation transfer, concurrent edits, repeated event delivery and a failed consumer retry. Verify the result through the actual pricing screen, customer bill, checkout, ledger, report and AI data tool for both air and sea shipments.
+
+## Currency implementation status
+
+The Accounting route provides a permission-checked entry-date conversion preview backed by the existing exchange-rate audit history. Historical date-only previews use the rate effective at end of day. Actual posting must resolve the precise entry timestamp and persist the returned rate metadata with the amount. Missing history blocks conversion. Ledger persistence, source-event synchronization and the remaining operations modules are pending implementation.
