@@ -216,8 +216,10 @@
 /* Greeting: photo + "Good morning, First name", role badge, date, Ghana and US times */
 .ovh-me-top { align-items: flex-start; }
 .ovh-hi { display: flex; align-items: center; gap: 14px; flex: 1 1 260px; min-width: 0; }
-.ovh-hello { font-size: 24px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
-.ovh-first { background: linear-gradient(90deg, var(--violet, #6b5bff), #2f80ed); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.ovh-greet { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.ovh-hello { font-size: 15px; font-weight: 500; color: var(--muted); line-height: 1.2; }
+.ovh-first { font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.ovh-first { padding-bottom: 2px; background: linear-gradient(90deg, var(--violet, #6b5bff), #2f80ed); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .ovh-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ovh-office { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--muted); }
 .ovh-when { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding-left: 78px; }
@@ -225,7 +227,7 @@
 .ovh-times { font-size: 14px; color: var(--muted); }
 .ovh-times b { color: var(--ink, inherit); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ovh-sep { margin: 0 8px; opacity: .5; }
-@media (max-width: 560px) { .ovh-when { padding-left: 0; } .ovh-hello { font-size: 21px; } }
-.ovh-badge { flex: none; margin-left: auto; display: inline-flex; align-items: center; }
-.ovh-badge .sl-role-img { height: 58px; width: auto; }
-@media (max-width: 560px) { .ovh-badge .sl-role-img { height: 46px; } }
+@media (max-width: 560px) { .ovh-when { padding-left: 0; } .ovh-first { font-size: 24px; } }
+.ovh-badge { flex: none; margin-left: auto; display: inline-flex; align-items: center; justify-content: center; padding: 4px; border-radius: 16px; background: color-mix(in srgb, var(--violet, #6b5bff) 8%, transparent); }
+.ovh-badge .sl-role-img { height: 52px; width: auto; display: block; filter: drop-shadow(0 4px 8px rgba(40, 30, 120, .18)); }
+@media (max-width: 560px) { .ovh-badge .sl-role-img { height: 44px; } }

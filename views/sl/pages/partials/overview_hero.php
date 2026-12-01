@@ -64,13 +64,13 @@ if (!$adminView) include __DIR__ . '/overview_work.php';
     <div class="ovh-me-top">
       <div class="ovh-hi">
         <?= $slPic(64, false) ?>
-        <div class="col g4" style="min-width:0">
-          <b class="ovh-hello"><?= h($hp['greet']) ?>, <span class="ovh-first"><?= h($slFirst ?? $hp['name']) ?></span></b>
+        <div class="ovh-greet">
+          <span class="ovh-hello"><?= h($hp['greet']) ?>,</span>
+          <b class="ovh-first"><?= h($slFirst ?? $hp['name']) ?></b>
           <?php if (!empty($slOffice)): ?><span class="ovh-office"><i class="ic ic-sm i-pin" aria-hidden="true"></i><?= h($slOffice) ?></span><?php endif; ?>
         </div>
         <span class="ovh-badge"><?= sl_roleBadge((string) (($slRole ?? '') ?: (!empty($slIsClient) ? 'Customer' : '')), '', 58) ?></span>
       </div>
-      <a class="sl-btn sm ghost ovh-prof" href="<?= h($slProfileUrl ?? '#') ?>"><i class="ic ic-sm i-user" aria-hidden="true"></i>My profile</a>
       <?php $ck = (array) ($hp['clocks'] ?? []); ?>
       <div class="ovh-when">
         <span class="ovh-date" data-ovh-date><?= h(ucwords(strtolower((string) ($ck[0]['day'] ?? '')))) ?></span>
@@ -108,12 +108,11 @@ if (!$adminView) include __DIR__ . '/overview_work.php';
       <?= $bars($hp['bars'], 'violet') ?>
     </div>
     <?php endif; ?>
-    <?php if ($hp['chips'] || $hp['logOn']): ?>
     <div class="ovh-chips">
       <?php foreach ($hp['chips'] as $c): ?><a href="<?= h($c['href']) ?>"><i class="ic ic-sm <?= h($c['icon']) ?>" aria-hidden="true"></i><?= h($c['l']) ?> <b><?= sl_num($c['n']) ?></b></a><?php endforeach; ?>
       <?php if ($hp['logOn']): ?><a href="<?= h(sl_route('ActivityLogs')) ?>"><i class="ic ic-sm i-activity" aria-hidden="true"></i>My activity</a><?php endif; ?>
+      <a href="<?= h($slProfileUrl ?? '#') ?>"><i class="ic ic-sm i-user" aria-hidden="true"></i>My profile</a>
     </div>
-    <?php endif; ?>
   </section>
 
   <?php foreach ($hc as $c): ?>

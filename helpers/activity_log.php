@@ -70,6 +70,8 @@ function cdp_activityModules()
         'auth'           => 'Authentication',
         'profile'        => 'Profile',
         'locker'         => 'Locker',
+        'support'        => 'Support desk',
+        'hrm'            => 'HR & Payroll',
         'system'         => 'System',
     ];
 }
@@ -524,6 +526,9 @@ function cdp_activityClassify($endpoint)
         'reports'              => 'reports',
         'tools'                => 'settings',
         'users'                => 'users',
+        'support'              => 'support',
+        'hrm'                  => 'hrm',
+        'staffops'             => 'users',
     ];
 
     $top = '';
@@ -698,7 +703,7 @@ function cdp_activityFlushAuto()
             'module'  => $c['module'],
             'verb'    => $c['verb'],
             'label'   => $c['label'],
-            'summary' => $c['label'] . ' (' . basename($endpoint) . ')',
+            'summary' => cdp_activityAutoSummary($c, $endpoint),
             'meta'    => ['params' => cdp_activityRequestSnapshot(), 'source' => 'auto'],
         ], $hint));
     } catch (Throwable $e) {
@@ -809,6 +814,24 @@ function cdp_activityLogDocument()
 }
 
 /** "customer_packages_list" → "Customer Packages List". */
+/** Readable name of an endpoint / screen file: "desk_ajax.php" -> "Support desk". */
+function cdp_activityHumanEndpoint($file)
+{
+    $base = strtolower(preg_replace(['/\.php$/', '/_ajax(_v2)?$/', '/^ajax_/'], '', basename((string) $file)));
+    $known = ['desk' => 'Support desk', 'staffops' => 'Staff & Branches', 'hrm' => 'HR & Payroll', 'signin' => 'Work sign-in', 'comms' => 'Communications',
+        'mgmt' => 'Master View', 'console' => 'Developer console', 'notice' => 'Notice board', 'notices' => 'Notice board'];
+    return $known[$base] ?? ucwords(trim(str_replace(['_', '-'], ' ', $base)));
+}
+
+/** Summary of an automatic entry: "Support desk · Reply" instead of "System · Other (desk_ajax.php)". */
+function cdp_activityAutoSummary(array $c, $endpoint)
+{
+    $where = ($c['module'] ?? '') && !in_array($c['module'], ['system', ''], true) ? cdp_activityModuleLabel($c['module']) : cdp_activityHumanEndpoint($endpoint);
+    $act = isset($_REQUEST['action']) && is_string($_REQUEST['action']) && preg_match('/^[a-z0-9_\-]{1,40}$/i', $_REQUEST['action'])
+        ? ucfirst(str_replace(['_', '-'], ' ', $_REQUEST['action'])) : cdp_activityVerbLabel($c['verb'] ?? 'other');
+    return $where . ' · ' . $act;
+}
+
 function cdp_activityHumanPage($slug)
 {
     return ucwords(trim(str_replace(['_', '-'], ' ', (string) $slug)));

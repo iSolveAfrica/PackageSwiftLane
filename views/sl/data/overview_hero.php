@@ -137,7 +137,7 @@ function sl_ovProfile($user, $userData, array $view): array
         $kmax = $kinds ? max(1, (int) $kinds[0]->n) : 1;
         foreach ($kinds as $k) $p['kinds'][] = ['l' => function_exists('cdp_activityVerbLabel') ? cdp_activityVerbLabel($k->v) : ucfirst($k->v), 'n' => (int) $k->n, 'w' => (int) round((int) $k->n / $kmax * 100)];
         $last = sl_rows("SELECT action_label, summary, created_at FROM cdb_activity_log WHERE user_id = :u AND action <> 'page_view' AND COALESCE(verb, '') NOT IN ('view', 'login') ORDER BY id DESC LIMIT 1", [':u' => $uid]);
-        if ($last) { $p['lastLabel'] = (string) ($last[0]->summary ?: $last[0]->action_label); $p['lastAgo'] = sl_ovAgo($last[0]->created_at); }
+        if ($last) { $p['lastLabel'] = sl_ovReadableAction((string) ($last[0]->summary ?: $last[0]->action_label)); $p['lastAgo'] = sl_ovAgo($last[0]->created_at); }
     }
     $mine = 0;
     if ($view['mode'] !== 'sea') $mine += (int) sl_scalar('SELECT COUNT(*) FROM cdb_add_order WHERE user_id = :u AND is_deleted = 0 AND order_date >= :f AND order_date < :t', [':u' => $uid, ':f' => $view['from'], ':t' => $view['to']]);
@@ -371,4 +371,19 @@ function sl_ovFreight($user, array $view): array
         'showSplit' => $view['mode'] === 'all',
         'labels' => $labels, 'cur' => $cur, 'prev' => $prev, 'peak' => max(1, max($cur ?: [0]), max($prev ?: [0])), 'unit' => $unit,
     ];
+}
+
+/**
+ * "System · Other (desk_ajax.php)" -> "Support desk". Older automatic log entries carry the
+ * endpoint file name; show the screen it belongs to instead (never a raw .php name).
+ */
+function sl_ovReadableAction(string $s): string
+{
+    if (!preg_match('~^(.*?)\s*\(([^()]*?)([\w\-]+)\.php[^()]*\)\s*$~', $s, $m)) {
+        return $s;
+    }
+    $page = function_exists('cdp_activityHumanEndpoint') ? cdp_activityHumanEndpoint($m[3]) : ucwords(str_replace('_', ' ', preg_replace('/_ajax$/', '', $m[3])));
+    $prefix = trim($m[1]);
+    // a generic "System · Other" says nothing: name the screen; a real area ("Shipments · Update") is kept as it is
+    return ($prefix === '' || preg_match('~^(System|Other)(\s*·\s*\w+)?$~u', $prefix)) ? $page : $prefix;
 }
