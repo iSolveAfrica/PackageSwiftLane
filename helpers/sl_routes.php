@@ -16,6 +16,7 @@ function sl_routes(): array
         return $routes;
     }
     $routes = [
+        'AccountingCurrency' => 'accounting.php',
         // Foundation and dashboards
         'InternalChat' => 'internal_chat.php',
         'NoticeBoard' => 'notice_board.php',

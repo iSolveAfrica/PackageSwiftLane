@@ -991,196 +991,234 @@ if ($action === 'save_item' || $action === 'save_group' || $action === 'clear_gr
         exit;
     }
 
-    // NOTE: pricing stays editable even after billing — re-pricing is allowed
-    // (each change is logged); the operator re-bills to refresh the amount.
+    // Pricing updates synchronize existing bills in the same transaction.
     $lock = cdp_fsAcquireLock($order_id, $uid, $uname);
     if (!$lock['ok']) {
         echo json_encode(['ok' => false, 'error' => 'locked', 'by' => $lock['by']]);
         exit;
     }
 
-    // ---- clear_group: dissolve a group; members return to UNPRICED so the
-    // operator re-prices each explicitly (no silent total changes). -----------
-    if ($action === 'clear_group') {
+    $pricingPdo = $db->dbh;
+    $pricingErrorMode = $pricingPdo->getAttribute(PDO::ATTR_ERRMODE);
+    $pricingPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pricingPdo->beginTransaction();
+    register_shutdown_function(function () use ($pricingPdo) {
+        if ($pricingPdo->inTransaction()) $pricingPdo->rollBack();
+    });
+    try {
+        require_once __DIR__ . '/../../helpers/fs_revenue_sync.php';
+        cdp_fsLockShipmentBills($pricingPdo, $order_id);
+
+        // ---- clear_group: dissolve a group; members return to UNPRICED so the
+        // operator re-prices each explicitly (no silent total changes). -----------
+        if ($action === 'clear_group') {
+            $token = trim((string) ($_REQUEST['group'] ?? ''));
+            if ($token === '') {
+                echo json_encode(['ok' => false, 'error' => 'bad_request']);
+                exit;
+            }
+            $db->cdp_query("SELECT COUNT(*) AS n FROM cdb_add_order_item WHERE order_id = :oid AND order_item_weight_group = :g");
+            $db->bind(':oid', $order_id);
+            $db->bind(':g', $token);
+            if (!$db->cdp_execute()) {
+                throw new RuntimeException('Could not save pricing changes.');
+            }
+            $nRow = $db->cdp_registro();
+            $n = $nRow ? (int) $nRow->n : 0;
+
+            $db->cdp_query("UPDATE cdb_add_order_item
+                            SET order_item_weight_group = NULL, order_item_weight = 0,
+                                custom_price = NULL, priced_at = NULL
+                            WHERE order_id = :oid AND order_item_weight_group = :g");
+            $db->bind(':oid', $order_id);
+            $db->bind(':g', $token);
+            if (!$db->cdp_execute()) {
+                throw new RuntimeException('Could not save pricing changes.');
+            }
+
+            $totals = cdp_recalcCourierShipmentTotals($order_id);
+            fs_log_history($uid, $order_id, 'ungrouped ' . $n . ' item(s) — pricing reset');
+
+            $pricingPdo->commit();
+            $pstat = fs_item_stats([$order_id]);
+            echo json_encode([
+                'ok'            => true,
+                'package_total' => $totals ? $totals['total_order'] : null,
+                'pkg_stat'      => $pstat[$order_id] ?? null,
+                'aggregates'    => fs_aggregates($cid, $sid),
+            ]);
+            exit;
+        }
+
+        // ---- save_item / save_group share value parsing. -------------------------
+        $mode  = (($_REQUEST['mode'] ?? 'weight') === 'custom') ? 'custom' : 'weight';
+        $value = (float) str_replace(',', '', (string) ($_REQUEST['value'] ?? ''));
+        $rawIn = trim((string) ($_REQUEST['value'] ?? ''));
+        $currency = (strtolower((string) ($_REQUEST['currency'] ?? 'usd')) === 'ghs') ? 'ghs' : 'usd';
+
+        if ($rawIn === '' || !is_numeric(str_replace(',', '', $rawIn)) || $value < 0) {
+            echo json_encode(['ok' => false, 'error' => 'invalid_value', 'message' => 'Enter a value of 0 or more.']);
+            exit;
+        }
+        if ($mode === 'custom' && $currency === 'ghs' && $value > 0) {
+            $value = round(cdp_ghsToUsd($value, (float) $core->exchange_rate), 2);
+        }
+
+        if ($action === 'save_item') {
+            $order_item_id = (int) ($_REQUEST['order_item_id'] ?? 0);
+            if ($order_item_id <= 0) {
+                echo json_encode(['ok' => false, 'error' => 'bad_request']);
+                exit;
+            }
+
+            // Grouped items are priced through their group, never individually.
+            $db->cdp_query("SELECT order_item_weight_group, order_item_description FROM cdb_add_order_item
+                            WHERE order_item_id = :iid AND order_id = :oid LIMIT 1");
+            $db->bind(':iid', $order_item_id);
+            $db->bind(':oid', $order_id);
+            if (!$db->cdp_execute()) {
+                throw new RuntimeException('Could not save pricing changes.');
+            }
+            $itRow = $db->cdp_registro();
+            if (!$itRow) {
+                echo json_encode(['ok' => false, 'error' => 'bad_request']);
+                exit;
+            }
+            if (trim((string) ($itRow->order_item_weight_group ?? '')) !== '') {
+                echo json_encode(['ok' => false, 'error' => 'grouped', 'message' => 'This item is priced through its group.']);
+                exit;
+            }
+
+            if ($mode === 'custom') {
+                $db->cdp_query("UPDATE cdb_add_order_item SET custom_price = :cp, order_item_weight = 0, priced_at = NOW()
+                                WHERE order_item_id = :iid AND order_id = :oid");
+                $db->bind(':cp', $value);
+            } else {
+                $db->cdp_query("UPDATE cdb_add_order_item SET order_item_weight = :w, custom_price = NULL, priced_at = NOW()
+                                WHERE order_item_id = :iid AND order_id = :oid");
+                $db->bind(':w', $value);
+            }
+            $db->bind(':iid', $order_item_id);
+            $db->bind(':oid', $order_id);
+            if (!$db->cdp_execute()) {
+                throw new RuntimeException('Could not save pricing changes.');
+            }
+
+            $totals = cdp_recalcCourierShipmentTotals($order_id);
+
+            $desc = trim((string) ($itRow->order_item_description ?? ''));
+            if ($desc === '') {
+                $desc = 'item';
+            }
+            $what = ($mode === 'custom')
+                ? 'set "' . $desc . '" custom price to $' . number_format($value, 2) . ' USD'
+                : 'set "' . $desc . '" weight to ' . rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.') . ' lb';
+            fs_log_history($uid, $order_id, $what);
+
+            $pricingPdo->commit();
+            $pstat = fs_item_stats([$order_id]);
+            echo json_encode([
+                'ok'            => true,
+                'usd_value'     => $value,
+                'package_total' => $totals ? $totals['total_order'] : null,
+                'pkg_stat'      => $pstat[$order_id] ?? null,
+                'aggregates'    => fs_aggregates($cid, $sid),
+                'history'       => ['who' => $uname, 'what' => $what, 'when' => date('Y-m-d H:i')],
+            ]);
+            exit;
+        }
+
+        // ---- save_group: create a new group from item ids, or re-price an
+        // existing one (token). The shared value covers the whole batch. ----------
         $token = trim((string) ($_REQUEST['group'] ?? ''));
         if ($token === '') {
-            echo json_encode(['ok' => false, 'error' => 'bad_request']);
-            exit;
-        }
-        $db->cdp_query("SELECT COUNT(*) AS n FROM cdb_add_order_item WHERE order_id = :oid AND order_item_weight_group = :g");
-        $db->bind(':oid', $order_id);
-        $db->bind(':g', $token);
-        $db->cdp_execute();
-        $nRow = $db->cdp_registro();
-        $n = $nRow ? (int) $nRow->n : 0;
-
-        $db->cdp_query("UPDATE cdb_add_order_item
-                        SET order_item_weight_group = NULL, order_item_weight = 0,
-                            custom_price = NULL, priced_at = NULL
-                        WHERE order_id = :oid AND order_item_weight_group = :g");
-        $db->bind(':oid', $order_id);
-        $db->bind(':g', $token);
-        $db->cdp_execute();
-
-        $totals = cdp_recalcCourierShipmentTotals($order_id);
-        fs_log_history($uid, $order_id, 'ungrouped ' . $n . ' item(s) — pricing reset');
-
-        $pstat = fs_item_stats([$order_id]);
-        echo json_encode([
-            'ok'            => true,
-            'package_total' => $totals ? $totals['total_order'] : null,
-            'pkg_stat'      => $pstat[$order_id] ?? null,
-            'aggregates'    => fs_aggregates($cid, $sid),
-        ]);
-        exit;
-    }
-
-    // ---- save_item / save_group share value parsing. -------------------------
-    $mode  = (($_REQUEST['mode'] ?? 'weight') === 'custom') ? 'custom' : 'weight';
-    $value = (float) str_replace(',', '', (string) ($_REQUEST['value'] ?? ''));
-    $rawIn = trim((string) ($_REQUEST['value'] ?? ''));
-    $currency = (strtolower((string) ($_REQUEST['currency'] ?? 'usd')) === 'ghs') ? 'ghs' : 'usd';
-
-    if ($rawIn === '' || !is_numeric(str_replace(',', '', $rawIn)) || $value < 0) {
-        echo json_encode(['ok' => false, 'error' => 'invalid_value', 'message' => 'Enter a value of 0 or more.']);
-        exit;
-    }
-    if ($mode === 'custom' && $currency === 'ghs' && $value > 0) {
-        $value = round(cdp_ghsToUsd($value, (float) $core->exchange_rate), 2);
-    }
-
-    if ($action === 'save_item') {
-        $order_item_id = (int) ($_REQUEST['order_item_id'] ?? 0);
-        if ($order_item_id <= 0) {
-            echo json_encode(['ok' => false, 'error' => 'bad_request']);
-            exit;
-        }
-
-        // Grouped items are priced through their group, never individually.
-        $db->cdp_query("SELECT order_item_weight_group, order_item_description FROM cdb_add_order_item
-                        WHERE order_item_id = :iid AND order_id = :oid LIMIT 1");
-        $db->bind(':iid', $order_item_id);
-        $db->bind(':oid', $order_id);
-        $db->cdp_execute();
-        $itRow = $db->cdp_registro();
-        if (!$itRow) {
-            echo json_encode(['ok' => false, 'error' => 'bad_request']);
-            exit;
-        }
-        if (trim((string) ($itRow->order_item_weight_group ?? '')) !== '') {
-            echo json_encode(['ok' => false, 'error' => 'grouped', 'message' => 'This item is priced through its group.']);
-            exit;
-        }
-
-        if ($mode === 'custom') {
-            $db->cdp_query("UPDATE cdb_add_order_item SET custom_price = :cp, order_item_weight = 0, priced_at = NOW()
-                            WHERE order_item_id = :iid AND order_id = :oid");
-            $db->bind(':cp', $value);
+            $ids = $_REQUEST['item_ids'] ?? '';
+            if (!is_array($ids)) {
+                $ids = explode(',', (string) $ids);
+            }
+            $ids = array_values(array_filter(array_map('intval', $ids)));
+            if (count($ids) < 2) {
+                echo json_encode(['ok' => false, 'error' => 'bad_request', 'message' => 'Select at least two items to group.']);
+                exit;
+            }
+            $in = implode(',', $ids);
+            $db->cdp_query("SELECT COUNT(*) AS n FROM cdb_add_order_item
+                            WHERE order_id = :oid AND order_item_id IN ($in)
+                              AND (order_item_weight_group IS NULL OR order_item_weight_group = '')");
+            $db->bind(':oid', $order_id);
+            if (!$db->cdp_execute()) {
+                throw new RuntimeException('Could not save pricing changes.');
+            }
+            $vRow = $db->cdp_registro();
+            if (($vRow ? (int) $vRow->n : 0) !== count($ids)) {
+                echo json_encode(['ok' => false, 'error' => 'bad_request', 'message' => 'One or more items are already grouped.']);
+                exit;
+            }
+            $token = 'grp_' . substr(md5(uniqid('', true)), 0, 10);
+            $memberWhere = "order_item_id IN ($in)"; // $in is sanitized ints
+            $isExisting  = false;
+            $count = count($ids);
         } else {
-            $db->cdp_query("UPDATE cdb_add_order_item SET order_item_weight = :w, custom_price = NULL, priced_at = NOW()
-                            WHERE order_item_id = :iid AND order_id = :oid");
-            $db->bind(':w', $value);
+            $db->cdp_query("SELECT COUNT(*) AS n FROM cdb_add_order_item WHERE order_id = :oid AND order_item_weight_group = :g");
+            $db->bind(':oid', $order_id);
+            $db->bind(':g', $token);
+            if (!$db->cdp_execute()) {
+                throw new RuntimeException('Could not save pricing changes.');
+            }
+            $cRow  = $db->cdp_registro();
+            $count = $cRow ? (int) $cRow->n : 0;
+            if ($count < 1) {
+                echo json_encode(['ok' => false, 'error' => 'bad_request', 'message' => 'Group not found.']);
+                exit;
+            }
+            $memberWhere = "order_item_weight_group = :gsel";
+            $isExisting  = true;
         }
-        $db->bind(':iid', $order_item_id);
+
+        $setValue = ($mode === 'custom')
+            ? "custom_price = :v, order_item_weight = 0"
+            : "order_item_weight = :v, custom_price = NULL";
+        $db->cdp_query("UPDATE cdb_add_order_item
+                        SET order_item_weight_group = :g, $setValue, priced_at = NOW()
+                        WHERE order_id = :oid AND $memberWhere");
+        $db->bind(':g', $token);
+        $db->bind(':v', $value);
         $db->bind(':oid', $order_id);
-        $db->cdp_execute();
+        if ($isExisting) {
+            $db->bind(':gsel', $token);
+        }
+        if (!$db->cdp_execute()) {
+            throw new RuntimeException('Could not save pricing changes.');
+        }
 
         $totals = cdp_recalcCourierShipmentTotals($order_id);
 
-        $desc = trim((string) ($itRow->order_item_description ?? ''));
-        if ($desc === '') {
-            $desc = 'item';
-        }
-        $what = ($mode === 'custom')
-            ? 'set "' . $desc . '" custom price to $' . number_format($value, 2) . ' USD'
-            : 'set "' . $desc . '" weight to ' . rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.') . ' lb';
+        $what = 'priced a group of ' . $count . ' item(s) together at '
+            . ($mode === 'custom' ? '$' . number_format($value, 2) . ' USD' : rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.') . ' lb');
         fs_log_history($uid, $order_id, $what);
 
         $pstat = fs_item_stats([$order_id]);
+        if ($pricingPdo->inTransaction()) $pricingPdo->commit();
         echo json_encode([
             'ok'            => true,
-            'usd_value'     => $value,
+            'group'         => $token,
             'package_total' => $totals ? $totals['total_order'] : null,
             'pkg_stat'      => $pstat[$order_id] ?? null,
             'aggregates'    => fs_aggregates($cid, $sid),
             'history'       => ['who' => $uname, 'what' => $what, 'when' => date('Y-m-d H:i')],
         ]);
         exit;
+    } catch (Throwable $error) {
+        if ($pricingPdo->inTransaction()) $pricingPdo->rollBack();
+        error_log('Financial sheet pricing: ' . $error->getMessage());
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'error' => 'pricing_failed',
+            'message' => $error instanceof DomainException ? $error->getMessage() : 'The price could not be saved. Please retry.']);
+        exit;
+    } finally {
+        $pricingPdo->setAttribute(PDO::ATTR_ERRMODE, $pricingErrorMode);
     }
 
-    // ---- save_group: create a new group from item ids, or re-price an
-    // existing one (token). The shared value covers the whole batch. ----------
-    $token = trim((string) ($_REQUEST['group'] ?? ''));
-    if ($token === '') {
-        $ids = $_REQUEST['item_ids'] ?? '';
-        if (!is_array($ids)) {
-            $ids = explode(',', (string) $ids);
-        }
-        $ids = array_values(array_filter(array_map('intval', $ids)));
-        if (count($ids) < 2) {
-            echo json_encode(['ok' => false, 'error' => 'bad_request', 'message' => 'Select at least two items to group.']);
-            exit;
-        }
-        $in = implode(',', $ids);
-        $db->cdp_query("SELECT COUNT(*) AS n FROM cdb_add_order_item
-                        WHERE order_id = :oid AND order_item_id IN ($in)
-                          AND (order_item_weight_group IS NULL OR order_item_weight_group = '')");
-        $db->bind(':oid', $order_id);
-        $db->cdp_execute();
-        $vRow = $db->cdp_registro();
-        if (($vRow ? (int) $vRow->n : 0) !== count($ids)) {
-            echo json_encode(['ok' => false, 'error' => 'bad_request', 'message' => 'One or more items are already grouped.']);
-            exit;
-        }
-        $token = 'grp_' . substr(md5(uniqid('', true)), 0, 10);
-        $memberWhere = "order_item_id IN ($in)"; // $in is sanitized ints
-        $isExisting  = false;
-        $count = count($ids);
-    } else {
-        $db->cdp_query("SELECT COUNT(*) AS n FROM cdb_add_order_item WHERE order_id = :oid AND order_item_weight_group = :g");
-        $db->bind(':oid', $order_id);
-        $db->bind(':g', $token);
-        $db->cdp_execute();
-        $cRow  = $db->cdp_registro();
-        $count = $cRow ? (int) $cRow->n : 0;
-        if ($count < 1) {
-            echo json_encode(['ok' => false, 'error' => 'bad_request', 'message' => 'Group not found.']);
-            exit;
-        }
-        $memberWhere = "order_item_weight_group = :gsel";
-        $isExisting  = true;
-    }
-
-    $setValue = ($mode === 'custom')
-        ? "custom_price = :v, order_item_weight = 0"
-        : "order_item_weight = :v, custom_price = NULL";
-    $db->cdp_query("UPDATE cdb_add_order_item
-                    SET order_item_weight_group = :g, $setValue, priced_at = NOW()
-                    WHERE order_id = :oid AND $memberWhere");
-    $db->bind(':g', $token);
-    $db->bind(':v', $value);
-    $db->bind(':oid', $order_id);
-    if ($isExisting) {
-        $db->bind(':gsel', $token);
-    }
-    $db->cdp_execute();
-
-    $totals = cdp_recalcCourierShipmentTotals($order_id);
-
-    $what = 'priced a group of ' . $count . ' item(s) together at '
-        . ($mode === 'custom' ? '$' . number_format($value, 2) . ' USD' : rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.') . ' lb');
-    fs_log_history($uid, $order_id, $what);
-
-    $pstat = fs_item_stats([$order_id]);
-    echo json_encode([
-        'ok'            => true,
-        'group'         => $token,
-        'package_total' => $totals ? $totals['total_order'] : null,
-        'pkg_stat'      => $pstat[$order_id] ?? null,
-        'aggregates'    => fs_aggregates($cid, $sid),
-        'history'       => ['who' => $uname, 'what' => $what, 'when' => date('Y-m-d H:i')],
-    ]);
-    exit;
 }
 
 // ----------------------------------------------------------------------------
@@ -1486,7 +1524,7 @@ if ($action === 'payment_form') {
         exit;
     }
 
-    $rate   = (float) $core->exchange_rate;
+    $rate   = (float) ($billedRow->exchange_rate ?: $core->exchange_rate);
     $groups = fs_customer_groups($cid);
     if (!isset($groups[$sid])) {
         echo json_encode(['ok' => false, 'error' => 'no_packages', 'message' => 'No packages for this customer.']);
@@ -1630,7 +1668,7 @@ if ($action === 'record_payment') {
         : (float) cdp_customerPayableGhs((float) $billedRow->amount_usd, true, (float) $core->exchange_rate)['total'];
 
     // This customer's packages + their GHS prices.
-    $rate   = (float) $core->exchange_rate;
+    $rate   = (float) ($billedRow->exchange_rate ?: $core->exchange_rate);
     $groups = fs_customer_groups($cid);
     if (!isset($groups[$sid])) {
         echo json_encode(['ok' => false, 'error' => 'no_packages', 'message' => 'No packages for this customer.']);
