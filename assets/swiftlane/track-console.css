@@ -251,3 +251,15 @@
 .tc-art-img img { display: block; width: 100%; height: auto; max-height: 170px; object-fit: contain; object-position: left center; }
 /* the ship-at-sea drawing has a white background: give it a light plate on the dark console instead of editing it */
 .tc-art-img.light { background: #fff; border-radius: 14px; padding: 6px; }
+
+/* "Details & actions" shown on the page, in the panel under the tabs (no pop-up) */
+.tc-inline { display: flex; flex-direction: column; gap: 16px; padding: 18px 20px 22px; }
+.tc-inline[hidden] { display: none; }
+.tc-inline h4 { margin: 0; font-size: 13px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--tc-mut); }
+.tc-inline .tcp-h b { font-size: 22px; }
+.tc.tc--details .tc-body.on { display: none; }
+.tc-more[aria-expanded="true"] { background: color-mix(in srgb, var(--tc-acc) 22%, transparent); color: var(--tc-acc); align-self: center; }
+@container tcp (max-width: 760px) { .tc-inline .tcp-cols { grid-template-columns: 1fr; } .tc-inline .tcp-route { grid-template-columns: 1fr; } }
+/* search hint under the box ("Searching all shipments…", "3 found in all shipments") */
+.tc-hint { margin: -4px 2px 6px; font-size: 13px; color: var(--tc-mut); }
+.tc-hint[hidden] { display: none; }

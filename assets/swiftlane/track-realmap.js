@@ -67,9 +67,9 @@
     }).catch(function () { holder.remove(); box.classList.remove('real'); });
   }
 
-  function init() {
+  function init(root) {
     if (!window.SLMaps || !(window.SLMaps.config || {}).trackingReal) return;
-    document.querySelectorAll('[data-tc-real]').forEach(function (box) {
+    ((root && root.querySelectorAll) ? root : document).querySelectorAll('[data-tc-real]').forEach(function (box) {
       if (box._trm) return; box._trm = true;
       var lanes = JSON.parse(box.getAttribute('data-tc-real') || '[]');
       mount(box, lanes, function () { var on = box.querySelector('[data-tc-geo].on'); return on ? on.getAttribute('data-tc-geo') : (lanes[0] && lanes[0].key); }, { maxZoom: 6 });
@@ -80,5 +80,6 @@
       if (lane) mount(box, [lane], function () { return lane.key; }, { maxZoom: 6 });
     });
   }
+  window.slTrackRealInit = init;   // the console calls it after swapping in search results
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

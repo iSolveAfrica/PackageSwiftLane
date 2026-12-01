@@ -40,7 +40,7 @@ $chip = function (float $x, float $y, string $k, string $v, string $anchor = 'le
 <script defer src="<?= h(cdp_asset('assets/swiftlane/track-console.js')) ?>"></script>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/track-realmap.css')) ?>">
 <script defer src="<?= h(cdp_asset('assets/swiftlane/track-realmap.js')) ?>"></script>
-<div class="tc-wrap"><section class="tc<?= $tcLight ? ' tc--light' : '' ?>" id="<?= h($tcUid) ?>" data-tc aria-label="Live tracking">
+<div class="tc-wrap"><section class="tc<?= $tcLight ? ' tc--light' : '' ?>" id="<?= h($tcUid) ?>" data-tc data-tc-search="<?= $tcNoun === 'consolidations' || $tcNavigate ? '' : h('live_tracking.php') ?>"<?= !empty($tc['q']) ? ' data-tc-server-q="' . h(strtolower($tc['q'])) . '"' : '' ?> aria-label="Live tracking">
 <svg class="tc-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="<?= $tcUid ?>-plane" viewBox="0 0 600 190"><defs>
 <linearGradient id="<?= $tcUid ?>-fus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE58A"/><stop offset=".28" stop-color="#FFCC33"/><stop offset=".7" stop-color="#F2B400"/><stop offset="1" stop-color="#B98600"/></linearGradient>
 <linearGradient id="<?= $tcUid ?>-fin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD84D"/><stop offset="1" stop-color="#E8A900"/></linearGradient>
@@ -82,7 +82,8 @@ $chip = function (float $x, float $y, string $k, string $v, string $anchor = 'le
       <span class="grow"></span>
       <?php if ($tcExpand): ?><a class="tc-ib" href="<?= h($tcExpand) ?>" aria-label="Open the full page"><i class="ic ic-sm i-expand" aria-hidden="true"></i></a><?php endif; ?>
     </div>
-    <label class="tc-search"><i class="ic ic-sm i-search" aria-hidden="true"></i><input type="search" data-tc-q placeholder="<?= $tcFilters ? 'Search' : 'Narrow' ?> <?= $tcNoun === 'consolidations' ? 'container, carrier' : 'tracking, customer, container' ?>…" aria-label="Search the tracking list"></label>
+    <label class="tc-search"><i class="ic ic-sm i-search" aria-hidden="true"></i><input type="search" data-tc-q value="<?= h($tc['q'] ?? '') ?>" enterkeyhint="search" placeholder="<?= $tcFilters ? 'Search' : 'Narrow' ?> <?= $tcNoun === 'consolidations' ? 'container, carrier' : 'tracking, customer, container' ?>…" aria-label="Search the tracking list"></label>
+    <p class="tc-hint" data-tc-hint hidden></p>
     <?php if ($tcFilters): ?>
     <div class="tc-filters" role="group" aria-label="Filter">
       <button type="button" class="on" data-tc-f="all">All <?= $tcNoun === 'consolidations' ? 'loads' : 'shipments' ?></button>
@@ -160,6 +161,7 @@ $chip = function (float $x, float $y, string $k, string $v, string $anchor = 'le
         <span class="grow"></span>
         <?php if ($first): ?><button type="button" class="tc-more" data-tc-pop-open><i class="ic ic-sm i-edit" aria-hidden="true"></i>Details &amp; actions</button><a class="tc-ib" data-tc-open href="<?= h($first['href']) ?>" aria-label="Open the selected record"><i class="ic ic-sm i-expand" aria-hidden="true"></i></a><?php endif; ?>
       </div>
+      <div class="tc-inline" data-tc-inline hidden></div>
       <?php foreach ($items as $i => $it): ?>
       <div class="tc-body<?= $i === 0 ? ' on' : '' ?>" data-tc-body="<?= h($it['key']) ?>" data-href="<?= h($it['href']) ?>">
         <div class="tc-idrow"><b class="tc-code mono"><?= h($it['code']) ?></b><span class="tc-badge <?= $it['late'] ? 'late' : h($it['cls']) ?>"><?= h(strtoupper($it['st'])) ?></span><?php if ($it['late']): ?><span class="tc-badge late">DELAYED</span><?php endif; ?></div>
@@ -251,5 +253,4 @@ $chip = function (float $x, float $y, string $k, string $v, string $anchor = 'le
       <?php endforeach; ?>
       <?php if (!$items): ?><div class="tc-body on"><p class="tc-muted">Nothing is moving right now. New <?= h($tcNoun) ?> appear here as soon as they are registered.</p></div><?php endif; ?>
     </div>
-  <dialog class="tcp" data-tc-dialog aria-label="Record details"><div class="tcp-in" data-tc-dialog-body></div></dialog>
 </section></div>
