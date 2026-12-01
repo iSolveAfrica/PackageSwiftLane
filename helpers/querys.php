@@ -2940,7 +2940,7 @@ function cdp_getCourierPrintMultiple($id)
  * @return array stdClass rows (oid, order_prefix, order_no, detail_weight,
  *               total_order, carrier_tracking, sender_id, fname, lname, locker, sn)
  */
-function cdp_getConsolidationFinancialRows($consolidate_id)
+function cdp_getConsolidationFinancialRows($consolidate_id, $refresh = false)
 {
     static $cache = [];
 
@@ -2948,7 +2948,7 @@ function cdp_getConsolidationFinancialRows($consolidate_id)
     if ($cid <= 0) {
         return [];
     }
-    if (array_key_exists($cid, $cache)) {
+    if (!$refresh && array_key_exists($cid, $cache)) {
         return $cache[$cid];
     }
 
@@ -7259,50 +7259,69 @@ function cdp_updateCourierShipment($datos)
 function cdp_updateCourierShipmentTotals($datos)
 {
     $db = new Conexion;
+    require_once __DIR__ . '/fs_revenue_sync.php';
+    $pdo = $db->dbh;
+    $ownsTransaction = !$pdo->inTransaction();
+    $errorMode = $pdo->getAttribute(PDO::ATTR_ERRMODE);
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    try {
+        if ($ownsTransaction) $pdo->beginTransaction();
+        $bills = cdp_fsLockShipmentBills($pdo, (int) $datos['order_id']);
 
-    $db->cdp_query('UPDATE cdb_add_order SET
+        $db->cdp_query('UPDATE cdb_add_order SET
     
-    tax_value=:tax_value,
-    tax_discount=:tax_discount,
-    tax_insurance_value=:tax_insurance_value,
-    total_insured_value=:total_insured_value,
-    tax_custom_tariffis_value=:tax_custom_tariffis_value,
-    value_weight=:value_weight,
-    declared_value=:declared_value,
-    total_weight=:total_weight,
-    sub_total=:sub_total,
-    total_tax_insurance=:total_tax_insurance,
-    total_tax_custom_tariffis=:total_tax_custom_tariffis,
-    total_tax=:total_tax,
-    total_declared_value=:total_declared_value,
-    total_fixed_value=:total_fixed_value,
-    total_tax_discount=:total_tax_discount,
-    total_reexp=:total_reexp,
-    total_order=:total_order        
+        tax_value=:tax_value,
+        tax_discount=:tax_discount,
+        tax_insurance_value=:tax_insurance_value,
+        total_insured_value=:total_insured_value,
+        tax_custom_tariffis_value=:tax_custom_tariffis_value,
+        value_weight=:value_weight,
+        declared_value=:declared_value,
+        total_weight=:total_weight,
+        sub_total=:sub_total,
+        total_tax_insurance=:total_tax_insurance,
+        total_tax_custom_tariffis=:total_tax_custom_tariffis,
+        total_tax=:total_tax,
+        total_declared_value=:total_declared_value,
+        total_fixed_value=:total_fixed_value,
+        total_tax_discount=:total_tax_discount,
+        total_reexp=:total_reexp,
+        total_order=:total_order
 
-        where order_id  = :order_id
-    ');
+            where order_id  = :order_id
+        ');
 
-    $db->bind(':order_id', $datos['order_id']);
-    $db->bind(':tax_value', $datos['tax_value']);
-    $db->bind(':tax_discount', $datos['tax_discount']);
-    $db->bind(':tax_insurance_value', $datos['tax_insurance_value']);
-    $db->bind(':value_weight', $datos['value_weight']);
-    $db->bind(':sub_total', $datos['sub_total']);
-    $db->bind(':total_insured_value', $datos['total_insured_value']);
-    $db->bind(':tax_custom_tariffis_value', $datos['tax_custom_tariffis_value']);
-    $db->bind(':declared_value', $datos['declared_value']);
-    $db->bind(':total_reexp', $datos['total_reexp']);
-    $db->bind(':total_declared_value', $datos['total_declared_value']);
-    $db->bind(':total_fixed_value', $datos['total_fixed_value']);
-    $db->bind(':total_tax_discount', $datos['total_tax_discount']);
-    $db->bind(':total_tax_insurance', $datos['total_tax_insurance']);
-    $db->bind(':total_tax_custom_tariffis', $datos['total_tax_custom_tariffis']);
-    $db->bind(':total_tax', $datos['total_tax']);
-    $db->bind(':total_weight', $datos['total_weight']);
-    $db->bind(':total_order', $datos['total_order']);
+        $db->bind(':order_id', $datos['order_id']);
+        $db->bind(':tax_value', $datos['tax_value']);
+        $db->bind(':tax_discount', $datos['tax_discount']);
+        $db->bind(':tax_insurance_value', $datos['tax_insurance_value']);
+        $db->bind(':value_weight', $datos['value_weight']);
+        $db->bind(':sub_total', $datos['sub_total']);
+        $db->bind(':total_insured_value', $datos['total_insured_value']);
+        $db->bind(':tax_custom_tariffis_value', $datos['tax_custom_tariffis_value']);
+        $db->bind(':declared_value', $datos['declared_value']);
+        $db->bind(':total_reexp', $datos['total_reexp']);
+        $db->bind(':total_declared_value', $datos['total_declared_value']);
+        $db->bind(':total_fixed_value', $datos['total_fixed_value']);
+        $db->bind(':total_tax_discount', $datos['total_tax_discount']);
+        $db->bind(':total_tax_insurance', $datos['total_tax_insurance']);
+        $db->bind(':total_tax_custom_tariffis', $datos['total_tax_custom_tariffis']);
+        $db->bind(':total_tax', $datos['total_tax']);
+        $db->bind(':total_weight', $datos['total_weight']);
+        $db->bind(':total_order', $datos['total_order']);
 
-    return $db->cdp_execute();
+        if (!$db->cdp_execute()) {
+            throw new RuntimeException('Could not save shipment totals.');
+        }
+        cdp_fsSyncShipmentBills($pdo, $bills, (int) $datos['order_id']);
+        if ($ownsTransaction) $pdo->commit();
+        return true;
+    } catch (Throwable $error) {
+        if ($ownsTransaction && $pdo->inTransaction()) $pdo->rollBack();
+        throw $error;
+    } finally {
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, $errorMode);
+    }
 }
 
 /**

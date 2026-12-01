@@ -116,6 +116,7 @@
     acts.push('<button type="button" class="sl-btn ghost" data-fs="print"><i class="ic ic-sm i-print" aria-hidden="true"></i>Print shipment' + (c.orders.length > 1 ? 's' : '') + '</button>');
     var h = '<section class="sl-card col g12"><div class="row between wrap g8"><div class="col"><h2 class="sl-ct">' + esc(c.label) + ' ' + pill(k[0], k[1]) + '</h2><span class="mut sm">' + c.pkgs_priced + '/' + c.pkgs + ' packages priced · ' + n2(c.weight) + ' ' + esc(C.unit) + ' · packages ' + usd(c.usd) + (c.billed ? ' · billed by ' + esc(c.billed_by) + ' ' + esc(c.billed_at) : '') + '</span></div></div>';
     if (c.billed) h += '<div class="fs-money"><div><small>Bill</small><b>' + ghs(c.bill_ghs) + '</b></div><div><small>Discount</small><b>' + ghs(c.disc_ghs) + '</b></div><div><small>To pay</small><b>' + ghs(c.net_ghs) + '</b></div><div><small>Paid</small><b>' + ghs(c.paid_ghs) + '</b></div><div class="' + (c.owing_ghs > 0 ? 'bad' : '') + '"><small>Owing</small><b>' + ghs(c.owing_ghs) + '</b></div></div>';
+    if (c.billed && c.credit_ghs > 0) h += '<p class="sl-banner info">Customer credit <b>' + ghs(c.credit_ghs) + '</b></p>';
     h += '<div class="row g8 wrap">' + acts.join('') + '</div></section>';
     h += '<section class="col g8"><h2 class="sl-ct">Packages</h2>' + c.packages.map(function (pk) {
       var state = pk.delivered ? pill(pk.handover || 'Delivered', 'delivered') : (pk.cleared ? pill('Paid · cleared', 'paid') : pill('Unpaid', 'pending'));

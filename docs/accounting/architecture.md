@@ -84,3 +84,13 @@ Acceptance must cover an upward and downward price change, grouped items, discou
 ## Currency implementation status
 
 The Accounting route provides a permission-checked entry-date conversion preview backed by the existing exchange-rate audit history. Historical date-only previews use the rate effective at end of day. Actual posting must resolve the precise entry timestamp and persist the returned rate metadata with the amount. Missing history blocks conversion. Ledger persistence, source-event synchronization and the remaining operations modules are pending implementation.
+
+## Financial sheet automatic synchronization implementation
+
+Financial sheet item pricing, group pricing and ungrouping now commit item changes, shipment totals and existing customer bill updates together. The shared courier-total update also synchronizes existing bills when called by shipment editing. Bills are locked before financial sheet changes so two shipments on the same customer bill serialize their updates.
+
+Synchronization recomputes the USD total and GHS handling fee using the bill's recorded exchange rate. Payment and discount records retain their values. The financial sheet displays customer credit when a reduced bill is below confirmed payments. Each changed bill receives an audit note. An unchanged retry creates no additional note. Unbilled customers still use the existing Bill customer action.
+
+Financial sheet payment selection uses the recorded bill rate. The existing screen reload after a pricing save reads the synchronized bill immediately. Missing bill rates reject the save. The new MySQL regression checks upward/downward pricing, fee tiers, cached reads, partial payments, discounts, credit, repeat calls, unbilled shipments and transaction rollback.
+
+This implementation covers the air financial sheet and shared courier total updater. Sea shipment synchronization, ownership/membership transfers, cross-session live refresh, new accounting journals and the broader operations modules remain pending.

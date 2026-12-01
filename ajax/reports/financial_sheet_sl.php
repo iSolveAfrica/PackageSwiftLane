@@ -295,6 +295,7 @@ if ($action === 'sl_sheet') {
             'paid_ghs'     => round($paidGhs, 2),
             'has_paid'     => $b && $b->paid_ghs !== null,
             'owing_ghs'    => $owing,
+            'credit_ghs'   => round(max(0, $paidGhs - $netGhs), 2),
             'billed_by'    => $b ? (string) $b->biller : '',
             'billed_at'    => $b ? fs_sl_when($b->billed_at) : '',
             'all_cleared'  => $pkgCount > 0 && $clearedCt >= $pkgCount,
