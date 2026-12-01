@@ -62,3 +62,21 @@ Use versioned additive migrations with foreign keys, indexes and unique constrai
 Acceptance includes unauthorized access, invalid values, repeat submission, concurrent updates, rollback on partial failure, accessible forms, mobile layouts, empty lists and recoverable errors. Run the supplied per-module fixtures plus integration tests from shipment invoice through payment, ledger, budget and report. Verify backup restoration and migration against a disposable database before deployment.
 
 The implementation register remains the release checklist. Provider-dependent bank feeds, email and payment settlement require configured sandbox accounts and explicit delivery targets.
+
+## Shipment revenue propagation
+
+Shipment revenue changes are an explicit requirement across the entire application. Changing weight, rate, custom item price, quantity, taxes, discounts, surcharge, cancellation or refund must produce one consistent revised financial state.
+
+The current financial sheet explicitly permits repricing after billing and requires an operator to rebill. Its shipment total can therefore differ from the cached customer billing amount. Replace that manual synchronization dependency through the normal pricing and billing entry points.
+
+Use a canonical shipment financial revision. Every mutation locks the shipment, validates permissions and agency access, recalculates its item and shipment totals, records the actor and before/after breakdown, and updates the financial revision atomically. A transactionally written event identifies the source, revision, prior totals and new totals. Consumers use unique event keys so retries cannot duplicate adjustments.
+
+Refresh each affected customer and consolidation bill from its current included shipments at the bill's recorded exchange rate. Adding, removing or transferring shipments must refresh both old and new owners and consolidations. Payments retain their actual received amounts. Reductions below payments produce an explicit customer credit. Outstanding balance, payment status and credit must agree.
+
+Affected consumers include shipment detail and lists, financial sheets, consolidation totals, receivables, customer balances and bills, payment checkout, invoice previews, dashboards, revenue and profit reports, budget actuals, affiliate commissions and AI insights. Ledger consumers create linked adjustments for posted revenue. Published invoices retain their issued version and expose subsequent debit or credit adjustments.
+
+Invalidate relevant caches across users and agencies after commit. Open pages must detect a newer revision and refresh visible amounts. Checkout revalidates the current bill revision before creating an intent. A stale or already paid intent must not produce a duplicate payment or overwrite the revised balance.
+
+Revenue and cash receipts remain separate measures. Reports must identify which measure they display and use the same authoritative figures as their detail rows. AI tools use the same authorized queries and include the financial revision behind an amount.
+
+Acceptance must cover an upward and downward price change, grouped items, discounts, taxes, partial payment, overpayment, cancellation, refund, customer transfer, consolidation transfer, concurrent edits, repeated event delivery and a failed consumer retry. Verify the result through the actual pricing screen, customer bill, checkout, ledger, report and AI data tool for both air and sea shipments.

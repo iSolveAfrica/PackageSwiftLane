@@ -193,3 +193,15 @@ Create an expiring download link. Verify access before expiry, denial afterward 
 
 Assign two users different project roles and check time-entry, billing and milestone visibility.
 
+
+## Cross-module shipment revenue synchronization
+
+- [ ] Remove the financial sheet's manual rebilling dependency after repricing.
+- [ ] Recalculate air and sea revenue through every supported mutation entry point.
+- [ ] Propagate revisions to bills, balances, consolidation totals, reports, budget actuals and affiliate commissions.
+- [ ] Preserve received payments and expose customer credit after downward adjustments.
+- [ ] Revalidate payment intents against the current bill revision.
+- [ ] Post idempotent ledger adjustments and preserve issued invoice history.
+- [ ] Invalidate caches across users and refresh open pages after committed changes.
+- [ ] Use consistent permission-scoped financial queries in AI tools and insights.
+- [ ] Test concurrency, retries, failure recovery, transfers, refunds and partial payments end to end.
