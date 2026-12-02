@@ -50,81 +50,194 @@ function acc_table(array $rows,string $empty='No records for this selection.'): 
 }
 $today=date('Y-m-d');
 ?>
-<div class="ac-workspace">
-    <header class="ac-heading">
-        <div><p class="ac-eyebrow">Swift Lane · GHS books</p><h1><?= h($d['pages'][$view]) ?></h1></div>
-        <div class="ac-heading-actions"><a class="ac-button secondary" href="financial_sheet.php">Financial sheet</a><a class="ac-button secondary" href="accounting_reports.php">Reports</a></div>
+<?php
+require_once CDP_ROOT . '/helpers/accounting_charts.php';
+$acxMeta = [
+    'dashboard' => ['grid', 'Your money at a glance: profit, cash, what customers owe and what you owe.'],
+    'banking' => ['layers', 'Bank and cash accounts, statement imports and matching.'],
+    'transactions' => ['refresh', 'Shipment invoices and payments flowing into the ledger.'],
+    'register' => ['book', 'Quickly record money received from customers and paid to suppliers.'],
+    'bills' => ['receipt', 'Supplier bills: approve, schedule and pay.'],
+    'checks' => ['file', 'Checks written from your bank accounts.'],
+    'expenses' => ['receipt', 'Day-to-day spending, receipts and costs to rebill to customers.'],
+    'rules' => ['filter', 'Rules that categorise bank lines automatically.'],
+    'journals' => ['book', 'Record adjustments directly in the general ledger.'],
+    'transfers' => ['refresh', 'Move money between your bank and cash accounts.'],
+    'accounts' => ['layers', 'Your chart of accounts: assets, liabilities, equity, income and expenses.'],
+    'reconcile' => ['check', 'Match your books to bank statements, line by line.'],
+    'budgets' => ['calendar', 'Plan income and spending and track it month by month.'],
+    'reports' => ['chart', 'Business overview, bookkeeping, tax, receivables, payables and budget reports.'],
+    'settings' => ['cog', 'Financial year, period closing, mappings and account set-up.'],
+];
+$acxGroups = ['Overview' => ['dashboard', 'reports'], 'Money in & out' => ['banking', 'register', 'transfers', 'reconcile', 'rules'], 'Payables' => ['bills', 'checks', 'expenses'],
+    'Ledger' => ['journals', 'accounts', 'transactions'], 'Plan' => ['budgets'], 'Setup' => ['settings']];
+$acxHref = fn(string $k) => $k === 'dashboard' ? 'accounting.php' : 'accounting_' . $k . '.php';
+$acxSelf = $acxHref($view);
+$acxQ = function (array $p) use ($d, $acxSelf, $view) {
+    $base = ['from' => $d['from'], 'to' => $d['to']];
+    if ($view === 'reports') { $base['report'] = $d['report']; if ($d['account']) $base['account'] = $d['account']; }
+    return $acxSelf . '?' . http_build_query(array_merge($base, $p));
+};
+$t = new DateTimeImmutable('today');
+$acxPresets = [
+    'This month' => [$t->format('Y-m-01'), $t->format('Y-m-d')],
+    'Last month' => [$t->modify('first day of last month')->format('Y-m-d'), $t->modify('last day of last month')->format('Y-m-d')],
+    'This quarter' => [$t->format('Y') . '-' . sprintf('%02d', 3 * intdiv((int) $t->format('n') - 1, 3) + 1) . '-01', $t->format('Y-m-d')],
+    'Year to date' => [$t->format('Y-01-01'), $t->format('Y-m-d')],
+    'Last 12 months' => [$t->modify('-11 months')->format('Y-m-01'), $t->format('Y-m-d')],
+    'Last year' => [($t->format('Y') - 1) . '-01-01', ($t->format('Y') - 1) . '-12-31'],
+];
+?>
+<div class="ac-workspace acx">
+    <header class="acx-hero">
+        <span class="acx-hero-ic"><i class="ic i-<?= h($acxMeta[$view][0] ?? 'dollar') ?>" aria-hidden="true"></i></span>
+        <div class="acx-hero-t"><p class="acx-eyebrow">Finance &amp; Accounting · GH₵</p><h1><?= h($d['pages'][$view]) ?></h1><p><?= h($acxMeta[$view][1] ?? '') ?></p></div>
+        <div class="acx-hero-a">
+            <?php if ($can['prepare'] && $view !== 'journals'): ?><a class="sl-btn ghost" href="accounting_journals.php"><i class="ic ic-sm i-plus" aria-hidden="true"></i>Journal entry</a><?php endif; ?>
+            <a class="sl-btn ghost" href="financial_sheet.php"><i class="ic ic-sm i-file" aria-hidden="true"></i>Financial sheet</a>
+            <?php if ($view !== 'reports'): ?><a class="sl-btn" href="accounting_reports.php"><i class="ic ic-sm i-chart" aria-hidden="true"></i>Reports</a><?php endif; ?>
+        </div>
     </header>
-    <nav class="ac-nav" aria-label="Accounting sections">
-        <?php foreach ($d['pages'] as $key=>$label): ?>
-        <a href="<?= $key==='dashboard'?'accounting.php':'accounting_'.$key.'.php' ?>" <?= $view===$key?'aria-current="page"':'' ?>><?= h($label) ?></a>
+    <nav class="acx-nav" aria-label="Accounting sections">
+        <?php foreach ($acxGroups as $g => $keys): ?>
+        <div class="acx-nav-g"><span><?= h($g) ?></span><div>
+            <?php foreach ($keys as $key): if (!isset($d['pages'][$key])) continue; ?>
+            <a href="<?= h($acxHref($key)) ?>"<?= $view === $key ? ' aria-current="page" class="on"' : '' ?>><i class="ic ic-sm i-<?= h($acxMeta[$key][0] ?? 'grid') ?>" aria-hidden="true"></i><?= h($d['pages'][$key]) ?></a>
+            <?php endforeach; ?>
+        </div></div>
         <?php endforeach; ?>
     </nav>
-    <?php if($d['pending_sync']): ?><div class="ac-notice" role="status">Ledger synchronization: <?= $d['pending_sync'] ?> source changes awaiting posting. <a href="accounting_transactions.php">Review pending changes</a></div><?php endif; ?>
-    <?php if ($d['error']): ?><div class="ac-notice error" role="alert"><?= h($d['error']) ?></div><?php endif; ?>
-    <?php if ($d['notice']): ?><div class="ac-notice" role="status"><?= h($d['notice']) ?></div><?php endif; ?>
-    <section class="ac-ai" data-acc-ai data-view="<?= h($view) ?>" data-from="<?= h($d['from']) ?>" data-to="<?= h($d['to']) ?>" data-report="<?= h($d['report']) ?>" data-account="<?= (int) $d['account'] ?>" data-csrf="<?= h(cdp_csrf_token()) ?>">
-        <div class="ac-ai-head"><span class="ac-ai-mark" aria-hidden="true">✨</span><div><h2>AI insights</h2><p>Reads this page's figures for <?= h(sl_date($d['from'],'j M Y')) ?> – <?= h(sl_date($d['to'],'j M Y')) ?> and explains them. It never changes the books.</p></div>
-            <button type="button" class="ac-button" data-acc-ai-go>Get insights</button></div>
-        <form class="ac-ai-ask" data-acc-ai-ask><input type="text" name="question" maxlength="1000" placeholder="Ask about the accounts, e.g. Why did expenses rise in October? Who owes us the most?" aria-label="Ask a question about the accounts"><button type="submit" class="ac-button secondary">Ask</button></form>
-        <div class="ac-ai-out" data-acc-ai-out aria-live="polite" hidden></div>
-    </section>
-    <?php if (in_array($view,['dashboard','reports','transactions','register','journals'],true)): ?>
-    <form method="get" class="ac-filters">
-        <input type="hidden" name="view" value="<?= h($view) ?>">
-        <?php acc_field('from','From','date',$d['from']);acc_field('to','To','date',$d['to']); ?>
-        <?php if ($view==='reports'): ?>
-        <?php acc_select('report','Report',array_map(fn($r)=>$r[0],acc_reports()),$d['report']); ?>
-        <?php acc_select('account','Account',['0'=>'All accounts']+array_column($d['accounts'],'name','id'),(string)$d['account']); ?>
-        <?php endif; ?>
-        <button class="ac-button secondary" type="submit">Apply</button>
+    <?php if($d['pending_sync']): ?><div class="acx-alert info" role="status"><i class="ic i-refresh" aria-hidden="true"></i><span><b><?= (int) $d['pending_sync'] ?> shipment changes</b> are waiting to post to the ledger.</span><a class="sl-btn ghost sm" href="accounting_transactions.php">Review</a></div><?php endif; ?>
+    <?php if ($d['error']): ?><div class="acx-alert bad" role="alert"><i class="ic i-alert" aria-hidden="true"></i><span><?= h($d['error']) ?></span></div><?php endif; ?>
+    <?php if ($d['notice']): ?><div class="acx-alert ok" role="status"><i class="ic i-check" aria-hidden="true"></i><span><?= h($d['notice']) ?></span></div><?php endif; ?>
+
+    <?php if (!in_array($view, ['settings', 'rules'], true)): ?>
+    <form method="get" class="acx-period" action="<?= h($acxSelf) ?>">
+        <div class="acx-presets" role="group" aria-label="Period">
+            <?php foreach ($acxPresets as $label => [$pf, $pt]): ?><a href="<?= h($acxQ(['from' => $pf, 'to' => $pt])) ?>" class="<?= $pf === $d['from'] && $pt === $d['to'] ? 'on' : '' ?>"><?= h($label) ?></a><?php endforeach; ?>
+        </div>
+        <div class="acx-range">
+            <label><span>From</span><input type="date" name="from" value="<?= h($d['from']) ?>"></label>
+            <label><span>To</span><input type="date" name="to" value="<?= h($d['to']) ?>"></label>
+            <?php if ($view === 'reports'): ?>
+            <label><span>Report</span><select name="report"><?php foreach (acc_reports() as $rk => $rv): ?><option value="<?= h($rk) ?>"<?= $rk === $d['report'] ? ' selected' : '' ?>><?= h($rv[0]) ?></option><?php endforeach; ?></select></label>
+            <label><span>Account</span><select name="account"><option value="0">All accounts</option><?php foreach ($d['accounts'] as $ac): ?><option value="<?= (int) $ac['id'] ?>"<?= (int) $ac['id'] === (int) $d['account'] ? ' selected' : '' ?>><?= h($ac['code'] . ' · ' . $ac['name']) ?></option><?php endforeach; ?></select></label>
+            <?php endif; ?>
+            <button class="sl-btn ghost" type="submit"><i class="ic ic-sm i-filter" aria-hidden="true"></i>Apply</button>
+        </div>
     </form>
     <?php endif; ?>
 
-    <?php if ($view==='dashboard'): ?>
-    <div class="ac-kpis">
-        <?php foreach ([['Total income',$dash['income'],'Posted revenue'],['Expenses',$dash['expense'],'Posted expenses'],['Net profit',$dash['profit'],'Income less expenses'],['Cash & banks',$dash['cash'],'Closing ledger balances']] as [$label,$amount,$hint]): ?>
-        <article class="ac-kpi"><span><?= h($label) ?></span><strong><?= h(acc_money($amount)) ?></strong><small><?= h($hint) ?></small></article>
-        <?php endforeach; ?>
-    </div>
-    <div class="ac-grid">
-        <section class="ac-panel ac-wide"><div class="ac-panel-head"><div><h2>Profit & loss</h2><p>Income and expenses across the selected period</p></div><a href="accounting_reports.php?report=profit_monthly">View report ↗</a></div>
-            <canvas data-accounting-chart="profit" aria-label="Income and expense chart" role="img"></canvas>
-            <details><summary>View chart figures</summary><?php acc_table(acc_report($s,'profit_monthly',$d['from'],$d['to'])); ?></details>
-        </section>
-        <section class="ac-panel"><div class="ac-panel-head"><div><h2>Bank accounts</h2><p>Posted balances in GHS</p></div><a href="accounting_banking.php">Manage ↗</a></div>
-            <?php foreach ($dash['banks'] as $bank): ?><a class="ac-bank" href="accounting_reports.php?report=account_history&amp;account=<?= (int)$bank['id'] ?>"><span class="ac-bank-icon" aria-hidden="true">₵</span><span class="ac-bank-name"><b><?= h($bank['name']) ?></b><small><?= h($bank['bank_name']?:ucfirst($bank['detail_type'])) ?></small></span><strong><?= h(acc_money((int)$bank['closing'])) ?></strong></a><?php endforeach; ?>
-        </section>
-        <section class="ac-panel"><div class="ac-panel-head"><div><h2>Income</h2><p>Monthly posted revenue</p></div></div><canvas data-accounting-chart="income" aria-label="Monthly income" role="img"></canvas></section>
-        <section class="ac-panel"><div class="ac-panel-head"><div><h2>Expenses</h2><p>Where money is spent</p></div></div><canvas data-accounting-chart="expenses" aria-label="Expenses by account" role="img"></canvas>
-            <details><summary>View expense figures</summary><?php acc_table(array_map(fn($r)=>['Account'=>$r['name'],'Amount'=>acc_money((int)$r['amount'])],$dash['categories'])); ?></details>
-        </section>
-        <section class="ac-panel"><div class="ac-panel-head"><div><h2>Cash flow</h2><p>Receipts and payments</p></div></div><canvas data-accounting-chart="cash" aria-label="Cash received and paid" role="img"></canvas></section>
-    </div>
-    <div class="ac-grid ac-bottom">
-        <section class="ac-panel"><div class="ac-panel-head"><div><h2>Shipment receivables</h2><p>Live financial sheet balances · all dates</p></div><a href="accounts_receivable.php">Open ↗</a></div>
-            <div class="ac-metric"><span>Customer balances due</span><b><?= h(acc_money(acc_minor($dash['live']['owing']))) ?></b></div>
-            <div class="ac-metric"><span>Customer credits</span><b><?= h(acc_money(acc_minor($dash['live']['credit']))) ?></b></div>
-            <div class="ac-metric"><span>Supplier bills due</span><b><?= h(acc_money($dash['payable'])) ?></b></div>
-        </section>
-        <section class="ac-panel ac-wide"><div class="ac-panel-head"><div><h2>Needs attention</h2><p>Keep the books up to date</p></div></div>
-            <a class="ac-attention" href="accounting_banking.php"><span>Bank transactions to match</span><b><?= $dash['unmatched'] ?> →</b></a>
-            <a class="ac-attention" href="accounting_journals.php"><span>Draft journals awaiting posting</span><b><?= $dash['drafts'] ?> →</b></a>
-            <a class="ac-attention" href="accounting_transactions.php"><span>Review shipment source mappings and synchronize the ledger</span><b>Open →</b></a>
-        </section>
-    </div>
-    <script type="application/json" id="accounting-chart-data"><?= json_encode($dash,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?></script>
-
-    <?php elseif ($view==='reports'): ?>
-    <section class="ac-panel"><div class="ac-panel-head"><div><h2><?= h(acc_reports()[$d['report']][0]) ?></h2><p>GHS · <?= h($d['from'].' to '.$d['to']) ?></p></div><div class="ac-heading-actions">
-        <a class="ac-button secondary" href="<?= h('accounting_reports.php?'.http_build_query(['report'=>$d['report'],'from'=>$d['from'],'to'=>$d['to'],'account'=>$d['account'],'export'=>1])) ?>">Export CSV</a>
-        <button type="button" class="ac-button secondary" data-accounting-print>Print</button></div></div>
-        <?php if (str_starts_with($d['report'],'ar_') || str_starts_with($d['report'],'ap_')): ?><p class="ac-note">Source-linked balances posted through the selected end date. Shipment bills are due on their billing date; unallocated entries remain in the general ledger.</p><?php endif; ?>
-        <?php acc_table($d['report_rows']); ?>
+    <section class="ac-ai" data-acc-ai data-view="<?= h($view) ?>" data-from="<?= h($d['from']) ?>" data-to="<?= h($d['to']) ?>" data-report="<?= h($d['report']) ?>" data-account="<?= (int) $d['account'] ?>" data-csrf="<?= h(cdp_csrf_token()) ?>">
+        <div class="ac-ai-head"><span class="ac-ai-mark" aria-hidden="true">✨</span><div><h2>AI insights</h2><p>Explains this page's figures for <?= h(sl_date($d['from'],'j M Y')) ?> – <?= h(sl_date($d['to'],'j M Y')) ?>. It never changes the books.</p></div>
+            <button type="button" class="sl-btn" data-acc-ai-go><i class="ic ic-sm i-spark" aria-hidden="true"></i>Get insights</button></div>
+        <form class="ac-ai-ask" data-acc-ai-ask><input type="text" name="question" maxlength="1000" placeholder="Ask about the accounts, e.g. Why did expenses rise in October? Who owes us the most?" aria-label="Ask a question about the accounts"><button type="submit" class="sl-btn ghost">Ask</button></form>
+        <div class="ac-ai-out" data-acc-ai-out aria-live="polite" hidden></div>
     </section>
-    <div class="ac-report-directory">
+
+    <?php if ($view !== 'dashboard') include __DIR__ . '/partials/accounting_top.php'; ?>
+
+    <?php if ($view==='dashboard'):
+        $days = (int) (new DateTimeImmutable($d['from']))->diff(new DateTimeImmutable($d['to']))->days;
+        $pTo = (new DateTimeImmutable($d['from']))->modify('-1 day');
+        $pFrom = $pTo->modify('-' . $days . ' days');
+        try { $prev = acc_dashboard($s, $pFrom->format('Y-m-d'), $pTo->format('Y-m-d')); } catch (Throwable $e) { $prev = ['income' => 0, 'expense' => 0, 'profit' => 0, 'cash' => 0]; }
+        $tr = $dash['trend'];
+        $labels = array_map(fn($r) => date('M y', strtotime($r['month'] . '-01')), $tr);
+        $inc = array_map(fn($r) => (int) $r['income'], $tr); $exp = array_map(fn($r) => (int) $r['expense'], $tr);
+        $net = array_map(fn($a, $b) => $a - $b, $inc, $exp);
+        $cin = array_map(fn($r) => (int) $r['cash_in'], $tr); $cout = array_map(fn($r) => (int) $r['cash_out'], $tr);
+        $run = 0; $cashLine = array_map(function ($a, $b) use (&$run) { $run += $a - $b; return $run; }, $cin, $cout);
+        $owing = acc_minor($dash['live']['owing'] ?? 0);
+        $margin = $dash['income'] ? round(100 * $dash['profit'] / $dash['income'], 1) : null;
+        $ar = acc_ageingTotals(acc_report($s, 'ar_summary', $d['from'], $d['to']));
+        $ap = acc_ageingTotals(acc_report($s, 'ap_summary', $d['from'], $d['to']));
+        $bs = ['asset' => 0, 'liability' => 0, 'equity' => 0];
+        foreach (acc_financials($s, $d['from'], $d['to']) as $fa) if (isset($bs[$fa['type']])) $bs[$fa['type']] += $fa['type'] === 'asset' ? (int) $fa['closing'] : -(int) $fa['closing'];
+        $bs['equity'] += $dash['profit'];
+        $cmp = 'vs ' . $pFrom->format('j M') . ' – ' . $pTo->format('j M Y');
+    ?>
+    <div class="acx-kpis" style="--n:6">
+        <?= acc_kpi('dollar', 'green', 'Income', acc_money($dash['income']), $cmp, acc_delta($dash['income'], (int) $prev['income']), true, $inc, 'accounting_reports.php?report=profit_loss') ?>
+        <?= acc_kpi('receipt', 'orange', 'Expenses', acc_money($dash['expense']), $cmp, acc_delta($dash['expense'], (int) $prev['expense']), false, $exp, 'accounting_reports.php?report=profit_detail') ?>
+        <?= acc_kpi('chart', $dash['profit'] >= 0 ? 'blue' : 'pink', $dash['profit'] >= 0 ? 'Net profit' : 'Net loss', acc_money($dash['profit']), $cmp, acc_delta($dash['profit'], (int) $prev['profit']), true, $net, 'accounting_reports.php?report=profit_monthly') ?>
+        <?= acc_kpi('layers', 'violet', 'Cash & banks', acc_money($dash['cash']), count($dash['banks']) . ' accounts · closing balance', null, true, $cashLine, 'accounting_banking.php') ?>
+        <?= acc_kpi('users', 'amber', 'Owed to you', acc_money($owing), 'shipping balances due', null, true, [], 'accounting_reports.php?report=ar_summary') ?>
+        <?= acc_kpi('file', 'pink', 'You owe', acc_money((int) $dash['payable']), 'unpaid bills', null, false, [], 'accounting_bills.php') ?>
+    </div>
+
+    <div class="acx-charts">
+        <section class="acx-card wide"><header class="acx-card-h"><span class="acx-card-ic"><i class="ic ic-sm i-chart" aria-hidden="true"></i></span><div><h2>Profit &amp; loss</h2><p>Income and expenses by month, with net profit</p></div><a class="acx-more" href="accounting_reports.php?report=profit_monthly">Report <i class="ic ic-sm i-right" aria-hidden="true"></i></a></header>
+            <?= acc_svgCombo($labels, [['Income', $inc, 'var(--ch-1)'], ['Expenses', $exp, 'var(--ch-5)']], ['Net profit', $net, 'var(--ch-4)'], 'Profit and loss by month') ?>
+            <details class="acx-figs"><summary>Show the figures</summary><?php acc_table(acc_report($s,'profit_monthly',$d['from'],$d['to'])); ?></details>
+        </section>
+        <section class="acx-card"><header class="acx-card-h"><span class="acx-card-ic"><i class="ic ic-sm i-activity" aria-hidden="true"></i></span><div><h2>Profit margin</h2><p>Net profit as a share of income</p></div></header>
+            <?= acc_gauge($margin, 'margin', $dash['income'] ? 'For every GH₵ 100 earned, GH₵ ' . number_format(max(0, $margin ?? 0), 0) . ' is profit.' : 'No income posted in this period.') ?>
+            <dl class="acx-ratios">
+                <div><dt>Expense ratio</dt><dd><?= $dash['income'] ? h(number_format(100 * $dash['expense'] / $dash['income'], 1)) . '%' : '—' ?></dd></div>
+                <div><dt>Months of cash</dt><dd><?php $avgOut = count($cout) ? array_sum($cout) / count($cout) : 0; echo $avgOut > 0 ? h(number_format($dash['cash'] / $avgOut, 1)) : '—'; ?></dd></div>
+                <div><dt>Collected vs billed</dt><dd><?php $billed = (float) ($dash['live']['billed'] ?? 0); echo $billed > 0 ? h(number_format(100 * (float) ($dash['live']['received'] ?? 0) / $billed, 0)) . '%' : '—'; ?></dd></div>
+            </dl>
+        </section>
+        <section class="acx-card wide"><header class="acx-card-h"><span class="acx-card-ic"><i class="ic ic-sm i-activity" aria-hidden="true"></i></span><div><h2>Cash flow</h2><p>Money in and out of bank and cash accounts</p></div><a class="acx-more" href="accounting_reports.php?report=cash_flows">Statement <i class="ic ic-sm i-right" aria-hidden="true"></i></a></header>
+            <?= acc_svgFlow($labels, $cin, $cout) ?>
+        </section>
+        <section class="acx-card"><header class="acx-card-h"><span class="acx-card-ic"><i class="ic ic-sm i-receipt" aria-hidden="true"></i></span><div><h2>Where money goes</h2><p>Expenses by account</p></div></header>
+            <?php $topCats = array_slice($dash['categories'], 0, 5); $otherCats = array_sum(array_map(fn($r) => (int) $r['amount'], array_slice($dash['categories'], 5))); ?>
+            <?= acc_svgDonut(array_merge(array_map(fn($r) => [$r['name'], (int) $r['amount']], $topCats), $otherCats > 0 ? [['Other', $otherCats, 'var(--muted)']] : []), 'expenses', 'Expenses by account') ?>
+        </section>
+        <section class="acx-card"><header class="acx-card-h"><span class="acx-card-ic"><i class="ic ic-sm i-users" aria-hidden="true"></i></span><div><h2>Who owes you</h2><p>Receivables by days past due</p></div><a class="acx-more" href="accounting_reports.php?report=ar_detail">Detail <i class="ic ic-sm i-right" aria-hidden="true"></i></a></header>
+            <?= acc_ageing($ar) ?>
+        </section>
+        <section class="acx-card"><header class="acx-card-h"><span class="acx-card-ic"><i class="ic ic-sm i-file" aria-hidden="true"></i></span><div><h2>What you owe</h2><p>Payables by days past due</p></div><a class="acx-more" href="accounting_reports.php?report=ap_detail">Detail <i class="ic ic-sm i-right" aria-hidden="true"></i></a></header>
+            <?= acc_ageing($ap) ?>
+        </section>
+        <section class="acx-card"><header class="acx-card-h"><span class="acx-card-ic"><i class="ic ic-sm i-layers" aria-hidden="true"></i></span><div><h2>Balance sheet</h2><p>What you own, owe and invested</p></div><a class="acx-more" href="accounting_reports.php?report=balance_sheet">Report <i class="ic ic-sm i-right" aria-hidden="true"></i></a></header>
+            <?= acc_svgDonut([['Assets', max(0, $bs['asset']), 'var(--ch-2)'], ['Liabilities', max(0, $bs['liability']), 'var(--ch-5)'], ['Equity', max(0, $bs['equity']), 'var(--ch-4)']], 'assets', 'Balance sheet') ?>
+        </section>
+        <section class="acx-card"><header class="acx-card-h"><span class="acx-card-ic"><i class="ic ic-sm i-dollar" aria-hidden="true"></i></span><div><h2>Bank accounts</h2><p>Closing balances</p></div><a class="acx-more" href="accounting_banking.php">Banking <i class="ic ic-sm i-right" aria-hidden="true"></i></a></header>
+            <div class="acx-banklist"><?php foreach ($dash['banks'] as $bank): ?><a href="accounting_reports.php?report=account_history&amp;account=<?= (int) $bank['id'] ?>"><span class="acx-bank-ic sm"><i class="ic ic-sm i-<?= $bank['detail_type'] === 'cash' ? 'dollar' : 'layers' ?>" aria-hidden="true"></i></span><span class="grow"><b><?= h($bank['name']) ?></b><small><?= h($bank['code']) ?><?= !empty($bank['verified_at']) ? ' · verified' : '' ?></small></span><strong class="<?= (int) $bank['closing'] < 0 ? 'neg' : '' ?>"><?= h(acc_money((int) $bank['closing'])) ?></strong></a><?php endforeach; ?>
+            <?php if (!$dash['banks']): ?><?= acc_noData('No bank accounts yet.') ?><?php endif; ?></div>
+        </section>
+        <section class="acx-card wide"><header class="acx-card-h"><span class="acx-card-ic"><i class="ic ic-sm i-alert" aria-hidden="true"></i></span><div><h2>Needs attention</h2><p>Keep the books up to date</p></div></header>
+            <div class="acx-todo">
+                <a href="accounting_banking.php" class="<?= $dash['unmatched'] ? 'warn' : 'ok' ?>"><i class="ic ic-sm i-<?= $dash['unmatched'] ? 'alert' : 'check' ?>" aria-hidden="true"></i><span>Bank lines to match</span><b><?= (int) $dash['unmatched'] ?></b></a>
+                <a href="accounting_journals.php" class="<?= $dash['drafts'] ? 'warn' : 'ok' ?>"><i class="ic ic-sm i-<?= $dash['drafts'] ? 'file' : 'check' ?>" aria-hidden="true"></i><span>Draft journals to post</span><b><?= (int) $dash['drafts'] ?></b></a>
+                <a href="accounting_transactions.php" class="<?= $d['pending_sync'] ? 'warn' : 'ok' ?>"><i class="ic ic-sm i-refresh" aria-hidden="true"></i><span>Shipment changes to post</span><b><?= (int) $d['pending_sync'] ?></b></a>
+                <a href="accounting_bills.php" class="<?= $ap['1–30'] + $ap['31–60'] + $ap['61–90'] + $ap['90+'] ? 'warn' : 'ok' ?>"><i class="ic ic-sm i-calendar" aria-hidden="true"></i><span>Overdue supplier bills</span><b><?= h(acc_short($ap['1–30'] + $ap['31–60'] + $ap['61–90'] + $ap['90+'])) ?></b></a>
+                <a href="accounting_reports.php?report=ar_summary" class="<?= $ar['90+'] ? 'warn' : 'ok' ?>"><i class="ic ic-sm i-users" aria-hidden="true"></i><span>Customer balances over 90 days</span><b><?= h(acc_short($ar['90+'])) ?></b></a>
+            </div>
+        </section>
+    </div>
+
+    <?php elseif ($view==='reports'):
+        $rk = $d['report']; $rows = $d['report_rows']; $rchart = '';
+        if (str_ends_with($rk, '_summary') && (str_starts_with($rk, 'ar_') || str_starts_with($rk, 'ap_'))) {
+            $rchart = acc_ageing(acc_ageingTotals($rows));
+        } elseif ($rows && isset($rows[0]['Month'], $rows[0]['Income'])) {
+            $rchart = acc_svgCombo(array_map(fn($r) => date('M y', strtotime($r['Month'] . '-01')), $rows), [['Income', array_map(fn($r) => acc_parseMoney($r['Income']), $rows), 'var(--ch-1)'], ['Expenses', array_map(fn($r) => acc_parseMoney($r['Expenses'] ?? 0), $rows), 'var(--ch-5)']], isset($rows[0]['Profit']) ? ['Net profit', array_map(fn($r) => acc_parseMoney($r['Profit']), $rows), 'var(--ch-4)'] : null, acc_reports()[$rk][0]);
+        } elseif ($rows && isset($rows[0]['Customer'], $rows[0]['Income'])) {
+            $items = array_map(fn($r) => [(string) $r['Customer'], acc_parseMoney($r['Income'])], $rows); usort($items, fn($x, $y) => $y[1] <=> $x[1]);
+            $rchart = acc_hbars($items, 'var(--ch-1)', 10);
+        } elseif ($rows && isset($rows[0]['Amount'], $rows[0]['Account'])) {
+            $items = array_values(array_filter(array_map(fn($r) => [trim(($r['Code'] ?? '') . ' ' . $r['Account']), abs(acc_parseMoney($r['Amount'])), ($r['Type'] ?? '')], $rows), fn($i) => $i[2] !== 'result' && $i[1] > 0));
+            usort($items, fn($x, $y) => $y[1] <=> $x[1]);
+            $rchart = acc_hbars(array_map(fn($i) => [$i[0], $i[1]], $items), str_starts_with($rk, 'balance') ? 'var(--ch-2)' : 'var(--ch-4)', 10);
+        }
+        $rIcons = ['Business overview' => 'chart', 'Banking' => 'layers', 'Bookkeeping' => 'book', 'Sales tax' => 'receipt', 'Sales and customers' => 'users', 'Expenses and suppliers' => 'file', 'Budgets' => 'calendar', 'Receivables' => 'users', 'Payables' => 'file'];
+    ?>
+    <section class="acx-card full acx-report">
+        <header class="acx-card-h"><span class="acx-card-ic"><i class="ic ic-sm i-<?= h($rIcons[acc_reports()[$rk][1]] ?? 'chart') ?>" aria-hidden="true"></i></span><div><h2><?= h(acc_reports()[$rk][0]) ?></h2><p><?= h(acc_reports()[$rk][1]) ?> · GH₵ · <?= h(sl_date($d['from'], 'j M Y') . ' – ' . sl_date($d['to'], 'j M Y')) ?> · <?= count($rows) ?> rows</p></div>
+            <div class="acx-hero-a"><a class="sl-btn ghost sm" href="<?= h('accounting_reports.php?'.http_build_query(['report'=>$rk,'from'=>$d['from'],'to'=>$d['to'],'account'=>$d['account'],'export'=>1])) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export CSV</a><button type="button" class="sl-btn ghost sm" data-accounting-print><i class="ic ic-sm i-print" aria-hidden="true"></i>Print</button></div></header>
+        <?php if ($rchart !== ''): ?><div class="acx-report-chart"><?= $rchart ?></div><?php endif; ?>
+        <?php if (str_starts_with($rk,'ar_') || str_starts_with($rk,'ap_')): ?><p class="ac-note">Source-linked balances posted through the selected end date. Shipment bills are due on their billing date; unallocated entries remain in the general ledger.</p><?php endif; ?>
+        <?php acc_table($rows); ?>
+    </section>
+    <h2 class="acx-sub">All reports</h2>
+    <div class="acx-gallery">
     <?php $groups=[];foreach(acc_reports() as $key=>$r)$groups[$r[1]][$key]=$r[0];foreach($groups as $group=>$reports): ?>
-        <section class="ac-panel"><h3><?= h($group) ?></h3><?php foreach($reports as $key=>$label): ?><a href="accounting_reports.php?report=<?= h($key) ?>"><?= h($label) ?> <span>↗</span></a><?php endforeach; ?></section>
+        <section class="acx-gal"><header><span class="acx-card-ic"><i class="ic ic-sm i-<?= h($rIcons[$group] ?? 'chart') ?>" aria-hidden="true"></i></span><h3><?= h($group) ?></h3><em><?= count($reports) ?></em></header>
+        <?php foreach($reports as $key=>$label): ?><a href="<?= h($acxQ(['report' => $key, 'account' => 0])) ?>"<?= $key === $rk ? ' class="on" aria-current="true"' : '' ?>><span><?= h($label) ?></span><i class="ic ic-sm i-right" aria-hidden="true"></i></a><?php endforeach; ?></section>
     <?php endforeach; ?>
     </div>
 
