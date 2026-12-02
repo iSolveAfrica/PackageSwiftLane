@@ -211,6 +211,10 @@ function sl_navStaff(): array
         ]],
         ['label' => 'Finance & Accounting', 'finance' => true, 'items' => [
             ['id' => 'accounting', 'label' => 'Accounting', 'icon' => 'dollar', 'board' => 'Accounting', 'perm' => ['accounting_view', 'view_financial_overview'], 'children' => sl_navAccountingChildren()],
+            ['id' => 'invoicebuilder', 'label' => 'Invoice Builder', 'icon' => 'receipt', 'board' => 'InvoiceBuilder', 'href' => 'invoice_builder.php?view=built', 'perm' => ['view_financial_overview', 'manage_finance_switch'], 'children' => [
+                ['id' => 'invoicebuilt', 'label' => 'Built invoices', 'icon' => 'receipt', 'board' => 'InvoiceBuilder', 'href' => 'invoice_builder.php?view=built', 'perm' => ['view_financial_overview', 'manage_finance_switch']],
+                ['id' => 'invoicetemplates', 'label' => 'Templates', 'icon' => 'file', 'board' => 'InvoiceBuilder', 'href' => 'invoice_builder.php?view=templates', 'perm' => 'manage_finance_switch'],
+            ]],
             ['id' => 'billhub', 'label' => 'Billing & Finance', 'icon' => 'dollar', 'board' => 'BillingHub', 'perm' => ['financial_sheet', 'manage_finance_switch']],
             ['id' => 'trans', 'label' => 'Shipping transactions', 'icon' => 'activity', 'board' => 'Transactions', 'perm' => 'view_transactions'],
             ['id' => 'sendp', 'label' => 'Send Prices', 'icon' => 'send', 'board' => 'SendPrices', 'perm' => 'send_prices'],
