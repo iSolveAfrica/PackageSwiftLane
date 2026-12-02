@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
  let browser;
  try {
   for(let i=0;i<50;i++){try{await fetch('http://127.0.0.1:3018/scripts/fixtures/consolidation_load_plan.php');break;}catch{await new Promise(r=>setTimeout(r,100));}}
-  browser=await chromium.launch({headless:true});
+  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
   const page=await browser.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   let calls=0;
@@ -20,19 +20,18 @@ const assert=require('node:assert/strict');
   await page.locator('.clp-editor summary').click();
   const rows=page.locator('[data-load-row]');
   for(let i=0;i<2;i++)for(const axis of ['bay','row','tier'])await rows.nth(i).locator('[name="'+axis+'"]').fill('1');
-  await page.locator('[type=submit]').click();
+  await page.getByRole('button', {name: 'Save positions', exact: true}).click();
   await page.waitForFunction(()=>document.querySelector('[data-load-feedback]').textContent.includes('Two packages'));
   assert.equal(calls,0);
   await rows.nth(1).locator('[name=row]').fill('2');
-  await page.locator('[type=submit]').click();
+  await page.getByRole('button', {name: 'Save positions', exact: true}).click();
   await page.waitForFunction(()=>document.querySelector('[data-load-feedback]').textContent.includes('Another dispatcher'));
   assert.equal(calls,1);
-  // cargo view: every package sits in a drawn position, and tapping a position lists its packages
-  const loaded=page.locator('[data-ccv-pos].on');assert(await loaded.count()>0);
-  await loaded.first().click();
-  const pos=await loaded.first().getAttribute('data-ccv-pos');
-  assert(await page.locator('[data-ccv-of="'+pos+'"]').isVisible());
-  assert(await page.locator('[data-ccv-of="'+pos+'"] .ccv-pk').count()>0);
+  const packages = page.locator('[data-cpk-group] .cpk-row');
+  assert.equal(await packages.count(), 2);
+  await page.getByRole('searchbox', {name: 'Find a package on board'}).fill('SEA-12');
+  assert.equal(await packages.filter({hasText: 'SEA-11'}).isVisible(), false);
+  assert.equal(await packages.filter({hasText: 'SEA-12'}).isVisible(), true);
   for(const width of [1440,390]){await page.setViewportSize({width,height:900});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));}
   assert.deepEqual(errors,[]);
   console.log('Load-plan browser checks passed');
