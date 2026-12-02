@@ -3,6 +3,7 @@
 require_once CDP_ROOT . '/helpers/sl_view.php';
 require_once CDP_ROOT . '/helpers/sl_people.php';
 require_once CDP_ROOT . '/helpers/activity_log.php';
+require_once CDP_ROOT . '/helpers/staff_profile.php';
 
 /** Permission "areas" the Staff & Roles page toggles per role (name => action names). */
 function sl_staffAreas(): array
@@ -46,12 +47,15 @@ function sl_staffRolesData($user, $core): array
     $rows = sl_rows("SELECT u.id, u.username, u.fname, u.lname, u.email, u.userlevel, u.name_off, u.active, u.lastlogin, u.created, u.avatar, u.password_changed_at,
             $onlineSql AS seen_min, $todaySql AS tasks, $lastSql AS last_act, $trustSql AS trusted
         FROM cdb_users u WHERE $where ORDER BY u.active DESC, u.userlevel DESC, u.fname LIMIT " . (($page - 1) * $per) . ", $per", $binds);
-    $rolePerms = [];
     $list = [];
+    $deptsOf = sl_usersDepts(array_map(fn($r) => (int) $r->id, $rows));
     foreach ($rows as $r) {
         $rid = (int) $r->userlevel;
-        if (!isset($rolePerms[$rid])) $rolePerms[$rid] = cdp_resolveRolePermissions($rid);
-        $money = $rolePerms[$rid]['is_wildcard'] || in_array('view_monetary_values', $rolePerms[$rid]['allowed'], true) || in_array('view_financial_overview', $rolePerms[$rid]['allowed'], true);
+        // effective access: role + departments + this person's own overrides
+        $perms = sl_userPerms((int) $r->id, $rid);
+        $money = sl_userSeesMoney((int) $r->id, $rid);
+        $roleName = isset($roles[$rid]) ? sl_roleDisplayName($roles[$rid]) : ('Role #' . $rid);
+        $badge = sl_badgeResolve((int) $r->id, $rid, $roleName, $deptsOf[(int) $r->id] ?? [], $perms);
         $lastTs = max((int) strtotime((string) $r->last_act), (int) strtotime((string) $r->lastlogin), (int) strtotime((string) $r->seen_min));
         $online = $lastTs >= time() - 15 * 60;
         $never = !$r->lastlogin || substr((string) $r->lastlogin, 0, 4) === '0000';
@@ -59,7 +63,7 @@ function sl_staffRolesData($user, $core): array
         elseif ($never && !$lastTs) { $st = ['Invited', 'onway']; }
         else { $st = ['Active', 'delivered']; }
         $name = trim($r->fname . ' ' . $r->lname) ?: $r->username;
-        $list[] = ['id' => (int) $r->id, 'name' => $name, 'ini' => sl_initials($name), 'mail' => $r->email, 'role' => isset($roles[$rid]) ? sl_roleDisplayName($roles[$rid]) : ('Role #' . $rid), 'rid' => $rid,
+        $list[] = ['id' => (int) $r->id, 'name' => $name, 'ini' => sl_initials($name), 'mail' => $r->email, 'role' => $roleName, 'rid' => $rid, 'badge' => $badge, 'depts' => $deptsOf[(int) $r->id] ?? [], 'super' => in_array('*', $perms, true),
             'branch' => $r->name_off ?: '—', 'tasks' => (int) $r->tasks, 'seen' => $online ? 'Now' : ($lastTs ? sl_ago(date('Y-m-d H:i:s', $lastTs)) : ($st[0] === 'Invited' ? 'Invite sent' : 'Never')),
             'dot' => $online ? '' : ($lastTs >= time() - 3600 ? 'away' : 'off'), 'twostep' => (int) $r->trusted > 0, 'money' => $money, 'st' => $st[0], 'cls' => $st[1], 'active' => (int) $r->active,
             'self' => (int) $r->id === (int) $_SESSION['userid'], 'managed' => cdp_canManageUser($user, $rid), 'driver' => cdp_roleHasFlag($rid, 'is_driver'),
@@ -125,7 +129,7 @@ function sl_staffRolesData($user, $core): array
         'roleFilters' => $byRoleList, 'branches' => array_map(fn($b) => $b['label'], array_filter($byBranchList, fn($b) => $b['label'] !== 'No branch')),
         'onlineList' => $onlineList, 'byRole' => $byRoleList, 'byBranch' => $byBranchList, 'week' => array_values($week), 'weekLabel' => date('M j', strtotime($monday)) . ' – ' . date('M j', strtotime($monday . ' +6 days')), 'changes' => $changes,
         'roleBtns' => $roleBtns, 'selRole' => $selRole, 'selRoleName' => isset($roles[$selRole]) ? sl_roleDisplayName($roles[$selRole]) : '', 'selRoleCount' => (int) sl_scalar('SELECT COUNT(*) FROM cdb_users WHERE userlevel = :r', [':r' => $selRole]), 'perms' => $perms, 'onCount' => $onCount,
-        'canAdd' => $user->cdp_hasPermission('add_user'), 'canEdit' => $user->cdp_hasPermission('edit_user'), 'canDelete' => $user->cdp_hasPermission('delete_user'), 'canPerms' => $user->cdp_hasPermission('view_role_assignment'),
+        'canAdd' => $user->cdp_hasPermission('add_user'), 'canEdit' => $user->cdp_hasPermission('edit_user'), 'canDelete' => $user->cdp_hasPermission('delete_user'), 'canPerms' => $user->cdp_hasPermission('view_role_assignment'), 'badgeCat' => sl_badgeCatalog(), 'badgeMap' => sl_badgeMap(), 'badgeDepts' => sl_tableExists('cdb_departments') ? array_map(fn($r) => ['id' => (int) $r->id, 'label' => (string) $r->name, 'n' => (int) $r->n], sl_rows('SELECT d.id, d.name, (SELECT COUNT(*) FROM cdb_department_members m WHERE m.department_id = d.id) AS n FROM cdb_departments d ORDER BY d.name')) : [],
         'canViewAs' => function_exists('cdp_canViewAs'), 'viewerLevel' => (int) $user->userlevel, 'hasLog' => $hasLog,
     ];
 }

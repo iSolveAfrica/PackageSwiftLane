@@ -132,6 +132,7 @@ function sl_routes(): array
         'InviteStaff'      => 'users_add.php',
         'StaffPermissions' => 'manage_permissions.php',
         'StaffActivity'    => 'staff_activity.php',
+        'StaffProfile'     => 'staff_profile.php',
         'StaffProductivity'=> 'staff_productivity.php',
         'AiStudio'         => 'ai_studio.php',
 
