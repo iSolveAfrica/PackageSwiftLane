@@ -7,7 +7,7 @@ Swift Lane now has an accrual ledger with 15 accounting pages, dashboard charts,
 | Page | Implemented behavior |
 | --- | --- |
 | `accounting.php` | Posted income, expenses, net profit, cash/banks, four charts, live shipment receivables/customer credits, supplier balances and work requiring attention |
-| `accounting_banking.php` | Ghana bank/cash accounts, manual additions, CSV import/download, edit/delete unmatched feed lines, ignore/restore, exact ledger matching/unmatching, category posting, manual verification with evidence |
+| `accounting_banking.php` | Ghana bank/cash accounts, manual additions, CSV import/download, edit/delete unmatched feed lines, ignore/restore, exact ledger matching/unmatching, category posting/correction, manual verification with evidence |
 | `accounting_transactions.php` | Shipment invoice/payment mappings, source revisions, synchronization backlog and errors, full synchronization/reclassification |
 | `accounting_bills.php` | GHS/USD draft bills, edit/cancel drafts, approval, partial payments, payment history, payment voids, unpaid bill voids |
 | `accounting_expenses.php` | GHS/USD drafts, CSV import with duplicate-reference protection, edit/cancel, approval to expense/asset and bank accounts, linked voids |
@@ -29,7 +29,7 @@ The custom report currently provides account/date selection and summary balances
 ## Financial integrity and synchronization
 
 - The ledger stores integer pesewas. USD entry rates come from `cdb_exchange_rate_log` at entry time and are stored on documents/journals. Later rate changes do not revalue those entries. Multi-line conversion uses largest-remainder allocation so both sides balance.
-- Books serialize mutations with period closing and source revisions. Journals must balance before preparation and posting. Posting validates active accounts. Posted corrections retain original lines and create linked entries; correction dates cannot precede originals.
+- Books serialize mutations with period closing and source revisions. Journals must balance before preparation and posting. Demo mode blocks accounting writes. Posting validates active accounts. Posted corrections retain original lines and create linked entries; correction dates cannot precede originals.
 - Unique source revisions and request keys prevent duplicated financial postings. Conflicting journal/payment request retries are rejected.
 - The existing financial sheet remains the shipment billing source. Air/courier repricing updates already billed totals using their recorded rate, preserving payments and discounts. Unbilled rows are not billed by a price edit.
 - Accounting maps financial-sheet invoices, handling, discounts, confirmed receipts and net refunds. Failed/pending/unknown gateway receipts do not count as money. Later changes create current-period adjustments instead of rewriting older journals.
@@ -44,7 +44,7 @@ Company books require unrestricted company scope, monetary visibility and `accou
 
 The page AI receives accounting page context and relevant suggestions. Its read-only `accounting_report` tool uses the same report functions and permission checks as the pages, returning GHS, dates, source links and at most 100 detailed rows. The existing AI provider must be configured. Tool output/access was tested locally; no external model response or production AI provider was exercised.
 
-The sign-in bootstrap now honors the host's configured PHP session handler/path rather than forcing process-local temporary storage. A session startup failure produces an actionable service response instead of continuing with an empty session. Real hosting session storage and worker configuration still determine live behavior.
+The sign-in bootstrap now honors the host's configured PHP session handler/path rather than forcing process-local temporary storage. A session startup failure produces an actionable service response instead of continuing with an empty session. Database execution errors are logged instead of being printed into page responses. Real hosting session storage and worker configuration still determine live behavior.
 
 ## Installation and verification
 

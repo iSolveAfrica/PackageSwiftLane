@@ -113,6 +113,11 @@ acc_dispatch($s,'rule_auto',['id'=>(string)$rule,'request_key'=>bin2hex(random_b
 $s->importBank($autoBank,[['date'=>$today,'reference'=>'auto-'.$key,'description'=>'fee-'.$key,'amount'=>'-5.00']]);
 $automatic=$s->query('SELECT * FROM cdb_acc_bank_lines WHERE account_id=?',[$autoBank])->fetch(PDO::FETCH_ASSOC);
 check($automatic['state']==='matched' && $automatic['matched_line']!==null,'Banking rule did not post and match automatically');
+$categoryJournal=(int)$s->bankCategoryJournal((int)$automatic['id'])['id'];
+$s->voidBankCategory((int)$automatic['id'],$today,'Wrong expense category');
+$s->categorizeBank((int)$automatic['id'],$s->code('5100'));
+$newCategory=(int)$s->bankCategoryJournal((int)$automatic['id'])['id'];
+check($newCategory!==$categoryJournal,'Recategorization reused a reversed journal');
 $trial=acc_report($s,'trial_balance',substr($today,0,4).'-01-01',$today);
 check(end($trial)['Debit']===end($trial)['Credit'],'Trial balance does not balance');
 $expenseCsv="reference,payee,date,due_date,description,amount,currency,account_code,bank_code\nEXP-$key,Import supplier,$today,$today,Imported expense,12.50,GHS,5000,1010\n";

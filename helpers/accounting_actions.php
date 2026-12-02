@@ -46,7 +46,7 @@ function acc_actionPermission(string $action): string
         'transfer'=>'accounting_post','register'=>'accounting_post','check'=>'accounting_post','sync'=>'accounting_post',
         'rule_auto'=>'accounting_post','bank_add'=>'accounting_bank','rule_toggle'=>'accounting_bank','bank_import'=>'accounting_bank','bank_edit'=>'accounting_bank','bank_delete'=>'accounting_bank',
         'bank_ignore'=>'accounting_bank','bank_verify'=>'accounting_bank','bank_match'=>'accounting_bank','bank_unmatch'=>'accounting_bank',
-        'bank_map'=>'accounting_post','rule'=>'accounting_bank','statement'=>'accounting_bank','reconcile'=>'accounting_bank',
+        'bank_void'=>'accounting_post','bank_map'=>'accounting_post','rule'=>'accounting_bank','statement'=>'accounting_bank','reconcile'=>'accounting_bank',
     ];
     if (!isset($permissions[$action])) throw new DomainException('Unknown accounting action.');
     return $permissions[$action];
@@ -254,6 +254,7 @@ function acc_dispatch(SwiftAccounting $s,string $action,array $v): string
                 if (!$line || !in_array($line['state'],['unmatched','ignored'],true)) throw new DomainException('Only unmatched or ignored bank lines can be edited.');
                 $closed=$s->query("SELECT id FROM cdb_acc_statements WHERE account_id=? AND status='completed' AND ? BETWEEN start_date AND end_date",[$line['account_id'],$line['value_date']])->fetchColumn();
                 if ($closed) throw new DomainException('This line belongs to a completed reconciliation.');
+                if ($s->bankCategoryJournal($id)) throw new DomainException('Void this bank line category posting before editing, ignoring or deleting its feed record.');
                 if ($action==='bank_delete') $s->query('DELETE FROM cdb_acc_bank_lines WHERE id=?',[$id]);
                 elseif ($action==='bank_ignore') $s->query("UPDATE cdb_acc_bank_lines SET state=? WHERE id=?",[$line['state']==='ignored'?'unmatched':'ignored',$id]);
                 else {
@@ -279,6 +280,8 @@ function acc_dispatch(SwiftAccounting $s,string $action,array $v): string
                 if ($s->query("SELECT id FROM cdb_acc_statements WHERE account_id=? AND status='completed' AND ? BETWEEN start_date AND end_date",[$row['account_id'],$row['value_date']])->fetchColumn()) throw new DomainException('Completed reconciliation matches cannot be changed.');
                 $s->query("UPDATE cdb_acc_bank_lines SET matched_line=NULL,state='unmatched' WHERE id=?",[$id]);
                 $s->audit('unmatched','bank_line',$id,['before'=>$row]);return 'Bank match removed. The ledger entry is retained.';
+            case 'bank_void':
+                $s->voidBankCategory($id,acc_text($v,'date',10),acc_text($v,'reason'));return 'Category posting voided. The bank line can be corrected and categorized again.';
             case 'bank_map':
                 $s->categorizeBank($id,acc_id($v,'account'));return 'Bank line categorized, posted and matched.';
             case 'rule_auto':

@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         if (!acc_allowed($user,acc_actionPermission($action))) {
             http_response_code(403);throw new DomainException('Your role cannot perform this accounting action.');
         }
-        if (in_array($action,['bank_map','rule_auto'],true) && !acc_allowed($user,'accounting_bank')) throw new DomainException('Banking permission is required.');
+        if (in_array($action,['bank_map','bank_void','rule_auto'],true) && !acc_allowed($user,'accounting_bank')) throw new DomainException('Banking permission is required.');
         $_SESSION['accounting_notice']=acc_dispatch($s,$action,$_POST);
         header('Location: accounting.php?view='.rawurlencode($view),true,303);exit;
     } catch (DomainException | InvalidArgumentException $e) {

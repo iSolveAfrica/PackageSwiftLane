@@ -359,7 +359,7 @@ function acc_report(SwiftAccounting $s,string $key,string $from,string $to,int $
         // Age the source-linked ledger as it stood on the reporting date.
         // Later payments and adjustments must not rewrite an earlier period.
         $data=$ar?$s->query("SELECT CONCAT(COALESCE(u.fname,''),' ',COALESCE(u.lname,'')) party,
-            CONCAT(b.consolidate_id,'/',b.sender_id) reference,DATE(b.billed_at) due,
+            CONCAT(b.consolidate_id,'/',b.sender_id) reference,initial.entry_date due,
             COALESCE((SELECT SUM(l.debit-l.credit) FROM cdb_acc_journals j
                 JOIN cdb_acc_lines l ON l.journal_id=j.id JOIN cdb_acc_accounts a ON a.id=l.account_id
                 WHERE j.status='posted' AND j.entry_date<=? AND a.detail_type='receivable'
@@ -370,7 +370,8 @@ function acc_report(SwiftAccounting $s,string $key,string $from,string $to,int $
                 WHERE p.consolidate_id=b.consolidate_id AND p.sender_id=b.sender_id
                 AND j.status='posted' AND j.entry_date<=? AND a.detail_type='receivable'),0) amount
             FROM cdb_consolidate_customer_billing b LEFT JOIN cdb_users u ON u.id=b.sender_id
-            WHERE DATE(b.billed_at)<=?",[$to,$to,$to])->fetchAll(PDO::FETCH_ASSOC)
+            JOIN cdb_acc_journals initial ON initial.source_key=CONCAT('shipment-bill:',b.consolidate_id,':',b.sender_id,':1') AND initial.status='posted'
+            WHERE initial.entry_date<=?",[$to,$to,$to])->fetchAll(PDO::FETCH_ASSOC)
             :$s->query("SELECT d.party,d.id reference,d.due_date due,
                 d.amount - COALESCE((SELECT SUM(p.amount) FROM cdb_acc_document_payments p LEFT JOIN cdb_acc_journals pv ON pv.source_key=CONCAT('bill-payment-void:',p.journal_id) AND pv.entry_date<=? WHERE p.document_id=d.id AND p.paid_date<=? AND pv.id IS NULL),0) amount
                 FROM cdb_acc_documents d JOIN cdb_acc_journals j ON j.id=d.journal_id

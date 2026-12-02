@@ -408,12 +408,35 @@ class SwiftAccounting
             $this->account($other);
             if ($other===(int)$bank['account_id']) throw new DomainException('Choose a different category account.');
             $amount=(int)$bank['amount'];
+            $existing=$this->bankCategoryJournal($id);
+            $count=(int)$this->query('SELECT COUNT(*) FROM cdb_acc_journals WHERE source_key=? OR source_key LIKE ?',['bank:'.$id,'bank:'.$id.':%'])->fetchColumn();
+            $source=$existing?$existing['source_key']:'bank:'.$id.':'.($count+1);
             $journal=$this->journal($bank['value_date'],$bank['description'],
                 [['account'=>$bank['account_id'],'debit'=>max(0,$amount),'credit'=>max(0,-$amount)],
-                 ['account'=>$other,'debit'=>max(0,-$amount),'credit'=>max(0,$amount)]],'bank:'.$id,true);
+                 ['account'=>$other,'debit'=>max(0,-$amount),'credit'=>max(0,$amount)]],$source,true);
             $line=(int)$this->query('SELECT id FROM cdb_acc_lines WHERE journal_id=? AND account_id=?',[$journal,$bank['account_id']])->fetchColumn();
             $this->matchBank($id,$line);
             return $journal;
+        });
+    }
+
+    public function bankCategoryJournal(int $id): ?array
+    {
+        $row=$this->query("SELECT j.* FROM cdb_acc_journals j WHERE (j.source_key=? OR j.source_key LIKE ?)
+            AND NOT EXISTS(SELECT 1 FROM cdb_acc_journals v WHERE v.reversal_of=j.id)
+            ORDER BY j.id DESC LIMIT 1",['bank:'.$id,'bank:'.$id.':%'])->fetch(PDO::FETCH_ASSOC);
+        return $row?:null;
+    }
+
+    public function voidBankCategory(int $id,string $date,string $reason): void
+    {
+        $this->transaction(function () use ($id,$date,$reason) {
+            $bank=$this->query('SELECT * FROM cdb_acc_bank_lines WHERE id=? FOR UPDATE',[$id])->fetch(PDO::FETCH_ASSOC);
+            $journal=$this->bankCategoryJournal($id);
+            if (!$bank || !$journal) throw new DomainException('This bank line has no active category posting.');
+            $this->sourceReversal((int)$journal['id'],$date,$reason,'bank-void:'.$journal['id']);
+            $this->query("UPDATE cdb_acc_bank_lines SET state='unmatched',matched_line=NULL WHERE id=?",[$id]);
+            $this->audit('category_voided','bank_line',$id,['journal'=>$journal['id'],'reason'=>$reason]);
         });
     }
 

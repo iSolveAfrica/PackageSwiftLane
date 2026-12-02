@@ -24,7 +24,7 @@
   document.querySelectorAll('.ac-form').forEach(function (form) {
     form.addEventListener('submit', function (event) {
       var action = form.querySelector('[name=action]').value;
-      if (['bank_delete', 'reverse', 'settings', 'document_void', 'check_void', 'document_cancel', 'journal_cancel', 'bank_unmatch', 'bill_payment_void'].includes(action) && !window.confirm('Apply this change to the accounting records?')) { event.preventDefault(); return; }
+      if (['bank_delete', 'reverse', 'settings', 'document_void', 'check_void', 'document_cancel', 'journal_cancel', 'bank_void', 'bank_unmatch', 'bill_payment_void'].includes(action) && !window.confirm('Apply this change to the accounting records?')) { event.preventDefault(); return; }
       form.querySelectorAll('button[type=submit]').forEach(function (button) { button.disabled = true; button.textContent = 'Saving…'; });
     });
   });
