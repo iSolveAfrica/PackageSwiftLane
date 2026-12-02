@@ -15,7 +15,7 @@ $s=new SwiftAccounting($db,1);
 function check($ok,$message){if(!$ok)throw new RuntimeException($message);}
 function rejects($fn,$message){try{$fn();}catch(DomainException|InvalidArgumentException $e){return;}throw new RuntimeException($message);}
 check(acc_previousYear('2024-02-29')==='2023-02-28','Leap-day comparison range is incorrect');
-$today=date('Y-m-d');$key=bin2hex(random_bytes(16));
+$today=date('Y-m-d');$yesterday=date('Y-m-d',strtotime('-1 day'));$key=bin2hex(random_bytes(16));
 $s->query('INSERT INTO cdb_acc_accounts(code,name,type,detail_type,created_at) VALUES(?,?,?,?,NOW())',['test-'.substr($key,0,20),'Test bank','asset','bank']);
 $bank=(int)$db->lastInsertId();$income=$s->code('4000');$expense=$s->code('5000');
 rejects(fn()=>$s->journal($today,'Bad',[['account'=>$bank,'debit'=>100],['account'=>$income,'credit'=>99]],'bad:'.$key),'Unbalanced journal accepted');
@@ -62,7 +62,7 @@ check($fx['exchange_rate']==='12.5000','Entry rate not frozen');
 $s->query('INSERT INTO cdb_exchange_rate_log(old_rate,new_rate,changed_at) VALUES(12.5,14,NOW())');
 check($s->query('SELECT exchange_rate FROM cdb_acc_journals WHERE id=?',[$fx['id']])->fetchColumn()==='12.5000','Historical exchange rate changed');
 $cid=random_int(100000000,200000000);$sid=1;
-$s->query('INSERT INTO cdb_consolidate_customer_billing(consolidate_id,sender_id,amount_usd,amount_ghs,handling_ghs,discount_ghs,paid_ghs,exchange_rate,billed_at) VALUES(?,?,100,1300,50,25,0,12.5,NOW())',[$cid,$sid]);
+$s->query('INSERT INTO cdb_consolidate_customer_billing(consolidate_id,sender_id,amount_usd,amount_ghs,handling_ghs,discount_ghs,paid_ghs,exchange_rate,billed_at) VALUES(?,?,100,1300,50,25,0,12.5,DATE_SUB(NOW(),INTERVAL 1 DAY))',[$cid,$sid]);
 $s->query("INSERT INTO cdb_fs_payments(consolidate_id,sender_id,amount_ghs,mode,reference,gateway_status,recorded_at) VALUES(?,?,500,'cash',?,'manual',NOW())",[$cid,$sid,'test-'.$key]);
 $payment=(int)$db->lastInsertId();
 check($s->syncSources($cid,$sid)['journals']===2,'Bill and confirmed payment not synchronized');
@@ -71,10 +71,12 @@ $s->query('UPDATE cdb_fs_payments SET refunded_ghs=100 WHERE id=?',[$payment]);
 check($s->syncSources($cid,$sid)['journals']===1,'Refund did not adjust ledger');
 require_once CDP_ROOT.'/helpers/accounting_sync.php';
 $s->query('UPDATE cdb_acc_settings SET auto_sync=1 WHERE id=1');
-$s->query('UPDATE cdb_consolidate_customer_billing SET amount_ghs=1400 WHERE consolidate_id=? AND sender_id=?',[$cid,$sid]);
+$s->query('UPDATE cdb_consolidate_customer_billing SET amount_ghs=1400,billed_at=NOW() WHERE consolidate_id=? AND sender_id=?',[$cid,$sid]);
 acc_queueSource($db,$cid,$sid);check(acc_processQueue($db)===[],'Queue failed');
 check(!$s->query('SELECT 1 FROM cdb_acc_sync_queue WHERE consolidate_id=? AND sender_id=?',[$cid,$sid])->fetchColumn(),'Queue event not processed');
 check((int)$s->query('SELECT revision FROM cdb_acc_source_state WHERE source_key=?',['shipment-bill:'.$cid.':'.$sid])->fetchColumn()===2,'Queued repricing missing');
+$historicalAR=array_values(array_filter(acc_report($s,'ar_detail',$yesterday,$yesterday),fn($r)=>$r['Reference']===$cid.'/'.$sid));
+check(count($historicalAR)===1 && $historicalAR[0]['Outstanding']==='GH₵ 1,275.00' && $historicalAR[0]['Due']===$yesterday,'Rebilling or a later payment rewrote historical receivables');
 // Corrections preserve historical AP while removing the current liability.
 $yesterday=date('Y-m-d',strtotime('-1 day'));
 $historic=$s->document(['kind'=>'bill','party'=>'Historical supplier '.$key,'date'=>$yesterday,'due'=>$yesterday,
