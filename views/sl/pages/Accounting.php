@@ -146,7 +146,6 @@ $today=date('Y-m-d');
     </section>
     <?php if($can['bank']): ?>
     <div class="ac-form-grid">
-    <p class="ac-note">Bank feed source: <?= acc_kv($s,'plaid_client_id')!=='' ? 'Plaid '.h(acc_kv($s,'plaid_env','sandbox')).' configured (not yet connected) — import statements below meanwhile' : 'manual statement import (set up Plaid in Settings)' ?>.</p>
     <details class="ac-panel"><summary>Add bank transaction</summary><?php acc_form('bank_add','');acc_accountSelect('bank','Bank account','bank');acc_field('date','Date','date',$today);acc_field('reference','Bank reference');acc_field('description','Description');acc_field('amount','Amount GHS (negative for withdrawal)','number');acc_end('Add transaction'); ?></details>
     <details class="ac-panel"><summary>Import transactions</summary>
         <?php acc_form('bank_import','');acc_accountSelect('bank','Bank account','bank'); ?>
@@ -261,7 +260,7 @@ $today=date('Y-m-d');
         <?php $rates=$s->query('SELECT changed_at AS Effective,new_rate AS "GHS per USD",changed_by AS "Changed by" FROM cdb_exchange_rate_log ORDER BY changed_at DESC,id DESC LIMIT 12')->fetchAll(PDO::FETCH_ASSOC);acc_table($rates,'Record a USD/GHS rate in company settings before entering USD amounts.'); ?>
         <a href="tools.php">Company currency settings →</a>
     </section>
-    <?php $dts=acc_detailTypes($s); $plaidEnv=acc_kv($s,'plaid_env','sandbox'); $plaidId=acc_kv($s,'plaid_client_id'); $isMods=$s->query('SELECT m.*,a.code,a.name,a.type FROM cdb_acc_is_mods m JOIN cdb_acc_accounts a ON a.id=m.account_id ORDER BY m.sort,a.code')->fetchAll(PDO::FETCH_ASSOC); ?>
+    <?php $dts=acc_detailTypes($s); $isMods=$s->query('SELECT m.*,a.code,a.name,a.type FROM cdb_acc_is_mods m JOIN cdb_acc_accounts a ON a.id=m.account_id ORDER BY m.sort,a.code')->fetchAll(PDO::FETCH_ASSOC); ?>
     <section class="ac-panel"><h2>Account detail types</h2><p>The detail types offered when you add an account. A type in use by an account cannot be deleted.</p>
         <?php $dtRows=[];foreach($s->query('SELECT d.id,d.type,d.name,(SELECT COUNT(*) FROM cdb_acc_accounts a WHERE a.type=d.type AND a.detail_type=d.name) used FROM cdb_acc_detail_types d ORDER BY d.type,d.name')->fetchAll(PDO::FETCH_ASSOC) as $r)$dtRows[]=['ID'=>$r['id'],'Account type'=>ucfirst($r['type']),'Detail type'=>$r['name'],'Accounts using it'=>$r['used']];acc_table($dtRows,'No detail types yet.'); ?>
         <?php if($can['settings']): ?><details class="ac-panel"><summary>Add detail type</summary><?php acc_form('detail_type_add','');acc_select('type','Account type',['asset'=>'Asset','liability'=>'Liability','equity'=>'Equity','income'=>'Income','expense'=>'Expense']);acc_field('name','Detail type name');acc_end('Add detail type'); ?></details>
@@ -271,10 +270,6 @@ $today=date('Y-m-d');
         <?php acc_table(array_map(fn($r)=>['Code'=>$r['code'],'Account'=>$r['name'],'Shown as'=>$r['label']?:'—','Group'=>$r['grp']?:ucfirst($r['type']),'Order'=>$r['sort'],'Active'=>$r['active']?'Yes':'No'],$isMods),'No changes: reports use the chart of accounts names.'); ?>
         <?php if($can['settings']): ?><details class="ac-panel"><summary>Add or edit a line</summary><?php acc_form('is_mod','');acc_accountSelect('account','Income or expense account');acc_field('label','Show as (leave empty to keep the name)','text','',false);acc_field('grp','Group (e.g. Shipping revenue, Staff costs)','text','',false);acc_field('sort','Order','number','0',false); ?><label class="ac-check"><input type="checkbox" name="active" value="1" checked> Active</label><?php acc_end('Save line'); ?></details>
         <details class="ac-panel"><summary>Reset income statement modification</summary><?php acc_form('is_mod_reset','');acc_field('reason','Reason');acc_end('Reset all lines'); ?></details><?php endif; ?>
-    </section>
-    <section class="ac-panel"><h2>Plaid environment</h2><p>Bank feeds from Plaid. Until a connection is made, bank lines come from statement imports on the Banking page.</p>
-        <dl class="ac-definition"><dt>Environment</dt><dd><?= h(ucfirst($plaidEnv)) ?></dd><dt>Client ID</dt><dd><?= $plaidId!==''?h(substr($plaidId,0,4).'…'.substr($plaidId,-4)):'Not set' ?></dd><dt>Secret</dt><dd><?= getenv('PLAID_SECRET')?'Set on the server':'Not set (server variable PLAID_SECRET)' ?></dd><dt>Status</dt><dd>Not connected: manual imports in use</dd></dl>
-        <?php if($can['settings']): ?><details class="ac-panel"><summary>Change Plaid environment</summary><?php acc_form('plaid','');acc_select('plaid_env','Environment',['sandbox'=>'Sandbox (test data)','live'=>'Live'],$plaidEnv);acc_field('plaid_client_id','Client ID','text',$plaidId,false);acc_field('reason','Reason');acc_end('Save'); ?></details><?php endif; ?>
     </section>
     </div>
     <?php if($can['settings']): ?><details class="ac-panel" open><summary>Financial year and period closing</summary><?php acc_form('settings','');acc_select('fiscal_month','First month of fiscal year',array_combine(range(1,12),array_map(fn($m)=>date('F',mktime(0,0,0,$m,1)),range(1,12))),(string)$settings['fiscal_month']);acc_field('closed_through','Close through (blank reopens all periods)','date',$settings['closed_through']??'',false);acc_field('reason','Reason for change');acc_end('Save settings'); ?></details><?php endif; ?>

@@ -406,7 +406,7 @@ function acc_ledger_rows(SwiftAccounting $s,string $from,string $to,int $account
         'Debit'=>acc_money((int)$r['debit']),'Credit'=>acc_money((int)$r['credit']),'Tax code'=>$r['tax_code'],'Source'=>$r['source_key']],$data);
 }
 
-/* ---- Settings added 2026-12-02: detail types, Plaid environment, income statement modification ---- */
+/* ---- Settings added 2026-12-02: detail types, income statement modification ---- */
 
 /** Install the extra settings tables once (migrations/2026_12_02_accounting_settings_plus.sql). */
 function acc_plusInstall(PDO $db): void

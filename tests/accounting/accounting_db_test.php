@@ -103,12 +103,9 @@ ok(in_array('Freight revenue', array_column($after, 'Account'), true), 'profit a
 ok($net($before) === $net($after), 'net profit unchanged by the modification (' . $net($after) . ')');
 
 echo "Settings and permissions\n";
-throws(fn() => $act('plaid', ['plaid_env' => 'prod', 'plaid_client_id' => '', 'reason' => 'x']), 'Sandbox or Live', 'invalid Plaid environment rejected');
-$act('plaid', ['plaid_env' => 'live', 'plaid_client_id' => 'abc12345', 'reason' => 'Go live']);
-ok(acc_kv($s, 'plaid_env') === 'live', 'Plaid environment saved and read back');
 $act('detail_type_add', ['type' => 'expense', 'name' => 'Customs duty']);
 ok(in_array('customs_duty', acc_detailTypes($s)['expense'] ?? [], true), 'new detail type offered for expense accounts');
-ok(acc_actionPermission('rebill_run') === 'accounting_post' && acc_actionPermission('plaid') === 'accounting_settings', 'actions mapped to their permissions (bookkeeper cannot post or change settings)');
+ok(acc_actionPermission('rebill_run') === 'accounting_post' && acc_actionPermission('is_mod') === 'accounting_settings', 'actions mapped to their permissions (bookkeeper cannot post or change settings)');
 throws(fn() => acc_actionPermission('drop_everything'), 'Unknown', 'unknown action denied');
 
 echo "Reports\n";

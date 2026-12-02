@@ -11,7 +11,6 @@ INSERT IGNORE INTO cdb_acc_detail_types(type,name,created_at) VALUES
 CREATE TABLE IF NOT EXISTS cdb_acc_kv (
  k VARCHAR(60) PRIMARY KEY, v VARCHAR(500) NOT NULL DEFAULT '', updated_by INT NULL, updated_at DATETIME NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-INSERT IGNORE INTO cdb_acc_kv(k,v) VALUES ('plaid_env','sandbox'),('plaid_client_id','');
 CREATE TABLE IF NOT EXISTS cdb_acc_is_mods (
  account_id INT PRIMARY KEY, label VARCHAR(160) NOT NULL DEFAULT '', grp VARCHAR(80) NOT NULL DEFAULT '', sort INT NOT NULL DEFAULT 0,
  active TINYINT NOT NULL DEFAULT 1, updated_by INT NULL, updated_at DATETIME NULL

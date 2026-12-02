@@ -38,7 +38,7 @@ function acc_actionPermission(string $action): string
 {
     $permissions=[
         'accounts_import'=>'accounting_settings','budget_import'=>'accounting_prepare','expenses_import'=>'accounting_prepare',
-        'mapping'=>'accounting_settings','detail_type_add'=>'accounting_settings','detail_type_delete'=>'accounting_settings','plaid'=>'accounting_settings','is_mod'=>'accounting_settings','is_mod_reset'=>'accounting_settings','rebill_mark'=>'accounting_prepare','rebill_unmark'=>'accounting_prepare','rebill_run'=>'accounting_post','account_edit'=>'accounting_settings','account'=>'accounting_settings','settings'=>'accounting_settings','budget'=>'accounting_prepare',
+        'mapping'=>'accounting_settings','detail_type_add'=>'accounting_settings','detail_type_delete'=>'accounting_settings','is_mod'=>'accounting_settings','is_mod_reset'=>'accounting_settings','rebill_mark'=>'accounting_prepare','rebill_unmark'=>'accounting_prepare','rebill_run'=>'accounting_post','account_edit'=>'accounting_settings','account'=>'accounting_settings','settings'=>'accounting_settings','budget'=>'accounting_prepare',
         'document'=>'accounting_prepare','document_edit'=>'accounting_prepare','document_cancel'=>'accounting_prepare',
         'bill_payment_void'=>'accounting_post','document_void'=>'accounting_post','check_void'=>'accounting_post','journal_cancel'=>'accounting_prepare',
         'journal'=>'accounting_prepare','post'=>'accounting_post',
@@ -139,15 +139,6 @@ function acc_dispatch(SwiftAccounting $s,string $action,array $v): string
                 $s->query('DELETE FROM cdb_acc_detail_types WHERE id=?',[$id]);
                 $s->audit('detail_type_deleted','detail_type',$id,$row);
                 return 'Detail type removed.';
-            case 'plaid':
-                $env=acc_text($v,'plaid_env',10);$client=acc_text($v,'plaid_client_id',80);
-                if (!in_array($env,['sandbox','live'],true)) throw new DomainException('Choose Sandbox or Live.');
-                if ($client!=='' && !preg_match('/^[A-Za-z0-9]{8,64}$/',$client)) throw new DomainException('A Plaid client ID is 8-64 letters and numbers.');
-                $reason=acc_text($v,'reason');if ($reason==='') throw new DomainException('Enter a reason for the change.');
-                $before=['env'=>acc_kv($s,'plaid_env'),'client'=>acc_kv($s,'plaid_client_id')];
-                foreach (['plaid_env'=>$env,'plaid_client_id'=>$client] as $k=>$val) $s->query('INSERT INTO cdb_acc_kv(k,v,updated_by,updated_at) VALUES(?,?,?,NOW()) ON DUPLICATE KEY UPDATE v=VALUES(v),updated_by=VALUES(updated_by),updated_at=NOW()',[$k,$val,$s->actor]);
-                $s->audit('plaid','settings','plaid',['before'=>$before,'env'=>$env,'client'=>$client,'reason'=>$reason]);
-                return 'Plaid environment saved ('.$env.'). The secret is read from the server environment variable PLAID_SECRET.';
             case 'is_mod':
                 $account=acc_id($v,'account');
                 $type=$s->query('SELECT type FROM cdb_acc_accounts WHERE id=?',[$account])->fetchColumn();
