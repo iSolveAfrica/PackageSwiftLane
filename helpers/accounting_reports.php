@@ -195,6 +195,7 @@ function acc_report(SwiftAccounting $s,string $key,string $from,string $to,int $
             if ($kind==='profit_percent') $result['% of income']=$totalIncome?number_format(100*$profit/$totalIncome,2).'%':'—';
             $rows[]=$result;
         }
+        if (str_starts_with($kind,'profit')) $rows=acc_applyIsMods($s,$rows,$accounts);
         if ($kind==='trial') {
             $debit=0;$credit=0;
             foreach ($accounts as $a) {$debit+=max(0,(int)$a['closing']);$credit+=max(0,-(int)$a['closing']);}
@@ -403,4 +404,82 @@ function acc_ledger_rows(SwiftAccounting $s,string $from,string $to,int $account
         WHERE j.status='posted' AND j.entry_date BETWEEN ? AND ? AND $predicate ORDER BY j.entry_date,j.id,l.id",$bind)->fetchAll(PDO::FETCH_ASSOC);
     return array_map(fn($r)=>['Date'=>$r['entry_date'],'Journal'=>$r['id'],'Account'=>$r['code'].' '.$r['name'],'Description'=>$r['description'],
         'Debit'=>acc_money((int)$r['debit']),'Credit'=>acc_money((int)$r['credit']),'Tax code'=>$r['tax_code'],'Source'=>$r['source_key']],$data);
+}
+
+/* ---- Settings added 2026-12-02: detail types, Plaid environment, income statement modification ---- */
+
+/** Install the extra settings tables once (migrations/2026_12_02_accounting_settings_plus.sql). */
+function acc_plusInstall(PDO $db): void
+{
+    static $done = false;
+    if ($done) return;
+    $done = true;
+    try {
+        $db->query('SELECT 1 FROM cdb_acc_rebill LIMIT 1');
+    } catch (Throwable $e) {
+        foreach (array_filter(array_map('trim', explode(';', (string) file_get_contents(__DIR__ . '/../migrations/2026_12_02_accounting_settings_plus.sql')))) as $sql) $db->exec($sql);
+    }
+}
+
+function acc_kv(SwiftAccounting $s, string $k, string $default = ''): string
+{
+    try {
+        $v = $s->query('SELECT v FROM cdb_acc_kv WHERE k=?', [$k])->fetchColumn();
+        return $v === false ? $default : (string) $v;
+    } catch (Throwable $e) {
+        return $default;
+    }
+}
+
+/** [type => [name, …]] of the managed account detail types. */
+function acc_detailTypes(SwiftAccounting $s): array
+{
+    $out = [];
+    try {
+        foreach ($s->query('SELECT type,name FROM cdb_acc_detail_types ORDER BY type,name')->fetchAll(PDO::FETCH_ASSOC) as $r) $out[$r['type']][] = $r['name'];
+    } catch (Throwable $e) {
+    }
+    return $out;
+}
+
+/** Income statement modification rows keyed by account id (active only). */
+function acc_isMods(SwiftAccounting $s): array
+{
+    $out = [];
+    try {
+        foreach ($s->query('SELECT * FROM cdb_acc_is_mods WHERE active=1')->fetchAll(PDO::FETCH_ASSOC) as $r) $out[(int) $r['account_id']] = $r;
+    } catch (Throwable $e) {
+    }
+    return $out;
+}
+
+/** Apply the income statement modification (labels, groups, order) to profit and loss rows; amounts untouched. */
+function acc_applyIsMods(SwiftAccounting $s, array $rows, array $accounts): array
+{
+    $mods = acc_isMods($s);
+    if (!$mods) return $rows;
+    $byCode = [];
+    foreach ($accounts as $a) $byCode[(string) $a['code']] = (int) $a['id'];
+    $sorted = [];
+    foreach ($rows as $i => $r) {
+        $id = $byCode[(string) ($r['Code'] ?? '')] ?? 0;
+        $m = $mods[$id] ?? null;
+        if ($m) {
+            if ($m['label'] !== '') $r['Account'] = $m['label'];
+            $r = ['Group' => $m['grp'] !== '' ? $m['grp'] : ucfirst((string) ($r['Type'] ?? ''))] + $r;
+        } elseif (($r['Type'] ?? '') !== 'result') {
+            $r = ['Group' => ucfirst((string) ($r['Type'] ?? ''))] + $r;
+        } else {
+            $r = ['Group' => ''] + $r;
+        }
+        $sorted[] = [($r['Type'] ?? '') === 'result' ? PHP_INT_MAX : (int) ($m['sort'] ?? 0), $i, $r];
+    }
+    usort($sorted, fn($a, $b) => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+    return array_column($sorted, 2);
+}
+
+/** Pure rule shared by the billing run and its test: only eligible, not-yet-journaled lines are billed. */
+function acc_rebillSelect(array $rows): array
+{
+    return array_values(array_filter($rows, fn($r) => ($r['status'] ?? '') === 'eligible' && empty($r['journal_id'])));
 }

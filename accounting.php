@@ -27,6 +27,7 @@ if (!acc_ready($pdo)) {
 if (!acc_allowed($user)) {
     header('Location: error403.php');exit;
 }
+acc_plusInstall($pdo);
 $s=new SwiftAccounting($pdo,(int)$user->uid);
 $pages=acc_pages();
 $view=isset($accView)?$accView:acc_text($_GET,'view',30,'dashboard');

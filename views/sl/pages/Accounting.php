@@ -63,6 +63,12 @@ $today=date('Y-m-d');
     <?php if($d['pending_sync']): ?><div class="ac-notice" role="status">Ledger synchronization: <?= $d['pending_sync'] ?> source changes awaiting posting. <a href="accounting_transactions.php">Review pending changes</a></div><?php endif; ?>
     <?php if ($d['error']): ?><div class="ac-notice error" role="alert"><?= h($d['error']) ?></div><?php endif; ?>
     <?php if ($d['notice']): ?><div class="ac-notice" role="status"><?= h($d['notice']) ?></div><?php endif; ?>
+    <section class="ac-ai" data-acc-ai data-view="<?= h($view) ?>" data-from="<?= h($d['from']) ?>" data-to="<?= h($d['to']) ?>" data-report="<?= h($d['report']) ?>" data-account="<?= (int) $d['account'] ?>" data-csrf="<?= h(cdp_csrf_token()) ?>">
+        <div class="ac-ai-head"><span class="ac-ai-mark" aria-hidden="true">✨</span><div><h2>AI insights</h2><p>Reads this page's figures for <?= h(sl_date($d['from'],'j M Y')) ?> – <?= h(sl_date($d['to'],'j M Y')) ?> and explains them. It never changes the books.</p></div>
+            <button type="button" class="ac-button" data-acc-ai-go>Get insights</button></div>
+        <form class="ac-ai-ask" data-acc-ai-ask><input type="text" name="question" maxlength="1000" placeholder="Ask about the accounts, e.g. Why did expenses rise in October? Who owes us the most?" aria-label="Ask a question about the accounts"><button type="submit" class="ac-button secondary">Ask</button></form>
+        <div class="ac-ai-out" data-acc-ai-out aria-live="polite" hidden></div>
+    </section>
     <?php if (in_array($view,['dashboard','reports','transactions','register','journals'],true)): ?>
     <form method="get" class="ac-filters">
         <input type="hidden" name="view" value="<?= h($view) ?>">
@@ -128,6 +134,7 @@ $today=date('Y-m-d');
         <?php $rows=[];foreach(acc_financials($s,$d['from'],$d['to']) as $a) {if($view==='banking'&&!in_array($a['detail_type'],['bank','cash'],true))continue;$rows[]=['ID'=>$a['id'],'Code'=>$a['code'],'Name'=>$a['name'],'Type'=>$a['type'],'Detail'=>$a['detail_type'],'Balance'=>acc_money((int)$a['closing']),'Verified'=>$a['verified_at']??'Pending'];}acc_table($rows); ?>
     </section>
     <?php if($can['settings']): ?><details class="ac-panel"><summary>Add <?= $view==='banking'?'bank account':'account' ?></summary>
+    <datalist id="acc-detail-types"><?php foreach (acc_detailTypes($s) as $dtType=>$dtNames) foreach ($dtNames as $dtName): ?><option value="<?= h($dtName) ?>"><?= h(ucfirst($dtType)) ?></option><?php endforeach; ?></datalist>
     <?php acc_form('account','');acc_field('code','Account code');acc_field('name','Account name');acc_select('type','Account type',['asset'=>'Asset','liability'=>'Liability','equity'=>'Equity','income'=>'Income','expense'=>'Expense']);acc_field('detail_type','Detail type','text',$view==='banking'?'bank':'general');acc_field('bank_name','Bank name','text','',false);acc_field('bank_number','Account number / reference','text','',false);acc_end('Create account'); ?>
     </details><?php endif; ?>
     <?php if($can['settings']): ?><details class="ac-panel"><summary>Edit account</summary><?php acc_form('account_edit','');acc_accountSelect('id','Account');acc_field('name','Account name');acc_field('bank_name','Bank name','text','',false);acc_field('bank_number','Account number / reference','text','',false);acc_select('active','Status',['1'=>'Active','0'=>'Inactive']);acc_end('Save account'); ?></details><?php endif; ?>
@@ -139,6 +146,7 @@ $today=date('Y-m-d');
     </section>
     <?php if($can['bank']): ?>
     <div class="ac-form-grid">
+    <p class="ac-note">Bank feed source: <?= acc_kv($s,'plaid_client_id')!=='' ? 'Plaid '.h(acc_kv($s,'plaid_env','sandbox')).' configured (not yet connected) — import statements below meanwhile' : 'manual statement import (set up Plaid in Settings)' ?>.</p>
     <details class="ac-panel"><summary>Add bank transaction</summary><?php acc_form('bank_add','');acc_accountSelect('bank','Bank account','bank');acc_field('date','Date','date',$today);acc_field('reference','Bank reference');acc_field('description','Description');acc_field('amount','Amount GHS (negative for withdrawal)','number');acc_end('Add transaction'); ?></details>
     <details class="ac-panel"><summary>Import transactions</summary>
         <?php acc_form('bank_import','');acc_accountSelect('bank','Bank account','bank'); ?>
@@ -187,6 +195,16 @@ $today=date('Y-m-d');
     </div>
 
     <?php if($kind==='expense'&&$can['prepare'])acc_import('expenses_import','Import expenses','reference,payee,date,due_date,description,amount,currency,account_code,bank_code'); ?>
+    <?php if($kind==='expense'): $rb=$s->query("SELECT r.*,d.description,d.amount,d.party,CONCAT(u.fname,' ',u.lname) customer,u.locker FROM cdb_acc_rebill r JOIN cdb_acc_documents d ON d.id=r.document_id LEFT JOIN cdb_users u ON u.id=r.customer_id ORDER BY r.status='eligible' DESC,r.marked_at DESC LIMIT 200")->fetchAll(PDO::FETCH_ASSOC); $rbDue=array_sum(array_map(fn($r)=>$r['status']==='eligible'?(int)$r['amount']:0,$rb)); ?>
+    <section class="ac-panel"><div class="ac-panel-head"><div><h2>Billable to customers</h2><p>Expenses paid on a customer's behalf. A billing run posts each one once to receivables; billed lines never bill again.</p></div><strong><?= h(acc_money($rbDue)) ?> to bill</strong></div>
+        <?php acc_table(array_map(fn($r)=>['Expense'=>'#'.$r['document_id'],'Description'=>$r['description'],'Paid to'=>$r['party'],'Customer'=>trim(($r['customer']??'').($r['locker']?' · '.$r['locker']:'')),'Amount'=>acc_money((int)$r['amount']),'Status'=>$r['status']==='billed'?'Billed ('.$r['billed_run'].')':'Ready to bill','Journal'=>$r['journal_id']?:'—'],$rb),'No expense is marked billable yet.'); ?>
+        <div class="ac-form-grid">
+        <?php if($can['prepare']): ?><details class="ac-panel"><summary>Mark an expense billable</summary><?php acc_form('rebill_mark','');acc_field('id','Approved expense ID','number'); ?><label>Customer<select name="customer" required><option value="">Choose…</option><?php foreach($s->query("SELECT id,fname,lname,locker FROM cdb_users WHERE userlevel=1 AND active=1 ORDER BY fname,lname LIMIT 3000")->fetchAll(PDO::FETCH_ASSOC) as $c): ?><option value="<?= (int)$c['id'] ?>"><?= h(trim($c['fname'].' '.$c['lname']).($c['locker']?' · '.$c['locker']:'')) ?></option><?php endforeach; ?></select></label><?php acc_end('Mark billable'); ?></details>
+        <details class="ac-panel"><summary>Remove billable mark</summary><?php acc_form('rebill_unmark','');acc_field('id','Expense ID','number');acc_end('Remove'); ?></details><?php endif; ?>
+        <?php if($can['post']): ?><details class="ac-panel"><summary>Run billing</summary><?php acc_form('rebill_run','');acc_field('date','Billing date','date',$today); ?><p class="ac-note">Posts Dr Customer receivables / Cr the expense account for every line ready to bill.</p><?php acc_end('Bill customers now'); ?></details><?php endif; ?>
+        </div>
+    </section>
+    <?php endif; ?>
     <?php if($kind==='bill'): ?><section class="ac-panel"><h2>Bill payment history</h2><?php $paymentRows=[];foreach($s->query("SELECT p.*,d.party,a.name bank,v.id void_journal FROM cdb_acc_document_payments p JOIN cdb_acc_documents d ON d.id=p.document_id JOIN cdb_acc_lines l ON l.journal_id=p.journal_id AND l.credit>0 JOIN cdb_acc_accounts a ON a.id=l.account_id LEFT JOIN cdb_acc_journals v ON v.source_key=CONCAT('bill-payment-void:',p.journal_id) ORDER BY p.paid_date DESC,p.journal_id DESC LIMIT 250")->fetchAll(PDO::FETCH_ASSOC) as $p)$paymentRows[]=['Payment journal'=>$p['journal_id'],'Bill'=>$p['document_id'],'Supplier'=>$p['party'],'Date'=>$p['paid_date'],'Bank'=>$p['bank'],'Amount'=>acc_money((int)$p['amount']),'Status'=>$p['void_journal']?'Void':'Posted'];acc_table($paymentRows); ?></section>
     <?php if($can['post']): ?><details class="ac-panel"><summary>Void bill payment</summary><?php acc_form('bill_payment_void','');acc_field('id','Payment journal ID','number');acc_field('date','Correction date','date',$today);acc_field('reason','Reason');acc_end('Void bill payment'); ?></details><?php endif;endif; ?>
 
@@ -243,8 +261,21 @@ $today=date('Y-m-d');
         <?php $rates=$s->query('SELECT changed_at AS Effective,new_rate AS "GHS per USD",changed_by AS "Changed by" FROM cdb_exchange_rate_log ORDER BY changed_at DESC,id DESC LIMIT 12')->fetchAll(PDO::FETCH_ASSOC);acc_table($rates,'Record a USD/GHS rate in company settings before entering USD amounts.'); ?>
         <a href="tools.php">Company currency settings →</a>
     </section>
-    <section class="ac-panel"><h2>Account detail types</h2><p>Use bank, cash, receivable, payable, fixed_asset, tax, shipping, handling, operations or your own detail label when creating an account.</p><a href="accounting_accounts.php">Manage accounts →</a></section>
-    <section class="ac-panel"><h2>Income statement structure</h2><p>Accounts classified as income and expense appear in profit and loss. Asset, liability and equity accounts appear in the balance sheet.</p><a href="accounting_accounts.php">Chart of accounts →</a></section>
+    <?php $dts=acc_detailTypes($s); $plaidEnv=acc_kv($s,'plaid_env','sandbox'); $plaidId=acc_kv($s,'plaid_client_id'); $isMods=$s->query('SELECT m.*,a.code,a.name,a.type FROM cdb_acc_is_mods m JOIN cdb_acc_accounts a ON a.id=m.account_id ORDER BY m.sort,a.code')->fetchAll(PDO::FETCH_ASSOC); ?>
+    <section class="ac-panel"><h2>Account detail types</h2><p>The detail types offered when you add an account. A type in use by an account cannot be deleted.</p>
+        <?php $dtRows=[];foreach($s->query('SELECT d.id,d.type,d.name,(SELECT COUNT(*) FROM cdb_acc_accounts a WHERE a.type=d.type AND a.detail_type=d.name) used FROM cdb_acc_detail_types d ORDER BY d.type,d.name')->fetchAll(PDO::FETCH_ASSOC) as $r)$dtRows[]=['ID'=>$r['id'],'Account type'=>ucfirst($r['type']),'Detail type'=>$r['name'],'Accounts using it'=>$r['used']];acc_table($dtRows,'No detail types yet.'); ?>
+        <?php if($can['settings']): ?><details class="ac-panel"><summary>Add detail type</summary><?php acc_form('detail_type_add','');acc_select('type','Account type',['asset'=>'Asset','liability'=>'Liability','equity'=>'Equity','income'=>'Income','expense'=>'Expense']);acc_field('name','Detail type name');acc_end('Add detail type'); ?></details>
+        <details class="ac-panel"><summary>Delete detail type</summary><?php acc_form('detail_type_delete','');acc_field('id','Detail type ID','number');acc_end('Delete detail type'); ?></details><?php endif; ?>
+    </section>
+    <section class="ac-panel"><h2>Income statement modification</h2><p>Rename, group and order income and expense lines on every profit and loss report. Amounts and totals never change.</p>
+        <?php acc_table(array_map(fn($r)=>['Code'=>$r['code'],'Account'=>$r['name'],'Shown as'=>$r['label']?:'—','Group'=>$r['grp']?:ucfirst($r['type']),'Order'=>$r['sort'],'Active'=>$r['active']?'Yes':'No'],$isMods),'No changes: reports use the chart of accounts names.'); ?>
+        <?php if($can['settings']): ?><details class="ac-panel"><summary>Add or edit a line</summary><?php acc_form('is_mod','');acc_accountSelect('account','Income or expense account');acc_field('label','Show as (leave empty to keep the name)','text','',false);acc_field('grp','Group (e.g. Shipping revenue, Staff costs)','text','',false);acc_field('sort','Order','number','0',false); ?><label class="ac-check"><input type="checkbox" name="active" value="1" checked> Active</label><?php acc_end('Save line'); ?></details>
+        <details class="ac-panel"><summary>Reset income statement modification</summary><?php acc_form('is_mod_reset','');acc_field('reason','Reason');acc_end('Reset all lines'); ?></details><?php endif; ?>
+    </section>
+    <section class="ac-panel"><h2>Plaid environment</h2><p>Bank feeds from Plaid. Until a connection is made, bank lines come from statement imports on the Banking page.</p>
+        <dl class="ac-definition"><dt>Environment</dt><dd><?= h(ucfirst($plaidEnv)) ?></dd><dt>Client ID</dt><dd><?= $plaidId!==''?h(substr($plaidId,0,4).'…'.substr($plaidId,-4)):'Not set' ?></dd><dt>Secret</dt><dd><?= getenv('PLAID_SECRET')?'Set on the server':'Not set (server variable PLAID_SECRET)' ?></dd><dt>Status</dt><dd>Not connected: manual imports in use</dd></dl>
+        <?php if($can['settings']): ?><details class="ac-panel"><summary>Change Plaid environment</summary><?php acc_form('plaid','');acc_select('plaid_env','Environment',['sandbox'=>'Sandbox (test data)','live'=>'Live'],$plaidEnv);acc_field('plaid_client_id','Client ID','text',$plaidId,false);acc_field('reason','Reason');acc_end('Save'); ?></details><?php endif; ?>
+    </section>
     </div>
     <?php if($can['settings']): ?><details class="ac-panel" open><summary>Financial year and period closing</summary><?php acc_form('settings','');acc_select('fiscal_month','First month of fiscal year',array_combine(range(1,12),array_map(fn($m)=>date('F',mktime(0,0,0,$m,1)),range(1,12))),(string)$settings['fiscal_month']);acc_field('closed_through','Close through (blank reopens all periods)','date',$settings['closed_through']??'',false);acc_field('reason','Reason for change');acc_end('Save settings'); ?></details><?php endif; ?>
     <section class="ac-panel"><h2>Source posting mappings</h2><p>Connect shipment invoices, discounts and payments to your chart of accounts. Mapping changes create adjustments on the next full synchronization.</p><?php acc_table($s->query('SELECT m.source_code Source,a.code Code,a.name Account,a.type Type FROM cdb_acc_posting_maps m JOIN cdb_acc_accounts a ON a.id=m.account_id ORDER BY m.source_code')->fetchAll(PDO::FETCH_ASSOC)); ?>

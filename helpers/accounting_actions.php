@@ -38,7 +38,7 @@ function acc_actionPermission(string $action): string
 {
     $permissions=[
         'accounts_import'=>'accounting_settings','budget_import'=>'accounting_prepare','expenses_import'=>'accounting_prepare',
-        'mapping'=>'accounting_settings','account_edit'=>'accounting_settings','account'=>'accounting_settings','settings'=>'accounting_settings','budget'=>'accounting_prepare',
+        'mapping'=>'accounting_settings','detail_type_add'=>'accounting_settings','detail_type_delete'=>'accounting_settings','plaid'=>'accounting_settings','is_mod'=>'accounting_settings','is_mod_reset'=>'accounting_settings','rebill_mark'=>'accounting_prepare','rebill_unmark'=>'accounting_prepare','rebill_run'=>'accounting_post','account_edit'=>'accounting_settings','account'=>'accounting_settings','settings'=>'accounting_settings','budget'=>'accounting_prepare',
         'document'=>'accounting_prepare','document_edit'=>'accounting_prepare','document_cancel'=>'accounting_prepare',
         'bill_payment_void'=>'accounting_post','document_void'=>'accounting_post','check_void'=>'accounting_post','journal_cancel'=>'accounting_prepare',
         'journal'=>'accounting_prepare','post'=>'accounting_post',
@@ -124,6 +124,78 @@ function acc_dispatch(SwiftAccounting $s,string $action,array $v): string
                 $s->query('UPDATE cdb_acc_posting_maps SET account_id=? WHERE source_code=?',[$account['id'],$source]);
                 $s->audit('mapped','source',$source,['before'=>$before,'account'=>$account['id'],'reason'=>$reason]);
                 return 'Mapping saved. Synchronize sources to post any reclassification adjustments.';
+            case 'detail_type_add':
+                $type=acc_text($v,'type',20);$name=strtolower(preg_replace('/[^a-z0-9_ ]/i','',acc_text($v,'name',80)));
+                $name=str_replace(' ','_',trim($name));
+                if (!in_array($type,['asset','liability','equity','income','expense'],true) || $name==='') throw new DomainException('Choose an account type and enter a detail type name (letters, numbers, underscores).');
+                $s->query('INSERT IGNORE INTO cdb_acc_detail_types(type,name,created_by,created_at) VALUES(?,?,?,NOW())',[$type,$name,$s->actor]);
+                $s->audit('detail_type_added','detail_type',$type.':'.$name,[]);
+                return 'Detail type "'.$name.'" added to '.$type.' accounts.';
+            case 'detail_type_delete':
+                $row=$s->query('SELECT * FROM cdb_acc_detail_types WHERE id=?',[$id])->fetch(PDO::FETCH_ASSOC);
+                if (!$row) throw new DomainException('That detail type no longer exists.');
+                $used=(int)$s->query('SELECT COUNT(*) FROM cdb_acc_accounts WHERE type=? AND detail_type=?',[$row['type'],$row['name']])->fetchColumn();
+                if ($used) throw new DomainException('Detail type "'.$row['name'].'" is used by '.$used.' account(s); change those accounts first.');
+                $s->query('DELETE FROM cdb_acc_detail_types WHERE id=?',[$id]);
+                $s->audit('detail_type_deleted','detail_type',$id,$row);
+                return 'Detail type removed.';
+            case 'plaid':
+                $env=acc_text($v,'plaid_env',10);$client=acc_text($v,'plaid_client_id',80);
+                if (!in_array($env,['sandbox','live'],true)) throw new DomainException('Choose Sandbox or Live.');
+                if ($client!=='' && !preg_match('/^[A-Za-z0-9]{8,64}$/',$client)) throw new DomainException('A Plaid client ID is 8-64 letters and numbers.');
+                $reason=acc_text($v,'reason');if ($reason==='') throw new DomainException('Enter a reason for the change.');
+                $before=['env'=>acc_kv($s,'plaid_env'),'client'=>acc_kv($s,'plaid_client_id')];
+                foreach (['plaid_env'=>$env,'plaid_client_id'=>$client] as $k=>$val) $s->query('INSERT INTO cdb_acc_kv(k,v,updated_by,updated_at) VALUES(?,?,?,NOW()) ON DUPLICATE KEY UPDATE v=VALUES(v),updated_by=VALUES(updated_by),updated_at=NOW()',[$k,$val,$s->actor]);
+                $s->audit('plaid','settings','plaid',['before'=>$before,'env'=>$env,'client'=>$client,'reason'=>$reason]);
+                return 'Plaid environment saved ('.$env.'). The secret is read from the server environment variable PLAID_SECRET.';
+            case 'is_mod':
+                $account=acc_id($v,'account');
+                $type=$s->query('SELECT type FROM cdb_acc_accounts WHERE id=?',[$account])->fetchColumn();
+                if (!in_array($type,['income','expense'],true)) throw new DomainException('Choose an income or expense account.');
+                $label=acc_text($v,'label',160);$grp=acc_text($v,'grp',80);$sortRaw=acc_text($v,'sort',6,'0');if($sortRaw!==''&&!preg_match('/^-?\d{1,4}$/',$sortRaw))throw new DomainException('Order must be a whole number.');$sort=(int)$sortRaw;$active=!empty($v['active'])?1:0;
+                $s->query('INSERT INTO cdb_acc_is_mods(account_id,label,grp,sort,active,updated_by,updated_at) VALUES(?,?,?,?,?,?,NOW()) ON DUPLICATE KEY UPDATE label=VALUES(label),grp=VALUES(grp),sort=VALUES(sort),active=VALUES(active),updated_by=VALUES(updated_by),updated_at=NOW()',[$account,$label,$grp,$sort,$active,$s->actor]);
+                $s->audit('is_mod','account',$account,['label'=>$label,'group'=>$grp,'sort'=>$sort,'active'=>$active]);
+                return 'Income statement line saved. Profit and loss reports now show it this way; amounts are unchanged.';
+            case 'is_mod_reset':
+                $reason=acc_text($v,'reason');if ($reason==='') throw new DomainException('Enter a reason for the reset.');
+                $n=(int)$s->query('SELECT COUNT(*) FROM cdb_acc_is_mods')->fetchColumn();
+                $s->query('DELETE FROM cdb_acc_is_mods');
+                $s->audit('is_mod_reset','settings','income_statement',['removed'=>$n,'reason'=>$reason]);
+                return 'Income statement modification reset; reports use the chart of accounts names again.';
+            case 'rebill_mark':
+                $doc=$s->query("SELECT * FROM cdb_acc_documents WHERE id=? AND kind='expense'",[$id])->fetch(PDO::FETCH_ASSOC);
+                if (!$doc) throw new DomainException('Choose an expense document.');
+                if ($doc['status']!=='posted') throw new DomainException('Approve the expense before marking it billable.');
+                $cust=acc_id($v,'customer');
+                if (!$cust || !$s->query('SELECT 1 FROM cdb_users WHERE id=? AND userlevel=1',[$cust])->fetchColumn()) throw new DomainException('Choose a customer.');
+                $old=$s->query('SELECT * FROM cdb_acc_rebill WHERE document_id=? FOR UPDATE',[$id])->fetch(PDO::FETCH_ASSOC);
+                if ($old && $old['status']==='billed') throw new DomainException('This expense was already billed on run '.$old['billed_run'].'; it cannot be billed again.');
+                $s->query('INSERT INTO cdb_acc_rebill(document_id,customer_id,status,marked_by,marked_at) VALUES(?,?,\'eligible\',?,NOW()) ON DUPLICATE KEY UPDATE customer_id=VALUES(customer_id),marked_by=VALUES(marked_by),marked_at=NOW()',[$id,$cust,$s->actor]);
+                $s->audit('rebill_marked','document',$id,['customer'=>$cust,'before'=>$old]);
+                return 'Expense marked billable to the customer. It will be included in the next billing run.';
+            case 'rebill_unmark':
+                $old=$s->query('SELECT * FROM cdb_acc_rebill WHERE document_id=? FOR UPDATE',[$id])->fetch(PDO::FETCH_ASSOC);
+                if (!$old) throw new DomainException('That expense is not marked billable.');
+                if ($old['status']==='billed') throw new DomainException('A billed expense cannot be unmarked; reverse its journal instead.');
+                $s->query('DELETE FROM cdb_acc_rebill WHERE document_id=?',[$id]);
+                $s->audit('rebill_unmarked','document',$id,$old);
+                return 'Expense is no longer billable.';
+            case 'rebill_run':
+                $date=sl_accountingDate(acc_text($v,'date',10,date('Y-m-d')));
+                $run='RB-'.date('Ymd-His');
+                $rows=acc_rebillSelect($s->query("SELECT r.*,d.amount,d.expense_account,d.description,d.party FROM cdb_acc_rebill r JOIN cdb_acc_documents d ON d.id=r.document_id WHERE r.status='eligible' FOR UPDATE")->fetchAll(PDO::FETCH_ASSOC));
+                if (!$rows) return 'Nothing to bill: every billable expense has already been billed.';
+                $receivable=$s->code('1100');$n=0;$total=0;
+                foreach ($rows as $r) {
+                    $jid=$s->journal($date,'Rebill expense #'.$r['document_id'].' to customer: '.mb_substr((string)$r['description'],0,200),[
+                        ['account'=>$receivable,'debit'=>(int)$r['amount'],'party'=>(int)$r['customer_id'],'memo'=>'Rebilled expense'],
+                        ['account'=>(int)$r['expense_account'],'credit'=>(int)$r['amount'],'memo'=>'Expense recovered from customer'],
+                    ],'rebill:'.$r['document_id'],true);
+                    $s->query("UPDATE cdb_acc_rebill SET status='billed',journal_id=?,billed_run=?,billed_by=?,billed_at=NOW() WHERE document_id=? AND status='eligible'",[$jid,$run,$s->actor,$r['document_id']]);
+                    $n++;$total+=(int)$r['amount'];
+                }
+                $s->audit('rebill_run','rebill',$run,['lines'=>$n,'total_minor'=>$total]);
+                return 'Billing run '.$run.': '.$n.' expense(s) billed to customers, '.acc_money($total).' added to receivables.';
             case 'settings':
                 $closed=acc_text($v,'closed_through',10);
                 if ($closed!=='') sl_accountingDate($closed);

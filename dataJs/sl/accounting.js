@@ -123,3 +123,45 @@
   var resize = new ResizeObserver(function () { charts.forEach(render); });
   charts.forEach(function (canvas) { resize.observe(canvas); render(canvas); });
 })();
+
+/* AI insights and questions on every accounting page (ajax/sl/accounting_ai.php). */
+(function () {
+  'use strict';
+  var box = document.querySelector('[data-acc-ai]');
+  if (!box) return;
+  var out = box.querySelector('[data-acc-ai-out]'), go = box.querySelector('[data-acc-ai-go]'), ask = box.querySelector('[data-acc-ai-ask]');
+  function render(text) {
+    out.replaceChildren();
+    var list = null;
+    String(text).split(/\n+/).forEach(function (line) {
+      line = line.trim(); if (!line) return;
+      var bullet = /^[-•*]\s+/.test(line); line = line.replace(/^[-•*]\s+/, '').replace(/\*\*/g, '');
+      if (bullet) { if (!list) { list = document.createElement('ul'); out.appendChild(list); } var li = document.createElement('li'); li.textContent = line; list.appendChild(li); }
+      else { list = null; var p = document.createElement('p'); p.textContent = line; out.appendChild(p); }
+    });
+  }
+  async function run(question, button) {
+    var label = button.textContent; button.disabled = true; button.textContent = 'Thinking…';
+    out.hidden = false; out.classList.add('loading'); out.textContent = question ? 'Reading the books to answer…' : 'Reading this page’s figures…';
+    var fd = new FormData();
+    ['view', 'from', 'to', 'report', 'account'].forEach(function (k) { fd.set(k, box.dataset[k] || ''); });
+    fd.set('question', question || ''); fd.set('_csrf_token', box.dataset.csrf);
+    var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 90000);
+    try {
+      var r = await fetch('ajax/sl/accounting_ai.php', { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': box.dataset.csrf }, signal: ctl.signal });
+      var j = await r.json().catch(function () { return { success: false, message: 'The server answered HTTP ' + r.status + '.' }; });
+      out.classList.remove('loading');
+      if (!j.success) { out.textContent = j.message || 'AI could not answer.'; out.classList.add('error'); return; }
+      out.classList.remove('error'); render(j.text);
+    } catch (e) { out.classList.remove('loading'); out.classList.add('error'); out.textContent = 'AI took too long to answer. Try again.'; }
+    finally { clearTimeout(t); button.disabled = false; button.textContent = label; }
+  }
+  go.addEventListener('click', function () { run('', go); });
+  ask.addEventListener('submit', function (e) { e.preventDefault(); var q = ask.elements.question.value.trim(); if (q) run(q, ask.querySelector('button')); });
+})();
+
+/* Suggest the managed account detail types (Settings › Account detail types) when adding or importing accounts. */
+(function () {
+  if (!document.getElementById('acc-detail-types')) return;
+  document.querySelectorAll('input[name=detail_type]').forEach(function (i) { i.setAttribute('list', 'acc-detail-types'); i.setAttribute('autocomplete', 'off'); });
+})();

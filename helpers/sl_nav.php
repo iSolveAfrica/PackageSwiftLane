@@ -208,10 +208,10 @@ function sl_navStaff(): array
             ['id' => 'hrm_settings', 'label' => 'HR settings', 'icon' => 'cog', 'board' => 'HrmHub', 'href' => 'hrm.php?view=settings', 'perm' => 'hr_settings'],
             ['id' => 'hrm_my', 'label' => 'My HR', 'icon' => 'user', 'board' => 'HrmHub', 'href' => 'hrm.php?view=my', 'perm' => 'ops:member'],
         ]],
-        ['label' => 'Finance', 'finance' => true, 'items' => [
-            ['id' => 'accounting', 'label' => 'Accounting', 'icon' => 'dollar', 'board' => 'Accounting', 'perm' => ['accounting_view', 'view_financial_overview']],
+        ['label' => 'Finance & Accounting', 'finance' => true, 'items' => [
+            ['id' => 'accounting', 'label' => 'Accounting', 'icon' => 'dollar', 'board' => 'Accounting', 'perm' => ['accounting_view', 'view_financial_overview'], 'children' => sl_navAccountingChildren()],
             ['id' => 'billhub', 'label' => 'Billing & Finance', 'icon' => 'dollar', 'board' => 'BillingHub', 'perm' => ['financial_sheet', 'manage_finance_switch']],
-            ['id' => 'trans', 'label' => 'Transactions', 'icon' => 'activity', 'board' => 'Transactions', 'perm' => 'view_transactions'],
+            ['id' => 'trans', 'label' => 'Shipping transactions', 'icon' => 'activity', 'board' => 'Transactions', 'perm' => 'view_transactions'],
             ['id' => 'sendp', 'label' => 'Send Prices', 'icon' => 'send', 'board' => 'SendPrices', 'perm' => 'send_prices'],
             ['id' => 'ar', 'label' => 'Accounts Receivable', 'icon' => 'receipt', 'board' => 'AccountsReceivable', 'perm' => 'view_receivable_accounts'],
             ['id' => 'fin', 'label' => 'Financial Overview', 'icon' => 'dollar', 'board' => 'FinancialOverview', 'perm' => 'view_financial_overview', 'ok' => true,
@@ -250,6 +250,30 @@ function sl_navStaff(): array
  * 'perm' uses the same rules as the pages themselves: rank 2+ staff (ops:staff),
  * the Outbox also for view_message_logs, Settings for administrators (ops:admin).
  */
+/** Accounting pages (accounting*.php): one entry with every book-keeping page under it. */
+function sl_navAccountingChildren(): array
+{
+    $p = ['accounting_view', 'view_financial_overview'];
+    $rows = [
+        ['accdash', 'Dashboard', 'grid', 'accounting.php'],
+        ['accbank', 'Banking & feeds', 'dollar', 'accounting_banking.php'],
+        ['acctrans', 'Transactions & mapping', 'activity', 'accounting_transactions.php'],
+        ['accreg', 'Registers', 'book', 'accounting_register.php'],
+        ['accbills', 'Bills', 'receipt', 'accounting_bills.php'],
+        ['accchecks', 'Checks', 'file', 'accounting_checks.php'],
+        ['accjournal', 'Journal entries', 'book', 'accounting_journals.php'],
+        ['acctransfer', 'Transfers', 'refresh', 'accounting_transfers.php'],
+        ['acccoa', 'Chart of accounts', 'layers', 'accounting_accounts.php'],
+        ['accrecon', 'Reconcile', 'check', 'accounting_reconcile.php'],
+        ['accrules', 'Banking rules', 'filter', 'accounting_rules.php'],
+        ['accbudget', 'Budgets', 'calendar', 'accounting_budgets.php'],
+        ['accexp', 'Expenses', 'receipt', 'accounting_expenses.php'],
+        ['accreports', 'Reports', 'chart', 'accounting_reports.php'],
+        ['accset', 'Settings', 'cog', 'accounting_settings.php'],
+    ];
+    return array_map(fn($r) => ['id' => $r[0], 'label' => $r[1], 'icon' => $r[2], 'board' => 'Accounting', 'href' => $r[3], 'perm' => $p], $rows);
+}
+
 function sl_navCommsChildren(): array
 {
     return [
