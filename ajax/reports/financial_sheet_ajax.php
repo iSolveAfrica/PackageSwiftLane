@@ -477,6 +477,8 @@ function fs_sync_billing_cache($cid, $sid, $uid = null)
     $db->bind(':cid', (int) $cid);
     $db->bind(':sid', (int) $sid);
     $db->cdp_execute();
+    require_once __DIR__ . '/../../helpers/accounting_sync.php';
+    acc_queueSource($db->dbh,(int)$cid,(int)$sid);
     return ['paid' => $paid, 'discount' => $disc];
 }
 

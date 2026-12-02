@@ -209,7 +209,7 @@ function sl_navStaff(): array
             ['id' => 'hrm_my', 'label' => 'My HR', 'icon' => 'user', 'board' => 'HrmHub', 'href' => 'hrm.php?view=my', 'perm' => 'ops:member'],
         ]],
         ['label' => 'Finance', 'finance' => true, 'items' => [
-            ['id' => 'accounting', 'label' => 'Accounting', 'icon' => 'dollar', 'board' => 'AccountingCurrency', 'perm' => 'view_financial_overview'],
+            ['id' => 'accounting', 'label' => 'Accounting', 'icon' => 'dollar', 'board' => 'Accounting', 'perm' => ['accounting_view', 'view_financial_overview']],
             ['id' => 'billhub', 'label' => 'Billing & Finance', 'icon' => 'dollar', 'board' => 'BillingHub', 'perm' => ['financial_sheet', 'manage_finance_switch']],
             ['id' => 'trans', 'label' => 'Transactions', 'icon' => 'activity', 'board' => 'Transactions', 'perm' => 'view_transactions'],
             ['id' => 'sendp', 'label' => 'Send Prices', 'icon' => 'send', 'board' => 'SendPrices', 'perm' => 'send_prices'],

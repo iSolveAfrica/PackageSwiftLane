@@ -11,6 +11,7 @@ $aiTitle = (string) ($slPage['title'] ?? ($core->site_name ?? 'this page'));
 $aiClient = !empty($slIsClient);
 $aiAsk = [
     'Main' => ['What needs my attention today?', 'Summarise the numbers on this page', 'Which shipments are late and why?', 'How does this week compare with last week?'],
+    'Accounting' => ['Explain profit and cash flow for this period', 'Which customers and supplier bills are overdue?', 'Compare budget with actual expenses', 'Which bank transactions need reconciliation?'],
     'AirShipments' => ['Which shipments on this page are unpaid?', 'What is held or stuck in customs?', 'Who are the biggest senders this month?', 'Summarise the shipments shown'],
     'SeaPackages' => ['Which packages are waiting longest?', 'What is unpaid?', 'Which packages are not in a consolidation yet?'],
     'LiveTracking' => ['Which shipments are running late?', 'What is arriving this week?', 'Explain the selected shipment'],
@@ -32,6 +33,20 @@ $aiAsk = [
     'FinancialOverview' => ['Summarise revenue this month', 'What is unpaid?'],
     'Reports' => ['Which report shows shipments by customer?', 'Summarise this month'],
 ];
+if ($aiBoard==='Accounting') {
+    $accountingSuggestions=[
+        'banking'=>['Which bank transactions are unmatched?', 'Explain the bank account balances', 'How do I import my Ghana bank statement?'],
+        'bills'=>['Which supplier bills are overdue?', 'What is our total accounts payable?', 'Explain how partial bill payments affect the ledger'],
+        'reports'=>['Explain this report and the selected dates', 'Compare profit with the previous year', 'Does the trial balance agree?'],
+        'budgets'=>['Compare budget with actual expenses', 'Which accounts exceeded their budgets?', 'Explain fiscal year budget performance'],
+        'reconcile'=>['Explain the reconciliation difference', 'Which transactions are still outstanding?', 'How do I complete this bank reconciliation?'],
+        'journals'=>['Explain the debits and credits shown here', 'Which draft journals need posting?', 'How do I correct a posted journal?'],
+        'expenses'=>['Which expense categories are largest?', 'Show monthly expense trends', 'How do entry-time exchange rates affect expenses?'],
+        'transactions'=>['Explain shipment revenue adjustments', 'How are invoice and payment sources mapped?', 'Does the receivables ledger agree with shipment billing?'],
+        'settings'=>['Explain the current posting mappings', 'How does closing an accounting period work?', 'Which exchange rate does a new USD entry use?'],
+    ];
+    $aiAsk['Accounting']=$accountingSuggestions[$slPage['accounting_view']??'']??$aiAsk['Accounting'];
+}
 $aiClientAsk = ['Where are my parcels?', 'Do I owe anything?', 'When will my next parcel arrive?', 'How do I book a pickup?'];
 $aiSuggest = $aiClient ? $aiClientAsk : ($aiAsk[$aiBoard] ?? ['Explain this page', 'What do the numbers here mean?', 'What needs attention here?', 'Which other pages relate to this?']);
 ?>

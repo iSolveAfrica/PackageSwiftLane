@@ -70,3 +70,34 @@ jobs:
           SL_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=swiftlane_test
           SL_TEST_DB_PASSWORD: ci-scratch-password
         run: php scripts/check_delivery_storage_db.php
+
+  accounting:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-scratch-password
+          MYSQL_DATABASE: accounting_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Install disposable application schema
+        env:
+          MYSQL_PWD: ci-scratch-password
+        run: mysql --host=127.0.0.1 --user=root accounting_test < database/fresh_install_schema.sql
+      - name: Verify currency arithmetic
+        run: php scripts/check_accounting_currency.php
+      - name: Verify accounting posting, reconciliation and synchronization
+        env:
+          SL_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=accounting_test
+          SL_TEST_DB_PASSWORD: ci-scratch-password
+        run: php scripts/check_accounting_db.php

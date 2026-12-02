@@ -1,6 +1,6 @@
 # Swift Lane accounting and operations design
 
-This design targets the existing PHP and MySQL application on temp. The implementation register tracks the eight supplied specifications. Status is design in progress.
+This design targets the existing PHP and MySQL application on temp. The implementation register tracks the eight supplied specifications. The first ledger and manual Ghana banking implementation is delivered; see [accounting-delivery.md](accounting-delivery.md) for tested behavior and remaining scope.
 
 ## Decisions required before financial migration
 

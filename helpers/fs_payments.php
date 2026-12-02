@@ -649,6 +649,8 @@ if (!function_exists('cdp_fsSyncBillingCache')) {
             $db->bind(':cid', (int) $cid);
             $db->bind(':sid', (int) $sid);
             $db->cdp_execute();
+            require_once __DIR__ . '/accounting_sync.php';
+            acc_queueSource($db->dbh,(int)$cid,(int)$sid);
         } catch (Throwable $e) {
             // Caches are derived; the ledgers remain authoritative.
         }

@@ -51,6 +51,8 @@ function cdp_fsSyncShipmentBills(PDO $pdo, array $bills, int $orderId): void
         $audit = $pdo->prepare('INSERT INTO cdb_consolidate_billing_notes
             (consolidate_id, sender_id, note, created_by, created_at) VALUES (?, ?, ?, ?, NOW())');
         $audit->execute([$bill['consolidate_id'], $bill['sender_id'], $note, (int) ($_SESSION['userid'] ?? 0)]);
+        require_once __DIR__ . '/accounting_sync.php';
+        acc_queueSource($pdo,(int)$bill['consolidate_id'],(int)$bill['sender_id']);
     }
     unset($_SESSION['sl_nav_counts']);
 }

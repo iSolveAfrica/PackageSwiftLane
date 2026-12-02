@@ -71,6 +71,7 @@ if (!function_exists('cdp_financeEnabled')) {
     function cdp_financePermissions(): array
     {
         return [
+            'accounting_view', 'accounting_prepare', 'accounting_post', 'accounting_bank', 'accounting_settings',
             'financial_sheet',
             'fs_price_items',
             'fs_bill_customer',

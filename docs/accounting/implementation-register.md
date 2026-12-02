@@ -2,47 +2,47 @@
 
 The eight supplied module documents define the requested functional scope. External product URLs identify reference features. Swift Lane uses its own PHP routes, permissions and interface.
 
-Every item below is pending implementation and verification. A matching menu item alone does not satisfy acceptance.
+Accounting implementation and verification status is recorded in [accounting-delivery.md](accounting-delivery.md). The remaining operations checklists below still identify unimplemented scope; a matching menu item alone does not satisfy acceptance.
 
 
 ## 12-accounting
 
-- [ ] Dashboard
-- [ ] Banking
-- [ ] Transaction
-- [ ] Registers
-- [ ] Bills
-- [ ] Checks
-- [ ] Journal Entry
-- [ ] Convert
-- [ ] Chart of Accounts
-- [ ] Reconcile
-- [ ] Budget
-- [ ] Reports
-- [ ] Settings
-- [ ] Settings › Banking rules
-- [ ] Settings › Mapping setup
-- [ ] Settings › Account detail types
-- [ ] Settings › Plaid environment
-- [ ] Settings › Currency Rates
-- [ ] Settings › Income Statement Modification
-- [ ] Checks › Create new Check
-- [ ] Bills › Add New Bill
-- [ ] Budget › Import Budget
-- [ ] Chart of Accounts › Import Account
-- [ ] Transaction › Expenses
+- [x] Dashboard
+- [x] Banking
+- [x] Transaction
+- [x] Registers
+- [x] Bills
+- [x] Checks
+- [x] Journal Entry
+- [x] Convert
+- [x] Chart of Accounts
+- [x] Reconcile
+- [x] Budget
+- [x] Reports
+- [x] Settings
+- [x] Settings › Banking rules
+- [x] Settings › Mapping setup
+- [x] Settings › Account detail types
+- [ ] Settings › Plaid environment — replaced by manual Ghana banking at the user’s request
+- [x] Settings › Currency Rates
+- [x] Settings › Income Statement Modification
+- [x] Checks › Create new Check
+- [x] Bills › Add New Bill
+- [x] Budget › Import Budget
+- [x] Chart of Accounts › Import Account
+- [x] Transaction › Expenses
 - [ ] Transaction › Payslips
-- [ ] Banking › Banking Feeds
+- [x] Banking › Banking Feeds
 - [ ] Transaction › Inventory
 - [ ] Transaction › Purchase
-- [ ] Transaction › Payment (1278)
-- [ ] Transaction › Invoice (2609)
+- [x] Transaction › Payment (1278)
+- [x] Transaction › Invoice (2609)
 - [ ] Transaction › Manufacturing
 - [ ] Transaction › Fixed equipment
 - [ ] Transaction › Omni Sales Refund (2)
 - [ ] Transaction › Sales Order Return (0)
-- [ ] Bills › Paybill Management
-- [ ] Journal Entry › Add
+- [x] Bills › Paybill Management
+- [x] Journal Entry › Add
 
 ## Module-specific acceptance fixture
 
@@ -52,9 +52,9 @@ Import two bank lines of the same amount with different references. Require dist
 
 ## 29-expenses
 
-- [ ] Expenses
-- [ ] Expenses › Import Expenses
-- [ ] Expenses › Record Expense
+- [x] Expenses
+- [x] Expenses › Import Expenses
+- [x] Expenses › Record Expense
 
 ## Module-specific acceptance fixture
 

@@ -435,6 +435,19 @@ if (!function_exists('cdp_aiModules')) {
                 'additionalProperties' => false,
             ],
         ];
+        if ($ctx['scope']['type'] === 'all' && $ctx['user']->cdp_hasPermission('accounting_view')) {
+            require_once __DIR__ . '/accounting_reports.php';
+            $tools[] = [
+                'name' => 'accounting_report',
+                'description' => 'Read the integrated GHS accounting ledger, dashboard, bank balances, financial reports, budgets or ageing. Uses posted journals and authorized financial-sheet balances. Explain the selected dates, GHS currency, and source links. This tool cannot post or change records.',
+                'parameters' => ['type'=>'object','properties'=>[
+                    'report'=>['type'=>'string','enum'=>array_merge(['dashboard'],array_keys(acc_reports()))],
+                    'date_from'=>['type'=>'string','description'=>'YYYY-MM-DD'],
+                    'date_to'=>['type'=>'string','description'=>'YYYY-MM-DD'],
+                    'account_id'=>['type'=>'integer','description'=>'Optional chart of accounts ID']
+                ],'required'=>['report'],'additionalProperties'=>false],
+            ];
+        }
         $tools[] = [
             'name' => 'finance_summary',
             'description' => 'Money totals for shipments, packages and consolidations in a period: invoiced, paid, unpaid and awaiting verification, plus the customers who owe the most. Customers get their own bills only.',
@@ -538,6 +551,22 @@ if (!function_exists('cdp_aiModules')) {
                 case 'list_issues':     return cdp_aiToolIssues($args, $ctx);
                 case 'recent_activity': return cdp_aiToolActivity($args, $ctx);
                 case 'finance_summary': return cdp_aiToolFinance($args, $ctx);
+                case 'accounting_report':
+                    require_once __DIR__ . '/accounting.php';
+                    require_once __DIR__ . '/accounting_reports.php';
+                    if (!acc_allowed($ctx['user'])) return ['error'=>'Accounting access is required.'];
+                    $db=(new Conexion())->dbh;
+                    if (!acc_ready($db)) return ['error'=>'Accounting is awaiting setup.'];
+                    $service=new SwiftAccounting($db,(int)$_SESSION['userid']);
+                    $from=sl_accountingDate((string)($args['date_from']??date('Y-01-01')));
+                    $to=sl_accountingDate((string)($args['date_to']??date('Y-m-d')));
+                    if ($from>$to || (new DateTimeImmutable($from))->diff(new DateTimeImmutable($to))->days>3660) return ['error'=>'Choose a range of at most ten years.'];
+                    $report=(string)($args['report']??'dashboard');
+                    if ($report==='dashboard') return ['currency'=>'GHS','source'=>'accounting.php','data'=>acc_dashboard($service,$from,$to)];
+                    $rows=acc_report($service,$report,$from,$to,(int)($args['account_id']??0));
+                    return ['currency'=>'GHS','from'=>$from,'to'=>$to,'source'=>'accounting_reports.php?'.http_build_query(['report'=>$report,'from'=>$from,'to'=>$to]),
+                        'total_rows'=>count($rows),'rows'=>array_slice($rows,0,100),'truncated'=>count($rows)>100];
+
                 case 'find_customer':   return cdp_aiToolFindCustomer($args, $ctx);
                 case 'list_pages':      return ['pages' => cdp_aiSiteIndex($ctx['user'])];
                 case 'search_site':     return cdp_aiToolSearchSite($args, $ctx);

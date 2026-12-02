@@ -33,6 +33,7 @@ if (!function_exists('cdp_aiSiteIndex')) {
         };
         // what the newer pages are for (keyed by route), so search finds them by meaning, not only by name
         $about = [
+            'Accounting' => 'Integrated GHS accounting: profit and loss, cash flow, manual Ghana banking, bills, checks, register, journals, transfers, chart of accounts, reconciliation, budgets and financial reports. USD source amounts retain their entry-time exchange rates.',
             'LiveTracking' => 'Live map of every air shipment, sea package and consolidation: where it is, late or on time, ETA, details, contents and actions. Customers see their own parcels.',
             'LockerSearch' => 'Smart Search: search anything (tracking or store number, locker, customer, phone, container, ticket, staff, page) and open a customer card with open parcels and virtual mailbox.',
             'Campaigns' => 'E-mail, SMS and WhatsApp campaigns: sent, delivered, opened, clicked, failed and cost per campaign.',

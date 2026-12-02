@@ -75,11 +75,8 @@ if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     // define('CDP_SESSION_LIFETIME', seconds) in config.
     $cdpLife = defined('CDP_SESSION_LIFETIME') ? max(1440, (int) CDP_SESSION_LIFETIME) : 28800;
     ini_set('session.gc_maxlifetime', (string) $cdpLife);
-    // Own save folder, so the host's shared session clean-up (which uses the
-    // php.ini lifetime, not ours) cannot delete live sessions early.
-    $cdpSessDir = sys_get_temp_dir() . '/swiftlane_sessions';
-    if (!is_dir($cdpSessDir)) { @mkdir($cdpSessDir, 0700, true); }
-    if (is_dir($cdpSessDir) && is_writable($cdpSessDir)) { session_save_path($cdpSessDir); }
+    // Use the host's session handler and save path. A process-local temp
+    // directory can differ between the workers serving login and menu pages.
     session_set_cookie_params([
         'lifetime' => 0,
         'path'     => '/',
@@ -88,8 +85,14 @@ if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
         'samesite' => 'Lax',
     ]);
     session_name(defined('CDP_SESSION_NAME') ? CDP_SESSION_NAME : 'swiftlane_session');
-    session_start();
-    unset($cdpSecure, $cdpLife, $cdpSessDir);
+    if (!session_start()) {
+        error_log('Swift Lane could not start the PHP session. Check the configured session handler and save path.');
+        http_response_code(503);
+        header('Cache-Control: no-store');
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('Sign-in is temporarily unavailable. Please try again shortly.');
+    }
+    unset($cdpSecure, $cdpLife);
 }
 
 // Security headers for every web response (the API sets its own in api/v1/bootstrap.php).
