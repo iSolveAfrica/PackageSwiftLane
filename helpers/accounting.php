@@ -449,6 +449,7 @@ class SwiftAccounting
                 || (int)$bank['account_id']!==(int)$line['account_id'] || (int)$bank['amount']!==(int)$line['debit']-(int)$line['credit']) {
                 throw new DomainException('Match a posted bank line with the same account and exact amount.');
             }
+            if ($this->query('SELECT id FROM cdb_acc_bank_lines WHERE matched_line=?',[$lineId])->fetchColumn()) throw new DomainException('This ledger line is already matched to another bank transaction.');
             $this->query("UPDATE cdb_acc_bank_lines SET state='matched',matched_line=? WHERE id=?",[$lineId,$bankId]);
             $this->audit('matched','bank_line',$bankId,['ledger_line'=>$lineId]);
         });

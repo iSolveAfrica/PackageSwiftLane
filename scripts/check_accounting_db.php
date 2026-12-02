@@ -34,7 +34,13 @@ $line=(int)$s->query('SELECT id FROM cdb_acc_lines WHERE journal_id=? AND accoun
 $bankId=(int)$s->query('SELECT id FROM cdb_acc_bank_lines WHERE reference=?',['same-1-'.$key])->fetchColumn();
 $s->matchBank($bankId,$line);
 rejects(fn()=>$s->matchBank($bankId,$line),'Matched line reused');
-$s->query('INSERT INTO cdb_acc_statements(account_id,start_date,end_date,opening,closing,created_by) VALUES(?,?,?,?,?,1)',[$bank,$today,$today,0,100000]);
+$sameAmount=$s->journal($today,'Second receipt',[['account'=>$bank,'debit'=>100000],['account'=>$income,'credit'=>100000]],'manual:second-'.$key,true);
+$s->importBank($bank,[['date'=>$today,'reference'=>'same-2-'.$key,'description'=>'Deposit B','amount'=>'1000.00']]);
+$secondBank=(int)$s->query('SELECT id FROM cdb_acc_bank_lines WHERE reference=?',['same-2-'.$key])->fetchColumn();
+rejects(fn()=>$s->matchBank($secondBank,$line),'Two equal deposits matched to one ledger line');
+$secondLine=(int)$s->query('SELECT id FROM cdb_acc_lines WHERE journal_id=? AND account_id=?',[$sameAmount,$bank])->fetchColumn();
+$s->matchBank($secondBank,$secondLine);
+$s->query('INSERT INTO cdb_acc_statements(account_id,start_date,end_date,opening,closing,created_by) VALUES(?,?,?,?,?,1)',[$bank,$today,$today,0,200000]);
 $statement=(int)$db->lastInsertId();$s->reconcile($statement);$s->reconcile($statement);
 $dashboard=acc_dashboard($s,substr($today,0,4).'-01-01',$today);
 check($dashboard['income']>=100000,'Revenue missing');check($dashboard['expense']>=10000,'Expense missing');
