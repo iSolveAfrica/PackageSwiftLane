@@ -43,4 +43,5 @@ if (!in_array($view, $allowed, true)) {
 sl_render('HrmHub', ['id' => 'hrm_' . $view, 'title' => $views[$view][0] . ' · HR & Payroll', 'board' => 'HrmHub', 'wide' => true,
     'styles' => ['assets/swiftlane/ops.css', 'assets/swiftlane/hrm.css'],
     'scripts' => ['assets/template/assets/libs/jquery/dist/jquery.min.js', 'dataJs/ops_common.js', 'dataJs/hrm_charts.js', 'dataJs/hrm_hub.js', 'dataJs/hrm_people.js']],
-    ['ready' => $ready, 'view' => $view, 'label' => $views[$view][0], 'lede' => $views[$view][2]]);
+    ['ready' => $ready, 'view' => $view, 'label' => $views[$view][0], 'lede' => $views[$view][2],
+        'sections' => array_map(fn($k) => ['key' => $k, 'label' => $views[$k][0]], $allowed)]);

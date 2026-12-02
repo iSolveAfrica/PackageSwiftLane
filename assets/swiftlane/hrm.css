@@ -156,3 +156,20 @@
 @media (max-width: 560px) { .hrm-setrow { grid-template-columns: 1fr; } }
 .hrm-verify { border-left: 3px solid var(--yellow); }
 .hrm-kicker { font-size: 12.5px !important; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; color: var(--muted); margin: 0 0 2px !important; }
+
+/* HR & Payroll: one menu entry, sections listed inside the page (like the developer console) */
+.hrm-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
+.hrm-subnav { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 14px; padding: 14px 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); max-height: calc(100vh - 96px); overflow: auto; }
+.hrm-subnav-head { display: flex; align-items: center; gap: 8px; padding: 4px 8px 10px; border-bottom: 1px solid var(--line); font-weight: 600; color: var(--ink); text-decoration: none; }
+.hrm-subnav-group { display: flex; flex-direction: column; gap: 2px; }
+.hrm-subnav-g { padding: 0 8px 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.hrm-subnav a:not(.hrm-subnav-head) { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 10px; color: var(--ink-2, var(--ink)); text-decoration: none; font-size: 13.5px; }
+.hrm-subnav a:not(.hrm-subnav-head):hover { background: var(--field); }
+.hrm-subnav a.on { background: color-mix(in srgb, var(--violet, #6b5bff) 12%, transparent); color: var(--ink); font-weight: 600; }
+@media (max-width: 900px) {
+  .hrm-shell { grid-template-columns: 1fr; }
+  .hrm-subnav { position: static; flex-direction: row; overflow-x: auto; padding: 8px; gap: 4px; max-height: none; }
+  .hrm-subnav-head, .hrm-subnav-g { display: none; }
+  .hrm-subnav-group { flex-direction: row; gap: 4px; }
+  .hrm-subnav a:not(.hrm-subnav-head) { white-space: nowrap; }
+}

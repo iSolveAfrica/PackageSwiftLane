@@ -23,6 +23,7 @@ function sl_routes(): array
         'NoticeBoard' => 'notice_board.php',
         'FileSharing' => 'file_sharing.php',
         'InvoiceBuilder' => 'invoice_builder.php',
+        'CostManagement' => 'cost_management.php',
         'Main'                 => 'index.php',
         'ControlPanels'        => 'control_panels.php',
         'ControlPanelsMobile'  => 'control_panels.php',

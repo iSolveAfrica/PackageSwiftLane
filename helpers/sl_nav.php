@@ -189,32 +189,14 @@ function sl_navStaff(): array
         ]],
         // HR & Payroll: its own section (hrm.php?view=…); every staff member gets My HR, the rest follows the HRM_PAYROLL permissions.
         ['label' => 'HR & Payroll', 'items' => [
-            ['id' => 'hrm_dashboard', 'label' => 'Dashboard', 'icon' => 'grid', 'board' => 'HrmHub', 'href' => 'hrm.php?view=dashboard', 'perm' => ['hr_view', 'payroll_view']],
-            ['id' => 'hrm_employees', 'label' => 'Employees', 'icon' => 'users', 'board' => 'HrmHub', 'href' => 'hrm.php?view=employees', 'perm' => 'hr_view'],
-            ['id' => 'hrm_attendance', 'label' => 'Attendance & sign-in', 'icon' => 'pin', 'board' => 'HrmHub', 'href' => 'hrm.php?view=attendance', 'perm' => ['attendance_view', 'hr_view']],
-            ['id' => 'hrm_leave', 'label' => 'Leave', 'icon' => 'calendar', 'board' => 'HrmHub', 'href' => 'hrm.php?view=leave', 'perm' => ['leave_approve', 'hr_view'],
-                'count' => fn() => sl_tableExists('cdb_hr_leave_requests') ? sl_navCount("SELECT COUNT(*) FROM cdb_hr_leave_requests WHERE status IN ('pending_manager','pending_hr')") : 0],
-            ['id' => 'hrm_time', 'label' => 'Time & hourly rates', 'icon' => 'clock', 'board' => 'HrmHub', 'href' => 'hrm.php?view=time', 'perm' => ['timesheet_approve', 'salary_view_sensitive']],
-            ['id' => 'hrm_payroll', 'label' => 'Payroll', 'icon' => 'dollar', 'board' => 'HrmHub', 'href' => 'hrm.php?view=payroll', 'perm' => ['payroll_view', 'payroll_prepare', 'payroll_approve', 'payroll_lock'],
-                'count' => fn() => sl_tableExists('cdb_hr_payroll_runs') ? sl_navCount("SELECT COUNT(*) FROM cdb_hr_payroll_runs WHERE status IN ('draft','approved')") : 0],
-            ['id' => 'hrm_approvals', 'label' => 'Approvals', 'icon' => 'check', 'board' => 'HrmHub', 'href' => 'hrm.php?view=approvals', 'perm' => ['salary_change', 'salary_approve', 'hr_employee_edit', 'loan_approve'],
-                'count' => fn() => sl_tableExists('cdb_hr_change_requests') ? sl_navCount("SELECT COUNT(*) FROM cdb_hr_change_requests WHERE status = 'pending'") + sl_navCount("SELECT COUNT(*) FROM cdb_hr_loans WHERE status = 'pending'") : 0],
-            ['id' => 'hrm_loans', 'label' => 'Loans & advances', 'icon' => 'card', 'board' => 'HrmHub', 'href' => 'hrm.php?view=loans', 'perm' => ['loan_approve', 'payroll_view']],
-            ['id' => 'hrm_performance', 'label' => 'Performance', 'icon' => 'star', 'board' => 'HrmHub', 'href' => 'hrm.php?view=performance', 'perm' => ['performance_manage', 'hr_view']],
-            ['id' => 'hrm_training', 'label' => 'Training', 'icon' => 'book', 'board' => 'HrmHub', 'href' => 'hrm.php?view=training', 'perm' => ['training_manage', 'hr_view']],
-            ['id' => 'hrm_cases', 'label' => 'Discipline & grievance', 'icon' => 'flag', 'board' => 'HrmHub', 'href' => 'hrm.php?view=cases', 'perm' => 'cases_manage'],
-            ['id' => 'hrm_exits', 'label' => 'Exits & settlement', 'icon' => 'logout', 'board' => 'HrmHub', 'href' => 'hrm.php?view=exits', 'perm' => 'exit_manage'],
-            ['id' => 'hrm_insights', 'label' => 'Insights & anomalies', 'icon' => 'spark', 'board' => 'HrmHub', 'href' => 'hrm.php?view=insights', 'perm' => ['hr_view', 'payroll_view']],
-            ['id' => 'hrm_reports', 'label' => 'Reports & returns', 'icon' => 'chart', 'board' => 'HrmHub', 'href' => 'hrm.php?view=reports', 'perm' => 'hr_reports'],
-            ['id' => 'hrm_settings', 'label' => 'HR settings', 'icon' => 'cog', 'board' => 'HrmHub', 'href' => 'hrm.php?view=settings', 'perm' => 'hr_settings'],
-            ['id' => 'hrm_my', 'label' => 'My HR', 'icon' => 'user', 'board' => 'HrmHub', 'href' => 'hrm.php?view=my', 'perm' => 'ops:member'],
+            ['id' => 'hrm', 'label' => 'HR & Payroll', 'icon' => 'users', 'board' => 'HrmHub', 'href' => 'hrm.php', 'perm' => 'ops:member',
+                'count' => fn() => !(isset($GLOBALS['user']) && $GLOBALS['user']->cdp_hasPermission(['leave_approve', 'hr_view', 'salary_approve'])) ? 0 : (sl_tableExists('cdb_hr_leave_requests') ? sl_navCount("SELECT COUNT(*) FROM cdb_hr_leave_requests WHERE status IN ('pending_manager','pending_hr')") : 0)
+                    + (sl_tableExists('cdb_hr_change_requests') ? sl_navCount("SELECT COUNT(*) FROM cdb_hr_change_requests WHERE status = 'pending'") : 0)],
         ]],
         ['label' => 'Finance & Accounting', 'finance' => true, 'items' => [
-            ['id' => 'accounting', 'label' => 'Accounting', 'icon' => 'dollar', 'board' => 'Accounting', 'perm' => ['accounting_view', 'view_financial_overview'], 'children' => sl_navAccountingChildren()],
-            ['id' => 'invoicebuilder', 'label' => 'Invoice Builder', 'icon' => 'receipt', 'board' => 'InvoiceBuilder', 'href' => 'invoice_builder.php?view=built', 'perm' => ['view_financial_overview', 'manage_finance_switch'], 'children' => [
-                ['id' => 'invoicebuilt', 'label' => 'Built invoices', 'icon' => 'receipt', 'board' => 'InvoiceBuilder', 'href' => 'invoice_builder.php?view=built', 'perm' => ['view_financial_overview', 'manage_finance_switch']],
-                ['id' => 'invoicetemplates', 'label' => 'Templates', 'icon' => 'file', 'board' => 'InvoiceBuilder', 'href' => 'invoice_builder.php?view=templates', 'perm' => 'manage_finance_switch'],
-            ]],
+            ['id' => 'accounting', 'label' => 'Accounting', 'icon' => 'dollar', 'board' => 'Accounting', 'perm' => ['accounting_view', 'view_financial_overview']],
+            ['id' => 'invoicebuilder', 'label' => 'Invoice Builder', 'icon' => 'receipt', 'board' => 'InvoiceBuilder', 'href' => 'invoice_builder.php?view=built', 'perm' => ['view_financial_overview', 'manage_finance_switch']],
+            ['id' => 'costmgmt', 'label' => 'Cost Management', 'icon' => 'chart', 'board' => 'CostManagement', 'href' => 'cost_management.php', 'perm' => ['accounting_view', 'accounting_budget']],
             ['id' => 'billhub', 'label' => 'Billing & Finance', 'icon' => 'dollar', 'board' => 'BillingHub', 'perm' => ['financial_sheet', 'manage_finance_switch']],
             ['id' => 'trans', 'label' => 'Shipping transactions', 'icon' => 'activity', 'board' => 'Transactions', 'perm' => 'view_transactions'],
             ['id' => 'sendp', 'label' => 'Send Prices', 'icon' => 'send', 'board' => 'SendPrices', 'perm' => 'send_prices'],
@@ -255,30 +237,6 @@ function sl_navStaff(): array
  * 'perm' uses the same rules as the pages themselves: rank 2+ staff (ops:staff),
  * the Outbox also for view_message_logs, Settings for administrators (ops:admin).
  */
-/** Accounting pages (accounting*.php): one entry with every book-keeping page under it. */
-function sl_navAccountingChildren(): array
-{
-    $p = ['accounting_view', 'view_financial_overview'];
-    $rows = [
-        ['accdash', 'Dashboard', 'grid', 'accounting.php'],
-        ['accbank', 'Banking & feeds', 'dollar', 'accounting_banking.php'],
-        ['acctrans', 'Transactions & mapping', 'activity', 'accounting_transactions.php'],
-        ['accreg', 'Registers', 'book', 'accounting_register.php'],
-        ['accbills', 'Bills', 'receipt', 'accounting_bills.php'],
-        ['accchecks', 'Checks', 'file', 'accounting_checks.php'],
-        ['accjournal', 'Journal entries', 'book', 'accounting_journals.php'],
-        ['acctransfer', 'Transfers', 'refresh', 'accounting_transfers.php'],
-        ['acccoa', 'Chart of accounts', 'layers', 'accounting_accounts.php'],
-        ['accrecon', 'Reconcile', 'check', 'accounting_reconcile.php'],
-        ['accrules', 'Banking rules', 'filter', 'accounting_rules.php'],
-        ['accbudget', 'Budgets', 'calendar', 'accounting_budgets.php'],
-        ['accexp', 'Expenses', 'receipt', 'accounting_expenses.php'],
-        ['accreports', 'Reports', 'chart', 'accounting_reports.php'],
-        ['accset', 'Settings', 'cog', 'accounting_settings.php'],
-    ];
-    return array_map(fn($r) => ['id' => $r[0], 'label' => $r[1], 'icon' => $r[2], 'board' => 'Accounting', 'href' => $r[3], 'perm' => $p], $rows);
-}
-
 function sl_navCommsChildren(): array
 {
     return [
