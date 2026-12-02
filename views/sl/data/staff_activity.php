@@ -65,7 +65,8 @@ function sl_staffActivityData($user, $core): array
         $rows = [];
         foreach ($r['segments'] as $i => $s) {
             $chips = array_merge(array_slice($s['created'] ?? [], 0, 4), array_slice($s['edited'] ?? [], 0, 3));
-            $rows[] = ['i' => $i, 'span' => date('H:i', $s['start']) . '–' . date('H:i', $s['end']), 'kind' => $s['type'] === 'active' ? 'Active' : 'Idle', 'vc' => $s['type'] === 'active' ? 'create' : 'other',
+            $segMax = max(1, max(array_map(fn($x) => (int) $x['seconds'], $r['segments'] ?: [['seconds' => 1]])));
+            $rows[] = ['i' => $i, 'pct' => (int) round($s['seconds'] / $segMax * 100), 'active' => $s['type'] === 'active', 'span' => date('H:i', $s['start']) . '–' . date('H:i', $s['end']), 'kind' => $s['type'] === 'active' ? 'Active' : 'Idle', 'vc' => $s['type'] === 'active' ? 'create' : 'other',
                 'what' => $s['type'] === 'active' ? (($s['events'] ?? 0) . ' actions') : 'No input', 'chips' => $chips, 'dur' => cdp_spDuration($s['seconds']), 'sel' => $i === $seg ? 'sel' : ''];
         }
         $acts = [];
@@ -74,10 +75,13 @@ function sl_staffActivityData($user, $core): array
         $d['dayRow'] = ['checkIn' => $r['check_in_time'], 'checkWhy' => trim(($r['check_in_kind'] ?? '') . ' ' . ($r['check_in_ref'] ?? '')) ?: 'first action', 'checkOut' => $r['check_out_time'], 'active' => cdp_spDuration($r['active_seconds']), 'activePct' => $r['utilisation'] . '%',
             'idle' => $r['idle_reliable'] ? cdp_spDuration($r['idle_seconds']) : '—', 'idleNote' => $r['idle_reliable'] ? 'pauses over ' . cdp_spSetting('idle_minutes') . ' min' : 'not reliable for this day', 'actions' => (int) $r['events'], 'pkgs' => (int) $r['created_count'] . ' created · ' . (int) $r['edited_count'] . ' edited',
             'before' => (int) $r['pre_checkin_events'] . ' actions', 'cov' => ['presence' => ['Presence data', 'presence'], 'log' => ['Activity log only', 'log'], 'history' => ['Package history only', 'history']][$r['coverage']] ?? ['—', ''],
-            'segs' => $segs, 'hours' => $hours, 'inPos' => sprintf('left:%.2f%%', ($r['check_in'] - $from) / ($to - $from) * 100), 'outPos' => sprintf('left:%.2f%%', ($r['check_out'] - $from) / ($to - $from) * 100), 'rows' => $rows, 'acts' => array_slice($acts, 0, 60),
+            'segs' => $segs, 'hours' => $hours, 'inPos' => sprintf('left:%.2f%%', ($r['check_in'] - $from) / ($to - $from) * 100), 'outPos' => sprintf('left:%.2f%%', ($r['check_out'] - $from) / ($to - $from) * 100), 'rows' => $rows, 'acts' => array_slice($acts, 0, 300), 'actsTotal' => count($acts), 'activePctN' => (float) $r['utilisation'],
             'selTitle' => $seg >= 0 && isset($rows[$seg]) ? $rows[$seg]['span'] : 'All actions', 'selSub' => $seg >= 0 && isset($rows[$seg]) ? $rows[$seg]['kind'] . ' · ' . $rows[$seg]['dur'] : 'Click a stretch to narrow down'];
         $hm = []; $hmL = []; $max = max(1, max($r['hour_seconds'] ?: [0]));
-        for ($h = 7; $h <= 19; $h++) { $v = (int) ($r['hour_seconds'][$h] ?? 0); $hm[] = ['c' => sl_heatLevel($v, $max), 't' => sprintf('%02d:00 · %d min', $h, $v / 60)]; $hmL[] = sprintf('%02d', $h); }
+        // the working span of the day (at least 07–19), so early or late work is not cut off
+        $hs = array_keys(array_filter((array) $r['hour_seconds'], fn($v) => $v > 0));
+        $h0 = $hs ? min(7, min($hs)) : 7; $h1 = $hs ? max(19, max($hs)) : 19;
+        for ($h = $h0; $h <= $h1; $h++) { $v = (int) ($r['hour_seconds'][$h] ?? 0); $hm[] = ['c' => sl_heatLevel($v, $max), 'm' => (int) round($v / 60), 'p' => (int) round($v / 3600 * 100), 't' => sprintf('%02d:00 · %d min active', $h, $v / 60)]; $hmL[] = sprintf('%02d', $h); }
         $d['dayRow']['hm'] = $hm; $d['dayRow']['hmL'] = $hmL;
     }
     // week
@@ -93,7 +97,7 @@ function sl_staffActivityData($user, $core): array
     }
     $d['week'] = $wk; $d['wkTotal'] = cdp_spDuration($wkTotal) . ' active';
     // modules of the day
-    $mods = cdp_activityTableReady() ? sl_rows("SELECT module, verb, COUNT(*) AS n FROM cdb_activity_log WHERE user_id = :u AND created_at >= :a AND created_at < :b AND verb <> 'view' GROUP BY module, verb", [':u' => $id, ':a' => $day . ' 00:00:00', ':b' => date('Y-m-d', strtotime($day . ' +1 day')) . ' 00:00:00']) : [];
+    $mods = cdp_activityTableReady() ? sl_rows("SELECT module, verb, COUNT(*) AS n FROM cdb_activity_log WHERE user_id = :u AND created_at >= :a AND created_at < :b AND verb <> 'view' AND " . cdp_activityNoiseSql() . " GROUP BY module, verb", [':u' => $id, ':a' => $day . ' 00:00:00', ':b' => date('Y-m-d', strtotime($day . ' +1 day')) . ' 00:00:00']) : [];
     $byMod = []; $verbs = ['c' => 0, 'u' => 0, 'd' => 0, 'o' => 0];
     foreach ($mods as $m) { $byMod[$m->module] = ($byMod[$m->module] ?? 0) + $m->n; $k = ['create' => 'c', 'update' => 'u', 'delete' => 'd'][$m->verb] ?? 'o'; $verbs[$k] += $m->n; }
     arsort($byMod); $mm = max(1, (int) reset($byMod));

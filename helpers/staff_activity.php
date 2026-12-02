@@ -561,6 +561,7 @@ function cdp_spEvents($from, $to, array $userIds = [])
                                 FROM cdb_activity_log
                                 WHERE user_id IN ($in)
                                   AND created_at >= :lo AND created_at <= :hi
+                                  AND " . (function_exists('cdp_activityNoiseSql') ? cdp_activityNoiseSql() : '1=1') . "
                                 ORDER BY user_id, created_at");
                 $db->bind(':lo', $logLo);
                 $db->bind(':hi', $hi);
@@ -570,6 +571,7 @@ function cdp_spEvents($from, $to, array $userIds = [])
                     if ($label === '') {
                         $label = (string) $r->action_label;
                     }
+                    $label = cdp_activityReadable($label);
                     $events[] = [
                         'user_id' => (int) $r->user_id,
                         'at'      => strtotime((string) $r->created_at),

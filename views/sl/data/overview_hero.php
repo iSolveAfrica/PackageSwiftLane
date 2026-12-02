@@ -5,6 +5,7 @@
  * viewer's permissions and agency scope, so each staff role sees its own version of the page.
  */
 require_once __DIR__ . '/ops_common.php';
+require_once dirname(__DIR__, 3) . '/helpers/activity_log.php';   // cdp_activityNoiseSql(): background refreshes are not activity
 
 /**
  * sl_scalar() memoised for one request. The Overview body (overview.php) and these cards
@@ -115,12 +116,12 @@ function sl_ovProfile($user, $userData, array $view): array
     ];
     if (sl_tableExists('cdb_activity_log')) {
         $p['logOn'] = true;
-        $p['today'] = (int) sl_scalar("SELECT COUNT(*) FROM cdb_activity_log WHERE user_id = :u AND created_at >= CURDATE() AND action <> 'page_view'", [':u' => $uid]);
-        $p['week'] = (int) sl_scalar("SELECT COUNT(*) FROM cdb_activity_log WHERE user_id = :u AND created_at >= :w AND action <> 'page_view'", [':u' => $uid, ':w' => date('Y-m-d', strtotime('monday this week'))]);
+        $p['today'] = (int) sl_scalar("SELECT COUNT(*) FROM cdb_activity_log WHERE user_id = :u AND created_at >= CURDATE() AND action <> 'page_view' AND " . cdp_activityNoiseSql(), [':u' => $uid]);
+        $p['week'] = (int) sl_scalar("SELECT COUNT(*) FROM cdb_activity_log WHERE user_id = :u AND created_at >= :w AND action <> 'page_view' AND " . cdp_activityNoiseSql(), [':u' => $uid, ':w' => date('Y-m-d', strtotime('monday this week'))]);
         // same number of days of last week, so the comparison is fair mid-week
         $lastFrom = date('Y-m-d', strtotime('monday last week'));
         $lastTo = date('Y-m-d H:i:s', strtotime('-7 days'));
-        $last = (int) sl_scalar("SELECT COUNT(*) FROM cdb_activity_log WHERE user_id = :u AND created_at >= :a AND created_at < :b AND action <> 'page_view'", [':u' => $uid, ':a' => $lastFrom, ':b' => $lastTo]);
+        $last = (int) sl_scalar("SELECT COUNT(*) FROM cdb_activity_log WHERE user_id = :u AND created_at >= :a AND created_at < :b AND action <> 'page_view' AND " . cdp_activityNoiseSql(), [':u' => $uid, ':a' => $lastFrom, ':b' => $lastTo]);
         $p['weekDelta'] = $last > 0 ? (int) round(($p['week'] - $last) / $last * 100) : null;
         $days = array_map(fn($r) => $r->day, sl_rows('SELECT DISTINCT DATE(created_at) AS day FROM cdb_activity_log WHERE user_id = :u AND created_at >= :f', [':u' => $uid, ':f' => date('Y-m-d', strtotime('-29 days'))]));
         $p['active'] = count($days);
@@ -136,7 +137,7 @@ function sl_ovProfile($user, $userData, array $view): array
         $kinds = sl_rows("SELECT COALESCE(NULLIF(verb, ''), 'other') AS v, COUNT(*) AS n FROM cdb_activity_log WHERE user_id = :u AND created_at >= :w AND action <> 'page_view' AND COALESCE(verb, '') NOT IN ('view', 'login') GROUP BY v ORDER BY n DESC LIMIT 5", [':u' => $uid, ':w' => $wk]);
         $kmax = $kinds ? max(1, (int) $kinds[0]->n) : 1;
         foreach ($kinds as $k) $p['kinds'][] = ['l' => function_exists('cdp_activityVerbLabel') ? cdp_activityVerbLabel($k->v) : ucfirst($k->v), 'n' => (int) $k->n, 'w' => (int) round((int) $k->n / $kmax * 100)];
-        $last = sl_rows("SELECT action_label, summary, created_at FROM cdb_activity_log WHERE user_id = :u AND action <> 'page_view' AND COALESCE(verb, '') NOT IN ('view', 'login') ORDER BY id DESC LIMIT 1", [':u' => $uid]);
+        $last = sl_rows("SELECT action_label, summary, created_at FROM cdb_activity_log WHERE user_id = :u AND action <> 'page_view' AND COALESCE(verb, '') NOT IN ('view', 'login') AND " . cdp_activityNoiseSql() . " ORDER BY id DESC LIMIT 1", [':u' => $uid]);
         if ($last) { $p['lastLabel'] = sl_ovReadableAction((string) ($last[0]->summary ?: $last[0]->action_label)); $p['lastAgo'] = sl_ovAgo($last[0]->created_at); }
     }
     $mine = 0;
@@ -373,17 +374,7 @@ function sl_ovFreight($user, array $view): array
     ];
 }
 
-/**
- * "System · Other (desk_ajax.php)" -> "Support desk". Older automatic log entries carry the
- * endpoint file name; show the screen it belongs to instead (never a raw .php name).
- */
 function sl_ovReadableAction(string $s): string
 {
-    if (!preg_match('~^(.*?)\s*\(([^()]*?)([\w\-]+)\.php[^()]*\)\s*$~', $s, $m)) {
-        return $s;
-    }
-    $page = function_exists('cdp_activityHumanEndpoint') ? cdp_activityHumanEndpoint($m[3]) : ucwords(str_replace('_', ' ', preg_replace('/_ajax$/', '', $m[3])));
-    $prefix = trim($m[1]);
-    // a generic "System · Other" says nothing: name the screen; a real area ("Shipments · Update") is kept as it is
-    return ($prefix === '' || preg_match('~^(System|Other)(\s*·\s*\w+)?$~u', $prefix)) ? $page : $prefix;
+    return cdp_activityReadable($s);   // helpers/activity_log.php
 }

@@ -692,7 +692,7 @@ function cdp_activityFlushAuto()
 
         $endpoint = cdp_activityEndpoint();
         $c = cdp_activityClassify($endpoint);
-        if ($c['read_only']) {
+        if ($c['read_only'] || cdp_activityIsReadAction()) {
             return;
         }
 
@@ -814,6 +814,75 @@ function cdp_activityLogDocument()
 }
 
 /** "customer_packages_list" → "Customer Packages List". */
+/**
+ * Actions that only read or keep a screen fresh (a page polling for new chat
+ * messages every few seconds, unread counters, "is typing"). One endpoint can
+ * serve both reads and writes (ajax/support/desk_ajax.php), so the file name
+ * alone cannot tell; the action parameter can. These are never logged as work.
+ */
+function cdp_activityReadActions()
+{
+    return [
+        // background refresh: never work, whatever the method
+        'always' => ['poll', 'alerts', 'pulse', 'typing', 'ping', 'heartbeat', 'presence', 'unread', 'badge', 'badges', 'count', 'counts', 'refresh', 'live', 'positions', 'beacon'],
+        // reads: not work when requested with GET
+        'get'    => ['ticket', 'customers', 'records', 'tools', 'kb', 'list', 'get', 'view', 'search', 'meta', 'stats', 'load', 'preview', 'show', 'detail', 'details', 'history', 'feed', 'inbox', 'thread', 'messages', 'lookup'],
+    ];
+}
+
+function cdp_activityIsReadAction()
+{
+    $a = strtolower((string) ($_REQUEST['action'] ?? ($_REQUEST['op'] ?? '')));
+    if ($a === '') {
+        return false;
+    }
+    $r = cdp_activityReadActions();
+    if (in_array($a, $r['always'], true)) {
+        return true;
+    }
+    if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'GET') {
+        return false;
+    }
+    if (in_array($a, $r['get'], true)) {
+        return true;
+    }
+    // any other GET action is a read unless its name says it changes something
+    // (a few legacy handlers still change data over GET: those keep being logged)
+    foreach (['save', 'delete', 'remove', 'create', 'add', 'update', 'edit', 'send', 'set', 'toggle', 'approve', 'reject', 'decide', 'lock', 'cancel', 'assign', 'import', 'upload', 'restore', 'mark', 'post', 'pay', 'run'] as $w) {
+        if (strpos($a, $w) !== false) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** "System · Other (desk_ajax.php)" -> "Support desk": never show a raw .php name for an older automatic entry. */
+function cdp_activityReadable($s)
+{
+    $s = (string) $s;
+    if (!preg_match('~^(.*?)\s*\(([^()]*?)([\w\-]+)\.php[^()]*\)\s*$~', $s, $m)) {
+        return $s;
+    }
+    $page = cdp_activityHumanEndpoint($m[3]);
+    $prefix = trim($m[1]);
+    return ($prefix === '' || preg_match('~^(System|Other)(\s*·\s*\w+)?$~u', $prefix)) ? $page : $prefix;
+}
+
+/**
+ * SQL condition that leaves out automatic entries recorded for background
+ * refreshes before cdp_activityIsReadAction() existed (they stay in the audit
+ * log; activity and productivity figures ignore them). $a = table alias.
+ */
+function cdp_activityNoiseSql($a = '')
+{
+    $p = $a !== '' ? $a . '.' : '';
+    $or = [];
+    foreach (cdp_activityReadActions()['always'] as $act) {
+        $or[] = $p . "meta LIKE '%\"action\":\"" . $act . "\"%'";
+    }
+    return "NOT (COALESCE(" . $p . "meta, '') LIKE '%\"source\":\"auto\"%' AND (" . implode(' OR ', $or) . "))";
+}
+
 /** Readable name of an endpoint / screen file: "desk_ajax.php" -> "Support desk". */
 function cdp_activityHumanEndpoint($file)
 {
