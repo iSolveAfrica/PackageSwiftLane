@@ -13,6 +13,9 @@ cdp_financeGuardPage();
 $pdo=(new Conexion())->dbh;
 $pdo->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
 if (!acc_ready($pdo)) {
+    if (defined('CDP_APP_MODE_DEMO') && CDP_APP_MODE_DEMO) {
+        http_response_code(503);exit('Accounting must be initialized before enabling demo mode.');
+    }
     if (!in_array((int)$user->userlevel,[2,9],true) || cdp_getAgencyContext()['is_restricted']) {
         http_response_code(503);
         exit('Accounting setup is awaiting an administrator.');

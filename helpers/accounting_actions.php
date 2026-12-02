@@ -53,6 +53,7 @@ function acc_actionPermission(string $action): string
 }
 function acc_dispatch(SwiftAccounting $s,string $action,array $v): string
 {
+    if (defined('CDP_APP_MODE_DEMO') && CDP_APP_MODE_DEMO) throw new DomainException('Accounting changes are disabled in demo mode.');
     $id=acc_id($v,'id');
     $key=acc_text($v,'request_key',64);
     if (!preg_match('/^[a-f0-9]{32,64}$/D',$key)) throw new DomainException('Reload the form and try again.');

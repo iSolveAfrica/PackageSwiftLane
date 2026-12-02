@@ -26,6 +26,7 @@ function acc_queueSource(PDO $db,int $cid,int $sid): void
 
 function acc_processQueue(PDO $db,int $limit=25): array
 {
+    if (defined('CDP_APP_MODE_DEMO') && CDP_APP_MODE_DEMO) return [];
     require_once __DIR__.'/accounting.php';
     if (!acc_ready($db) || !(int)$db->query('SELECT auto_sync FROM cdb_acc_settings WHERE id=1')->fetchColumn()) return [];
     $rows=$db->query('SELECT consolidate_id,sender_id FROM cdb_acc_sync_queue ORDER BY last_error IS NOT NULL,updated_at LIMIT '.max(1,min(100,$limit)))->fetchAll(PDO::FETCH_ASSOC);

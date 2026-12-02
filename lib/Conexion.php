@@ -113,7 +113,7 @@ class Conexion
             $this->executed = (bool) $ok;
             return $ok;
         } catch (PDOException $e) {
-            echo 'Error: ' . $e->getMessage();
+            error_log('Database statement failed: ' . $e->getMessage());
             return false;
         }
     }
