@@ -117,16 +117,44 @@
   });
   /* poll for new messages and viewers */
   var thread = document.getElementById('tk-thread');
+  // Chat view (views/sl/pages/CsTicket.php): same markup for messages that arrive while the page is open.
+  function chatEl(m) {
+    var now = new Date(), hhmm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+    var el = document.createElement('div'), mk = function (tag, cls, txt) { var x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
+    if (m.author_type === 'system') {
+      el.className = 'chat-sys chat-new';
+      var ic = mk('i', 'ic ic-sm i-info'); ic.setAttribute('aria-hidden', 'true');
+      el.appendChild(ic); el.appendChild(mk('span', '', (m.body || '').replace(/\*\*/g, ''))); el.appendChild(mk('time', '', hhmm));
+      return el;
+    }
+    var side = m.visibility === 'internal' ? 'note' : (m.author_type === 'customer' ? 'in' : 'out'), who = m.author || m.author_type || '';
+    var last = thread.lastElementChild, cont = last && last.classList.contains('chat-row') && last.classList.contains(side) && last.getAttribute('data-who') === who;
+    el.className = 'chat-row ' + side + (m.author_type === 'king' ? ' king' : '') + (cont ? ' cont' : '') + ' chat-new';
+    el.setAttribute('data-who', who);
+    var av = mk('span', 'chat-av', side === 'note' || m.author_type === 'king' ? '' : who.split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase());
+    av.setAttribute('aria-hidden', 'true');
+    if (m.author_type === 'king' || side === 'note') { var ai = mk('i', 'ic ic-sm ' + (m.author_type === 'king' ? 'i-ai' : 'i-note')); av.appendChild(ai); }
+    var col = mk('div', 'chat-col');
+    if (!cont) { var meta = mk('div', 'chat-meta'); meta.appendChild(mk('b', '', who)); if (side === 'note') meta.appendChild(mk('span', 'chat-tag', 'Private note · only teammates')); col.appendChild(meta); }
+    var bub = mk('div', 'chat-bub'); bub.appendChild(mk('div', 'chat-text', m.body || '')); bub.appendChild(mk('time', 'chat-time', hhmm));
+    col.appendChild(bub); el.appendChild(av); el.appendChild(col);
+    return el;
+  }
+  // keep the newest message in view (only when the person is already near the bottom)
+  function stick(force) {
+    if (!thread) return;
+    if (force || thread.scrollHeight - thread.scrollTop - thread.clientHeight < 160) thread.scrollTop = thread.scrollHeight;
+  }
+  if (thread) { thread.style.scrollBehavior = 'auto'; stick(true); thread.style.scrollBehavior = ''; }
+
   setInterval(function () {
     CS.get(CS.desk, { action: 'poll', id: id, after: lastId }).then(function (j) {
       if (!j.success) return;
       (j.messages || []).forEach(function (m) {
         if (m.id <= lastId) return;
         lastId = m.id;
-        var el = document.createElement('div');
-        if (m.author_type === 'system') { el.className = 'sysnote'; el.textContent = (m.body || '').replace(/\*\*/g, ''); }
-        else { el.className = 'bub ' + (m.visibility === 'internal' ? 'note' : (m.author_type === 'customer' ? '' : 'me')); var s = document.createElement('small'); s.textContent = (m.author || m.author_type) + ' · just now'; el.appendChild(s); el.appendChild(document.createTextNode(m.body || '')); }
-        thread.appendChild(el);
+        thread.appendChild(chatEl(m));
+        stick();
       });
       var v = document.getElementById('tk-viewers');
       if (v) { if (j.viewers && j.viewers.length) { v.style.display = 'flex'; v.lastElementChild.textContent = j.viewers.map(function (x) { return x.name; }).join(', ') + (j.viewers.length === 1 ? ' is' : ' are') + ' also viewing this ticket' + (j.viewers.some(function (x) { return x.typing; }) ? ' · typing' : ''); } else v.style.display = 'none'; }

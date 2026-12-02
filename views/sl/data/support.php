@@ -169,14 +169,16 @@ function sl_csTicketData($user, $core, int $id): array
         $when = sl_date($m['created_at'], 'M j · H:i');
         $files += count((array) $m['attachments']);
         if ($m['author_type'] === 'system') {
-            $thread[] = ['kind' => 'sys', 'text' => strip_tags(str_replace('**', '', $m['body'])) . ' · ' . $when, 'id' => $m['id']];
+            $thread[] = ['kind' => 'sys', 'text' => strip_tags(str_replace('**', '', $m['body'])), 'time' => sl_date($m['created_at'], 'H:i'), 'day' => sl_date($m['created_at'], 'D j M Y'), 'when' => $when, 'id' => $m['id']];
             continue;
         }
         $isNote = $m['visibility'] === 'internal';
         if ($isNote) $notes++;
         $cls = $isNote ? 'note' : (in_array($m['author_type'], ['staff', 'king'], true) ? 'me' : '');
         $who = $m['author'] ?: ucfirst($m['author_type']);
+        $ini = strtoupper(implode('', array_map(fn($w) => mb_substr($w, 0, 1), array_slice(preg_split('/\s+/', trim((string) $who)) ?: [], 0, 2)))) ?: '?';
         $thread[] = ['kind' => 'msg', 'cls' => $cls, 'note' => $isNote, 'who' => $who, 'when' => $when, 'body' => $m['body'], 'id' => $m['id'],
+            'author_type' => (string) $m['author_type'], 'initials' => $ini, 'time' => sl_date($m['created_at'], 'H:i'), 'day' => sl_date($m['created_at'], 'D j M Y'),
             'files' => array_map(fn($a) => ['name' => $a['name'] ?? 'file', 'href' => 'ajax/support/file.php?t=' . urlencode($a['token'] ?? '')], (array) $m['attachments'])];
     }
     $lastId = $msgs ? (int) end($msgs)['id'] : 0;
