@@ -163,6 +163,8 @@ if (!function_exists('hr_settingSchema')) {
             'geo_scope' => ['signin', 'Offices a person may sign in at', 'select:any_assigned,home', 'any_assigned', 'any_assigned = HR branch or any branch they have access to'],
             'geo_unassigned' => ['signin', 'Staff with no office location set', 'select:allow,block', 'allow', 'allow = let them in (recorded); block = refuse until HR assigns an office'],
             'geo_drivers' => ['signin', 'Apply to drivers / riders too', 'bool', '0', 'Riders usually work on the road'],
+            'work_start' => ['signin', 'Work starts at (HH:MM)', 'text', '08:00', 'Sign-ins after this time plus the grace minutes count as late on staff profiles'],
+            'late_grace_minutes' => ['signin', 'Grace minutes before a sign-in is late', 'number', '15', ''],
             'idle_logout' => ['signin', 'Sign staff out after inactivity', 'bool', '1', ''],
             'idle_minutes' => ['signin', 'Minutes without activity', 'number', '10', ''],
             'idle_warning_seconds' => ['signin', 'Warn this many seconds before', 'number', '60', '0 = no warning'],

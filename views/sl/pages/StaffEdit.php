@@ -15,6 +15,7 @@ $back = $drv ? sl_route('Drivers') : sl_route('StaffRoles');
 <div class="sl-head">
   <div><h1 class="sl-title"><?= $d['isOwn'] ? 'My profile' : 'Edit ' . h($d['name']) ?></h1><p class="sl-lede"><?= $drv ? 'Rider' : h($d['roleName'] ?: 'Staff') ?> · username <?= h($r->username) ?><?= !$drv && $r->name_off ? ' · ' . h($r->name_off) : '' ?></p></div>
   <div class="row g8 wrap">
+    <?php if (!$d['driver']): ?><a class="sl-btn ghost" href="staff_profile.php?user=<?= $id ?>"><i class="ic ic-sm i-user" aria-hidden="true"></i>Full profile</a><?php endif; ?>
     <?php if ($d['canPerms']): ?><a class="sl-btn ghost" href="user_permissions.php?user=<?= $id ?>"><i class="ic ic-sm i-key" aria-hidden="true"></i>Permissions</a><?php endif; ?>
     <a class="sl-btn ghost" href="<?= h($back) ?>">Cancel</a>
     <button class="sl-btn" type="submit" form="se-form"><i class="ic ic-sm i-check" aria-hidden="true"></i>Save changes</button>

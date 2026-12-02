@@ -880,6 +880,8 @@ function cdp_activityNoiseSql($a = '')
     foreach (cdp_activityReadActions()['always'] as $act) {
         $or[] = $p . "meta LIKE '%\"action\":\"" . $act . "\"%'";
     }
+    // a GET the auto-logger could not name ("System · Other") is a background read too
+    $or[] = "(" . $p . "method = 'GET' AND " . $p . "action LIKE '%.other')";
     return "NOT (COALESCE(" . $p . "meta, '') LIKE '%\"source\":\"auto\"%' AND (" . implode(' OR ', $or) . "))";
 }
 

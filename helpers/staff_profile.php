@@ -145,3 +145,34 @@ function sl_badgeHtml(array $b, string $roleName, int $height = 48, string $extr
     $title = $b['label'] . ($roleName !== '' && strcasecmp($roleName, $b['label']) !== 0 ? ' · ' . $roleName : '') . ($b['source'] ? ' (' . $b['source'] . ')' : '');
     return '<img class="sl-role-img' . ($extra !== '' ? ' ' . h($extra) : '') . '" src="' . h($src) . '" alt="' . h($b['label']) . ' badge" title="' . h($title) . '" height="' . $height . '" width="' . (int) round($height * 294 / 250) . '" loading="lazy" decoding="async">';
 }
+
+/** English names and descriptions of the permission modules (the table holds the original Spanish codes). */
+function sl_permModuleInfo(string $code): array
+{
+    static $map = [
+        'PAQUETES_CASILLERO' => ['Locker packages', 'Customer lockers and the packages received into them'],
+        'ENVIOS' => ['Shipments', 'Air and courier shipments: create, edit, track, invoice'],
+        'RECOGIDAS' => ['Pickups', 'Collection requests, scheduling and completion'],
+        'ENVIOS CONSOLIDADOS' => ['Consolidated shipments', 'Grouping shipments into consolidations'],
+        'REPORTES_GENERALES' => ['Reports', 'General reports, exports and statistics'],
+        'CUENTAS_POR_COBRAR' => ['Accounts receivable', 'Invoices owed, payments and customer balances'],
+        'CLIENTES' => ['Customers', 'Customers and their recipients'],
+        'USUARIOS' => ['Staff accounts', 'Staff, drivers and their accounts'],
+        'NIVEL_CONTROL_ACCESO' => ['Roles & access', 'Roles, departments and permissions'],
+        'CONFIGURACION_GENERAL' => ['System settings', 'Company, mail, SMS, languages and general settings'],
+        'LOGISTICA' => ['Logistics', 'Services, carriers, statuses, packaging and delivery times'],
+        'CONFIGURACION_ENVIOS' => ['Shipping settings', 'Rates, taxes, prefixes and shipment options'],
+        'CONFIGURACION_PAGOS' => ['Payment settings', 'Payment methods and gateways'],
+        'LOCALIZACIONES' => ['Locations', 'Countries, states, cities and offices'],
+        'ACTUALIZACIONES' => ['System updates', 'Checking and applying updates'],
+        'PREALERTAS' => ['Pre-alerts', 'Customer pre-alerts for incoming packages'],
+        'CONFIGURACION EXTRA' => ['Extra settings', 'Access, charts and miscellaneous options'],
+        'PAQUETES CONSOLIDADOS' => ['Consolidated packages', 'Grouping locker packages into consolidations'],
+        'API_ADMINISTRATION' => ['API', 'API keys, webhooks and API monitoring'],
+        'SWIFTLANE_UI' => ['Swift Lane workspace', 'Logs, finance, money visibility, warehouse and Swift Lane screens'],
+        'FREIGHT_DEVOPS' => ['Freight & developer', 'Freight operations, insurance and the developer console'],
+        'HRM_PAYROLL' => ['HR & Payroll', 'Employees, attendance, leave, salaries and payroll'],
+    ];
+    $k = strtoupper(trim($code));
+    return $map[$k] ?? [ucwords(strtolower(str_replace('_', ' ', $code))), ''];
+}
