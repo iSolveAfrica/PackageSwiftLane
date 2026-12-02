@@ -40,8 +40,17 @@ $view = (string) ($_GET['view'] ?? '');
 if (!in_array($view, $allowed, true)) {
     $view = in_array('dashboard', $allowed, true) && $view === '' ? 'dashboard' : 'my';
 }
-sl_render('HrmHub', ['id' => 'hrm_' . $view, 'title' => $views[$view][0] . ' · HR & Payroll', 'board' => 'HrmHub', 'wide' => true,
+$hrBadges = [];
+try {
+    $hrDb = (new Conexion())->dbh;
+    $hrCount = function (string $sql) use ($hrDb) { try { return (int) $hrDb->query($sql)->fetchColumn(); } catch (Throwable $e) { return 0; } };
+    if (in_array('leave', $allowed, true)) $hrBadges['leave'] = $hrCount("SELECT COUNT(*) FROM cdb_hr_leave_requests WHERE status IN ('pending_manager','pending_hr')");
+    if (in_array('approvals', $allowed, true)) $hrBadges['approvals'] = $hrCount("SELECT COUNT(*) FROM cdb_hr_change_requests WHERE status = 'pending'");
+    if (in_array('payroll', $allowed, true)) $hrBadges['payroll'] = $hrCount("SELECT COUNT(*) FROM cdb_hr_payroll_runs WHERE status IN ('draft','approved')");
+} catch (Throwable $e) {
+}
+sl_render('HrmHub', ['id' => 'hrm_' . $view, 'title' => $views[$view][0] . ' · HR & Payroll', 'board' => 'HrmHub', 'wide' => true, 'navCollapsed' => true,
     'styles' => ['assets/swiftlane/ops.css', 'assets/swiftlane/hrm.css'],
     'scripts' => ['assets/template/assets/libs/jquery/dist/jquery.min.js', 'dataJs/ops_common.js', 'dataJs/hrm_charts.js', 'dataJs/hrm_hub.js', 'dataJs/hrm_people.js']],
     ['ready' => $ready, 'view' => $view, 'label' => $views[$view][0], 'lede' => $views[$view][2],
-        'sections' => array_map(fn($k) => ['key' => $k, 'label' => $views[$k][0]], $allowed)]);
+        'sections' => array_map(fn($k) => ['key' => $k, 'label' => $views[$k][0], 'lede' => $views[$k][2]], $allowed), 'badges' => $hrBadges]);
