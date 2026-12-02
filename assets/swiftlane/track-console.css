@@ -263,3 +263,8 @@
 /* search hint under the box ("Searching all shipments…", "3 found in all shipments") */
 .tc-hint { margin: -4px 2px 6px; font-size: 13px; color: var(--tc-mut); }
 .tc-hint[hidden] { display: none; }
+/* actions always visible in the panel under the map */
+.tc-acts { margin: -8px 0 16px; }
+.tc-acts a { font-size: 13.5px; padding: 7px 12px; }
+.tc--light .tc-acts a { background: #f3f2ee; color: #161615; }
+.tc--light .tc-acts a.pri { background: var(--tc-acc); color: #1a1400; }

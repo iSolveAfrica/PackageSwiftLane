@@ -159,12 +159,15 @@ $chip = function (float $x, float $y, string $k, string $v, string $anchor = 'le
         <button type="button" role="tab" class="<?= $tk === 'overview' ? 'on' : '' ?>" aria-selected="<?= $tk === 'overview' ? 'true' : 'false' ?>" data-tc-tab="<?= $tk ?>"><?= h($tl) ?></button>
         <?php endforeach; ?>
         <span class="grow"></span>
-        <?php if ($first): ?><button type="button" class="tc-more" data-tc-pop-open><i class="ic ic-sm i-edit" aria-hidden="true"></i>Details &amp; actions</button><a class="tc-ib" data-tc-open href="<?= h($first['href']) ?>" aria-label="Open the selected record"><i class="ic ic-sm i-expand" aria-hidden="true"></i></a><?php endif; ?>
+        <?php if ($first): ?><button type="button" class="tc-more" data-tc-pop-open><i class="ic ic-sm i-file" aria-hidden="true"></i>All details</button><a class="tc-ib" data-tc-open href="<?= h($first['href']) ?>" aria-label="Open the selected record"><i class="ic ic-sm i-expand" aria-hidden="true"></i></a><?php endif; ?>
       </div>
       <div class="tc-inline" data-tc-inline hidden></div>
       <?php foreach ($items as $i => $it): ?>
       <div class="tc-body<?= $i === 0 ? ' on' : '' ?>" data-tc-body="<?= h($it['key']) ?>" data-href="<?= h($it['href']) ?>">
         <div class="tc-idrow"><b class="tc-code mono"><?= h($it['code']) ?></b><span class="tc-badge <?= $it['late'] ? 'late' : h($it['cls']) ?>"><?= h(strtoupper($it['st'])) ?></span><?php if ($it['late']): ?><span class="tc-badge late">DELAYED</span><?php endif; ?></div>
+        <?php if (!empty($it['actions']) || !empty($it['docs'])): /* every action the role allows, on the page under the map (no pop-up) */ ?>
+        <div class="tcp-acts tc-acts"><?php foreach ((array) ($it['actions'] ?? []) as [$al, $ah, $ai, $ap]): ?><a class="<?= $ap ? 'pri' : '' ?>" href="<?= h($ah) ?>"><i class="ic ic-sm <?= h($ai) ?>" aria-hidden="true"></i><?= h($al) ?></a><?php endforeach; ?><?php foreach ((array) ($it['docs'] ?? []) as [$dl, $dh, $di]): ?><a href="<?= h($dh) ?>" target="_blank" rel="noopener"><i class="ic ic-sm <?= h($di) ?>" aria-hidden="true"></i><?= h($dl) ?></a><?php endforeach; ?></div>
+        <?php endif; ?>
 
         <template data-tc-pop>
           <div class="tcp-h"><div class="col"><span class="tcp-k"><?= h(($it['modeL'] ?? '') . ' ' . strtolower($it['kindL'] ?? '')) ?></span><b class="mono"><?= h($it['code']) ?></b></div><span class="tc-badge <?= $it['late'] ? 'late' : h($it['cls']) ?>"><?= h(strtoupper($it['st'])) ?></span><span class="grow"></span><button type="button" class="tc-ib" data-tc-close aria-label="Close"><i class="ic ic-sm i-x" aria-hidden="true"></i></button></div>
