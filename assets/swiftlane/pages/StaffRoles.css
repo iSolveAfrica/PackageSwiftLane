@@ -30,7 +30,7 @@
 /* badges card */
 .sr-bcols{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px}
 .sr-bt{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:500;margin:0 0 4px}
-.sr-brow{display:grid;grid-template-columns:48px 1fr 190px;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.sr-brow{display:grid;grid-template-columns:48px 1fr 230px;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .sr-bimg{display:grid;place-items:center}.sr-bn{display:flex;flex-direction:column}.sr-bn b{font-weight:500}.sr-bn small{color:var(--mut);font-size:12.5px}
-@media (max-width:900px){.sr-bcols{grid-template-columns:1fr}.sr-brow{grid-template-columns:44px 1fr}.sr-brow select{grid-column:1/-1}.sr-bgrid{width:290px;grid-template-columns:repeat(2,1fr)}}
+@media (max-width:900px){.sr-bcols{grid-template-columns:1fr}.sr-brow{grid-template-columns:44px 1fr}.sr-brow .sl-sel{grid-column:1/-1}.sr-bgrid{width:290px;grid-template-columns:repeat(2,1fr)}}
 .sr-money .sl-toggle.on+small .n,.sr-money .sl-toggle:not(.on)+small .y{display:none}

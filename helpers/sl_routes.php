@@ -133,6 +133,7 @@ function sl_routes(): array
         'StaffPermissions' => 'manage_permissions.php',
         'StaffActivity'    => 'staff_activity.php',
         'StaffProfile'     => 'staff_profile.php',
+        'PermissionCatalogue' => 'permission_catalogue.php',
         'StaffProductivity'=> 'staff_productivity.php',
         'AiStudio'         => 'ai_studio.php',
 

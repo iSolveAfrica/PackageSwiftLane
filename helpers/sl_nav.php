@@ -223,6 +223,7 @@ function sl_navStaff(): array
             ['id' => 'screens', 'label' => 'App Screens', 'icon' => 'phone', 'board' => 'AppScreens', 'perm' => 'view_tools'],
             ['id' => 'devmod', 'label' => 'Modules', 'icon' => 'sliders', 'board' => 'ModuleController', 'perm' => 'superadmin'],
             ['id' => 'perm', 'label' => 'Permissions', 'icon' => 'key', 'board' => 'StaffPermissions', 'perm' => 'view_role_assignment'],
+            ['id' => 'permcat', 'label' => 'All permissions', 'icon' => 'book', 'board' => 'PermissionCatalogue', 'perm' => ['view_role_assignment', 'view_permission_list', 'view_module_permissions']],
             ['id' => 'lblstudio', 'label' => 'Label Printing', 'icon' => 'print', 'board' => 'LabelStudio', 'perm' => ['view_tools', 'print_label']],
             ['id' => 'rcptstudio', 'label' => 'Receipt Layout', 'icon' => 'receipt', 'board' => 'ReceiptStudio', 'perm' => 'view_tools'],
             // Rule-based workflows (automations.php); message triggers are in Notifications & Messages > Automations.

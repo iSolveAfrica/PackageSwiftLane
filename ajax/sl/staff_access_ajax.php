@@ -60,6 +60,41 @@ switch ($op) {
         if ($ok) cdp_activityLog(['module' => 'users', 'action' => 'badge', 'action_label' => 'Changed badge', 'verb' => 'update', 'outcome' => 'ok', 'summary' => 'badge for ' . $label . ': ' . ($key !== '' ? (sl_badgeCatalog()[$key] ?? $key) : 'automatic'), 'entity_type' => $scope, 'entity_id' => $id, 'entity_label' => $label]);
         sl_json(['success' => $ok, 'message' => $ok ? 'Badge saved for ' . $label : 'Could not save the badge']);
         break;
+    case 'role_cell':
+        // permission catalogue: switch one action on / off for one role
+        if (!$user->cdp_hasPermission('view_role_assignment')) sl_json(['success' => false, 'message' => 'You may not change roles'], 403);
+        $roleId = (int) ($_POST['role'] ?? 0);
+        $aid = (int) ($_POST['action'] ?? 0);
+        $on = (int) ($_POST['value'] ?? 0) === 1;
+        $roles = cdp_roleFlagsMap();
+        if (!isset($roles[$roleId])) sl_json(['success' => false, 'message' => 'Unknown role'], 404);
+        if (cdp_roleHasFlag($roleId, 'is_superadmin') || !cdp_canAssignRole($user, $roleId)) sl_json(['success' => false, 'message' => 'You cannot change a role at or above your own rank'], 403);
+        $act = sl_row('SELECT id, action_name, description_module FROM cdb_user_module_actions WHERE id = :id', [':id' => $aid]);
+        if (!$act) sl_json(['success' => false, 'message' => 'Unknown action'], 404);
+        cdp_opsX('DELETE FROM cdb_user_role_permissions WHERE role_id = :r AND module_action_id = :a', [':r' => $roleId, ':a' => $aid]);
+        if ($on) cdp_opsX('INSERT INTO cdb_user_role_permissions (role_id, module_action_id, permitted, created_at) VALUES (:r, :a, 1, NOW())', [':r' => $roleId, ':a' => $aid]);
+        require_once __DIR__ . '/../../helpers/permission_texts.php';
+        $rn = sl_roleDisplayName($roles[$roleId]);
+        $txt = sl_permText((string) $act->action_name, $act->description_module);
+        cdp_activityLog(['module' => 'access', 'action' => 'access.permissions', 'action_label' => 'Changed permissions', 'verb' => 'update', 'outcome' => 'ok', 'summary' => ($on ? 'gave ' : 'took away ') . $rn . ': ' . $txt, 'entity_type' => 'role', 'entity_id' => $roleId, 'entity_label' => $rn, 'meta' => ['action' => $act->action_name, 'on' => $on]]);
+        // inherited from a parent role? then switching off here does not remove it
+        $still = in_array((string) $act->action_name, (array) (cdp_resolveRolePermissions($roleId)['allowed'] ?? []), true);
+        sl_json(['success' => true, 'message' => $rn . ($on ? ' can now: ' : ' can no longer: ') . $txt . (!$on && $still ? ' (still inherited from a parent role)' : '')]);
+        break;
+    case 'catalogue_add':
+        // permission catalogue: add an action the code checks but the catalogue lacks
+        if (!$user->cdp_hasPermission('view_role_assignment')) sl_json(['success' => false, 'message' => 'You may not change permissions'], 403);
+        $code = strtolower(trim((string) ($_POST['code'] ?? '')));
+        if (!preg_match('/^[a-z][a-z0-9_\-]{2,49}$/', $code)) sl_json(['success' => false, 'message' => 'Invalid action name'], 422);
+        if (sl_scalar('SELECT COUNT(*) FROM cdb_user_module_actions WHERE action_name = :a', [':a' => $code])) sl_json(['success' => false, 'message' => 'Already in the catalogue'], 409);
+        $mid = (int) sl_scalar("SELECT id FROM cdb_user_module_permissions WHERE module_name = :m", [':m' => (string) ($_POST['module'] ?? 'SWIFTLANE_UI')]);
+        if (!$mid) $mid = (int) sl_scalar("SELECT id FROM cdb_user_module_permissions WHERE module_name = 'SWIFTLANE_UI'");
+        if (!$mid) sl_json(['success' => false, 'message' => 'No module to add it to'], 409);
+        $label = ucfirst(str_replace(['_', '-'], ' ', $code));
+        $r = cdp_opsX('INSERT INTO cdb_user_module_actions (module_id, action_name, description_module, created_at) VALUES (:m, :a, :d, NOW())', [':m' => $mid, ':a' => $code, ':d' => $label]);
+        if (!empty($r['ok'])) cdp_activityLog(['module' => 'access', 'action' => 'access.catalogue', 'action_label' => 'Added a permission', 'verb' => 'create', 'outcome' => 'ok', 'summary' => 'added ' . $code . ' to the permission catalogue', 'entity_type' => 'permission', 'entity_label' => $code]);
+        sl_json(['success' => !empty($r['ok']), 'message' => !empty($r['ok']) ? "$code added: switch it on for the roles that need it" : 'Could not add it']);
+        break;
     default:
         sl_json(['success' => false, 'message' => 'Unknown operation'], 422);
 }
