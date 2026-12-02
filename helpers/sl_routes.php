@@ -21,6 +21,7 @@ function sl_routes(): array
         // Foundation and dashboards
         'InternalChat' => 'internal_chat.php',
         'NoticeBoard' => 'notice_board.php',
+        'FileSharing' => 'file_sharing.php',
         'Main'                 => 'index.php',
         'ControlPanels'        => 'control_panels.php',
         'ControlPanelsMobile'  => 'control_panels.php',
