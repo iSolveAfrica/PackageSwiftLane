@@ -6,7 +6,8 @@ require_once CDP_ROOT . '/helpers/sl_mx.php';   // card, row, KPI and switch hel
 require_once CDP_ROOT . '/helpers/sl_nav.php';
 $slPhone = ($slPage['phone'] ?? []) + ['nav' => '', 'tab' => '', 'cls' => '', 'scripts' => []];
 $slPage['styles'] = array_merge((array) ($slPage['styles'] ?? []), ['assets/swiftlane/pwa/mx.css']);
-$slPage['board'] = ''; // the web page's own stylesheet is for the web layout
+$slPhoneBoard = (string) ($slPage['board'] ?? ''); // kept for the AI pop-up (suggested questions per screen)
+if (empty($slPhoneGeneric)) $slPage['board'] = ''; // the web page's own stylesheet is for the web layout (kept for _web.php)
 ?>
 <!DOCTYPE html>
 <html lang="<?= h($config_lang ?? 'en') ?>" dir="<?= h($direction_layout ?? 'ltr') ?>" class="mx-html">

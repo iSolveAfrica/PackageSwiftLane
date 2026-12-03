@@ -1,0 +1,21 @@
+/* Web pages shown inside the phone app frame (views/sl/phone/_web.php): one column, phone spacing, nothing wider
+   than the screen. Page-specific web styles still load; these rules only adapt the layout to a phone. */
+.mx-web{overflow-x:hidden}
+.mx-web .mx-web-app{display:block;min-height:0;background:transparent}
+.mx-web .sl-main{padding:0;margin:0;min-width:0;width:100%}
+.mx-web .sl-wrap{padding:0;margin:0;max-width:none;width:100%;display:flex;flex-direction:column;gap:14px}
+.mx-web :is(.grid,.cols2,.cols3,.cols4,.split,.sl-grid,.row.wrap){min-width:0}
+.mx-web :is(.grid.cols2,.grid.cols3,.grid.cols4,.split,.sl-grid){grid-template-columns:minmax(0,1fr)!important}
+/* a title block beside other items in a wrapping row keeps a readable width instead of collapsing */
+.mx-web :is(header,.row,.sl-ph,.sl-page-head)>.grow{flex:1 1 200px}
+.mx-web .sl-wrap>*{max-width:100%}
+.mx-web img,.mx-web svg,.mx-web canvas,.mx-web video{max-width:100%;height:auto}
+.mx-web :is(.sl-card,.co-card,.ovh-card){border-radius:18px}
+.mx-web :is(table){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.mx-web :is(.sl-tabs,.sl-seg,.tabs,.sl-subnav,[role=tablist]){overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;max-width:100%}
+.mx-web :is(.sl-tabs,.sl-seg,.tabs,.sl-subnav,[role=tablist])::-webkit-scrollbar{display:none}
+.mx-web :is(input,select,textarea){max-width:100%;font-size:16px}
+.mx-web .sl-ph,.mx-web .sl-page-head{flex-wrap:wrap;gap:10px}
+.mx-web h1{font-size:24px;line-height:1.2;overflow-wrap:anywhere}
+/* the web shell's own top bar, side menu and phone bar are not on this screen */
+.mx-web .sl-top,.mx-web .sl-side,.mx-web .sl-rail,.mx-web .sl-mobile-nav{display:none!important}

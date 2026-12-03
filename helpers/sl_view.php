@@ -208,6 +208,13 @@ function sl_render(string $view, array $page, array $d = []): void
     // tablets always get the web page.
     require_once CDP_ROOT . '/helpers/sl_phone.php';
     $slPhoneFile = sl_phoneView($view);
+    // No phone screen of its own: on a phone, signed in, the web page's content still opens in the phone app
+    // frame (views/sl/phone/_web.php: app bar, tab bar, AI), so every page has the app feel.
+    $slPhoneGeneric = false;
+    if ($slPhoneFile === '' && !$page['plain'] && !empty($_SESSION['userid']) && function_exists('sl_isPhone') && sl_isPhone() && is_file($viewFile)) {
+        $slPhoneFile = CDP_ROOT . '/views/sl/phone/_web.php';
+        $slPhoneGeneric = true;
+    }
     if ($slPhoneFile !== '') {
         $slPhoneView = $view;
         include CDP_ROOT . '/views/sl/phone/_start.php';

@@ -265,7 +265,7 @@ function sl_staffProfileData($user, $core, int $uid): ?array
         'wild' => $wild, 'permCount' => $wild ? $totalActions : count(array_unique($perms)), 'permTotal' => $totalActions, 'overrides' => $overrides, 'byModule' => array_values($byModule),
         'money' => sl_userSeesMoney($uid, $rid), 'devices' => count($devices), 'logins' => $logins,
         'canEdit' => $canEdit, 'canAccess' => $canAccess, 'canPerms' => $canAccess && $user->cdp_hasPermission('view_role_assignment'), 'canDelete' => !$self && $managed && $user->cdp_hasPermission('delete_user'),
-        'canViewAs' => function_exists('cdp_canViewAs') && !$self && $user->cdp_hasPermission('view_as_user') && cdp_canViewAs((int) ($_SESSION['userlevel'] ?? 0), $rid),
+        'canViewAs' => function_exists('cdp_canViewAs') && !$self && cdp_canViewAs((int) ($_SESSION['userlevel'] ?? 0), $rid),
         'invited' => $status[0] === 'Invited', 'isDriver' => $isDriver, 'hasLog' => $hasLog,
         'canHr' => $hrReady && hr_can(['hr_view', 'hr_employee_edit']),
     ];

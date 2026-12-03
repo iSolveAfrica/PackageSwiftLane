@@ -6,9 +6,33 @@ $slCls = trim('mx ' . $slPhone['cls'] . ($slNav === 'dev' ? ' dk' : '') . ($slNa
 ?>
 <div class="<?= h($slCls) ?>" id="sl-app"><?= $slPhoneBody ?><?= $slNav !== 'none' ? sl_phoneNav($slNav, (string) $slPhone['tab']) : '' ?></div>
 <?php include CDP_ROOT . '/views/sl/inc/app_install.php'; ?>
+<?php
+// AI on the phone screens, as on the web pages: staff with AI access get "Ask King" about the screen they are on
+// (views/sl/inc/ai_page.php); customers get King, the customer care chat (views/sl/inc/king_chat.php), except on
+// the home screen (its own chat button and help prompt) and the Help page (its own chat).
+$slSignedIn = !empty($_SESSION['userid']);
+$slIsClient = $slSignedIn && function_exists('sl_userIs') && sl_userIs('client');
+$slPhoneAi = $slSignedIn && !$slIsClient && !sl_userIs('driver') && $slNav !== 'none' && ($slPhoneBoard ?? '') !== 'StaffAI'
+    && function_exists('sl_navAllowed') && sl_navAllowed('ai:use', []);
+$slPhoneKing = false;
+if ($slIsClient && $slNav !== 'none' && sl_self() !== 'support.php' && ($slPhoneView ?? '') !== 'ClientDashboard') {
+    require_once CDP_ROOT . '/helpers/support.php';
+    $slPhoneKing = function_exists('cdp_csIsCustomer') && cdp_csIsCustomer($user);
+}
+if ($slPhoneAi || $slPhoneKing): ?><link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ai.css')) ?>"><?php endif;
+if ($slPhoneAi):
+    $slPage['board'] = $slPhoneBoard;
+    $slFirst = sl_phoneMe()['first'];
+    $slIsClient = false;
+    include CDP_ROOT . '/views/sl/inc/ai_page.php'; ?>
+<button type="button" class="mx-ai-fab" data-sl-ai aria-label="Ask <?= h(cdp_kingName()) ?> about this screen" title="Ask <?= h(cdp_kingName()) ?> about this screen"><i class="ic i-spark" aria-hidden="true"></i></button>
+<?php endif;
+if ($slPhoneKing) { $kcMode = 'dock'; include CDP_ROOT . '/views/sl/inc/king_chat.php'; }
+?>
 <div id="sl-toast" class="sl-toast" role="status" aria-live="polite" hidden></div>
 <script src="<?= h(cdp_asset('assets/swiftlane/swiftlane.js')) ?>"></script>
 <script src="<?= h(cdp_asset('dataJs/sl/mx.js')) ?>"></script>
+<?php if (!empty($slPhoneAi)): ?><script src="<?= h(cdp_asset('dataJs/sl/ai_page.js')) ?>"></script><?php endif; ?>
 <?php foreach (array_unique(array_merge((array) ($slPage['phoneScripts'] ?? []), (array) $slPhone['scripts'])) as $slJs): ?>
 <script src="<?= h(cdp_asset($slJs)) ?>"></script>
 <?php endforeach; ?>

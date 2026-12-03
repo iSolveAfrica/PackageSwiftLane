@@ -321,12 +321,15 @@ function sl_navAllowed($perm, array $ctx): bool
                 if (sl_userIs('superadmin')) return true;
                 break;
             case 'ai:use':
+                if (!function_exists('cdp_aiCanUse') && is_file(CDP_ROOT . '/helpers/ai_assistant.php')) require_once CDP_ROOT . '/helpers/ai_assistant.php';
                 if ((function_exists('cdp_aiCanUse') && cdp_aiCanUse($user)) || (function_exists('cdp_aiCanManage') && cdp_aiCanManage($user))) return true;
                 break;
             case 'ai:manage':
+                if (!function_exists('cdp_aiCanManage') && is_file(CDP_ROOT . '/helpers/ai_assistant.php')) require_once CDP_ROOT . '/helpers/ai_assistant.php';
                 if (function_exists('cdp_aiCanManage') && cdp_aiCanManage($user)) return true;
                 break;
             case 'cs:agent':
+                if (!function_exists('cdp_csIsAgent') && is_file(CDP_ROOT . '/helpers/support.php')) require_once CDP_ROOT . '/helpers/support.php';
                 if (function_exists('cdp_csIsAgent') && cdp_csIsAgent($user)) return true;
                 break;
             case 'cs:manage':

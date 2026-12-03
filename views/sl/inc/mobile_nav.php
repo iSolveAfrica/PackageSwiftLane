@@ -5,7 +5,7 @@ if ($mobileLinks):
 $mobilePath = sl_self();
 ?>
 <nav class="sl-mobile-nav" aria-label="<?= sl_mobileRole() === 'rider' ? 'Rider' : (sl_mobileRole() === 'customer' ? 'Customer' : 'Staff') ?> app" style="--nav-count:<?= count($mobileLinks) ?>">
-<?php $mobileFab = count($mobileLinks) === 5 && in_array(sl_bodyRole(), ['staff', 'customer', 'rider'], true) ? 2 : -1; $mobileFamily = sl_mobileTabFamily(); // centre tab raised (design: ControlPanelsMobile) ?>
+<?php $mobileFab = count($mobileLinks) === 5 && sl_bodyRole() === 'rider' ? 2 : -1; $mobileFamily = sl_mobileTabFamily(); // staff and customers: the artifact's flat tab bar; the rider app keeps its raised Scan ?>
 <?php foreach ($mobileLinks as $mobileI => [$label, $icon, $href]):
     if ($href === '#menu'): ?>
 <button type="button"<?= $mobileI === $mobileFab ? ' class="is-fab"' : '' ?> data-sl-nav aria-controls="sl-navigation" aria-expanded="false" aria-label="Open the menu"><i class="ic i-<?= h($icon) ?>" aria-hidden="true"></i><span><?= h($label) ?></span></button>

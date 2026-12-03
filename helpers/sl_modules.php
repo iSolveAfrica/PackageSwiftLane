@@ -35,16 +35,18 @@ function sl_modules(): array
         'prealerts'     => ['label' => 'Pre-alerts', 'group' => 'ops', 'desc' => 'Customers announce parcels before they arrive', 'nav' => ['prealert'], 'customer' => true, 'api' => ['pre-alerts'], 'jobs' => []],
         'pickups'       => ['label' => 'Pickups', 'group' => 'ops', 'desc' => 'Home pickup requests, pickup aging and pickup reports', 'nav' => ['pickup'], 'customer' => true, 'api' => ['pickups'], 'jobs' => ['cron/pickup_aging.php']],
         'warehouse'     => ['label' => 'Warehouse', 'group' => 'ops', 'desc' => 'Package intake, hand-out, warehouse delivery, pickup codes and locker search', 'nav' => ['warehouse', 'whpick', 'handout', 'locker', 'intake', 'codes'], 'customer' => false, 'api' => [], 'jobs' => []],
-        'delivery'      => ['label' => 'Delivery system', 'group' => 'ops', 'desc' => 'Last mile, customers\' delivery requests, rider dispatch, delivery tracking and rider fees', 'nav' => ['lastmile', 'deliverydispatch', 'dispatch', 'dtrack', 'rfees', 'deliveries'], 'customer' => true, 'api' => ['deliveries'], 'jobs' => []],
+        'delivery'      => ['label' => 'Delivery system', 'group' => 'ops', 'desc' => 'Last mile, customers\' delivery requests, rider dispatch, delivery tracking and rider fees', 'nav' => ['lastmile', 'deliverydispatch', 'dispatch', 'dtrack', 'rfees', 'deliveries', 'ridertrack', 'smartrouting', 'routeplanner'], 'customer' => true, 'api' => ['deliveries'], 'jobs' => []],
         'freight'       => ['label' => 'Freight', 'group' => 'ops', 'desc' => 'Freight hub, departures and arrivals, waybills, cargo exceptions, partners', 'nav' => ['frhub', 'frsched', 'frwb', 'frex', 'frpart'], 'customer' => false, 'api' => [], 'jobs' => []],
         'insurance'     => ['label' => 'Insurance', 'group' => 'ops', 'desc' => 'Cargo insurance settings and claims', 'nav' => ['frins'], 'customer' => false, 'api' => [], 'jobs' => []],
         // People
         'customers'     => ['label' => 'Customers', 'group' => 'people', 'desc' => 'Customer accounts and recipients', 'nav' => ['cust', 'recip'], 'customer' => false, 'api' => ['customers', 'recipients'], 'jobs' => [], 'core' => true],
         'drivers'       => ['label' => 'Drivers and riders', 'group' => 'people', 'desc' => 'Rider accounts and the rider app', 'nav' => ['drivers', 'drvapp'], 'customer' => false, 'api' => [], 'jobs' => []],
-        'hrm'           => ['label' => 'HR & Payroll', 'group' => 'hr', 'desc' => 'Employees, office sign-in and attendance, leave, hourly rates, Ghana payroll, loans, performance, training, cases and exits', 'nav' => ['hrm_dashboard', 'hrm_employees', 'hrm_attendance', 'hrm_leave', 'hrm_time', 'hrm_payroll', 'hrm_approvals', 'hrm_loans', 'hrm_performance', 'hrm_training', 'hrm_cases', 'hrm_exits', 'hrm_insights', 'hrm_reports', 'hrm_settings', 'hrm_my'], 'customer' => false, 'api' => [], 'jobs' => []],
+        'hrm'           => ['label' => 'HR & Payroll', 'group' => 'hr', 'desc' => 'Employees, office sign-in and attendance, leave, hourly rates, Ghana payroll, loans, performance, training, cases and exits', 'nav' => ['attendance', 'hrm_dashboard', 'hrm_employees', 'hrm_attendance', 'hrm_leave', 'hrm_time', 'hrm_payroll', 'hrm_approvals', 'hrm_loans', 'hrm_performance', 'hrm_training', 'hrm_cases', 'hrm_exits', 'hrm_insights', 'hrm_reports', 'hrm_settings', 'hrm_my'], 'customer' => false, 'api' => [], 'jobs' => []],
+        'workplace'     => ['label' => 'Team chat, notices and files', 'group' => 'people', 'desc' => 'Internal chat, the notice board and file sharing (customers see their notices and shared files)', 'nav' => ['internalchat', 'noticeboard', 'filesharing', 'myfiles'], 'customer' => true, 'api' => [], 'jobs' => []],
         'staff'         => ['label' => 'Staff and roles', 'group' => 'people', 'desc' => 'Staff accounts, roles and permissions', 'nav' => ['staff', 'perm'], 'customer' => false, 'api' => [], 'jobs' => [], 'core' => true],
         // Finance
         'finance'       => ['label' => 'Financial', 'group' => 'finance', 'desc' => 'Billing, payments, transactions, receivables, financial overview, My bills', 'nav' => ['billhub', 'trans', 'sendp', 'ar', 'fin', 'pay', 'mybills'], 'customer' => true, 'api' => ['payments', 'invoices'], 'jobs' => []],
+        'accounting'    => ['label' => 'Accounting', 'group' => 'finance', 'desc' => 'Chart of accounts, banking, bills, budgets, journals, reconciliation, accounting reports, the invoice builder and cost management', 'nav' => ['accounting', 'invoicebuilder', 'costmgmt'], 'customer' => false, 'api' => [], 'jobs' => []],
         'loyalty'       => ['label' => 'Loyalty and referrals', 'group' => 'finance', 'desc' => 'Points, tiers, coupons', 'nav' => ['loyalty'], 'customer' => true, 'api' => [], 'jobs' => []],
         // Messaging
         'messaging'     => ['label' => 'Communications', 'group' => 'messaging', 'desc' => 'Messages, WhatsApp inbox, campaigns, push, templates, message logs and costs', 'nav' => ['commshub', 'commsinbox', 'commswaweb', 'commscenter', 'campaigns', 'messages', 'notifc', 'notifystudio', 'ebuild', 'msgtpl', 'bcast', 'compose', 'devbilling'], 'customer' => false, 'api' => ['notifications'], 'jobs' => ['cron/comms_worker.php']],
@@ -109,10 +111,13 @@ function sl_moduleRouteMap(): array
         ['~^cron/pickup_aging\.php~', ['pickups']],
         // Warehouse
         ['~^(warehouse|package_intake|pickup_client|pickup_codes|locker_search)~', ['warehouse']],
-        ['~^ajax/(sl/warehouse_ajax|sl/package_intake_ajax|locker/|pickup_code/|pickup_client_ajax)~', ['warehouse']],
+        ['~^ajax/(sl/warehouse_ajax|sl/package_intake_ajax|locker/|pickup_code/|pickup_client_ajax|sl/handout_ajax)~', ['warehouse']],
+        ['~^handover_log\.php~', ['warehouse']],
         // Delivery system
         ['~^(last_mile|delivery_(dispatch|request|job|proof|schedule|settings|tracking)|rider_(dispatch|detail|settings))\.php~', ['delivery']],
         ['~^ajax/sl/(rider_position|dispatch_ai|delivery_ajax|delivery_settings_ajax|delivery_zone_ajax|rider_ajax|rider_fees_ajax)~', ['delivery']],
+        ['~^(smart_routing|route_planner|rider_tracking|rider_route)\.php~', ['delivery']],
+        ['~^ajax/sl/(smart_routing_ajax|route_planner_ajax)~', ['delivery']],
         // Freight and insurance
         ['~^(freight_|waybills|waybill_print|cargo_exceptions)~', ['freight']],
         ['~^ajax/sl/(freight_|waybill_ajax|cargo_exception_ajax)~', ['freight']],
@@ -121,17 +126,25 @@ function sl_moduleRouteMap(): array
         // Drivers
         ['~^(drivers_(add|edit|list)|driver_app)\.php~', ['drivers']],
         ['~^ajax/drivers/~', ['drivers']],
+        ['~^rider_(account|chat|done|earnings|jobs|nav|offer|quests|ratings|safety|scan|shifts|tasks|wallet)\.php~', ['drivers']],
         // Financial (finance_switch_ajax.php stays reachable so the Billing hub can switch it back on)
         ['~^(financial_(?!sheet\.php)|transactions|accounts_receivable|global_payments_gateways|my_bills|pay_checkout|send_prices|print_charge|report_customers_balance_|report_payments_received_)~', ['finance']],
         ['~^ajax/(accounts_receivable/|customer/my_bills_ajax|global_payments_gateways_ajax|dashboard/account_receivable/|reports/financial_|sl/ar_remind_ajax|sl/record_payment_ajax|sl/send_prices_ajax)~', ['finance']],
         // HR & Payroll (when off, the office sign-in and idle logout are off too)
-        ['~^(hrm|hr_signin)\.php~', ['hrm']],
+        ['~^(hrm|hr_signin|attendance|iclock)\.php~', ['hrm']],
+        ['~^ajax/sl/attendance_ajax~', ['hrm']],
+        // Accounting (accounting_*.php are views of accounting.php)
+        ['~^(accounting(_[a-z]+)?|cost_management|cost_settings|invoice_builder)\.php~', ['accounting']],
+        ['~^ajax/sl/(accounting_ai|cost_management_ai|cost_settings_ajax|invoice_builder_ai)~', ['accounting']],
+        // Team chat, notice board, file sharing
+        ['~^(internal_chat|internal_chat_media|notice_board|file_sharing)\.php~', ['workplace']],
+        ['~^ajax/internal_chat/~', ['workplace']],
         ['~^ajax/hrm/~', ['hrm']],
         // Loyalty
         ['~^loyalty_~', ['loyalty']],
         ['~^ajax/sl/loyalty_ajax~', ['loyalty']],
         // Communications
-        ['~^(comms_(center|hub|inbox|preferences)|compose_message|push_notifications\.php|newsletter\.php|templates_|notification_center|notify_studio|campaigns|message_logs|message_costs)~', ['messaging']],
+        ['~^(comms_(center|hub|inbox|preferences|automations|customers|outbox|send|settings|statuses|surveys)|whatsapp_web|compose_message|push_notifications\.php|newsletter\.php|templates_|notification_center|notify_studio|campaigns|message_logs|message_costs)~', ['messaging']],
         ['~^ajax/(comms/|notify_sms/|notify_whatsapp/|sl/compose_ajax|sl/notify_studio_ajax|sl/notification_rules_ajax|sl/templates_ajax|reports/message_)~', ['messaging']],
         ['~^cron/comms_worker\.php~', ['messaging']],
         ['~^automations~', ['automations']],

@@ -1,4 +1,4 @@
--- Swift Lane database package, generated 2026-11-27 by scripts/build_database_package.php
+-- Swift Lane database package, generated 2026-12-03 by scripts/build_database_package.php
 -- Engine: MySQL 8.0+ (tested on 9.7) or MariaDB 10.6+. Character set utf8mb4.
 -- UPGRADE of an existing Swift Lane database (baseline: the vendor dump of 2026-02-28 or any later production schema).
 -- Every statement is idempotent; the file can be run again after a failure.
@@ -2445,6 +2445,54 @@ INSERT INTO cdb_schema_migrations (name, applied_at) SELECT '2026_11_21_tracking
 SELECT 'ok: 2026_11_21_tracking_perf_indexes' AS result;
 
 
+-- >>> migrations/2026_11_21_warehouse_handover_log.sql
+-- Warehouse menu: hand-out log, manager skip of the pickup code, pre-alerts marked received. Additive and re-runnable.
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cdb_warehouse_handovers (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    module VARCHAR(4) NOT NULL, order_id INT NOT NULL, tracking VARCHAR(80) NOT NULL DEFAULT '',
+    sender_id INT NOT NULL DEFAULT 0, status_courier INT NOT NULL DEFAULT 15, handed_by INT NOT NULL DEFAULT 0,
+    code_method VARCHAR(12) NOT NULL DEFAULT 'code', skip_reason VARCHAR(255) NULL,
+    paid TINYINT(1) NOT NULL DEFAULT 0, weight DECIMAL(12,2) NOT NULL DEFAULT 0, amount DECIMAL(12,2) NOT NULL DEFAULT 0,
+    agency INT NOT NULL DEFAULT 0, source VARCHAR(24) NOT NULL DEFAULT 'handout', created_at DATETIME NOT NULL,
+    KEY idx_wh_created (created_at), KEY idx_wh_by (handed_by, created_at), KEY idx_wh_pkg (module, order_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Backfill past warehouse hand-overs once (only while the log is empty).
+SET @empty := (SELECT COUNT(*) = 0 FROM cdb_warehouse_handovers);
+INSERT INTO cdb_warehouse_handovers (module, order_id, tracking, sender_id, status_courier, handed_by, code_method, paid, weight, amount, agency, source, created_at)
+SELECT 'air', a.order_id, t.order_track, a.sender_id, t.status_courier, COALESCE(t.user_id, 0), 'legacy', a.status_invoice IN (1,19), COALESCE(a.total_weight, 0), COALESCE(a.total_order, 0), COALESCE(a.agency, 0), 'backfill', t.t_date
+FROM cdb_courier_track t JOIN cdb_add_order a ON CONCAT(a.order_prefix, a.order_no) = t.order_track
+WHERE @empty AND t.status_courier IN (8,15) AND (t.comments LIKE '%(Warehouse)%' OR t.comments LIKE '%via Warehouse Delivery%');
+INSERT INTO cdb_warehouse_handovers (module, order_id, tracking, sender_id, status_courier, handed_by, code_method, paid, weight, amount, agency, source, created_at)
+SELECT 'sea', p.order_id, t.order_track, p.sender_id, t.status_courier, COALESCE(t.user_id, 0), 'legacy', p.status_invoice IN (1,19), COALESCE(p.total_weight, 0), COALESCE(p.total_order, 0), COALESCE(p.agency, 0), 'backfill', t.t_date
+FROM cdb_courier_track t JOIN cdb_customers_packages p ON CONCAT(p.order_prefix, p.order_no) = t.order_track
+LEFT JOIN cdb_add_order a ON CONCAT(a.order_prefix, a.order_no) = t.order_track
+WHERE @empty AND a.order_id IS NULL AND t.status_courier IN (8,15) AND (t.comments LIKE '%(Warehouse)%' OR t.comments LIKE '%via Warehouse Delivery%');
+
+-- Pre-alert: when and by whom the parcel was keyed in, and the shipment / package it became.
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_pre_alert' AND COLUMN_NAME = 'received_at');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_pre_alert ADD COLUMN received_at DATETIME NULL, ADD COLUMN received_by INT NULL, ADD COLUMN received_module VARCHAR(4) NULL, ADD COLUMN received_order_id INT NULL', 'SELECT 1');
+PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+-- Permissions -----------------------------------------------------------------
+INSERT INTO cdb_user_module_permissions (module_name, description) SELECT 'SWIFTLANE_UI', 'Swift Lane interface, logs, finance and warehouse permissions' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_user_module_permissions WHERE module_name = 'SWIFTLANE_UI');
+SET @mod := (SELECT id FROM cdb_user_module_permissions WHERE module_name = 'SWIFTLANE_UI' LIMIT 1);
+INSERT INTO cdb_user_module_actions (module_id, action_name, description_module)
+SELECT @mod, a.name, a.descr FROM (
+    SELECT 'warehouse_skip_pickup_code' AS name, 'Warehouse: hand over without the pickup code (managers)' AS descr UNION ALL
+    SELECT 'view_handover_log', 'Warehouse: hand-out log and staff statistics'
+) a WHERE NOT EXISTS (SELECT 1 FROM cdb_user_module_actions x WHERE x.action_name = a.name);
+INSERT INTO cdb_user_role_permissions (role_id, module_action_id, permitted, created_at)
+SELECT r.role_id, ma.id, 1, NOW() FROM cdb_user_module_actions ma JOIN cdb_user_roles r ON r.role_id IN (9, 2)
+WHERE ma.action_name IN ('warehouse_skip_pickup_code', 'view_handover_log')
+  AND NOT EXISTS (SELECT 1 FROM cdb_user_role_permissions p WHERE p.role_id = r.role_id AND p.module_action_id = ma.id);
+
+INSERT INTO cdb_schema_migrations (name, applied_at) SELECT '2026_11_21_warehouse_handover_log', NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_schema_migrations WHERE name = '2026_11_21_warehouse_handover_log');
+SELECT 'ok: 2026_11_21_warehouse_handover_log' AS result;
+
+
 -- >>> migrations/2026_11_22_payment_reference_unique.sql
 -- One gateway (non-cash) payment reference may be booked in cdb_fs_payments only
 -- once. The app checks for an existing row before inserting (fs_reference_taken),
@@ -3028,6 +3076,162 @@ INSERT IGNORE INTO cdb_schema_migrations (name, applied_at) VALUES ('2026_11_26_
 SELECT 'ok: 2026_11_26_trusted_device_details' AS result;
 
 
+-- >>> migrations/2026_11_27_comms_surveys.sql
+-- Communications > Surveys (comms_surveys.php, helpers/comms_surveys.php).
+--
+--   cdb_comm_survey_forms     a survey: questions (JSON: key, type rating|nps|choice|multi|text, label,
+--                             required, options), intro, thank-you line, the statuses that send it
+--                             (JSON ids; [] = every delivered / picked-up status), delay in hours,
+--                             channels (inapp,whatsapp,sms,email), once per customer per N days
+--   cdb_comm_survey_answers   one row per answer (a multi-choice answer is one row per option ticked);
+--                             the question's type and label are kept as asked
+--   cdb_comm_surveys          + form_id, status_id, track_id, entity_type, order_id, rider_id, nps,
+--                             prompted_count / last_prompted_at / dismissed_at (the in-app pop-up),
+--                             UNIQUE (track_id, user_id) so a status row asks a customer once,
+--                             never_ask ("Don't ask me again"), followup_ticket_id (low score -> Customer Care),
+--                             KEY idx_sent (sent_at) for the Results period (schema 2)
+--   cdb_comm_survey_forms     + archived_at (deleted after it was sent: switched off, answers kept)
+--
+-- helpers/comms_surveys.php (cdp_surveyEnsure) applies the same change on first use and seeds the
+-- default form "How did we do?" (rating + comment), so running this file is optional.
+-- Additive and re-runnable: every statement checks first.
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cdb_comm_survey_forms (
+    id INT NOT NULL AUTO_INCREMENT, name VARCHAR(120) NOT NULL, active TINYINT(1) NOT NULL DEFAULT 1,
+    questions MEDIUMTEXT NULL, intro VARCHAR(500) NULL, thanks VARCHAR(500) NULL,
+    trigger_statuses TEXT NULL, delay_hours INT NOT NULL DEFAULT 2, channels VARCHAR(120) NULL,
+    frequency_days INT NOT NULL DEFAULT 7, sort_order INT NOT NULL DEFAULT 0,
+    created_by INT NULL, updated_by INT NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL,
+    PRIMARY KEY (id), KEY idx_active (active, sort_order)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cdb_comm_survey_answers (
+    id BIGINT NOT NULL AUTO_INCREMENT, survey_id INT NOT NULL, form_id INT NULL, question_key VARCHAR(20) NOT NULL,
+    question_type VARCHAR(10) NOT NULL, question_label VARCHAR(200) NULL, value_num INT NULL, value_text TEXT NULL,
+    created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), KEY idx_survey (survey_id), KEY idx_form_q (form_id, question_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cdb_comm_surveys (
+    id INT NOT NULL AUTO_INCREMENT, user_id INT NOT NULL, entity_ref VARCHAR(80) NULL, channel VARCHAR(12) NULL,
+    score TINYINT NULL, comment TEXT NULL, sent_at DATETIME NOT NULL, responded_at DATETIME NULL, branch_id INT NULL,
+    PRIMARY KEY (id), KEY idx_user (user_id, sent_at), KEY idx_resp (responded_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_surveys' AND COLUMN_NAME = 'form_id');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_comm_surveys ADD COLUMN form_id INT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_surveys' AND COLUMN_NAME = 'status_id');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_comm_surveys ADD COLUMN status_id INT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_surveys' AND COLUMN_NAME = 'track_id');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_comm_surveys ADD COLUMN track_id INT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_surveys' AND COLUMN_NAME = 'entity_type');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_comm_surveys ADD COLUMN entity_type VARCHAR(20) NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_surveys' AND COLUMN_NAME = 'order_id');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_comm_surveys ADD COLUMN order_id INT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_surveys' AND COLUMN_NAME = 'rider_id');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_comm_surveys ADD COLUMN rider_id INT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_surveys' AND COLUMN_NAME = 'nps');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_comm_surveys ADD COLUMN nps TINYINT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_surveys' AND COLUMN_NAME = 'prompted_count');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_comm_surveys ADD COLUMN prompted_count INT NOT NULL DEFAULT 0', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_surveys' AND COLUMN_NAME = 'last_prompted_at');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_comm_surveys ADD COLUMN last_prompted_at DATETIME NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_surveys' AND COLUMN_NAME = 'dismissed_at');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_comm_surveys ADD COLUMN dismissed_at DATETIME NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_surveys' AND COLUMN_NAME = 'never_ask');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_comm_surveys ADD COLUMN never_ask TINYINT(1) NOT NULL DEFAULT 0', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_surveys' AND COLUMN_NAME = 'followup_ticket_id');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_comm_surveys ADD COLUMN followup_ticket_id INT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_survey_forms' AND COLUMN_NAME = 'archived_at');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_comm_survey_forms ADD COLUMN archived_at DATETIME NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_surveys' AND INDEX_NAME = 'uq_track');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_comm_surveys ADD UNIQUE KEY uq_track (track_id, user_id)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_surveys' AND INDEX_NAME = 'idx_form');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_comm_surveys ADD KEY idx_form (form_id, sent_at)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+-- Schema 2: the Results period filters on sent_at.
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_surveys' AND INDEX_NAME = 'idx_sent');
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_comm_surveys ADD KEY idx_sent (sent_at)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+-- The default form, only when there is none (inapp plus the channels the old "survey" rule had on are
+-- added by cdp_surveyEnsure; here the in-app pop-up only).
+INSERT INTO cdb_comm_survey_forms (name, active, questions, intro, thanks, trigger_statuses, delay_hours, channels, frequency_days, sort_order, created_by, created_at, updated_at)
+SELECT 'How did we do?', 1,
+       '[{"key":"q1","type":"rating","label":"How would you rate your experience with this delivery?","required":true,"options":[]},{"key":"q2","type":"text","label":"Anything you would like to tell us?","required":false,"options":[]}]',
+       'Your package has arrived. Tell us in a few seconds how it went.', 'Thank you! Your feedback helps us serve you better.',
+       '[]', 2, 'inapp', 7, 0, 0, NOW(), NOW()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_comm_survey_forms);
+
+
+-- >>> migrations/2026_11_27_comms_v2.sql
+-- Communication Center schema 2 (helpers/comms.php CDP_COMMS_SCHEMA = '2').
+--
+-- Statuses become their own message triggers (status:<cdb_styles.id>, helpers/comms_triggers.php);
+-- the e-mail of a trigger can be built on the drag-and-drop canvas; campaigns carry their own
+-- audience and a text per channel.
+--
+--   cdb_comm_templates.design_json   MEDIUMTEXT NULL   canvas design of a canvas-built e-mail
+--   cdb_comm_templates.body          TEXT -> MEDIUMTEXT (compiled e-mails can pass 64 KB)
+--   cdb_comm_outbox.body             TEXT -> MEDIUMTEXT
+--   cdb_comm_campaigns.mode          VARCHAR(12)  'campaign' (one person / several people are not campaigns)
+--   cdb_comm_campaigns.audience      TEXT NULL    audience rules JSON (replaces the saved segment)
+--   cdb_comm_campaigns.bodies        MEDIUMTEXT   {"whatsapp": "...", "sms": "...", "email": "<!--sl-html-->..."}
+--   cdb_comm_campaigns.design_json   MEDIUMTEXT   canvas design of the campaign e-mail
+--   cdb_comm_campaigns.wa_template_name VARCHAR(120)  WhatsApp Cloud API approved template
+--   cdb_comm_campaigns.recipients_total INT, launch_cursor INT  queued in passes of 500 by the worker
+--   cdb_comm_campaigns.body          TEXT -> MEDIUMTEXT
+--
+-- The tables are created on demand by cdp_commEnsureTables(); on an install where they do not
+-- exist yet every statement below is skipped and the code creates them at the new shape.
+-- The DATA part of the change (rules per status, Notification Studio texts, retiring delivery
+-- bookings) is the PHP migration cdp_commMigrateV2(), run once by cdp_commEnsureTables() and
+-- recorded in cdb_ops_settings (ns 'comms', key 'migrated_v2'). Additive and re-runnable.
+SET NAMES utf8mb4;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_templates' AND COLUMN_NAME = 'design_json');
+SET @t := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_templates');
+SET @sql := IF(@t = 1 AND @c = 0, 'ALTER TABLE cdb_comm_templates ADD COLUMN design_json MEDIUMTEXT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_templates' AND COLUMN_NAME = 'body' AND DATA_TYPE <> 'mediumtext');
+SET @sql := IF(@c = 1, 'ALTER TABLE cdb_comm_templates MODIFY body MEDIUMTEXT NOT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_outbox' AND COLUMN_NAME = 'body' AND DATA_TYPE <> 'mediumtext');
+SET @sql := IF(@c = 1, 'ALTER TABLE cdb_comm_outbox MODIFY body MEDIUMTEXT NOT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns' AND COLUMN_NAME = 'mode');
+SET @t := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns');
+SET @sql := IF(@t = 1 AND @c = 0, 'ALTER TABLE cdb_comm_campaigns ADD COLUMN mode VARCHAR(12) NOT NULL DEFAULT ''campaign''', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns' AND COLUMN_NAME = 'audience');
+SET @t := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns');
+SET @sql := IF(@t = 1 AND @c = 0, 'ALTER TABLE cdb_comm_campaigns ADD COLUMN audience TEXT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns' AND COLUMN_NAME = 'bodies');
+SET @t := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns');
+SET @sql := IF(@t = 1 AND @c = 0, 'ALTER TABLE cdb_comm_campaigns ADD COLUMN bodies MEDIUMTEXT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns' AND COLUMN_NAME = 'design_json');
+SET @t := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns');
+SET @sql := IF(@t = 1 AND @c = 0, 'ALTER TABLE cdb_comm_campaigns ADD COLUMN design_json MEDIUMTEXT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns' AND COLUMN_NAME = 'wa_template_name');
+SET @t := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns');
+SET @sql := IF(@t = 1 AND @c = 0, 'ALTER TABLE cdb_comm_campaigns ADD COLUMN wa_template_name VARCHAR(120) NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns' AND COLUMN_NAME = 'recipients_total');
+SET @t := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns');
+SET @sql := IF(@t = 1 AND @c = 0, 'ALTER TABLE cdb_comm_campaigns ADD COLUMN recipients_total INT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns' AND COLUMN_NAME = 'launch_cursor');
+SET @t := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns');
+SET @sql := IF(@t = 1 AND @c = 0, 'ALTER TABLE cdb_comm_campaigns ADD COLUMN launch_cursor INT NOT NULL DEFAULT 0', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns' AND COLUMN_NAME = 'body' AND DATA_TYPE <> 'mediumtext');
+SET @sql := IF(@c = 1, 'ALTER TABLE cdb_comm_campaigns MODIFY body MEDIUMTEXT NOT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+
 -- >>> migrations/2026_11_27_consolidation_load_plans.sql
 CREATE TABLE IF NOT EXISTS cdb_consolidation_load_plans (
  mode VARCHAR(3) NOT NULL,
@@ -3038,6 +3242,39 @@ CREATE TABLE IF NOT EXISTS cdb_consolidation_load_plans (
  updated_at DATETIME NOT NULL,
  PRIMARY KEY (mode,consolidation_id)
 ) ENGINE=InnoDB;
+
+
+-- >>> migrations/2026_11_27_message_log_outbox.sql
+-- Message log <-> Communication Center outbox (Communications > Outbox, comms_outbox.php).
+--
+--   cdb_message_log.outbox_id  BIGINT NULL   the cdb_comm_outbox row this attempt delivered
+--                                            (cdp_msgLog writes it from the context key outbox_id,
+--                                            which cdp_commDeliverContext sets for every outbox send)
+--   KEY idx_batch (batch_id)                 campaign / broadcast reports and opens + clicks
+--   KEY idx_source (source, created_at)      "sent this month" per trigger, Outbox origin filter
+--   KEY idx_entity (entity_type, entity_id)  messages of one shipment / package / consolidation
+--   KEY idx_outbox (outbox_id)               the attempts of one outbox row
+--
+-- helpers/message_log.php (cdp_msgEnsureOutboxColumn) applies the same change on first use, so
+-- running this file is optional. Additive and re-runnable: every statement checks first.
+SET NAMES utf8mb4;
+
+SET @t := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_message_log');
+
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_message_log' AND COLUMN_NAME = 'outbox_id');
+SET @sql := IF(@t = 1 AND @c = 0, 'ALTER TABLE cdb_message_log ADD COLUMN outbox_id BIGINT NULL', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_message_log' AND INDEX_NAME = 'idx_batch');
+SET @sql := IF(@t = 1 AND @c = 0, 'ALTER TABLE cdb_message_log ADD KEY idx_batch (batch_id)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_message_log' AND INDEX_NAME = 'idx_source');
+SET @sql := IF(@t = 1 AND @c = 0, 'ALTER TABLE cdb_message_log ADD KEY idx_source (source, created_at)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_message_log' AND INDEX_NAME = 'idx_entity');
+SET @sql := IF(@t = 1 AND @c = 0, 'ALTER TABLE cdb_message_log ADD KEY idx_entity (entity_type, entity_id)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_message_log' AND INDEX_NAME = 'idx_outbox');
+SET @sql := IF(@t = 1 AND @c = 0, 'ALTER TABLE cdb_message_log ADD KEY idx_outbox (outbox_id)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
 
 
 -- >>> migrations/2026_11_27_prealerts_automations.sql
@@ -3233,6 +3470,773 @@ CREATE TABLE IF NOT EXISTS cdb_rider_positions (
 ) ENGINE=InnoDB;
 
 
+-- >>> migrations/2026_11_27_wa_web.sql
+-- WhatsApp screen inside the app (whatsapp_web.php, helpers/ultramsg.php).
+-- The page reads and writes the linked WhatsApp number through UltraMsg and
+-- keeps a local copy so the screen opens fast and history stays when the
+-- provider is unreachable. cdp_umEnsureTables() creates the same tables on
+-- first use; running this file first is optional and safe (IF NOT EXISTS).
+
+-- Chats of the linked number (one row per WhatsApp chat id: 233...@c.us or ...@g.us).
+-- For a one-to-one chat the WhatsApp Inbox conversation (cdb_comm_threads, same
+-- phone digits) holds status, assignee and King; status / assignee_id here are
+-- used for groups only. Tags are kept here for both.
+CREATE TABLE IF NOT EXISTS cdb_wa_chats (
+  id INT NOT NULL AUTO_INCREMENT,
+  chat_id VARCHAR(80) NOT NULL,
+  is_group TINYINT(1) NOT NULL DEFAULT 0,
+  name VARCHAR(190) NULL,
+  phone VARCHAR(32) NULL,
+  user_id INT NULL,
+  user_checked TINYINT(1) NOT NULL DEFAULT 0,
+  unread INT NOT NULL DEFAULT 0,
+  last_ts BIGINT NOT NULL DEFAULT 0,
+  last_preview VARCHAR(255) NULL,
+  last_from_me TINYINT(1) NOT NULL DEFAULT 0,
+  last_ack VARCHAR(12) NULL,
+  pinned TINYINT(1) NOT NULL DEFAULT 0,
+  muted TINYINT(1) NOT NULL DEFAULT 0,
+  archived TINYINT(1) NOT NULL DEFAULT 0,
+  status VARCHAR(12) NOT NULL DEFAULT 'open',
+  assignee_id INT NULL,
+  tags VARCHAR(255) NULL,
+  participants INT NULL,
+  msgs_synced_at DATETIME NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_chat (chat_id),
+  KEY idx_last (last_ts),
+  KEY idx_user (user_id),
+  KEY idx_phone (phone)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Messages (provider message id is unique, so a webhook and a poll never store one twice).
+CREATE TABLE IF NOT EXISTS cdb_wa_messages (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  msg_id VARCHAR(190) NOT NULL,
+  chat_id VARCHAR(80) NOT NULL,
+  from_me TINYINT(1) NOT NULL DEFAULT 0,
+  author VARCHAR(80) NULL,
+  author_name VARCHAR(150) NULL,
+  type VARCHAR(20) NOT NULL DEFAULT 'text',
+  body TEXT NULL,
+  media_url VARCHAR(1000) NULL,
+  thumb MEDIUMTEXT NULL,
+  filename VARCHAR(255) NULL,
+  ack VARCHAR(12) NULL,
+  ts BIGINT NOT NULL DEFAULT 0,
+  sent_by INT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_msg (msg_id),
+  KEY idx_chat (chat_id, ts),
+  KEY idx_author (author)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- The phone's address book (from UltraMsg contacts).
+CREATE TABLE IF NOT EXISTS cdb_wa_contacts_cache (
+  id INT NOT NULL AUTO_INCREMENT,
+  wa_id VARCHAR(80) NOT NULL,
+  phone VARCHAR(32) NULL,
+  name VARCHAR(190) NULL,
+  pushname VARCHAR(190) NULL,
+  is_business TINYINT(1) NOT NULL DEFAULT 0,
+  is_my_contact TINYINT(1) NOT NULL DEFAULT 0,
+  synced_at DATETIME NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_wa (wa_id),
+  KEY idx_phone (phone)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Groups and their participants (JSON [{id, phone, admin}]).
+CREATE TABLE IF NOT EXISTS cdb_wa_groups (
+  chat_id VARCHAR(80) NOT NULL,
+  name VARCHAR(190) NULL,
+  participants MEDIUMTEXT NULL,
+  participant_count INT NOT NULL DEFAULT 0,
+  source VARCHAR(12) NOT NULL DEFAULT 'api',
+  synced_at DATETIME NOT NULL,
+  PRIMARY KEY (chat_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Every export and every "save as contacts" (who, what, how many).
+-- saved_count: numbers campaigns can reach (saved or updated, minus opted out);
+-- opted_out_count: numbers saved as opted out (STOP).
+CREATE TABLE IF NOT EXISTS cdb_wa_exports (
+  id INT NOT NULL AUTO_INCREMENT,
+  kind VARCHAR(20) NOT NULL,
+  target VARCHAR(190) NULL,
+  format VARCHAR(10) NOT NULL,
+  row_count INT NOT NULL DEFAULT 0,
+  saved_count INT NOT NULL DEFAULT 0,
+  opted_out_count INT NOT NULL DEFAULT 0,
+  user_id INT NULL,
+  ip VARCHAR(45) NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Contacts saved from WhatsApp (chats, the address book, group participants).
+-- The owner chose that campaigns may reach them (consent = 1, with a note);
+-- a STOP from the number sets opted_out and nothing ever clears it except a
+-- START from the same number. Campaign audiences read this table through
+-- helpers/comms_campaigns.php cdp_cmpContactsInfo() (source filter:
+-- whatsapp_group:<name>, whatsapp_contacts, whatsapp_chat).
+CREATE TABLE IF NOT EXISTS cdb_comm_contacts (
+  id INT NOT NULL AUTO_INCREMENT,
+  phone VARCHAR(32) NOT NULL,
+  name VARCHAR(190) NULL,
+  email VARCHAR(190) NULL,
+  source VARCHAR(190) NOT NULL,
+  sources TEXT NULL,
+  opted_out TINYINT(1) NOT NULL DEFAULT 0,
+  opted_out_at DATETIME NULL,
+  user_id INT NULL,
+  consent TINYINT(1) NOT NULL DEFAULT 1,
+  consent_note VARCHAR(255) NULL,
+  created_by INT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_phone (phone),
+  KEY idx_source (source),
+  KEY idx_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Schema 2 (installations that ran the first version of this file):
+-- ALTER TABLE cdb_wa_messages ADD KEY idx_author (author);
+-- ALTER TABLE cdb_wa_exports ADD COLUMN opted_out_count INT NOT NULL DEFAULT 0 AFTER saved_count;
+-- cdp_umEnsureTables() applies both when they are missing.
+
+
+-- >>> migrations/2026_11_28_smart_routing.sql
+-- Smart Routing (smart_routing.php, helpers/smart_routing.php): when a rider's route was saved or sent,
+-- staff notes on a stop, and each staff member's starred riders. Idempotent. The same DDL also runs
+-- from sr_ensureSchema() so the page installs itself. Routes, stops and vehicles stay in the
+-- route planner tables (migrations/2026_11_26_route_planner.sql).
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cdb_sr_route_sends (
+ id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ route_id INT UNSIGNED NOT NULL,
+ kind VARCHAR(8) NOT NULL DEFAULT 'sent',
+ route_version INT UNSIGNED NOT NULL DEFAULT 0,
+ stops SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+ channels_json TEXT NULL,
+ actor_id INT NOT NULL,
+ created_at DATETIME NOT NULL,
+ KEY idx_sr_send_route (route_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cdb_sr_stop_notes (
+ stop_id INT UNSIGNED NOT NULL PRIMARY KEY,
+ route_id INT UNSIGNED NOT NULL,
+ request_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+ note VARCHAR(1000) NOT NULL DEFAULT '',
+ updated_by INT NOT NULL,
+ updated_at DATETIME NOT NULL,
+ KEY idx_sr_note_route (route_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cdb_sr_favourites (
+ user_id INT NOT NULL,
+ driver_id INT NOT NULL,
+ created_at DATETIME NOT NULL,
+ PRIMARY KEY (user_id, driver_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- >>> migrations/2026_11_29_dev_evidence.sql
+-- Append-only evidence revisions. Apply through the existing migration process.
+CREATE TABLE IF NOT EXISTS cdb_dev_evidence (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    kind VARCHAR(20) NOT NULL,
+    record_key VARCHAR(100) NOT NULL,
+    title VARCHAR(190) NOT NULL,
+    status VARCHAR(24) NOT NULL,
+    severity VARCHAR(12) NOT NULL DEFAULT 'low',
+    owner VARCHAR(120) NOT NULL,
+    evidence_url VARCHAR(1000) NOT NULL,
+    notes TEXT NOT NULL,
+    measurements TEXT NOT NULL,
+    observed_at DATETIME NOT NULL,
+    review_on DATE NULL,
+    actor_id INT NOT NULL,
+    recorded_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_record (kind, record_key, id),
+    KEY idx_observed (kind, observed_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- >>> migrations/2026_11_29_rider_profiles.sql
+-- Riders: licence / vehicle profile and the indexes that make the Riders pages fast.
+-- helpers/rider_profile.php and views/sl/data/riders.php also apply these on first use.
+
+CREATE TABLE IF NOT EXISTS cdb_rider_profiles (
+    user_id INT NOT NULL,
+    licence_no VARCHAR(40) NOT NULL DEFAULT '',
+    licence_ref VARCHAR(40) NOT NULL DEFAULT '',
+    licence_classes VARCHAR(20) NOT NULL DEFAULT '',      -- e.g. "A,B"
+    date_of_birth DATE NULL,
+    issue_date DATE NULL,
+    expiry_date DATE NULL,
+    first_renewal DATE NULL,
+    second_renewal DATE NULL,
+    nationality VARCHAR(40) NOT NULL DEFAULT 'Ghanaian',
+    restrictions VARCHAR(40) NOT NULL DEFAULT '',         -- auto,glasses
+    licence_front VARCHAR(255) NULL,                      -- driver_files/...
+    licence_back VARCHAR(255) NULL,
+    vehicle_make VARCHAR(60) NOT NULL DEFAULT '',
+    vehicle_colour VARCHAR(30) NOT NULL DEFAULT '',
+    emergency_name VARCHAR(120) NOT NULL DEFAULT '',
+    emergency_phone VARCHAR(40) NOT NULL DEFAULT '',
+    updated_by INT NULL,
+    updated_at DATETIME NULL,
+    PRIMARY KEY (user_id),
+    KEY idx_expiry (expiry_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- The rider job query looks up the latest shipping address by tracking number and the time the
+-- final status was reached; without these each job scanned the whole table (35 s for 37k jobs).
+-- Safe to run again: each index is added only when it is missing (works on MySQL 8 and MariaDB).
+SET @ix := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_address_shipments' AND INDEX_NAME = 'idx_as_track');
+SET @sql := IF(@ix = 0, 'ALTER TABLE cdb_address_shipments ADD INDEX idx_as_track (order_track)', 'DO 0');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @ix := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_courier_track' AND INDEX_NAME = 'idx_track_order_status');
+SET @sql := IF(@ix = 0, 'ALTER TABLE cdb_courier_track ADD INDEX idx_track_order_status (order_id, status_courier, t_date)', 'DO 0');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+
+-- >>> migrations/2026_11_29_shield_console.sql
+-- Developer console (Shield): editable ISO 27001 / SOC 2 register, evidence and issues.
+-- helpers/dev_shield.php also creates these on first use; apply here for installs that run migrations.
+
+-- One row per control: status, owner, notes and review date set by an administrator.
+CREATE TABLE IF NOT EXISTS cdb_shield_controls (
+    framework VARCHAR(8) NOT NULL,            -- iso | soc2
+    control_id VARCHAR(20) NOT NULL,          -- e.g. 5.18 (Annex A) or CC6.1-3 (SOC 2 row id)
+    status VARCHAR(24) NOT NULL,
+    owner_id INT NULL,
+    owner_name VARCHAR(120) NOT NULL DEFAULT '',
+    notes TEXT NULL,
+    review_on DATE NULL,
+    updated_by INT NOT NULL,
+    updated_by_name VARCHAR(120) NOT NULL DEFAULT '',
+    updated_at DATETIME NOT NULL,
+    PRIMARY KEY (framework, control_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Evidence: an HTTPS link or an uploaded file (stored under files/shield/, served only through the gated endpoint).
+CREATE TABLE IF NOT EXISTS cdb_shield_evidence (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    framework VARCHAR(8) NOT NULL,
+    control_id VARCHAR(20) NOT NULL,
+    title VARCHAR(190) NOT NULL,
+    url VARCHAR(1000) NULL,
+    file_path VARCHAR(255) NULL,
+    file_name VARCHAR(190) NULL,
+    file_size INT NULL,
+    note VARCHAR(500) NULL,
+    added_by INT NOT NULL,
+    added_by_name VARCHAR(120) NOT NULL DEFAULT '',
+    added_at DATETIME NOT NULL,
+    deleted_at DATETIME NULL,
+    PRIMARY KEY (id),
+    KEY idx_control (framework, control_id, deleted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Issues: nonconformities, improvements, exceptions, auditor requests and general issues.
+CREATE TABLE IF NOT EXISTS cdb_shield_issues (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    framework VARCHAR(8) NOT NULL,
+    control_id VARCHAR(20) NOT NULL DEFAULT '',
+    type VARCHAR(16) NOT NULL,                -- nc_major | nc_minor | ofi | exception | request | issue
+    title VARCHAR(190) NOT NULL,
+    detail TEXT NULL,
+    root_cause TEXT NULL,
+    action TEXT NULL,
+    severity VARCHAR(10) NOT NULL DEFAULT 'medium',
+    owner_id INT NULL,
+    owner_name VARCHAR(120) NOT NULL DEFAULT '',
+    due_on DATE NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'open', -- open | in_progress | closed
+    created_by INT NOT NULL,
+    created_by_name VARCHAR(120) NOT NULL DEFAULT '',
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NULL,
+    closed_at DATETIME NULL,
+    PRIMARY KEY (id),
+    KEY idx_fw (framework, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Certificate / report details shown on the ISO 27001 and SOC 2 views (editable key-value list).
+CREATE TABLE IF NOT EXISTS cdb_shield_meta (
+    framework VARCHAR(8) NOT NULL,
+    k VARCHAR(60) NOT NULL,
+    v VARCHAR(500) NOT NULL DEFAULT '',
+    sort INT NOT NULL DEFAULT 0,
+    updated_by INT NOT NULL,
+    updated_at DATETIME NOT NULL,
+    PRIMARY KEY (framework, k)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- >>> migrations/2026_11_30_customer_workspace.sql
+-- Additive customer extensions. Apply with the normal migration process.
+CREATE TABLE IF NOT EXISTS cdb_customer_accounts (
+ customer_id INT NOT NULL PRIMARY KEY, account_type VARCHAR(12) NOT NULL DEFAULT 'individual',
+ company VARCHAR(190) NOT NULL DEFAULT '', version INT NOT NULL DEFAULT 1,
+ updated_at DATETIME NOT NULL, updated_by INT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_customer_contacts (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, customer_id INT NOT NULL,
+ first_name VARCHAR(100) NOT NULL, last_name VARCHAR(100) NOT NULL, email VARCHAR(190) NOT NULL,
+ phone VARCHAR(30) NOT NULL DEFAULT '', position VARCHAR(100) NOT NULL DEFAULT '',
+ resources VARCHAR(100) NOT NULL DEFAULT '', active TINYINT NOT NULL DEFAULT 1,
+ portal_user_id INT NULL, accepted_at DATETIME NULL, version INT NOT NULL DEFAULT 1,
+ created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL,
+ UNIQUE KEY uq_account_email(customer_id,email), KEY idx_invites(email,active), KEY idx_portal(portal_user_id,active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_customer_locations (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, customer_id INT NOT NULL,
+ label VARCHAR(80) NOT NULL, purpose VARCHAR(12) NOT NULL DEFAULT 'shipping',
+ place_id VARCHAR(255) NOT NULL, address VARCHAR(1000) NOT NULL, contact_name VARCHAR(150) NOT NULL,
+ contact_phone VARCHAR(30) NOT NULL, instructions VARCHAR(500) NOT NULL DEFAULT '',
+ is_default TINYINT NOT NULL DEFAULT 0, active TINYINT NOT NULL DEFAULT 1,
+ source_request_id BIGINT NOT NULL, version INT NOT NULL DEFAULT 1, updated_at DATETIME NOT NULL,
+ UNIQUE KEY uq_location(customer_id,purpose,place_id), KEY idx_customer(customer_id,active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_customer_groups (
+ id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(80) NOT NULL,
+ created_by INT NOT NULL, created_at DATETIME NOT NULL, UNIQUE KEY uq_name(name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_customer_group_members (
+ customer_id INT NOT NULL, group_id INT UNSIGNED NOT NULL, assigned_by INT NOT NULL,
+ assigned_at DATETIME NOT NULL, PRIMARY KEY(customer_id,group_id), KEY idx_group(group_id,customer_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_customer_workspace_events (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, customer_id INT NOT NULL,
+ actor_id INT NOT NULL, action VARCHAR(50) NOT NULL, source_key VARCHAR(190) NOT NULL,
+ detail_json TEXT NOT NULL, created_at DATETIME NOT NULL,
+ KEY idx_customer(customer_id,id), KEY idx_actor(actor_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_customer_import_batches (
+ source_key CHAR(64) NOT NULL PRIMARY KEY, actor_id INT NOT NULL, result_json TEXT NOT NULL,
+ created_at DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- >>> migrations/2026_11_30_hrm_payroll.sql
+-- =============================================================================
+-- 2026-11-30  HR & Payroll (Ghana)
+-- Run:  mysql -u USER -p DBNAME < migrations/2026_11_30_hrm_payroll.sql
+--
+-- Additive only: new cdb_hr_* tables, new permission rows, seed rows. Nothing
+-- existing is dropped, renamed or retyped. HR data hangs off the existing
+-- staff accounts (cdb_users.id) one-to-one, and reuses the existing branches
+-- and countries (cdb_staff_branches / cdb_staff_countries), departments
+-- (cdb_departments), shifts (cdb_staff_shifts) and the permission tables.
+-- Safe to run again. helpers/hrm.php also applies this file on first use.
+-- Rollback: database/rollback_2026_11_30_hrm_payroll.sql
+--
+-- MONEY: BIGINT pesewas (GHS 1.00 = 100). RATES: basis points or decimal text.
+-- STATUTORY SEED DATA MUST BE VERIFIED against the official GRA / SSNIT
+-- publications before go-live; every value is admin-editable and effective-dated.
+-- =============================================================================
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cdb_schema_migrations (
+    name VARCHAR(190) NOT NULL, applied_at DATETIME NOT NULL, PRIMARY KEY (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Employee profile: one row per existing staff account ------------------------
+CREATE TABLE IF NOT EXISTS cdb_hr_employees (
+    user_id              INT NOT NULL,
+    employee_no          VARCHAR(30) NULL,
+    ghana_card_enc       TEXT NULL,               -- Ghana Card PIN (also the TIN), encrypted
+    ghana_card_last4     VARCHAR(8) NULL,
+    ssnit_no_enc         TEXT NULL,
+    ssnit_last4          VARCHAR(8) NULL,
+    tier2_trustee        VARCHAR(120) NULL,
+    date_of_birth        DATE NULL,
+    gender               VARCHAR(10) NULL,
+    marital_status       VARCHAR(16) NULL,
+    dependants           INT NOT NULL DEFAULT 0,
+    children             INT NOT NULL DEFAULT 0,
+    aged_dependants      INT NOT NULL DEFAULT 0,
+    disabled             TINYINT(1) NOT NULL DEFAULT 0,
+    next_of_kin          TEXT NULL,               -- JSON {name, relation, phone, address}
+    emergency_contact    TEXT NULL,               -- JSON
+    beneficiaries        TEXT NULL,               -- JSON [{name, relation, share}]
+    hire_date            DATE NULL,
+    confirmation_date    DATE NULL,
+    probation_end        DATE NULL,
+    contract_type        VARCHAR(20) NOT NULL DEFAULT 'permanent',   -- permanent|fixed_term|casual|intern|national_service
+    contract_end         DATE NULL,
+    grade                VARCHAR(20) NULL,
+    step                 VARCHAR(10) NULL,
+    job_title            VARCHAR(120) NULL,
+    position_id          INT NULL,
+    department_id        INT NULL,                -- cdb_departments.id
+    branch_id            INT NULL,                -- cdb_staff_branches.id (offices in any country, e.g. a US office)
+    cost_centre          VARCHAR(40) NULL,
+    line_manager_id      INT NULL,                -- cdb_users.id
+    work_location        VARCHAR(120) NULL,
+    residency            VARCHAR(14) NOT NULL DEFAULT 'resident',    -- resident|non_resident
+    is_junior            TINYINT(1) NOT NULL DEFAULT 0,             -- qualifies for the junior-staff overtime tax
+    ssnit_exempt         TINYINT(1) NOT NULL DEFAULT 0,
+    pay_group_id         INT NULL,
+    pay_type             VARCHAR(10) NOT NULL DEFAULT 'salary',      -- salary|hourly|daily
+    basic_salary         BIGINT NOT NULL DEFAULT 0,                  -- monthly, in the salary currency
+    hourly_rate          BIGINT NOT NULL DEFAULT 0,                  -- personal default (a branch rate may apply)
+    daily_rate           BIGINT NOT NULL DEFAULT 0,
+    salary_currency      CHAR(3) NOT NULL DEFAULT 'GHS',             -- GHS|USD (converted per run)
+    tier3_employee_bp    INT NOT NULL DEFAULT 0,
+    tier3_employer_bp    INT NOT NULL DEFAULT 0,
+    pay_method           VARCHAR(10) NOT NULL DEFAULT 'bank',        -- bank|momo|cash
+    bank_name            VARCHAR(80) NULL,
+    bank_branch          VARCHAR(80) NULL,
+    bank_sort_code       VARCHAR(20) NULL,
+    account_name         VARCHAR(120) NULL,
+    account_no_enc       TEXT NULL,
+    account_last4        VARCHAR(8) NULL,
+    momo_provider        VARCHAR(20) NULL,                           -- mtn|telecel|at
+    momo_no_enc          TEXT NULL,
+    momo_last4           VARCHAR(8) NULL,
+    status               VARCHAR(12) NOT NULL DEFAULT 'active',      -- active|suspended|exited
+    exit_date            DATE NULL,
+    exit_reason          VARCHAR(190) NULL,
+    created_at           DATETIME NOT NULL,
+    updated_at           DATETIME NOT NULL,
+    updated_by           INT NULL,
+    PRIMARY KEY (user_id),
+    UNIQUE KEY uq_hr_empno (employee_no),
+    KEY idx_hr_dept (department_id), KEY idx_hr_branch (branch_id), KEY idx_hr_mgr (line_manager_id), KEY idx_hr_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_hr_positions (
+    id INT NOT NULL AUTO_INCREMENT, title VARCHAR(120) NOT NULL, department_id INT NULL, branch_id INT NULL, grade VARCHAR(20) NULL,
+    headcount INT NOT NULL DEFAULT 1, reports_to INT NULL, active TINYINT(1) NOT NULL DEFAULT 1, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), KEY idx_pos_dept (department_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_hr_documents (
+    id INT NOT NULL AUTO_INCREMENT, user_id INT NOT NULL, doc_type VARCHAR(30) NOT NULL, title VARCHAR(160) NOT NULL, file_path VARCHAR(255) NULL,
+    issue_date DATE NULL, expiry_date DATE NULL, reminder_days INT NOT NULL DEFAULT 30, uploaded_by INT NULL, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), KEY idx_doc_user (user_id), KEY idx_doc_expiry (expiry_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_hr_history (
+    id INT NOT NULL AUTO_INCREMENT, user_id INT NOT NULL, kind VARCHAR(20) NOT NULL,   -- hire|promotion|transfer|salary|acting|rate|status|exit
+    effective_date DATE NOT NULL, old_value TEXT NULL, new_value TEXT NULL, note VARCHAR(255) NULL, created_by INT NULL, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), KEY idx_hist_user (user_id, effective_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Second-person approvals: salary changes (single and bulk), payment details, profile updates
+CREATE TABLE IF NOT EXISTS cdb_hr_change_requests (
+    id INT NOT NULL AUTO_INCREMENT, kind VARCHAR(12) NOT NULL,                       -- salary|payment|profile
+    user_id INT NOT NULL, batch_ref VARCHAR(30) NULL, payload MEDIUMTEXT NOT NULL,      -- JSON (payment payload encrypted)
+    summary VARCHAR(255) NULL, effective_date DATE NULL, status VARCHAR(10) NOT NULL DEFAULT 'pending',
+    requested_by INT NOT NULL, decided_by INT NULL, decided_at DATETIME NULL, decision_note VARCHAR(255) NULL, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), KEY idx_cr_status (status, kind), KEY idx_cr_batch (batch_ref), KEY idx_cr_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Statutory tables (effective-dated) --------------------------------------------
+CREATE TABLE IF NOT EXISTS cdb_hr_tax_bands (
+    id INT NOT NULL AUTO_INCREMENT, table_code VARCHAR(30) NOT NULL, effective_from DATE NOT NULL, effective_to DATE NULL,
+    seq INT NOT NULL, band_width BIGINT NULL, rate_bp INT NOT NULL, note VARCHAR(190) NULL, updated_by INT NULL, updated_at DATETIME NULL,
+    PRIMARY KEY (id), UNIQUE KEY uq_band (table_code, seq), KEY idx_band_eff (effective_from)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_hr_statutory_rates (
+    id INT NOT NULL AUTO_INCREMENT, rate_key VARCHAR(40) NOT NULL, label VARCHAR(120) NOT NULL, value VARCHAR(40) NOT NULL,
+    unit VARCHAR(8) NOT NULL DEFAULT 'pct',              -- pct|money|count|text
+    effective_from DATE NOT NULL, effective_to DATE NULL, note VARCHAR(190) NULL, updated_by INT NULL, updated_at DATETIME NULL,
+    PRIMARY KEY (id), UNIQUE KEY uq_rate (rate_key, effective_from)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Pay structure ------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cdb_hr_pay_groups (
+    id INT NOT NULL AUTO_INCREMENT, name VARCHAR(80) NOT NULL, frequency VARCHAR(10) NOT NULL DEFAULT 'monthly',   -- monthly|weekly|daily
+    currency CHAR(3) NOT NULL DEFAULT 'GHS', pay_day INT NOT NULL DEFAULT 25, active TINYINT(1) NOT NULL DEFAULT 1, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), UNIQUE KEY uq_pg_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_hr_pay_elements (
+    id INT NOT NULL AUTO_INCREMENT, code VARCHAR(30) NOT NULL, name VARCHAR(80) NOT NULL,
+    kind VARCHAR(10) NOT NULL DEFAULT 'earning',          -- earning|deduction
+    category VARCHAR(12) NOT NULL DEFAULT 'allowance',    -- allowance|overtime|bonus|other|loan|advance|welfare|union|court|savings
+    calc VARCHAR(12) NOT NULL DEFAULT 'fixed',            -- fixed|variable|pct_basic
+    taxable_bp INT NOT NULL DEFAULT 10000,                -- 10000 fully taxable, 0 exempt, partial in between
+    pensionable TINYINT(1) NOT NULL DEFAULT 0, recurring TINYINT(1) NOT NULL DEFAULT 1, on_payslip TINYINT(1) NOT NULL DEFAULT 1,
+    priority INT NOT NULL DEFAULT 100, gl_account VARCHAR(30) NULL, active TINYINT(1) NOT NULL DEFAULT 1, is_system TINYINT(1) NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), UNIQUE KEY uq_el_code (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_hr_employee_elements (
+    id INT NOT NULL AUTO_INCREMENT, user_id INT NOT NULL, element_id INT NOT NULL, amount BIGINT NOT NULL DEFAULT 0, pct_bp INT NOT NULL DEFAULT 0,
+    effective_from DATE NOT NULL, effective_to DATE NULL, note VARCHAR(190) NULL, created_by INT NULL, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), KEY idx_ee_user (user_id, element_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Per-hour pay when a staff member is assigned to a branch / office (any country)
+CREATE TABLE IF NOT EXISTS cdb_hr_branch_rates (
+    id INT NOT NULL AUTO_INCREMENT, branch_id INT NOT NULL, user_id INT NOT NULL DEFAULT 0,   -- 0 = every staff member working at the branch
+    job_title VARCHAR(120) NULL, hourly_rate BIGINT NOT NULL, currency CHAR(3) NOT NULL DEFAULT 'GHS',
+    overtime_multiplier_bp INT NOT NULL DEFAULT 15000, weekend_multiplier_bp INT NOT NULL DEFAULT 10000,
+    effective_from DATE NOT NULL, effective_to DATE NULL, active TINYINT(1) NOT NULL DEFAULT 1, note VARCHAR(190) NULL,
+    created_by INT NULL, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), KEY idx_br_rate (branch_id, user_id, effective_from)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_hr_timesheets (
+    id INT NOT NULL AUTO_INCREMENT, user_id INT NOT NULL, branch_id INT NULL, work_date DATE NOT NULL,
+    hours INT NOT NULL DEFAULT 0, overtime_hours INT NOT NULL DEFAULT 0,      -- hundredths of an hour (7.5 h = 750)
+    source VARCHAR(10) NOT NULL DEFAULT 'manual', shift_id INT NULL, status VARCHAR(10) NOT NULL DEFAULT 'pending',
+    note VARCHAR(190) NULL, approved_by INT NULL, approved_at DATETIME NULL, created_by INT NULL, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), UNIQUE KEY uq_ts_shift (shift_id), KEY idx_ts_user (user_id, work_date), KEY idx_ts_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Leave (Labour Act 2003, Act 651) ------------------------------------------------
+CREATE TABLE IF NOT EXISTS cdb_hr_leave_types (
+    id INT NOT NULL AUTO_INCREMENT, code VARCHAR(20) NOT NULL, name VARCHAR(80) NOT NULL, days_per_year DECIMAL(6,2) NOT NULL DEFAULT 0,
+    accrual VARCHAR(10) NOT NULL DEFAULT 'yearly',        -- yearly|monthly|none
+    carry_forward_max DECIMAL(6,2) NOT NULL DEFAULT 0, carry_expiry_months INT NOT NULL DEFAULT 3, paid TINYINT(1) NOT NULL DEFAULT 1,
+    gender VARCHAR(6) NOT NULL DEFAULT 'any', contract_types VARCHAR(120) NOT NULL DEFAULT 'permanent,fixed_term',
+    calendar_days TINYINT(1) NOT NULL DEFAULT 0, needs_document TINYINT(1) NOT NULL DEFAULT 0, active TINYINT(1) NOT NULL DEFAULT 1, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), UNIQUE KEY uq_lt_code (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_hr_leave_requests (
+    id INT NOT NULL AUTO_INCREMENT, user_id INT NOT NULL, leave_type_id INT NOT NULL, start_date DATE NOT NULL, end_date DATE NOT NULL,
+    days DECIMAL(6,2) NOT NULL, reason VARCHAR(255) NULL, status VARCHAR(16) NOT NULL DEFAULT 'pending_manager',   -- pending_manager|pending_hr|approved|rejected|cancelled
+    manager_id INT NULL, manager_at DATETIME NULL, hr_id INT NULL, hr_at DATETIME NULL, comment VARCHAR(255) NULL, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), KEY idx_lr_user (user_id, start_date), KEY idx_lr_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_hr_leave_adjustments (
+    id INT NOT NULL AUTO_INCREMENT, user_id INT NOT NULL, leave_type_id INT NOT NULL, leave_year INT NOT NULL, days DECIMAL(6,2) NOT NULL,
+    reason VARCHAR(190) NULL, created_by INT NULL, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), KEY idx_la_user (user_id, leave_year)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_hr_holidays (
+    id INT NOT NULL AUTO_INCREMENT, holiday_date DATE NOT NULL, name VARCHAR(120) NOT NULL, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), UNIQUE KEY uq_hol (holiday_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Payroll runs ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cdb_hr_payroll_runs (
+    id INT NOT NULL AUTO_INCREMENT, ref VARCHAR(30) NOT NULL, period CHAR(7) NOT NULL, period_start DATE NOT NULL, period_end DATE NOT NULL,
+    pay_group_id INT NULL, status VARCHAR(10) NOT NULL DEFAULT 'draft',          -- draft|approved|rejected|locked|reversed
+    fx_usd BIGINT NOT NULL DEFAULT 0,                                             -- GHS pesewas per USD 1.00
+    headcount INT NOT NULL DEFAULT 0, total_gross BIGINT NOT NULL DEFAULT 0, total_net BIGINT NOT NULL DEFAULT 0, total_paye BIGINT NOT NULL DEFAULT 0,
+    total_ssnit BIGINT NOT NULL DEFAULT 0, total_employer BIGINT NOT NULL DEFAULT 0, flagged INT NOT NULL DEFAULT 0,
+    notes VARCHAR(255) NULL, prepared_by INT NULL, prepared_at DATETIME NULL, approved_by INT NULL, approved_at DATETIME NULL,
+    decision_note VARCHAR(255) NULL, locked_by INT NULL, locked_at DATETIME NULL, reversal_reason VARCHAR(255) NULL, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), UNIQUE KEY uq_run_ref (ref), KEY idx_run_period (period, pay_group_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_hr_run_inputs (
+    id INT NOT NULL AUTO_INCREMENT, run_id INT NOT NULL, user_id INT NOT NULL, element_id INT NULL, code VARCHAR(30) NOT NULL, name VARCHAR(80) NOT NULL,
+    kind VARCHAR(10) NOT NULL DEFAULT 'earning', category VARCHAR(12) NOT NULL DEFAULT 'other', amount BIGINT NOT NULL DEFAULT 0, hours INT NOT NULL DEFAULT 0,
+    note VARCHAR(190) NULL, created_by INT NULL, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), KEY idx_ri_run (run_id, user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_hr_payslips (
+    id INT NOT NULL AUTO_INCREMENT, run_id INT NOT NULL, user_id INT NOT NULL, employee_no VARCHAR(30) NULL, employee_name VARCHAR(160) NULL,
+    department_id INT NULL, branch_id INT NULL, cost_centre VARCHAR(40) NULL, pay_type VARCHAR(10) NULL, currency CHAR(3) NOT NULL DEFAULT 'GHS',
+    hours INT NOT NULL DEFAULT 0, overtime_hours INT NOT NULL DEFAULT 0, hourly_rate BIGINT NOT NULL DEFAULT 0,
+    basic BIGINT NOT NULL DEFAULT 0, allowances BIGINT NOT NULL DEFAULT 0, overtime BIGINT NOT NULL DEFAULT 0, bonus BIGINT NOT NULL DEFAULT 0,
+    gross BIGINT NOT NULL DEFAULT 0, ssnit_base BIGINT NOT NULL DEFAULT 0, ssnit_employee BIGINT NOT NULL DEFAULT 0, ssnit_employer BIGINT NOT NULL DEFAULT 0, tier1 BIGINT NOT NULL DEFAULT 0,
+    tier2 BIGINT NOT NULL DEFAULT 0, tier3_employee BIGINT NOT NULL DEFAULT 0, tier3_employer BIGINT NOT NULL DEFAULT 0, taxable BIGINT NOT NULL DEFAULT 0,
+    reliefs BIGINT NOT NULL DEFAULT 0, chargeable BIGINT NOT NULL DEFAULT 0, paye BIGINT NOT NULL DEFAULT 0, overtime_tax BIGINT NOT NULL DEFAULT 0,
+    bonus_tax BIGINT NOT NULL DEFAULT 0, other_deductions BIGINT NOT NULL DEFAULT 0, net BIGINT NOT NULL DEFAULT 0, employer_cost BIGINT NOT NULL DEFAULT 0,
+    detail MEDIUMTEXT NULL, flags VARCHAR(255) NULL, pay_method VARCHAR(10) NULL, payment_status VARCHAR(10) NOT NULL DEFAULT 'pending',
+    created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), UNIQUE KEY uq_slip (run_id, user_id), KEY idx_slip_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Loans and salary advances ------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cdb_hr_loans (
+    id INT NOT NULL AUTO_INCREMENT, user_id INT NOT NULL, kind VARCHAR(10) NOT NULL DEFAULT 'loan',   -- loan|advance
+    principal BIGINT NOT NULL, interest_bp INT NOT NULL DEFAULT 0, months INT NOT NULL DEFAULT 1, instalment BIGINT NOT NULL DEFAULT 0,
+    total_repayable BIGINT NOT NULL DEFAULT 0, balance BIGINT NOT NULL DEFAULT 0, start_period CHAR(7) NULL, reason VARCHAR(255) NULL,
+    status VARCHAR(10) NOT NULL DEFAULT 'pending',   -- pending|approved|active|settled|rejected
+    requested_by INT NULL, approved_by INT NULL, approved_at DATETIME NULL, disbursed_at DATETIME NULL, settled_at DATETIME NULL, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), KEY idx_loan_user (user_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_hr_loan_repayments (
+    id INT NOT NULL AUTO_INCREMENT, loan_id INT NOT NULL, run_id INT NULL, period CHAR(7) NULL, amount BIGINT NOT NULL, method VARCHAR(10) NOT NULL DEFAULT 'payroll',
+    created_by INT NULL, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), UNIQUE KEY uq_rep_run (loan_id, run_id), KEY idx_rep_loan (loan_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Seeds: pay group, elements, leave types, holidays ------------------------------
+INSERT INTO cdb_hr_pay_groups (name, frequency, currency, pay_day, created_at) SELECT 'Monthly staff', 'monthly', 'GHS', 25, NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_hr_pay_groups WHERE name = 'Monthly staff');
+INSERT INTO cdb_hr_pay_groups (name, frequency, currency, pay_day, created_at) SELECT 'Hourly / branch staff', 'monthly', 'GHS', 28, NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_hr_pay_groups WHERE name = 'Hourly / branch staff');
+INSERT INTO cdb_hr_pay_groups (name, frequency, currency, pay_day, created_at) SELECT 'Daily-rated casuals', 'weekly', 'GHS', 5, NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_hr_pay_groups WHERE name = 'Daily-rated casuals');
+
+INSERT INTO cdb_hr_pay_elements (code, name, kind, category, calc, taxable_bp, pensionable, recurring, priority, is_system, created_at)
+SELECT e.code, e.name, e.kind, e.category, e.calc, e.taxable_bp, e.pensionable, e.recurring, e.priority, e.is_system, NOW() FROM (
+    SELECT 'BASIC' code, 'Basic Salary' name, 'earning' kind, 'other' category, 'fixed' calc, 10000 taxable_bp, 1 pensionable, 1 recurring, 1 priority, 1 is_system UNION ALL
+    SELECT 'TRANSPORT', 'Transport Allowance', 'earning', 'allowance', 'fixed', 10000, 0, 1, 10, 0 UNION ALL
+    SELECT 'HOUSING', 'Housing Allowance', 'earning', 'allowance', 'fixed', 10000, 0, 1, 11, 0 UNION ALL
+    SELECT 'FUEL', 'Fuel Allowance', 'earning', 'allowance', 'fixed', 10000, 0, 1, 12, 0 UNION ALL
+    SELECT 'UTILITY', 'Utility Allowance', 'earning', 'allowance', 'fixed', 10000, 0, 1, 13, 0 UNION ALL
+    SELECT 'RISK', 'Risk Allowance', 'earning', 'allowance', 'fixed', 10000, 0, 1, 14, 0 UNION ALL
+    SELECT 'RESPONSIBILITY', 'Responsibility Allowance', 'earning', 'allowance', 'fixed', 10000, 0, 1, 15, 0 UNION ALL
+    SELECT 'OVERTIME', 'Overtime', 'earning', 'overtime', 'variable', 10000, 0, 0, 20, 1 UNION ALL
+    SELECT 'BONUS', 'Bonus', 'earning', 'bonus', 'variable', 10000, 0, 0, 21, 1 UNION ALL
+    SELECT 'LEAVE_ALLOW', 'Leave Allowance', 'earning', 'allowance', 'variable', 10000, 0, 0, 22, 0 UNION ALL
+    SELECT 'THIRTEENTH', '13th Month', 'earning', 'bonus', 'variable', 10000, 0, 0, 23, 0 UNION ALL
+    SELECT 'ARREARS', 'Salary Arrears', 'earning', 'other', 'variable', 10000, 1, 0, 24, 1 UNION ALL
+    SELECT 'ADV_RECOVERY', 'Salary Advance Recovery', 'deduction', 'advance', 'variable', 0, 0, 0, 10, 1 UNION ALL
+    SELECT 'LOAN', 'Loan Repayment', 'deduction', 'loan', 'variable', 0, 0, 0, 20, 1 UNION ALL
+    SELECT 'COURT', 'Court Order', 'deduction', 'court', 'fixed', 0, 0, 1, 5, 0 UNION ALL
+    SELECT 'WELFARE', 'Welfare', 'deduction', 'welfare', 'fixed', 0, 0, 1, 40, 0 UNION ALL
+    SELECT 'UNION', 'Union Dues', 'deduction', 'union', 'fixed', 0, 0, 1, 41, 0 UNION ALL
+    SELECT 'CREDIT_UNION', 'Credit Union', 'deduction', 'savings', 'fixed', 0, 0, 1, 42, 0
+) e WHERE NOT EXISTS (SELECT 1 FROM cdb_hr_pay_elements x WHERE x.code = e.code);
+
+INSERT INTO cdb_hr_leave_types (code, name, days_per_year, accrual, carry_forward_max, paid, gender, contract_types, calendar_days, needs_document, created_at)
+SELECT l.code, l.name, l.days, l.accrual, l.carry, l.paid, l.gender, l.ct, l.cal, l.doc, NOW() FROM (
+    SELECT 'ANNUAL' code, 'Annual leave' name, 15 days, 'monthly' accrual, 5 carry, 1 paid, 'any' gender, 'permanent,fixed_term' ct, 0 cal, 0 doc UNION ALL
+    SELECT 'SICK', 'Sick leave', 12, 'yearly', 0, 1, 'any', 'permanent,fixed_term,casual,intern,national_service', 0, 1 UNION ALL
+    SELECT 'MATERNITY', 'Maternity leave (12 weeks)', 84, 'none', 0, 1, 'female', 'permanent,fixed_term,casual,intern,national_service', 1, 1 UNION ALL
+    SELECT 'PATERNITY', 'Paternity leave', 5, 'yearly', 0, 1, 'male', 'permanent,fixed_term', 0, 0 UNION ALL
+    SELECT 'COMPASSION', 'Compassionate leave', 5, 'yearly', 0, 1, 'any', 'permanent,fixed_term', 0, 0 UNION ALL
+    SELECT 'STUDY', 'Study leave', 10, 'yearly', 0, 1, 'any', 'permanent', 0, 1 UNION ALL
+    SELECT 'EXAM', 'Exam leave', 5, 'yearly', 0, 1, 'any', 'permanent,fixed_term', 0, 1 UNION ALL
+    SELECT 'CASUAL', 'Casual leave', 3, 'yearly', 0, 1, 'any', 'permanent,fixed_term', 0, 0 UNION ALL
+    SELECT 'UNPAID', 'Unpaid leave', 30, 'none', 0, 0, 'any', 'permanent,fixed_term,casual,intern,national_service', 0, 0
+) l WHERE NOT EXISTS (SELECT 1 FROM cdb_hr_leave_types x WHERE x.code = l.code);
+
+INSERT INTO cdb_hr_holidays (holiday_date, name, created_at)
+SELECT h.d, h.n, NOW() FROM (
+    SELECT '2026-01-01' d, 'New Year''s Day' n UNION ALL
+    SELECT '2026-01-07', 'Constitution Day' UNION ALL
+    SELECT '2026-03-06', 'Independence Day' UNION ALL
+    SELECT '2026-03-20', 'Eid al-Fitr (verify date)' UNION ALL
+    SELECT '2026-04-03', 'Good Friday' UNION ALL
+    SELECT '2026-04-06', 'Easter Monday' UNION ALL
+    SELECT '2026-05-01', 'May Day' UNION ALL
+    SELECT '2026-05-27', 'Eid al-Adha (verify date)' UNION ALL
+    SELECT '2026-07-01', 'Republic Day' UNION ALL
+    SELECT '2026-08-04', 'Founders'' Day' UNION ALL
+    SELECT '2026-09-21', 'Kwame Nkrumah Memorial Day' UNION ALL
+    SELECT '2026-12-04', 'Farmers'' Day' UNION ALL
+    SELECT '2026-12-25', 'Christmas Day' UNION ALL
+    SELECT '2026-12-26', 'Boxing Day'
+) h WHERE NOT EXISTS (SELECT 1 FROM cdb_hr_holidays x WHERE x.holiday_date = h.d);
+
+-- Seeds: PAYE monthly bands (VERIFY against the official GRA schedule) -------------
+-- 2026 table to 31 Aug 2026 (tax-free GHS 490). Kept so backdated recalculations work.
+INSERT INTO cdb_hr_tax_bands (table_code, effective_from, effective_to, seq, band_width, rate_bp, note)
+SELECT 'GH_2026A', '2026-01-01', '2026-08-31', b.seq, b.w, b.r, 'Seed: 2024-2026 monthly schedule' FROM (
+    SELECT 1 seq, 49000 w, 0 r UNION ALL SELECT 2, 11000, 500 UNION ALL SELECT 3, 13000, 1000 UNION ALL SELECT 4, 316667, 1750 UNION ALL
+    SELECT 5, 1600000, 2500 UNION ALL SELECT 6, 3052000, 3000 UNION ALL SELECT 7, NULL, 3500
+) b WHERE NOT EXISTS (SELECT 1 FROM cdb_hr_tax_bands x WHERE x.table_code = 'GH_2026A' AND x.seq = b.seq);
+-- From 1 Sep 2026, Income Tax (Amendment) Act, 2026 (Act 1178). The 30 % band is
+-- quoted as GHS 30,332 or 30,334 by secondary sources; 30,332 makes the top band
+-- start exactly at GHS 50,000. Confirm with GRA before go-live.
+INSERT INTO cdb_hr_tax_bands (table_code, effective_from, effective_to, seq, band_width, rate_bp, note)
+SELECT 'GH_2026B', '2026-09-01', NULL, b.seq, b.w, b.r, 'Seed: Act 1178 monthly schedule (verify)' FROM (
+    SELECT 1 seq, 58800 w, 0 r UNION ALL SELECT 2, 8000, 500 UNION ALL SELECT 3, 10000, 1000 UNION ALL SELECT 4, 290000, 1750 UNION ALL
+    SELECT 5, 1600000, 2500 UNION ALL SELECT 6, 3033200, 3000 UNION ALL SELECT 7, NULL, 3500
+) b WHERE NOT EXISTS (SELECT 1 FROM cdb_hr_tax_bands x WHERE x.table_code = 'GH_2026B' AND x.seq = b.seq);
+
+-- Seeds: statutory rates (VERIFY) ------------------------------------------------
+INSERT INTO cdb_hr_statutory_rates (rate_key, label, value, unit, effective_from, note)
+SELECT s.k, s.l, s.v, s.u, s.f, s.n FROM (
+    SELECT 'ssnit_employee' k, 'SSNIT employee contribution' l, '5.5' v, 'pct' u, '2026-01-01' f, 'Of basic / pensionable pay' n UNION ALL
+    SELECT 'ssnit_employer', 'Employer contribution', '13', 'pct', '2026-01-01', 'Not deducted from the employee' UNION ALL
+    SELECT 'ssnit_tier1', 'Tier 1 (SSNIT) share of the 18.5%', '13.5', 'pct', '2026-01-01', 'Remainder goes to the Tier 2 trustee' UNION ALL
+    SELECT 'ssnit_max_insurable', 'Maximum insurable earnings (monthly)', '69000', 'money', '2026-01-01', 'Max Tier 1 contribution GHS 9,315' UNION ALL
+    SELECT 'ssnit_min_insurable', 'Minimum insurable earnings (monthly)', '587.78', 'money', '2026-01-01', 'Gives the GHS 79.35 minimum Tier 1 contribution' UNION ALL
+    SELECT 'tier3_relief_cap', 'Tier 3 tax relief cap (of basic)', '16.5', 'pct', '2026-01-01', '' UNION ALL
+    SELECT 'nonresident_rate', 'Non-resident flat rate', '25', 'pct', '2026-01-01', 'No reliefs' UNION ALL
+    SELECT 'overtime_threshold', 'Overtime low band (of monthly basic)', '50', 'pct', '2026-01-01', 'Qualifying junior staff' UNION ALL
+    SELECT 'overtime_low_rate', 'Overtime tax up to the threshold', '5', 'pct', '2026-01-01', '' UNION ALL
+    SELECT 'overtime_high_rate', 'Overtime tax above the threshold', '10', 'pct', '2026-01-01', '' UNION ALL
+    SELECT 'overtime_junior_cap', 'Junior staff annual income limit', '18000', 'money', '2026-01-01', 'Above this, overtime is taxed as normal pay' UNION ALL
+    SELECT 'bonus_threshold', 'Bonus threshold (of annual basic)', '15', 'pct', '2026-01-01', 'Excess joins chargeable income' UNION ALL
+    SELECT 'bonus_rate', 'Bonus tax rate', '5', 'pct', '2026-01-01', '' UNION ALL
+    SELECT 'casual_mode', 'Casual worker treatment (paye|flat|exempt)', 'paye', 'text', '2026-01-01', '' UNION ALL
+    SELECT 'casual_rate', 'Casual worker flat rate', '5', 'pct', '2026-01-01', 'Used when treatment is flat' UNION ALL
+    SELECT 'relief_marriage', 'Marriage / responsibility relief (annual)', '1200', 'money', '2026-01-01', '' UNION ALL
+    SELECT 'relief_child', 'Child education relief per child (annual)', '600', 'money', '2026-01-01', '' UNION ALL
+    SELECT 'relief_child_max', 'Children counted for relief', '3', 'count', '2026-01-01', '' UNION ALL
+    SELECT 'relief_aged', 'Aged dependant relief per person (annual)', '1000', 'money', '2026-01-01', '' UNION ALL
+    SELECT 'relief_aged_max', 'Aged dependants counted', '2', 'count', '2026-01-01', '' UNION ALL
+    SELECT 'relief_old_age', 'Old age relief, 60+ (annual)', '1500', 'money', '2026-01-01', '' UNION ALL
+    SELECT 'relief_disability', 'Disability relief (of assessable income)', '25', 'pct', '2026-01-01', '' UNION ALL
+    SELECT 'min_wage_daily', 'National daily minimum wage', '21.77', 'money', '2026-01-01', 'Verify the 2026 NTC announcement'
+) s WHERE NOT EXISTS (SELECT 1 FROM cdb_hr_statutory_rates x WHERE x.rate_key = s.k AND x.effective_from = s.f);
+
+-- Permissions (existing RBAC tables; granted to Super admin 9 and Administrator 2) --
+INSERT INTO cdb_user_module_permissions (module_name, description) SELECT 'HRM_PAYROLL', 'HR, leave and payroll' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_user_module_permissions WHERE module_name = 'HRM_PAYROLL');
+SET @mod := (SELECT id FROM cdb_user_module_permissions WHERE module_name = 'HRM_PAYROLL' LIMIT 1);
+INSERT INTO cdb_user_module_actions (module_id, action_name, description_module)
+SELECT @mod, a.name, a.descr FROM (
+    SELECT 'hr_view' AS name, 'HR: see employees, dashboard and org chart' AS descr UNION ALL
+    SELECT 'hr_employee_edit', 'HR: edit employee profiles, documents and history' UNION ALL
+    SELECT 'salary_view_sensitive', 'HR: see salaries, bank, Ghana Card and SSNIT numbers unmasked' UNION ALL
+    SELECT 'salary_change', 'HR: propose salary changes (single and bulk) and payment detail changes' UNION ALL
+    SELECT 'salary_approve', 'HR: approve salary and payment detail changes (second person)' UNION ALL
+    SELECT 'payroll_view', 'Payroll: see runs, payslips and reports' UNION ALL
+    SELECT 'payroll_prepare', 'Payroll: create and compute runs, enter variable pay' UNION ALL
+    SELECT 'payroll_approve', 'Payroll: approve or reject runs (not your own)' UNION ALL
+    SELECT 'payroll_lock', 'Payroll: lock and reverse runs' UNION ALL
+    SELECT 'leave_approve', 'Leave: approve leave as HR and manage balances' UNION ALL
+    SELECT 'loan_approve', 'Loans: approve staff loans and salary advances' UNION ALL
+    SELECT 'timesheet_approve', 'Time: approve timesheets and assign branch hourly rates' UNION ALL
+    SELECT 'hr_settings', 'HR & Payroll settings, statutory rates and tax bands' UNION ALL
+    SELECT 'hr_reports', 'HR & Payroll reports and statutory returns'
+) a WHERE NOT EXISTS (SELECT 1 FROM cdb_user_module_actions x WHERE x.action_name = a.name);
+INSERT INTO cdb_user_role_permissions (role_id, module_action_id, permitted, created_at)
+SELECT r.role_id, ma.id, 1, NOW() FROM cdb_user_module_actions ma JOIN cdb_user_roles r ON r.role_id IN (9, 2)
+WHERE ma.action_name IN ('hr_view','hr_employee_edit','salary_view_sensitive','salary_change','salary_approve','payroll_view','payroll_prepare','payroll_approve','payroll_lock','leave_approve','loan_approve','timesheet_approve','hr_settings','hr_reports')
+  AND NOT EXISTS (SELECT 1 FROM cdb_user_role_permissions p WHERE p.role_id = r.role_id AND p.module_action_id = ma.id);
+
+INSERT INTO cdb_schema_migrations (name, applied_at) SELECT '2026_11_30_hrm_payroll', NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_schema_migrations WHERE name = '2026_11_30_hrm_payroll');
+SELECT 'ok: 2026_11_30_hrm_payroll' AS result;
+
+
+-- >>> migrations/2026_11_30_internal_chat.sql
+CREATE TABLE IF NOT EXISTS cdb_internal_chats (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ kind VARCHAR(8) NOT NULL, direct_key VARCHAR(50) NULL, title VARCHAR(120) NOT NULL DEFAULT '',
+ owner_id INT NOT NULL, archived TINYINT NOT NULL DEFAULT 0,
+ created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL,
+ UNIQUE KEY uq_direct(direct_key), KEY idx_updated(updated_at,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_internal_chat_members (
+ chat_id BIGINT UNSIGNED NOT NULL,user_id INT NOT NULL,joined_at DATETIME NOT NULL,
+ last_read_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+ PRIMARY KEY(chat_id,user_id), KEY idx_user(user_id,chat_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_internal_chat_messages (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,chat_id BIGINT UNSIGNED NOT NULL,
+ sender_id INT NULL,client_key VARCHAR(64) NULL,kind VARCHAR(12) NOT NULL DEFAULT 'text',
+ body TEXT NOT NULL,file_key CHAR(48) NULL,file_name VARCHAR(190) NULL,
+ mime VARCHAR(80) NULL,bytes BIGINT UNSIGNED NULL,created_at DATETIME NOT NULL,
+ UNIQUE KEY uq_retry(chat_id,sender_id,client_key),KEY idx_chat(chat_id,id),KEY idx_sender_time(sender_id,created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_internal_chat_events (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,chat_id BIGINT UNSIGNED NOT NULL,
+ actor_id INT NOT NULL,action VARCHAR(30) NOT NULL,detail TEXT NOT NULL,created_at DATETIME NOT NULL,
+ KEY idx_chat(chat_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 
 -- >>> migrations/2026_12_01_accounting.sql
 CREATE TABLE IF NOT EXISTS cdb_schema_migrations (name VARCHAR(190) PRIMARY KEY, applied_at DATETIME NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -3363,3 +4367,446 @@ CREATE TABLE IF NOT EXISTS cdb_acc_reconciliation_lines (
 
 INSERT INTO cdb_schema_migrations(name,applied_at) SELECT '2026_12_01_accounting',NOW() FROM DUAL
  WHERE NOT EXISTS(SELECT 1 FROM cdb_schema_migrations WHERE name='2026_12_01_accounting');
+
+
+-- >>> migrations/2026_12_01_hrm_people_ops.sql
+-- =============================================================================
+-- 2026-12-01  HR & Payroll, part 2: work sign-in (office geofence), attendance,
+-- performance appraisals, training, discipline / grievance cases, exits with
+-- final settlement.
+-- Run after 2026_11_30_hrm_payroll.sql:
+--   mysql -u USER -p DBNAME < migrations/2026_12_01_hrm_people_ops.sql
+-- Additive only and safe to run again. helpers/hrm.php also applies it.
+-- Rollback: database/rollback_2026_12_01_hrm_people_ops.sql
+-- =============================================================================
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cdb_schema_migrations (
+    name VARCHAR(190) NOT NULL, applied_at DATETIME NOT NULL, PRIMARY KEY (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Office location of each branch (Staff & Branches) for the sign-in geofence
+CREATE TABLE IF NOT EXISTS cdb_hr_branch_geo (
+    branch_id INT NOT NULL, lat DECIMAL(10,7) NOT NULL, lng DECIMAL(10,7) NOT NULL, radius_m INT NULL,   -- NULL = the default radius setting
+    updated_by INT NULL, updated_at DATETIME NOT NULL, PRIMARY KEY (branch_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Work sessions: sign-in at the office (location checked) to sign-out / idle logout
+CREATE TABLE IF NOT EXISTS cdb_hr_attendance (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, user_id INT NOT NULL, branch_id INT NULL, work_date DATE NOT NULL,
+    status VARCHAR(10) NOT NULL DEFAULT 'ok',                 -- ok | denied | exempt
+    sign_in_at DATETIME NOT NULL, sign_out_at DATETIME NULL, last_seen_at DATETIME NULL, sign_out_reason VARCHAR(12) NULL,   -- logout | idle | expired | next_login
+    lat DECIMAL(10,7) NULL, lng DECIMAL(10,7) NULL, accuracy_m INT NULL, distance_m INT NULL, ip VARCHAR(45) NULL, user_agent VARCHAR(190) NULL,
+    note VARCHAR(190) NULL, minutes INT NULL, timesheet_id INT NULL, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), KEY idx_att_user (user_id, work_date), KEY idx_att_open (user_id, sign_out_at), KEY idx_att_date (work_date, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Performance --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cdb_hr_appraisal_cycles (
+    id INT NOT NULL AUTO_INCREMENT, name VARCHAR(120) NOT NULL, period_start DATE NOT NULL, period_end DATE NOT NULL,
+    status VARCHAR(10) NOT NULL DEFAULT 'open', kpi_template TEXT NULL, created_by INT NULL, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_hr_appraisals (
+    id INT NOT NULL AUTO_INCREMENT, cycle_id INT NOT NULL, user_id INT NOT NULL, reviewer_id INT NULL,
+    kpis MEDIUMTEXT NULL,                                   -- JSON [{name, weight, target, self, score}]
+    self_comment TEXT NULL, reviewer_comment TEXT NULL, score DECIMAL(5,2) NULL, rating VARCHAR(20) NULL,
+    increment_pct DECIMAL(5,2) NULL, bonus_amount BIGINT NULL, status VARCHAR(10) NOT NULL DEFAULT 'draft',   -- draft | self | review | final
+    updated_by INT NULL, updated_at DATETIME NOT NULL,
+    PRIMARY KEY (id), UNIQUE KEY uq_appr (cycle_id, user_id), KEY idx_appr_rev (reviewer_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Training ----------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cdb_hr_trainings (
+    id INT NOT NULL AUTO_INCREMENT, title VARCHAR(160) NOT NULL, provider VARCHAR(120) NULL, category VARCHAR(40) NULL,
+    start_date DATE NULL, end_date DATE NULL, location VARCHAR(120) NULL, cost BIGINT NOT NULL DEFAULT 0, bond_months INT NOT NULL DEFAULT 0,
+    certificate_months INT NOT NULL DEFAULT 0, status VARCHAR(10) NOT NULL DEFAULT 'planned', created_by INT NULL, created_at DATETIME NOT NULL,
+    PRIMARY KEY (id), KEY idx_tr_start (start_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_hr_training_attendees (
+    training_id INT NOT NULL, user_id INT NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'invited',   -- invited | attended | absent | passed | failed
+    certificate_expiry DATE NULL, bond_end DATE NULL, note VARCHAR(190) NULL, updated_at DATETIME NOT NULL,
+    PRIMARY KEY (training_id, user_id), KEY idx_ta_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Discipline and grievance ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cdb_hr_cases (
+    id INT NOT NULL AUTO_INCREMENT, user_id INT NOT NULL, kind VARCHAR(10) NOT NULL DEFAULT 'discipline',   -- discipline | grievance
+    category VARCHAR(40) NULL, title VARCHAR(190) NOT NULL, details TEXT NULL, severity VARCHAR(8) NOT NULL DEFAULT 'medium',
+    status VARCHAR(14) NOT NULL DEFAULT 'open',               -- open | investigating | hearing | closed
+    outcome VARCHAR(190) NULL, sanction VARCHAR(40) NULL, assigned_to INT NULL, notes MEDIUMTEXT NULL,   -- JSON trail [{at, by, text}]
+    opened_by INT NULL, opened_at DATETIME NOT NULL, closed_at DATETIME NULL,
+    PRIMARY KEY (id), KEY idx_case_user (user_id), KEY idx_case_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Exits and final settlement ----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cdb_hr_exits (
+    id INT NOT NULL AUTO_INCREMENT, user_id INT NOT NULL, exit_type VARCHAR(20) NOT NULL,   -- resignation | termination | retirement | end_of_contract | redundancy | death
+    notice_date DATE NOT NULL, last_day DATE NOT NULL, reason VARCHAR(255) NULL,
+    status VARCHAR(12) NOT NULL DEFAULT 'initiated',          -- initiated | clearance | settlement | completed | cancelled
+    clearance MEDIUMTEXT NULL, interview MEDIUMTEXT NULL, settlement MEDIUMTEXT NULL, settlement_run_id INT NULL,
+    initiated_by INT NULL, approved_by INT NULL, completed_at DATETIME NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL,
+    PRIMARY KEY (id), KEY idx_exit_user (user_id), KEY idx_exit_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Permissions (existing RBAC; granted to Super admin 9 and Administrator 2) ------------
+INSERT INTO cdb_user_module_permissions (module_name, description) SELECT 'HRM_PAYROLL', 'HR, leave and payroll' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_user_module_permissions WHERE module_name = 'HRM_PAYROLL');
+SET @mod := (SELECT id FROM cdb_user_module_permissions WHERE module_name = 'HRM_PAYROLL' LIMIT 1);
+INSERT INTO cdb_user_module_actions (module_id, action_name, description_module)
+SELECT @mod, a.name, a.descr FROM (
+    SELECT 'attendance_view' AS name, 'Attendance: see sign-ins, sign-outs and denied attempts' AS descr UNION ALL
+    SELECT 'performance_manage', 'Performance: run appraisal cycles and finalise reviews' UNION ALL
+    SELECT 'training_manage', 'Training: plan sessions, attendance, certificates and bonds' UNION ALL
+    SELECT 'cases_manage', 'Discipline and grievance cases' UNION ALL
+    SELECT 'exit_manage', 'Exits: clearance, final settlement and access removal'
+) a WHERE NOT EXISTS (SELECT 1 FROM cdb_user_module_actions x WHERE x.action_name = a.name);
+INSERT INTO cdb_user_role_permissions (role_id, module_action_id, permitted, created_at)
+SELECT r.role_id, ma.id, 1, NOW() FROM cdb_user_module_actions ma JOIN cdb_user_roles r ON r.role_id IN (9, 2)
+WHERE ma.action_name IN ('attendance_view','performance_manage','training_manage','cases_manage','exit_manage')
+  AND NOT EXISTS (SELECT 1 FROM cdb_user_role_permissions p WHERE p.role_id = r.role_id AND p.module_action_id = ma.id);
+
+INSERT INTO cdb_schema_migrations (name, applied_at) SELECT '2026_12_01_hrm_people_ops', NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_schema_migrations WHERE name = '2026_12_01_hrm_people_ops');
+SELECT 'ok: 2026_12_01_hrm_people_ops' AS result;
+
+
+-- >>> migrations/2026_12_01_internal_chat_plus.sql
+CREATE TABLE IF NOT EXISTS cdb_internal_chat_polls (
+ message_id BIGINT UNSIGNED NOT NULL PRIMARY KEY, chat_id BIGINT UNSIGNED NOT NULL,
+ question VARCHAR(300) NOT NULL, options TEXT NOT NULL, multi TINYINT NOT NULL DEFAULT 0,
+ closed TINYINT NOT NULL DEFAULT 0, created_by INT NOT NULL, created_at DATETIME NOT NULL, closed_at DATETIME NULL,
+ KEY idx_chat(chat_id, message_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_internal_chat_votes (
+ message_id BIGINT UNSIGNED NOT NULL, user_id INT NOT NULL, option_idx TINYINT UNSIGNED NOT NULL, created_at DATETIME NOT NULL,
+ PRIMARY KEY(message_id, user_id, option_idx)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_internal_chat_prefs (
+ user_id INT NOT NULL PRIMARY KEY,
+ chat_whatsapp TINYINT NOT NULL DEFAULT 1, chat_email TINYINT NOT NULL DEFAULT 1,
+ announce_whatsapp TINYINT NOT NULL DEFAULT 1, announce_email TINYINT NOT NULL DEFAULT 1,
+ updated_at DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_internal_chat_notify_log (
+ chat_id BIGINT UNSIGNED NOT NULL, user_id INT NOT NULL, at DATETIME NOT NULL,
+ PRIMARY KEY(chat_id, user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- >>> migrations/2026_12_02_accounting_settings_plus.sql
+CREATE TABLE IF NOT EXISTS cdb_acc_detail_types (
+ id INT AUTO_INCREMENT PRIMARY KEY, type VARCHAR(20) NOT NULL, name VARCHAR(80) NOT NULL,
+ created_by INT NULL, created_at DATETIME NOT NULL, UNIQUE KEY uq_type_name(type, name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO cdb_acc_detail_types(type,name,created_at) VALUES
+ ('asset','bank',NOW()),('asset','cash',NOW()),('asset','receivable',NOW()),('asset','fixed_asset',NOW()),('asset','prepayment',NOW()),('asset','inventory',NOW()),
+ ('liability','payable',NOW()),('liability','tax',NOW()),('liability','credit_card',NOW()),('liability','loan',NOW()),('liability','accrued',NOW()),
+ ('equity','owner_equity',NOW()),('equity','retained_earnings',NOW()),
+ ('income','shipping',NOW()),('income','handling',NOW()),('income','other_income',NOW()),
+ ('expense','operations',NOW()),('expense','payroll',NOW()),('expense','fuel',NOW()),('expense','rent',NOW()),('expense','utilities',NOW()),('expense','marketing',NOW()),('expense','bank_charges',NOW());
+CREATE TABLE IF NOT EXISTS cdb_acc_kv (
+ k VARCHAR(60) PRIMARY KEY, v VARCHAR(500) NOT NULL DEFAULT '', updated_by INT NULL, updated_at DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_acc_is_mods (
+ account_id INT PRIMARY KEY, label VARCHAR(160) NOT NULL DEFAULT '', grp VARCHAR(80) NOT NULL DEFAULT '', sort INT NOT NULL DEFAULT 0,
+ active TINYINT NOT NULL DEFAULT 1, updated_by INT NULL, updated_at DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_acc_rebill (
+ document_id BIGINT PRIMARY KEY, customer_id INT NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'eligible',
+ journal_id BIGINT NULL UNIQUE, billed_run VARCHAR(40) NULL, marked_by INT NOT NULL, marked_at DATETIME NOT NULL,
+ billed_by INT NULL, billed_at DATETIME NULL, INDEX(status, customer_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- >>> migrations/2026_12_02_cost_management.sql
+-- Cost Management: budgets with versions, approvals, alert levels and currency rates.
+-- Amounts are minor units (pesewas for GHS). Installed on first load by helpers/cost_management.php cm_db().
+CREATE TABLE IF NOT EXISTS cdb_schema_migrations (name VARCHAR(190) PRIMARY KEY, applied_at DATETIME NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cm_settings (
+ id INT PRIMARY KEY, prefix VARCHAR(20) NOT NULL DEFAULT 'BUD-', next_number INT NOT NULL DEFAULT 1,
+ number_format VARCHAR(20) NOT NULL DEFAULT 'number', base_currency CHAR(3) NOT NULL DEFAULT 'GHS',
+ integrate_expenses TINYINT NOT NULL DEFAULT 1, integrate_payroll TINYINT NOT NULL DEFAULT 1, integrate_purchase TINYINT NOT NULL DEFAULT 1,
+ updated_by INT NULL, updated_at DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO cm_settings(id) VALUES(1);
+
+CREATE TABLE IF NOT EXISTS cm_type (
+ id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) NOT NULL UNIQUE, description VARCHAR(255) NOT NULL DEFAULT '',
+ active TINYINT NOT NULL DEFAULT 1, created_at DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO cm_type(name,description,created_at) VALUES
+ ('Operating','Day-to-day running costs',NOW()),('Capital','Vehicles, equipment and other assets',NOW()),('Project','One-off initiatives',NOW());
+
+CREATE TABLE IF NOT EXISTS cm_category (
+ id INT AUTO_INCREMENT PRIMARY KEY, parent_id INT NULL, name VARCHAR(120) NOT NULL, code VARCHAR(30) NOT NULL DEFAULT '',
+ account_id INT NULL, active TINYINT NOT NULL DEFAULT 1, created_at DATETIME NOT NULL,
+ UNIQUE(parent_id,name), INDEX(parent_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT INTO cm_category(parent_id,name,code,created_at)
+ SELECT NULL,c.n,c.c,NOW() FROM (
+  SELECT 'Fleet & fuel' n,'FLT' c UNION ALL SELECT 'Staff costs','STF' UNION ALL SELECT 'Rent & utilities','RNT' UNION ALL
+  SELECT 'Marketing','MKT' UNION ALL SELECT 'IT & software','ITS' UNION ALL SELECT 'Other operating','OTH'
+ ) c WHERE NOT EXISTS (SELECT 1 FROM cm_category x WHERE x.parent_id IS NULL AND x.name=c.n);
+
+CREATE TABLE IF NOT EXISTS cm_budget (
+ id INT AUTO_INCREMENT PRIMARY KEY, number VARCHAR(40) NOT NULL UNIQUE, name VARCHAR(160) NOT NULL,
+ type_id INT NULL, role_id INT NULL, start_date DATE NOT NULL, end_date DATE NOT NULL,
+ currency CHAR(3) NOT NULL DEFAULT 'GHS', total BIGINT NOT NULL DEFAULT 0, description TEXT NULL,
+ status VARCHAR(12) NOT NULL DEFAULT 'draft', current_version INT NOT NULL DEFAULT 1, approved_version INT NULL,
+ created_by INT NOT NULL, created_at DATETIME NOT NULL, updated_at DATETIME NULL, closed_at DATETIME NULL,
+ INDEX(status), INDEX(type_id), INDEX(role_id), INDEX(start_date,end_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- A version is immutable once approved. When a newer version is approved the older one keeps a snapshot
+-- of the actual spend at that moment, so its reported variance never changes.
+CREATE TABLE IF NOT EXISTS cm_budget_version (
+ id INT AUTO_INCREMENT PRIMARY KEY, budget_id INT NOT NULL, version_no INT NOT NULL, total BIGINT NOT NULL DEFAULT 0,
+ reason VARCHAR(500) NOT NULL DEFAULT '', status VARCHAR(12) NOT NULL DEFAULT 'draft', round INT NOT NULL DEFAULT 0,
+ created_by INT NOT NULL, created_at DATETIME NOT NULL, submitted_at DATETIME NULL,
+ approved_by INT NULL, approved_at DATETIME NULL, superseded_at DATETIME NULL, actual_snapshot BIGINT NULL,
+ UNIQUE(budget_id,version_no), FOREIGN KEY(budget_id) REFERENCES cm_budget(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cm_budget_line (
+ id INT AUTO_INCREMENT PRIMARY KEY, version_id INT NOT NULL, category_id INT NOT NULL, account_id INT NULL,
+ amount BIGINT NOT NULL DEFAULT 0, note VARCHAR(255) NOT NULL DEFAULT '',
+ INDEX(version_id), INDEX(account_id), FOREIGN KEY(version_id) REFERENCES cm_budget_version(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cm_approval_step (
+ id INT AUTO_INCREMENT PRIMARY KEY, step_order INT NOT NULL DEFAULT 1, name VARCHAR(120) NOT NULL,
+ approver_user_id INT NULL, approver_role_id INT NULL, active TINYINT NOT NULL DEFAULT 1, created_at DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT INTO cm_approval_step(step_order,name,approver_role_id,created_at)
+ SELECT 1,'Finance review',2,NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cm_approval_step);
+
+CREATE TABLE IF NOT EXISTS cm_approval (
+ id INT AUTO_INCREMENT PRIMARY KEY, budget_id INT NOT NULL, version_id INT NOT NULL, round INT NOT NULL DEFAULT 1,
+ step_id INT NOT NULL, step_order INT NOT NULL, step_name VARCHAR(120) NOT NULL DEFAULT '',
+ decision VARCHAR(10) NOT NULL, decided_by INT NOT NULL, decided_at DATETIME NOT NULL, note VARCHAR(500) NOT NULL DEFAULT '',
+ UNIQUE(version_id,round,step_id), INDEX(budget_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cm_alert_level (
+ id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(80) NOT NULL, percent DECIMAL(6,2) NOT NULL,
+ recipients TEXT NULL, active TINYINT NOT NULL DEFAULT 1, created_at DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT INTO cm_alert_level(name,percent,recipients,created_at)
+ SELECT l.n,l.p,'[]',NOW() FROM (
+  SELECT 'Half spent' n,50 p UNION ALL SELECT 'Watch',75 UNION ALL SELECT 'Critical',90 UNION ALL SELECT 'Exhausted',100
+ ) l WHERE NOT EXISTS (SELECT 1 FROM cm_alert_level);
+
+CREATE TABLE IF NOT EXISTS cm_alert_sent (
+ id INT AUTO_INCREMENT PRIMARY KEY, budget_id INT NOT NULL, level_id INT NOT NULL, version_no INT NOT NULL,
+ usage_pct DECIMAL(8,2) NOT NULL, notified INT NOT NULL DEFAULT 0, sent_at DATETIME NOT NULL,
+ UNIQUE(budget_id,level_id,version_no)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cm_rate (
+ id INT AUTO_INCREMENT PRIMARY KEY, from_ccy CHAR(3) NOT NULL, to_ccy CHAR(3) NOT NULL, rate DECIMAL(18,8) NOT NULL,
+ updated_by INT NULL, updated_at DATETIME NOT NULL, UNIQUE(from_ccy,to_ccy)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cm_rate_log (
+ id INT AUTO_INCREMENT PRIMARY KEY, from_ccy CHAR(3) NOT NULL, to_ccy CHAR(3) NOT NULL, old_rate DECIMAL(18,8) NULL,
+ new_rate DECIMAL(18,8) NULL, changed_by INT NOT NULL, changed_at DATETIME NOT NULL, INDEX(from_ccy,to_ccy)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cm_audit (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, actor INT NOT NULL, action VARCHAR(60) NOT NULL, entity VARCHAR(40) NOT NULL,
+ entity_id INT NOT NULL DEFAULT 0, reason VARCHAR(500) NOT NULL DEFAULT '', detail TEXT NULL, created_at DATETIME NOT NULL,
+ INDEX(entity,entity_id), INDEX(created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Permission: accounting_budget (manage budgets) under the ACCOUNTING module; admins (roles 2, 9) get it.
+INSERT INTO cdb_user_module_permissions(module_name,description)
+ SELECT 'ACCOUNTING','Accounting and bookkeeping' FROM DUAL WHERE NOT EXISTS
+ (SELECT 1 FROM cdb_user_module_permissions WHERE module_name='ACCOUNTING');
+SET @cm_module=(SELECT id FROM cdb_user_module_permissions WHERE module_name='ACCOUNTING' LIMIT 1);
+INSERT INTO cdb_user_module_actions(module_id,action_name,description_module)
+ SELECT @cm_module,'accounting_budget','Plan, adjust and approve budgets (Cost Management)' FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM cdb_user_module_actions a WHERE a.action_name='accounting_budget');
+INSERT INTO cdb_user_role_permissions(role_id,module_action_id,permitted,created_at)
+ SELECT r.role_id,a.id,1,NOW() FROM cdb_user_roles r JOIN cdb_user_module_actions a ON a.action_name='accounting_budget'
+ WHERE r.role_id IN(2,9) AND NOT EXISTS
+ (SELECT 1 FROM cdb_user_role_permissions p WHERE p.role_id=r.role_id AND p.module_action_id=a.id);
+
+INSERT INTO cdb_schema_migrations(name,applied_at) SELECT '2026_12_02_cost_management',NOW() FROM DUAL
+ WHERE NOT EXISTS(SELECT 1 FROM cdb_schema_migrations WHERE name='2026_12_02_cost_management');
+
+
+-- >>> migrations/2026_12_02_file_sharing.sql
+CREATE TABLE IF NOT EXISTS cdb_fs_folder (
+ id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ parent_id INT UNSIGNED NULL, name VARCHAR(190) NOT NULL, owner_id INT NOT NULL,
+ is_public TINYINT NOT NULL DEFAULT 0, deleted TINYINT NOT NULL DEFAULT 0,
+ created_at DATETIME NOT NULL, updated_at DATETIME NULL,
+ KEY idx_parent(parent_id, deleted)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_fs_file (
+ id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ folder_id INT UNSIGNED NULL, name VARCHAR(190) NOT NULL, current_version_id INT UNSIGNED NULL,
+ owner_id INT NOT NULL, deleted TINYINT NOT NULL DEFAULT 0, deleted_at DATETIME NULL, deleted_by INT NULL,
+ created_at DATETIME NOT NULL, updated_at DATETIME NULL,
+ KEY idx_folder(folder_id, deleted), KEY idx_deleted(deleted, deleted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_fs_file_version (
+ id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ file_id INT UNSIGNED NOT NULL, version_no INT UNSIGNED NOT NULL, storage_key CHAR(40) NOT NULL,
+ original_name VARCHAR(190) NOT NULL, size BIGINT UNSIGNED NOT NULL, mime VARCHAR(120) NOT NULL, sha256 CHAR(64) NOT NULL,
+ uploaded_by INT NOT NULL, uploaded_at DATETIME NOT NULL, purged TINYINT NOT NULL DEFAULT 0,
+ UNIQUE KEY uq_file_ver(file_id, version_no), UNIQUE KEY uq_key(storage_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_fs_share (
+ id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ hash CHAR(40) NOT NULL, file_id INT UNSIGNED NOT NULL, version_id INT UNSIGNED NULL,
+ type VARCHAR(10) NOT NULL DEFAULT 'public', recipient VARCHAR(190) NULL,
+ password_hash VARCHAR(255) NULL, expires_at DATETIME NULL, download_limit INT UNSIGNED NULL,
+ downloads INT UNSIGNED NOT NULL DEFAULT 0, status VARCHAR(10) NOT NULL DEFAULT 'active',
+ revoked_by INT NULL, revoked_at DATETIME NULL, revoked_reason VARCHAR(255) NULL, deleted TINYINT NOT NULL DEFAULT 0,
+ created_by INT NOT NULL, created_at DATETIME NOT NULL, updated_at DATETIME NULL,
+ UNIQUE KEY uq_hash(hash), KEY idx_file(file_id), KEY idx_recipient(type, recipient), KEY idx_created(created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_fs_download (
+ id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ share_id INT UNSIGNED NOT NULL, file_version_id INT UNSIGNED NULL, user_id INT NULL,
+ ip VARCHAR(45) NOT NULL, user_agent VARCHAR(255) NULL, browser VARCHAR(80) NULL,
+ at DATETIME NOT NULL, outcome VARCHAR(20) NOT NULL,
+ KEY idx_share(share_id, at), KEY idx_at(at), KEY idx_ip(ip, outcome, at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_fs_settings (
+ k VARCHAR(40) NOT NULL PRIMARY KEY, v TEXT NULL, updated_by INT NULL, updated_at DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_fs_permission (
+ id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ subject_type VARCHAR(10) NOT NULL, subject_id INT NOT NULL,
+ can_view TINYINT NOT NULL DEFAULT 1, can_upload TINYINT NOT NULL DEFAULT 0, can_delete TINYINT NOT NULL DEFAULT 0, can_download TINYINT NOT NULL DEFAULT 1,
+ min_size_kb INT UNSIGNED NULL, max_size_mb INT UNSIGNED NULL,
+ created_by INT NOT NULL, created_at DATETIME NOT NULL,
+ KEY idx_subject(subject_type, subject_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_fs_audit (
+ id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ user_id INT NULL, action VARCHAR(40) NOT NULL, entity VARCHAR(20) NOT NULL, entity_id INT UNSIGNED NULL,
+ detail VARCHAR(500) NULL, ip VARCHAR(45) NULL, at DATETIME NOT NULL,
+ KEY idx_entity(entity, entity_id), KEY idx_at(at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO cdb_fs_settings(k, v) VALUES ('max_upload_mb', '25'), ('storage_months', '12'), ('public_admin', ''), ('hidden_ext', '');
+INSERT INTO cdb_user_module_permissions(module_name,description)
+ SELECT 'FILE_SHARING','File sharing' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_user_module_permissions WHERE module_name='FILE_SHARING');
+SET @fs_module=(SELECT id FROM cdb_user_module_permissions WHERE module_name='FILE_SHARING' LIMIT 1);
+INSERT INTO cdb_user_module_actions(module_id,action_name,description_module)
+ SELECT @fs_module,p.name,p.label FROM (
+ SELECT 'file_sharing' name,'Use the file manager and share files' label UNION ALL
+ SELECT 'file_sharing_audit','Read sharing and download logs (no file contents)'
+ ) p WHERE NOT EXISTS(SELECT 1 FROM cdb_user_module_actions a WHERE a.action_name=p.name);
+
+
+-- >>> migrations/2026_12_02_invoice_builder.sql
+CREATE TABLE IF NOT EXISTS cdb_ib_template (
+ id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ name VARCHAR(120) NOT NULL, color CHAR(7) NOT NULL DEFAULT '#1f2937', active TINYINT NOT NULL DEFAULT 1,
+ created_by INT NOT NULL DEFAULT 0, created_at DATETIME NOT NULL, updated_at DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_ib_template_version (
+ id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ template_id INT UNSIGNED NOT NULL, version_no INT NOT NULL, settings MEDIUMTEXT NOT NULL,
+ status VARCHAR(10) NOT NULL DEFAULT 'draft',
+ created_by INT NOT NULL DEFAULT 0, created_at DATETIME NOT NULL, updated_at DATETIME NULL,
+ published_by INT NULL, published_at DATETIME NULL,
+ UNIQUE KEY uq_tpl_ver(template_id, version_no), KEY idx_status(template_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_ib_rendered_invoice (
+ id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ order_kind VARCHAR(3) NOT NULL DEFAULT 'air', order_id INT NOT NULL, invoice_no VARCHAR(120) NOT NULL DEFAULT '',
+ template_id INT UNSIGNED NOT NULL, template_version_id INT UNSIGNED NOT NULL,
+ customer_id INT NOT NULL DEFAULT 0, customer_name VARCHAR(190) NOT NULL DEFAULT '',
+ description VARCHAR(500) NOT NULL DEFAULT '', client_note TEXT NULL,
+ doc_json MEDIUMTEXT NULL, delivery_log MEDIUMTEXT NULL,
+ built_by INT NOT NULL DEFAULT 0, built_at DATETIME NOT NULL, deleted TINYINT NOT NULL DEFAULT 0,
+ KEY idx_order(order_kind, order_id), KEY idx_tpl(template_id), KEY idx_ver(template_version_id), KEY idx_built(built_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_ib_audit (
+ id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ entity VARCHAR(20) NOT NULL, entity_id INT NOT NULL, action VARCHAR(30) NOT NULL, detail TEXT NULL,
+ user_id INT NOT NULL DEFAULT 0, created_at DATETIME NOT NULL,
+ KEY idx_entity(entity, entity_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- >>> migrations/2026_12_02_notice_board.sql
+CREATE TABLE IF NOT EXISTS cdb_notices (
+ id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ audience VARCHAR(8) NOT NULL DEFAULT 'staff', heading VARCHAR(200) NOT NULL, body MEDIUMTEXT NOT NULL,
+ role_id INT NULL, recipients TEXT NULL, file_key CHAR(40) NULL, file_name VARCHAR(190) NULL, file_mime VARCHAR(80) NULL,
+ created_by INT NOT NULL, created_at DATETIME NOT NULL, deleted TINYINT NOT NULL DEFAULT 0,
+ KEY idx_aud(audience, deleted, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_notice_reads (
+ notice_id INT UNSIGNED NOT NULL, user_id INT NOT NULL, read_at DATETIME NOT NULL,
+ PRIMARY KEY(notice_id, user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- >>> migrations/2026_12_03_attendance.sql
+-- Attendance module: ZKTeco ADMS devices, staff mapping, punches (device / app / manual),
+-- shifts and rules, consolidated daily records and device commands.
+CREATE TABLE IF NOT EXISTS cdb_att_devices (
+ id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) NOT NULL, serial VARCHAR(64) NOT NULL,
+ branch_id INT NULL, ip VARCHAR(64) NULL, firmware VARCHAR(120) NULL, active TINYINT NOT NULL DEFAULT 1,
+ last_seen DATETIME NULL, last_log DATETIME NULL, created_by INT NULL, created_at DATETIME NOT NULL,
+ UNIQUE KEY uq_serial (serial)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_att_unknown_devices (
+ serial VARCHAR(64) PRIMARY KEY, ip VARCHAR(64) NULL, first_seen DATETIME NOT NULL, last_seen DATETIME NOT NULL, hits INT NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_att_device_users (
+ device_id INT NOT NULL, pin VARCHAR(32) NOT NULL, name VARCHAR(120) NOT NULL DEFAULT '', privilege INT NOT NULL DEFAULT 0,
+ card VARCHAR(64) NULL, updated_at DATETIME NOT NULL, PRIMARY KEY (device_id, pin)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_att_staff_map (
+ user_id INT PRIMARY KEY, pin VARCHAR(32) NOT NULL, updated_by INT NULL, updated_at DATETIME NOT NULL,
+ UNIQUE KEY uq_pin (pin)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_att_punches (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, source VARCHAR(8) NOT NULL, source_key CHAR(40) NOT NULL,
+ device_id INT NULL, pin VARCHAR(32) NULL, user_id INT NULL, punched_at DATETIME NOT NULL,
+ direction VARCHAR(4) NOT NULL DEFAULT 'auto', verify VARCHAR(16) NULL,
+ lat DECIMAL(10,7) NULL, lng DECIMAL(10,7) NULL, accuracy_m INT NULL, distance_m INT NULL, branch_id INT NULL,
+ note VARCHAR(255) NULL, created_by INT NULL, created_at DATETIME NOT NULL, voided TINYINT NOT NULL DEFAULT 0,
+ UNIQUE KEY uq_source (source_key), KEY idx_user_time (user_id, punched_at), KEY idx_pin_time (pin, punched_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_att_shifts (
+ id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(80) NOT NULL, start_time TIME NOT NULL, end_time TIME NOT NULL,
+ break_min INT NOT NULL DEFAULT 60, grace_late_min INT NOT NULL DEFAULT 10, grace_early_min INT NOT NULL DEFAULT 10,
+ half_day_pct INT NOT NULL DEFAULT 50, workdays VARCHAR(20) NOT NULL DEFAULT '1,2,3,4,5', is_default TINYINT NOT NULL DEFAULT 0,
+ created_at DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT INTO cdb_att_shifts (name, start_time, end_time, break_min, grace_late_min, grace_early_min, half_day_pct, workdays, is_default, created_at)
+ SELECT 'Office day (8:00 – 17:00)', '08:00:00', '17:00:00', 60, 10, 10, 50, '1,2,3,4,5', 1, NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_att_shifts);
+CREATE TABLE IF NOT EXISTS cdb_att_shift_assign (
+ user_id INT PRIMARY KEY, shift_id INT NOT NULL, updated_by INT NULL, updated_at DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_att_daily (
+ user_id INT NOT NULL, work_date DATE NOT NULL, shift_id INT NULL, first_in DATETIME NULL, last_out DATETIME NULL,
+ punches INT NOT NULL DEFAULT 0, worked_min INT NOT NULL DEFAULT 0, expected_min INT NOT NULL DEFAULT 0,
+ late_min INT NOT NULL DEFAULT 0, early_min INT NOT NULL DEFAULT 0, variance_min INT NOT NULL DEFAULT 0,
+ status VARCHAR(12) NOT NULL, is_late TINYINT NOT NULL DEFAULT 0, is_early TINYINT NOT NULL DEFAULT 0,
+ sources VARCHAR(40) NOT NULL DEFAULT '', computed_at DATETIME NOT NULL,
+ PRIMARY KEY (user_id, work_date), KEY idx_date_status (work_date, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_att_commands (
+ id INT AUTO_INCREMENT PRIMARY KEY, device_id INT NOT NULL, user_id INT NULL, command VARCHAR(500) NOT NULL, kind VARCHAR(20) NOT NULL,
+ status VARCHAR(10) NOT NULL DEFAULT 'pending', return_code VARCHAR(20) NULL, created_by INT NULL, created_at DATETIME NOT NULL,
+ sent_at DATETIME NULL, executed_at DATETIME NULL, failed_at DATETIME NULL, KEY idx_dev_status (device_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_att_audit (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, actor INT NULL, action VARCHAR(40) NOT NULL, entity VARCHAR(40) NOT NULL, entity_id VARCHAR(64) NOT NULL,
+ detail TEXT NULL, created_at DATETIME NOT NULL, KEY idx_entity (entity, entity_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS cdb_att_settings (
+ k VARCHAR(60) PRIMARY KEY, v VARCHAR(255) NOT NULL, updated_by INT NULL, updated_at DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO cdb_att_settings (k, v) VALUES ('app_checkin', '1'), ('radius_m', '20'), ('max_accuracy_m', '50'), ('allow_unassigned_office', '0'), ('min_gap_min', '2');
+
