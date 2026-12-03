@@ -38,3 +38,10 @@
 .dmg-log { margin-top: 8px; padding: 10px 12px !important; white-space: pre-wrap; max-height: 300px; }
 @media (max-width: 1000px) { .dmg-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dmg-top { grid-template-columns: 1fr !important; } }
 @media (max-width: 560px) { .dmg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dmg-pop { right: auto; left: 0; } }
+.dmg-setup { border-color: color-mix(in srgb, var(--yellow) 45%, var(--line)); background: linear-gradient(135deg, rgba(251, 191, 36, .08), var(--card) 60%); }
+.dmg-tried { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.dmg-tried li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--field); }
+.dmg-tried small { color: var(--amber-ink); font-size: 12px; }
+.dmg-howto summary { cursor: pointer; color: var(--sky-ink); font-size: 13px; }
+.dmg-howto ol { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.dmg-where { display: flex; align-items: center; gap: 6px; margin: 0; } .dmg-where .ic { background: var(--green-ink); }

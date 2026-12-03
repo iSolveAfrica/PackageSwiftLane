@@ -154,21 +154,60 @@ if (!function_exists('sl_ghCan')) {
         if (defined('CDP_PRIVATE_DIR') && CDP_PRIVATE_DIR) {
             $cands[] = rtrim((string) CDP_PRIVATE_DIR, '/\\');
         }
-        $cands[] = dirname(CDP_ROOT) . '/swiftlane_private';
+        foreach (sl_ghPrivateCandidates() as $c) {
+            if (!in_array($c, $cands, true)) $cands[] = $c;
+        }
         foreach ($cands as $c) {
-            if (sl_ghInsideRoot($c)) {
-                continue;
-            }
-            if (!is_dir($c)) {
-                $old = umask(0077);
-                @mkdir($c, 0700, true);
-                umask($old);
-            }
-            if (is_dir($c) && is_writable($c) && !sl_ghInsideRoot($c)) {
+            if (sl_ghPrivatePrepare($c) === '') {
                 return $dir = $c;
             }
         }
         return $dir = '';
+    }
+
+    /**
+     * Places tried for the private folder after CDP_PRIVATE_DIR, in order: ../swiftlane_private next to
+     * the web root; ../private_html/swiftlane_private (Cloudways and other hosts give each app a
+     * private_html folder beside public_html that the web server does not serve and PHP may write);
+     * the hosting account's home folder. Never inside the web root.
+     */
+    function sl_ghPrivateCandidates(): array
+    {
+        $up = dirname(CDP_ROOT);
+        $c = [$up . '/swiftlane_private', $up . '/private_html/swiftlane_private'];
+        $home = (string) (getenv('HOME') ?: '');
+        if ($home !== '' && $home !== '/' && is_dir($home)) $c[] = rtrim($home, '/\\') . '/swiftlane_private';
+        return $c;
+    }
+
+    /** Create / check one candidate folder. Returns '' when usable, else the reason it is not. */
+    function sl_ghPrivatePrepare(string $c): string
+    {
+        if (sl_ghInsideRoot($c)) return 'inside the web root (would be public)';
+        if (!is_dir($c)) {
+            $parent = dirname($c);
+            if (!is_dir($parent)) return 'the folder ' . $parent . ' does not exist';
+            $old = umask(0077);
+            @mkdir($c, 0700, true);
+            umask($old);
+            if (!is_dir($c)) return 'could not be created: PHP cannot write to ' . $parent;
+        }
+        if (!is_writable($c)) return 'exists but PHP cannot write to it';
+        if (sl_ghInsideRoot($c)) return 'inside the web root (would be public)';
+        if (!is_file($c . '/.htaccess')) @file_put_contents($c . '/.htaccess', "Require all denied\nDeny from all\n");
+        if (!is_file($c . '/index.html')) @file_put_contents($c . '/index.html', '');
+        return '';
+    }
+
+    /** Each candidate with its result, for the Database page's set-up help. */
+    function sl_ghPrivateReport(): array
+    {
+        $out = [];
+        $list = [];
+        if (defined('CDP_PRIVATE_DIR') && CDP_PRIVATE_DIR) $list[] = rtrim((string) CDP_PRIVATE_DIR, '/\\');
+        foreach (sl_ghPrivateCandidates() as $c) if (!in_array($c, $list, true)) $list[] = $c;
+        foreach ($list as $c) $out[] = ['path' => $c, 'problem' => sl_ghPrivatePrepare($c)];
+        return $out;
     }
 
     /** True when a private folder outside the web root is available. */

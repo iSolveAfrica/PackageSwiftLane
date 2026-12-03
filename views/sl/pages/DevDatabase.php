@@ -17,7 +17,19 @@ $lastRun = null; foreach ($files as $f) if (!empty($f['rec']['applied_at']) && (
 </header>
 <?php if ($d['flash']): ?><div class="dmg-flash <?= $d['flash']['ok'] ? 'ok' : 'bad' ?>" role="status"><i class="ic i-<?= $d['flash']['ok'] ? 'check' : 'alert' ?>" aria-hidden="true"></i><span><?= h($d['flash']['message']) ?></span></div><?php endif; ?>
 <?php if ($d['demo']): ?><div class="dmg-flash bad"><i class="ic i-alert" aria-hidden="true"></i><span>Demo mode: migrations cannot be run.</span></div><?php endif; ?>
-<?php if (!$d['privateOk']): ?><div class="dmg-flash bad"><i class="ic i-alert" aria-hidden="true"></i><span>No private folder outside the web root, so no backup can be taken before a run and uploads cannot be stored. Create ../swiftlane_private (writable by PHP) or set CDP_PRIVATE_DIR.</span></div><?php endif; ?>
+<?php if (!$d['privateOk']): ?>
+<section class="dvx-card dmg-setup">
+  <div class="dvx-ch"><div><h2 class="dvx-ct">Set up the private folder</h2><p class="dvx-cs">Backups before a run and uploaded migrations are kept in a folder outside the website, so they can never be downloaded. None could be used yet.</p></div>
+    <form method="post"><?= $csrf ?><input type="hidden" name="op" value="private_create"><button class="dvx-btn dmg-primary" type="submit"><i class="ic ic-sm i-plus" aria-hidden="true"></i>Create it now</button></form></div>
+  <ul class="dmg-tried"><?php foreach ($d['privateReport'] as $r): ?><li><span class="mono"><?= h($r['path']) ?></span><small><?= h($r['problem']) ?></small></li><?php endforeach; ?></ul>
+  <details class="dmg-howto"><summary>Create it by hand (Cloudways)</summary>
+    <ol><li>Open <b>Application › Access details</b> and connect with SFTP or SSH as the application user.</li>
+    <li>Next to <span class="mono">public_html</span> open <span class="mono">private_html</span> and create a folder <span class="mono">swiftlane_private</span>.</li>
+    <li>Or by SSH: <span class="mono">mkdir -p ../private_html/swiftlane_private &amp;&amp; chmod 700 ../private_html/swiftlane_private</span> (run inside public_html).</li>
+    <li>Press <b>Create it now</b> again. To use another place, set <span class="mono">define('CDP_PRIVATE_DIR', '/full/path');</span> in the config.</li></ol>
+  </details>
+</section>
+<?php else: ?><p class="dvx-cs dmg-where"><i class="ic ic-sm i-lock" aria-hidden="true"></i> Backups and uploads are kept outside the website in <span class="mono"><?= h($d['privateDir']) ?></span>.</p><?php endif; ?>
 
 <section class="dmg-kpis">
   <?php foreach ([['Pending', $count['pending'] ?? 0, 'warn', 'i-clock'], ['Applied', $count['applied'] ?? 0, 'ok', 'i-check'], ['Looks applied', $count['looks_applied'] ?? 0, 'info', 'i-database'], ['Changed since run', $count['changed'] ?? 0, 'warn', 'i-edit'], ['Failed', $count['failed'] ?? 0, 'bad', 'i-alert']] as [$l, $n, $c, $i]): ?>

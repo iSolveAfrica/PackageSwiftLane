@@ -39,6 +39,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     @set_time_limit(1800);
     try {
         switch ($op) {
+            case 'private_create':
+                $rep = sl_ghPrivateReport();
+                $okDir = array_values(array_filter($rep, fn($r) => $r['problem'] === ''));
+                $audit('private_folder', $okDir ? 'Private folder ready' : 'Private folder could not be created', $okDir ? 'success' : 'failure');
+                session_start();
+                $done((bool) $okDir, $okDir ? 'Private folder ready: backups and uploads are stored in ' . $okDir[0]['path'] . ' (outside the web root).' : 'No location could be used. See the reasons below and create the folder by hand.');
             case 'run':
                 $r = dmg_run($name, $uid, !empty($_POST['backup']));
                 $audit('run', ($r['ok'] ? 'Ran ' : 'Failed ') . $name . ' (job #' . (int) ($r['job'] ?? 0) . ')', $r['ok'] ? 'success' : 'failure');
@@ -89,5 +95,5 @@ $files = dmg_list();
 $show = preg_replace('/[^A-Za-z0-9_.-]/', '', (string) ($_GET['show'] ?? ''));
 $preview = $show !== '' && isset($files[$show]) ? mb_substr((string) file_get_contents($files[$show]['path']), 0, 200000) : null;
 $d = ['files' => $files, 'flash' => $flash, 'show' => $show, 'preview' => $preview, 'jobs' => array_values(array_filter(sl_dbJobs(30), fn($j) => in_array($j->kind, ['migration', 'backup'], true))),
-    'privateOk' => sl_dbBackupDir() !== '', 'wait' => sl_dbReauthWait($uid), 'demo' => defined('CDP_APP_MODE_DEMO') && CDP_APP_MODE_DEMO === true, 'db' => CDP_DB_NAME];
+    'privateOk' => sl_dbBackupDir() !== '', 'privateDir' => sl_ghPrivateDir(), 'privateReport' => sl_ghPrivateDir() === '' ? sl_ghPrivateReport() : [], 'wait' => sl_dbReauthWait($uid), 'demo' => defined('CDP_APP_MODE_DEMO') && CDP_APP_MODE_DEMO === true, 'db' => CDP_DB_NAME];
 sl_render('DevDatabase', ['id' => 'devdb', 'title' => 'Database & migrations', 'board' => 'DevDatabase', 'theme' => 'dk dvx', 'styles' => ['assets/swiftlane/dev_theme.css'], 'scripts' => []], $d);
