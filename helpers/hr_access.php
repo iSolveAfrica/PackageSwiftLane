@@ -95,7 +95,7 @@ if (!function_exists('hr_geoDistance')) {
     /** Request paths that stay reachable while signed in but not yet signed in for work. */
     function hr_accessOpenPath($path)
     {
-        return (bool) preg_match('~^(login|logout|auth-otp|hr_signin|error40[34]|manifest|offline|service-worker|sw)\b|^ajax/hrm/signin_ajax\.php|^assets/|^dataJs/|^api/|^webhooks/|^cron/~', $path);
+        return (bool) preg_match('~^(login|logout|auth-otp|hr_signin|error40[34]|manifest|offline|service-worker|sw)\b|^ajax/hrm/signin_ajax\.php|^assets/|^dataJs/|^api/|^webhooks/|^cron/|^iclock\.php~', $path);
     }
 }
 

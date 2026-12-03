@@ -30,6 +30,8 @@
     # Mark requests whose URL carries a version tag (cdp_asset adds ?v=mtime).
     RewriteCond %{QUERY_STRING} (^|&)v=[0-9]+
     RewriteRule ^ - [E=CDP_VERSIONED:1]
+    # ZKTeco ADMS push (Attendance): /iclock/cdata, /iclock/getrequest, /iclock/devicecmd → iclock.php
+    RewriteRule ^iclock/(cdata|getrequest|devicecmd|registry|push|ping)(\.aspx|\.php)?$ iclock.php?op=$1 [QSA,L]
 </IfModule>
 
 <IfModule mod_headers.c>

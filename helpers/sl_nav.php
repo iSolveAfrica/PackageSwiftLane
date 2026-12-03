@@ -192,6 +192,7 @@ function sl_navStaff(): array
             ['id' => 'hrm', 'label' => 'HR & Payroll', 'icon' => 'users', 'board' => 'HrmHub', 'href' => 'hrm.php', 'perm' => 'ops:member',
                 'count' => fn() => !(isset($GLOBALS['user']) && $GLOBALS['user']->cdp_hasPermission(['leave_approve', 'hr_view', 'salary_approve'])) ? 0 : (sl_tableExists('cdb_hr_leave_requests') ? sl_navCount("SELECT COUNT(*) FROM cdb_hr_leave_requests WHERE status IN ('pending_manager','pending_hr')") : 0)
                     + (sl_tableExists('cdb_hr_change_requests') ? sl_navCount("SELECT COUNT(*) FROM cdb_hr_change_requests WHERE status = 'pending'") : 0)],
+            ['id' => 'attendance', 'label' => 'Attendance', 'icon' => 'clock', 'board' => 'Attendance', 'href' => 'attendance.php', 'perm' => 'ops:member'],
         ]],
         ['label' => 'Finance & Accounting', 'finance' => true, 'items' => [
             ['id' => 'accounting', 'label' => 'Accounting', 'icon' => 'dollar', 'board' => 'Accounting', 'perm' => ['accounting_view', 'view_financial_overview']],

@@ -32,6 +32,7 @@ $hrSec = array_column((array) ($d['sections'] ?? []), 'label', 'key');
   <nav class="hrm-subnav" aria-label="HR &amp; Payroll sections">
   <?php foreach ($hrGroups as $gLabel => $keys): $keys = array_values(array_filter($keys, fn($k) => isset($hrSec[$k]))); if (!$keys) continue; ?>
   <div class="hrm-subnav-group" data-hrm-group><span class="hrm-subnav-g"><?= h($gLabel) ?></span>
+    <?php if ($gLabel === 'People'): ?><a href="attendance.php" title="Devices, phone check-in, late and absent reports" data-hrm-item="attendance time clock biometric zkteco check-in late absent"><span class="hrm-si"><i class="ic ic-sm i-clock" aria-hidden="true"></i></span><span class="grow">Time clock &amp; devices</span><i class="ic ic-sm i-right" aria-hidden="true" style="opacity:.35"></i></a><?php endif; ?>
     <?php foreach ($keys as $k): $n = (int) ($hrBadge[$k] ?? 0); ?><a href="hrm.php?view=<?= h($k) ?>" class="<?= $k === $v ? 'on' : '' ?>"<?= $k === $v ? ' aria-current="page"' : '' ?> title="<?= h($hrLedes[$k] ?? '') ?>" data-hrm-item="<?= h(strtolower($hrSec[$k] . ' ' . ($hrLedes[$k] ?? ''))) ?>"><span class="hrm-si"><i class="ic ic-sm i-<?= h($hrIcons[$k] ?? 'grid') ?>" aria-hidden="true"></i></span><span class="grow"><?= h($hrSec[$k]) ?></span><?php if ($n): ?><b class="hrm-badge" aria-label="<?= $n ?> waiting"><?= $n > 99 ? '99+' : $n ?></b><?php endif; ?></a><?php endforeach; ?>
   </div>
   <?php endforeach; ?>
