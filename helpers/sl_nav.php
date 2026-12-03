@@ -146,6 +146,7 @@ function sl_navStaff(): array
             ['id' => 'devtrace', 'label' => 'Traces', 'icon' => 'activity', 'board' => 'DevTraces', 'perm' => 'view_developer'],
             ['id' => 'devinfra', 'label' => 'Infrastructure', 'icon' => 'cloud', 'board' => 'DevInfrastructure', 'perm' => 'view_developer'],
             ['id' => 'devdep', 'label' => 'Deployments', 'icon' => 'rocket', 'board' => 'DevDeployments', 'perm' => 'view_developer'],
+            ['id' => 'devdb', 'label' => 'Database & migrations', 'icon' => 'database', 'board' => 'DevDatabase', 'perm' => 'view_developer'],
             ['id' => 'devalert', 'label' => 'Alerts', 'icon' => 'alert', 'board' => 'DevAlerts', 'perm' => 'view_developer',
                 'count' => fn() => sl_tableExists('cdb_dev_alerts') ? sl_navCount("SELECT COUNT(*) FROM cdb_dev_alerts WHERE status = 'active'") : 0],
             ['id' => 'devissues', 'label' => 'Issues & Change Log', 'icon' => 'bug', 'board' => 'DevIssues', 'perm' => 'view_developer',

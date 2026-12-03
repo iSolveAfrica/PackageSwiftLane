@@ -1,0 +1,40 @@
+/* Developer console › Database & migrations (views/sl/pages/DevDatabase.php); tokens from dev_theme.css. */
+.sl-app.dvx .dmg { display: flex; flex-direction: column; gap: 16px; }
+.dmg-flash { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; font-size: 14px; border: 1px solid var(--line-2); }
+.dmg-flash.ok { background: var(--green-bg); color: var(--green-ink); } .dmg-flash.bad { background: var(--red-bg); color: var(--red-ink); }
+.dmg-flash .ic { background: currentColor; }
+.dmg-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.dmg-kpi { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.dmg-kpi span { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); } .dmg-kpi span .ic { background: var(--muted); }
+.dmg-kpi b { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; } .dmg-kpi b.sm { font-size: 17px; }
+.dmg-kpi.warn b { color: var(--amber-ink); } .dmg-kpi.ok b { color: var(--green-ink); } .dmg-kpi.bad b { color: var(--red-ink); } .dmg-kpi.info b { color: var(--sky-ink); }
+.dmg-top { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.dmg-runall { border-color: color-mix(in srgb, var(--sky) 40%, var(--line)); background: linear-gradient(135deg, rgba(96, 165, 250, .08), var(--card) 60%); }
+.dmg-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dmg-in { height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--field); color: var(--ink); font: 400 14px var(--font); min-width: 0; }
+.dmg-in[type=file] { padding: 6px 10px; height: auto; flex: 1 1 220px; }
+.dmg-in:focus { outline: none; border-color: var(--sky); box-shadow: 0 0 0 3px rgba(96, 165, 250, .25); }
+.dmg-pw { flex: 1 1 170px; }
+.dmg-chk { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-2); }
+.dmg-chk input { accent-color: var(--sky); width: 16px; height: 16px; }
+.dvx-btn.dmg-primary { background: var(--sky); border-color: var(--sky); color: #06101f; font-weight: 600; }
+.dvx-btn:disabled { opacity: .45; cursor: not-allowed; }
+.dvx-btn.sm { height: 30px; padding: 0 10px; font-size: 13px; }
+.dmg-table td { vertical-align: top; }
+.dmg-table tr.on td { background: var(--active); }
+.dmg-name { color: var(--ink); text-decoration: none; display: block; } .dmg-name:hover { color: var(--sky-ink); }
+.dmg-table small { display: block; font-size: 11.5px; margin-top: 2px; }
+.dmg-src { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: var(--field); color: var(--ink-2); white-space: nowrap; } .dmg-src.upload { background: var(--violet-bg); color: var(--violet-ink); }
+.dmg-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.dmg-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.dmg-pill.ok { background: var(--green-bg); color: var(--green-ink); } .dmg-pill.warn { background: var(--amber-bg); color: var(--amber-ink); }
+.dmg-pill.bad { background: var(--red-bg); color: var(--red-ink); } .dmg-pill.info { background: var(--sky-bg); color: var(--sky-ink); }
+.dmg-err { color: var(--red-ink); max-width: 360px; }
+.dmg-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; }
+.dmg-run { position: relative; } .dmg-run > summary { list-style: none; } .dmg-run > summary::-webkit-details-marker { display: none; }
+.dmg-pop { position: absolute; right: 0; top: 36px; z-index: 5; display: flex; flex-direction: column; gap: 8px; width: 260px; padding: 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line-2); box-shadow: var(--sh-3); }
+.dmg-sql { max-height: 520px; padding: 12px 14px !important; white-space: pre-wrap; }
+.dmg-job { border-top: 1px solid var(--line); padding: 8px 0; } .dmg-job > summary { cursor: pointer; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dmg-log { margin-top: 8px; padding: 10px 12px !important; white-space: pre-wrap; max-height: 300px; }
+@media (max-width: 1000px) { .dmg-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dmg-top { grid-template-columns: 1fr !important; } }
+@media (max-width: 560px) { .dmg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dmg-pop { right: auto; left: 0; } }
