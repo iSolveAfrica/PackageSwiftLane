@@ -32,6 +32,27 @@ $aiAsk = [
     'AccountsReceivable' => ['Who owes the most?', 'What is overdue more than 30 days?'],
     'FinancialOverview' => ['Summarise revenue this month', 'What is unpaid?'],
     'Reports' => ['Which report shows shipments by customer?', 'Summarise this month'],
+    // Features added in the last two months
+    'Attendance' => ['Who is late or absent today?', 'Which staff miss check-outs most?', 'Summarise attendance this week'],
+    'HrmHub' => ['Which leave requests are waiting?', 'Summarise payroll for this month', 'Who has a training or review due?'],
+    'CostManagement' => ['Which budgets are over spend?', 'Compare budget with actual by department', 'What needs approval?'],
+    'InvoiceBuilder' => ['Which template is used most?', 'How do I build an invoice for a customer?', 'What changed in the latest template version?'],
+    'FileSharing' => ['Which files were shared most recently?', 'Who can see this folder?', 'What is using the most space?'],
+    'NoticeBoard' => ['What notices are active now?', 'Who has not read the latest notice?', 'Draft a holiday notice for staff'],
+    'InternalChat' => ['Summarise unread messages', 'Which conversations need a reply?'],
+    'HandoverLog' => ['Who handed out the most parcels this week?', 'Which hand-outs were skipped by a manager?', 'Summarise hand-outs today'],
+    'HandOut' => ['Who has the most parcels waiting?', 'Which ready parcels are unpaid?', 'Who should I remind first?'],
+    'SmartRouting' => ['Which deliveries have no rider?', 'Which zone is busiest today?', 'Explain the suggested routes'],
+    'RoutePlanner' => ['Which route is longest today?', 'How many stops per rider?', 'What is not on a route yet?'],
+    'RiderTracking' => ['Which riders are idle?', 'Who is running late?', 'Where are today\'s deliveries now?'],
+    'RiderDispatch' => ['Which jobs have no rider?', 'Who has the lightest load?', 'What is overdue?'],
+    'CustomerWorkspace' => ['Summarise this customer\'s account', 'Which contacts are missing details?', 'What did this customer ship recently?'],
+    'CommsSurveys' => ['What is our latest satisfaction score?', 'What do unhappy customers mention?', 'Which survey gets the most replies?'],
+    'CommsAutomations' => ['Which automatic messages are switched off?', 'Which messages fail most?', 'What does each status send?'],
+    'CommsOutbox' => ['Why are messages failing?', 'What is waiting to send?'],
+    'WhatsAppWeb' => ['Which chats are waiting for a reply?', 'Summarise today\'s WhatsApp messages'],
+    'StatusPictures' => ['Which statuses still use the default picture?', 'How do I change a picture?'],
+    'Waybills' => ['Which waybills are missing documents?', 'Summarise departures this week'],
 ];
 if ($aiBoard==='Accounting') {
     $accountingSuggestions=[

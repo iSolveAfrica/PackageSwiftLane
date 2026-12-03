@@ -300,6 +300,18 @@ function sl_gate($permission = null): void
         header('Location: login.php' . ($next ? '?next=' . $next : ''));
         exit;
     }
+    // Staff tools show company-wide data with no per-customer filter: they never open for customer or rider
+    // accounts, whatever permissions an old role carries (the vendor's Customers role grants e.g.
+    // view_dashboard_ship, assign_drivers and view_pickup_list). Customers add recipients with ?type=recipient.
+    $slStaffOnly = ['control_panels.php', 'rider_dispatch.php', 'delivery_dispatch.php', 'last_mile.php', 'label_studio.php',
+        'recipients_admin_list.php', 'customers_list.php', 'users_list.php', 'drivers_list.php', 'exec_dashboard.php', 'master_view.php',
+        'staff_hub.php', 'staff_activity.php', 'staff_productivity.php', 'route_planner.php', 'smart_routing.php', 'rider_tracking.php'];
+    $slSelf = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+    if ((in_array($slSelf, $slStaffOnly, true) || ($slSelf === 'customers_add.php' && ($_GET['type'] ?? '') !== 'recipient'))
+        && (sl_userIs('client') || sl_userIs('driver'))) {
+        header('Location: error403.php');
+        exit;
+    }
     $permissions = $user->cdp_getUserPermissions();
     $userData = $user->cdp_getUserData();
     if (is_file(CDP_ROOT . '/helpers/sl_auth.php')) {
