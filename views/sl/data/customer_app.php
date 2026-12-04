@@ -34,6 +34,7 @@ function sl_caAccountData($user, $core, $userData): array
     if ($can('view_package_list')) {
         $shipping[] = ['ship', 'Sea shipments', sl_route('SeaPackages'), (int) sl_scalar('SELECT COUNT(*) FROM cdb_customers_packages WHERE sender_id = :u AND status_courier NOT IN (8,15,21)', [':u' => $uid])];
     }
+    $shipping[] = ['users', 'Account details & contacts', sl_route('CustomerWorkspace'), 0];
     if ($can('prealert_list')) {
         $shipping[] = ['inbox', 'Pre-alerts', sl_route('PreAlerts'), (int) sl_scalar('SELECT COUNT(*) FROM cdb_pre_alert WHERE customer_id = :u AND is_package = 0', [':u' => $uid])];
     }
@@ -56,6 +57,7 @@ function sl_caAccountData($user, $core, $userData): array
         $account[] = ['card', 'Payments', 'my_payments.php', 0];   // M-CPayments: the customer's own payment history
         $due = (int) sl_scalar('SELECT COUNT(*) FROM cdb_add_order WHERE sender_id = :u AND is_deleted = 0 AND status_invoice IN (2,23) AND status_courier <> 21', [':u' => $uid]);
         $account[] = ['receipt', 'My bills', sl_route('MyBills'), $due];
+        $account[] = ['receipt', 'Receipts', sl_route('MyBills', ['filter' => 'settled']), 0];
     } elseif ($can('view_payment_shipment_list')) {
         $account[] = ['card', 'Payments', sl_route('Payments'), 0];
     }
@@ -64,6 +66,15 @@ function sl_caAccountData($user, $core, $userData): array
     $account[] = ['key', 'Fingerprint sign-in', 'passkeys.php', 0];
     $account[] = ['bell', 'Notifications', sl_route('MyNotifications'), $unread];
     $account[] = ['sliders', 'Notification settings', sl_route('CustomerNotifications'), 0];
+    // Notice board (M-CNotice): unread notices meant for customers (everyone, or this person picked). Shared files (M-CFiles): links still open.
+    $notices = sl_tableExists('cdb_notices') ? (int) sl_scalar("SELECT COUNT(*) FROM cdb_notices n WHERE n.deleted = 0 AND n.audience = 'clients'
+        AND (n.recipients IS NULL OR n.recipients = '' OR n.recipients = '[]' OR n.recipients REGEXP CONCAT('[[,]', :u, '[,]]'))
+        AND NOT EXISTS (SELECT 1 FROM cdb_notice_reads r WHERE r.notice_id = n.id AND r.user_id = :u2)", [':u' => $uid, ':u2' => $uid]) : 0;
+    $account[] = ['note', 'Notice board', sl_route('NoticeBoard'), $notices];
+    $files = sl_tableExists('cdb_fs_share') ? (int) sl_scalar("SELECT COUNT(*) FROM cdb_fs_share s INNER JOIN cdb_fs_file f ON f.id = s.file_id AND f.deleted = 0
+        WHERE s.type = 'customer' AND s.recipient = :u AND s.deleted = 0 AND s.status NOT IN ('revoked','expired') AND (s.expires_at IS NULL OR s.expires_at > NOW())
+        AND (s.download_limit IS NULL OR s.downloads < s.download_limit)", [':u' => (string) $uid]) : 0;
+    $account[] = ['folder', 'Shared files', sl_route('FileSharing'), $files];
     $account[] = ['tag', 'Get a quote', sl_route('QuoteCalculator'), 0];
     if ($loyaltyOn) {
         $account[] = ['star', 'Rewards and referrals', sl_route('MyRewards'), 0];
@@ -74,6 +85,7 @@ function sl_caAccountData($user, $core, $userData): array
         $openReq = (int) sl_scalar("SELECT COUNT(*) FROM cdb_cs_tickets WHERE customer_id = :u AND is_internal = 0 AND merged_into IS NULL AND status NOT IN ('resolved','closed')", [':u' => $uid]);
     }
     $account[] = ['ticket', 'My requests', 'support.php?view=requests', $openReq];
+    $account[] = ['file', 'Terms and what we carry', 'terms.php', 0];
     $account[] = ['x', 'Close account', 'close_account.php', 0];
 
     $account[] = ['users', 'Account details & contacts', 'customer_workspace.php', 0];

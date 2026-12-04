@@ -271,7 +271,7 @@ $calRows = hr_leaveRequests(['status' => 'approved', 'from' => $month . '-01', '
 <?php if ($can('payroll')): ?><a href="hrm.php?view=payroll"><span><i class="ic i-dollar" aria-hidden="true"></i></span><small>Payroll</small></a><?php endif; ?>
 <a href="<?= h(sl_route('Attendance')) ?>"><span><i class="ic i-clock" aria-hidden="true"></i></span><small>Attendance</small></a>
 <a href="<?= h(sl_route('Attendance')) ?>?view=me"><span><i class="ic i-pin" aria-hidden="true"></i></span><small>Check in</small></a>
-<?php if ($user->cdp_hasPermission('view_role_assignment')): ?><a href="roles_permissions.php"><span><i class="ic i-key" aria-hidden="true"></i></span><small>Roles</small></a><?php endif; ?>
+<?php if ($user->cdp_hasPermission('view_role_assignment')): ?><a href="<?= h(sl_route('StaffRoles')) ?>"><span><i class="ic i-key" aria-hidden="true"></i></span><small>Roles</small></a><?php endif; ?>
 <?php if ($user->cdp_hasPermission('view_activity_logs')): ?><a href="<?= h(sl_route('ActivityLogs')) ?>"><span><i class="ic i-activity" aria-hidden="true"></i></span><small>Activity</small></a><?php endif; ?>
 <a href="<?= h(sl_route('StaffProfile')) ?>"><span><i class="ic i-user" aria-hidden="true"></i></span><small>My profile</small></a>
 </section>

@@ -164,6 +164,17 @@ if ($view === 'manager') {
     [, $max] = fs_sizeRange((int) fs_settings()['max_upload_mb'], $c['perm'], $c['full']);
     $d['maxBytes'] = $max;
     $d['open'] = (int) ($_GET['open'] ?? 0);
+    // Phone (views/sl/phone/FileSharing.php): the open file's share links and latest download attempts are on the same screen.
+    require_once 'helpers/sl_phone.php';
+    if ($d['open'] && sl_phoneView('FileSharing') !== '') {
+        $st = FS_STATUS_SQL;
+        $d['openShares'] = fs_q("SELECT s.*, ($st) eff, CASE WHEN s.type IN ('customer','staff') THEN (SELECT CONCAT(r.fname,' ',r.lname) FROM cdb_users r WHERE r.id=s.recipient) ELSE s.recipient END recipient_name,
+            (SELECT CONCAT(x.fname,' ',x.lname) FROM cdb_users x WHERE x.id=s.revoked_by) revoker FROM cdb_fs_share s WHERE s.file_id=? AND s.deleted=0 ORDER BY s.id DESC LIMIT 50", [$d['open']])->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($d['openShares'] as &$s) { $s['url'] = fs_shareUrl($s['hash']); $s['can_edit'] = fs_canEditShare($s); }
+        unset($s);
+        $d['openLog'] = $canLogs ? fs_q("SELECT d.*, s.type, s.hash, CASE WHEN s.type IN ('customer','staff') THEN (SELECT CONCAT(r.fname,' ',r.lname) FROM cdb_users r WHERE r.id=s.recipient) ELSE s.recipient END recipient_name
+            FROM cdb_fs_download d JOIN cdb_fs_share s ON s.id=d.share_id WHERE s.file_id=? ORDER BY d.id DESC LIMIT 20", [$d['open']])->fetchAll(PDO::FETCH_ASSOC) : [];
+    }
     if (array_filter($files, fn($f) => $f['can_share'])) {
         $d['staff'] = array_map(fn($u) => ['id' => (int) $u['id'], 'name' => trim($u['fname'] . ' ' . $u['lname'])], fs_staff());
         $d['customers'] = array_map(fn($u) => ['id' => (int) $u['id'], 'name' => trim($u['fname'] . ' ' . $u['lname']) . ($u['locker'] ? ' · ' . $u['locker'] : '')], fs_customers());

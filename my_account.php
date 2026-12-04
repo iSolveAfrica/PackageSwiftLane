@@ -36,7 +36,7 @@ if (sl_phoneView('MyAccount') !== '') {
         $w = sl_row("SELECT public_ref FROM cdb_cs_tickets WHERE customer_id = :u AND is_internal = 0 AND merged_into IS NULL AND status = 'pending_customer' ORDER BY last_activity_at DESC", [':u' => $uid]);
         $home['waitReq'] = $w ? (string) $w->public_ref : null;
     }
-    $home['nextPickup'] = sl_tableExists('cdb_delivery_requests') ? sl_row("SELECT scheduled_for FROM cdb_delivery_requests WHERE customer_id = :u AND state IN ('pending','assigned') ORDER BY id DESC", [':u' => $uid]) : null;
+    $home['nextPickup'] = sl_tableExists('cdb_delivery_requests') ? sl_row("SELECT created_at FROM cdb_delivery_requests WHERE customer_id = :u AND state IN ('pending','assigned') ORDER BY id DESC", [':u' => $uid]) : null;
     $d['home'] = $home;
 }
 sl_render('MyAccount', sl_mxPage(['id' => 'account', 'title' => 'My account', 'board' => 'CustomerApp', 'scripts' => ['dataJs/sl/customer_app.js']]), $d);

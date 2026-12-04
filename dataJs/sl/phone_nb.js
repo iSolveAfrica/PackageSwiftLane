@@ -69,6 +69,36 @@
       g.hidden = !g.querySelector('[data-nb-text]:not([hidden])');
     });
   });
+  /* load plan: save bay-row-tier positions (same endpoint and revision check as the web load plan) */
+  document.addEventListener('submit', function (e) {
+    var f = e.target.closest('form[data-nb-positions]');
+    if (!f) return;
+    e.preventDefault();
+    var url = f.getAttribute('data-nb-positions'), msg = f.querySelector('[data-nb-posmsg]');
+    if (!url) return;
+    var items = [], seen = {}, bad = '';
+    f.querySelectorAll('input[name^="pos["]').forEach(function (inp) {
+      var v = (inp.value || '').trim(); if (!v) return;
+      var m = /^(\d{1,3})-(\d{1,2})-(\d{1,2})$/.exec(v);
+      var id = Number(inp.name.replace(/\D/g, ''));
+      if (!m) { bad = 'Use bay-row-tier for ' + inp.getAttribute('aria-label').replace('Position of ', '') + ', for example 3-1-1.'; return; }
+      if (seen[v]) { bad = 'Two packages occupy ' + v + '. Choose separate positions.'; return; }
+      seen[v] = 1;
+      items.push({ id: id, bay: +m[1], row: +m[2], tier: +m[3] });
+    });
+    if (bad) { if (msg) msg.textContent = bad; return; }
+    if (msg) msg.textContent = 'Saving…';
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-TOKEN': meta ? meta.content : '' },
+      body: new URLSearchParams({ id: f.getAttribute('data-id'), type: f.getAttribute('data-type'), revision: f.getAttribute('data-revision'), positions: JSON.stringify(items) }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok || !x.j.success) throw Error(x.j.message || 'Save failed.');
+        f.setAttribute('data-revision', x.j.revision);
+        if (msg) msg.textContent = 'Positions saved.';
+        setTimeout(function () { location.reload(); }, 600);
+      }).catch(function (err) { if (msg) msg.textContent = err.message; });
+  });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountMaps); else mountMaps();
   window.addEventListener('load', mountMaps);
 })();

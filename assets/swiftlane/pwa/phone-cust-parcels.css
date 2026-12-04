@@ -6,3 +6,10 @@
 .b1-form .mx-f select,.b1-form .mx-f textarea{width:100%;border:0;background:transparent;font:inherit;color:inherit;resize:vertical;padding:0}
 .b1-form .mx-in.area{min-height:72px;align-items:flex-start}
 .b1-code.plain span{font-size:22px}
+.b1-rowbtn{width:100%;border:0;background:transparent;font:inherit;text-align:left;cursor:pointer}
+.b1-chk{width:22px;height:22px;flex:none;accent-color:var(--green)}
+.mx-fseg label{cursor:pointer}
+.b1-form .mx-fseg label{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line-2);background:var(--field);font:500 13px var(--font);color:var(--ink-2);display:grid;place-items:center;padding:0 10px}
+.b1-form .mx-fseg label:has(input:checked){background:var(--ink);color:var(--inverse);border-color:var(--ink)}
+.b1-form .mx-in input{flex:1;min-width:0;border:0;background:transparent;font:inherit;color:inherit;padding:0}
+.b1-form .mx-in.sel{position:relative}.b1-form .mx-in.sel>.ic{position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none}

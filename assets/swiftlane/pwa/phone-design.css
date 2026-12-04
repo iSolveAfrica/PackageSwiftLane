@@ -750,3 +750,6 @@
 .rv-strip{display:flex;gap:6px;overflow-x:auto;padding:0 14px;scrollbar-width:none}
 .rv-strip a{flex:none;width:52px;height:46px;border-radius:12px;background:var(--active);display:grid;place-items:center}
 .rv-strip img{width:40px;height:auto}
+
+/* hero state modifiers */
+.mx .mx-hero.h-warn{background:linear-gradient(155deg,#5A3A08 0%,#7E520C 60%,#9A6612 100%);box-shadow:0 10px 28px rgba(126,82,12,.25)}

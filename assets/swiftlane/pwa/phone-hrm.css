@@ -19,3 +19,9 @@
 .mx-body .ph-hr-geo .nc-gl.off i{background:var(--muted)}
 .mx-body .ph-hr-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mx-body .ph-hr-two .mx-btn{width:100%}
+/* the sign-in gate reuses dataJs/hr_signin.js, which rewrites #hrs_pin / #hrs_msg class names */
+.mx-body .ph-hr-geo .hrs-pin{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:7px;padding:7px 11px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--green-ink)}
+.mx-body .ph-hr-geo .hrs-pin i{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.mx-body .ph-hr-geo .hrs-pin.is-bad{color:var(--red-ink)}.mx-body .ph-hr-geo .hrs-pin.is-bad i{background:var(--red)}
+.mx-body .nc-clk .hrs-msg{margin:0;font-size:12.5px;color:var(--muted)}
+.mx-body .nc-clk .hrs-msg.is-ok{color:var(--green-ink)}.mx-body .nc-clk .hrs-msg.is-bad{color:var(--red-ink)}
