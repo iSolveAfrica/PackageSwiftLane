@@ -1,0 +1,21 @@
+/* Phone screens of the HR & payroll, attendance and Finance & Accounting group (M-HrHub, M-Payroll, M-Leave, M-Attendance,
+   M-HrCheckin, M-StaffProfile, M-Acct*, M-InvoiceBld, M-CostMgmt). Only the few rules the shared files lack:
+   the design uses links inside .mx-seg / .nc-seg and a few plain forms. Shared components live in mx.css / phone-design.css. */
+.mx-body .mx-seg a{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);font:500 13px var(--font);white-space:nowrap;text-decoration:none}
+.mx-body .mx-seg a.on{background:var(--ink);color:var(--inverse);border-color:var(--ink)}
+.mx-body .nc-seg a,.mx-body .nc-seg button{padding:0 12px}
+.mx-body .nc-chips a{padding:6px 11px;border-radius:99px;background:var(--active);font-size:12px;color:var(--ink-2);font-weight:500;text-decoration:none}
+.mx-body .nc-chips a.on{background:var(--ink);color:var(--inverse)}
+.mx-body .mx-in select,.mx-body .mx-in input,.mx-body .mx-in textarea{flex:1;min-width:0;border:0;background:transparent;font:14px var(--font);color:var(--ink);outline:none;width:100%}
+.mx-body .mx-in textarea{resize:vertical;min-height:60px}
+.mx-body .mx-in.sel select{appearance:none;-webkit-appearance:none}
+.mx-body .mx-f>small:first-child{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+.mx-body .mx-f{display:block}
+.mx-body .ph-hr-pick input{position:absolute;opacity:0;pointer-events:none}
+.mx-body .ph-hr-pick .mx-row.on{background:var(--active)}
+.mx-body .mx-row.loading,.mx-body .mx-btn.loading{opacity:.6;pointer-events:none}
+.mx-body .mx-mt+.mx-mt{margin-top:10px}
+.mx-body .ph-hr-geo .nc-gl.off{color:var(--muted)}
+.mx-body .ph-hr-geo .nc-gl.off i{background:var(--muted)}
+.mx-body .ph-hr-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mx-body .ph-hr-two .mx-btn{width:100%}

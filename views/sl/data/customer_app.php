@@ -27,6 +27,7 @@ function sl_caAccountData($user, $core, $userData): array
         $shipping[] = ['plus', 'Ship a parcel', 'courier_add_client.php', 0];
     }
     $shipping[] = ['box', 'My parcels', sl_route('MyParcels'), $active];
+    $shipping[] = ['user', 'My account', sl_route('MyAccount'), 0];
     if ($can('view_shipment_list')) {
         $shipping[] = ['plane', 'Air shipments', sl_route('AirShipments'), (int) sl_scalar('SELECT COUNT(*) FROM cdb_add_order WHERE sender_id = :u AND is_deleted = 0 AND status_courier NOT IN (8,15,21)', [':u' => $uid])];
     }
@@ -51,15 +52,16 @@ function sl_caAccountData($user, $core, $userData): array
     if ($can('view_recipients')) {
         $account[] = ['user', 'Recipients', sl_route('RecipientsMine'), (int) sl_scalar('SELECT COUNT(*) FROM cdb_recipients WHERE sender_id = :u', [':u' => $uid])];
     }
-    if ($can('view_payment_shipment_list')) {
-        $account[] = ['card', 'Payments', sl_route('Payments'), 0];
-    }
     if (cdp_financeEnabled() && $can('view_my_bills')) {
+        $account[] = ['card', 'Payments', 'my_payments.php', 0];   // M-CPayments: the customer's own payment history
         $due = (int) sl_scalar('SELECT COUNT(*) FROM cdb_add_order WHERE sender_id = :u AND is_deleted = 0 AND status_invoice IN (2,23) AND status_courier <> 21', [':u' => $uid]);
         $account[] = ['receipt', 'My bills', sl_route('MyBills'), $due];
+    } elseif ($can('view_payment_shipment_list')) {
+        $account[] = ['card', 'Payments', sl_route('Payments'), 0];
     }
-    $account[] = ['sliders', 'Profile', sl_route('UserHome'), 0];
-    $account[] = ['lock', 'Security and ID', sl_route('AccountSecurity'), 0];
+    $account[] = ['image', 'Profile', sl_route('UserHome'), 0];
+    $account[] = ['shield', 'Security and ID', sl_route('AccountSecurity'), 0];
+    $account[] = ['key', 'Fingerprint sign-in', 'passkeys.php', 0];
     $account[] = ['bell', 'Notifications', sl_route('MyNotifications'), $unread];
     $account[] = ['sliders', 'Notification settings', sl_route('CustomerNotifications'), 0];
     $account[] = ['tag', 'Get a quote', sl_route('QuoteCalculator'), 0];
@@ -67,6 +69,12 @@ function sl_caAccountData($user, $core, $userData): array
         $account[] = ['star', 'Rewards and referrals', sl_route('MyRewards'), 0];
     }
     $account[] = ['help', 'Help and support', 'support.php', 0];
+    $openReq = 0;
+    if (sl_tableExists('cdb_cs_tickets')) {
+        $openReq = (int) sl_scalar("SELECT COUNT(*) FROM cdb_cs_tickets WHERE customer_id = :u AND is_internal = 0 AND merged_into IS NULL AND status NOT IN ('resolved','closed')", [':u' => $uid]);
+    }
+    $account[] = ['ticket', 'My requests', 'support.php?view=requests', $openReq];
+    $account[] = ['x', 'Close account', 'close_account.php', 0];
 
     $account[] = ['users', 'Account details & contacts', 'customer_workspace.php', 0];
     $addresses = [];
@@ -76,7 +84,13 @@ function sl_caAccountData($user, $core, $userData): array
         $addresses[] = ['label' => $a['label'], 'line' => implode(' · ', array_filter([trim($a['address1'], " ·\u{00B7}"), trim($a['address2'])], fn($v) => $v !== '')), 'copy' => implode("\n", $lines)];
     }
     $avatar = !empty($userData->avatar) && strpos((string) $userData->avatar, 'blank') === false && function_exists('cdp_avatarUrl') ? cdp_avatarUrl($userData->avatar) : '';
+    // Profile completeness for the menu chip: phone, e-mail, photo, ID number, ID photo, a delivery address.
+    $steps = [!empty($userData->phone), !empty($userData->email), $avatar !== '', !empty($userData->document_number),
+        !empty($userData->document_photo) && stripos((string) $userData->document_photo, 'blank') === false,
+        (int) sl_scalar('SELECT COUNT(*) FROM cdb_senders_addresses WHERE user_id = :u', [':u' => $uid]) > 0];
+    $complete = (int) round(count(array_filter($steps)) / count($steps) * 100);
     return [
+        'complete' => $complete,
         'name' => $name, 'ini' => sl_initials($name ?: 'U'), 'avatar' => $avatar,
         'locker' => (string) ($userData->locker ?? ''),
         'email' => (string) ($userData->email ?? ''), 'phone' => (string) ($userData->phone ?? ''),

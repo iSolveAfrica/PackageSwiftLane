@@ -33,7 +33,7 @@ function sl_cmReceiptData(int $uid, string $ref, $core): ?array
         $o = sl_row('SELECT a.*, cc.name_com AS courier_name, ca.name AS category_name FROM cdb_add_order a LEFT JOIN cdb_courier_com cc ON cc.id = a.order_courier LEFT JOIN cdb_category ca ON ca.id = a.order_item_category WHERE a.order_id = :id AND a.sender_id = :u AND a.is_deleted = 0', [':id' => $id, ':u' => $uid]);
         if (!$o) return null;
         $paid = in_array((int) $o->status_invoice, [1, 19], true);
-        $cons = (int) $o->is_consolidate > 0 ? sl_row('SELECT c.c_prefix, c.c_no FROM cdb_consolidate_order co JOIN cdb_consolidate c ON c.consolidate_id = co.consolidate_id WHERE co.order_id = :id', [':id' => $id]) : null;
+        $cons = (int) $o->is_consolidate > 0 ? sl_row('SELECT c.c_prefix, c.c_no FROM cdb_consolidate_detail co JOIN cdb_consolidate c ON c.consolidate_id = co.consolidate_id WHERE co.order_id = :id', [':id' => $id]) : null;
         $r['paid'] = $paid;
         $r['no'] = (string) $o->order_prefix . $o->order_no;
         $r['date'] = sl_date($o->order_date, 'j M Y');
@@ -88,7 +88,7 @@ function sl_cmReceiptData(int $uid, string $ref, $core): ?array
     $r['no'] = trim((string) $b->c_prefix . (string) $b->c_no) ?: 'Bill ' . $id;
     $r['date'] = sl_date($b->billed_at ?: $b->c_date, 'j M Y');
     $r['shipment'] = ['Courier' => (string) ($b->courier_name ?: $site), 'Category' => (string) ($b->category_name ?: 'Consolidated shipment'), 'Tracking #' => $r['no'], 'Consolidation' => $r['no']];
-    foreach (sl_rows('SELECT a.order_prefix, a.order_no, a.total_weight, a.provider_purchase FROM cdb_consolidate_order co JOIN cdb_add_order a ON a.order_id = co.order_id WHERE co.consolidate_id = :c AND a.sender_id = :u', [':c' => $id, ':u' => $uid]) as $it) {
+    foreach (sl_rows('SELECT a.order_prefix, a.order_no, a.total_weight, a.provider_purchase FROM cdb_consolidate_detail co JOIN cdb_add_order a ON a.order_id = co.order_id WHERE co.consolidate_id = :c AND a.sender_id = :u', [':c' => $id, ':u' => $uid]) as $it) {
         $r['items'][] = ['qty' => '1', 'desc' => trim($it->order_prefix . $it->order_no . ($it->provider_purchase ? ' · ' . $it->provider_purchase : '')), 'w' => (float) $it->total_weight > 0 ? number_format((float) $it->total_weight, 1) . ' ' . ($core->weight_p ?? 'kg') : '—'];
     }
     $lines = [];

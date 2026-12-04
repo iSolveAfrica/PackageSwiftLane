@@ -46,6 +46,25 @@ if ($uid && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     }
 }
 $e = 'cdp_opsEsc';
+// On a phone the design screen M-CPrefsLink (views/sl/phone/NotificationPrefs.php) replaces the plain page.
+require_once 'helpers/sl_view.php';
+require_once 'helpers/sl_phone.php';
+if (sl_phoneView('NotificationPrefs') !== '') {
+    $who = $uid ? cdp_opsOne('SELECT fname, lname, email, phone, locker FROM cdb_users WHERE id = :u', [':u' => $uid]) : null;
+    $mask = function (string $v, bool $mail): string {
+        if ($v === '') return '';
+        if ($mail) { $at = strpos($v, '@'); return $at === false ? '••' : mb_substr($v, 0, 1) . '••' . substr($v, $at); }
+        $digits = preg_replace('/\D/', '', $v);
+        return strlen($digits) > 4 ? substr($v, 0, 7) . ' ••• ' . substr($digits, -4) : '•••';
+    };
+    sl_render('NotificationPrefs', ['id' => 'prefs', 'title' => 'Notification preferences', 'board' => 'CustomerNotifications', 'plain' => true], [
+        'uid' => $uid, 'source' => $source, 'token' => $token, 'saved' => $saved, 'error' => $error,
+        'p' => $uid ? cdp_commPrefs($uid) : [], 'events' => cdp_commEvents(),
+        'name' => $who ? trim($who->fname . ' ' . $who->lname) : '', 'locker' => (string) ($who->locker ?? ''),
+        'phone' => $mask((string) ($who->phone ?? ''), false), 'email' => $mask((string) ($who->email ?? ''), true),
+    ]);
+    exit;
+}
 cdp_commPublicHead('Notification preferences', $core->site_name);
 if (!$uid) {
     echo '<h1>Link expired</h1><p>This link is not valid any more. Sign in to your account to change your notification preferences.</p><p><a href="login.php">Sign in</a></p>';

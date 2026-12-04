@@ -11,6 +11,14 @@ $core = new Core();
 require_once 'helpers/sl_view.php';
 sl_gate(sl_userIs('client') ? null : 'view_shipment_details');
 require_once 'views/sl/data/shipments.php';
+if (sl_userIs('client') && !empty($_GET['journey'])) {
+    // M-CJourney "Full journey": the customer's own shipment, every milestone, customs, delivery, notifications.
+    require_once 'views/sl/data/parcel_journey.php';
+    $j = sl_parcelJourneyAir($user, $core, (int) ($_GET['id'] ?? 0));
+    if (!$j) { header('Location: ' . sl_route('MyParcels')); exit; }
+    sl_render('ParcelJourney', ['id' => 'air', 'title' => 'Full journey · ' . $j['trk'], 'board' => 'ShipmentTracking'], $j);
+    exit;
+}
 $d = sl_shipmentDetailData($user, $core, (int) ($_GET['id'] ?? 0));
 require_once 'helpers/activity_log.php';
 if (empty($d['missing'])) {

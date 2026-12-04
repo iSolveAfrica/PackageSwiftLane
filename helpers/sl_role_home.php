@@ -178,7 +178,7 @@ function sl_roleHomeDetect($user, $userData = null): array
     $jobKey = sl_rhJobRoleKey($job);
 
     if (cdp_roleHasFlag($lvl, 'is_superadmin') || $lvl === 9) {
-        return array_merge($out, ['key' => 'superadmin', 'rule' => 'user level ' . $lvl . ' (is_superadmin)'];
+        return array_merge($out, ['key' => 'superadmin', 'rule' => 'user level ' . $lvl . ' (is_superadmin)']);
     }
     if (cdp_roleHasFlag($lvl, 'is_client') || $lvl === 1) {
         return array_merge($out, ['key' => 'client', 'rule' => 'user level ' . $lvl . ' (is_client)']);
@@ -387,7 +387,7 @@ function sl_roleHome($user, $userData, array $d = [], array $ph = []): array
     $sparkDelivered = fn() => sl_rhSpark("SELECT DATE(t.t_date) AS d, COUNT(DISTINCT t.order_track) AS n FROM cdb_courier_track t WHERE t.status_courier IN (8,15) AND t.t_date >= :from GROUP BY DATE(t.t_date)");
     $sparkPay = fn(string $where = '') => $money && sl_rhHas('cdb_fs_payments') ? sl_rhSpark("SELECT DATE(recorded_at) AS d, SUM(amount_ghs) AS n FROM cdb_fs_payments WHERE recorded_at >= :from $where GROUP BY DATE(recorded_at)") : [];
     $sparkShifts = fn() => sl_rhHas('cdb_staff_shifts') ? sl_rhSpark("SELECT shift_date AS d, SUM(status IN ('checked_in','completed')) AS n FROM cdb_staff_shifts WHERE shift_date >= :from GROUP BY shift_date") : [];
-    $sparkPrealerts = fn() => sl_rhSpark('SELECT DATE(created) AS d, COUNT(*) AS n FROM cdb_pre_alert WHERE created >= :from GROUP BY DATE(created)');
+    $sparkPrealerts = fn() => sl_rhSpark('SELECT DATE(prealert_date) AS d, COUNT(*) AS n FROM cdb_pre_alert WHERE prealert_date >= :from GROUP BY DATE(prealert_date)');
     $staffShift = function () {
         if (!sl_rhHas('cdb_staff_shifts')) return null;
         return sl_rhRow("SELECT SUM(status = 'checked_in') AS on_shift, COUNT(*) AS planned, SUM(status = 'scheduled' AND start_time < CURTIME()) AS late FROM cdb_staff_shifts WHERE shift_date = CURDATE() AND status <> 'cancelled'");
@@ -605,7 +605,7 @@ function sl_roleHome($user, $userData, array $d = [], array $ph = []): array
             $K('ticket', 'Open tickets', $cs ? sl_num((int) ($t->n ?? 0)) : '—', $cs ? ((int) ($t->urgent ?? 0) ? $pl((int) $t->urgent, 'urgent') : ((int) ($t->mine ?? 0) ? (int) $t->mine . ' mine' : 'none urgent')) : 'support desk not set up', (int) ($t->urgent ?? 0) ? 'warn' : '', $cs ? sl_rhSpark('SELECT DATE(created_at) AS d, COUNT(*) AS n FROM cdb_cs_tickets WHERE created_at >= :from GROUP BY DATE(created_at)') : []);
             $wa = sl_rhHas('cdb_comm_threads') ? (int) sl_rhVal("SELECT COUNT(*) FROM cdb_comm_threads WHERE status = 'open'") : null;
             $K('message', 'WhatsApp waiting', $wa === null ? '—' : sl_num($wa), $wa === null ? 'WhatsApp inbox not set up' : 'chats handed to the team', $wa ? 'warn' : '', $wa !== null ? sl_rhSpark('SELECT DATE(created_at) AS d, COUNT(*) AS n FROM cdb_comm_threads WHERE created_at >= :from GROUP BY DATE(created_at)') : []);
-            $fr = $cs && sl_rhHas('cdb_cs_messages') ? sl_rhRow("SELECT AVG(TIMESTAMPDIFF(MINUTE, t.created_at, m.first)) AS mins FROM cdb_cs_tickets t JOIN (SELECT ticket_id, MIN(created_at) first FROM cdb_cs_messages WHERE is_internal = 0 AND author_type <> 'customer' GROUP BY ticket_id) m ON m.ticket_id = t.id WHERE t.created_at >= CURDATE() - INTERVAL 7 DAY") : null;
+            $fr = $cs && sl_rhHas('cdb_cs_messages') ? sl_rhRow("SELECT AVG(TIMESTAMPDIFF(MINUTE, t.created_at, m.first)) AS mins FROM cdb_cs_tickets t JOIN (SELECT ticket_id, MIN(created_at) first FROM cdb_cs_messages WHERE visibility = 'public' AND author_type <> 'customer' GROUP BY ticket_id) m ON m.ticket_id = t.id WHERE t.created_at >= CURDATE() - INTERVAL 7 DAY") : null;
             $K('clock', 'First reply', $fr && $fr->mins !== null ? round((float) $fr->mins) . ' min' : '—', $fr && $fr->mins !== null ? 'average · 7 days' : 'no replies measured yet', '');
             $csat = $cs ? (float) sl_rhVal('SELECT AVG(csat_score) FROM cdb_cs_tickets WHERE csat_score IS NOT NULL AND created_at >= CURDATE() - INTERVAL 30 DAY', [], 0) : 0;
             $K('star', 'Happy', $csat > 0 ? round($csat / 5 * 100) . '%' : '—', $csat > 0 ? 'CSAT · 30 days' : 'no ratings yet', $csat >= 4 ? 'up' : '');
@@ -615,7 +615,7 @@ function sl_roleHome($user, $userData, array $d = [], array $ph = []): array
             }
             $held = (int) sl_rhVal("SELECT COUNT(DISTINCT a.sender_id) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier IN (12,25,28,29) $agency");
             if ($held && $can('view_shipment_list')) $W('file', $pl($held, 'customer') . ' with parcels on hold', 'Held, rejected or not shipped', 'Send', 'pending', sl_route('ComposeMessage'));
-            if (sl_rhHas('cdb_comm_survey_answers')) { $low = (int) sl_rhVal('SELECT COUNT(*) FROM cdb_comm_survey_answers WHERE score <= 2 AND created_at >= CURDATE() - INTERVAL 7 DAY'); if ($low) $W('star', 'Survey: ' . $pl($low, 'low score'), 'Call back this week', 'Call', 'pending', sl_route('CommsSurveys')); }
+            if (sl_rhHas('cdb_comm_surveys')) { $low = (int) sl_rhVal('SELECT COUNT(*) FROM cdb_comm_surveys WHERE score IS NOT NULL AND score <= 2 AND sent_at >= CURDATE() - INTERVAL 7 DAY'); if ($low) $W('star', 'Survey: ' . $pl($low, 'low score'), 'Call back this week', 'Call', 'pending', sl_route('CommsSurveys')); }
             if ($wa) $W('message', $pl($wa, 'WhatsApp chat') . ' waiting', 'Handed over by the bot', 'Reply', 'pending', sl_route('CommsInbox'));
             if ($nav('cs:agent')) $A('ticket', 'Desk', sl_route('CsInbox'));
             if ($nav('ops:staff')) $A('message', 'WhatsApp', sl_route('CommsInbox'));
@@ -638,7 +638,7 @@ function sl_roleHome($user, $userData, array $d = [], array $ph = []): array
             $K('calendar', 'Bills due', $bills ? $ghs($bills->due / 100) : '—', $bills ? $pl((int) $bills->n, 'bill') . ' this week' : 'accounting not set up', $bills && (int) $bills->n ? 'warn' : '');
             if ($bl) $W('card', 'Reconcile the bank', $pl($bl, 'unmatched line'), 'Match', 'pending', 'accounting_banking.php');
             if ($bills && (int) $bills->n) { $pt = sl_rhRows("SELECT party FROM cdb_acc_documents WHERE kind = 'bill' AND paid < amount AND due_date <= CURDATE() + INTERVAL 7 DAY ORDER BY due_date LIMIT 3"); $W('file', 'Pay ' . $pl((int) $bills->n, 'supplier bill'), implode(' · ', array_map(fn($r) => (string) $r->party, $pt)), 'Approve', 'pending', 'accounting_bills.php'); }
-            $unpaid = (int) sl_rhVal("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier IN (4,6,32) AND COALESCE(a.paid,0) = 0 $agency");
+            $unpaid = (int) sl_rhVal("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier IN (4,6,32) AND a.status_invoice NOT IN (1,19) $agency");
             if ($unpaid && $can('send_prices')) $W('send', 'Send price notices', $pl($unpaid, 'unpaid parcel') . ' in the warehouse', 'Send', 'pending', sl_route('SendPrices'));
             if ($can(['accounting_view', 'view_financial_overview'])) { $A('receipt', 'Accounting', sl_route('Accounting')); $A('card', 'Banking', 'accounting_banking.php'); $A('dollar', 'Expenses', 'accounting_expenses.php'); }
             if ($can('view_receivable_accounts')) $A('receipt', 'Receivable', sl_route('AccountsReceivable'));

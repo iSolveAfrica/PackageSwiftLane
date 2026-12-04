@@ -25,6 +25,18 @@ if ($user->cdp_loginCheck() == true) {
     sl_passwordRotationGuard();
     require_once 'views/sl/data/portal.php';
     $userData = $user->cdp_getUserData();
+    // ?receipt=order:ID | consol:ID: the in-app receipt of one bill (M-CReceipt, views/sl/data/customer_money.php).
+    if (!empty($_GET['receipt'])) {
+        require_once 'views/sl/data/customer_money.php';
+        $rc = sl_cmReceiptData((int) $_SESSION['userid'], (string) $_GET['receipt'], $core);
+        if (!$rc) {
+            $_SESSION['sl_flash'] = ['type' => 'bad', 'text' => 'That receipt is not on your account.'];
+            header('Location: my_bills.php');
+            exit;
+        }
+        sl_render('Receipt', ['id' => 'mybills', 'title' => 'Receipt ' . $rc['no'], 'board' => 'MyBills'], $rc);
+        exit;
+    }
     sl_render('MyBills', ['id' => 'mybills', 'title' => 'My bills', 'board' => 'MyBills'], sl_billsData($user, $core, $userData));
 
 } else {

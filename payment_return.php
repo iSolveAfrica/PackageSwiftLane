@@ -28,6 +28,7 @@ $sid = (int) ($_SESSION['userid'] ?? 0);
 
 $state = 'failed';
 $message = 'We could not confirm that payment.';
+$intentRow = null;
 
 if ($reference !== '') {
     $intent = cdp_fsIntentByRef($reference);
@@ -35,6 +36,7 @@ if ($reference !== '') {
         $state = 'failed';
         $message = 'That payment does not belong to your account.';
     } else {
+        $intentRow = $intent;
         $res = cdp_fsCompleteIntent($reference);
         $state = $res['status'];
         $message = $res['message'];
@@ -46,4 +48,8 @@ if ($reference !== '') {
 
 // Swift Lane design: views/sl/pages/PaymentReturn.php
 sl_render('PaymentReturn', ['id' => 'bills', 'title' => $state === 'success' ? 'Payment confirmed' : ($state === 'pending' ? 'Payment pending' : 'Payment not confirmed'), 'board' => ''],
-    ['state' => $state, 'message' => (string) $message, 'reference' => $reference]);
+    ['state' => $state, 'message' => (string) $message, 'reference' => $reference,
+     // phone screen (views/sl/phone/PaymentReturn.php): the amount and bill of this customer's own intent
+     'intent' => $intentRow ? cdp_fsIntentByRef($reference) : null,
+     'billNo' => $intentRow && (int) $intentRow->consolidate_id > 0 ? (string) sl_scalar('SELECT CONCAT(c_prefix, c_no) FROM cdb_consolidate WHERE consolidate_id = :c', [':c' => (int) $intentRow->consolidate_id], '') : '',
+     'canPay' => $user->cdp_hasPermission('pay_my_bills')]);

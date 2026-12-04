@@ -47,9 +47,14 @@ if ($user->cdp_loginCheck() == true) {
     // (M-RHome), staff without the admin overview their own desk (M-Workspace), so no overview figures are
     // shown to a role that may not see them. Computers keep the web dashboards below.
     require_once 'helpers/sl_device.php';
-    if (sl_isPhone() && ($dashType === 'driver' || $dashType === 'roles' || !in_array($dashType, ['admin', 'client'], true))) {
-        header('Location: ' . ($dashType === 'driver' ? 'driver_app.php' : 'workspace.php'));
+    // Staff with the generic 'roles' dashboard get the role home too (views/sl/phone/Main.php shows each job role its own
+    // identity, KPIs, work and actions, every figure gated by permission: helpers/sl_role_home.php).
+    if (sl_isPhone() && $dashType === 'driver') {
+        header('Location: driver_app.php');
         exit;
+    }
+    if (sl_isPhone() && $dashType !== 'admin' && $dashType !== 'client') {
+        $dashType = 'admin';
     }
     switch ($dashType) {
         case 'admin':

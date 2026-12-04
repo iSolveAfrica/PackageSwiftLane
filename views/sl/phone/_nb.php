@@ -5,6 +5,7 @@
  * figure with real bay counts, and a map container that dataJs/sl/phone_nb.js mounts with the project's
  * SLRouteMap (assets/swiftlane/route-map.js: Google / OpenStreetMap tiles from Settings, schematic fallback).
  */
+if (!defined('SL_NB_SCRIPTS')) define('SL_NB_SCRIPTS', ['assets/swiftlane/route-map.js', 'dataJs/sl/phone_nb.js']);
 if (!function_exists('sl_nbSpark')) {
 
     /** Twelve bars for a KPI tile (.mx-sp). Empty when there is nothing to draw. */
@@ -85,22 +86,18 @@ if (!function_exists('sl_nbSpark')) {
     }
 
     /**
-     * A live map tile (.nb-map) for dataJs/sl/phone_nb.js: $map = SLRouteMap.mount options (depot, stops, routes,
+     * A live map tile (.nb-map) for dataJs/sl/phone_nb.js (templates add SL_NB_SCRIPTS to $slPhone['scripts']): $map = SLRouteMap.mount options (depot, stops, routes,
      * riders, path). $overlay: trusted HTML drawn over the map (controls, tally, legend). Without coordinates the
      * tile says so instead of showing an empty map.
      */
     function sl_nbMap(array $map, string $overlay = '', string $label = 'Map', int $height = 230): string
     {
-        global $slPhone;
         $has = false;
         foreach (['stops', 'riders'] as $k) foreach ((array) ($map[$k] ?? []) as $p) if (!empty($p['lat']) || !empty($p['lng'])) $has = true;
         foreach ((array) ($map['routes'] ?? []) as $r) foreach ((array) ($r['stops'] ?? []) as $p) if (!empty($p['lat']) || !empty($p['lng'])) $has = true;
         if (!empty($map['depot']['lat'])) $has = true;
         if (!$has) {
             return '<section class="mx-dmap nb-map nb-mapoff" aria-label="' . h($label) . '"><div class="nb-mapc" style="height:' . (int) ($height * 0.6) . 'px"><span class="mx-li"><i class="ic i-pin" aria-hidden="true"></i></span><small>No map positions yet. Pins appear once addresses carry coordinates or riders send their location.</small></div>' . $overlay . '</section>';
-        }
-        if (isset($slPhone) && is_array($slPhone)) {
-            foreach (['assets/swiftlane/route-map.js', 'dataJs/sl/phone_nb.js'] as $js) if (!in_array($js, (array) $slPhone['scripts'], true)) $slPhone['scripts'][] = $js;
         }
         $json = json_encode($map, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
         return '<section class="mx-dmap nb-map" aria-label="' . h($label) . '"><div class="nb-mapc" data-nb-map style="height:' . (int) $height . 'px" role="img" aria-label="' . h($label) . '"><script type="application/json">' . $json . '</script></div>'

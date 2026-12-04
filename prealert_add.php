@@ -6,6 +6,16 @@ require_once 'helpers/sl_view.php';
 sl_gate('prealert_add');
 // Phones: customers get the app screen M-CPreAlert (views/sl/phone/PreAlertAdd.customer.php); everyone else keeps the redirect.
 require_once 'helpers/sl_phone.php';
+// ?id=N: edit one pre-alert (M-CPreAlertEdit, views/sl/pages/PreAlertEdit.php + phone PreAlertEdit.php).
+if (!empty($_GET['id'])) {
+    $core = new Core();
+    require_once 'helpers/sl_mx.php';
+    require_once 'views/sl/data/prealert_edit.php';
+    $d = sl_preAlertEditData($user, (int) $_GET['id']);
+    if (empty($d['row'])) { http_response_code(404); }
+    sl_render('PreAlertEdit', sl_mxPage(['id' => 'prealert', 'title' => 'Edit pre-alert', 'board' => 'PreAlerts']), $d);
+    exit;
+}
 if (sl_phoneView('PreAlertAdd') !== '') {
     $core = new Core();
     $userData = $user->cdp_getUserData();

@@ -72,14 +72,17 @@ if ($op === 'update') {
 
 if (in_array($op, ['close', 'reopen', 'link'], true)) {
     $r = slpa_row((int) ($_POST['id'] ?? 0));
-    if ($isClient || !$user->cdp_hasPermission('prealert_edit')) sl_json(['success' => false, 'message' => 'Not allowed'], 403);
+    // Customers may close and reopen their own pre-alerts (M-CPreAlertEdit); linking stays with staff.
+    $ownClose = $isClient && $op !== 'link' && (int) $r->customer_id === (int) $_SESSION['userid'];
+    if (!$ownClose && ($isClient || !$user->cdp_hasPermission('prealert_edit'))) sl_json(['success' => false, 'message' => 'Not allowed'], 403);
     if ($op === 'close') {
-        $reason = trim((string) ($_POST['reason'] ?? '')) ?: 'Closed by staff';
+        $reason = trim((string) ($_POST['reason'] ?? '')) ?: ($isClient ? 'Closed by the customer' : 'Closed by staff');
         $ok = cdp_preAlertClose((int) $r->pre_alert_id, $reason);
         if ($ok) $paLog('close', 'Closed pre-alert', $r, 'Closed pre-alert ' . $r->tracking . ': ' . $reason);
         sl_json(['success' => $ok, 'message' => $ok ? 'Pre-alert closed' : 'Only an open pre-alert can be closed']);
     }
     if ($op === 'reopen') {
+        if ($isClient && (int) $r->is_package !== 2) sl_json(['success' => false, 'message' => 'Only a closed pre-alert can be reopened'], 409);
         $ok = cdp_preAlertReopen((int) $r->pre_alert_id);
         if ($ok) $paLog('reopen', 'Reopened pre-alert', $r, 'Reopened pre-alert ' . $r->tracking);
         sl_json(['success' => $ok, 'message' => $ok ? 'Pre-alert reopened' : 'Could not reopen']);

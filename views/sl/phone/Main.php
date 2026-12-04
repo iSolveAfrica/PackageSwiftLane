@@ -1,10 +1,19 @@
 <?php
-/** M-Home: the staff home screen on a phone. $d = views/sl/data/overview.php, plus views/sl/data/phone_home.php. */
+/**
+ * M-Home: the staff home screen on a phone. $d = views/sl/data/overview.php, plus views/sl/data/phone_home.php.
+ * The top of the screen is the role home of the design (M-HSuper, M-HAdmin, M-HBranch, M-HOps, M-HWh, M-HDispatch,
+ * M-HCs, M-HFin, M-HCash, M-HHr, M-HDev, M-HAgent): identity card, "why this role", four role KPIs, "Your work today",
+ * the role's quick actions and, for a super admin, "View the app as" (helpers/sl_role_home.php). The M-Home desk follows.
+ */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 require_once CDP_ROOT . '/views/sl/data/phone_home.php';
+require_once CDP_ROOT . '/helpers/sl_role_home.php';
 $me = sl_phoneMe();
 $ph = sl_phoneHomeData($user);
+$rv = sl_roleHome($user, $userData ?? null, $d, $ph);
 $slPhone['tab'] = 'Home';
+if ($rv['key'] === 'developer') { $slPhone['nav'] = 'dev'; $slPhone['tab'] = 'Console'; }
+$greet = (int) date('G') < 12 ? 'Good morning' : ((int) date('G') < 17 ? 'Good afternoon' : 'Good evening');
 $can = fn($p) => $user->cdp_hasPermission($p);
 
 // Your desk: the briefing cards that need someone (high or medium), plus the work queues.
@@ -67,10 +76,44 @@ $wh = $d['warehouse'] ?? [];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-ops.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-home.css')) ?>">
-<header class="mx-top"><a class="mx-av" href="<?= h(sl_route('Workspace')) ?>" aria-label="My account"><?= h($me['ini']) ?><i aria-hidden="true"></i></a><div class="mx-ttl"><small data-sl-greet><?= h((int) date('G') < 12 ? 'Good morning' : ((int) date('G') < 17 ? 'Good afternoon' : 'Good evening')) ?></small><h1><?= h($me['first']) ?></h1></div><?= sl_phoneIcon('search', 'Search', sl_route('LockerSearch')) . sl_phoneIcon('bell', 'Notifications', sl_route('Notifications'), $ph['unread']) ?></header>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-rv.css')) ?>">
+<header class="mx-top"><a class="mx-av" href="<?= h(sl_route('Workspace')) ?>" aria-label="My account"><?= h($me['ini']) ?><i aria-hidden="true"></i></a><div class="mx-ttl"><h1><?= h($me['first']) ?></h1><small><span data-sl-greet><?= h($greet) ?></span> · <?= h($rv['label']) ?><?= $rv['place'] !== '' ? h(' · ' . $rv['place']) : '' ?></small></div><?= sl_phoneIcon('search', 'Search', sl_route('LockerSearch')) . sl_phoneIcon('bell', 'Notifications', sl_route('Notifications'), $ph['unread']) ?></header>
 <main class="mx-body">
 <?php if ($ph['fx'] !== ''): ?>
 <div class="mx-fx"><i class="ic ic-sm i-globe" aria-hidden="true"></i><span>USD <b><?= h($ph['fx']) ?></b></span><small>GH₵ · system rate</small></div>
+<?php endif; ?>
+<section class="mx-card rv-id"><?= $rv['badge'] ?><div class="mx-rm"><b><?= h($rv['label']) ?></b><small><?= h($rv['scope']) ?></small><small><?= $rv['menuItems'] ? h(sl_num($rv['menuItems']) . ' menu item' . ($rv['menuItems'] === 1 ? '' : 's') . ' · ' . $rv['menuGroups'] . ' group' . ($rv['menuGroups'] === 1 ? '' : 's')) : 'Menu not available' ?></small></div></section>
+<p class="mx-note rv-why"><i class="ic ic-sm i-shield" aria-hidden="true"></i> <?= h($rv['why']) ?></p>
+<?php if ($rv['kpis']): ?>
+<section class="mx-k c2">
+<?php foreach ($rv['kpis'] as $k): ?>
+<div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-<?= h($k['icon']) ?>" aria-hidden="true"></i></span><small><?= h($k['label']) ?></small></div><b><?= h($k['value']) ?></b><?php if ($k['note'] !== ''): ?><em class="<?= h($k['trend']) ?>"><?= h($k['note']) ?></em><?php endif; ?><?= $k['spark'] ? $spark($k['spark']) : '' ?></div>
+<?php endforeach; ?>
+</section>
+<?php endif; ?>
+<?php if ($rv['key'] === 'superadmin'): ?>
+<div class="mx-sec"><h2>View the app as</h2><a href="departments.php">All roles</a></div>
+<div class="rv-chips">
+<?php foreach ($rv['chips'] as $c): ?>
+<?php if ($c['href'] !== ''): ?><a href="<?= h($c['href']) ?>" title="<?= h('View as ' . $c['who']) ?>"><?= sl_roleHomeBadge($c['key'], 24, 'rv-mini') ?><?= h($c['label']) ?></a><?php else: ?><span class="rv-chip-off" title="No account has this role yet"><?= sl_roleHomeBadge($c['key'], 24, 'rv-mini') ?><?= h($c['label']) ?></span><?php endif; ?>
+<?php endforeach; ?>
+</div>
+<?php endif; ?>
+<div class="mx-sec"><h2>Your work today</h2></div>
+<?php if ($rv['work']): ?>
+<section class="mx-card mx-list">
+<?php foreach ($rv['work'] as $w): ?>
+<a class="mx-row" href="<?= h($w['href']) ?>"><span class="mx-li"><i class="ic i-<?= h($w['icon']) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($w['title']) ?></b><?php if ($w['sub'] !== ''): ?><small><?= h($w['sub']) ?></small><?php endif; ?></span><span class="mx-rr"><span class="sl-pill <?= h($w['cls']) ?>"><?= h($w['pill']) ?></span></span></a>
+<?php endforeach; ?>
+</section>
+<?php else: ?>
+<section class="mx-card"><?= sl_mxEmpty('check', 'Nothing waiting for you', 'Work that needs a ' . strtolower($rv['label']) . ' shows up here as it comes in.') ?></section>
+<?php endif; ?>
+<?php if ($rv['actions']): ?>
+<div class="mx-sec"><h2>Quick actions</h2></div>
+<section class="mx-act c4">
+<?php foreach ($rv['actions'] as $a): ?><a href="<?= h($a['href']) ?>"><span><i class="ic i-<?= h($a['icon']) ?>" aria-hidden="true"></i></span><small><?= h($a['label']) ?></small></a><?php endforeach; ?>
+</section>
 <?php endif; ?>
 <section class="mx-hero"><div class="mx-hk">Your desk<span class="mx-tag"><?= h($d['shift']['label'] ?? 'Today') ?></span></div><b class="mx-hv"><?= $nNeeds ? h($nNeeds . ' thing' . ($nNeeds === 1 ? '' : 's') . ' need' . ($nNeeds === 1 ? 's' : '') . ' you') : 'Nothing needs you' ?></b><small><?= h($deskSub ? implode(' · ', $deskSub) : 'Queues are empty and no exceptions are open.') ?><?= $done ? h(' · ' . $done . ' done today') : '' ?></small><div class="mx-prog" role="img" aria-label="<?= h($deskPct . '% of today’s work done') ?>"><i style="width:<?= (int) $deskPct ?>%"></i></div><a class="mx-hb" href="<?= h(sl_route('Workspace')) ?>">Open my desk<i class="ic ic-sm i-right" aria-hidden="true"></i></a></section>
 <?php if ($brief): ?>
@@ -90,8 +133,8 @@ $wh = $d['warehouse'] ?? [];
 <a class="mx-kt" href="<?= h(sl_route('AirShipments', ['status' => 8])) ?>"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-check" aria-hidden="true"></i></span><small>Delivered today</small></div><b><?= h($pulse['Delivered today']['v'] ?? '0') ?></b><em class="">since midnight</em><?= $spark($ph['sparkOut']) ?></a>
 <?php endif; ?>
 </section>
-<?php if ($actions): ?>
-<div class="mx-sec"><h2>Quick actions</h2></div>
+<?php $actions = array_values(array_filter($actions, fn($x) => !in_array($x[2], array_column($rv['actions'], 'href'), true))); if ($actions): ?>
+<div class="mx-sec"><h2>More actions</h2></div>
 <section class="mx-act c4">
 <?php foreach ($actions as $a): ?><a href="<?= h($a[2]) ?>"><span><i class="ic i-<?= h($a[0]) ?>" aria-hidden="true"></i></span><small><?= h($a[1]) ?></small></a><?php endforeach; ?>
 </section>

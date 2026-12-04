@@ -38,3 +38,4 @@
 .ndp .nd-map>div{height:100%}
 .ndp .nd-hide{display:none}
 .ndp .nd-mig .nd-cr form{margin:0}
+.ndp details.nd-run[hidden]{display:none}
