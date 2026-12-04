@@ -86,6 +86,24 @@ if ($survey && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     }
 }
 
+// Phones get the app screen (views/sl/phone/Survey.php, M-CSurvey); computers keep the plain public page below.
+require_once 'helpers/sl_view.php';
+require_once 'helpers/sl_phone.php';
+if (sl_phoneView('Survey') !== '') {
+    require_once 'helpers/comms_triggers.php';
+    $sv = ['state' => !$survey ? 'expired' : ($done !== false ? 'done' : 'form'), 'token' => $token, 'form' => $form ?: [], 'values' => $values, 'errors' => $errors,
+        'error' => $error, 'thanks' => $done !== false ? (string) $done : '', 'ref' => $survey ? (string) $survey->entity_ref : '', 'site' => (string) ($core->site_name ?? 'Swift Lane'),
+        'intro' => $survey && $form && $form['intro'] !== '' ? cdp_surveyFillText($form['intro'], (int) $survey->user_id) : '',
+        'when' => $survey && !empty($survey->sent_at) ? 'sent ' . date('D j M', strtotime($survey->sent_at)) : '',
+        'statusLabel' => $survey && !empty($survey->status_id) && function_exists('cdp_commStatusNames') && isset(cdp_commStatusNames()[(int) $survey->status_id]) ? cdp_commStatusLabel(cdp_commStatusNames()[(int) $survey->status_id]) : '',
+        'whatsapp' => $survey && in_array((string) $survey->channel, ['whatsapp', 'sms'], true), 'first' => ''];
+    if ($survey && (int) $survey->user_id > 0) {
+        $fn = cdp_opsOne("SELECT fname FROM cdb_users WHERE id = :i", [':i' => (int) $survey->user_id]);
+        $sv['first'] = $fn ? trim((string) $fn->fname) : '';
+    }
+    sl_render('Survey', ['title' => 'Your feedback', 'board' => '', 'plain' => true], $sv);
+    exit;
+}
 cdp_commPublicHead('Your feedback', $core->site_name);
 echo '<style>' . cdp_surveyQuestionsCss() . '</style>';
 if (!$survey) {
