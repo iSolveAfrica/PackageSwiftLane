@@ -46,7 +46,8 @@ $csrf = '<input type="hidden" name="' . h(cdp_csrf_param()) . '" value="' . h(cd
 <?= $csrf ?>
 <i class="ic ic-sm i-clock" aria-hidden="true"></i><span>Didn’t get it?</span><button type="submit" name="resend" value="1" id="resendBtn" class="mx-lnk"<?= !empty($d['canResend']) ? '' : ' disabled' ?>>Resend code</button><b class="mono" data-sl-countdown="<?= $cdEnd ?>" data-sl-countdown-btn="#resendBtn" hidden></b>
 </form>
-<div class="mx-ban info"><i class="ic ic-sm i-shield" aria-hidden="true"></i><span>Your email and phone number are partly hidden to keep your account private.</span></div>
-<div class="b4-row2"><a class="mx-lnk" href="<?= h(sl_route('ForgotPassword')) ?>">Use another email</a><a class="mx-lnk" href="<?= h(sl_route('Login')) ?>">Back to log in</a></div>
+<section class="b4-rules"><div><i class="ic ic-sm i-shield" aria-hidden="true"></i><span>At most 5 codes every 30 minutes. Codes are single use.</span></div>
+<div><i class="ic ic-sm i-lock" aria-hidden="true"></i><span>After 5 wrong codes in a row you need a new code. Your e-mail and number are partly hidden.</span></div></section>
+<div class="b4-links"><a class="mx-lnk" href="<?= h(sl_route('ForgotPassword')) ?>">Wrong e-mail? Start again</a><a class="mx-lnk" href="<?= h(sl_route('Login')) ?>">Back to log in</a></div>
 <?php endif; ?>
 </main>

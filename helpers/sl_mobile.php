@@ -59,6 +59,7 @@ function sl_mobileTabFamily(): array
         'Parcels' => ['delivery_request.php', 'delivery_done.php', 'delivery_pricing.php', 'my_parcels.php', 'courier_view.php', 'customer_packages_view.php', 'courier_shipment_tracking.php', 'customer_package_tracking.php'],
         'Track' => ['live_tracking.php', 'track.php', 'tracking.php'],
         'Bills' => ['my_bills.php', 'pay_checkout.php', 'payment_return.php'],
+        'Menu' => ['customer_menu.php', 'my_account.php', 'customers_profile_edit.php', 'account_security.php', 'passkeys.php', 'my_payments.php', 'close_account.php', 'customer_workspace.php', 'notice_board.php', 'file_sharing.php'],
     ];
     return [
         'Shipments' => ['courier_list.php', 'courier_view.php', 'courier_edit.php', 'courier_add.php', 'courier_shipment_tracking.php'],

@@ -48,7 +48,7 @@ function sl_phoneTabs(string $set): array
             return [['Home', 'grid', sl_route('RiderHome')], ['Jobs', 'box', sl_route('RiderQueue')], ['Scan', 'scan', sl_route('RiderScan')], ['Earnings', 'dollar', sl_route('RiderEarnings')], ['Account', 'user', sl_route('RiderAccount')]];
         case 'customer':
             $fin = function_exists('cdp_financeEnabled') && cdp_financeEnabled() && $can('view_my_bills');
-            return [['Home', 'grid', sl_route('Main')], ['Parcels', 'box', sl_route('MyParcels')], ['Track', 'route', sl_route('LiveTracking')], $fin ? ['Bills', 'receipt', sl_route('MyBills')] : ['Help', 'message', 'support.php'], ['Menu', 'more', sl_route('MyAccount')]];
+            return [['Home', 'grid', sl_route('Main')], ['Parcels', 'box', sl_route('MyParcels')], ['Track', 'route', sl_route('LiveTracking')], $fin ? ['Bills', 'receipt', sl_route('MyBills')] : ['Help', 'message', 'support.php'], ['Menu', 'more', 'customer_menu.php']];
         case 'dev':
             return [['Console', 'terminal', sl_route('DevOverview')], ['Logs', 'activity', sl_route('DevLogs')], ['Alerts', 'alert', sl_route('DevAlerts'), true], ['Issues', 'bug', sl_route('DevIssues')], ['Menu', 'more', 'menu.php']];
         case 'staff':

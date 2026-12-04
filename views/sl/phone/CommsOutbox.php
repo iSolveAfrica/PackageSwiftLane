@@ -14,7 +14,7 @@ $cur = (string) ($st['currency'] ?? '');
 $money = fn($v) => trim($cur . ' ' . number_format((float) $v, 2));
 $ajax = $d['ajax'];
 $chIcon = ['whatsapp' => 'i-wa', 'sms' => 'i-message', 'email' => 'i-mail', 'inapp' => 'i-bell'];
-$segs = ['' => 'Everything'] + array_map(fn($l) => preg_replace('/ \(.*$/', '', explode(' ', $l)[0] === 'Not' ? 'Not sent' : (explode(' ', $l)[0] === 'Waiting' ? 'Waiting' : (explode(' ', $l)[0] === 'Received' ? 'Received' : $l))), $d['statuses']);
+$segs = ['' => 'Everything', 'sent' => 'Sent', 'failed' => 'Failed', 'skipped' => 'Not sent', 'waiting' => 'Waiting', 'cancelled' => 'Cancelled', 'received' => 'Received'];
 $segN = ['failed' => (int) $st['failed'], 'waiting' => (int) $st['waiting']];
 $detail = null;
 if ($d['open'] !== '' && $d['ready'] && preg_match('/^(log|queue|cs|dlv|in)-(\d+)$/', $d['open'], $m)) {

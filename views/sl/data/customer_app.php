@@ -39,7 +39,7 @@ function sl_caAccountData($user, $core, $userData): array
         $shipping[] = ['inbox', 'Pre-alerts', sl_route('PreAlerts'), (int) sl_scalar('SELECT COUNT(*) FROM cdb_pre_alert WHERE customer_id = :u AND is_package = 0', [':u' => $uid])];
     }
     $shipping[] = ['truck', 'Deliver to my door', sl_route('DeliveryRequest'), 0];
-    $shipping[] = ['truck', 'My deliveries', sl_route('DeliveryDone'), sl_tableExists('cdb_delivery_requests') ? (int) sl_scalar("SELECT COUNT(*) FROM cdb_delivery_requests WHERE customer_id = :u AND state IN ('pending','assigned','onroute','failed')", [':u' => $uid]) : 0];
+    $shipping[] = ['truck', 'My deliveries', 'my_deliveries.php', sl_tableExists('cdb_delivery_requests') ? (int) sl_scalar("SELECT COUNT(*) FROM cdb_delivery_requests WHERE customer_id = :u AND state IN ('pending','assigned','onroute','failed')", [':u' => $uid]) : 0];
     $shipping[] = ['tag', 'Delivery prices', sl_route('DeliveryPricing'), 0];
     $shipping[] = ['key', 'Pickup codes', sl_route('PickupCodes'), 0];
     $shipping[] = ['route', 'Track my parcels', sl_route('LiveTracking'), 0];
@@ -47,7 +47,7 @@ function sl_caAccountData($user, $core, $userData): array
     if ($can(['view_pickup_list', 'pickup_add'])) {
         $shipping[] = ['truck', 'My pickups', sl_route('Pickups'), 0];
     }
-    $shipping[] = ['pin', 'My shipping addresses', sl_route('UserHome') . '#addresses', 0];
+    $shipping[] = ['pin', 'My shipping addresses', 'client_virtual_mail_box_addresses.php', 0];
 
     $account = [];
     if ($can('view_recipients')) {
