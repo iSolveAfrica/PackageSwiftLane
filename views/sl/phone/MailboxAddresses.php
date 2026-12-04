@@ -26,6 +26,7 @@ $fields = function (array $a) use ($name, $locker): array {
 };
 $em = fn(string $v, string $mark) => $mark !== '' && stripos($v, $mark) !== false ? str_ireplace($mark, '<em>' . h($mark) . '</em>', h($v)) : h($v);
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cship.css')) ?>">
 <?= sl_phoneTop('My shipping addresses', '', ['back' => sl_route('MyAccount')], sl_phoneIcon('help', 'Get help', 'support.php')) ?>
 <main class="mx-body" data-mx-scope>
 <h2 class="b1-hl">Shop online,<span>ship to <?= h($core->c_country ?: 'us') ?>.</span></h2>

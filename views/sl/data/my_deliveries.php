@@ -16,7 +16,9 @@ function sl_dlStateLabel(string $s): array
 
 function sl_myDeliveriesData(int $uid, string $filter): array
 {
-    $d = sl_caDeliveryBase() + ['rows' => [], 'active' => [], 'past' => [], 'counts' => ['all' => 0, 'active' => 0, 'delivered' => 0, 'failed' => 0], 'todayOnWay' => 0, 'monthFees' => '', 'lastMonthFees' => 0, 'monthCents' => 0, 'filter' => $filter, 'currency' => (string) ($d['config']['currency'] ?? 'GHS')];
+    $d = sl_caDeliveryBase() + ['rows' => [], 'active' => [], 'past' => [], 'counts' => ['all' => 0, 'active' => 0, 'delivered' => 0, 'failed' => 0], 'todayOnWay' => 0, 'monthFees' => '', 'lastMonthFees' => 0, 'monthCents' => 0, 'filter' => $filter, 'paused' => false];
+    $d['currency'] = (string) ($d['config']['currency'] ?? 'GHS');
+    $d['monthFees'] = dl_money(0, $d['currency']);
     if (!$d['ready']) {
         return $d;
     }

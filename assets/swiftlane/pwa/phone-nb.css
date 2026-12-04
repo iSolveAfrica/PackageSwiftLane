@@ -18,3 +18,7 @@
 .nb-ck input[type=checkbox]{position:absolute;opacity:0;width:0;height:0}
 .nb-ck{position:relative}
 .mx-f select.mx-in,.mx-f input.mx-in{width:100%;font:inherit;color:var(--ink);box-sizing:border-box}
+.mx-act button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer}
+.nb-tagbtn{font:inherit;cursor:pointer;background:transparent;border:1px solid var(--line-2);color:var(--ink)}
+.nb-sb[type=button]{font:inherit;cursor:pointer}
+.nb-seg.on span{font-weight:600}

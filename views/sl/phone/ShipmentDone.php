@@ -8,6 +8,7 @@ $slPhone['tab'] = 'Parcels';
 $lines = (array) ($d['lines'] ?? []);
 $size = (string) ($d['labelSize'] ?? '46');
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cship.css')) ?>">
 <?= sl_phoneTop('Shipment created', '', ['back' => sl_route('MyParcels')], sl_phoneIcon('help', 'Get help', 'support.php')) ?>
 <main class="mx-body">
 <?php if (!empty($d['missing'])): ?>

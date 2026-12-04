@@ -13,6 +13,7 @@ $card = function (array $r): string {
     return $o . '</a>';
 };
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cship.css')) ?>">
 <?= sl_phoneTop('My deliveries', '', ['back' => sl_route('MyAccount')], sl_phoneIcon('tag', 'Delivery pricing', sl_route('DeliveryPricing'))) ?>
 <main class="mx-body">
 <?php if (empty($d['ready'])): ?>

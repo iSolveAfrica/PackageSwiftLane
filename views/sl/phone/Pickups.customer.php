@@ -29,6 +29,7 @@ $steps = function (array $r) use ($stepLabels): string {
     return $o . '</ol>';
 };
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cship.css')) ?>">
 <?= sl_phoneTop('My pickups', '', ['back' => sl_route('MyAccount')], sl_phoneIcon('help', 'Get help', 'support.php')) ?>
 <main class="mx-body">
 <h2 class="b2-hl">My pickups<span><?= $openN > 0 ? sl_num($openN) . ' coming up.' : 'Nothing booked.' ?></span></h2>

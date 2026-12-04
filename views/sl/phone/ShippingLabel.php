@@ -10,6 +10,7 @@ $size = (string) ($d['size'] ?? '46');
 $copies = (int) ($d['copies'] ?? 1);
 $url = fn(array $p) => sl_url($p);
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cship.css')) ?>">
 <?= sl_phoneTop('Shipping label', '', ['back' => $d['back'] ?? sl_route('MyParcels')], sl_phoneIcon('help', 'Get help', 'support.php')) ?>
 <main class="mx-body">
 <?php if (!$l): ?>

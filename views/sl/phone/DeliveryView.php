@@ -9,6 +9,7 @@ $r = $d['request'] ?? null;
 $money = $d['money'] ?? fn($c) => (string) $c;
 $b = (array) ($d['breakdown'] ?? []);
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cship.css')) ?>">
 <?= sl_phoneTop($r ? 'Delivery ' . $d['ref'] : 'Delivery', '', ['back' => 'my_deliveries.php'], sl_phoneIcon('help', 'Get help', $r ? $d['helpUrl'] : 'support.php')) ?>
 <main class="mx-body">
 <?php if (!$r): ?>

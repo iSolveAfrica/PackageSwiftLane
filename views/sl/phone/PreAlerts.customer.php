@@ -13,6 +13,7 @@ $today = sl_date(date('Y-m-d'));
 $stCls = fn(array $r): string => !$r['open'] ? ($r['cls'] === 'delivered' ? 'ok' : '') : ($r['lateBy'] > 0 ? 'bad' : ($r['eta'] === $today ? '' : 'gr'));
 $stTxt = fn(array $r): string => $r['open'] ? ($r['lateBy'] > 0 ? 'Overdue' : ($r['eta'] === $today ? 'Due today' : 'Waiting')) : ($r['cls'] === 'delivered' ? 'Arrived' : 'Closed');
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cship.css')) ?>">
 <?= sl_phoneTop('Pre-alerts', '', ['back' => sl_route('MyParcels')], sl_phoneIcon('help', 'Get help', 'support.php')) ?>
 <main class="mx-body">
 <section class="b1-tiles">

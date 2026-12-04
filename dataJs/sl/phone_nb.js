@@ -69,6 +69,11 @@
       g.hidden = !g.querySelector('[data-nb-text]:not([hidden])');
     });
   });
+  /* checklist rows (.nb-ck): mirror the hidden checkbox on the label */
+  document.addEventListener('change', function (e) {
+    var c = e.target.closest('[data-nb-ck]');
+    if (c) { var l = c.closest('.nb-ck'); if (l) l.classList.toggle('on', c.checked); }
+  });
   /* load plan: save bay-row-tier positions (same endpoint and revision check as the web load plan) */
   document.addEventListener('submit', function (e) {
     var f = e.target.closest('form[data-nb-positions]');

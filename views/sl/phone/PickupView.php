@@ -7,6 +7,7 @@
 $slPhone['tab'] = 'Menu';
 $dig = fn($p) => preg_replace('/\D/', '', (string) $p);
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cship.css')) ?>">
 <?= sl_phoneTop(!empty($d['trk']) ? 'Pickup ' . $d['trk'] : 'Pickup', '', ['back' => $d['back'] ?? sl_route('Pickups')], sl_phoneIcon('help', 'Get help', 'support.php' . (!empty($d['id']) ? '?about=pickup:' . (int) $d['id'] : ''))) ?>
 <main class="mx-body">
 <?php if (!empty($d['missing'])): ?>

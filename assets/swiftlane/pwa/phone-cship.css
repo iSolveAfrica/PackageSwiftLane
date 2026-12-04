@@ -1,0 +1,12 @@
+/* Customer app · ship, pre-alert, pickup and door delivery screens (M-CShipDone, M-CLabel, M-CAddresses, M-CPreAlerts,
+   M-CPreAlertEdit, M-CPickups, M-CPickupView, M-CDeliveries, M-CDelivView). mx.css styles the design's segment and chip
+   groups as <button>s; these screens filter by URL, so the same look for links. */
+.mx-body .mx-seg a{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);font:500 13px var(--font);white-space:nowrap;text-decoration:none}
+.mx-body .mx-seg a.on{background:var(--ink);color:var(--inverse);border-color:var(--ink)}
+.mx-body .b2-chs a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2);background:var(--field);font:500 13px var(--font);color:var(--ink-2);white-space:nowrap;text-decoration:none}
+.mx-body .b2-chs a.on{background:var(--ink);color:var(--inverse);border-color:var(--ink)}
+.mx-body .mx-fseg span.on{background:var(--ink);color:var(--inverse)}
+.mx-body .mx-ph a{aspect-ratio:1;border-radius:14px;border:1.5px dashed var(--line-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);background:var(--card);text-decoration:none}
+.mx-body .b1-cf button,.mx-body .b2-cpy{cursor:pointer}
+.mx-body .b1-pair button,.mx-body .b2-gh[type=button],.mx-body button.b2-redb,.mx-body button.b2-cta{font:inherit;cursor:pointer}
+.mx-body .b1-card[hidden]{display:none}

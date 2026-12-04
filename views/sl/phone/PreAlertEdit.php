@@ -9,6 +9,7 @@ $r = $d['row'] ?? null;
 $back = sl_route('PreAlerts');
 $hdSt = fn(string $cls): string => $cls === 'delivered' ? 'ok' : ($cls === 'overdue' ? 'bad' : ($cls === 'pending' ? 'am' : ''));
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cship.css')) ?>">
 <?= sl_phoneTop('Edit pre-alert', '', ['back' => $back], sl_phoneIcon('help', 'Get help', 'support.php')) ?>
 <?php if (!$r): ?>
 <main class="mx-body"><?= sl_mxEmpty('inbox', 'Pre-alert not found', 'It may have been removed or belongs to another account.', 'My pre-alerts', $back) ?></main>

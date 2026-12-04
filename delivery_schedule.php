@@ -1,30 +1,27 @@
 <?php
-// *************************************************************************
-// * Delivery scheduling links (retired). Messages sent before the change  *
-// * carried a signed link here for up to 14 days; customer delivery        *
-// * bookings were removed from Notifications & Messages, so every link now *
-// * shows a friendly "this link has closed" page with the company contact. *
-// * Public page: no login, no data read from the token.                    *
-// *************************************************************************
-
-require_once("loader.php");
-require_once("helpers/ops_db.php");
-require_once("views/comms/public_shell.php");
-
+/**
+ * Delivery time link (design: M-CSlot). Online booking of a delivery window is retired (comms schema 2; helpers/comms.php
+ * keeps cdb_comm_delivery_slots for history only), so this page is the design's "link closed" state: the parcel the
+ * link was sent for (?t= signed token), the hub's phone and a way to track or sign in. HTTP 410 as before.
+ * The "choose a day and window" state has no backend to book into and is not shown.
+ */
+require_once 'loader.php';
+require_once 'helpers/ops_db.php';
+$user = new User();
 $core = new Core();
-$e = 'cdp_opsEsc';
-$phone = trim((string) ($core->c_phone ?? ''));
-$email = trim((string) ($core->site_email ?? ''));
+require_once 'helpers/sl_view.php';
+require_once 'helpers/sl_mx.php';
 http_response_code(410);
 header('Cache-Control: no-store');
-cdp_commPublicHead('Link closed', (string) $core->site_name);
-echo '<h1>This link has closed</h1>';
-echo '<p>Booking a delivery time online is no longer available. Our team will contact you to arrange the delivery of your parcel.</p>';
-if ($phone !== '' || $email !== '') {
-    echo '<p>Questions? Contact ' . $e((string) $core->site_name) . ($phone !== '' ? ' on <a href="tel:' . $e(preg_replace('/[^\d+]/', '', $phone)) . '">' . $e($phone) . '</a>' : '')
-        . ($phone !== '' && $email !== '' ? ' or ' : '') . ($email !== '' ? ' at <a href="mailto:' . $e($email) . '">' . $e($email) . '</a>' : '') . '.</p>';
-} else {
-    echo '<p>Questions? Reply to the message you received and we will help you.</p>';
+$id = cdp_opsVerify('slot', (string) ($_GET['t'] ?? ''));
+$slot = null;
+if ($id > 0 && sl_tableExists('cdb_comm_delivery_slots')) {
+    $slot = sl_row('SELECT entity_ref, slot_date, slot_window, status FROM cdb_comm_delivery_slots WHERE id = :id', [':id' => $id]);
 }
-echo '<p class="muted">You can follow your parcel any time with its tracking number on our website.</p>';
-cdp_commPublicFoot();
+$d = [
+    'ref' => (string) ($slot->entity_ref ?? ''),
+    'booked' => $slot && $slot->slot_date ? sl_date($slot->slot_date, 'D j M') . ($slot->slot_window ? ', ' . $slot->slot_window : '') : '',
+    'phone' => trim((string) ($core->c_phone ?? '')), 'email' => trim((string) ($core->site_email ?? '')),
+    'signedIn' => $user->cdp_loginCheck(), 'site' => (string) ($core->site_name ?? 'Swift Lane'),
+];
+sl_render('DeliverySlot', sl_mxPage(['id' => 'slot', 'title' => 'Delivery link', 'board' => 'DeliverySlot', 'plain' => true]), $d);

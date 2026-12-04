@@ -62,7 +62,7 @@ function sl_pickupViewData($user, $core, int $id): array
         'canCancel' => $user->cdp_hasPermission('cancel_pickup') && ($isClient ? $stage === 'requested' : in_array($stage, ['requested', 'scheduled'], true)),
         'canLabel' => $user->cdp_hasPermission(['print_pickup_label', 'print_label']),
         'canReceipt' => $user->cdp_hasPermission('print_shipment') || $isClient,
-        'cancelled' => $stage === 'issues', 'cancelNote' => $stage === 'issues' ? trim((string) (end($s['events'])->comments ?? '')) : '',
+        'cancelled' => $stage === 'issues', 'cancelNote' => $stage === 'issues' && $s['events'] ? trim((string) (end($s['events'])->comments ?? '')) : '',
         'back' => sl_route('Pickups'), 'isClient' => $isClient,
     ];
 }
