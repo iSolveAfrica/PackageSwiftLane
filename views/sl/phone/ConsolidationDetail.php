@@ -28,7 +28,7 @@ $show = array_slice($rows, 0, 25);
 <?php
 $acts = [];
 if ($can['edit'] !== '') $acts[] = [$can['edit'], 'scan', 'Add parcel'];
-$acts[] = ['consolidate_view.php?id=' . (int) $d['id'] . '&type=' . h($d['type']) . '&plan=1', 'layers', 'Load plan']; // M-LoadPlan
+$acts[] = ['consolidate_view.php?id=' . (int) ($d['id'] ?? ($_GET['id'] ?? 0)) . '&type=' . h($d['type']) . '&plan=1', 'layers', 'Load plan']; // M-LoadPlan
 if ($can['packing'] !== '') $acts[] = [$can['packing'], 'print', 'Packing list'];
 if ($can['print'] !== '') $acts[] = [$can['print'], 'file', 'Manifest'];
 if ($can['notify']) $acts[] = [sl_route('Broadcast', ['consolidation' => $d['code']]), 'send', 'Notify all'];
