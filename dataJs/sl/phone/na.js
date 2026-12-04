@@ -47,7 +47,7 @@
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-na-copy]'); if (!a) return; e.preventDefault();
     var t = a.getAttribute('data-na-copy');
-    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Link copied'); }, function () { prompt('Copy this link', t); });
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Copied'); }, function () { prompt('Copy this link', t); });
   });
 
   /* one-click POST that also accepts {ok:true}: <button data-na-post="url" data-p-...> */
@@ -85,6 +85,29 @@
     var b = e.target.closest('[data-cp-source] button'); if (!b) return;
     b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
   });
+
+  /* Customer history: find a customer (ajax action=customers&q=), rows link to ?user=ID */
+  var cq = document.querySelector('[data-cu-q]'), cout = document.querySelector('[data-cu-out]');
+  if (cq && cout && SL.get) {
+    var cuT, cuAjax = cq.getAttribute('data-cu-q'), cuBase = cout.getAttribute('data-cu-out');
+    cq.addEventListener('input', function () {
+      clearTimeout(cuT); var v = cq.value.trim();
+      if (v.length < 2) { cout.hidden = true; cout.replaceChildren(); return; }
+      cuT = setTimeout(function () {
+        SL.get(cuAjax, { action: 'customers', q: v }).then(function (j) {
+          cout.replaceChildren(); cout.hidden = false;
+          var rows = isOk(j) ? (j.rows || []) : [];
+          if (!rows.length) { cout.append(el('div', 'mxp-empty', isOk(j) ? 'No customer matches.' : (j.message || 'Search failed.'))); return; }
+          rows.forEach(function (c) {
+            var a = el('a', 'mx-row'); a.href = cuBase + encodeURIComponent(c.id);
+            var av = el('span', 'mx-ava', esc(c.name).split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase() || '?');
+            var rm = el('span', 'mx-rm'); rm.append(el('b', '', c.name || 'Customer'), el('small', '', [c.locker, c.phone, c.email].filter(Boolean).join(' · ')));
+            a.append(av, rm); cout.append(a);
+          });
+        }).catch(function () { cout.hidden = false; cout.replaceChildren(el('div', 'mxp-empty', 'Search failed. Check the connection.')); });
+      }, 250);
+    });
+  }
 
   /* WhatsApp screen: connection card + chat list from ajax/comms/wa_web_ajax.php */
   var ww = document.querySelector('[data-ww-list]');

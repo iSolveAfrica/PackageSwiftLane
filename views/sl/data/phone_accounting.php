@@ -68,7 +68,7 @@ function sl_phoneAccBanking(SwiftAccounting $s, array $dash, string $to): array
 {
     $ov = sl_phoneAccOverview($s, $dash, $dash['from'], $to);
     $stmt = $s->query('SELECT st.*, a.name, a.code FROM cdb_acc_statements st JOIN cdb_acc_accounts a ON a.id=st.account_id ORDER BY st.status=\'draft\' DESC, st.end_date DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC) ?: null;
-    $stmtLines = $stmt ? $s->query('SELECT COUNT(*) total, SUM(state<>\'unmatched\') matched FROM cdb_acc_bank_lines WHERE account_id=? AND value_date BETWEEN ? AND ?', [$stmt['account_id'], $stmt['start_date'], $stmt['end_date']])->fetch(PDO::FETCH_ASSOC) : ['total' => 0, 'matched' => 0];
+    $stmtLines = $stmt ? $s->query('SELECT COUNT(*) total, SUM(state<>\'unmatched\') matched, COALESCE(SUM(CASE WHEN state=\'unmatched\' THEN amount ELSE 0 END),0) diff FROM cdb_acc_bank_lines WHERE account_id=? AND value_date BETWEEN ? AND ?', [$stmt['account_id'], $stmt['start_date'], $stmt['end_date']])->fetch(PDO::FETCH_ASSOC) : ['total' => 0, 'matched' => 0, 'diff' => 0];
     $unmatchedSum = (int) $s->query("SELECT COALESCE(SUM(amount),0) FROM cdb_acc_bank_lines WHERE state='unmatched'")->fetchColumn();
     $lines = $s->query("SELECT b.*, a.name bank, sa.name suggested_name, l.description ledger_desc, la.name ledger_account, la.code ledger_code
         FROM cdb_acc_bank_lines b JOIN cdb_acc_accounts a ON a.id=b.account_id LEFT JOIN cdb_acc_accounts sa ON sa.id=b.suggested_account
@@ -79,7 +79,7 @@ function sl_phoneAccBanking(SwiftAccounting $s, array $dash, string $to): array
         WHERE b.state='unmatched' ORDER BY b.value_date DESC LIMIT 8")->fetchAll(PDO::FETCH_ASSOC);
     $rules = $s->query('SELECT r.*, a.name account FROM cdb_acc_rules r JOIN cdb_acc_accounts a ON a.id=r.account_id WHERE r.active=1 ORDER BY r.priority, r.id LIMIT 12')->fetchAll(PDO::FETCH_ASSOC);
     $transfers = $s->query("SELECT j.id, j.entry_date, j.description, SUM(l.debit) amount FROM cdb_acc_journals j JOIN cdb_acc_lines l ON l.journal_id=j.id WHERE j.status='posted' AND j.source_key LIKE 'transfer%' GROUP BY j.id ORDER BY j.entry_date DESC, j.id DESC LIMIT 8")->fetchAll(PDO::FETCH_ASSOC);
-    return $ov + ['stmt' => $stmt, 'stmtTotal' => (int) ($stmtLines['total'] ?? 0), 'stmtMatched' => (int) ($stmtLines['matched'] ?? 0), 'unmatchedSum' => $unmatchedSum, 'lines' => $lines, 'unmatchedLines' => $unmatched, 'rules' => $rules, 'transfers' => $transfers];
+    return $ov + ['stmt' => $stmt, 'stmtTotal' => (int) ($stmtLines['total'] ?? 0), 'stmtMatched' => (int) ($stmtLines['matched'] ?? 0), 'stmtDiff' => (int) ($stmtLines['diff'] ?? 0), 'unmatchedSum' => $unmatchedSum, 'lines' => $lines, 'unmatchedLines' => $unmatched, 'rules' => $rules, 'transfers' => $transfers];
 }
 
 /** Expenses & bills: register, supplier bills, billable expenses, where money goes. */
@@ -119,7 +119,7 @@ function sl_phoneAccReports(SwiftAccounting $s, string $from, string $to): array
     try { foreach (acc_report($s, 'cash_flows', $from, $to) as $r) $cash[] = ['activity' => ucfirst((string) ($r['Activity'] ?: 'operating')), 'net' => acc_parseMoney($r['Net']), 'in' => acc_parseMoney($r['Receipts']), 'out' => acc_parseMoney($r['Payments'])]; } catch (Throwable $e) { $cash = []; }
     $cashMax = max(1, ...array_merge([0], array_map(fn($c) => abs((int) round($c['net'] * 100)), $cash)));
     $tax = [];
-    try { foreach (acc_report($s, 'tax_liability', $from, $to) as $r) $tax[] = ['account' => (string) $r['Account'], 'charged' => acc_parseMoney($r['Charged']), 'paid' => acc_parseMoney($r['Paid / adjusted']), 'due' => acc_parseMoney($r['Liability'])]; } catch (Throwable $e) { $tax = []; }
+    try { foreach (acc_report($s, 'tax_liability', $from, $to) as $r) $tax[] = ['account' => (string) ($r['Account'] ?? $r['Tax box'] ?? ''), 'charged' => acc_parseMoney($r['Charged']), 'paid' => acc_parseMoney($r['Paid / adjusted']), 'due' => acc_parseMoney($r['Liability'])]; } catch (Throwable $e) { $tax = []; }
     $taxDue = array_sum(array_map(fn($t) => $t['due'], $tax));
     return ['incomeLines' => array_slice($incomeLines, 0, 4), 'expenseLines' => array_slice($expenseLines, 0, 4), 'income' => $income, 'expense' => $expense, 'profit' => $profit,
         'margin' => $income > 0 ? (int) round($profit / $income * 100) : 0, 'assets' => $assets, 'liabilities' => $liabilities, 'equity' => $equity, 'cash' => $cash, 'cashMax' => $cashMax, 'tax' => $tax, 'taxDue' => (int) round($taxDue * 100)];
