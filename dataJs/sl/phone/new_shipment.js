@@ -184,7 +184,7 @@
         saved = true;
         SL.toast((j.messages || ['Shipment created']).join(' '));
         var id = j.shipment_id || '';
-        setTimeout(function () { location.href = next ? f.getAttribute('data-new') + '?saved=' + encodeURIComponent(id) : f.getAttribute('data-detail') + '?id=' + encodeURIComponent(id); }, 400);
+        setTimeout(function () { location.href = next ? f.getAttribute('data-new') + '?saved=' + encodeURIComponent(id) : f.getAttribute('data-new') + '?done=' + encodeURIComponent(id); }, 400);
         return;
       }
       var errs = j.errors || {}, first = '';

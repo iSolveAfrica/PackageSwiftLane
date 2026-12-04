@@ -1,0 +1,40 @@
+/* Phone screens: developer, settings and customer additions (nd- group). Extras the canvas sheet does not
+   carry: real form controls inside the design's .mx-in boxes, link chips and the fixed-width tick grid. Scoped
+   to .ndp so shared components keep their look. */
+.ndp input.mx-in,.ndp select.mx-in,.ndp textarea.mx-in{width:100%;font:inherit;color:var(--ink);outline:none;appearance:none;-webkit-appearance:none}
+.ndp select.mx-in{background:var(--field) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239D9B95%27 stroke-width=%272%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E") right 12px center/16px no-repeat;padding-right:36px}
+.ndp textarea.mx-in{min-height:84px;padding:12px 14px;resize:vertical}
+.ndp input.mx-in:focus,.ndp select.mx-in:focus,.ndp textarea.mx-in:focus{border-color:var(--ink)}
+.ndp .mx-chips a,.ndp .mx-chips button,.ndp .mx-chips label{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;border-radius:99px;background:var(--active);border:0;font:500 12.5px var(--font);color:var(--ink-2);text-decoration:none;cursor:pointer}
+.ndp .mx-chips a.on,.ndp .mx-chips button.on,.ndp .mx-chips label.on{background:var(--ink);color:var(--inverse)}
+.ndp .mx-chips label input{position:absolute;opacity:0;width:1px;height:1px}
+.ndp .mx-seg a{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);font:500 13px var(--font);white-space:nowrap;text-decoration:none}
+.ndp .mx-seg a.on{background:var(--ink);color:var(--inverse);border-color:var(--ink)}
+.ndp .nd-tks{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}
+.ndp .nd-tk{position:relative;cursor:pointer}
+.ndp .nd-tk input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.ndp .nd-tk.ro{cursor:default}
+.ndp .nd-tk.ro input{cursor:default}
+.ndp .nd-tk.inh i{background:var(--line-2);border-color:var(--line-2)}
+.ndp .nd-sb{background:transparent;font:inherit;cursor:pointer}
+.ndp .nd-sb:disabled{opacity:.45;cursor:default}
+.ndp .nd-chk input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
+.ndp details.nd-run{display:contents}
+.ndp details.nd-run>summary{list-style:none}
+.ndp details.nd-run>summary::-webkit-details-marker{display:none}
+.ndp .nd-pop{display:flex;flex-direction:column;gap:10px;padding:10px 14px 14px;background:var(--field);border-top:1px solid var(--line)}
+.ndp .nd-opt input{position:absolute;opacity:0;width:1px;height:1px}
+.ndp .nd-opt{position:relative}
+.ndp .nd-fl label{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;background:var(--active);font-size:11px;color:var(--ink-2);cursor:pointer}
+.ndp .nd-fl label input{width:14px;height:14px;margin:0;accent-color:var(--ink)}
+.ndp .nd-lo.drag{box-shadow:0 12px 28px rgba(0,0,0,.18);position:relative;z-index:3;background:var(--card)}
+.ndp .nd-grip{border:0;background:transparent;touch-action:none}
+.ndp .nd-mv{display:flex;flex-direction:column;gap:2px;flex:none}
+.ndp .nd-mv button{width:28px;height:22px;border-radius:7px;border:1px solid var(--line-2);background:var(--field);color:var(--ink);font-size:11px;cursor:pointer}
+.ndp .nd-mv button:disabled{opacity:.3}
+.ndp .nd-frame{width:100%;height:420px;border:0;border-radius:14px;background:#fff}
+.ndp .nd-pre{margin:0;padding:12px 14px;font:11.5px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word;color:var(--ink-2);max-height:260px;overflow:auto}
+.ndp .nd-map{height:170px;border-radius:16px;overflow:hidden;background:var(--field);border:1px solid var(--line)}
+.ndp .nd-map>div{height:100%}
+.ndp .nd-hide{display:none}
+.ndp .nd-mig .nd-cr form{margin:0}

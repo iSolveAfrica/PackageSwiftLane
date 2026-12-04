@@ -1,0 +1,8 @@
+/* Customer parcels group (M-CShipments, M-CPackages, M-CPackage, M-CJourney): small additions to mx.css components. */
+.b1-dd div{position:relative}
+.b1-dd select{appearance:none;-webkit-appearance:none;flex:1;min-width:0;border:0;background:transparent;font:inherit;color:inherit;padding:0 22px 0 0;min-height:40px}
+.b1-dd div > .ic{position:absolute;right:18px;top:50%;transform:translateY(-50%);pointer-events:none}
+.b1-tr span small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.b1-form .mx-f select,.b1-form .mx-f textarea{width:100%;border:0;background:transparent;font:inherit;color:inherit;resize:vertical;padding:0}
+.b1-form .mx-in.area{min-height:72px;align-items:flex-start}
+.b1-code.plain span{font-size:22px}
