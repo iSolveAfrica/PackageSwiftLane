@@ -35,3 +35,9 @@ $cmShare = 'Fingerprint sign-in';
 <?php include __DIR__ . '/_cmore.php'; ?>
 </main>
 <div class="mx-foot"><div class="b3-ft"><a class="b3-gh" href="<?= h($d['back']) ?>">Done</a><?php if ($on): ?><button type="button" class="mx-btn" data-pk-add data-pk-needs hidden><i class="ic ic-sm i-key" aria-hidden="true"></i>Set up on this device</button><button type="button" class="mx-btn" disabled data-pk-unsupported hidden><i class="ic ic-sm i-key" aria-hidden="true"></i>Not supported here</button><?php else: ?><button type="button" class="mx-btn" disabled aria-disabled="true"><i class="ic ic-sm i-key" aria-hidden="true"></i>Set up on this device</button><?php endif; ?></div></div>
+<?php if ($on): ?>
+<script>
+/* passkey.js marks [data-pk-add] .loading while the phone asks for the fingerprint; when that ends, show what is really stored. */
+(function () { document.querySelectorAll('[data-pk-add]').forEach(function (b) { var busy = false; new MutationObserver(function () { var now = b.classList.contains('loading'); if (busy && !now) setTimeout(function () { location.reload(); }, 600); busy = now; }).observe(b, { attributes: true, attributeFilter: ['class'] }); }); })();
+</script>
+<?php endif; ?>
