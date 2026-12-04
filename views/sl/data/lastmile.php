@@ -53,6 +53,12 @@ function sl_lastMileData($user, $core): array
     $routeToday = (int) sl_scalar("SELECT COUNT(DISTINCT t.order_track) FROM cdb_courier_track t WHERE t.status_courier = 7 AND DATE(t.t_date) = CURDATE()");
     $cod = sl_row("SELECT COUNT(*) AS n, COALESCE(SUM(o.total_order),0) AS amt, COUNT(DISTINCT o.driver_id) AS riders FROM cdb_add_order o WHERE $out AND o.order_payment_method = 1 AND o.status_invoice = 23");
     $fail7 = (int) sl_scalar("SELECT COUNT(*) FROM cdb_courier_track t WHERE t.status_courier IN (12,16) AND t.t_date >= CURDATE() - INTERVAL 6 DAY");
+    // Running late: out for delivery with no scan activity for over 3 hours.
+    // The freshest signal for a parcel is its latest tracking scan; a parcel
+    // sent out and then silent for hours is the one worth chasing first.
+    $lateHours = 3;
+    $lateN = (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order o WHERE $out
+        AND COALESCE((SELECT MAX(t.t_date) FROM cdb_courier_track t WHERE t.order_track = o.order_no), o.order_datetime) < NOW() - INTERVAL $lateHours HOUR");
     $del7 = (int) sl_scalar("SELECT COUNT(DISTINCT t.order_track) FROM cdb_courier_track t WHERE t.status_courier = 8 AND t.t_date >= CURDATE() - INTERVAL 6 DAY");
     $unzoned = 0;
     $byZone = [];
@@ -78,6 +84,7 @@ function sl_lastMileData($user, $core): array
         ['icon' => 'i-truck', 'l' => 'Out for delivery', 'v' => sl_num($outN), 's' => $routeToday . ' sent out today', 'sp' => $spRoute],
         ['icon' => 'i-check', 'l' => 'Delivered today', 'v' => sl_num($delToday), 's' => sl_num($del7) . ' in 7 days', 'sp' => $spDel],
         ['icon' => 'i-alert', 'l' => 'Failed attempts today', 'v' => sl_num($failToday), 's' => $fail7 . ' in 7 days · ' . (($del7 + $fail7) ? sl_pct($fail7, $del7 + $fail7) : 0) . '% of attempts', 'sp' => $spFail],
+        ['icon' => 'i-clock', 'l' => 'Running late', 'v' => sl_num($lateN), 's' => $lateN ? "No scan for over {$lateHours}h while out" : 'Every parcel scanned within ' . $lateHours . 'h', 'sp' => []],
         ['icon' => 'i-dollar', 'l' => 'COD to collect', 'v' => sl_money($cod->amt), 's' => (int) $cod->n . ' parcels · ' . (int) $cod->riders . ' riders', 'sp' => []],
         ['icon' => 'i-pin', 'l' => 'Without a zone', 'v' => sl_num($unzoned), 's' => $zones ? count($zones) . ' zones set up' : 'No zones yet', 'sp' => []],
     ];
@@ -109,10 +116,17 @@ function sl_lastMileData($user, $core): array
     $d['stops'] = [];
     if ($sel) {
         $i = 0;
-        foreach (sl_rows("SELECT o.order_no, o.status_courier, CONCAT(r.fname,' ',r.lname) AS who, a.recipient_city, a.recipient_address, s.mod_style FROM cdb_add_order o LEFT JOIN cdb_recipients r ON r.id = o.receiver_id LEFT JOIN cdb_address_shipments a ON a.order_id = o.order_id LEFT JOIN cdb_styles s ON s.id = o.status_courier WHERE o.driver_id = :r AND o.is_deleted = 0 AND (o.status_courier IN (5,6,7) OR o.order_no IN (SELECT order_track FROM cdb_courier_track WHERE DATE(t_date) = CURDATE() AND status_courier IN (8,12,16))) ORDER BY FIELD(o.status_courier,7,5,6,8,12,16), a.recipient_city LIMIT 30", [':r' => $sel]) as $s) {
+        foreach (sl_rows("SELECT o.order_no, o.status_courier, CONCAT(r.fname,' ',r.lname) AS who, a.recipient_city, a.recipient_address, s.mod_style,
+                (SELECT MAX(t.t_date) FROM cdb_courier_track t WHERE t.order_track = o.order_no) AS last_scan, o.order_datetime
+                FROM cdb_add_order o LEFT JOIN cdb_recipients r ON r.id = o.receiver_id LEFT JOIN cdb_address_shipments a ON a.order_id = o.order_id LEFT JOIN cdb_styles s ON s.id = o.status_courier WHERE o.driver_id = :r AND o.is_deleted = 0 AND (o.status_courier IN (5,6,7) OR o.order_no IN (SELECT order_track FROM cdb_courier_track WHERE DATE(t_date) = CURDATE() AND status_courier IN (8,12,16))) ORDER BY FIELD(o.status_courier,7,5,6,8,12,16), a.recipient_city LIMIT 30", [':r' => $sel]) as $s) {
             $z = sl_lmZoneFor((string) $s->recipient_city, $zones);
             $st = (int) $s->status_courier;
-            $d['stops'][] = ['n' => ++$i, 'who' => trim((string) $s->who) ?: $s->order_no, 'where' => trim(($s->recipient_address ?: '') . ($s->recipient_city ? ', ' . $s->recipient_city : ''), ', ') ?: '—', 'zone' => $z ? $z['name'] : 'no zone', 'trk' => $s->order_no, 'st' => str_replace('_', ' ', (string) $s->mod_style), 'pc' => sl_statusClass($st)];
+            // A stop still out whose last scan is older than the SLA is late.
+            $lastSeen = $s->last_scan ?: $s->order_datetime;
+            $isLate = in_array($st, [5, 7], true) && $lastSeen && strtotime($lastSeen) < time() - $lateHours * 3600;
+            $stTxt = str_replace('_', ' ', (string) $s->mod_style);
+            if ($isLate) $stTxt .= ' · late ' . max(1, (int) floor((time() - strtotime($lastSeen)) / 3600)) . 'h';
+            $d['stops'][] = ['n' => ++$i, 'who' => trim((string) $s->who) ?: $s->order_no, 'where' => trim(($s->recipient_address ?: '') . ($s->recipient_city ? ', ' . $s->recipient_city : ''), ', ') ?: '—', 'zone' => $z ? $z['name'] : 'no zone', 'trk' => $s->order_no, 'st' => $stTxt, 'pc' => $isLate ? 'overdue' : sl_statusClass($st)];
         }
     }
     // COD per rider
