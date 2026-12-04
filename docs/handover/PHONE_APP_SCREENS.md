@@ -1,7 +1,7 @@
 # Phone app screens
 
 The owner's rule: **computers and tablets get the web design; phones get the mobile app design** (design canvas
-"Swift Lane UI Redesign", Page 2, the 154 `M-*` screens). Phones are also asked to install the app.
+"Swift Lane UI Redesign", Page 2, the 241 `M-*` screens). Phones are also asked to install the app.
 
 ## How a request is served
 
@@ -68,3 +68,36 @@ sessions, payment gateway on/off from the phone.
 - Setup checks (`helpers/sl_setup_checks.php`) on Settings: no payment method switched on, and door delivery priced
   in another currency without an exchange rate. Customers see a plain notice on the shipment form when booking
   cannot succeed.
+
+## Second wave (design canvas update, 2026-12-04)
+
+Page 2 grew from 154 to 241 screens; every one now has a phone template (views/sl/data/app_screens.php is the
+full map). New groups:
+
+- **Chat, notice board, file sharing, Notifications & Messages** (na-): internal_chat.php (+?chat=),
+  notice_board.php, file_sharing.php, comms_automations/statuses/outbox/customers/surveys/settings.php,
+  whatsapp_web.php. Shared: views/sl/phone/_na_nav.php, _na_more.php, dataJs/sl/phone/na.js, ichat.js.
+- **Control towers and routing** (nb-): courier_list.php?panel=tower, customer_packages_list.php?panel=tower,
+  consolidate_view.php?plan=1 (load plan, table cdb_consolidation_load_plans), handover_log.php,
+  rider_tracking.php, smart_routing.php (+?route=), route_planner.php. Shared: views/sl/phone/_nb.php,
+  dataJs/sl/phone_nb.js, views/sl/data/phone_towers.php.
+- **HR & payroll, attendance, Finance & Accounting** (nc-): hrm.php (+?view=payroll|leave), attendance.php,
+  hr_signin.php, staff_profile.php, accounting*.php, invoice_builder.php, cost_management.php.
+  Shared: views/sl/data/phone_hrm.php, phone_accounting.php, dataJs/sl/phone_hrm.js.
+- **Developer & settings** (nd-): dev_engineering/security/traces/database.php, maps_settings.php,
+  status_pictures.php, app_screens.php, permission_catalogue.php, receipt_studio.php.
+- **Role homes** (rv-): index.php on a phone shows a role-specific home (helpers/sl_role_home.php: identity
+  card, detection note, role KPIs, work list, super-admin "view as" chips); departments.php is the
+  Roles & departments explainer.
+- **Customer app additions**: own screens for shipments/packages lists, full journey (?journey=1),
+  shipping label (shipping_label.php), addresses (client_virtual_mail_box_addresses.php), pre-alerts list/edit,
+  pickups (+pickup_view.php), deliveries (my_deliveries.php), payments (my_payments.php), receipts
+  (my_bills.php?receipt=), payment result, menu (customer_menu.php — the tab bar's Menu target), account
+  overview (my_account.php), profile details, security & ID, passkeys.php, help centre / requests / new request /
+  one request (support.php views), survey.php, terms.php, close_account.php, forgot-code state, workspace,
+  notice board and shared files.
+- compose_message.php and newsletter.php redirect to comms_send.php, whose phone screen is the M-Compose
+  template (views/sl/phone/CommsSend.php).
+
+The canvas's newer component CSS (na-, nb-, nc-, nd-, rv-, dk-) lives in assets/swiftlane/pwa/phone-design.css,
+loaded by views/sl/phone/_start.php on every phone screen.
