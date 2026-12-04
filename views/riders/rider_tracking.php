@@ -112,6 +112,19 @@ $userData = $user->cdp_getUserData();
         var state = { riders: [], shipments: [], filter: 'all', search: '', selected: null };
         var markers = {};
         var firstFit = true;
+        var trailLine = null;
+
+        function loadTrail(id) {
+            fetch('ajax/riders/rider_trail_ajax.php?driver_id=' + id + '&hours=3', { headers: { 'X-CSRF-Token': CSRF } })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (trailLine) { map.removeLayer(trailLine); trailLine = null; }
+                    if (d.success && d.points.length > 1 && state.selected === id) {
+                        trailLine = L.polyline(d.points, { color: '#2f6bff', weight: 3, opacity: .6, dashArray: '1 6' }).addTo(map);
+                    }
+                })
+                .catch(function () {});
+        }
 
         // ---- map -----------------------------------------------------------
         var map = L.map('rtMap', { zoomControl: false, attributionControl: true });
@@ -254,16 +267,24 @@ $userData = $user->cdp_getUserData();
                 (r.email ? '<a class="rt-icon-btn" href="mailto:' + esc(r.email) + '" title="Email"><iconify-icon icon="solar:letter-linear"></iconify-icon></a>' : '') +
                 '</div></div>';
             sh.slice(0, 4).forEach(function (s) {
+                var stage = '';
+                if (s.stage_mins != null) {
+                    stage = '<div class="rt-meta"><span>In this stage</span><span><b' +
+                        (s.overdue ? ' style="color:var(--rt-red)"' : '') + '>' + s.stage_mins + ' min' +
+                        (s.overdue ? ' - overdue' : '') + '</b></span>' +
+                        (s.price != null ? '<span>Fee <b>' + Number(s.price).toFixed(2) + '</b></span>' : '') + '</div>';
+                }
                 html += '<div class="rt-item" style="cursor:default">' +
                     '<div class="rt-item-top"><div class="rt-id"><b>' + esc(s.track) + '</b><span>' + esc(s.status_label) + '</span></div>' +
                     '<span class="rt-badge ' + s.state + '">' + stateLabel[s.state] + '</span></div>' +
-                    shipmentRow(s) + '</div>';
+                    shipmentRow(s) + stage + '</div>';
             });
             html += '</div>';
             box.innerHTML = html;
             box.classList.add('open');
             document.getElementById('rtDetailClose').addEventListener('click', function () {
                 state.selected = null; box.classList.remove('open'); renderList();
+                if (trailLine) { map.removeLayer(trailLine); trailLine = null; }
             });
         }
 
@@ -273,6 +294,7 @@ $userData = $user->cdp_getUserData();
             if (r && pan && r.lat != null) map.panTo([r.lat, r.lng]);
             renderList();
             renderDetail();
+            loadTrail(id);
         }
 
         // ---- data ----------------------------------------------------------

@@ -57,7 +57,10 @@ if (!function_exists('cdp_riderTrackingEnsureSchema')) {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         $db->cdp_execute();
 
-        // One row per rider assignment made from the dispatch board.
+        // One row per rider assignment made from the dispatch board. Stage
+        // timestamps make the whole last mile measurable: assigned -> picked
+        // -> moving -> delivered, plus a delivery confirmation code that the
+        // recipient gives the rider at the door.
         $db->cdp_query("CREATE TABLE IF NOT EXISTS cdb_rider_dispatch (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
             order_id INT UNSIGNED NOT NULL,
@@ -67,12 +70,89 @@ if (!function_exists('cdp_riderTrackingEnsureSchema')) {
             zone_id INT UNSIGNED DEFAULT NULL,
             zone_name VARCHAR(120) DEFAULT NULL,
             price_source ENUM('zone','manual') NOT NULL DEFAULT 'manual',
+            delivery_code VARCHAR(8) DEFAULT NULL,
             assigned_by INT UNSIGNED NOT NULL,
             assigned_at DATETIME NOT NULL,
+            picked_at DATETIME DEFAULT NULL,
+            moving_at DATETIME DEFAULT NULL,
+            delivered_at DATETIME DEFAULT NULL,
             UNIQUE KEY uq_order (order_id),
             KEY idx_driver (driver_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         $db->cdp_execute();
+
+        // Upgrade path for installs that created cdb_rider_dispatch before
+        // the stage columns existed.
+        foreach (['delivery_code' => "VARCHAR(8) DEFAULT NULL",
+                  'picked_at'     => "DATETIME DEFAULT NULL",
+                  'moving_at'     => "DATETIME DEFAULT NULL",
+                  'delivered_at'  => "DATETIME DEFAULT NULL"] as $col => $ddl) {
+            $c = new Conexion;
+            $c->cdp_query("SELECT COUNT(*) AS n FROM information_schema.COLUMNS
+                           WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_rider_dispatch' AND COLUMN_NAME = :col");
+            $c->bind(':col', $col);
+            $row = $c->cdp_registro();
+            if ($row && (int) $row->n === 0) {
+                $a = new Conexion;
+                $a->cdp_query("ALTER TABLE cdb_rider_dispatch ADD COLUMN $col $ddl");
+                $a->cdp_execute();
+            }
+        }
+    }
+}
+
+if (!function_exists('cdp_riderStageSla')) {
+
+    /**
+     * SLA thresholds (minutes) per rider flow stage. A shipment that has sat
+     * in a stage longer than its threshold is flagged as delayed on the
+     * tracking board - far smarter than the old "older than 24h" heuristic.
+     */
+    function cdp_riderStageSla()
+    {
+        return [
+            'Rider Assigned'       => 45,   // rider should pick up within 45 min
+            'Rider Package Pickup' => 20,   // should start moving within 20 min
+            'Rider On The Move'    => 180,  // should deliver within 3 h
+        ];
+    }
+}
+
+if (!function_exists('cdp_riderStageTiming')) {
+
+    /**
+     * Given the current status label and the dispatch row, return
+     * [stage_started (datetime|null), minutes_in_stage, overdue(bool)].
+     */
+    function cdp_riderStageTiming($statusLabel, $dispatch)
+    {
+        $label = strtolower((string) $statusLabel);
+        $start = null;
+        if ($dispatch) {
+            if (strpos($label, 'rider on the move') !== false)         $start = $dispatch->moving_at ?: $dispatch->picked_at ?: $dispatch->assigned_at;
+            elseif (strpos($label, 'rider package pickup') !== false)  $start = $dispatch->picked_at ?: $dispatch->assigned_at;
+            elseif (strpos($label, 'rider assigned') !== false)        $start = $dispatch->assigned_at;
+        }
+        if (!$start) return [null, null, false];
+
+        $mins = (int) floor((time() - strtotime($start)) / 60);
+        $overdue = false;
+        foreach (cdp_riderStageSla() as $stage => $sla) {
+            if (strpos($label, strtolower($stage)) !== false) { $overdue = $mins > $sla; break; }
+        }
+        return [$start, $mins, $overdue];
+    }
+}
+
+if (!function_exists('cdp_riderHaversineKm')) {
+
+    function cdp_riderHaversineKm($lat1, $lng1, $lat2, $lng2)
+    {
+        $r = 6371.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+        return $r * 2 * atan2(sqrt($a), sqrt(1 - $a));
     }
 }
 
@@ -153,6 +233,19 @@ if (!function_exists('cdp_riderSetOrderStatus')) {
         $t->bind(':status_courier', $statusId);
         $t->bind(':user_id', $actorUserId);
         $t->cdp_execute();
+
+        // Stamp the stage on the dispatch record so every leg of the last
+        // mile is measurable (assignment -> pickup -> moving -> delivered).
+        $stageCol = null;
+        if ($statusLabel === 'Rider Package Pickup') $stageCol = 'picked_at';
+        elseif ($statusLabel === 'Rider On The Move') $stageCol = 'moving_at';
+        elseif ($statusLabel === 'Rider Delivered')   $stageCol = 'delivered_at';
+        if ($stageCol) {
+            $d = new Conexion;
+            $d->cdp_query("UPDATE cdb_rider_dispatch SET $stageCol = NOW() WHERE order_id = :order_id AND $stageCol IS NULL");
+            $d->bind(':order_id', $orderId);
+            $d->cdp_execute();
+        }
 
         return true;
     }

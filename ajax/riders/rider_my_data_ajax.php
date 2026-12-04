@@ -36,7 +36,8 @@ $earningsToday = 0.0;
 
 // Dispatch prices for this rider's orders (keyed by order_id).
 $db = new Conexion;
-$db->cdp_query("SELECT order_id, delivery_price, zone_name FROM cdb_rider_dispatch WHERE driver_id = :driver_id");
+$db->cdp_query("SELECT order_id, delivery_price, zone_name, delivery_code, assigned_at, picked_at, moving_at, delivered_at
+                FROM cdb_rider_dispatch WHERE driver_id = :driver_id");
 $db->bind(':driver_id', $driverId);
 $dispatch = [];
 foreach ($db->cdp_registros() ?: [] as $d) {
@@ -71,6 +72,14 @@ foreach (cdp_riderActiveShipments($driverId, 150) as $s) {
         'delivery_price'   => $disp ? (float) $disp->delivery_price : null,
         'zone'             => $disp ? $disp->zone_name : null,
         'next_action'      => cdp_riderNextStatus($s->status_label),
+        'needs_code'       => $disp && $disp->delivery_code !== null && $disp->delivery_code !== '',
+        'timeline'         => $disp ? [
+            'assigned_at' => $disp->assigned_at,
+            'picked_at'   => $disp->picked_at,
+            'moving_at'   => $disp->moving_at,
+        ] : null,
+        'stage_mins'       => ($t = cdp_riderStageTiming($s->status_label, $disp)) ? $t[1] : null,
+        'overdue'          => $t ? $t[2] : false,
     ];
 }
 

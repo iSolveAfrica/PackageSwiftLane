@@ -62,8 +62,19 @@ $shipments = [];
 $k = ['on_route' => 0, 'delayed' => 0, 'loading' => 0, 'delivered_today' => 0];
 $today = date('Y-m-d');
 
+// Dispatch rows (stage timestamps + price) keyed by order_id.
+$db->cdp_query("SELECT order_id, delivery_price, zone_name, assigned_at, picked_at, moving_at, delivered_at FROM cdb_rider_dispatch");
+$dispatchMap = [];
+foreach ($db->cdp_registros() ?: [] as $d) $dispatchMap[(int) $d->order_id] = $d;
+
 foreach (cdp_riderActiveShipments(null, 200) as $s) {
     $state = cdp_riderShipmentState($s->status_label, $s->order_datetime);
+
+    // Smart delay detection: a shipment that has sat in its rider stage past
+    // the stage SLA is flagged delayed, whatever its nominal status says.
+    $disp = $dispatchMap[(int) $s->order_id] ?? null;
+    list($stageStart, $stageMins, $overdue) = cdp_riderStageTiming($s->status_label, $disp);
+    if ($overdue && $state !== 'delivered' && $state !== 'cancelled') $state = 'delayed';
 
     if ($state === 'delivered') {
         if ($s->order_deli_time && substr($s->order_deli_time, 0, 10) === $today) $k['delivered_today']++;
@@ -85,6 +96,10 @@ foreach (cdp_riderActiveShipments(null, 200) as $s) {
         'destination_full' => $s->recipient_address,
         'order_date'   => $s->order_date,
         'delivered_at' => $s->order_deli_time,
+        'price'        => $disp ? (float) $disp->delivery_price : null,
+        'zone'         => $disp ? $disp->zone_name : null,
+        'stage_mins'   => $stageMins,
+        'overdue'      => $overdue,
     ];
 
     // Keep the board focused: active work + today's deliveries.
