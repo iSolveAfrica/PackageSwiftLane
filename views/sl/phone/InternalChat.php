@@ -110,7 +110,7 @@ $notifUrl = sl_route('MyNotifications');
 <?= sl_mxEmpty('message', 'No conversations yet', 'Tap a person below to start a direct message, or tick two or more to create a group.') ?>
 <?php endif; ?>
 </div>
-<div data-mx-panel-of="people">
+<div data-mx-panel-of="people" hidden>
 <div class="mx-sec"><h2>People in the company</h2><span><?= count($people) ?> people</span></div>
 <p class="na-hint">Tap a person to chat. Tick two or more to start a group.</p>
 <?php if ($people): ?>
@@ -126,7 +126,7 @@ $notifUrl = sl_route('MyNotifications');
 <button type="button" class="mx-btn" data-ic-ggo><i class="ic ic-sm i-plus" aria-hidden="true"></i><span>Create group</span></button>
 </section>
 </div>
-<div data-mx-panel-of="ann">
+<div data-mx-panel-of="ann" hidden>
 <?php if ($ann): ?><a class="mx-card mx-row na-ann" href="<?= h(sl_url(['chat' => (int) $ann['id']])) ?>"><span class="mx-li"><i class="ic i-bell" aria-hidden="true"></i></span><span class="mx-rm"><b>Company announcements</b><small><?= h($ann['preview'] ?: 'No announcements yet') ?></small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a><?php else: ?><?= sl_mxEmpty('bell', 'No announcements yet') ?><?php endif; ?>
 </div>
 <div class="mx-sec"><h2>Tell me also by</h2></div>

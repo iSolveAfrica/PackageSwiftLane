@@ -34,6 +34,13 @@ if ($valid && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     }
 }
 
+// On a phone the design screen M-CUnsub (views/sl/phone/NewsletterUnsubscribe.php) replaces the plain page.
+require_once 'helpers/sl_view.php';
+require_once 'helpers/sl_phone.php';
+if (sl_phoneView('NewsletterUnsubscribe') !== '') {
+    sl_render('NewsletterUnsubscribe', ['id' => 'unsub', 'title' => 'Unsubscribe', 'board' => '', 'plain' => true], ['valid' => $valid, 'done' => $done, 'email' => $email, 'token' => $token]);
+    exit;
+}
 $e = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); };
 ?>
 <!DOCTYPE html>

@@ -15,6 +15,8 @@ if (!$d) { header('Location: ' . sl_route($type === 'sea' ? 'ConsolidationsSea' 
 $board = $type === 'sea' ? 'ConsolidationDetail' : 'ConsolidationAir';
 // Phones: the app screen (views/sl/phone/ConsolidationDetail.php) for air and sea alike.
 require_once 'helpers/sl_phone.php';
+// Phones, ?plan=1: the load plan screen (M-LoadPlan: flight, cargo positions, weight on board, packages by customer).
+if (!empty($_GET['plan']) && sl_phoneView('ConsolidationLoadPlan') !== '') { sl_render('ConsolidationLoadPlan', ['id' => 'consol', 'title' => $d['code'] . ' load plan', 'board' => $board], $d); exit; }
 if (sl_phoneView('ConsolidationDetail') !== '') { sl_render('ConsolidationDetail', ['id' => 'consol', 'title' => $d['code'], 'board' => $board], $d); exit; }
 // Wide view: the menu starts collapsed so the map and the package list get the room.
 sl_render($board, ['id' => 'consol', 'title' => $d['code'], 'board' => $board, 'scripts'=>['dataJs/sl/consolidation_load_plan.js'], 'styles' => ['assets/swiftlane/pages/ops.css', 'assets/swiftlane/pages/ConLoadPlan.css']], $d);
