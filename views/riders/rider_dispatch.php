@@ -224,7 +224,10 @@ $userData = $user->cdp_getUserData();
             current = order;
             document.getElementById('amTrack').innerHTML = '<b>' + esc(order.track) + '</b> &rarr; ' + esc(order.destination || order.destination_full || '-');
             document.getElementById('amRider').innerHTML = data.riders.map(function (r) {
-                return '<option value="' + r.id + '">' + esc(r.name) + (r.live ? ' (online)' : '') + ' - ' + r.open_jobs + ' open job' + (r.open_jobs === 1 ? '' : 's') + '</option>';
+                return '<option value="' + r.id + '"' + (r.suggested ? ' selected' : '') + '>' +
+                    (r.suggested ? '★ ' : '') + esc(r.name) + (r.live ? ' (online)' : ' (offline)') +
+                    ' - ' + r.open_jobs + ' open job' + (r.open_jobs === 1 ? '' : 's') +
+                    (r.suggested ? ' - Suggested' : '') + '</option>';
             }).join('') || '<option value="">No active riders</option>';
 
             var note = document.getElementById('amZoneNote');
@@ -268,6 +271,10 @@ $userData = $user->cdp_getUserData();
                 toast(res.message || (res.success ? 'Assigned.' : 'Failed.'));
                 if (res.success) {
                     document.getElementById('assignMask').classList.remove('open');
+                    if (res.delivery_code) {
+                        window.alert('Delivery confirmation code: ' + res.delivery_code +
+                            '\n\nShare this code with the recipient. The rider must enter it at the door to mark the package as delivered.');
+                    }
                     refresh();
                 }
             }).catch(function () { btn.disabled = false; toast('Network error.'); });

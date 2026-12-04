@@ -62,6 +62,28 @@ if ($next === null) {
     exit;
 }
 
+// Door delivery is confirmed with the recipient's delivery code.
+if ($next === 'Rider Delivered') {
+    $db->cdp_query("SELECT delivery_code FROM cdb_rider_dispatch WHERE order_id = :order_id");
+    $db->bind(':order_id', $orderId);
+    $disp = $db->cdp_registro();
+    if ($disp && $disp->delivery_code !== null && $disp->delivery_code !== '') {
+        $given = isset($_POST['code']) ? preg_replace('/\D+/', '', (string) $_POST['code']) : '';
+        if ($given === '') {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'needs_code' => true,
+                'message' => 'Ask the recipient for their delivery code to confirm the drop.']);
+            exit;
+        }
+        if (!hash_equals($disp->delivery_code, $given)) {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'needs_code' => true,
+                'message' => 'Wrong delivery code. Please check with the recipient.']);
+            exit;
+        }
+    }
+}
+
 $ok = cdp_riderSetOrderStatus($orderId, $order->order_track, $next, $userData->id,
     $next . ' - updated by rider ' . trim($userData->fname . ' ' . $userData->lname));
 

@@ -86,15 +86,23 @@ $db->cdp_query("SELECT
 
 $riders = [];
 foreach ($db->cdp_registros() ?: [] as $r) {
+    $live = ($r->is_online == 1 && $r->age_s !== null && (int) $r->age_s < 300);
+    // Smart dispatch score (lower is better): live riders first, then the
+    // lightest workload, then the freshest GPS signal.
+    $ageMin = $r->age_s !== null ? min((int) $r->age_s / 60, 120) : 120;
+    $score = ($live ? 0 : 500) + ((int) $r->open_jobs * 25) + $ageMin;
     $riders[] = [
         'id'        => (int) $r->id,
         'name'      => $r->name,
         'vehicle'   => $r->enrollment,
         'vehicle_code' => $r->vehiclecode,
-        'live'      => ($r->is_online == 1 && $r->age_s !== null && (int) $r->age_s < 300),
+        'live'      => $live,
         'open_jobs' => (int) $r->open_jobs,
+        'score'     => round($score, 1),
     ];
 }
+usort($riders, function ($a, $b) { return $a['score'] <=> $b['score']; });
+if ($riders) $riders[0]['suggested'] = true;
 
 // Zone price list.
 $db->cdp_query("SELECT id, zone_name, price, active FROM cdb_rider_zone_prices ORDER BY zone_name ASC");

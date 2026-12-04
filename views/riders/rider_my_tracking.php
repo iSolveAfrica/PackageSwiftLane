@@ -238,11 +238,32 @@ $currency = $core->currency;
                 '<div class="rt-link ok"><iconify-icon icon="solar:alt-arrow-right-linear"></iconify-icon></div>' +
                 '<div class="rt-end to"><small>Deliver To</small><span>' + esc(s.destination || '-') + '</span></div>' +
                 '</div>';
-            if (s.zone) {
-                html += '<div class="rt-meta"><span>Zone</span><span><b>' + esc(s.zone) + '</b></span></div>';
+            // Journey stepper: assigned -> picked up -> on the move -> delivered.
+            if (s.timeline) {
+                var steps = [
+                    { label: 'Assigned', at: s.timeline.assigned_at },
+                    { label: 'Picked Up', at: s.timeline.picked_at },
+                    { label: 'On The Move', at: s.timeline.moving_at },
+                    { label: 'Delivered', at: null }
+                ];
+                html += '<div style="display:flex;gap:4px;margin-top:10px">';
+                steps.forEach(function (st) {
+                    var done = !!st.at;
+                    html += '<div style="flex:1;text-align:center">' +
+                        '<div style="height:4px;border-radius:4px;background:' + (done ? 'var(--rt-green)' : 'var(--rt-line)') + '"></div>' +
+                        '<small style="font-size:9.5px;color:' + (done ? 'var(--rt-green)' : 'var(--rt-muted)') + ';font-weight:700">' + st.label + '</small></div>';
+                });
+                html += '</div>';
+            }
+            if (s.zone || s.stage_mins != null) {
+                html += '<div class="rt-meta">' +
+                    (s.zone ? '<span>Zone <b>' + esc(s.zone) + '</b></span>' : '<span></span>') +
+                    (s.stage_mins != null ? '<span' + (s.overdue ? ' style="color:var(--rt-red);font-weight:700"' : '') + '>' +
+                        s.stage_mins + ' min in stage' + (s.overdue ? ' - running late!' : '') + '</span>' : '') +
+                    '</div>';
             }
             if (s.next_action) {
-                html += '<button class="rt-nav-btn" data-advance="' + s.order_id + '" data-next="' + esc(s.next_action) + '">' +
+                html += '<button class="rt-nav-btn" data-advance="' + s.order_id + '" data-needscode="' + (s.needs_code ? '1' : '0') + '" data-next="' + esc(s.next_action) + '">' +
                     '<iconify-icon icon="' + actionIcons[s.next_action] + '"></iconify-icon> ' + actionText[s.next_action] + '</button>';
             }
             html += '<a class="rt-nav-btn secondary" target="_blank" rel="noopener" href="' + navUrl + '">' +
@@ -266,15 +287,22 @@ $currency = $core->currency;
             el.innerHTML = d.shipments.map(shipmentCard).join('');
             Array.prototype.forEach.call(el.querySelectorAll('[data-advance]'), function (btn) {
                 btn.addEventListener('click', function () {
-                    btn.disabled = true;
                     var body = new URLSearchParams();
                     body.set('order_id', btn.getAttribute('data-advance'));
+                    // Door delivery confirmation: ask the recipient for their code.
+                    if (btn.getAttribute('data-next') === 'Rider Delivered' && btn.getAttribute('data-needscode') === '1') {
+                        var code = window.prompt('Ask the recipient for their 4-digit delivery code:');
+                        if (code === null) return;
+                        body.set('code', code.trim());
+                    }
+                    btn.disabled = true;
                     fetch('ajax/riders/rider_status_update_ajax.php', {
                         method: 'POST',
                         headers: { 'X-CSRF-Token': CSRF, 'Content-Type': 'application/x-www-form-urlencoded' },
                         body: body.toString()
                     }).then(function (r) { return r.json(); }).then(function (res) {
                         toast(res.message || (res.success ? 'Updated.' : 'Failed.'));
+                        if (!res.success) btn.disabled = false;
                         refresh();
                     }).catch(function () { btn.disabled = false; toast('Network error - try again.'); });
                 });

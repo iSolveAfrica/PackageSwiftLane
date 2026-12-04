@@ -96,18 +96,24 @@ if (!$db->cdp_execute()) {
     exit;
 }
 
+// Door-delivery confirmation code: the recipient reads it to the rider at
+// the door, and "Rider Delivered" is only accepted with the right code.
+$deliveryCode = (string) random_int(1000, 9999);
+
 $db->cdp_query("INSERT INTO cdb_rider_dispatch
-        (order_id, order_track, driver_id, delivery_price, zone_id, zone_name, price_source, assigned_by, assigned_at)
+        (order_id, order_track, driver_id, delivery_price, zone_id, zone_name, price_source, delivery_code, assigned_by, assigned_at)
     VALUES
-        (:order_id, :order_track, :driver_id, :delivery_price, :zone_id, :zone_name, :price_source, :assigned_by, NOW())
+        (:order_id, :order_track, :driver_id, :delivery_price, :zone_id, :zone_name, :price_source, :delivery_code, :assigned_by, NOW())
     ON DUPLICATE KEY UPDATE
         driver_id = VALUES(driver_id),
         delivery_price = VALUES(delivery_price),
         zone_id = VALUES(zone_id),
         zone_name = VALUES(zone_name),
         price_source = VALUES(price_source),
+        delivery_code = COALESCE(delivery_code, VALUES(delivery_code)),
         assigned_by = VALUES(assigned_by),
-        assigned_at = NOW()");
+        assigned_at = NOW(),
+        picked_at = NULL, moving_at = NULL, delivered_at = NULL");
 $db->bind(':order_id', $orderId);
 $db->bind(':order_track', $order->order_track);
 $db->bind(':driver_id', $driverId);
@@ -115,6 +121,7 @@ $db->bind(':delivery_price', $price);
 $db->bind(':zone_id', $zoneId);
 $db->bind(':zone_name', $zoneName);
 $db->bind(':price_source', $priceSource);
+$db->bind(':delivery_code', $deliveryCode);
 $db->bind(':assigned_by', $userData->id);
 $db->cdp_execute();
 
@@ -122,9 +129,15 @@ $db->cdp_execute();
 cdp_riderSetOrderStatus($orderId, $order->order_track, 'Rider Assigned', $userData->id,
     'Rider assigned for door delivery' . ($zoneName ? ' (zone: ' . $zoneName . ')' : ' (out of zone)'));
 
+// Read back the effective code (an earlier one is kept on re-assignment).
+$db->cdp_query("SELECT delivery_code FROM cdb_rider_dispatch WHERE order_id = :order_id");
+$db->bind(':order_id', $orderId);
+$codeRow = $db->cdp_registro();
+
 echo json_encode([
-    'success' => true,
-    'message' => 'Rider assigned to ' . $order->order_track . ' (' . ($zoneName ? 'zone: ' . $zoneName : 'out of zone, manual price') . ').',
-    'price'   => $price,
-    'source'  => $priceSource,
+    'success'       => true,
+    'message'       => 'Rider assigned to ' . $order->order_track . ' (' . ($zoneName ? 'zone: ' . $zoneName : 'out of zone, manual price') . ').',
+    'price'         => $price,
+    'source'        => $priceSource,
+    'delivery_code' => $codeRow ? $codeRow->delivery_code : $deliveryCode,
 ]);
