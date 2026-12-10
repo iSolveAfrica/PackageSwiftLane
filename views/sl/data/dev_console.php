@@ -9,13 +9,13 @@
  *   cdb_payments_gateway), messages (cdb_message_log), staff and sign-ins (cdb_users,
  *   cdb_activity_log), API tokens and connections, automations, freight partners, trusted devices.
  * Each block is guarded: a missing table or a failing query yields an empty list, never an error,
- * so the page always renders. shield.js keeps its reference content wherever a list comes back empty
- * only for the views that have no Swift Lane source (ISO, SOC 2, wallets, POS, remediation).
+ * so the page always renders. Every view shows this installation's data only: an empty list shows as empty.
  *
  * Personal data is masked the same way the design masks it: e-mail a***@domain, phone ••• 123.
  */
 require_once __DIR__ . '/dev_observe.php';
 require_once CDP_ROOT . '/helpers/dev_shield.php';
+require_once __DIR__ . '/dev_shield_data.php';
 
 /** Run a block, returning $fallback when it throws (missing table, old schema). */
 function sl_dcTry(callable $fn, $fallback = [])
@@ -625,5 +625,14 @@ function sl_dcLive($user, bool $light = false): array
     $d['compliance'] = sl_shieldCompliance();
     $d['manual'] = sl_shieldManualRows();
     $d['billing'] = sl_shieldBilling();
+    // Swift Lane only: incoming payments, the platform's gateways, the server and what passes through it,
+    // approvals, threats, AI and the ISO policy register (views/sl/data/dev_shield_data.php)
+    $d['collect'] = sl_dsCollections();
+    $d['gw'] = sl_dsGateways();
+    $d['traffic'] = sl_dsTraffic();
+    $d['approvals'] = sl_dsApprovals();
+    $d['threats'] = sl_dsThreats();
+    $d['ai'] = sl_dsAi();
+    $d['policy'] = sl_dsPolicy($d['server'], $d['compliance']);
     return $d;
 }

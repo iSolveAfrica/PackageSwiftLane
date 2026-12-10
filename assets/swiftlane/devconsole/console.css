@@ -1,0 +1,53 @@
+/* Swift Lane Shield (console.js): pieces the views add on top of shield.css + live.css. */
+.view>.vbody{min-width:0}
+.vhead .vright{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sl-empty{display:grid;place-items:center;text-align:center;padding:22px 12px;font-size:12.8px}
+.click{cursor:pointer}
+tr.click:hover td{background:color-mix(in srgb,var(--rf-accent) 7%,transparent)}
+.kpi .val small{margin-left:6px}
+
+/* platform architecture: five columns, left to right */
+.archx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr) 26px) minmax(0,1fr);align-items:stretch;gap:0}
+.archx .ac{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px dashed var(--rf-line);border-radius:14px;background:color-mix(in srgb,var(--rf-surface-2) 60%,transparent);min-width:0}
+.archx .az{display:flex;flex-direction:column;margin-bottom:2px}
+.archx .az b{font-size:12.5px}.archx .az small{font-size:10.5px;color:var(--rf-faint);text-transform:uppercase;letter-spacing:.06em}
+.archx .an{display:flex;gap:8px;align-items:flex-start;padding:8px 9px;border-radius:10px;background:var(--rf-surface);border:1px solid var(--rf-line);min-width:0;cursor:pointer;transition:border-color .15s}
+.archx .an:hover{border-color:var(--rf-accent)}
+.archx .an>i{font-size:17px;color:var(--rf-a300);margin-top:1px}
+.archx .an div{min-width:0}.archx .an b{display:block;font-size:12.3px;line-height:1.25}
+.archx .an small{display:block;font-size:11px;color:var(--rf-muted);overflow-wrap:anywhere;line-height:1.3}
+.archx .an .dot{margin-top:6px}
+.archx .aa{display:grid;place-items:center;color:var(--rf-faint);font-size:16px}
+@media (max-width:1200px){.archx{grid-template-columns:1fr}.archx .aa{transform:rotate(90deg);height:22px}}
+
+/* transaction hub: in -> server -> out */
+.hub{display:grid;grid-template-columns:minmax(0,1fr) 220px minmax(0,1fr);gap:18px;align-items:center}
+.hcol{display:flex;flex-direction:column;gap:7px;min-width:0}
+.hcol .cap{margin-bottom:2px}
+.hrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(40px,1fr) auto;gap:10px;align-items:center;font-size:12.5px;padding:3px 0}
+.hrow>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow small{grid-column:1/-1;margin-top:-4px;color:var(--rf-faint);font-size:11px}
+.hbar{height:7px;border-radius:7px;background:var(--rf-line);overflow:hidden}
+.hbar i{display:block;height:100%;border-radius:7px;background:var(--rf-c-peri)}
+.hbar.out i{background:var(--rf-ok)}
+.hcore{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:18px 14px;border-radius:18px;border:1px solid color-mix(in srgb,var(--rf-accent) 45%,var(--rf-line));background:radial-gradient(120% 120% at 50% 0%,color-mix(in srgb,var(--rf-accent) 18%,var(--rf-surface)),var(--rf-surface));box-shadow:0 0 0 6px color-mix(in srgb,var(--rf-accent) 8%,transparent)}
+.hcore>i{font-size:30px;color:var(--rf-a300)}
+.hcore b{font-size:14px;overflow-wrap:anywhere}.hcore small{font-size:11px;color:var(--rf-muted)}
+.hcore .hk{display:flex;gap:14px;margin-top:6px}
+.hcore .hk span{display:flex;flex-direction:column;font-size:10.5px;color:var(--rf-faint)}
+.hcore .hk b{font-size:15px;color:var(--rf-text)}
+@media (max-width:1000px){.hub{grid-template-columns:1fr}}
+
+.rings3{display:flex;justify-content:space-around;gap:10px;flex-wrap:wrap}
+.rings3>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.rings3 small{font-size:11.5px;color:var(--rf-muted);font-weight:700}
+.statrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:12px}
+.statrow span{display:flex;flex-direction:column;padding:10px 12px;border-radius:10px;background:var(--rf-surface-2)}
+.statrow b{font-size:17px}.statrow small{font-size:11px;color:var(--rf-faint)}
+
+/* ISO certification state */
+.cert-state{display:flex;gap:14px;align-items:flex-start;border-left:4px solid var(--rf-warn)}
+.cert-state.ok{border-left-color:var(--rf-ok)}
+.cert-state>i{font-size:30px;color:var(--rf-warn)}.cert-state.ok>i{color:var(--rf-ok)}
+.cert-state b{font-size:16px}.cert-state p{margin:4px 0 0;font-size:13px;color:var(--rf-muted);max-width:900px}
+.pill-status.warn .dot{color:var(--rf-warn)}.pill-status.bad .dot{color:var(--rf-bad)}

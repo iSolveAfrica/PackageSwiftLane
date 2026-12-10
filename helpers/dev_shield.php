@@ -27,7 +27,8 @@ if (is_file(CDP_ROOT . '/helpers/dev_infra.php')) {
 
 const SL_SHIELD_FW = ['iso', 'soc2'];
 const SL_SHIELD_ISSUE_TYPES = ['nc_major' => 'Major NC', 'nc_minor' => 'Minor NC', 'ofi' => 'OFI', 'exception' => 'Exception', 'request' => 'Auditor request', 'issue' => 'Issue'];
-const SL_SHIELD_ISO_STATUS = ['conforming' => 'Conforming', 'partial' => 'Partially implemented', 'planned' => 'Planned', 'gap' => 'Gap', 'minor_nc' => 'Minor NC', 'ofi' => 'OFI', 'not_applicable' => 'Excluded'];
+// Policy register statuses: how far Swift Lane has put each control in place (no audit result is implied).
+const SL_SHIELD_ISO_STATUS = ['conforming' => 'Implemented', 'partial' => 'Partly implemented', 'planned' => 'Planned', 'gap' => 'Not implemented', 'minor_nc' => 'Needs correction', 'ofi' => 'Improvement noted', 'not_applicable' => 'Not applicable'];
 const SL_SHIELD_SOC_STATUS = ['no_exceptions' => 'No exceptions', 'exception' => 'Exception', 'in_testing' => 'In testing', 'not_tested' => 'Not yet tested'];
 const SL_SHIELD_UPLOAD_EXT = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'txt', 'csv', 'xlsx', 'docx', 'zip', 'json', 'log'];
 

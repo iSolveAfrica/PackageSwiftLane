@@ -1,12 +1,12 @@
 <?php
 /**
- * Developer console, Shield design: the whole console on one page (overview, money movement,
- * gateways, incidents, logs, identity, compliance, services, infrastructure, metrics, deploys,
- * API keys, settings and the command centers), live from this installation.
- * View: views/sl/pages/DevConsole.php · data: views/sl/data/dev_console.php · live refresh:
- * ajax/sl/dev_console_ajax.php · assets: assets/swiftlane/devconsole/.
- * Gate: same as the DevOps overview (view_developer, assigned super admin, unlocked console,
- * "overview" section). The older per-section pages stay available from the sidebar.
+ * Swift Lane Shield, the developer console: one page with every view of this platform (overview and
+ * architecture, management, server & transactions, services, metrics, deploys, payments received, payment
+ * gateways, threats, logs, identity, ISO 27001 policy register, issues, AI & automations, communications,
+ * partners, API keys, manual data, billing, account), all live from this installation.
+ * View: views/sl/pages/DevConsole.php + assets/swiftlane/devconsole/console.js · data: views/sl/data/dev_console.php
+ * and dev_shield_data.php · live refresh: ajax/sl/dev_console_ajax.php · writes: ajax/sl/dev_shield_ajax.php.
+ * Gate: same as the DevOps overview (view_developer, assigned super admin, unlocked console, "overview" section).
  */
 require_once 'loader.php';
 $user = new User();
