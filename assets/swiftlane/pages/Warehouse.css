@@ -1,0 +1,16 @@
+/* Warehouse (views/sl/pages/Warehouse.php): hand-over figures on top, then the parcels ready to hand over. */
+.wh-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.wh-st{display:flex;flex-direction:column;gap:2px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;min-width:0;transition:transform .15s,border-color .15s}
+a.wh-st:hover{transform:translateY(-2px);border-color:var(--line-2)}
+.wh-st b{font-size:28px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15;margin-top:8px}
+.wh-st span:not(.wh-ic){font-size:13.5px;font-weight:600}
+.wh-st small{font-size:12px;color:var(--muted)}
+.wh-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--active);color:var(--ink-2)}
+.wh-st.bad .wh-ic{background:color-mix(in srgb,var(--red,#dc2626) 14%,var(--card));color:var(--red-ink,#b91c1c)}
+.wh-st.bad b{color:var(--red-ink,#b91c1c)}
+.wh-st.warn .wh-ic{background:color-mix(in srgb,var(--amber,#d97706) 16%,var(--card));color:var(--amber-ink,#b45309)}
+tr.wh-row{cursor:pointer}
+tr.wh-row:hover td{background:var(--hover)}
+tr.wh-row.past td:first-child{box-shadow:inset 3px 0 0 var(--red-ink,#b91c1c)}
+@media (max-width:1100px){.wh-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.wh-stats{grid-template-columns:1fr 1fr}}

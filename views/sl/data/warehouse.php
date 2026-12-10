@@ -149,8 +149,19 @@ function sl_warehouseData($user, $core): array
         $agingN = count($old);
         $aging = array_slice($old, 0, 10);
     }
+    // Headline figures over every parcel ready for collection (not only the page shown): what is waiting,
+    // what is past the collection period (CDP_PA_READY_DAYS, 14 days), awaiting payment clearance, without a bay.
+    if (is_file(CDP_ROOT . '/helpers/pickup_aging.php')) require_once CDP_ROOT . '/helpers/pickup_aging.php';
+    $waitDays = defined('CDP_PA_READY_DAYS') ? (int) CDP_PA_READY_DAYS : 14;
+    $allReady = sl_whRowsOut(sl_whReady('', [], 3000));
+    $stats = ['ready' => count($allReady), 'cleared' => count(array_filter($allReady, fn($r) => $r['cleared'])),
+        'past' => count(array_filter($allReady, fn($r) => $r['dn'] > $waitDays)), 'week' => count(array_filter($allReady, fn($r) => $r['dn'] >= 7 && $r['dn'] <= $waitDays)),
+        'clearance' => count(array_filter($allReady, fn($r) => !$r['cleared'])), 'noBay' => count(array_filter($allReady, fn($r) => ($r['bay'] ?? '—') === '—')),
+        'customers' => count(array_unique(array_column($allReady, 'sender'))), 'waitDays' => $waitDays,
+        'oldest' => $allReady ? max(array_column($allReady, 'dn')) : 0];
     return [
-        'lede' => ($office ? $office->name_off : ($core->site_name ?? 'Hub')) . ' · receive, shelve and hand over parcels',
+        'stats' => $stats,
+        'lede' => ($office ? $office->name_off : ($core->site_name ?? 'Hub')) . ' · parcels ready to hand over',
         'bays' => $grid, 'bayN' => $bays, 'free' => $free, 'busy' => $busy, 'wait' => $wait, 'full' => $busy + $wait, 'fullPct' => sl_pct($busy + $wait, $bays), 'hasBay' => $hasBay,
         'feed' => $feed, 'q' => $q, 'page' => $page, 'per' => $per,
         'rows' => sl_whRowsOut(sl_whReady($w, $b, $per, ($page - 1) * $per)), 'count' => sl_whReady($w, $b, 0, 0, true),

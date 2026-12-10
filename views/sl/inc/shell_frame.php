@@ -90,6 +90,11 @@
       <a class="me-sub" href="<?= h(sl_route('CsInbox')) ?>"><i class="ic ic-sm i-ticket" aria-hidden="true"></i>Customer service<span class="sl-tag"><?= (int) $slOpenTickets ?> open</span></a>
       <?php endif; ?>
     </aside>
+    <script>/* keep the menu exactly where it was between pages (no jump back to the top) */
+    (function(){var s=document.getElementById('sl-navigation');if(!s)return;var k='sl-side-y';
+      try{var y=sessionStorage.getItem(k);if(y!==null)s.scrollTop=+y;else{var a=s.querySelector('[aria-current=page],.is-on');if(a&&a.offsetTop>s.clientHeight-80)s.scrollTop=a.offsetTop-s.clientHeight/3;}}catch(e){}
+      function save(){try{sessionStorage.setItem(k,String(s.scrollTop));}catch(e){}}
+      s.addEventListener('click',save,true);addEventListener('pagehide',save);})();</script>
 
     <main class="sl-main<?= !empty($slPage['mainClass']) ? ' ' . h($slPage['mainClass']) : '' ?>" id="sl-main" tabindex="-1">
       <div class="sl-wrap<?= !empty($slPage['wide']) ? ' wide' : '' ?>">

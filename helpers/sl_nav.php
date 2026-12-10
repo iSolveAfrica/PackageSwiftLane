@@ -61,13 +61,6 @@ function sl_navStaff(): array
     $w = sl_navAgencyWhere('a');
     return [
         // Operations is the cross-mode desk only; air, sea and warehouse work live in their own groups.
-        ['label' => 'Chat', 'items' => [
-            ['id' => 'internalchat', 'label' => 'Chat', 'icon' => 'message', 'board' => 'InternalChat', 'perm' => 'internal:chat',
-                'count' => fn() => sl_tableExists('cdb_internal_chat_messages') ? sl_navCount('SELECT COUNT(*) FROM cdb_internal_chat_messages msg JOIN cdb_internal_chat_members m ON m.chat_id=msg.chat_id WHERE m.user_id=:u AND msg.id>m.last_read_id AND (msg.sender_id IS NULL OR msg.sender_id<>:sender)', [':u'=>(int)($_SESSION['userid']??0),':sender'=>(int)($_SESSION['userid']??0)]) : 0],
-            ['id' => 'noticeboard', 'label' => 'Notice Board', 'icon' => 'bell', 'board' => 'NoticeBoard', 'perm' => null,
-                'count' => fn() => sl_tableExists('cdb_notices') ? sl_navCount("SELECT COUNT(*) FROM cdb_notices n WHERE n.deleted=0 AND n.audience='staff' AND n.created_at > NOW() - INTERVAL 14 DAY AND NOT EXISTS (SELECT 1 FROM cdb_notice_reads r WHERE r.notice_id=n.id AND r.user_id=:u)", [':u' => (int) ($_SESSION['userid'] ?? 0)]) : 0],
-            ['id' => 'filesharing', 'label' => 'File Sharing', 'icon' => 'folder', 'board' => 'FileSharing', 'href' => 'file_sharing.php', 'perm' => null],
-        ]],
         ['label' => 'Operations', 'items' => [
             ['id' => 'dash', 'label' => 'Overview', 'icon' => 'grid', 'board' => 'Main', 'perm' => null],
             ['id' => 'panels', 'label' => 'Control Panels', 'icon' => 'gauge', 'board' => 'ControlPanels', 'perm' => ['view_dashboard_ship', 'view_dashboard_pack', 'view_dashboard_pick', 'view_dashboard_shipments', 'view_dashboard']],
@@ -166,6 +159,14 @@ function sl_navStaff(): array
             ['id' => 'csrules', 'label' => 'Ticket Rules', 'icon' => 'filter', 'board' => 'CsRules', 'perm' => 'cs:manage'],
             ['id' => 'csai', 'label' => 'Ask King', 'icon' => 'ai', 'board' => 'StaffAI', 'perm' => 'ai:use'],
             ['id' => 'cssupai', 'label' => 'AI for Customers', 'icon' => 'spark', 'board' => 'CsAI', 'perm' => 'cs:manage'],
+        ]],
+        // Team chat, notice board and file sharing sit below the work groups (Operations comes first).
+        ['label' => 'Chat', 'items' => [
+            ['id' => 'internalchat', 'label' => 'Chat', 'icon' => 'message', 'board' => 'InternalChat', 'perm' => 'internal:chat',
+                'count' => fn() => sl_tableExists('cdb_internal_chat_messages') ? sl_navCount('SELECT COUNT(*) FROM cdb_internal_chat_messages msg JOIN cdb_internal_chat_members m ON m.chat_id=msg.chat_id WHERE m.user_id=:u AND msg.id>m.last_read_id AND (msg.sender_id IS NULL OR msg.sender_id<>:sender)', [':u'=>(int)($_SESSION['userid']??0),':sender'=>(int)($_SESSION['userid']??0)]) : 0],
+            ['id' => 'noticeboard', 'label' => 'Notice Board', 'icon' => 'bell', 'board' => 'NoticeBoard', 'perm' => null,
+                'count' => fn() => sl_tableExists('cdb_notices') ? sl_navCount("SELECT COUNT(*) FROM cdb_notices n WHERE n.deleted=0 AND n.audience='staff' AND n.created_at > NOW() - INTERVAL 14 DAY AND NOT EXISTS (SELECT 1 FROM cdb_notice_reads r WHERE r.notice_id=n.id AND r.user_id=:u)", [':u' => (int) ($_SESSION['userid'] ?? 0)]) : 0],
+            ['id' => 'filesharing', 'label' => 'File Sharing', 'icon' => 'folder', 'board' => 'FileSharing', 'href' => 'file_sharing.php', 'perm' => null],
         ]],
         ['label' => 'Freight', 'items' => [
             ['id' => 'frhub', 'label' => 'Freight Hub', 'icon' => 'plane', 'board' => 'FreightHub', 'perm' => 'view_freight'],

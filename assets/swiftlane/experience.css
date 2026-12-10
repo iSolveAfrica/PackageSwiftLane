@@ -6,8 +6,20 @@
 :where(a,button,summary):focus-visible{outline:2px solid var(--ink);outline-offset:4px}
 @media (prefers-reduced-motion:no-preference){
   @view-transition{navigation:auto}
-  ::view-transition-old(root){animation:sl-page-out .12s ease-out both}
-  ::view-transition-new(root){animation:sl-page-in .18s ease-out both}
+  /* Menu clicks: the header, rail and sidebar stay perfectly still; only the page content
+     slides in. Root no longer crossfades, so the chrome never flickers between pages. */
+  ::view-transition-old(root),::view-transition-new(root){animation:none}
+  .sl-top{view-transition-name:sl-top}
+  .sl-rail{view-transition-name:sl-rail}
+  .sl-side{view-transition-name:sl-side}
+  .sl-main{view-transition-name:sl-main}
+  ::view-transition-group(sl-top),::view-transition-group(sl-rail),::view-transition-group(sl-side){animation:none}
+  ::view-transition-old(sl-top),::view-transition-old(sl-rail),::view-transition-old(sl-side){display:none}
+  ::view-transition-new(sl-top),::view-transition-new(sl-rail),::view-transition-new(sl-side){animation:none}
+  ::view-transition-group(sl-main){animation-duration:.26s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+  ::view-transition-old(sl-main){animation:sl-page-out .12s ease-out both}
+  ::view-transition-new(sl-main){animation:sl-main-in .3s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes sl-main-in{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
   @keyframes sl-page-out{to{opacity:0}}
   @keyframes sl-page-in{from{opacity:0}to{opacity:1}}
   @keyframes sl-arrive{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}

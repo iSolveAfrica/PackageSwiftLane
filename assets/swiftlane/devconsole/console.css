@@ -51,3 +51,19 @@ tr.click:hover td{background:color-mix(in srgb,var(--rf-accent) 7%,transparent)}
 .cert-state>i{font-size:30px;color:var(--rf-warn)}.cert-state.ok>i{color:var(--rf-ok)}
 .cert-state b{font-size:16px}.cert-state p{margin:4px 0 0;font-size:13px;color:var(--rf-muted);max-width:900px}
 .pill-status.warn .dot{color:var(--rf-warn)}.pill-status.bad .dot{color:var(--rf-bad)}
+
+/* ISO page: certificate card (amber "not certified" variant), readiness bar, watch-list */
+.cert{position:relative}
+.cert.nc{background:linear-gradient(150deg,color-mix(in srgb,var(--rf-warn) 13%,var(--rf-surface)),var(--rf-surface) 58%)}
+.cert.nc .certseal{color:color-mix(in srgb,var(--rf-warn) 22%,transparent)}
+.cert .certseal i{font-size:120px}
+.cert-badge{display:inline-flex;align-items:center;gap:8px;margin:14px 0 10px;padding:7px 14px 7px 10px;border-radius:999px;font-weight:600;font-size:13.5px;background:color-mix(in srgb,var(--rf-warn) 16%,transparent);color:var(--rf-warn);border:1px solid color-mix(in srgb,var(--rf-warn) 35%,transparent)}
+.cert-badge.ok{background:color-mix(in srgb,var(--rf-ok) 16%,transparent);color:var(--rf-ok);border-color:color-mix(in srgb,var(--rf-ok) 35%,transparent)}
+.cert-badge i{font-size:17px}
+.isobar{display:flex;gap:3px;height:12px;border-radius:7px;overflow:hidden;background:var(--rf-surface-2)}
+.isobar i{display:block;min-width:4px;transition:filter .15s}.isobar i:hover{filter:brightness(1.12)}
+.isodl{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px}
+.isodl span{display:inline-flex;align-items:center;gap:6px;font-size:12px}
+.isodl b{margin-left:2px}
+.card.watch{border:1px solid color-mix(in srgb,var(--rf-warn) 40%,transparent)}
+.pipe .st.run .c i{animation:none}
