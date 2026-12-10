@@ -34,3 +34,25 @@
 .fs-pbrand{margin-bottom:4px}.fs-picon{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--violet,#6b5bff) 12%,transparent);color:var(--violet,#6b5bff);font-size:28px;font-weight:700}.fs-picon.bad{background:var(--field);color:var(--muted)}
 .fs-ptitle{font-size:20px;margin:0;overflow-wrap:anywhere}.fs-pmeta{margin:0}.fs-pbtn{width:100%;justify-content:center}.fs-pform{width:100%;display:flex;flex-direction:column;gap:12px;text-align:left}.fs-pcard .sl-banner{text-align:left;width:100%}
 @media(max-width:860px){.fs-charts,.fs-grid{grid-template-columns:1fr}.fs-kpis{grid-template-columns:1fr 1fr}.fs-linkrow{flex-direction:column}}
+/* Dropbox-style upload: the drop zone is always tinted, a window-wide overlay takes drops anywhere,
+   the New menu creates folders or uploads files / whole folders, and a progress card shows the upload */
+.fs-drop{border:1.5px dashed color-mix(in srgb,var(--fs-c1) 55%,transparent);background:color-mix(in srgb,var(--fs-c1) 7%,transparent);gap:8px;min-height:130px;transition:background-color .18s,border-color .18s,transform .18s}
+.fs-drop:hover{background:color-mix(in srgb,var(--fs-c1) 11%,transparent);border-color:var(--fs-c1)}
+.fs-drop.over{background:color-mix(in srgb,var(--fs-c1) 16%,transparent);border-color:var(--fs-c1);border-style:solid;transform:scale(1.005)}
+.fs-drop b{color:var(--fs-c1)}
+.fs-drop-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--fs-c1);color:#fff;box-shadow:0 6px 18px color-mix(in srgb,var(--fs-c1) 35%,transparent)}
+.fs-drop-ic .ic{background:#fff;width:20px;height:20px}
+.fs-new{position:relative}.fs-new>summary{list-style:none;cursor:pointer}.fs-new>summary::-webkit-details-marker{display:none}
+.fs-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:270px;padding:6px;border-radius:14px;background:var(--card,var(--panel));border:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.16);display:flex;flex-direction:column}
+.fs-menu button{display:flex;gap:12px;align-items:center;text-align:left;padding:9px 10px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.fs-menu button:hover,.fs-menu button:focus-visible{background:color-mix(in srgb,var(--fs-c1) 9%,transparent)}
+.fs-menu b{display:block;font-weight:600;font-size:14.5px}.fs-menu small{display:block;color:var(--muted);font-size:12.5px}
+.fs-mi{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--fs-c1) 14%,transparent);flex:none}.fs-mi .ic{background:var(--fs-c1)}
+@media (prefers-reduced-motion:no-preference){.fs-new[open] .fs-menu{animation:fs-pop .16s cubic-bezier(.2,.7,.2,1)}}
+@keyframes fs-pop{from{opacity:0;transform:translateY(-4px) scale(.98)}}
+.fs-overlay{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:color-mix(in srgb,var(--fs-c1) 14%,rgba(10,10,14,.35));backdrop-filter:blur(2px);pointer-events:none}
+.fs-overlay>div{display:flex;flex-direction:column;align-items:center;gap:8px;padding:36px 56px;border-radius:22px;border:2px dashed var(--fs-c1);background:var(--card,var(--panel));box-shadow:0 30px 80px rgba(0,0,0,.25)}
+.fs-overlay b{font-size:20px}.fs-overlay span:last-child{color:var(--muted)}
+.fs-progress{position:fixed;right:20px;bottom:20px;z-index:95;width:min(360px,calc(100vw - 32px));padding:14px 16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 18px 50px rgba(0,0,0,.2)}
+.fs-bar{height:6px;border-radius:4px;background:var(--field);overflow:hidden}.fs-bar i{display:block;height:100%;width:0;background:var(--fs-c1);transition:width .2s}
+.fs-progress.bad .fs-bar i{background:var(--red)}.fs-progress.bad b{color:var(--red)}

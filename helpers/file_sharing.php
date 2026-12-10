@@ -471,25 +471,51 @@ function fs_insertVersion(int $fileId, array $v): int
     return $vid;
 }
 
-/** Upload files into a folder. A file with the same name in that folder gets a new version. */
-function fs_upload(?int $folder, array $files): array
+/**
+ * The folder for a path like "Photos/2024" under $base, creating any missing folder on the way
+ * (an uploaded folder keeps its own sub-folders, as in Dropbox).
+ */
+function fs_ensurePath(?int $base, string $dir): ?int
+{
+    static $seen = [];
+    $cur = $base;
+    foreach (array_filter(explode('/', str_replace('\\', '/', $dir)), fn($p) => trim($p) !== '' && $p !== '.' && $p !== '..') as $part) {
+        $name = fs_cleanName($part);
+        if ($name === '') continue;
+        $k = (int) $cur . '/' . mb_strtolower($name);
+        if (!isset($seen[$k])) {
+            $id = fs_q('SELECT id FROM cdb_fs_folder WHERE deleted=0 AND name=? AND ' . ($cur ? 'parent_id=?' : 'parent_id IS NULL') . ' LIMIT 1', $cur ? [$name, $cur] : [$name])->fetchColumn();
+            $seen[$k] = $id ? (int) $id : fs_createFolder($cur, $name);
+        }
+        $cur = $seen[$k];
+    }
+    return $cur;
+}
+
+/**
+ * Upload files into a folder. A file with the same name in that folder gets a new version.
+ * $paths (same order as the files) holds each file's relative path when a whole folder is uploaded.
+ */
+function fs_upload(?int $folder, array $files, array $paths = []): array
 {
     if (!fs_can('upload')) throw new DomainException('You cannot upload files.');
     if ($folder && !fs_folder($folder)) throw new DomainException('That folder no longer exists.');
     if ($folder && fs_inPublic($folder) && !fs_canChange(-1, $folder)) throw new DomainException('Only the public folder administrator can upload here.');
     $done = [];
-    foreach (fs_uploadList($files) as $f) {
+    foreach (fs_uploadList($files) as $i => $f) {
         if (($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) continue;
+        $rel = trim((string) ($paths[$i] ?? ''));
+        $target = $rel !== '' && str_contains($rel, '/') ? fs_ensurePath($folder, dirname($rel)) : $folder;
         $v = fs_storeUpload($f);
         $db = fs_db();
         $db->beginTransaction();
         try {
-            $ex = fs_one('SELECT * FROM cdb_fs_file WHERE deleted=0 AND name=? AND ' . ($folder ? 'folder_id=?' : 'folder_id IS NULL') . ' FOR UPDATE', $folder ? [$v['name'], $folder] : [$v['name']]);
-            if ($ex && !fs_canChange((int) $ex['owner_id'], $folder)) throw new DomainException('“' . $v['name'] . '” already exists here and belongs to someone else.');
+            $ex = fs_one('SELECT * FROM cdb_fs_file WHERE deleted=0 AND name=? AND ' . ($target ? 'folder_id=?' : 'folder_id IS NULL') . ' FOR UPDATE', $target ? [$v['name'], $target] : [$v['name']]);
+            if ($ex && !fs_canChange((int) $ex['owner_id'], $target)) throw new DomainException('“' . $v['name'] . '” already exists here and belongs to someone else.');
             if ($ex) {
                 $id = (int) $ex['id'];
             } else {
-                fs_q('INSERT INTO cdb_fs_file(folder_id,name,owner_id,created_at) VALUES(?,?,?,NOW())', [$folder, $v['name'], fs_ctx()['uid']]);
+                fs_q('INSERT INTO cdb_fs_file(folder_id,name,owner_id,created_at) VALUES(?,?,?,NOW())', [$target, $v['name'], fs_ctx()['uid']]);
                 $id = (int) $db->lastInsertId();
             }
             $vid = fs_insertVersion($id, $v);

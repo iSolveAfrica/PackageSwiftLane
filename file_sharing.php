@@ -26,6 +26,7 @@ $error = '';
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if ($c['client']) { header('Location: error403.php'); exit; }
     $op = (string) ($_POST['op'] ?? '');
+    $fsAjax = ($_SERVER['HTTP_X_FS_AJAX'] ?? '') === '1';
     $back = ['view' => $_POST['back_view'] ?? $view, 'folder' => $folderId];
     if (!cdp_csrf_validate_request()) {
         $error = 'Your session expired. Reload the page and try again.';
@@ -37,7 +38,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 case 'folder_new': $back['folder'] = fs_createFolder($folderId, (string) ($_POST['name'] ?? '')); $done = 'folder'; break;
                 case 'folder_rename': fs_renameFolder($id, (string) ($_POST['name'] ?? '')); $done = 'renamed'; break;
                 case 'folder_delete': $back['folder'] = fs_deleteFolder($id); $done = 'deleted'; break;
-                case 'upload': $n = count(fs_upload($folderId, $_FILES['files'] ?? [])); $done = 'uploaded'; break;
+                case 'upload': $n = count(fs_upload($folderId, $_FILES['files'] ?? [], (array) ($_POST['paths'] ?? []))); $done = 'uploaded'; break;
                 case 'version': fs_newVersion($id, $_FILES['file'] ?? null); $done = 'version'; $back['open'] = $id; break;
                 case 'file_rename': fs_renameFile($id, (string) ($_POST['name'] ?? '')); $done = 'renamed'; break;
                 case 'file_delete': fs_deleteFile($id); $done = 'deleted'; break;
@@ -80,6 +81,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $ret = (string) $_POST['return'];
                 if (preg_match('~^file_sharing\.php\?[\w=&%.\-+]*$~', $ret)) { header('Location: ' . $ret . '&done=' . $done); exit; }
             }
+            if ($fsAjax) { header('Content-Type: application/json'); echo json_encode(['ok' => true, 'url' => 'file_sharing.php?' . http_build_query($q)]); exit; }
             header('Location: file_sharing.php?' . http_build_query($q));
             exit;
         } catch (DomainException $e) {
@@ -89,6 +91,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $error = 'That did not work. Please try again.';
         }
     }
+    // the drag-and-drop uploader sends in batches and reads the answer itself
+    if ($fsAjax) { header('Content-Type: application/json'); http_response_code(422); echo json_encode(['ok' => false, 'message' => $error]); exit; }
 }
 
 // ---- direct download by staff (file manager) ------------------------------

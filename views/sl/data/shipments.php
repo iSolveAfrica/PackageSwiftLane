@@ -215,9 +215,9 @@ function sl_airShipmentsData($user, $core): array
         $like = '%' . $q . '%';
         $where .= " AND (CONCAT(a.order_prefix, a.order_no) LIKE :q1 OR a.order_no LIKE :q2"
             . " OR a.sender_id IN (SELECT id FROM cdb_users WHERE CONCAT(fname,' ',lname) LIKE :q3 OR locker LIKE :q4 OR email LIKE :q5)"
-            . " OR a.receiver_id IN (SELECT id FROM cdb_recipients WHERE CONCAT(fname,' ',lname) LIKE :q6)"
+            . " OR a.receiver_id IN (SELECT id FROM cdb_recipients WHERE CONCAT(fname,' ',lname) LIKE :q6) OR a.tracking_purchase LIKE :q8"
             . (sl_tableExists('cdb_package_tracking_number') ? " OR EXISTS (SELECT 1 FROM cdb_package_tracking_number p WHERE p.order_id = a.order_id AND p.tracking_number LIKE :q7)" : '') . ')';
-        foreach ([1, 2, 3, 4, 5, 6] as $i) $binds[":q$i"] = $like;
+        foreach ([1, 2, 3, 4, 5, 6, 8] as $i) $binds[":q$i"] = $like;
         if (sl_tableExists('cdb_package_tracking_number')) $binds[':q7'] = $like;
     }
     if ($status > 0) {
@@ -241,7 +241,7 @@ function sl_airShipmentsData($user, $core): array
         case 'nocarrier': if (sl_tableExists('cdb_package_tracking_number')) $where .= " AND a.status_courier NOT IN (8,15,21,12) AND NOT EXISTS (SELECT 1 FROM cdb_package_tracking_number p WHERE p.order_id = a.order_id AND p.tracking_number <> '')"; break;
     }
     $count = (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE $where", $binds);
-    $rows = sl_rows("SELECT a.order_id, a.order_prefix, a.order_no, a.order_date, a.order_datetime, a.order_deli_time, a.sender_id, a.receiver_id, a.recipient_type, a.status_courier, a.status_invoice, a.total_order, a.total_weight, a.driver_id, a.is_pickup, a.is_consolidate, a.order_incomplete, a.is_dangerous_good, a.agency, a.order_pay_mode, a.order_payment_method
+    $rows = sl_rows("SELECT a.order_id, a.order_prefix, a.order_no, a.tracking_purchase, a.order_date, a.order_datetime, a.order_deli_time, a.sender_id, a.receiver_id, a.recipient_type, a.status_courier, a.status_invoice, a.total_order, a.total_weight, a.driver_id, a.is_pickup, a.is_consolidate, a.order_incomplete, a.is_dangerous_good, a.agency, a.order_pay_mode, a.order_payment_method
         FROM cdb_add_order a WHERE $where ORDER BY a.order_id DESC LIMIT " . (($page - 1) * $per) . ", $per", $binds);
     $senders = sl_usersById(array_map(fn($r) => $r->sender_id, $rows));
     $recips = sl_recipientsFor($rows);
@@ -274,7 +274,7 @@ function sl_airShipmentsData($user, $core): array
         if ((int) $r->is_dangerous_good) $badges[] = 'Dangerous goods';
         if ((int) $r->order_incomplete === 0 && !(int) $r->is_pickup) $badges[] = $client ? 'Awaiting acceptance' : 'Customer booking';
         $list[] = [
-            'id' => (int) $r->order_id, 'track' => $track, 'carrier' => $carriers[(int) $r->order_id]->tracking_number ?? '', 'date' => sl_date($r->order_datetime ?? null) ?: sl_date($r->order_date), 'time' => sl_date($r->order_datetime ?? null, 'g:i A'),
+            'id' => (int) $r->order_id, 'track' => $track, 'carrier' => $carriers[(int) $r->order_id]->tracking_number ?? '', 'orig' => trim((string) ($r->tracking_purchase ?? '')) === '0' ? '' : trim((string) ($r->tracking_purchase ?? '')), 'date' => sl_date($r->order_datetime ?? null) ?: sl_date($r->order_date), 'time' => sl_date($r->order_datetime ?? null, 'g:i A'),
             // ETA is no longer a column; only the CSV export still carries it.
             'eta' => $forExport ? cdp_getEffectiveEta((int) $r->order_id, $r->order_no, $r->order_deli_time ?? null, $r->is_consolidate) : '',
             'sender' => sl_userName($s), 'from' => $s->locker ?? '', 'sender_id' => (int) $r->sender_id,

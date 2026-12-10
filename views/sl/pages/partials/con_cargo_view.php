@@ -23,8 +23,12 @@ $late = !empty($map['late']);
 if (defined('CDP_ROOT')) {
     require_once CDP_ROOT . '/helpers/cargo_art.php';
     $artPick = sl_cargoArtFor((int) ($d['stId'] ?? 0), (string) ($d['st'] ?? ''), $sea);
+    // Past its ETA and not yet in the air: show the aircraft still on the ground, marked delayed.
+    if (!$sea && $late && !$arrived && $stageNow < 3 && $artPick['key'] !== 'air_ready') {
+        $artPick = ['key' => 'air_loading', 'file' => 'assets/swiftlane/cargo/air-1-loading.webp', 'alt' => 'Cargo aircraft still on the ground: delayed', 'custom' => false];
+    }
 } else { // stand-alone test page without the app
-    $artPick = $sea ? ['key' => 'packing', 'file' => 'assets/swiftlane/cargo/sea-1-packing-container.webp', 'alt' => 'Container being packed'] : ['key' => 'plane', 'file' => 'assets/swiftlane/cargo/air-cargo-plane.webp', 'alt' => 'Cargo aircraft'];
+    $artPick = $sea ? ['key' => 'packing', 'file' => 'assets/swiftlane/cargo/sea-1-packing-container.webp', 'alt' => 'Container being packed'] : ['key' => 'air_loading', 'file' => 'assets/swiftlane/cargo/air-1-loading.webp', 'alt' => 'Cargo aircraft being loaded'];
 }
 $stats = [
     ['Packages', (string) count($d['rows']), 'i-box'],
@@ -46,9 +50,10 @@ $stats = [
 
 <div class="ccv-over">
   <section class="ccv-hero" aria-label="<?= $sea ? 'Container' : 'Aircraft' ?> and load">
-    <figure class="ccv-art<?= $artPick['key'] === 'ship' ? ' blend' : '' ?>">
-      <img src="<?= h(function_exists('cdp_asset') ? cdp_asset($artPick['file']) : $artPick['file']) ?>" alt="<?= h($artPick['alt']) ?>" width="2000" height="<?= in_array($artPick['key'], ['opened', 'loading'], true) ? 1000 : 667 ?>" decoding="async">
-      <?php if (!empty($d['st'])): ?><figcaption><span class="ccv-dot" aria-hidden="true"></span><?= h($d['st']) ?></figcaption><?php endif; ?>
+    <figure class="ccv-art<?= $artPick['key'] === 'ship' ? ' blend' : '' ?><?= $artPick['key'] === 'air_ready' ? ' tall' : '' ?>">
+      <img src="<?= h(function_exists('cdp_asset') ? cdp_asset($artPick['file']) : $artPick['file']) ?>" alt="<?= h($artPick['alt']) ?>" width="<?= $artPick['key'] === 'air_ready' ? 900 : 2000 ?>" height="<?= $artPick['key'] === 'air_ready' ? 1200 : (in_array($artPick['key'], ['opened', 'loading'], true) ? 1000 : 667) ?>" decoding="async">
+      <?php $slDelayed = !$sea && $late && !$arrived && $artPick['key'] !== 'air_ready'; ?>
+      <?php if (!empty($d['st']) || $slDelayed): ?><figcaption class="<?= $slDelayed ? 'late' : '' ?>"><span class="ccv-dot" aria-hidden="true"></span><?= h($slDelayed ? 'Delayed' . (!empty($d['st']) ? ' · ' . $d['st'] : '') : $d['st']) ?></figcaption><?php endif; ?>
     </figure>
     <dl class="ccv-stats">
       <?php foreach ($stats as [$k, $v, $ic]): ?><div><dt><i class="ic ic-sm <?= h($ic) ?>" aria-hidden="true"></i><?= h($k) ?></dt><dd><?= h($v) ?></dd></div><?php endforeach; ?>

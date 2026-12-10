@@ -26,7 +26,7 @@ $keep = array_filter(['q' => $d['q'], 'status' => $d['status'] ?: null, 'period'
 <?php if ($d['rows']): ?>
 <section class="mx-card mx-list">
 <?php foreach ($d['rows'] as $r): ?>
-<a class="mx-row" href="<?= h(sl_route('ShipmentDetail', ['id' => $r['id']])) ?>"><span class="mx-rm"><b><?= h($r['track'] . ' · ' . $r['name']) ?></b><small><?= h(implode(' · ', array_filter([$r['dest'] !== '—' ? $r['dest'] : '', $r['kg'] !== '—' ? $r['kg'] : '', $r['date']]))) ?></small><small class="mono"><?= h($r['carrier'] !== '' ? $r['carrier'] : ($r['from'] !== '' ? 'Locker ' . $r['from'] : ($r['pay'] . ' · ' . $r['total']))) ?></small></span><span class="mx-rr"><span class="sl-pill <?= h($r['stCls']) ?>"><?= h(ucfirst(strtolower($r['st']))) ?></span></span></a>
+<a class="mx-row" href="<?= h(sl_route('ShipmentDetail', ['id' => $r['id']])) ?>"><span class="mx-rm"><b><?= h($r['track'] . ' · ' . $r['name']) ?></b><small><?= h(implode(' · ', array_filter([$r['dest'] !== '—' ? $r['dest'] : '', $r['kg'] !== '—' ? $r['kg'] : '', $r['date']]))) ?></small><?php if ($r['orig'] !== ''): ?><small class="mono">Original: <?= h($r['orig']) ?></small><?php endif; ?><small class="mono"><?= h($r['carrier'] !== '' ? $r['carrier'] : ($r['from'] !== '' ? 'Locker ' . $r['from'] : ($r['pay'] . ' · ' . $r['total']))) ?></small></span><span class="mx-rr"><span class="sl-pill <?= h($r['stCls']) ?>"><?= h(ucfirst(strtolower($r['st']))) ?></span></span></a>
 <?php endforeach; ?>
 </section>
 <?php if ($pages > 1): ?>

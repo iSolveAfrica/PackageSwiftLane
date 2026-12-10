@@ -78,7 +78,13 @@ $fsDt = fn($v) => $v ? sl_date($v, 'j M Y, H:i') : '';
 <?php if ($view === 'manager'): $sh = $d['shared'] ?? null; ?>
 <div class="sl-head"><div><h1 class="sl-title">File Manager</h1>
   <nav class="fs-crumbs" aria-label="Folder"><a href="file_sharing.php?view=manager">All files</a><?php foreach ($d['chain'] as $cf): ?><span aria-hidden="true">›</span><a href="file_sharing.php?view=manager&amp;folder=<?= (int) $cf['id'] ?>"><?= h($cf['name']) ?></a><?php endforeach; ?></nav></div>
-  <?php if ($d['canUpload']): ?><div class="row g8 wrap"><button class="sl-btn ghost" type="button" data-fs-open="fs-dlg-folder"><i class="ic ic-sm i-folder" aria-hidden="true"></i>New folder</button></div><?php endif; ?>
+  <?php if ($d['canUpload']): ?><div class="row g8 wrap">
+    <details class="fs-new"><summary class="sl-btn"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New</summary>
+      <div class="fs-menu" role="menu">
+        <button type="button" role="menuitem" data-fs-open="fs-dlg-folder"><span class="fs-mi"><i class="ic ic-sm i-folder" aria-hidden="true"></i></span><span><b>Folder</b><small>Create an empty folder here</small></span></button>
+        <button type="button" role="menuitem" data-fs-pick="files"><span class="fs-mi"><i class="ic ic-sm i-file" aria-hidden="true"></i></span><span><b>Upload files</b><small>One or many files</small></span></button>
+        <button type="button" role="menuitem" data-fs-pick="folder"><span class="fs-mi"><i class="ic ic-sm i-upload" aria-hidden="true"></i></span><span><b>Upload folder</b><small>A whole folder, with its sub-folders</small></span></button>
+      </div></details></div><?php endif; ?>
 </div>
 
 <?php if ($sh): ?>
@@ -94,8 +100,12 @@ $fsDt = fn($v) => $v ? sl_date($v, 'j M Y, H:i') : '';
 <form class="fs-drop" method="post" enctype="multipart/form-data" data-fs-drop>
   <?= $csrf ?><input type="hidden" name="op" value="upload"><input type="hidden" name="folder" value="<?= (int) ($d['folder']['id'] ?? 0) ?>">
   <input type="file" name="files[]" multiple data-fs-files aria-label="Choose files to upload">
-  <span data-fs-drop-t><b>Drop files here</b> or click to choose<br><span class="mut sm">Up to <?= h(fs_size($d['maxBytes'])) ?> each · a file with the same name becomes a new version</span></span>
+  <input type="file" multiple webkitdirectory directory hidden data-fs-dir aria-label="Choose a folder to upload">
+  <span class="fs-drop-ic" aria-hidden="true"><i class="ic i-upload"></i></span>
+  <span data-fs-drop-t><b>Drop files or folders here</b> or click to choose<br><span class="mut sm">Into <?= h($d['folder']['name'] ?? 'All files') ?> · up to <?= h(fs_size($d['maxBytes'])) ?> each · a file with the same name becomes a new version</span></span>
 </form>
+<div class="fs-overlay" data-fs-overlay hidden><div><span class="fs-drop-ic"><i class="ic i-upload" aria-hidden="true"></i></span><b>Drop to upload</b><span>into <?= h($d['folder']['name'] ?? 'All files') ?></span></div></div>
+<div class="fs-progress sl-card" data-fs-progress hidden role="status" aria-live="polite"><div class="row between g8"><b data-fs-pt>Uploading…</b><button type="button" class="sl-ib" data-fs-pclose aria-label="Close" hidden><i class="ic ic-sm i-x" aria-hidden="true"></i></button></div><div class="fs-bar"><i data-fs-pbar></i></div><small class="mut" data-fs-ps></small></div>
 <?php endif; ?>
 
 <section class="sl-card flush fs-list">
@@ -360,12 +370,55 @@ $fsDt = fn($v) => $v ? sl_date($v, 'j M Y, H:i') : '';
  const pf=document.querySelector('[data-fs-permform]');if(pf)typed(pf,'subject_type');
  $$('[data-fs-copy]').forEach(b=>b.addEventListener('click',async()=>{const i=document.querySelector(b.dataset.fsCopy);i.select();try{await navigator.clipboard.writeText(i.value);}catch(e){document.execCommand('copy');}const t=b.lastChild.textContent;b.lastChild.textContent='Copied';setTimeout(()=>b.lastChild.textContent=t,1500);}));
  const drop=document.querySelector('[data-fs-drop]');
- if(drop){const inp=drop.querySelector('[data-fs-files]');
-  const go=()=>{if(!inp.files.length)return;drop.querySelector('[data-fs-drop-t]').textContent='Uploading '+inp.files.length+' file'+(inp.files.length>1?'s':'')+'…';drop.classList.add('busy');drop.submit();};
-  inp.addEventListener('change',go);
-  ['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over');}));
-  ['dragleave','drop'].forEach(e=>drop.addEventListener(e,()=>drop.classList.remove('over')));
-  drop.addEventListener('drop',ev=>{ev.preventDefault();if(ev.dataTransfer.files.length){inp.files=ev.dataTransfer.files;go();}});}
+ if(drop){
+  const inp=drop.querySelector('[data-fs-files]'),dir=drop.querySelector('[data-fs-dir]'),ov=document.querySelector('[data-fs-overlay]');
+  const pg=document.querySelector('[data-fs-progress]'),pt=pg.querySelector('[data-fs-pt]'),ps=pg.querySelector('[data-fs-ps]'),pb=pg.querySelector('[data-fs-pbar]'),pc=pg.querySelector('[data-fs-pclose]');
+  const fmt=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+  /* send in batches (the server takes a limited number of files per request); folders are created as needed */
+  async function upload(list){
+   if(!list.length)return;
+   const total=list.reduce((t,x)=>t+x.file.size,0);let sent=0,url=null;
+   pg.hidden=false;pc.hidden=true;pg.classList.remove('bad');
+   const batches=[];let cur=[],sz=0;
+   list.forEach(x=>{if(cur.length&&(cur.length>=10||sz+x.file.size>40*1048576)){batches.push(cur);cur=[];sz=0;}cur.push(x);sz+=x.file.size;});if(cur.length)batches.push(cur);
+   let done=0;
+   for(const b of batches){
+    pt.textContent='Uploading '+(done+1)+(b.length>1?'–'+(done+b.length):'')+' of '+list.length+'…';
+    const fd=new FormData(drop);fd.delete('files[]');
+    b.forEach(x=>{fd.append('files[]',x.file,x.file.name);fd.append('paths[]',x.path||'');});
+    const res=await new Promise(ok=>{const x=new XMLHttpRequest();x.open('POST',drop.getAttribute('action')||location.href);x.setRequestHeader('X-FS-Ajax','1');
+     x.upload.onprogress=e=>{const p=Math.min(100,Math.round((sent+e.loaded)/Math.max(total,1)*100));pb.style.width=p+'%';ps.textContent=fmt(sent+e.loaded)+' of '+fmt(total)+' · '+p+'%';};
+     x.onload=()=>{let j=null;try{j=JSON.parse(x.responseText);}catch(e){}ok(j||{ok:false,message:'The upload did not finish. Try again.'});};
+     x.onerror=()=>ok({ok:false,message:'Connection lost during the upload.'});x.send(fd);});
+    if(!res.ok){pg.classList.add('bad');pt.textContent='Upload stopped';ps.textContent=res.message+(done?' ('+done+' of '+list.length+' uploaded)':'');pc.hidden=false;if(done)url=location.href;return;}
+    sent+=b.reduce((t,x)=>t+x.file.size,0);done+=b.length;url=res.url;
+   }
+   pb.style.width='100%';pt.textContent=list.length+' file'+(list.length>1?'s':'')+' uploaded';ps.textContent='Refreshing…';
+   location.href=url||location.href;
+  }
+  pc.addEventListener('click',()=>{pg.hidden=true;location.reload();});
+  inp.addEventListener('change',()=>upload(Array.from(inp.files).map(f=>({file:f,path:''}))));
+  dir.addEventListener('change',()=>upload(Array.from(dir.files).map(f=>({file:f,path:f.webkitRelativePath||''}))));
+  $$('[data-fs-pick]').forEach(b=>b.addEventListener('click',()=>{b.closest('details').open=false;(b.dataset.fsPick==='folder'?dir:inp).click();}));
+  /* read dropped folders too (Chrome, Edge, Safari, Firefox all expose entries) */
+  const walk=(entry,path)=>new Promise(res=>{
+   if(entry.isFile)entry.file(f=>res([{file:f,path:path+f.name}]),()=>res([]));
+   else if(entry.isDirectory){const r=entry.createReader(),all=[];const next=()=>r.readEntries(async es=>{if(!es.length){const parts=await Promise.all(all.map(e=>walk(e,path+entry.name+'/')));res(parts.flat());}else{all.push(...es);next();}},()=>res([]));next();}
+   else res([]);});
+  async function fromDrop(dt){
+   const items=Array.from(dt.items||[]).filter(i=>i.kind==='file');
+   const entries=items.map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+   if(entries.length){const parts=await Promise.all(entries.map(e=>walk(e,'')));return parts.flat();}
+   return Array.from(dt.files||[]).map(f=>({file:f,path:''}));
+  }
+  const isFiles=e=>Array.from((e.dataTransfer||{}).types||[]).includes('Files');
+  let depth=0;
+  window.addEventListener('dragenter',e=>{if(!isFiles(e))return;e.preventDefault();depth++;ov.hidden=false;drop.classList.add('over');});
+  window.addEventListener('dragover',e=>{if(isFiles(e))e.preventDefault();});
+  window.addEventListener('dragleave',e=>{if(!isFiles(e))return;depth=Math.max(0,depth-1);if(!depth){ov.hidden=true;drop.classList.remove('over');}});
+  window.addEventListener('drop',async e=>{if(!isFiles(e))return;e.preventDefault();depth=0;ov.hidden=true;drop.classList.remove('over');upload(await fromDrop(e.dataTransfer));});
+  document.addEventListener('click',e=>{const m=document.querySelector('.fs-new[open]');if(m&&!m.contains(e.target))m.open=false;});
+ }
 })();
 </script>
 <?php endif; ?>

@@ -135,3 +135,7 @@ html.sl-dark .ccv-art.blend{background:#fff}html.sl-dark .ccv-art.blend img{mix-
   .cpk-row .cpk-what{-webkit-line-clamp:3}
   .cpk-gh{padding:10px 4px 2px}.cpk-gm{margin-left:0;width:100%}
 }
+/* air pictures per stage: the courier picture is portrait; a late flight shows a red caption */
+.ccv-art.tall img{max-height:340px;width:auto;max-width:100%}
+.ccv-art figcaption.late{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
+.ccv-art figcaption.late .ccv-dot{background:var(--red)}

@@ -11,7 +11,7 @@ require_once __DIR__ . '/sl_view.php';
 /** Which pictures belong to air and which to sea: air shipments only ever show air pictures, sea only sea. */
 function sl_cargoArtModes(): array
 {
-    return ['air' => ['plane'], 'sea' => ['packing', 'loading', 'ship', 'yard', 'opened']];
+    return ['air' => ['air_loading', 'air_flight', 'air_unloading', 'air_ready'], 'sea' => ['packing', 'loading', 'ship', 'yard', 'opened']];
 }
 
 /** The pictures of one mode, key => [file, description, short name]. */
@@ -24,7 +24,10 @@ function sl_cargoArtOf(bool $sea): array
 function sl_cargoArt(): array
 {
     return [
-        'plane'   => ['air-cargo-plane.webp', 'Cargo aircraft with its main-deck cargo', 'Plane'],
+        'air_loading'   => ['air-1-loading.webp', 'Cargo aircraft on the ground, being loaded', 'Loading the aircraft'],
+        'air_flight'    => ['air-2-in-flight.webp', 'Cargo aircraft in flight', 'In flight'],
+        'air_unloading' => ['air-3-unloading.webp', 'Cargo aircraft unloaded, parcels going to the warehouse', 'Unloading / warehouse'],
+        'air_ready'     => ['air-4-courier-ready.webp', 'Swift Lane courier holding a parcel ready for the customer', 'Ready for the customer'],
         'packing' => ['sea-1-packing-container.webp', 'Container being packed', 'Packing'],
         'loading' => ['sea-2-loading-at-port.webp', 'Container lifted onto the ship at port', 'Loading at port'],
         'ship'    => ['sea-3-ship-at-sea.webp', 'Container ship at sea', 'Ship at sea'],
@@ -37,7 +40,23 @@ function sl_cargoArt(): array
 function sl_cargoArtDefault(int $statusId, string $name, bool $sea): string
 {
     if (!$sea) {
-        return 'plane'; // the only air picture; more air pictures go in sl_cargoArtModes()['air']
+        $air = [
+            // booked, received, packing, consolidated, not shipped yet: the aircraft is being loaded
+            1 => 'air_loading', 2 => 'air_loading', 10 => 'air_loading', 11 => 'air_loading', 12 => 'air_loading', 13 => 'air_loading', 14 => 'air_loading',
+            17 => 'air_loading', 18 => 'air_loading', 19 => 'air_loading', 21 => 'air_loading', 23 => 'air_loading', 25 => 'air_loading',
+            // in the air
+            3 => 'air_flight',
+            // landed: unloading, in the warehouse, sorting, held
+            4 => 'air_unloading', 5 => 'air_unloading', 28 => 'air_unloading', 29 => 'air_unloading',
+            // ready for pickup, out for delivery, delivered, collected
+            6 => 'air_ready', 7 => 'air_ready', 8 => 'air_ready', 15 => 'air_ready', 16 => 'air_ready', 32 => 'air_ready',
+        ];
+        if (isset($air[$statusId])) return $air[$statusId];
+        $n = strtolower($name);
+        if (preg_match('/ready|deliver|collect|picked|hand ?out|handed over|available|courier|rider/', $n)) return 'air_ready';
+        if (preg_match('/arriv|landed|custom|clear|warehouse|held|hold|sort|unload|distribut/', $n)) return 'air_unloading';
+        if (preg_match('/transit|in the air|depart|flight|airborne|en route|on the way/', $n)) return 'air_flight';
+        return 'air_loading';
     }
     $byId = [
         // booked, approved, waiting, being received or packed
@@ -77,6 +96,8 @@ function sl_cargoArtFor(int $statusId, string $name, bool $sea): array
 {
     $art = sl_cargoArtOf($sea);
     $saved = sl_cargoArtMap()[$sea ? 'sea' : 'air'][(string) $statusId] ?? '';
+    // 'plane' was the single air picture before there was one per stage: treat it as no choice
+    if ($saved === 'plane') $saved = '';
     $key = isset($art[$saved]) ? $saved : sl_cargoArtDefault($statusId, $name, $sea);
     return ['key' => $key, 'file' => 'assets/swiftlane/cargo/' . $art[$key][0], 'alt' => $art[$key][1], 'custom' => isset($art[$saved])];
 }
