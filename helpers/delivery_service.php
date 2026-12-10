@@ -5,7 +5,7 @@ require_once __DIR__.'/delivery_google.php';
 require_once __DIR__.'/handover.php';
 function dl_config(): array
 {
-    $defaults=['enabled'=>false,'modes'=>['zone'],'default_mode'=>'zone','currency'=>'GHS','country'=>'GH','base_cents'=>0,'minimum_cents'=>0,'per_km_cents'=>0,'per_package_cents'=>0,'rider_pct'=>70,'max_km'=>100,'origin_place_id'=>'','browser_key'=>'','server_key'=>'','origins'=>[],'ready_statuses'=>[6,32]];
+    $defaults=['enabled'=>false,'modes'=>['zone'],'default_mode'=>'zone','currency'=>'GHS','country'=>'GH','base_cents'=>0,'minimum_cents'=>0,'per_km_cents'=>0,'per_package_cents'=>0,'rider_pct'=>70,'max_km'=>100,'origin_place_id'=>'','browser_key'=>'','server_key'=>'','origins'=>[],'ready_statuses'=>[6,32],'direct_fallback'=>true,'quote_hours'=>72];
     if(!sl_tableExists('cdb_delivery_config'))return $defaults+['revision'=>0];
     $r=sl_row('SELECT * FROM cdb_delivery_config WHERE id=1');
     $c=array_replace($defaults,json_decode($r->config_json??'{}',true)?:[],['revision'=>(int)($r->revision??0)]);
@@ -84,13 +84,59 @@ class DeliveryService
         $route=$this->google->route($origin['place_id'],$destination['place_id']);$metres=$route['distance_m'];
         if($metres>$this->config['max_km']*1000)throw new DomainException('This location is outside our delivery distance');
         $zone=dl_zone($this->zones(),$destination,$agency);
-        // All modes stay within a configured service zone, not merely within a country.
+        // Direct pricing: the office sets the price of each request. A zone address outside every zone can
+        // also go to the office instead of being refused (Delivery settings > "outside every zone").
+        $direct=$mode==='direct'||(!$zone&&!empty($this->config['direct_fallback']));
+        foreach($this->sql("SELECT parcel_json FROM cdb_delivery_requests WHERE customer_id=? AND module=? AND state='awaiting_price'",[$owner,$module])->fetchAll(PDO::FETCH_COLUMN) as $json)
+            if(array_intersect(array_map('intval',json_decode($json,true)?:[]),array_map(fn($p)=>(int)$p->order_id,$rows)))throw new DomainException('A selected parcel is already waiting for our delivery price');
+        if($direct){
+            $breakdown=['mode'=>'direct','zone_name'=>$zone->name??'','duration'=>$route['duration'],'distance_m'=>$metres,'parcels'=>count($rows),'total_cents'=>0];
+            $this->sql("INSERT INTO cdb_delivery_requests (customer_id,agency_id,module,parcel_json,address,place_id,lat,lng,origin_json,distance_m,zone_id,pricing_mode,currency,amount_cents,rider_cents,breakdown_json,config_revision,state,contact_name,contact_phone,instructions,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,'direct',?,0,0,?,?,'awaiting_price',?,?,?,DATE_ADD(NOW(),INTERVAL 14 DAY))",[$owner,$agency,$module,json_encode(array_map(fn($p)=>(int)$p->order_id,$rows)),$destination['address'],$destination['place_id'],$destination['lat'],$destination['lng'],json_encode($origin),$metres,$zone->id??null,$this->config['currency'],json_encode($breakdown),$this->config['revision'],$name,$phone,trim($instructions)]);
+            $id=(int)$this->db->lastInsertId();
+            $this->event($id,$owner,'awaiting_price','Customer asked for a delivery price to '.$destination['address']);
+            return $id;
+        }
+        // All other modes stay within a configured service zone, not merely within a country.
         if(!$zone)throw new DomainException('This location is outside our delivery zones');
         $breakdown=dl_price($mode,$this->config,$metres,count($rows),(int)round((float)$zone->fee*100));
         $breakdown['zone_name']=$zone->name;$breakdown['duration']=$route['duration'];
         $total=$breakdown['total_cents'];$rider=(int)round($total*(float)$this->config['rider_pct']/100);
         $this->sql('INSERT INTO cdb_delivery_requests (customer_id,agency_id,module,parcel_json,address,place_id,lat,lng,origin_json,distance_m,zone_id,pricing_mode,currency,amount_cents,rider_cents,breakdown_json,config_revision,contact_name,contact_phone,instructions,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,DATE_ADD(NOW(),INTERVAL 15 MINUTE))',[$owner,$agency,$module,json_encode(array_map(fn($p)=>(int)$p->order_id,$rows)),$destination['address'],$destination['place_id'],$destination['lat'],$destination['lng'],json_encode($origin),$metres,$zone->id,$mode,$this->config['currency'],$total,$rider,json_encode($breakdown),$this->config['revision'],$name,$phone,trim($instructions)]);
         return (int)$this->db->lastInsertId();
+    }
+    /** Office sets the price of a request waiting for a direct price; the customer is told and approves it. */
+    public function setPrice(int $id,int $actor,int $agency,int $cents,string $note=''): object
+    {
+        if($cents<=0||$cents>100000000)throw new DomainException('Enter a delivery price above zero');
+        $this->db->beginTransaction();
+        try{
+            $r=$this->sql('SELECT * FROM cdb_delivery_requests WHERE id=? FOR UPDATE',[$id])->fetch(PDO::FETCH_OBJ);
+            if(!$r||($agency&&(int)$r->agency_id!==$agency))throw new DomainException('Delivery request not found');
+            if(!in_array($r->state,['awaiting_price','quoted'],true)||$r->approved_at)throw new DomainException('This request is no longer waiting for a price');
+            $b=json_decode((string)$r->breakdown_json,true)?:[];$b['mode']='direct';$b['total_cents']=$cents;$b['variable_cents']=$cents;$b['base_cents']=0;
+            if(trim($note)!=='')$b['note']=mb_substr(trim($note),0,300);
+            $rider=(int)round($cents*(float)$this->config['rider_pct']/100);$hours=max(1,(int)($this->config['quote_hours']??72));
+            $this->sql("UPDATE cdb_delivery_requests SET state='quoted',pricing_mode='direct',amount_cents=?,rider_cents=?,breakdown_json=?,expires_at=DATE_ADD(NOW(),INTERVAL $hours HOUR),updated_at=NOW() WHERE id=?",[$cents,$rider,json_encode($b),$id]);
+            $this->event($id,$actor,'quoted','Office priced the delivery at '.dl_money($cents,$r->currency).(trim($note)!==''?' · '.trim($note):''));
+            $link=function_exists('dl_offerLinkFor')?dl_offerLinkFor($id):'';
+            $text='Your delivery price is ready: '.dl_money($cents,$r->currency).' to '.$r->address.'. Approve it within '.$hours.' hours and we will send a rider.';
+            if($link!==''){$this->messageTo($id,'priced',(int)$r->customer_id,$text.' '.$link);}else{$this->message($id,'priced',(int)$r->customer_id,$text);}
+            $this->db->commit();
+            return $this->sql('SELECT * FROM cdb_delivery_requests WHERE id=?',[$id])->fetch(PDO::FETCH_OBJ);
+        }catch(Throwable $e){if($this->db->inTransaction())$this->db->rollBack();throw $e;}
+    }
+    /** Queue a message with its own link (offer links) on every channel plus the in-app bell. */
+    public function messageTo(int $id,string $key,int $recipient,string $text,array $channels=[]): int
+    {
+        $result=$channels?json_encode(['_channels'=>array_values($channels)]):null;
+        $q=$this->sql('INSERT IGNORE INTO cdb_delivery_outbox(event_key,recipient_id,subject,message,result_json) VALUES (?,?,?,?,?)',[$id.':'.$key,$recipient,'Delivery to your door',$text,$result]);
+        if(!$q->rowCount())return 0;
+        $out=(int)$this->db->lastInsertId();
+        if(!$channels||in_array('app',$channels,true)){
+            $this->sql('INSERT INTO cdb_notifications(user_id,order_id,notification_description,shipping_type,notification_date) VALUES (?,?,?,99,NOW())',[(int)($_SESSION['userid']??0),$id,mb_substr($text,0,350)]);
+            $this->sql('INSERT INTO cdb_notifications_users(user_id,notification_id) VALUES (?,?)',[$recipient,(int)$this->db->lastInsertId()]);
+        }
+        return $out;
     }
     public function event(int $id,int $actor,string $state,string $note=''): void
     {
@@ -166,7 +212,7 @@ class DeliveryService
         try{
             $r=$this->get($id,$actor,$role,$agency,true);$from=$r->state;$state=$from;$note=trim((string)($input['note']??''));
             if($op==='cancel'){
-                if(!in_array($role,['customer','manager'],true)||(!in_array($from,['quoted','pending','assigned','failed'],true)&&!($role==='manager'&&$from==='onroute'&&mb_strlen($note)>=3)))throw new DomainException('This delivery can no longer be cancelled here');
+                if(!in_array($role,['customer','manager'],true)||(!in_array($from,['quoted','awaiting_price','pending','assigned','failed'],true)&&!($role==='manager'&&$from==='onroute'&&mb_strlen($note)>=3)))throw new DomainException('This delivery can no longer be cancelled here');
                 $state='cancelled';$items=$this->items($r,true);
                 $table=$r->module==='air'?'cdb_add_order':'cdb_customers_packages';
                 foreach($items as $p)if(!in_array((int)$p->status_courier,[8,15,21],true))$this->sql("UPDATE $table SET driver_id=NULL,status_courier=CASE WHEN status_courier=7 THEN 6 ELSE status_courier END WHERE order_id=? AND driver_id=?",[$p->order_id,$r->driver_id]);
@@ -245,3 +291,4 @@ function dl_parcelLink(string $module,int $orderId): ?array
     if(!$r)return null;
     return ['state'=>$r->state,'href'=>($role==='rider'?'delivery_job.php':($role==='customer'?'delivery_request.php':'delivery_dispatch.php')).'?id='.(int)$r->id];
 }
+require_once __DIR__.'/delivery_offers.php';

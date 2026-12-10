@@ -11,15 +11,20 @@ function dl_customerData(int $owner): array
         $rows=$s->sql("SELECT o.*,st.mod_style AS status_name FROM $table o LEFT JOIN cdb_styles st ON st.id=o.status_courier WHERE o.sender_id=?".($module==='air'?' AND o.is_deleted=0':'')." AND COALESCE(o.driver_id,0)=0 AND o.status_courier NOT IN (7,8,12,15,16,21) AND NOT EXISTS (SELECT 1 FROM cdb_delivery_claims c WHERE c.module=? AND c.order_id=o.order_id) ORDER BY o.order_id DESC LIMIT 500",[$owner,$module])->fetchAll(PDO::FETCH_OBJ);
         foreach($rows as $p)if(dl_ready($p,$d['config']))$d['parcels'][$module][]=$p;
     }
-    $d['requests']=$s->sql("SELECT * FROM cdb_delivery_requests WHERE customer_id=? AND state<>'quoted' ORDER BY id DESC LIMIT 100",[$owner])->fetchAll(PDO::FETCH_OBJ);return $d;
+    $d['requests']=$s->sql("SELECT * FROM cdb_delivery_requests WHERE customer_id=? AND (state<>'quoted' OR (pricing_mode='direct' AND amount_cents>0)) ORDER BY id DESC LIMIT 100",[$owner])->fetchAll(PDO::FETCH_OBJ);return $d;
 }
 function dl_dispatchData(): array
 {
     $d=dl_baseData()+['requests'=>[],'request'=>null,'events'=>[],'riders'=>[]];if(!$d['ready'])return $d;
     $s=new DeliveryService();$agency=dl_agency();$filter=(string)($_GET['state']??'open');$where=$agency?' AND r.agency_id='.(int)$agency:'';
-    if($filter==='open')$where.=" AND r.state IN ('pending','assigned','onroute','failed')";
+    if($filter==='open')$where.=" AND r.state IN ('awaiting_price','pending','assigned','onroute','failed')";
+    elseif($filter==='price')$where.=" AND r.state='awaiting_price'";
     elseif(in_array($filter,['pending','assigned','onroute','failed','delivered','cancelled'],true))$where.=' AND r.state='.$s->db->quote($filter);
-    else $filter='all';$d['filter']=$filter;
+    elseif($filter!=='offers')$filter='all';$d['filter']=$filter;
+    // direct pricing queue and customers whose ready parcels have no delivery asked for (delivery offers)
+    $d['toPrice']=(int)$s->sql("SELECT COUNT(*) FROM cdb_delivery_requests r WHERE r.state='awaiting_price'".($agency?' AND r.agency_id='.(int)$agency:''))->fetchColumn();
+    $d['offerCands']=dl_offerReady()?dl_offerCandidates([], $filter==='offers'?trim((string)($_GET['q']??'')):''):[];
+    if($filter==='offers'){$d['requests']=[];$d['suggestions']=[];require_once CDP_ROOT.'/views/sl/data/riders.php';foreach(sl_rdRiders(true) as $r)if(!$agency||(int)$r->agency_id===$agency)$d['riders'][]=$r;return $d;}
     $d['requests']=$s->sql("SELECT r.*,CONCAT(u.fname,' ',u.lname) AS rider_name FROM cdb_delivery_requests r LEFT JOIN cdb_users u ON u.id=r.driver_id WHERE r.state<>'quoted' $where ORDER BY r.id DESC LIMIT 200")->fetchAll(PDO::FETCH_OBJ);
     $id=(int)($_GET['id']??0);if($id){try{$d['request']=$s->get($id,(int)$_SESSION['userid'],'manager',$agency);$d['events']=$s->sql('SELECT * FROM cdb_delivery_events WHERE request_id=? ORDER BY id DESC',[$id])->fetchAll(PDO::FETCH_OBJ);}catch(DomainException $e){$d['notFound']=true;}}
     require_once CDP_ROOT.'/views/sl/data/riders.php';foreach(sl_rdRiders(true) as $r)if(!$agency||(int)$r->agency_id===$agency)$d['riders'][]=$r;

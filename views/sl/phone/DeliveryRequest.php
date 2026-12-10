@@ -8,7 +8,7 @@
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 $slPhone['tab'] = 'Parcels';
 $slPhone['scripts'][] = 'dataJs/sl/delivery.js';
-$stateLabel = ['pending' => 'Waiting for a rider', 'assigned' => 'Rider assigned', 'onroute' => 'On the way', 'failed' => 'Attempt failed', 'delivered' => 'Delivered', 'cancelled' => 'Cancelled'];
+$stateLabel = ['awaiting_price' => 'Waiting for our price', 'quoted' => 'Price ready to approve', 'pending' => 'Waiting for a rider', 'assigned' => 'Rider assigned', 'onroute' => 'On the way', 'failed' => 'Attempt failed', 'delivered' => 'Delivered', 'cancelled' => 'Cancelled'];
 $statePill = ['pending' => 'onway', 'assigned' => 'sorting', 'onroute' => 'transit', 'failed' => 'pending', 'delivered' => 'delivered', 'cancelled' => 'plain'];
 $r = $d['request'] ?? null;
 $c = $d['config'];
@@ -52,6 +52,7 @@ $modeText = ['zone' => 'one price for each delivery zone', 'kilometre' => 'price
 
 <?php elseif ($r): ?>
 <a class="mx-card mx-row" href="<?= h(sl_route('DeliveryDone', ['id' => (int) $r->id])) ?>"><span class="mx-li"><i class="ic i-truck" aria-hidden="true"></i></span><span class="mx-rm"><b>Delivery #<?= (int) $r->id ?> · <?= h($stateLabel[$r->state] ?? ucfirst($r->state)) ?></b><small><?= h($r->address) ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
+<?php if ($r->state === 'awaiting_price'): ?><p class="mx-note">We are working out the price for this delivery. You will get a message with the price, and you approve it before a rider is sent.</p><?php endif; ?>
 <a class="mx-btn" href="<?= h(sl_route('DeliveryDone', ['id' => (int) $r->id])) ?>">Open delivery status</a>
 
 <?php elseif (empty($c['enabled'])): ?>

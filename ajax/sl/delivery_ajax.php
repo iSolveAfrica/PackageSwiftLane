@@ -21,6 +21,22 @@ try{
         $id=$s->quote($actor,(string)($_POST['module']??''),$ids,(string)($_POST['place_id']??''),(string)($_POST['mode']??''),(string)($_POST['contact_name']??''),(string)($_POST['contact_phone']??''),(string)($_POST['instructions']??''));
         sl_json(['success'=>true,'redirect'=>'delivery_request.php?id='.$id]);
     }
+    if($op==='price'){
+        if($role!=='manager')sl_json(['success'=>false,'message'=>'Dispatch access required'],403);
+        $amount=trim((string)($_POST['amount']??''));
+        if(!preg_match('/^\d{1,7}(?:\.\d{1,2})?$/',$amount))throw new DomainException('Enter the delivery price, e.g. 35.00');
+        $r=$s->setPrice($id,$actor,dl_agency(),(int)round((float)$amount*100),(string)($_POST['note']??''));
+        dl_outboxRun(3,array_map('intval',$s->sql("SELECT id FROM cdb_delivery_outbox WHERE event_key=?",[$id.':priced'])->fetchAll(PDO::FETCH_COLUMN)));
+        cdp_activityLog(['module'=>'last_mile','action'=>'delivery.price','action_label'=>'Priced a delivery','verb'=>'update','outcome'=>'ok','entity_type'=>'delivery_request','entity_id'=>$id,'summary'=>'Delivery #'.$id.' priced at '.dl_money((int)$r->amount_cents,$r->currency)]);
+        sl_json(['success'=>true,'message'=>'Price sent to the customer','redirect'=>'delivery_dispatch.php?id='.$id]);
+    }
+    if($op==='offer_send'){
+        if($role!=='manager')sl_json(['success'=>false,'message'=>'Dispatch access required'],403);
+        $parcels=[];foreach(['air','sea'] as $m)if(!empty($_POST['parcels_'.$m]))$parcels[$m]=array_map('intval',(array)$_POST['parcels_'.$m]);
+        $res=dl_offerSend((array)($_POST['customers']??[]),(array)($_POST['channels']??[]),$actor,$parcels);
+        $msg='Delivery offer sent to '.$res['sent'].' customer'.($res['sent']===1?'':'s').($res['skipped']?' · skipped (nothing ready): '.implode(', ',array_slice($res['skipped'],0,5)):'');
+        sl_json(['success'=>$res['sent']>0,'message'=>$res['sent']?$msg:'Nothing to offer: those parcels are no longer waiting','reload'=>true]);
+    }
     if($op==='approve'){
         if($role!=='customer')sl_json(['success'=>false,'message'=>'Customer access required'],403);
         $s->approve($id,$actor);

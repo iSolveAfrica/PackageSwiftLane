@@ -9,9 +9,12 @@ try{
     $decimal=function($value):int{if(!preg_match('/^\d{1,6}(?:\.\d{1,2})?$/',(string)$value))throw new DomainException('Rates must be positive amounts with up to two decimals');return (int)round((float)$value*100);};
     if($op==='config'){
         $old=dl_config();$c=$old;unset($c['revision']);
-        $c['enabled']=!empty($_POST['enabled']);$mode=(string)($_POST['mode']??'zone');
-        if(!in_array($mode,['zone','kilometre','package'],true))throw new DomainException('Choose a pricing mode');
-        $c['modes']=[$mode];$c['default_mode']=$mode;
+        $c['enabled']=!empty($_POST['enabled']);$mode=(string)($_POST['mode']??($old['default_mode']??'zone'));
+        // only administrators switch between zone pricing and direct (office) pricing; others keep the saved model
+        if(!sl_userIs('admin')&&!sl_userIs('superadmin'))$mode=(string)($old['default_mode']??'zone');
+        if(!in_array($mode,['zone','direct','kilometre','package'],true))throw new DomainException('Choose a pricing mode');
+        $c['modes']=[$mode];$c['default_mode']=$mode;$c['direct_fallback']=!empty($_POST['direct_fallback']);
+        $hours=(int)($_POST['quote_hours']??($old['quote_hours']??72));if($hours<1||$hours>720)throw new DomainException('A price stays valid between 1 and 720 hours');$c['quote_hours']=$hours;
         foreach(['base','minimum','per_km','per_package'] as $k)$c[$k.'_cents']=$decimal($_POST[$k]??'0');
         $c['currency']=strtoupper(trim((string)($_POST['currency']??'')));$c['country']=strtoupper(trim((string)($_POST['country']??'')));
         if(!preg_match('/^[A-Z]{3}$/',$c['currency'])||!preg_match('/^[A-Z]{2}$/',$c['country']))throw new DomainException('Use a three-letter currency and two-letter country code');
@@ -28,7 +31,7 @@ try{
         $c['ready_statuses']=$ready;
         if($c['enabled']){
             if(!$c['origin_place_id']||!($c['browser_key']||getenv('CDP_GOOGLE_MAPS_BROWSER_KEY'))||!($c['server_key']||getenv('CDP_GOOGLE_MAPS_SERVER_KEY')))throw new DomainException('Set both Maps keys and the origin place before enabling delivery');
-            if(!$s->zones())throw new DomainException('Create a delivery zone before enabling requests');
+            if($mode==='zone'&&!$s->zones()&&empty($c['direct_fallback']))throw new DomainException('Draw a delivery zone on the map (or allow office pricing outside zones) before enabling requests');
             if($mode==='kilometre'&&!$c['per_km_cents'])throw new DomainException('Set a kilometre rate');
             if($mode==='package'&&!$c['per_package_cents'])throw new DomainException('Set a package rate');
         }
@@ -51,6 +54,11 @@ try{
             $s->sql('INSERT INTO cdb_delivery_zone_rules(zone_id,priority,polygon_json,centre_lat,centre_lng,radius_km,agency_id) VALUES (?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE priority=VALUES(priority),polygon_json=VALUES(polygon_json),centre_lat=VALUES(centre_lat),centre_lng=VALUES(centre_lng),radius_km=VALUES(radius_km),agency_id=VALUES(agency_id)',[$id,$priority,$polygon?json_encode($polygon):null,$radius!==''?$lat:null,$radius!==''?$lng:null,$radius!==''?$radius:null,$agency]);
             $s->db->commit();
         }catch(Throwable $e){if($s->db->inTransaction())$s->db->rollBack();throw $e;}
+    }elseif($op==='zone_delete'){
+        $id=(int)($_POST['id']??0);if(!$id)throw new DomainException('Zone not found');
+        // zones already used by a delivery stay on record (archived) so old requests keep their zone
+        if($s->sql('SELECT COUNT(*) FROM cdb_delivery_requests WHERE zone_id=?',[$id])->fetchColumn()){$s->sql('UPDATE cdb_delivery_zones SET active=0,updated_at=NOW() WHERE id=?',[$id]);}
+        else{$s->sql('DELETE FROM cdb_delivery_zone_rules WHERE zone_id=?',[$id]);$s->sql('DELETE FROM cdb_delivery_zones WHERE id=?',[$id]);}
     }else throw new DomainException('Unknown operation');
     cdp_activityLog(['module'=>'last_mile','verb'=>'update','action'=>'delivery.settings','summary'=>'Updated delivery '.$op,'outcome'=>'ok']);
     sl_json(['success'=>true,'message'=>'Delivery settings saved','reload'=>true]);

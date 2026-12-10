@@ -4,7 +4,7 @@
  * ajax/sl/delivery_ajax.php (op cancel), which checks ownership and state again.
  */
 if (!isset($d)) { $d = []; }
-$stateLabel = ['pending' => 'Waiting for a rider', 'assigned' => 'Rider assigned', 'onroute' => 'On the way', 'failed' => 'Attempt failed', 'delivered' => 'Delivered', 'cancelled' => 'Cancelled'];
+$stateLabel = ['awaiting_price' => 'Waiting for our price', 'quoted' => 'Price ready to approve', 'pending' => 'Waiting for a rider', 'assigned' => 'Rider assigned', 'onroute' => 'On the way', 'failed' => 'Attempt failed', 'delivered' => 'Delivered', 'cancelled' => 'Cancelled'];
 $statePill = ['pending' => 'onway', 'assigned' => 'sorting', 'onroute' => 'transit', 'failed' => 'pending', 'delivered' => 'delivered', 'cancelled' => 'plain'];
 $r = $d['request'] ?? null;
 $caPhone = !empty($caPhone);
@@ -32,12 +32,12 @@ $caPhone = !empty($caPhone);
 <?php return; endif;
 
 $state = (string) $r->state;
-$money = fn(int $cents) => dl_money($cents, $r->currency);
+$money = fn(int $cents) => ($r->state === 'awaiting_price' && $cents === 0) ? 'Price coming' : dl_money($cents, $r->currency);
 $b = $d['breakdown'];
 $open = in_array($state, ['pending', 'assigned', 'onroute', 'failed'], true);
 $canCancel = in_array($state, ['pending', 'assigned', 'failed'], true);
-$titles = ['pending' => 'Delivery requested', 'assigned' => 'A rider has your delivery', 'onroute' => 'Your delivery is on the way', 'failed' => 'The delivery attempt failed', 'delivered' => 'Delivered', 'cancelled' => 'Delivery cancelled'];
-$icons = ['pending' => 'clock', 'assigned' => 'check', 'onroute' => 'truck', 'failed' => 'alert', 'delivered' => 'check', 'cancelled' => 'x'];
+$titles = ['awaiting_price' => 'Waiting for our delivery price', 'quoted' => 'Your delivery price is ready', 'pending' => 'Delivery requested', 'assigned' => 'A rider has your delivery', 'onroute' => 'Your delivery is on the way', 'failed' => 'The delivery attempt failed', 'delivered' => 'Delivered', 'cancelled' => 'Delivery cancelled'];
+$icons = ['awaiting_price' => 'clock', 'quoted' => 'tag', 'pending' => 'clock', 'assigned' => 'check', 'onroute' => 'truck', 'failed' => 'alert', 'delivered' => 'check', 'cancelled' => 'x'];
 $mapUrl = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($r->lat . ',' . $r->lng) . ($r->place_id !== '' ? '&query_place_id=' . rawurlencode($r->place_id) : '');
 $nParcels = count($d['items']);
 $varLabel = ['zone' => 'Zone fee', 'kilometre' => 'Distance', 'package' => 'Parcels'][$r->pricing_mode] ?? 'Delivery';

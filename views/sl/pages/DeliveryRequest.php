@@ -5,8 +5,9 @@
 <?php if($r->state==='quoted'): ?>
 <div class="sl-card col g12"><h2 class="sl-ct">Confirm your delivery price</h2><p>This quote expires at <?= h(sl_date($r->expires_at,'M j, H:i')) ?>. The delivery fee is separate from your shipping bill and is due on delivery. Accounts clearance is required before dispatch.</p>
 <form data-sl-form data-sl-redirect data-dl-done="<?= h(sl_route('DeliveryDone', ['id' => (int)$r->id])) ?>" method="post" action="ajax/sl/delivery_ajax.php"><input type="hidden" name="op" value="approve"><input type="hidden" name="id" value="<?= (int)$r->id ?>"><button class="sl-btn block" type="submit">Approve <?= h(dl_money((int)$r->amount_cents,$r->currency)) ?> and request delivery</button></form><a href="delivery_request.php" class="sl-btn ghost">Change location or parcels</a></div>
+<?php elseif($r->state==='awaiting_price'): ?><div class="sl-banner info">We are working out the price for this delivery. You will get a message with the price, and you can approve it here.</div>
 <?php else: ?><a class="sl-btn" href="<?= h(sl_route('DeliveryDone', ['id' => (int)$r->id])) ?>">Open delivery status</a>
-<?php endif; if(in_array($r->state,['pending','assigned','failed'],true)): ?>
+<?php endif; if(in_array($r->state,['awaiting_price','pending','assigned','failed'],true)): ?>
 <button class="sl-btn ghost" data-sl-action="ajax/sl/delivery_ajax.php" data-p-op="cancel" data-p-id="<?= (int)$r->id ?>" data-sl-confirm="Cancel this delivery request?" data-sl-reload>Cancel delivery request</button>
 <?php endif; ?>
 <?php else: ?>
