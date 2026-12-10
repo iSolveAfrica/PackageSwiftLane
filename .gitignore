@@ -68,3 +68,4 @@ stageshow/node_modules/
 # HR document vault (served only through ajax/hrm/hrm_ajax.php?action=doc_download)
 hr_files/*
 !hr_files/.htaccess
+/uploads/
