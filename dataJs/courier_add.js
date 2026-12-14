@@ -1070,7 +1070,13 @@ $("#invoice_form").on("submit", function (event) {
         msg = resp.messages || resp.message || "Shipment created successfully";
         shipment_id = resp.shipment_id || resp.id || resp.order_id;
 
-        cdp_showSuccess(msg, shipment_id);
+        // Keep the form in step with what was actually saved: if the number on
+        // screen was taken in the meantime, the server stored another one.
+        if (resp.order_no) {
+          $("#order_no").val(resp.order_no);
+        }
+
+        cdp_showSuccess(msg, shipment_id, resp);
       } else {
         var errs = resp && (resp.errors || resp.error || resp.message) ? (resp.errors || resp.error || resp.message) : "No se pudo crear el envío.";
         cdp_showError(errs);
@@ -1143,10 +1149,29 @@ function cdp_showError(errors) {
   });
 }
 
-function cdp_showSuccess(message, shipment_id) {
+function cdp_escapeHtml(v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+}
+
+function cdp_showSuccess(message, shipment_id, resp) {
+    resp = resp || {};
+    var html = "";
+    if (resp.order_track) {
+        html = "Shipment number: <b style='font-size:1.3em'>" + cdp_escapeHtml(resp.order_track) + "</b>";
+        if (resp.number_changed) {
+            var prefix = String(resp.order_track).slice(0, String(resp.order_track).length - String(resp.order_no).length);
+            html += "<div class='alert alert-warning mt-3 mb-0 text-left'>"
+                 + "The number shown on the form (" + cdp_escapeHtml(prefix + resp.requested_order_no) + ") "
+                 + "was already taken, so this shipment was saved as "
+                 + "<b>" + cdp_escapeHtml(resp.order_track) + "</b>. Use this number on the package.</div>";
+        }
+    }
     Swal.fire({
         title: message || "OK",
-        icon: "success",
+        html: html || undefined,
+        icon: resp.number_changed ? "warning" : "success",
         allowOutsideClick: false,
         showCancelButton: true,
         showDenyButton: true,

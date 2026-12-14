@@ -216,7 +216,7 @@ $ship_mode_label = $ship_mode === 'air' ? 'Air Shipments' : ($ship_mode === 'sea
                                             <a class="dropdown-item" href="#" data-toggle="modal" data-target="#modalDriverCheckbox"><i class="fas fa-car"></i>&nbsp;<?php echo $lang['left208'] ?></a>
                                             <?php } ?>
 
-                                            <?php if ($user->cdp_hasPermission('print_label')) { ?>
+                                            <?php if ($user->cdp_hasPermission('print_label', 'add_shipment', 'edit_shipment')) { ?>
                                             <a class="dropdown-item" onclick="cdp_printMultipleLabel();" target="_blank"> <i class="ti-printer"></i>&nbsp;<?php echo $lang['toollabel'] ?> </a>
                                             <?php } ?>
 

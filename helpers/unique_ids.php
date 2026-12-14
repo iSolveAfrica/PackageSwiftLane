@@ -284,6 +284,14 @@ if (!function_exists('cdp_uidScopes')) {
         $candidate = cdp_uidNormalize($scope, $requested);
         for ($i = 0; $i < 500; $i++) {
             if ($candidate !== '') {
+                // The requested number may be held by an orphaned reservation:
+                // an earlier save of this same form that claimed it and then
+                // failed (tariff error, validation, insert error...). Without
+                // this, the retry silently gets a DIFFERENT number than the one
+                // on screen (e.g. form shows SAS618823, label prints SAS151223).
+                if ($i === 0) {
+                    cdp_uidReclaimOrphan($scope, $candidate);
+                }
                 if (cdp_uidReserve($scope, $candidate)) {
                     // Won the registry row; make sure a legacy row (pre-registry)
                     // does not already carry this value.
@@ -321,6 +329,56 @@ if (!function_exists('cdp_uidScopes')) {
         $fallback = substr((string) time(), -cdp_uidDigits($scope));
         cdp_uidReserve($scope, $fallback);
         return $fallback;
+    }
+
+    /**
+     * Free a reservation that never turned into a real row: the value is in
+     * the registry but in none of the scope's tables, and it was claimed long
+     * enough ago that the request which claimed it has certainly finished.
+     * A save holds its claim for a second or two, so the grace period is
+     * generous. The DELETE is conditional, so two requests racing for the same
+     * orphan still go through cdp_uidReserve() and only one of them wins.
+     */
+    function cdp_uidReclaimOrphan($scope, $value, $graceSeconds = 120)
+    {
+        $scopes = cdp_uidScopes();
+        if (!isset($scopes[$scope]) || $value === '') {
+            return;
+        }
+        cdp_uidEnsureTable();
+        $db = cdp_uidDb();
+        $db->cdp_query("SELECT 1 FROM cdb_unique_ids
+            WHERE scope = :s AND value = :v
+              AND created_at < (NOW() - INTERVAL " . (int) $graceSeconds . " SECOND)
+            LIMIT 1");
+        $db->bind(':s', $scope);
+        $db->bind(':v', $value);
+        if (!$db->cdp_registro()) {
+            return; // not reserved, or reserved just now by a save in progress
+        }
+        foreach ($scopes[$scope]['tables'] as $table => $col) {
+            if (!empty($scopes[$scope]['locker'])) {
+                $db->cdp_query("SELECT 1 FROM $table
+                    WHERE $col = :v OR $col LIKE :suffix
+                       OR ($col REGEXP '^[0-9]+$' AND CAST($col AS UNSIGNED) = :n)
+                    LIMIT 1");
+                $db->bind(':v', $value);
+                $db->bind(':suffix', '%' . $value);
+                $db->bind(':n', (int) $value);
+            } else {
+                $db->cdp_query("SELECT 1 FROM $table WHERE $col = :v LIMIT 1");
+                $db->bind(':v', $value);
+            }
+            if ($db->cdp_registro()) {
+                return; // genuinely in use
+            }
+        }
+        $db->cdp_query("DELETE FROM cdb_unique_ids
+            WHERE scope = :s AND value = :v
+              AND created_at < (NOW() - INTERVAL " . (int) $graceSeconds . " SECOND)");
+        $db->bind(':s', $scope);
+        $db->bind(':v', $value);
+        $db->cdp_execute();
     }
 
     /** Give a reserved value back (e.g. the INSERT that needed it failed). */
