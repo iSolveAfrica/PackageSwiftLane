@@ -1,0 +1,15 @@
+<?php
+/** Customer "My parcels" page: air shipments, then sea shipments (each card opens its list with insights),
+ * then every parcel of both modes. Data: my_parcels.php (sl_portalShipments, sl_clientModeInsights). */
+?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/client-modes.css')) ?>">
+<div class="sl-head"><div><h1 class="sl-title">My parcels</h1><p class="sl-lede">Air and sea shipments. Open one to see every shipment and how your shipping is going.</p></div><a class="sl-btn ghost" href="<?= h(sl_route('DeliveryRequest')) ?>"><i class="ic ic-sm i-truck" aria-hidden="true"></i>Request delivery</a></div>
+<?php if (!empty($d['modes'])): ?><div class="cm-modes"><?php foreach ($d['modes'] as $mi) include __DIR__ . '/partials/client_mode_card.php'; ?></div><?php endif; ?>
+<div class="cm-all-h"><h2>Every parcel</h2><span class="mut sm">Sea and air together</span></div>
+<form class="sl-search pwa-parcel-search" method="get" action="my_parcels.php"><input type="hidden" name="filter" value="<?= h($d['filter']) ?>"><i class="ic i-search" aria-hidden="true"></i><input name="q" aria-label="Search your parcels" placeholder="Tracking number or store" value="<?= h($d['q']) ?>"><button class="sl-ib" type="submit" aria-label="Search"><i class="ic i-right" aria-hidden="true"></i></button></form>
+<nav class="pwa-filter-strip" aria-label="Parcel status"><?php foreach(['active'=>'On the way','ready'=>'Ready','delivered'=>'Delivered','all'=>'All parcels'] as $key=>$label): ?><a href="<?= h(sl_url(['filter'=>$key,'page'=>null])) ?>" <?= $d['filter']===$key?'aria-current="page"':'' ?>><?= h($label) ?></a><?php endforeach; ?></nav>
+<div class="pwa-parcel-grid"><?php foreach($d['rows'] as $parcel): ?>
+<a class="pwa-parcel-card" href="<?= h($parcel['href']) ?>"><div class="row between wrap g8"><span class="pwa-parcel-mode"><i class="ic <?= $parcel['mode']==='Air'?'i-plane':'i-ship' ?>" aria-hidden="true"></i><?= h($parcel['mode']) ?> freight</span><span class="sl-pill <?= h($parcel['cls']) ?>"><?= h($parcel['st']) ?></span></div><h2 class="mono"><?= h($parcel['id']) ?></h2><p class="mut"><?= h($parcel['from']==='—'?'Your shipment':$parcel['from']) ?> · <?= h($parcel['w']) ?></p><div class="pwa-track-bar" role="img" aria-label="<?= h($parcel['st']) ?>"><span style="<?= h($parcel['pg']) ?>"></span></div><div class="row between"><small class="mut"><?= h($parcel['date']) ?></small><span class="pwa-text-action">View journey <i class="ic ic-sm i-right" aria-hidden="true"></i></span></div></a>
+<?php endforeach; ?></div>
+<?php if(!$d['rows']): ?><section class="sl-card sl-empty"><span class="sl-tile"><i class="ic i-box" aria-hidden="true"></i></span><h2 class="sl-ct"><?= $d['q']!==''?'No matching parcels':'Nothing here yet' ?></h2><p><?= $d['q']!==''?'Try another tracking number or store name.':'Your parcels will appear here as they move through our network.' ?></p><a class="sl-btn ghost" href="track.php">Track with a number</a></section><?php endif; ?>
+<?= sl_pager($d['page'],$d['per'],$d['count'],'parcels') ?>

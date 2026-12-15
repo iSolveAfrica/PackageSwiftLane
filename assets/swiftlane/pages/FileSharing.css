@@ -1,0 +1,58 @@
+.fs-page{display:flex;flex-direction:column;gap:16px;min-width:0;--fs-c1:#6b5bff;--fs-c2:#0ea5e9;--fs-c3:#16a34a;--fs-c4:#f59e0b}
+@media(prefers-color-scheme:dark){.fs-page{--fs-c1:#9d92ff;--fs-c2:#38bdf8;--fs-c3:#4ade80;--fs-c4:#fbbf24}}
+.fs-page [hidden]{display:none!important}
+.fs-tabs{margin-bottom:-4px}
+.fs-crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin-top:4px}.fs-crumbs a{color:var(--muted);text-decoration:none}.fs-crumbs a:last-child{color:var(--ink);font-weight:600}.fs-crumbs a:hover{text-decoration:underline}
+.fs-drop{position:relative;display:grid;place-items:center;text-align:center;min-height:110px;border:1.5px dashed var(--line);border-radius:12px;cursor:pointer;padding:16px}
+.fs-drop.over,.fs-drop:hover{border-color:var(--violet,#6b5bff);background:color-mix(in srgb,var(--violet,#6b5bff) 5%,transparent)}.fs-drop.busy{opacity:.7;pointer-events:none}
+.fs-drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.fs-list{padding:0;overflow:hidden}.fs-name{display:inline-flex;gap:8px;align-items:center;font-weight:600;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}a.fs-name:hover{text-decoration:underline}
+.fs-folder .fs-name .ic{color:var(--violet,#6b5bff)}
+.fs-vbtn{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;padding:2px 0;text-decoration:underline dotted}
+.fs-vrow td{background:var(--field)}.fs-versions{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}.fs-versions li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:13.5px}
+.fs-inline{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0}
+.fs-linkcard{padding:16px;display:flex;flex-direction:column;gap:10px;border-left:3px solid var(--violet,#6b5bff)}.fs-linkrow{display:flex;gap:8px}.fs-linkrow .sl-in{flex:1;min-width:0}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.fs-dlg{border:0;padding:0;background:transparent;width:min(560px,calc(100% - 32px));max-height:92vh;color:var(--ink)}.fs-dlg::backdrop{background:rgba(10,10,12,.5)}
+.fs-dform{padding:22px;display:flex;flex-direction:column;gap:14px}.fs-dform .sl-ct{margin:0}
+.fs-types{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px 18px}.fs-types legend{margin-bottom:6px;width:100%}.fs-types label,.fs-check{display:flex;gap:8px;align-items:center;cursor:pointer}
+.fs-types input,.fs-check input{accent-color:var(--violet,#6b5bff);width:17px;height:17px}
+.fs-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.fs-checks{display:flex;flex-wrap:wrap;gap:10px 22px}
+.fs-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:14px}.fs-filters .sl-field{min-width:130px}
+.fs-tbl .sub{display:block;margin-top:2px}.fs-count{padding:10px 16px;margin:0}.fs-yes{color:#16a34a;font-weight:600}
+.fs-form{padding:22px;display:flex;flex-direction:column;gap:16px}
+.fs-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.fs-kpi{padding:14px 16px;display:flex;flex-direction:column;gap:4px}.fs-kpi b{font-size:26px;font-weight:600}
+.fs-charts{display:grid;grid-template-columns:1fr 1fr;gap:16px}.fs-chart{padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}.fs-wide{grid-column:1/-1}
+.fs-svg{width:100%;height:auto;overflow:visible}.fs-grid-l{stroke:var(--line);stroke-width:1}.fs-ax{fill:var(--muted);font-size:11px;font-family:inherit}
+.fs-line{fill:none;stroke:var(--fs-c1);stroke-width:2;stroke-linejoin:round}.fs-dot{fill:var(--fs-c1)}.fs-bar{fill:var(--fs-c1)}
+.fs-donut-w{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.fs-donut{width:150px;height:150px;flex:none}.fs-ring{fill:none;stroke:var(--field);stroke-width:18}.fs-dnum{fill:var(--ink);font-size:22px;font-weight:600}
+.fs-legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}.fs-legend li{display:flex;gap:8px;align-items:center}.fs-legend i{width:10px;height:10px;border-radius:3px}.fs-legend b{margin-left:auto;padding-left:16px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* public download page (share.php) */
+.fs-public{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--bg,#f6f6f8)}
+.fs-pcard{width:min(440px,100%);padding:28px 24px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
+.fs-pbrand{margin-bottom:4px}.fs-picon{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--violet,#6b5bff) 12%,transparent);color:var(--violet,#6b5bff);font-size:28px;font-weight:700}.fs-picon.bad{background:var(--field);color:var(--muted)}
+.fs-ptitle{font-size:20px;margin:0;overflow-wrap:anywhere}.fs-pmeta{margin:0}.fs-pbtn{width:100%;justify-content:center}.fs-pform{width:100%;display:flex;flex-direction:column;gap:12px;text-align:left}.fs-pcard .sl-banner{text-align:left;width:100%}
+@media(max-width:860px){.fs-charts,.fs-grid{grid-template-columns:1fr}.fs-kpis{grid-template-columns:1fr 1fr}.fs-linkrow{flex-direction:column}}
+/* Dropbox-style upload: the drop zone is always tinted, a window-wide overlay takes drops anywhere,
+   the New menu creates folders or uploads files / whole folders, and a progress card shows the upload */
+.fs-drop{border:1.5px dashed color-mix(in srgb,var(--fs-c1) 55%,transparent);background:color-mix(in srgb,var(--fs-c1) 7%,transparent);gap:8px;min-height:130px;transition:background-color .18s,border-color .18s,transform .18s}
+.fs-drop:hover{background:color-mix(in srgb,var(--fs-c1) 11%,transparent);border-color:var(--fs-c1)}
+.fs-drop.over{background:color-mix(in srgb,var(--fs-c1) 16%,transparent);border-color:var(--fs-c1);border-style:solid;transform:scale(1.005)}
+.fs-drop b{color:var(--fs-c1)}
+.fs-drop-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--fs-c1);color:#fff;box-shadow:0 6px 18px color-mix(in srgb,var(--fs-c1) 35%,transparent)}
+.fs-drop-ic .ic{background:#fff;width:20px;height:20px}
+.fs-new{position:relative}.fs-new>summary{list-style:none;cursor:pointer}.fs-new>summary::-webkit-details-marker{display:none}
+.fs-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:270px;padding:6px;border-radius:14px;background:var(--card,var(--panel));border:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.16);display:flex;flex-direction:column}
+.fs-menu button{display:flex;gap:12px;align-items:center;text-align:left;padding:9px 10px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.fs-menu button:hover,.fs-menu button:focus-visible{background:color-mix(in srgb,var(--fs-c1) 9%,transparent)}
+.fs-menu b{display:block;font-weight:600;font-size:14.5px}.fs-menu small{display:block;color:var(--muted);font-size:12.5px}
+.fs-mi{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--fs-c1) 14%,transparent);flex:none}.fs-mi .ic{background:var(--fs-c1)}
+@media (prefers-reduced-motion:no-preference){.fs-new[open] .fs-menu{animation:fs-pop .16s cubic-bezier(.2,.7,.2,1)}}
+@keyframes fs-pop{from{opacity:0;transform:translateY(-4px) scale(.98)}}
+.fs-overlay{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:color-mix(in srgb,var(--fs-c1) 14%,rgba(10,10,14,.35));backdrop-filter:blur(2px);pointer-events:none}
+.fs-overlay>div{display:flex;flex-direction:column;align-items:center;gap:8px;padding:36px 56px;border-radius:22px;border:2px dashed var(--fs-c1);background:var(--card,var(--panel));box-shadow:0 30px 80px rgba(0,0,0,.25)}
+.fs-overlay b{font-size:20px}.fs-overlay span:last-child{color:var(--muted)}
+.fs-progress{position:fixed;right:20px;bottom:20px;z-index:95;width:min(360px,calc(100vw - 32px));padding:14px 16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 18px 50px rgba(0,0,0,.2)}
+.fs-bar{height:6px;border-radius:4px;background:var(--field);overflow:hidden}.fs-bar i{display:block;height:100%;width:0;background:var(--fs-c1);transition:width .2s}
+.fs-progress.bad .fs-bar i{background:var(--red)}.fs-progress.bad b{color:var(--red)}

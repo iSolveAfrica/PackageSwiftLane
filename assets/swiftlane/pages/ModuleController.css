@@ -1,0 +1,59 @@
+/* Modules (developer console, dark DevOps theme from assets/swiftlane/dev_theme.css) and the
+   "This module is switched off" page (app theme, light or dark). */
+
+/* ---------- module switched off (rendered in the normal app theme) ---------- */
+.mc-off{display:grid;place-items:center;min-height:60vh;padding:24px 0}
+.mc-off-card{max-width:480px;width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:28px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink)}
+.mc-off-card h1{margin:0;font-size:22px;font-weight:600}
+.mc-off-card p{margin:0;color:var(--muted);line-height:1.55}.mc-off-card p b{color:var(--ink);font-weight:600}
+.mc-off-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--active);color:var(--ink-2)}
+.mc-off-a{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+
+/* ---------- Modules page ---------- */
+.mc-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.mc-kpi{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;min-width:0}
+.mc-kpi:hover{border-color:var(--line-2);background:var(--hover)}
+.mc-kpi:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.mc-kpi .t{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.mc-kpi b{font:600 26px var(--mono);color:var(--ink)}.mc-kpi b small{font:400 13px var(--font);color:var(--muted)}
+.mc-kpi > small{font-size:13px;color:var(--muted)}
+.mc-cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.mc-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.mc-side{display:flex;flex-direction:column;gap:16px;min-width:0;position:sticky;top:12px}
+.mc-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.mc-tools .dvx-search{flex:1 1 220px;max-width:360px}
+.mc-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:13px 18px;border-top:1px solid var(--line)}
+.mc-grp .dvx-ch + .mc-row{border-top:0}
+.mc-row.off .mc-nm > b,.mc-row.off .mc-nm > small{opacity:.6}
+.mc-nm{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mc-nm > b{font-size:15px;font-weight:500;color:var(--ink)}
+.mc-nm > small{font-size:13.5px;color:var(--muted);line-height:1.45}
+.mc-tags{display:flex;gap:5px;flex-wrap:wrap}
+.mc-tags span{font-size:12px;padding:2px 7px;border-radius:5px;background:var(--active);color:var(--ink-2)}
+.mc-imp summary{cursor:pointer;color:var(--sky-ink);font-size:13px;width:max-content;list-style:none}
+.mc-imp summary::-webkit-details-marker{display:none}
+.mc-imp summary::before{content:'+ '}.mc-imp[open] summary::before{content:'- '}
+.mc-imp .dvx-dl{margin-top:8px;font-size:13px;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.mc-st{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.mc-st small{font-size:12px;color:var(--faint);white-space:nowrap}
+.mc-sw{position:relative;width:46px;height:26px;border-radius:999px;border:1px solid var(--line-2);background:var(--active);cursor:pointer;padding:0;flex:none}
+.mc-sw i{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#93A1B6;transition:left .18s ease,background .18s ease}
+.mc-sw.on{background:rgba(52,211,153,.28);border-color:rgba(52,211,153,.55)}
+.mc-sw.on i{left:22px;background:var(--green)}
+.mc-sw.lock{cursor:not-allowed;opacity:.55}
+.mc-sw:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.mc-sw.loading{opacity:.6}
+.mc-how{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.mc-how li{display:flex;flex-direction:column;gap:1px;font-size:13.5px;padding-left:12px;border-left:2px solid var(--line-2)}
+.mc-how b{color:var(--ink);font-weight:500}.mc-how span{color:var(--muted)}
+@container dvx (max-width:1100px){.mc-cols{grid-template-columns:minmax(0,1fr)}.mc-side{position:static}.mc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container dvx (max-width:560px){
+  .mc-kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .mc-kpi b{font-size:21px}
+  .mc-row{grid-template-columns:auto minmax(0,1fr) auto;padding:12px 14px;gap:10px}
+  .mc-st{grid-column:2;grid-row:2;align-items:flex-start;text-align:left;flex-direction:row;gap:8px;align-items:center}
+  .mc-sw{grid-column:3;grid-row:1}
+  .mc-tools .dvx-search{max-width:none}
+}
+.mc-how li.mc-no{border-left-color:var(--amber-ink, #FCD34D)}
+.mc-gap{margin-bottom:14px}

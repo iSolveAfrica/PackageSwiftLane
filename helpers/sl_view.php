@@ -1,0 +1,459 @@
+<?php
+/**
+ * View helpers for the Swift Lane design system pages (views/sl/*).
+ */
+require_once __DIR__ . '/sl_routes.php';
+require_once __DIR__ . '/sl_chart_interactions.php';
+require_once __DIR__ . '/asset.php';
+require_once __DIR__ . '/csrf.php';
+
+if (!function_exists('h')) {
+    function h($value)
+    {
+        return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+    }
+}
+
+/** Escaped value lookup with a dotted path into an array/object tree. */
+function sl_v($data, string $path, $default = '')
+{
+    $cur = $data;
+    foreach (explode('.', $path) as $seg) {
+        if (is_array($cur) && array_key_exists($seg, $cur)) {
+            $cur = $cur[$seg];
+        } elseif (is_object($cur) && isset($cur->$seg)) {
+            $cur = $cur->$seg;
+        } else {
+            return h($default);
+        }
+    }
+    if (is_bool($cur)) {
+        return $cur ? '1' : '';
+    }
+    if (is_array($cur) || is_object($cur)) {
+        return '';
+    }
+    return h($cur);
+}
+
+/** Raw (unescaped) lookup, for pre-built HTML or style strings produced by trusted PHP code. */
+function sl_raw($data, string $path, $default = '')
+{
+    $cur = $data;
+    foreach (explode('.', $path) as $seg) {
+        if (is_array($cur) && array_key_exists($seg, $cur)) {
+            $cur = $cur[$seg];
+        } elseif (is_object($cur) && isset($cur->$seg)) {
+            $cur = $cur->$seg;
+        } else {
+            return $default;
+        }
+    }
+    return is_scalar($cur) ? (string) $cur : $default;
+}
+
+function sl_initials(string $name): string
+{
+    $parts = preg_split('/\s+/', trim($name)) ?: [];
+    $ini = '';
+    foreach ($parts as $p) {
+        if ($p !== '') {
+            $ini .= mb_strtoupper(mb_substr($p, 0, 1));
+        }
+        if (mb_strlen($ini) >= 2) {
+            break;
+        }
+    }
+    return $ini !== '' ? $ini : '?';
+}
+
+/** Money in the installation currency (cdb_settings), e.g. $1,234.50. */
+function sl_money($amount, ?string $currency = null): string
+{
+    global $core;
+    $symbol = $currency ?? ($core->for_symbol ?? ($core->currency ?? '$'));
+    if ($currency === null && function_exists('sl_showGhs') && sl_showGhs()) {
+        $amount = sl_displayAmount($amount);
+        $symbol = '₵';
+    }
+    $dec = isset($core->for_decimal) ? (int) $core->for_decimal : 2;
+    $formatted = number_format((float) $amount, $dec, $core->dec_point ?? '.', $core->thousands_sep ?? ',');
+    return ($core->cformat ?? '1') == '2' ? $formatted . ' ' . $symbol : $symbol . $formatted;
+}
+
+/** Money with at least two decimals: for prices per unit and quotes, where a 3.55 rate must not show as 4. */
+function sl_moneyExact($amount): string
+{
+    global $core;
+    $symbol = (string) ($core->for_symbol ?? ($core->currency ?? '$'));
+    if (function_exists('sl_showGhs') && sl_showGhs()) {
+        $amount = sl_displayAmount($amount);
+        $symbol = '₵';
+    }
+    $text = number_format((float) $amount, max(2, (int) ($core->for_decimal ?? 2)), $core->dec_point ?? '.', $core->thousands_sep ?? ',');
+    return ($core->cformat ?? '1') == '2' ? $text . ' ' . $symbol : $symbol . $text;
+}
+
+function sl_num($n, int $dec = 0): string
+{
+    return number_format((float) $n, $dec);
+}
+
+function sl_date($value, string $format = 'M j, Y'): string
+{
+    if (!$value || $value === '0000-00-00' || $value === '0000-00-00 00:00:00') {
+        return '';
+    }
+    $ts = is_numeric($value) ? (int) $value : strtotime((string) $value);
+    return $ts ? date($format, $ts) : '';
+}
+
+function sl_ago($value): string
+{
+    $ts = is_numeric($value) ? (int) $value : strtotime((string) $value);
+    if (!$ts) {
+        return '';
+    }
+    $d = time() - $ts;
+    if ($d < 60) return 'just now';
+    if ($d < 3600) return floor($d / 60) . ' min ago';
+    if ($d < 86400) return floor($d / 3600) . ' h ago';
+    if ($d < 86400 * 14) return floor($d / 86400) . ' d ago';
+    return date('M j', $ts);
+}
+
+/** Status pill class for a cdb_styles status id. */
+function sl_statusClass($statusId): string
+{
+    $map = [
+        1 => 'pending', 2 => 'sorting', 3 => 'transit', 4 => 'sorting', 5 => 'onway', 6 => 'delivered', 7 => 'onway',
+        8 => 'delivered', 10 => 'delivered', 11 => 'pending', 12 => 'overdue', 13 => 'sorting', 14 => 'onway',
+        15 => 'delivered', 16 => 'overdue', 17 => 'plain', 18 => 'pending', 19 => 'paid', 21 => 'overdue',
+        23 => 'pending', 25 => 'overdue', 28 => 'overdue', 29 => 'overdue', 32 => 'delivered',
+    ];
+    return $map[(int) $statusId] ?? 'plain';
+}
+
+function sl_pill($label, $cls = 'plain', $style = ''): string
+{
+    $st = $style ? ' style="' . h($style) . '"' : '';
+    return '<span class="sl-pill ' . h($cls) . '"' . $st . '>' . h($label) . '</span>';
+}
+
+/** Percentage (0-100) safe for width styles. */
+function sl_pct($part, $whole): int
+{
+    $whole = (float) $whole;
+    if ($whole <= 0) {
+        return 0;
+    }
+    return (int) max(0, min(100, round((float) $part / $whole * 100)));
+}
+
+/** Current page URL without query, used for pagination links. */
+function sl_self(): string
+{
+    return basename((string) ($_SERVER['SCRIPT_NAME'] ?? 'index.php'));
+}
+
+/** Build a URL with merged query parameters. */
+function sl_url(array $params = [], ?string $base = null): string
+{
+    $base = $base ?? sl_self();
+    $q = array_merge($_GET, $params);
+    foreach ($q as $k => $v) {
+        if ($v === null || $v === '') {
+            unset($q[$k]);
+        }
+    }
+    return $base . ($q ? '?' . http_build_query($q) : '');
+}
+
+/** Pager markup in the design's .sl-pager style. */
+function sl_pager(int $page, int $perPage, int $total, string $noun = 'rows', string $param = 'page'): string
+{
+    $pages = max(1, (int) ceil($total / max(1, $perPage)));
+    $from = $total ? ($page - 1) * $perPage + 1 : 0;
+    $to = min($total, $page * $perPage);
+    $out = '<div class="sl-pager"><span>Showing ' . $from . '–' . $to . ' of ' . sl_num($total) . ' ' . h($noun) . '</span><div class="sl-pg">';
+    $start = max(1, $page - 2);
+    $end = min($pages, $start + 4);
+    if ($page > 1) {
+        $out .= '<a href="' . h(sl_url([$param => $page - 1])) . '" aria-label="Previous page">‹</a>';
+    }
+    for ($i = $start; $i <= $end; $i++) {
+        $out .= '<a class="' . ($i === $page ? 'on' : '') . '" href="' . h(sl_url([$param => $i])) . '">' . $i . '</a>';
+    }
+    if ($page < $pages) {
+        $out .= '<a href="' . h(sl_url([$param => $page + 1])) . '" aria-label="Next page">›</a>';
+    }
+    return $out . '</div></div>';
+}
+
+/**
+ * Render a design page inside the application shell.
+ * $page: id (nav key), title, board (artboard name for CSS), actions (html), lede, primary (['href','label']),
+ *        theme ('dk' for the dark pages), wide (bool), plain (bool: no shell, e.g. auth pages).
+ */
+function sl_render(string $view, array $page, array $d = []): void
+{
+    global $user, $core, $lang, $permissions, $userData, $config_lang, $direction_layout;
+    $page += ['id' => '', 'title' => $core->site_name ?? 'Swift Lane', 'board' => '', 'actions' => '', 'theme' => '', 'plain' => false, 'scripts' => [], 'styles' => []];
+    if (strpos($page['theme'], 'dvx') !== false) {
+        $page['scripts'][] = 'dataJs/sl/dev_workspace.js';
+    }
+    $slPage = $page;
+    $viewFile = CDP_ROOT . '/views/sl/pages/' . $view . '.php';
+    // Phones get the phone app screen of this page when there is one (helpers/sl_phone.php); computers and
+    // tablets always get the web page.
+    require_once CDP_ROOT . '/helpers/sl_phone.php';
+    $slPhoneFile = sl_phoneView($view);
+    // No phone screen of its own: on a phone, signed in, the web page's content still opens in the phone app
+    // frame (views/sl/phone/_web.php: app bar, tab bar, AI), so every page has the app feel.
+    $slPhoneGeneric = false;
+    if ($slPhoneFile === '' && !$page['plain'] && !empty($_SESSION['userid']) && function_exists('sl_isPhone') && sl_isPhone() && is_file($viewFile)) {
+        $slPhoneFile = CDP_ROOT . '/views/sl/phone/_web.php';
+        $slPhoneGeneric = true;
+    }
+    if ($slPhoneFile !== '') {
+        $slPhoneView = $view;
+        include CDP_ROOT . '/views/sl/phone/_start.php';
+        include $slPhoneFile;
+        include CDP_ROOT . '/views/sl/phone/_end.php';
+        return;
+    }
+    if ($page['plain']) {
+        include CDP_ROOT . '/views/sl/inc/plain_start.php';
+        include $viewFile;
+        include CDP_ROOT . '/views/sl/inc/plain_end.php';
+        return;
+    }
+    include CDP_ROOT . '/views/sl/inc/shell_start.php';
+    include $viewFile;
+    include CDP_ROOT . '/views/sl/inc/shell_end.php';
+}
+
+/** One row from a query helper; returns [] on failure. */
+function sl_rows(string $sql, array $binds = []): array
+{
+    $db = new Conexion();
+    $db->cdp_query($sql);
+    foreach ($binds as $k => $v) {
+        $db->bind($k, $v);
+    }
+    $db->cdp_execute();
+    $rows = $db->cdp_registros();
+    return is_array($rows) ? $rows : [];
+}
+
+function sl_row(string $sql, array $binds = [])
+{
+    $rows = sl_rows($sql . (stripos($sql, ' limit ') === false ? ' LIMIT 1' : ''), $binds);
+    return $rows[0] ?? null;
+}
+
+function sl_scalar(string $sql, array $binds = [], $default = 0)
+{
+    $r = sl_row($sql, $binds);
+    if (!$r) {
+        return $default;
+    }
+    $vars = get_object_vars($r);
+    return reset($vars);
+}
+
+/** True if a table exists (optional modules created by migrations). */
+function sl_tableExists(string $table): bool
+{
+    static $cache = [];
+    if (!isset($cache[$table])) {
+        $cache[$table] = (int) sl_scalar('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :t', [':t' => $table]) > 0;
+    }
+    return $cache[$table];
+}
+
+function sl_columnExists(string $table, string $column): bool
+{
+    static $cache = [];
+    $k = $table . '.' . $column;
+    if (!isset($cache[$k])) {
+        $cache[$k] = (int) sl_scalar('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :t AND COLUMN_NAME = :c', [':t' => $table, ':c' => $column]) > 0;
+    }
+    return $cache[$k];
+}
+
+/** JSON response for the sl AJAX endpoints. */
+function sl_json($data, int $status = 200): void
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+/** Common page gate for sl controllers: login + permission(s). */
+function sl_gate($permission = null): void
+{
+    global $user, $permissions, $userData;
+    if (!$user->cdp_loginCheck()) {
+        $next = urlencode($_SERVER['REQUEST_URI'] ?? '');
+        header('Location: login.php' . ($next ? '?next=' . $next : ''));
+        exit;
+    }
+    // Staff tools show company-wide data with no per-customer filter: they never open for customer or rider
+    // accounts, whatever permissions an old role carries (the vendor's Customers role grants e.g.
+    // view_dashboard_ship, assign_drivers and view_pickup_list). Customers add recipients with ?type=recipient.
+    $slStaffOnly = ['control_panels.php', 'rider_dispatch.php', 'delivery_dispatch.php', 'last_mile.php', 'label_studio.php',
+        'recipients_admin_list.php', 'customers_list.php', 'users_list.php', 'drivers_list.php', 'exec_dashboard.php', 'master_view.php',
+        'staff_hub.php', 'staff_activity.php', 'staff_productivity.php', 'route_planner.php', 'smart_routing.php', 'rider_tracking.php'];
+    $slSelf = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+    if ((in_array($slSelf, $slStaffOnly, true) || ($slSelf === 'customers_add.php' && ($_GET['type'] ?? '') !== 'recipient'))
+        && (sl_userIs('client') || sl_userIs('driver'))) {
+        header('Location: error403.php');
+        exit;
+    }
+    $permissions = $user->cdp_getUserPermissions();
+    $userData = $user->cdp_getUserData();
+    if (is_file(CDP_ROOT . '/helpers/sl_auth.php')) {
+        require_once CDP_ROOT . '/helpers/sl_auth.php';
+        if (function_exists('sl_passwordRotationGuard')) {
+            sl_passwordRotationGuard();
+        }
+    }
+    if ($permission !== null && !$user->cdp_hasPermission($permission)) {
+        header('Location: error403.php');
+        exit;
+    }
+    // Module Controller + developer console lock / sections (helpers/sl_modules.php sl_moduleGuardRequest).
+    if (is_file(CDP_ROOT . '/helpers/sl_modules.php')) {
+        require_once CDP_ROOT . '/helpers/sl_modules.php';
+        sl_moduleGuardRequest('gate');
+    }
+}
+
+/** Current user's effective role flags. */
+function sl_userIs(string $flag): bool
+{
+    require_once CDP_ROOT . '/helpers/rbac.php';
+    $lvl = (int) ($_SESSION['userlevel'] ?? 0);
+    if ($flag === 'client') return cdp_roleHasFlag($lvl, 'is_client') || $lvl === 1;
+    if ($flag === 'driver') return cdp_roleHasFlag($lvl, 'is_driver') || $lvl === 3;
+    if ($flag === 'superadmin') return cdp_roleHasFlag($lvl, 'is_superadmin') || $lvl === 9;
+    if ($flag === 'admin') return cdp_roleHasFlag($lvl, 'is_admin') || in_array($lvl, [2, 9], true);
+    if ($flag === 'staff') return !sl_userIs('client') && !sl_userIs('driver');
+    return false;
+}
+
+/** Raw lookup returning the value itself (arrays allowed) for loops and conditions. */
+function sl_get($data, string $path, $default = null)
+{
+    $cur = $data;
+    foreach (explode('.', $path) as $seg) {
+        if (is_array($cur) && array_key_exists($seg, $cur)) {
+            $cur = $cur[$seg];
+        } elseif (is_object($cur) && isset($cur->$seg)) {
+            $cur = $cur->$seg;
+        } else {
+            return $default;
+        }
+    }
+    return $cur;
+}
+
+/**
+ * The Swift Lane logo (assets/swiftlane/brand). $variant: color (light backgrounds), white (dark
+ * backgrounds), black (labels and thermal printers) or mark (the arrow S alone, for small spots).
+ */
+function sl_brandLogo(string $variant = 'color', int $height = 34, string $class = ''): string
+{
+    global $core;
+    $file = ['color' => 'swift-logo.png', 'white' => 'swift-logo-white.png', 'black' => 'swift-logo-black.png', 'mark' => 'swift-mark.png'][$variant] ?? 'swift-logo.png';
+    $src = 'assets/swiftlane/brand/' . $file;
+    $src = function_exists('cdp_asset') ? cdp_asset($src) : $src;
+    $ratio = $variant === 'mark' ? 1 : 720 / 400;
+    return '<img class="sl-brand-logo ' . h($class) . '" src="' . h($src) . '" alt="' . h($core->site_name ?? 'Swift Lane Logistics') . '" height="' . $height . '" width="' . (int) round($height * $ratio) . '" decoding="async">';
+}
+
+/** Badge image of a role (assets/swiftlane/badges/<key>.webp), '' when the role has none. */
+function sl_roleBadgeKey(string $role): string
+{
+    $l = strtolower(trim($role));
+    if ($l === '') return '';
+    $map = [
+        'super' => 'super-admin', 'customer serv' => 'customer-service', 'customer care' => 'customer-service', 'client serv' => 'customer-service',
+        'admin' => 'admin', 'director' => 'director', 'supervis' => 'supervisor', 'manag' => 'manager',
+        'accountant' => 'accountant', 'accounts' => 'accountant', 'cashier' => 'cashier', 'financ' => 'finance',
+        'support' => 'support', 'warehouse' => 'warehouse', 'operation' => 'operations', 'agent' => 'agent', 'agency' => 'agent',
+        'driver' => 'driver', 'rider' => 'rider', 'courier' => 'courier', 'develop' => 'developer',
+        'customer' => 'customer', 'client' => 'customer',
+    ];
+    foreach ($map as $k => $f) {
+        if (strpos($l, $k) !== false) return is_file(CDP_ROOT . '/assets/swiftlane/badges/' . $f . '.webp') ? $f : '';
+    }
+    return '';
+}
+
+/**
+ * A role's badge. Roles with a SwiftLane badge image show the image at $height px
+ * (alt / title = the role); any other role gets a coloured pill so every role has a badge.
+ */
+function sl_roleBadge(string $role, string $extra = '', int $height = 0): string
+{
+    $role = trim($role);
+    if ($role === '') return '';
+    $key = sl_roleBadgeKey($role);
+    if ($key !== '') {
+        $src = function_exists('cdp_asset') ? cdp_asset('assets/swiftlane/badges/' . $key . '.webp') : 'assets/swiftlane/badges/' . $key . '.webp';
+        $h = $height > 0 ? $height : 48;
+        return '<img class="sl-role-img' . ($extra !== '' ? ' ' . h($extra) : '') . '" src="' . h($src) . '" alt="' . h($role) . ' badge" title="' . h($role) . '" height="' . $h . '" width="' . (int) round($h * 294 / 250) . '" loading="lazy" decoding="async">';
+    }
+    return sl_rolePill($role, $extra);
+}
+
+/**
+ * Coloured pill for a role without a badge image.
+ */
+function sl_rolePill(string $role, string $extra = ''): string
+{
+    $role = trim($role);
+    if ($role === '') return '';
+    $l = strtolower($role);
+    $pal = ['violet', 'blue', 'green', 'teal', 'amber', 'orange', 'pink', 'sky', 'rose', 'lime'];
+    $tone = $pal[crc32($l) % count($pal)];
+    return '<span class="sl-role-badge rb-' . $tone . ($extra !== '' ? ' ' . h($extra) : '') . '"><span class="rb-m" aria-hidden="true">●</span>' . h($role) . '</span>';
+}
+
+/**
+ * Fold-away statistics bar: one slim bar (title, a few headline figures, Show / Hide) above a page's list, with the
+ * page's tiles and charts folded into it. Closed by default so the list comes first; the choice is remembered per
+ * page in the sl_sf_{id} cookie. Styles: assets/swiftlane/stats-fold.css; behaviour: assets/swiftlane/stats-fold.js.
+ * Mark the tiles container inside with data-sf-tiles so a headline figure opens the bar at its matching tile
+ * (data-sf-tiles="click" presses the tile instead, for tiles that open their own detail, as on Customers).
+ *
+ * @param array $peek up to 4 items: ['label' => string, 'value' => string]
+ */
+function sl_statsFoldOpen(string $id, string $sub, array $peek = [], string $title = 'Statistics', string $icon = 'i-chart'): void
+{
+    $id = preg_replace('/[^a-z0-9_-]/i', '', $id);
+    $open = ($_COOKIE['sl_sf_' . $id] ?? '') === 'open';
+    $body = 'sf-' . $id . '-b';
+    echo '<section class="sl-sf' . ($open ? ' is-open' : '') . '" id="sf-' . h($id) . '" data-sf="' . h($id) . '" aria-labelledby="sf-' . h($id) . '-t">'
+        . '<div class="sl-sf-bar">'
+        . '<div class="sl-sf-head" data-sf-toggle><span class="sl-sf-ic"><i class="ic ic-sm ' . h($icon) . '" aria-hidden="true"></i></span>'
+        . '<span class="sl-sf-tt"><b id="sf-' . h($id) . '-t">' . h($title) . '</b><small>' . h($sub) . '</small></span></div>'
+        . '<div class="sl-sf-peek">';
+    foreach (array_slice($peek, 0, 4) as $i => $p) {
+        echo '<button type="button" class="sl-sf-pk" data-sf-peek="' . (int) $i . '" title="' . h($p['label'] . ': ' . $p['value']) . '"><small>' . h($p['label']) . '</small><b>' . h($p['value']) . '</b></button>';
+    }
+    echo '</div>'
+        . '<button type="button" class="sl-sf-btn" data-sf-toggle aria-controls="' . h($body) . '" aria-expanded="' . ($open ? 'true' : 'false') . '">'
+        . '<span class="sl-sf-closed">Show statistics</span><span class="sl-sf-open">Hide statistics</span><i class="ic ic-sm i-down" aria-hidden="true"></i></button>'
+        . '</div>'
+        . '<div class="sl-sf-body" id="' . h($body) . '"' . ($open ? '' : ' inert') . '><div class="sl-sf-in">';
+}
+
+/** Closes the bar opened by sl_statsFoldOpen(). */
+function sl_statsFoldClose(): void
+{
+    echo '</div></div></section>';
+}

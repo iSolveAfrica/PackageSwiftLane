@@ -1,0 +1,88 @@
+/* DevAlerts (dev_alerts.php): severity totals, alerts table + detail drawer, alerts per day, notification
+   channel, rules table and rule dialog. Shared console styles: assets/swiftlane/dev_theme.css. */
+.dal-totals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@container dvx (max-width:760px){.dal-totals{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container dvx (max-width:520px){.dal-totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dal-tot{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;min-width:0;transition:border-color .15s,transform .15s}
+.dal-tot:hover{transform:translateY(-1px);border-color:var(--line-2)}
+.dal-tot:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.dal-tot.on{box-shadow:var(--dvx-glow)}
+.dal-tot-h{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--muted);min-width:0}
+.dal-tot b{font-size:26px;font-weight:500;line-height:1.15;white-space:nowrap}
+.dal-tot small{font-size:12.5px;color:var(--faint)}
+.dal-tot-i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none;background:var(--sky-bg);color:var(--sky-ink)}
+.dal-tot.bad .dal-tot-i{background:var(--red-bg);color:var(--red-ink)}.dal-tot.bad b{color:var(--red-ink)}
+.dal-tot.warn .dal-tot-i{background:var(--amber-bg);color:var(--amber-ink)}.dal-tot.warn b{color:var(--amber-ink)}
+.dal-tot.ok .dal-tot-i{background:var(--green-bg);color:var(--green-ink)}
+
+/* table */
+.dal-table th,.dal-table td{padding-left:10px;padding-right:10px}
+.dal-table th:first-child,.dal-table td:first-child{padding-left:16px}
+.dal-table td{vertical-align:middle}
+.dal-row{cursor:pointer}
+.dal-row:focus-visible td{outline:none;background:var(--hover)}
+.dal-row:focus-visible td:first-child{box-shadow:inset 2px 0 0 var(--sky)}
+.dal-row.on td{background:var(--sky-bg)}
+.dal-t{display:block;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dal-sub{display:block;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
+.dal-svc{color:var(--ink-2)}
+.dal-table td.mono,.dal-rules td .mono{white-space:nowrap}
+.dal-table .dvx-ib{width:30px;height:30px}
+.dal-acts{justify-content:flex-end;flex-wrap:nowrap}
+.dal .dvx-search{min-width:180px}
+@container dvx (max-width:720px){
+  .dal-table thead{display:none}
+  .dal-table,.dal-table tbody,.dal-table tr,.dal-table td{display:block;width:100%}
+  .dal-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .dal .dal-table td{padding:0;border:0;background:transparent!important}
+  .dal-table td:nth-child(1){grid-column:1/-1}
+  .dal-table td:nth-child(2){grid-column:1}.dal-table td:nth-child(3){grid-column:2;justify-self:end}
+  .dal-table td:nth-child(4){grid-column:1}.dal-table td:nth-child(5){grid-column:2;justify-self:end}
+  .dal-table td:nth-child(6){grid-column:1/-1}
+  .dal-table td.num{text-align:left}.dal-acts{justify-content:flex-start}
+  .dal-t,.dal-sub{max-width:100%}
+  .dal .dvx-search{min-width:0;flex:1 1 160px}
+}
+
+/* drawer */
+.dal-dt{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.dal-tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line-2);display:flex;flex-direction:column;gap:12px}
+.dal-tl li{position:relative;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.dal-tl li::before{content:"";position:absolute;left:-20px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--gray-dot);border:2px solid var(--panel)}
+.dal-tl li.bad::before{background:var(--red)}.dal-tl li.ok::before{background:var(--green)}.dal-tl li.warn::before{background:var(--yellow)}.dal-tl li.info::before{background:var(--sky)}
+.dal-tl small{color:var(--faint);font-size:12.5px}
+
+/* per day + notifications */
+.dal-g{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+@container dvx (max-width:720px){.dal-g{grid-template-columns:minmax(0,1fr)}}
+.dal-bars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;height:150px;align-items:end;padding-top:6px}
+.dal-bar{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;text-decoration:none;min-width:0}
+.dal-stack{flex:1;width:100%;max-width:28px;display:flex;flex-direction:column-reverse;border-radius:6px 6px 2px 2px;border-bottom:2px solid var(--line-2);overflow:hidden}
+.dal-stack i{display:block;width:100%}
+.dal-stack .c{background:var(--red)}.dal-stack .w{background:var(--yellow)}.dal-stack .i{background:var(--sky)}
+.dal-bar:hover .dal-stack{box-shadow:var(--dvx-glow)}
+.dal-bar small{font:400 11px var(--mono);color:var(--faint)}
+.dal-check{align-items:flex-start;font-size:14px;color:var(--ink-2)}
+.dal-check input{margin-top:3px;accent-color:#2563EB}
+.dal-rcpt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+
+/* rules */
+.dal-rules td{vertical-align:middle}
+@container dvx (max-width:720px){
+  .dal-rules thead{display:none}
+  .dal-rules,.dal-rules tbody,.dal-rules tr,.dal-rules td{display:block;width:100%}
+  .dal-rules tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .dal .dal-rules td{padding:0;border:0;background:transparent!important}
+  .dal-rules td:nth-child(1),.dal-rules td:nth-child(2){grid-column:1/-1}
+  .dal-rules td:nth-child(5){display:none}
+  .dal-rules td:nth-child(6){grid-column:2;grid-row:3;justify-self:end}
+  .dal-rules td:nth-child(7){grid-column:1/-1}
+  .dal-rules td.num{text-align:left}
+}
+
+/* dialog (sl-dialog from swiftlane.js) */
+.sl-app.dvx .sl-dialog .sl-modal{background:var(--panel);border:1px solid var(--line-2);color:var(--ink)}
+.sl-app.dvx .sl-dialog .sl-in{background:var(--field);border-color:var(--line-2);color:var(--ink)}
+.dinf-modal{display:flex;flex-direction:column;gap:12px;width:min(500px,calc(100vw - 32px))}
+.dal-cond{align-items:flex-end}
+.dinf-modal .dvx-sel,.dinf-modal .dvx-sel select{width:100%}

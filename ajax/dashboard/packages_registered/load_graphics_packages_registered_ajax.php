@@ -1,0 +1,56 @@
+<?php
+// *************************************************************************
+// *                                                                       *
+// * Swiftlane - Integrated Web Shipping System                            *
+// * Copyright (c) iSolveAfrica Ltd. All rights reserved.                  *
+// *                                                                       *
+// *************************************************************************
+// *                                                                       *
+// * This software and its source code are proprietary and confidential    *
+// * property of iSolveAfrica Ltd. and were developed specifically for     *
+// * Swiftlane.                                                            *
+// *                                                                       *
+// * The software may not be copied, reproduced, modified, distributed,    *
+// * sublicensed, published, or used in whole or in part except as         *
+// * expressly permitted under the applicable license or written           *
+// * agreement with iSolveAfrica Ltd. Any permitted copies or derivative   *
+// * works must retain this copyright notice and all applicable            *
+// * proprietary notices.                                                  *
+// *                                                                       *
+// *************************************************************************
+
+
+
+	require_once ("../../../loader.php");
+require_once(__DIR__ . '/../../../helpers/ajax_guard.php');
+require_once(__DIR__ . '/../../../helpers/querys.php');
+require_login();
+require_permission('view_dashboard');
+
+
+	$db = new Conexion;
+	$user = new User;
+	$core = new Core;
+	$userData = $user->cdp_getUserData();
+
+	$year = date('Y');
+	$sWhere = '';
+	// Row scope by role rank (any customer level -> own rows, driver -> assigned, agency user /
+	// agency-restricted staff -> their agency). The old userlevel 3/1 checks let customers and
+	// agency users on other levels read every row through this view_dashboard endpoint.
+	$sWhere = cdp_ajaxListScopeSql('sender_id', 'driver_id', 'agency');
+
+	$data = array();
+
+
+	for ($month = 1; $month <= 12; $month ++){
+
+    	$sql="SELECT IFNULL(SUM(total_order), 0) as total FROM cdb_customers_packages WHERE status_courier!=21 and order_date >= '$year-$month-01' AND order_date < DATE('$year-$month-01') + INTERVAL 1 MONTH $sWhere"; 
+	       
+        $db->cdp_query($sql); 
+        $total_data= $db->cdp_registro();
+
+		$data[] = number_format($total_data->total, 2,'.','');
+        
+    }
+	echo json_encode($data);

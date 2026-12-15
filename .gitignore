@@ -1,0 +1,71 @@
+# CakePHP 3
+
+/vendor/*
+/config/app.php
+
+/tmp/cache/models/*
+!/tmp/cache/models/empty
+/tmp/cache/persistent/*
+!/tmp/cache/persistent/empty
+/tmp/cache/views/*
+!/tmp/cache/views/empty
+/tmp/sessions/*
+!/tmp/sessions/empty
+/tmp/tests/*
+!/tmp/tests/empty
+
+/logs/*
+!/logs/empty
+
+# CakePHP 2
+
+/app/tmp/*
+/app/Config/core.php
+/app/Config/database.php
+/vendors/*
+
+/config/config.php
+
+order_files/*
+pre_alert_files/*
+assets/uploads/
+
+api/v1/storage/pending_logins/*
+api/v1/storage/pending_signups/*
+.vscode
+
+analyze_migration.php
+migrate_seuptpfxcj_to_v84.php
+migrate_v2.php
+
+
+
+.gitignore
+
+api/v1/docs/7uERR3XTYWW.md
+doc_signs/
+files/
+sql/
+# local UI previews (not part of the app)
+dev_preview/
+
+# Push notification attachments (helpers/push_compose.php)
+assets/uploads/push_media/
+support_files/*
+!support_files/.htaccess
+dev_reports/
+
+# Stageshow demos: dependencies are installed per machine
+stageshow/node_modules/
+.agents/skills/stageshow/node_modules/
+.phpunit.result.cache
+
+# Database backups and dumps are never committed
+/backups/*.sql
+/backups/*.sql.gz
+/backups/*.zip
+
+# HR document vault (served only through ajax/hrm/hrm_ajax.php?action=doc_download)
+hr_files/*
+!hr_files/.htaccess
+/uploads/

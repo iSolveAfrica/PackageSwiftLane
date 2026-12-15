@@ -1,0 +1,11 @@
+/* Additive panel using the host's cards, typography, controls and colour tokens. */
+.customer-next-actions{margin-block:16px;padding:18px;min-width:0}
+.customer-next-actions .cna-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.customer-next-actions .grow{min-width:0;overflow-wrap:anywhere}
+.customer-next-actions p{margin:5px 0 0}
+.customer-next-actions .sl-btn{flex-shrink:0}
+.customer-next-actions summary{cursor:pointer;padding:12px 0;font-weight:500}
+@media(max-width:600px){.customer-next-actions .cna-row{flex-wrap:wrap}.customer-next-actions .cna-row .grow{flex-basis:calc(100% - 60px)}.customer-next-actions .cna-row .sl-btn{margin-left:auto}}
+.mx .customer-next-actions{background:var(--card);border:1px solid var(--line);border-radius:18px;color:var(--ink)}
+.mx .customer-next-actions .sl-ct{font-size:16px;margin:0}
+.mx .customer-next-actions .sl-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;text-decoration:none;background:var(--field);color:var(--ink)}

@@ -1,0 +1,4 @@
+<details class="dvx-card"><summary class="dvx-ct">Revision history · most recent 100 entries</summary>
+<div class="dvx-tw"><table class="dvx-table"><thead><tr><th>Revision</th><th>Record</th><th>Status</th><th>Owner / actor</th><th>Recorded</th><th>Evidence</th></tr></thead><tbody>
+<?php foreach($d['history']??[] as $revision): ?><tr><td>#<?= (int)$revision->id ?></td><td class="mono"><?= h($revision->kind.' / '.$revision->record_key) ?></td><td><?= h($revision->status) ?></td><td><?= h($revision->owner) ?> / #<?= (int)$revision->actor_id ?></td><td><?= h($revision->recorded_at) ?></td><td><a class="dvx-link" href="<?= h($revision->evidence_url) ?>" target="_blank" rel="noopener noreferrer">Source</a><details><summary>Notes</summary><p><?= nl2br(h($revision->notes)) ?></p></details></td></tr><?php endforeach; ?>
+</tbody></table></div><?php if(empty($d['history'])): ?><p class="dvx-cs">No saved revisions.</p><?php endif; ?></details>

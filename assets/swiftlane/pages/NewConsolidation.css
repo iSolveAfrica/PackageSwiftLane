@@ -1,0 +1,59 @@
+/* Page styles of NewConsolidation.dc.html (from the approved design) */
+.cd-k{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.cd-k b{font:600 24px var(--font);font-variant-numeric:tabular-nums;letter-spacing:-.015em}.cd-k small{color:var(--muted);font-size:14.5px}
+.cd-bar{height:8px;border-radius:9px;background:var(--active);overflow:hidden}.cd-bar i{display:block;height:100%;background:var(--muted);transition:width .5s}.cd-bar i.hi{background:#E2632A}
+.cd-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+.cd-info div{padding:12px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cd-info small{display:block;color:var(--muted);font-size:14px}.cd-info b{font:500 16px var(--font)}
+.cd-tbl td{vertical-align:middle}
+.cd-tbl tr.new td{animation:cdN 1.4s}@keyframes cdN{from{background:#FBE3D6}}
+.cd-add{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line-2);border-radius:16px;background:var(--field)}
+.cd-av{display:grid;grid-template-columns:28px minmax(0,1.3fr) 1fr 1fr 70px;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:15px;cursor:pointer;text-align:left;width:100%;font-family:var(--font);color:var(--ink)}
+.cd-av.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.cd-tl{display:flex;flex-direction:column}
+.cd-st{display:grid;grid-template-columns:22px 1fr;gap:10px;position:relative;padding-bottom:14px}
+.cd-st::before{content:"";position:absolute;left:10px;top:22px;bottom:0;border-left:2px dashed var(--line-2)}.cd-st.done::before{border-left:2px solid var(--muted)}.cd-st:last-child::before{display:none}
+.cd-st .d{width:22px;height:22px;border-radius:50%;background:var(--card);border:1.5px solid var(--line-2)}.cd-st.done .d{background:var(--muted);border-color:var(--muted)}.cd-st.now .d{background:#E2632A;border-color:#E2632A;box-shadow:0 0 0 5px rgba(226,99,42,.18)}
+.cd-st small{display:block;color:var(--muted);font-size:14px}
+.cd-ok{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;background:var(--green-bg);color:var(--green-ink);font-size:15.5px}
+.cd-tabs{display:flex;gap:6px}
+.nc-mode{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nc-m{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--card);cursor:pointer;text-align:left;font:inherit;color:var(--ink)}
+.nc-m.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.nc-sum{position:sticky;top:12px}
+
+/* New consolidation, one page (views/sl/pages/NewConsolidation.php) */
+.nc2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 16px; align-items: start; }
+.nc2-sum { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 16px; }
+.nc2-code { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 16px; border-radius: 14px; background: var(--hover); border: 1px solid var(--line); }
+.nc2-code b { font-size: 24px; letter-spacing: .02em; }
+.nc2-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.nc2-tools .sl-seg button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 9px; font-size: 14px; }
+.nc2-tools .sl-seg button.on { background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08); font-weight: 500; }
+.nc2-tools .sl-seg b { font-weight: 500; color: var(--muted); margin-left: 4px; }
+.nc2-head, .nc2-row { display: grid; grid-template-columns: 22px minmax(140px, 1.2fr) minmax(130px, 1fr) minmax(120px, 1.2fr) 44px 120px 90px; gap: 12px; align-items: center; }
+.nc2-head { padding: 0 12px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.nc2-head .num, .nc2-row .num { text-align: right; }
+.nc2-list { display: flex; flex-direction: column; gap: 6px; max-height: 620px; overflow-y: auto; padding-right: 2px; }
+.nc2-row { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 22px minmax(140px, 1.2fr) minmax(130px, 1fr) minmax(120px, 1.2fr) 44px 120px 90px; gap: 12px; align-items: center; cursor: pointer; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
+.nc2-row:hover { border-color: var(--line-2); }
+.nc2-row.on { border-color: color-mix(in srgb, var(--green) 55%, var(--line)); background: color-mix(in srgb, var(--green) 6%, var(--card)); }
+.nc2-row[hidden] { display: none; }
+.nc2-ell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; }
+.nc2-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.nc2-figs div { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 12px; background: var(--hover); }
+.nc2-figs b { font-size: 22px; font-weight: 600; }
+.nc2-figs span { font-size: 12.5px; color: var(--muted); }
+.nc2-total { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); }
+.nc2-total b { font-size: 20px; }
+.nc2-pl { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+.nc2-pl > div { display: flex; gap: 10px; align-items: baseline; font-size: 14px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.nc2-pl > div .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nc2-pl > .tot { border-bottom: 0; border-top: 1px solid var(--line-2); font-weight: 500; }
+@media (max-width: 1180px) { .nc2 { grid-template-columns: 1fr; } .nc2-sum { position: static; } }
+@media (max-width: 900px) {
+  .nc2-head { display: none; }
+  .nc2-row { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "c n w" "c t s"; row-gap: 4px; }
+  .nc2-row > :nth-child(1) { grid-area: c; } .nc2-row > :nth-child(2) { grid-area: n; } .nc2-row > :nth-child(3) { grid-area: t; }
+  .nc2-row > :nth-child(4), .nc2-row > :nth-child(5) { display: none; } .nc2-row > :nth-child(6) { grid-area: s; justify-self: end; } .nc2-row > :nth-child(7) { grid-area: w; }
+}

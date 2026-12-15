@@ -1,0 +1,11 @@
+.ms-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,420px);gap:16px;align-items:start}
+@media (max-width:1100px){.ms-grid{grid-template-columns:1fr}.ms-side{order:-1}}
+.ms-side{position:sticky;top:16px}
+.ms-preview{height:380px;border-radius:14px;overflow:hidden;background:var(--active);position:relative}
+.ms-prov{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:640px){.ms-prov{grid-template-columns:1fr}}
+.ms-opt{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;border:1px solid var(--line-2);cursor:pointer}
+.ms-opt:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.ms-opt input{margin-top:3px}
+.ms-opt-b{display:grid;gap:2px}.ms-opt-b small{color:var(--muted);font-size:13px}
+[data-ms-when][hidden]{display:none!important}

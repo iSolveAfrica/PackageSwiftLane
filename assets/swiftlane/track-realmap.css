@@ -1,0 +1,11 @@
+/* Tracking on the real map (assets/swiftlane/track-realmap.js): console and consolidation route. */
+.tc-map .trm,.cdm-map .trm{position:absolute;inset:0;z-index:1}
+.tc-map.real>.tc-world,.tc-map.real>.tc-over,.cdm-map.real>.cdm-world,.cdm-map.real>.cdm-over{display:none}
+.trm .leaflet-container,.trm.leaflet-container{background:#d9dee3;font:inherit}
+.trm-pin{position:relative;width:14px;height:14px}
+.trm-pin i{position:absolute;inset:0;border-radius:50%;background:#fff;border:3px solid #111;box-shadow:0 0 0 4px rgba(17,17,17,.15)}
+.trm-pin.to i{background:#E2632A;border-color:#fff;box-shadow:0 0 0 4px rgba(226,99,42,.3)}
+.trm-pin span{position:absolute;left:18px;top:-6px;white-space:nowrap;background:#111;color:#fff;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.trm-veh{width:40px;height:40px;display:grid;place-items:center;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35));transition:transform .4s}
+.trm-office{width:22px;height:22px;border-radius:7px;background:#fff;border:2px solid #111;display:grid;place-items:center;font-size:10px;color:#E2632A}
+.trm-now{transform:translateX(-50%);white-space:nowrap;background:#FFD43B;color:#111;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.25)}

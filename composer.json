@@ -1,0 +1,8 @@
+{
+    "name": "isolveafrica/swiftlane",
+    "description": "Courier & Logistics Management System",
+    "license": "proprietary",
+    "require": {
+        "spipu/html2pdf": "^5.2"
+    }
+}

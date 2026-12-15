@@ -1,0 +1,11 @@
+/* Role homes (M-H*, M-VRoles): badge boxes that stand in for the design's badge images, "view as" chips without an image. */
+.rv-id .rv-badge{flex:none}
+.rv-bd.rv-badge .ic{width:26px;height:26px}
+.rv-bd.rv-mini{width:28px;height:24px;border-radius:7px;padding:0}
+.rv-bd.rv-mini .ic{width:14px;height:14px}
+.rv-chips img.rv-mini{width:28px;height:auto}
+.rv-chips .rv-chip-off{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 6px;border-radius:999px;background:var(--card);border:1px dashed var(--line);font-size:13px;color:var(--muted)}
+.rv-roles .rv-mini.lg,.rv-roles img.rv-badge{width:44px;height:auto;flex:none}
+.rv-roles .rv-bd.rv-mini.lg{width:44px;height:38px;border-radius:10px}
+.rv-roles .rv-bd.rv-mini.lg .ic{width:20px;height:20px}
+.rv-roles .mx-row .mx-rm small+small{color:var(--muted);font-size:11.5px}
