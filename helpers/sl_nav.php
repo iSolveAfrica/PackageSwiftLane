@@ -211,6 +211,7 @@ function sl_navStaff(): array
             ['id' => 'reports', 'label' => 'Reports', 'icon' => 'chart', 'board' => 'Reports', 'perm' => 'view_general_reports'],
             ['id' => 'activity', 'label' => 'Activity Logs', 'icon' => 'clock', 'board' => 'ActivityLogs', 'perm' => 'view_activity_logs'],
             ['id' => 'logcenter', 'label' => 'Log Center', 'icon' => 'activity', 'board' => 'LogCenter', 'perm' => ['view_activity_logs', 'view_system_logs', 'view_message_logs', 'view_staff_productivity']],
+            ['id' => 'forensics', 'label' => 'Forensics', 'icon' => 'shield', 'board' => 'Forensics', 'perm' => 'view_forensics'],
             // Message logs live in Notifications & Messages > Outbox (one messaging area, no second entry here).
         ]],
         ['label' => 'Settings', 'items' => [
