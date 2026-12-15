@@ -442,7 +442,9 @@ if (!function_exists('cdp_pfDb')) {
             'package_no'     => $core ? (string) $core->prefix_online_shopping : '',
             'consolidate_no' => $core ? (string) $core->prefix_consolidate : '',
         ];
-        $rows = cdp_pfRows("SELECT u.scope, u.value, u.created_at
+        // u.* so the per-person columns (held_by, status) are read when the
+        // registry has them, without failing on an older registry.
+        $rows = cdp_pfRows("SELECT u.*
                               FROM cdb_unique_ids u
                              WHERE u.scope IN ('order_no','package_no','consolidate_no')
                                AND u.created_at BETWEEN :f AND :t
@@ -469,6 +471,11 @@ if (!function_exists('cdp_pfDb')) {
             $tries = $byNo[$g->value] ?? [];
             $who = $tries ? $tries[0]['user'] : '';
             $whoId = $tries ? $tries[0]['user_id'] : 0;
+            // Numbers issued per person record who they were issued to.
+            if (!empty($g->held_by)) {
+                $whoId = (int) $g->held_by;
+                $who = cdp_pfUserName($whoId);
+            }
             $cust = $tries ? $tries[0]['customer_id'] : 0;
 
             // Candidate replacement: a record of the same family entered within
@@ -501,6 +508,9 @@ if (!function_exists('cdp_pfDb')) {
             }
 
             $why = [];
+            if (!empty($g->held_by)) {
+                $why[] = 'issued to ' . $who . ' when they opened the form; NOT SAVED in the system';
+            }
             if ($tries) {
                 $why[] = count($tries) . ' refused save attempt(s) with this number';
             } else {
@@ -685,8 +695,9 @@ if (!function_exists('cdp_pfDb')) {
             }
         }
         if (cdp_pfTableExists('cdb_unique_ids') && $digits !== '') {
-            foreach (cdp_pfRows("SELECT scope, value, created_at FROM cdb_unique_ids WHERE value = :v", [':v' => $digits]) as $r) {
-                $res['registry'][] = ['scope' => $r->scope, 'value' => $r->value, 'at' => cdp_pfDbToApp($r->created_at)];
+            foreach (cdp_pfRows("SELECT * FROM cdb_unique_ids WHERE value = :v", [':v' => $digits]) as $r) {
+                $res['registry'][] = ['scope' => $r->scope, 'value' => $r->value, 'at' => cdp_pfDbToApp($r->created_at),
+                    'issued_to' => !empty($r->held_by) ? cdp_pfUserName((int) $r->held_by) : ''];
             }
         }
         if (cdp_pfTableExists('cdb_activity_log')) {

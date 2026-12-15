@@ -163,7 +163,7 @@ $order_prefix = $settings->prefix;
         <?php $moderow = $core->cdp_getShipmode(); ?>
         <?php $driverrow = $user->cdp_userAllDriver(); ?>
         <?php $delitimerow = $core->cdp_getDelitime(); ?>
-        <?php $track = $core->cdp_order_track(); ?>
+        <?php require_once __DIR__ . '/../../helpers/unique_ids.php'; /* number ISSUED to this user, theirs until saved */ $track = cdp_uidHold('order_no', $_SESSION['userid'] ?? 0); ?>
         <?php $categories = $core->cdp_getCategories(); ?>
         <?php $code_countries = $core->cdp_getCodeCountries(); ?>
         <?php $trackDigits = $core->cdp_trackDigits(); ?>
@@ -259,11 +259,16 @@ $order_prefix = $settings->prefix;
                                                     <?php echo $lang['leftorder14442'] ?>
                                                 </label>
                                                 <div class="input-group mb-3">
-                                                    <input type="number" class="form-control" name="order_no" id="order_no" value="<?php print_r(cdp_generarCodigo('' . $core->digit_random . '')); ?>" onchange="cdp_validateTrackNumber(this.value, '<?php echo $trackDigits; ?>');">
+                                                    <input type="number" class="form-control" name="order_no" id="order_no" value="<?php echo $track; ?>" onchange="cdp_validateTrackNumber(this.value, '<?php echo $trackDigits; ?>');">
                                                     <input type="hidden" name="order_no_main" id="order_no_main" value="<?php echo $track; ?>">
                                                 </div>
                                             </div>
                                         <?php } ?>
+                                    <?php
+                                    $uidScope = 'order_no'; $uidKind = 'pickup';
+                                    $uidLabelUrl = 'print_label_ship.php'; $uidReceiptUrl = 'print_inv_ship.php'; $uidViewUrl = 'courier_view.php';
+                                    include __DIR__ . '/../inc/uid_number_panel.php';
+                                    ?>
                                     </div>
                                 </div>
                             </div>

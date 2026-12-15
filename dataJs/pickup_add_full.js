@@ -821,7 +821,13 @@ $("#invoice_form").on("submit", function (event) {
     success: function (data) {
       $("#create_invoice").attr("disabled", false);
       if (data.success) {
-        cdp_showSuccess(data.messages, data.shipment_id);
+        // Confirm the number read back from the database, check the label and
+        // receipt carry it, and have the user tick it off before the next one.
+        if (typeof window.cdp_uidConfirmSaved === "function") {
+          window.cdp_uidConfirmSaved(data, data.shipment_id);
+        } else {
+          cdp_showSuccess(data.messages, data.shipment_id);
+        }
       } else {
         cdp_showError(data.errors);
       }

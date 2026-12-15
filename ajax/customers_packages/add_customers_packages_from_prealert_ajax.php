@@ -79,6 +79,20 @@ if (empty($_POST['order_service_options']))
 if (empty($_POST['order_deli_time']))
     $errors['order_deli_time'] = $lang['validate_field_ajax155'];
 
+// Integrity check on the package number (see helpers/unique_ids.php): stored
+// exactly as shown on the form, or refused with the reason. Never swapped.
+$uid_prefix = (isset($_POST["prefix_check"]) && intval($_POST["prefix_check"]) == 1)
+    ? cdp_sanitize($_POST["code_prefix2"] ?? '')
+    : cdp_sanitize($_POST["code_prefix"] ?? '');
+if (empty($errors)) {
+    $uid_claim = cdp_uidClaimFor('package_no', $_POST['order_no'] ?? '', $_SESSION['userid'] ?? 0, $uid_prefix);
+    if (!$uid_claim['ok']) {
+        $errors['order_no'] = $uid_claim['error'];
+    } else {
+        $_POST['order_no'] = $uid_claim['value'];
+    }
+}
+
 if (empty($errors)) {
 
     $settings = cdp_getSettingsCourier();
@@ -99,10 +113,7 @@ if (empty($errors)) {
     $meter = $settings->meter;
 
 
-    // Uniqueness: the posted number is only a suggestion. Claim it (or the next
-    // free one) so two people saving at once can never share a number.
-    $_POST['order_no'] = cdp_uidClaim('package_no', $_POST['order_no'] ?? '');
-    $next_order = $_POST['order_no'];
+    $next_order = $_POST['order_no']; // claimed above, before anything else
     $min_cost_tax = $core->min_cost_tax;
     $min_cost_declared_tax = $core->min_cost_declared_tax;
 
@@ -151,7 +162,12 @@ if (empty($errors)) {
     // is keyed by an order_id that shipments also claim.
     cdp_setPackageEta($shipment_id, cdp_sanitize($_POST["estimated_eta"]));
 
+    if ($shipment_id === null) {
+        cdp_uidUnsave('package_no', $_POST['order_no']); // keep it for the retry
+    }
+
     if ($shipment_id !== null) {
+        $uid_verify = cdp_uidVerifySaved('package_no', $shipment_id, $_POST['order_no']);
 
         cdp_updatedPreAlertPackage($_POST["prealert_id"]);
 
@@ -588,5 +604,9 @@ if (!empty($errors)) {
         'success' => true,
         'messages' => $messages,
         'shipment_id' => $shipment_id,
+        'order_no'    => $uid_verify['order_no'] ?? $_POST['order_no'],
+        'order_track' => $uid_verify['track'] ?? ($code_prefix . $_POST['order_no']),
+        'verified'    => !empty($uid_verify['ok']),
+        'kind'        => 'package',
     ]);
 }

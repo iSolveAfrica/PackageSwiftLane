@@ -78,7 +78,10 @@ $paymethodrow = $core->cdp_getPaymentMethod();
 $itemrow      = $core->cdp_getItem();
 $driverrow    = $user->cdp_userAllDriver();
 $delitimerow  = $core->cdp_getDelitime();
-$track        = $core->cdp_order_track();
+require_once __DIR__ . '/../../helpers/unique_ids.php';
+// The number is ISSUED to this user now and stays theirs until saved
+// (see helpers/unique_ids.php): what they see is what gets stored.
+$track        = cdp_uidHold('package_no', $_SESSION['userid'] ?? 0);
 $code_countries = $core->cdp_getCodeCountries();
 $trackDigitsx = $core->cdp_trackDigits();
 $packrow      = $core->cdp_getPack();
@@ -216,7 +219,7 @@ $categories   = $core->cdp_getCategoriesById(27);
                                         <div class="form-group col-md-6">
                                             <label class="control-label col-form-label"><?php echo $lang['add-title24'] ?></label>
                                             <div class="input-group mb-3">
-                                                <input type="number" class="form-control" name="order_no" id="order_no" value="<?php echo $track; ?>" onchange="cdp_validateTrackNumber(this.value, '<?php echo $track; ?>');">
+                                                <input type="number" class="form-control" name="order_no" id="order_no" value="<?php echo $track; ?>" onchange="cdp_validateTrackNumber(this.value, '<?php echo cdp_uidDigits('package_no'); ?>');">
                                                 <input type="hidden" name="order_no_main" id="order_no_main" value="<?php echo $track; ?>">
                                             </div>
                                         </div>
@@ -224,11 +227,16 @@ $categories   = $core->cdp_getCategoriesById(27);
                                         <div class="form-group col-md-6">
                                             <label class="control-label col-form-label"><?php echo $lang['leftorder14442'] ?></label>
                                             <div class="input-group mb-3">
-                                                <input type="number" class="form-control" name="order_no" id="order_no" value="<?php print_r(cdp_generarCodigo('' . $core->digit_random . '')); ?>" onchange="cdp_validateTrackNumber(this.value, <?php echo $track; ?>);">
+                                                <input type="number" class="form-control" name="order_no" id="order_no" value="<?php echo $track; ?>" onchange="cdp_validateTrackNumber(this.value, '<?php echo cdp_uidDigits('package_no'); ?>');">
                                                 <input type="hidden" name="order_no_main" id="order_no_main" value="<?php echo $track; ?>">
                                             </div>
                                         </div>
                                     <?php endif; ?>
+                                    <?php
+                                    $uidScope = 'package_no'; $uidKind = 'package';
+                                    $uidLabelUrl = 'print_label_package.php'; $uidReceiptUrl = 'print_invoice_package.php'; $uidViewUrl = 'customer_packages_view.php';
+                                    include __DIR__ . '/../inc/uid_number_panel.php';
+                                    ?>
                                 </div>
                             </div></div>
                         </div>

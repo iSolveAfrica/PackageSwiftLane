@@ -791,6 +791,12 @@ function cdp_activityLogDocument()
         $verb = in_array($c['verb'], ['export', 'print'], true)
             ? $c['verb']
             : (strpos($page, 'excel') !== false ? 'export' : 'print');
+        // The add forms read the label/receipt back after a save to confirm
+        // it carries the saved number. Still logged, but not as a print.
+        $isUidCheck = !empty($_GET['uid_check']);
+        if ($isUidCheck) {
+            $verb = 'view';
+        }
 
         cdp_activityLog([
             'auto'        => true,
@@ -798,7 +804,7 @@ function cdp_activityLogDocument()
             'verb'        => $verb,
             'action'      => $c['module'] . '.' . $verb,
             'label'       => cdp_activityModuleLabel($c['module']) . ' · ' . cdp_activityVerbLabel($verb),
-            'summary'     => ($verb === 'export' ? 'Exported ' : 'Printed ') . cdp_activityHumanPage($page),
+            'summary'     => ($isUidCheck ? 'Checked number on ' : ($verb === 'export' ? 'Exported ' : 'Printed ')) . cdp_activityHumanPage($page),
             'entity_type' => 'document',
             'entity_id'   => (string) ($_GET['id'] ?? $_GET['order_no'] ?? ''),
             'meta'        => ['page' => $page, 'params' => cdp_activityRequestSnapshot(), 'source' => 'document'],

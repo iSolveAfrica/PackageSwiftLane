@@ -226,14 +226,19 @@ if (empty($errors)) {
         $order_item_category_in = 26;
     }
 
-    // Uniqueness: the posted number is only a suggestion. Claim it (or the next
-    // free one) so two people saving at once can never share a number. This is
-    // done HERE, after every check that can still reject the save: claiming it
-    // earlier meant a rejected save kept the number reserved, so the retry was
-    // silently given a different number than the one shown on the form.
+    // Integrity check on the shipment number (see helpers/unique_ids.php).
+    // The number on the form was issued to this user when they opened it. It
+    // is stored exactly as shown, or the save is refused with the reason. It
+    // is never silently swapped for another number, so the SAS on the box is
+    // the SAS in the system. Done after every check that can reject the save.
     $requested_order_no = cdp_uidNormalize('order_no', $_POST['order_no'] ?? '');
-    $_POST['order_no']  = cdp_uidClaim('order_no', $_POST['order_no'] ?? '');
-    $next_order         = $_POST['order_no'];
+    $uid_claim = cdp_uidClaimFor('order_no', $_POST['order_no'] ?? '', $_SESSION['userid'] ?? 0, $code_prefix);
+    if (!$uid_claim['ok']) {
+        $errors['order_no'] = $uid_claim['error'];
+    } else {
+        $_POST['order_no'] = $uid_claim['value'];
+    }
+    $next_order = $_POST['order_no'];
 
     $dataShipment = array(
         'user_id'              => $_SESSION['userid'],
@@ -281,9 +286,10 @@ if (empty($errors)) {
         }
     }
 
-    $shipment_id = cdp_insertCourierShipment($dataShipment);
+    $shipment_id = $uid_claim['ok'] ? cdp_insertCourierShipment($dataShipment) : null;
 
     if ($shipment_id !== null) {
+        $uid_verify = cdp_uidVerifySaved('order_no', $shipment_id, $_POST['order_no']);
 
         // Mark the pre-alert as converted into a shipment.
         if ($prealert_id > 0) {
@@ -964,9 +970,10 @@ if (empty($errors)) {
         ]);
 
         $messages[] = $lang['message_ajax_success_add_shipment'];
-    } else {
-        // Nothing was stored: give the number back so a retry can use it.
-        cdp_uidRelease('order_no', $_POST['order_no']);
+    } elseif ($uid_claim['ok']) {
+        // Nothing was stored: the number goes back to this user, still
+        // unsaved, so pressing Save again keeps the same SAS.
+        cdp_uidUnsave('order_no', $_POST['order_no']);
         $errors['critical_error'] = $lang['message_ajax_error2'];
     }
     }
@@ -983,9 +990,13 @@ if (!empty($errors)) {
         'messages'    => $messages,
         'shipment_id' => $shipment_id,
         // The number actually saved, so the screen and the label always agree.
-        'order_no'           => $_POST['order_no'],
-        'order_track'        => $code_prefix . $_POST['order_no'],
+        // Read back from the database after saving: what the label, receipt
+        // and system all carry.
+        'order_no'           => $uid_verify['order_no'] ?? $_POST['order_no'],
+        'order_track'        => $uid_verify['track'] ?? ($code_prefix . $_POST['order_no']),
+        'verified'           => !empty($uid_verify['ok']),
+        'kind'               => 'shipment',
         'requested_order_no' => $requested_order_no,
-        'number_changed'     => ($requested_order_no !== '' && $requested_order_no !== $_POST['order_no']),
+        'number_changed'     => false, // the integrity check never swaps numbers
     ]);
 }

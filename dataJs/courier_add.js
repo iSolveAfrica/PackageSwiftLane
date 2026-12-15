@@ -1076,7 +1076,13 @@ $("#invoice_form").on("submit", function (event) {
           $("#order_no").val(resp.order_no);
         }
 
-        cdp_showSuccess(msg, shipment_id, resp);
+        // Confirm the number read back from the database, check the label and
+        // receipt carry it, and have the user tick it off before the next one.
+        if (typeof window.cdp_uidConfirmSaved === "function") {
+          window.cdp_uidConfirmSaved(resp, shipment_id);
+        } else {
+          cdp_showSuccess(msg, shipment_id, resp);
+        }
       } else {
         var errs = resp && (resp.errors || resp.error || resp.message) ? (resp.errors || resp.error || resp.message) : "No se pudo crear el envío.";
         cdp_showError(errs);
