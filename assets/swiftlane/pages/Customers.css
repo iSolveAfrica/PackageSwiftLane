@@ -258,41 +258,4 @@ html.cx-modal-on,html.cx-modal-on body{overflow:hidden}
 .cx-msep{height:1px;margin:4px 6px;background:var(--line)}
 @media (max-width:720px){.cx-menu [role=menuitem]{min-height:44px}}
 
-/* Statistics bar: closed by default so the customer list comes first; the bar shows the headline figures as an
-   indicator, and opens the full tiles and charts in place. Views: views/sl/pages/Customers.php (#cx-stats). */
-.cx-stats{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:var(--card)}
-.cx-sbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;padding:10px 12px 10px 14px}
-.cx-shead{display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0}
-.cx-sic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--sky-bg);color:var(--sky-ink)}
-.cx-stt{display:flex;flex-direction:column;line-height:1.25;min-width:0}
-.cx-stt b{font-weight:600;font-size:15.5px}
-.cx-stt small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cx-speek{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;min-width:0}
-.cx-pk{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);font:inherit;text-align:start;cursor:pointer;transition:border-color .15s,background-color .15s}
-.cx-pk:hover{border-color:var(--line-2);background:var(--hover)}
-.cx-pk small{font-size:12px;color:var(--muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cx-pk b{font-size:16px;font-weight:600;letter-spacing:-.01em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cx-sbtn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:11px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);font:500 14px var(--font);cursor:pointer;white-space:nowrap}
-.cx-sbtn:hover{background:var(--hover)}
-.cx-sbtn .ic{transition:transform .25s ease}
-.cx-pk:focus-visible,.cx-sbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.cx-s-open{display:none}
-.cx-stats.is-open .cx-s-open{display:inline}.cx-stats.is-open .cx-s-closed{display:none}
-.cx-stats.is-open .cx-sbtn .ic{transform:rotate(180deg)}
-.cx-stats.is-open .cx-speek{visibility:hidden}
-/* Body: animates its height between 0 and its content (grid-rows 0fr → 1fr). */
-.cx-sbody{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s cubic-bezier(.2,.8,.2,1)}
-.cx-stats.is-open .cx-sbody{grid-template-rows:1fr}
-.cx-sin{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:16px;padding:0 14px;opacity:0;transition:opacity .2s ease,padding .32s ease}
-.cx-stats.is-open .cx-sin{opacity:1;padding:4px 14px 14px;overflow:visible}
-.cx-stats.is-anim .cx-sin{overflow:hidden}
-@media (prefers-reduced-motion:reduce){.cx-sbody,.cx-sin,.cx-sbtn .ic{transition:none}}
-@media (max-width:1100px){.cx-speek{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:720px){
-  .cx-sbar{grid-template-columns:minmax(0,1fr) auto;gap:10px}
-  .cx-speek{grid-column:1/-1;grid-row:2}
-  .cx-stats.is-open .cx-speek{display:none}
-  .cx-stt small{display:none}
-  .cx-sbtn{height:44px}
-  .cx-sbtn .cx-s-closed,.cx-sbtn .cx-s-open{font-size:0}.cx-sbtn .cx-s-closed::before{content:"Show";font-size:14px}.cx-stats.is-open .cx-sbtn .cx-s-open::before{content:"Hide";font-size:14px}
-}
+

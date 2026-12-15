@@ -34,6 +34,8 @@
         var tile = tiles && tiles.children[i];
         if (!tile) return;
         tile.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+        // data-sf-tiles="click": the tile opens its own detail (Customers), so press it rather than point at it.
+        if (tiles.getAttribute('data-sf-tiles') === 'click') { tile.click(); return; }
         tile.classList.remove('sl-sf-flash'); void tile.offsetWidth; tile.classList.add('sl-sf-flash');
         if (tile.focus) tile.focus({ preventScroll: true });
       });

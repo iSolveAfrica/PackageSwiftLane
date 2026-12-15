@@ -427,7 +427,8 @@ function sl_rolePill(string $role, string $extra = ''): string
  * Fold-away statistics bar: one slim bar (title, a few headline figures, Show / Hide) above a page's list, with the
  * page's tiles and charts folded into it. Closed by default so the list comes first; the choice is remembered per
  * page in the sl_sf_{id} cookie. Styles: assets/swiftlane/stats-fold.css; behaviour: assets/swiftlane/stats-fold.js.
- * Mark the tiles container inside with data-sf-tiles so a headline figure opens the bar at its matching tile.
+ * Mark the tiles container inside with data-sf-tiles so a headline figure opens the bar at its matching tile
+ * (data-sf-tiles="click" presses the tile instead, for tiles that open their own detail, as on Customers).
  *
  * @param array $peek up to 4 items: ['label' => string, 'value' => string]
  */
