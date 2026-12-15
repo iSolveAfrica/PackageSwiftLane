@@ -4,7 +4,7 @@
  * migrations) with a click, see what is applied, pending, changed or failed, and reach the database
  * import / backups (Deployments › Database). Logic: helpers/dev_migrations.php. View: views/sl/pages/DevDatabase.php.
  * Gate: view_developer, assigned super admin, the owner-only "database" developer section. Running,
- * uploading and "run all" need the password re-entered; nothing runs in demo mode.
+ * uploading and "run all" need the password once per sign-in (sl_dbUnlock, up to 8 hours); nothing runs in demo mode.
  */
 require_once 'loader.php';
 $user = new User();
@@ -31,9 +31,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (defined('CDP_APP_MODE_DEMO') && CDP_APP_MODE_DEMO === true) $done(false, 'Demo mode: migrations are disabled.');
     $op = (string) ($_POST['op'] ?? '');
     $name = preg_replace('/[^A-Za-z0-9_.-]/', '', (string) ($_POST['name'] ?? ''));
-    if (in_array($op, ['run', 'run_all', 'upload'], true)) {
+    if ($op === 'lock') { sl_dbLock(); $audit('lock', 'Locked the database tools'); $done(true, 'Locked. Your password is needed again to run migrations.'); }
+    // The password is asked once per sign-in ("unlock"); after that, runs and uploads go straight through.
+    if ($op === 'unlock' || (in_array($op, ['run', 'run_all', 'upload'], true) && !sl_dbUnlockedUntil($uid))) {
         if ($wait = sl_dbReauthWait($uid)) $done(false, 'Too many wrong passwords. Try again in ' . ceil($wait / 60) . ' minutes.');
         if (!sl_dbReauthCheck($uid, (string) ($_POST['password'] ?? ''))) { $audit($op, 'Wrong password for a migration action', 'denied'); $done(false, 'That password is not correct.'); }
+        sl_dbUnlock($uid);
+        $audit('unlock', 'Unlocked the database tools for this sign-in');
+        if ($op === 'unlock') $done(true, 'Unlocked. You can run migrations without your password until ' . date('H:i', sl_dbUnlockedUntil($uid)) . ' or until you sign out.');
     }
     session_write_close();
     @set_time_limit(1800);
@@ -95,5 +100,5 @@ $files = dmg_list();
 $show = preg_replace('/[^A-Za-z0-9_.-]/', '', (string) ($_GET['show'] ?? ''));
 $preview = $show !== '' && isset($files[$show]) ? mb_substr((string) file_get_contents($files[$show]['path']), 0, 200000) : null;
 $d = ['files' => $files, 'flash' => $flash, 'show' => $show, 'preview' => $preview, 'jobs' => array_values(array_filter(sl_dbJobs(30), fn($j) => in_array($j->kind, ['migration', 'backup'], true))),
-    'privateOk' => sl_dbBackupDir() !== '', 'privateDir' => sl_ghPrivateDir(), 'privateReport' => sl_ghPrivateDir() === '' ? sl_ghPrivateReport() : [], 'wait' => sl_dbReauthWait($uid), 'demo' => defined('CDP_APP_MODE_DEMO') && CDP_APP_MODE_DEMO === true, 'db' => CDP_DB_NAME];
+    'privateOk' => sl_dbBackupDir() !== '', 'privateDir' => sl_ghPrivateDir(), 'privateReport' => sl_ghPrivateDir() === '' ? sl_ghPrivateReport() : [], 'wait' => sl_dbReauthWait($uid), 'unlockedUntil' => sl_dbUnlockedUntil($uid), 'demo' => defined('CDP_APP_MODE_DEMO') && CDP_APP_MODE_DEMO === true, 'db' => CDP_DB_NAME];
 sl_render('DevDatabase', ['id' => 'devdb', 'title' => 'Database & migrations', 'board' => 'DevDatabase', 'theme' => 'dk dvx', 'styles' => ['assets/swiftlane/dev_theme.css'], 'scripts' => []], $d);

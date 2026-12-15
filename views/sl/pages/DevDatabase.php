@@ -7,6 +7,9 @@ $files = $d['files'];
 $count = array_count_values(array_column($files, 'status'));
 $pending = $count['pending'] ?? 0;
 $csrf = '<input type="hidden" name="_csrf_token" value="' . h(cdp_csrf_token()) . '">';
+$unlocked = (int) ($d['unlockedUntil'] ?? 0);
+// Locked: each action asks for the password once, and that unlocks the page for the rest of the sign-in.
+$pwField = $unlocked ? '' : '    <input class="dmg-in dmg-pw" type="password" name="password" required placeholder="Your password" autocomplete="current-password" aria-label="Your password">';
 $st = ['applied' => ['Applied', 'ok'], 'pending' => ['Pending', 'warn'], 'changed' => ['Changed since run', 'warn'], 'failed' => ['Failed', 'bad'], 'looks_applied' => ['Looks applied', 'info']];
 $lastRun = null; foreach ($files as $f) if (!empty($f['rec']['applied_at']) && ($lastRun === null || $f['rec']['applied_at'] > $lastRun)) $lastRun = $f['rec']['applied_at'];
 ?>
@@ -16,6 +19,19 @@ $lastRun = null; foreach ($files as $f) if (!empty($f['rec']['applied_at']) && (
   <div class="row g8 wrap"><a class="dvx-btn" href="<?= h(sl_route('DevDeployments')) ?>#database"><i class="ic ic-sm i-upload" aria-hidden="true"></i>Database import &amp; backups</a><a class="dvx-btn" href="dev_database.php"><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Refresh</a></div>
 </header>
 <?php if ($d['flash']): ?><div class="dmg-flash <?= $d['flash']['ok'] ? 'ok' : 'bad' ?>" role="status"><i class="ic i-<?= $d['flash']['ok'] ? 'check' : 'alert' ?>" aria-hidden="true"></i><span><?= h($d['flash']['message']) ?></span></div><?php endif; ?>
+<section class="dmg-lock<?= $unlocked ? ' on' : '' ?>" aria-label="Database tools access">
+  <?php if ($unlocked): ?>
+  <span class="dmg-lock-ic"><i class="ic i-check" aria-hidden="true"></i></span>
+  <div class="dmg-lock-tx"><b>Unlocked for this sign-in</b><small>Run and upload migrations without your password until <?= h(date('H:i', $unlocked)) ?> or until you sign out.</small></div>
+  <form method="post"><?= $csrf ?><input type="hidden" name="op" value="lock"><button class="dvx-btn" type="submit"><i class="ic ic-sm i-lock" aria-hidden="true"></i>Lock now</button></form>
+  <?php else: ?>
+  <span class="dmg-lock-ic"><i class="ic i-lock" aria-hidden="true"></i></span>
+  <div class="dmg-lock-tx"><b>Locked</b><small>Enter your password once. Running and uploading migrations then need no password for the rest of this sign-in (up to 8 hours).</small></div>
+  <form method="post" class="dmg-form"><?= $csrf ?><input type="hidden" name="op" value="unlock">
+    <input class="dmg-in dmg-pw" type="password" name="password" required placeholder="Your password" autocomplete="current-password" aria-label="Your password"<?= $d['wait'] ? ' disabled' : '' ?>>
+    <button class="dvx-btn dmg-primary" type="submit"<?= $d['wait'] ? ' disabled' : '' ?>><i class="ic ic-sm i-key" aria-hidden="true"></i>Unlock</button></form>
+  <?php endif; ?>
+</section>
 <?php if ($d['demo']): ?><div class="dmg-flash bad"><i class="ic i-alert" aria-hidden="true"></i><span>Demo mode: migrations cannot be run.</span></div><?php endif; ?>
 <?php if (!$d['privateOk']): ?>
 <section class="dvx-card dmg-setup">
@@ -43,7 +59,7 @@ $lastRun = null; foreach ($files as $f) if (!empty($f['rec']['applied_at']) && (
   <div class="dvx-ch"><div><h2 class="dvx-ct">Run pending migrations</h2><p class="dvx-cs">Oldest first, stops at the first error. One backup is taken before the first file.</p></div></div>
   <form method="post" class="dmg-form" onsubmit="return confirm('Run <?= $pending ?> pending migration(s) on <?= h($d['db']) ?>?')"><?= $csrf ?><input type="hidden" name="op" value="run_all">
     <label class="dmg-chk"><input type="checkbox" name="backup" value="1" checked<?= $d['privateOk'] ? '' : ' disabled' ?>> Back up the database first</label>
-    <input class="dmg-in dmg-pw" type="password" name="password" required placeholder="Your password" autocomplete="current-password" aria-label="Your password">
+<?= $pwField ?>
     <button class="dvx-btn dmg-primary" type="submit"<?= $pending && !$d['demo'] ? '' : ' disabled' ?>><i class="ic ic-sm i-rocket" aria-hidden="true"></i>Run <?= $pending ?> pending</button>
   </form>
 </section>
@@ -51,7 +67,7 @@ $lastRun = null; foreach ($files as $f) if (!empty($f['rec']['applied_at']) && (
   <div class="dvx-ch"><div><h2 class="dvx-ct">Add a migration</h2><p class="dvx-cs">Upload a .sql file (up to 5 MB). It is stored outside the web root and listed as pending.</p></div></div>
   <form method="post" enctype="multipart/form-data" class="dmg-form"><?= $csrf ?><input type="hidden" name="op" value="upload">
     <input class="dmg-in" type="file" name="file" accept=".sql" required aria-label="SQL file">
-    <input class="dmg-in dmg-pw" type="password" name="password" required placeholder="Your password" autocomplete="current-password" aria-label="Your password">
+<?= $pwField ?>
     <button class="dvx-btn" type="submit"<?= $d['privateOk'] && !$d['demo'] ? '' : ' disabled' ?>><i class="ic ic-sm i-upload" aria-hidden="true"></i>Upload</button>
   </form>
   <p class="dvx-cs">Statements are separated by “;”. Use <span class="mono">CREATE TABLE IF NOT EXISTS</span> and guarded inserts so a file can be re-run safely. Uploads may not touch the developer console's own tables or the activity log.</p>
@@ -73,7 +89,7 @@ $lastRun = null; foreach ($files as $f) if (!empty($f['rec']['applied_at']) && (
         <details class="dmg-run"><summary class="dvx-btn sm<?= in_array($f['status'], ['pending', 'failed'], true) ? ' dmg-primary' : '' ?>"><?= $f['status'] === 'failed' ? 'Retry' : (in_array($f['status'], ['applied', 'changed'], true) ? 'Re-run' : 'Run') ?></summary>
           <form method="post" class="dmg-pop" onsubmit="return confirm('Run <?= h($f['name']) ?> on <?= h($d['db']) ?>?')"><?= $csrf ?><input type="hidden" name="op" value="run"><input type="hidden" name="name" value="<?= h($f['name']) ?>">
             <label class="dmg-chk"><input type="checkbox" name="backup" value="1" checked<?= $d['privateOk'] ? '' : ' disabled' ?>> Back up first</label>
-            <input class="dmg-in" type="password" name="password" required placeholder="Your password" autocomplete="current-password" aria-label="Your password">
+            <?= $pwField ?>
             <button class="dvx-btn dmg-primary" type="submit"<?= $d['demo'] ? ' disabled' : '' ?>>Run now</button></form>
         </details>
         <?php if (!in_array($f['status'], ['applied'], true)): ?>
