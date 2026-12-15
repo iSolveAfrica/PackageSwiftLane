@@ -21,7 +21,9 @@ $cols = $d['isClient'] ? 6 : 7;
           <?php if ($d['canAdd']): ?><button type="button" class="sl-btn" data-sl-open="pa-new"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New Pre-Alert</button><?php endif; ?>
         </div>
 
-        <div class="pa-stats">
+        <?php $paPeek = [['label' => 'Expected', 'value' => sl_num($st['open']) . ' open'], ['label' => 'Overdue', 'value' => sl_num($st['overdue']) . ' late'], ['label' => 'Arrived', 'value' => (int) $st['rate'] . '%']]; if ($st['showValue']) { $paPeek[] = ['label' => 'Declared value', 'value' => (string) $st['value']]; }
+        sl_statsFoldOpen('prealerts', 'Expected · overdue · arrived · ' . ($st['showValue'] ? 'declared value' : 'top shops'), $paPeek); ?>
+        <div class="pa-stats" data-sf-tiles>
           <a class="ovh-card t-blue" href="<?= h(sl_url(['filter' => 'week', 'page' => null])) ?>">
             <div class="ovh-ch"><span class="ovh-eyebrow"><i class="ic ic-sm i-inbox" aria-hidden="true"></i>Expected</span><i class="ic ic-sm i-expand ovh-go" aria-hidden="true"></i></div>
             <b class="ovh-big"><?= sl_num($st['open']) ?> <small class="pa-small">open</small></b>
@@ -55,6 +57,7 @@ $cols = $d['isClient'] ? 6 : 7;
             <div class="ovh-foot"><span>Shops, last 90 days</span></div>
           </div>
         </div>
+        <?php sl_statsFoldClose(); ?>
 
         <div class="sl-card flush">
           <form method="get" class="row wrap g12" style="padding: 14px 16px">

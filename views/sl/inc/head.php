@@ -23,6 +23,7 @@ $slBoardCss = $slPage['board'] ? 'assets/swiftlane/pages/' . $slPage['board'] . 
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/color.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/ai-page.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/chart-cards.css')) ?>">
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/stats-fold.css')) ?>">
 <?php if ($slBoardCss && is_file(CDP_ROOT . '/' . $slBoardCss)): ?>
 <link rel="stylesheet" href="<?= h(cdp_asset($slBoardCss)) ?>">
 <?php endif; ?>

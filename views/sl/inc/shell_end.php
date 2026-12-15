@@ -10,6 +10,7 @@
 <?php if (!empty($slIsClient)) include CDP_ROOT . '/views/sl/inc/survey_prompt.php'; ?>
 <script src="<?= h(cdp_asset('assets/swiftlane/swiftlane.js')) ?>"></script>
 <script src="<?= h(cdp_asset('assets/swiftlane/shortcuts.js')) ?>"></script>
+<script src="<?= h(cdp_asset('assets/swiftlane/stats-fold.js')) ?>"></script>
 <?php if (!empty($slPasskeys)): ?><script src="<?= h(cdp_asset('dataJs/sl/passkey.js')) ?>"></script><?php endif; ?>
 <?php if (!empty($slAiPopup)): ?><script src="<?= h(cdp_asset('dataJs/sl/ai_page.js')) ?>"></script><?php endif; ?>
 <?php if (($slKingChat ?? '') === 'dock'): $kcMode = 'dock'; include CDP_ROOT . '/views/sl/inc/king_chat.php'; ?>

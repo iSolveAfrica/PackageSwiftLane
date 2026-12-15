@@ -41,7 +41,7 @@ $rank = function (array $rows, string $valueKey, callable $labelFn, callable $su
     <nav class="sl-seg boxed" aria-label="Period for status, shippers and items"><?php foreach (['30d' => '30 days', '90d' => '90 days', '12m' => '12 months', 'all' => 'All time'] as $k => $t): ?><a class="<?= $in['range'] === $k ? 'on' : '' ?>" href="<?= h(sl_url(['ins' => $k])) ?>#si-title"<?= $in['range'] === $k ? ' aria-current="true"' : '' ?>><?= h($t) ?></a><?php endforeach; ?></nav>
   </div>
 
-  <div class="si-tiles">
+  <div class="si-tiles" data-sf-tiles>
     <?php foreach ($d['metrics'] as $i => $m): $t = $tiles[$i]; $pct = sl_pct($m['v'], $d['all']); $on = $d['filter'] === $t['f']; ?>
     <a class="si-tile<?= $on ? ' on' : '' ?>" href="<?= h(sl_url(['filter' => $on ? 'all' : $t['f'], 'page' => null])) ?>#as-list" style="--si-c:<?= $t['c'] ?>" title="<?= h($m['label'] . ': ' . sl_num($m['v']) . ' of ' . sl_num($d['all']) . ' (' . $pct . '%)') ?>">
       <svg class="si-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" class="bg"/><circle cx="22" cy="22" r="18" class="fg" stroke-dasharray="<?= round(113.1 * $pct / 100, 1) ?> 113.1" transform="rotate(-90 22 22)"/></svg>

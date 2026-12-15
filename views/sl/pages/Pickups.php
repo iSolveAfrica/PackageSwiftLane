@@ -24,7 +24,8 @@ $steps = ['Requested', 'Scheduled', 'Collected', 'At warehouse', 'Shipped'];
           <?php endforeach; ?>
         </nav>
 
-        <div class="pk-cards">
+        <?php sl_statsFoldOpen('pickups', $d['isClient'] ? 'Your pickups at a glance' : 'Pickup figures · today\'s windows · riders', array_map(fn($c) => ['label' => $c['eyebrow'], 'value' => (string) $c['big']], $d['cards']), 'Statistics', 'i-chart'); ?>
+        <div class="pk-cards" data-sf-tiles>
           <?php foreach ($d['cards'] as $c): ?>
           <a class="ovh-card t-<?= h($c['tone']) ?>" href="<?= h(sl_url(['filter' => $c['f'], 'page' => null])) ?>">
             <div class="ovh-ch"><span class="ovh-eyebrow"><i class="ic ic-sm <?= h($c['icon']) ?>" aria-hidden="true"></i><?= h($c['eyebrow']) ?></span><i class="ic ic-sm i-expand ovh-go" aria-hidden="true"></i></div>
@@ -49,6 +50,7 @@ $steps = ['Requested', 'Scheduled', 'Collected', 'At warehouse', 'Shipped'];
           </section>
         </div>
         <?php endif; ?>
+        <?php sl_statsFoldClose(); ?>
 
         <div class="sl-card flush">
           <form method="get" class="pk-tools">
