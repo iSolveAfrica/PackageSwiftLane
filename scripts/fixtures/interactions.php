@@ -58,7 +58,7 @@ include CDP_ROOT . '/views/sl/pages/ControlPanels.php';
 </div><div id="shipment-fixture">
 <?php
 $d = ['client'=>false,'month'=>1,'attention'=>0,'canImport'=>false,'canExport'=>false,'customs'=>0,'noCarrier'=>0,'unpaid'=>0,'canAdd'=>false,'metrics'=>[],'all'=>1,'q'=>'','status'=>0,'statuses'=>[],'drivers'=>[],'driver'=>0,'filters'=>[],'filter'=>'','period'=>'all','per'=>25,'canSelect'=>false,'canStatus'=>false,'canAssign'=>false,'canLabel'=>false,'page'=>1,'count'=>1,
-'rows'=>[['id'=>1,'track'=>'SL-TEST-001','carrier'=>'','date'=>'Nov 8, 2026','time'=>'08:03','sender_id'=>1,'sender'=>'Example Customer','from'=>'TEST-001','ini'=>'HA','name'=>'Example Customer','dest'=>'Accra, Ghana','eta'=>'Nov 15, 2026','kg'=>'4 lb','total'=>'$20','payCls'=>'pending','pay'=>'Pending','stCls'=>'pending','st'=>'On Route','badges'=>[],'acts'=>[],'driver_id'=>0]]];
+'rows'=>[['id'=>1,'track'=>'SL-TEST-001','carrier'=>'','orig'=>'','date'=>'Nov 8, 2026','time'=>'08:03','sender_id'=>1,'sender'=>'Example Customer','from'=>'TEST-001','ini'=>'HA','name'=>'Example Customer','dest'=>'Accra, Ghana','eta'=>'Nov 15, 2026','kg'=>'4 lb','total'=>'$20','payCls'=>'pending','pay'=>'Pending','stCls'=>'pending','st'=>'On Route','badges'=>[],'acts'=>[],'driver_id'=>0]]];
 include CDP_ROOT . '/views/sl/pages/AirShipments.php';
 ?>
 </div><div id="overview-chart-fixture">
