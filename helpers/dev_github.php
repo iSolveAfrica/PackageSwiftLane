@@ -1726,6 +1726,29 @@ if (!function_exists('sl_ghCan')) {
         return false;
     }
 
+    /* Unlock once per sign-in: after the password is entered on Database & migrations, running and uploading
+       migrations need no password again for this login (at most 8 hours). Kept in the PHP session, tied to the
+       user id, so signing out or another user's login ends it. */
+    if (!defined('SL_DB_UNLOCK_SECS')) define('SL_DB_UNLOCK_SECS', 8 * 3600);
+
+    /** Unix time the unlock for this user ends, or 0 when it is locked. */
+    function sl_dbUnlockedUntil(int $uid): int
+    {
+        $u = $_SESSION['sl_db_unlock'] ?? null;
+        if (!is_array($u) || (int) ($u['uid'] ?? 0) !== $uid || (int) ($u['until'] ?? 0) <= time()) return 0;
+        return (int) $u['until'];
+    }
+
+    function sl_dbUnlock(int $uid): void
+    {
+        $_SESSION['sl_db_unlock'] = ['uid' => $uid, 'until' => time() + SL_DB_UNLOCK_SECS];
+    }
+
+    function sl_dbLock(): void
+    {
+        unset($_SESSION['sl_db_unlock']);
+    }
+
 }
 sl_ghApplyTz();
 

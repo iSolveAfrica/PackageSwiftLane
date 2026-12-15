@@ -45,3 +45,14 @@
 .dmg-howto summary { cursor: pointer; color: var(--sky-ink); font-size: 13px; }
 .dmg-howto ol { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-2); }
 .dmg-where { display: flex; align-items: center; gap: 6px; margin: 0; } .dmg-where .ic { background: var(--green-ink); }
+
+/* Access strip: locked (password once) or unlocked for this sign-in (Lock now). */
+.dmg-lock { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--card); }
+.dmg-lock-ic { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--amber-bg); color: var(--amber-ink); }
+.dmg-lock.on .dmg-lock-ic { background: var(--green-bg); color: var(--green-ink); }
+.dmg-lock-ic .ic { background: currentColor; }
+.dmg-lock-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dmg-lock-tx b { font-weight: 600; font-size: 14.5px; }
+.dmg-lock-tx small { font-size: 13px; color: var(--muted); }
+.dmg-lock .dmg-form { flex-wrap: nowrap; }
+@media (max-width: 760px) { .dmg-lock { grid-template-columns: auto minmax(0, 1fr); } .dmg-lock > form { grid-column: 1 / -1; } .dmg-lock .dmg-form { flex-wrap: wrap; } }
