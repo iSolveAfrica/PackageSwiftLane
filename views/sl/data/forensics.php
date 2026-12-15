@@ -285,7 +285,16 @@ function sl_forensicsAi(array $in): array
     $from = fx_date($in['from'] ?? '', date('Y-m-d', strtotime('monday last week')));
     $to = fx_date($in['to'] ?? '', date('Y-m-d'));
     $q = mb_substr(trim((string) ($in['q'] ?? '')), 0, 600);
+    // Earlier turns of this investigation (sent back by the drawer), newest last.
+    $hist = [];
+    foreach (array_slice((array) json_decode((string) ($in['history'] ?? '[]'), true), -6) as $t) {
+        if (is_array($t) && isset($t['q'], $t['a'])) $hist[] = ['q' => (string) $t['q'], 'a' => (string) $t['a']];
+    }
     switch ($scope) {
+        case 'finding':
+            return sl_forensicsAiFinding((string) ($in['key'] ?? ''), $from, $to, $q, $hist);
+        case 'row':
+            return sl_forensicsAiRow($in, $from, $to, $q, $hist);
         case 'record':
             $rec = fx_record((string) ($in['t'] ?? ''), (int) ($in['id'] ?? 0));
             if (!$rec) return ['ok' => false, 'error' => 'Record not found.'];
@@ -295,24 +304,24 @@ function sl_forensicsAi(array $in): array
             $story = fx_recordNarrative($rec, $ev, $find, $clock);
             $r = $rec;
             unset($r['row']);
-            return fx_ai('One record: ' . $rec['trk'], $q, ['record' => $r, 'findings' => $find, 'clock' => $clock, 'events' => fx_aiEvents($ev, 300)], $story);
+            return fx_ai('One record: ' . $rec['trk'], $q, ['record' => $r, 'findings' => $find, 'clock' => $clock, 'events' => fx_aiEvents($ev, 300)], $story, $hist);
         case 'staff':
             $p = fx_staffProfile((int) ($in['uid'] ?? 0), $from, $to);
             $fb = [$p['name'] . ' (' . $p['role'] . ') made ' . count($p['events']) . ' recorded actions between ' . $from . ' and ' . $to . '.',
                 'Created ' . $p['created'] . ' records, ' . $p['me']['update'] . ' edits, ' . $p['me']['delete'] . ' deletions, ' . $p['me']['status'] . ' status changes, ' . $p['me']['handover'] . ' hand-outs, ' . $p['me']['export'] . ' exports.',
                 $p['me']['late'] . ' actions were outside 06:00-22:00. Worked from ' . count($p['ips']) . ' IP address(es).'];
-            return fx_ai('Staff member ' . $p['name'] . ', ' . $from . ' to ' . $to, $q, ['person' => array_diff_key($p, ['events' => 1, 'tally' => 1]), 'byDay' => $p['days'], 'events' => fx_aiEvents($p['events'], 260)], $fb);
+            return fx_ai('Staff member ' . $p['name'] . ', ' . $from . ' to ' . $to, $q, ['person' => array_diff_key($p, ['events' => 1, 'tally' => 1]), 'byDay' => $p['days'], 'events' => fx_aiEvents($p['events'], 260)], $fb, $hist);
         case 'customer':
             $c = fx_customerProfile((int) ($in['cid'] ?? 0), $from, $to);
             $fb = [$c['name'] . ' (' . $c['locker'] . ') has ' . count($c['records']) . ' records, billed ' . number_format($c['billed'], 2) . ', paid GHS ' . number_format($c['paid'], 2) . '.', count($c['events']) . ' events in the period.'];
-            return fx_ai('Customer ' . $c['name'], $q, ['customer' => array_diff_key($c, ['events' => 1, 'tally' => 1]), 'events' => fx_aiEvents($c['events'], 220)], $fb);
+            return fx_ai('Customer ' . $c['name'], $q, ['customer' => array_diff_key($c, ['events' => 1, 'tally' => 1]), 'events' => fx_aiEvents($c['events'], 220)], $fb, $hist);
         case 'day':
             $day = fx_date($in['day'] ?? '', $to);
             $ev = fx_events(['from' => $day, 'to' => $day, 'limit' => 5000]);
             $t = fx_tally($ev);
             $find = fx_findings($day, $day);
             $fb = [count($ev) . ' events on ' . $day . ' by ' . count($t['staff']) . ' staff.', 'Findings: ' . implode(', ', array_map(fn($f) => $f['title'] . ' ' . count($f['rows']), array_filter($find, fn($f) => $f['rows'])))];
-            return fx_ai('The day ' . $day, $q, ['hours' => $t['hour'], 'sources' => $t['src'], 'staff' => array_values($t['staff']), 'findings' => sl_fxFindSlim($find), 'events' => fx_aiEvents($ev, 300)], $fb);
+            return fx_ai('The day ' . $day, $q, ['hours' => $t['hour'], 'sources' => $t['src'], 'staff' => array_values($t['staff']), 'findings' => sl_fxFindSlim($find), 'events' => fx_aiEvents($ev, 300)], $fb, $hist);
         default:
             $ev = fx_events(['from' => $from, 'to' => $to, 'limit' => 6000]);
             $t = fx_tally($ev);
@@ -320,8 +329,103 @@ function sl_forensicsAi(array $in): array
             $sc = fx_findingScore($find);
             $fb = [count($ev) . ' events between ' . $from . ' and ' . $to . ', ' . count($t['staff']) . ' staff active. Integrity score ' . $sc['health'] . '/100.',
                 'Findings: ' . implode('; ', array_map(fn($f) => $f['title'] . ': ' . count($f['rows']), array_filter($find, fn($f) => $f['rows'])))];
-            return fx_ai('Period ' . $from . ' to ' . $to, $q, ['byDay' => $t['day'], 'sources' => $t['src'], 'kinds' => $t['kind'], 'staff' => array_values($t['staff']), 'findings' => sl_fxFindSlim($find), 'alerts' => fx_aiEvents(array_values(array_filter($ev, fn($e) => in_array($e['tone'], ['bad', 'warn'], true))), 200)], $fb);
+            return fx_ai('Period ' . $from . ' to ' . $to, $q, ['byDay' => $t['day'], 'sources' => $t['src'], 'kinds' => $t['kind'], 'staff' => array_values($t['staff']), 'findings' => sl_fxFindSlim($find), 'alerts' => fx_aiEvents(array_values(array_filter($ev, fn($e) => in_array($e['tone'], ['bad', 'warn'], true))), 200)], $fb, $hist);
     }
+}
+
+
+/** Evidence for one record, trimmed for the AI. */
+function sl_fxRecordEvidence(string $t, int $id, int $max = 80): ?array
+{
+    $rec = fx_record($t, $id);
+    if (!$rec) return null;
+    $ev = fx_recordEvents($rec);
+    $r = $rec;
+    unset($r['row']);
+    return ['record' => $r, 'findings' => fx_recordFindings($rec, $ev), 'events' => fx_aiEvents($ev, $max)];
+}
+
+/** The record a finding row is about: [type, id], or ['', 0]. */
+function sl_fxRowRecord(array $f, array $row): array
+{
+    if (!empty($f['link']) && !empty($row[$f['link'][2]])) return [(string) $row[$f['link'][1]], (int) $row[$f['link'][2]]];
+    foreach (['number', 'record', 'now'] as $k) {
+        $no = trim((string) ($row[$k] ?? ''));
+        if (!preg_match('/^[A-Z]{1,6}\d{3,}$/', $no)) continue;
+        foreach (fx_find($no, 5) as $m) if (strcasecmp($m['trk'], $no) === 0) return [$m['t'], $m['id']];
+    }
+    return ['', 0];
+}
+
+/** Investigate one integrity check: every row, plus the full timeline of the records it names (up to 6). */
+function sl_forensicsAiFinding(string $key, string $from, string $to, string $q, array $hist): array
+{
+    $all = fx_findings($from, $to);
+    if (!isset($all[$key])) return ['ok' => false, 'error' => 'Unknown check.'];
+    $f = $all[$key];
+    $facts = ['check' => $f['title'], 'severity' => $f['sev'], 'meaning' => $f['why'], 'period' => $from . ' to ' . $to, 'count' => count($f['rows']), 'rows' => array_slice($f['rows'], 0, 80)];
+    // The full timeline of the records the check names (up to 6): by link, or else by the package number in the row.
+    $seen = [];
+    foreach ($f['rows'] as $row) {
+        [$rt, $rid] = sl_fxRowRecord($f, $row);
+        if (!$rid || isset($seen[$rt . ':' . $rid])) continue;
+        $seen[$rt . ':' . $rid] = 1;
+        if ($e = sl_fxRecordEvidence($rt, $rid, 60)) $facts['records'][] = $e;
+        if (count($seen) >= 6) break;
+    }
+    // Who appears most in this check.
+    $by = [];
+    foreach ($f['rows'] as $row) {
+        $who = $row['by'] ?? $row['user'] ?? '';
+        if ($who !== '') $by[$who] = ($by[$who] ?? 0) + 1;
+    }
+    arsort($by);
+    $facts['people'] = $by;
+    $fb = [$f['title'] . ': ' . count($f['rows']) . ' between ' . $from . ' and ' . $to . '.', $f['why']];
+    if ($by) $fb[] = 'Most often: ' . implode(', ', array_map(fn($k, $v) => $k . ' (' . $v . ')', array_keys(array_slice($by, 0, 5, true)), array_slice($by, 0, 5, true))) . '.';
+    foreach (array_slice($f['rows'], 0, 8) as $row) $fb[] = implode(' · ', array_filter(array_map('strval', array_intersect_key($row, $f['cols']))));
+    return fx_ai('Integrity check "' . $f['title'] . '", ' . $from . ' to ' . $to, $q, $facts, $fb, $hist);
+}
+
+/**
+ * Investigate one row (a problem row from a check, or one event). The row itself comes from the page the auditor is
+ * looking at; the server adds the record's full timeline and what the same person did in the hour around it.
+ */
+function sl_forensicsAiRow(array $in, string $from, string $to, string $q, array $hist): array
+{
+    $row = json_decode((string) ($in['row'] ?? '{}'), true);
+    if (!is_array($row)) $row = [];
+    $row = array_map(fn($v) => is_scalar($v) ? mb_substr((string) $v, 0, 400) : '', array_slice($row, 0, 30, true));
+    $facts = ['what' => (string) ($in['label'] ?? 'Problem row'), 'row' => $row];
+    $t = (string) ($in['t'] ?? '');
+    $id = (int) ($in['id'] ?? 0);
+    if ($id <= 0) [$t, $id] = sl_fxRowRecord([], $row + ['record' => (string) ($row['ref'] ?? '')]); // resolve by the number in the row
+    if ($t !== '' && $id > 0 && ($e = sl_fxRecordEvidence($t, $id, 120))) $facts['record'] = $e;
+    // The same person in the hour around the moment.
+    $at = '';
+    foreach (['at', 'ts', 'when', 'first'] as $k) {
+        if (!empty($row[$k]) && preg_match('/^\d{4}-\d\d-\d\d \d\d:\d\d/', $row[$k])) { $at = $row[$k]; break; }
+    }
+    $uid = (int) ($in['uid'] ?? 0);
+    if (!$uid) {
+        $name = (string) ($row['by'] ?? $row['who'] ?? '');
+        foreach (fx_staffList() as $p) if ($name !== '' && strcasecmp($p['name'], $name) === 0) $uid = $p['id'];
+    }
+    if ($at !== '') {
+        $day = substr($at, 0, 10);
+        $ts = strtotime($at);
+        $ev = fx_events(['from' => $day, 'to' => $day, 'uid' => $uid ?: 0, 'limit' => 2000]);
+        $near = array_values(array_filter($ev, fn($e) => abs(strtotime($e['ts']) - $ts) <= 3600));
+        $facts[$uid ? 'samePersonWithinAnHour' : 'everythingWithinAnHour'] = fx_aiEvents($near, 120);
+    }
+    $fb = [($in['label'] ?? 'Row') . ': ' . implode(' · ', array_filter($row))];
+    if (!empty($facts['record'])) {
+        $rec = fx_record($t, $id);
+        $rev = fx_recordEvents($rec);
+        $fb = array_merge($fb, fx_recordNarrative($rec, $rev, $facts['record']['findings'], fx_recordClock($rec, $rev)));
+    }
+    if (isset($near)) $fb[] = count($near) . ' event' . (count($near) === 1 ? '' : 's') . ' ' . ($uid ? 'by the same person ' : '') . 'within an hour of ' . $at . ', this one included.';
+    return fx_ai('One ' . ($in['label'] ?? 'row'), $q, $facts, $fb, $hist);
 }
 
 function sl_fxFindSlim(array $find): array

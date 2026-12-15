@@ -32,7 +32,21 @@ status history (`cdb_courier_track`), record history, messages, notifications, h
 (`cdb_charges_order`, `cdb_fs_payments`), door delivery, disputes, pre-alerts, support links, failed sign-ins, profile changes.
 A missing table is skipped and shown struck through at the foot of the page.
 
-## AI
+## AI investigation panel
+
+Every AI button opens one panel on the right (wide, with a full-screen toggle, Esc to close, copy and restart).
+The panel is a conversation: follow-up questions send the last six turns back so the AI keeps context, and each
+scope offers suggested next questions. AI buttons are on:
+
+- the page header (**AI investigator**, whole period) and every tab (launcher card with quick prompts);
+- every integrity check (**Investigate**: all its rows, plus the full timelines of up to six records it names);
+- every problem row in a check, and every event in any timeline or the explorer (that case, the package's full
+  timeline, and what the same person did within an hour of it);
+- every finding on a package, each staff member on the board, each staff, customer and day profile.
+
+Scopes sent to `forensics.php?ai=1`: `period`, `day`, `record`, `staff`, `customer`, `finding`, `row`.
+
+## AI rules
 
 The AI gets only the extracted evidence (JSON, capped) and is told to answer from it, cite timestamps, numbers and names,
 and list red flags with evidence. Each call is written to the activity log (`forensics.ai`). Exports are logged too.

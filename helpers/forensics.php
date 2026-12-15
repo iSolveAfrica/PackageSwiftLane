@@ -1585,8 +1585,11 @@ if (!function_exists('fx_rows')) {
         return mb_substr((string) $json, 0, 60000);
     }
 
-    /** Ask the configured AI provider; falls back to the deterministic text. */
-    function fx_ai(string $scope, string $question, array $facts, array $fallback): array
+    /**
+     * Ask the configured AI provider; falls back to the deterministic text.
+     * $history: earlier turns of this investigation, [['q' => ..., 'a' => ...], ...] (oldest first), so follow-ups keep context.
+     */
+    function fx_ai(string $scope, string $question, array $facts, array $fallback, array $history = []): array
     {
         @include_once __DIR__ . '/ai_assistant.php';
         @include_once __DIR__ . '/ai_assistant_llm.php';
@@ -1596,9 +1599,16 @@ if (!function_exists('fx_rows')) {
         $system = 'You are a forensic auditor for a parcel-forwarding and shipping company (air shipments, sea packages, pickups, consolidations). '
             . 'You receive JSON evidence extracted from the company database: records, timelines of events (activity log, status history, messages, hand-outs, pickup codes, payments, files) and integrity findings. '
             . 'Answer ONLY from that evidence. Cite exact timestamps, tracking numbers and staff names. Never invent events, causes or people; if the evidence does not show something, say so. '
-            . 'Structure: "## Summary" (3-5 sentences), "## Key events" (chronological bullets), "## Red flags" (bullets with the evidence for each; "None found" if none), "## What to check next" (concrete steps). '
+            . 'For a first question use this structure: "## Summary" (3-5 sentences), "## Key events" (chronological bullets), "## Red flags" (bullets with the evidence for each; "None found" if none), "## What to check next" (concrete steps). '
+            . 'For a follow-up question in an ongoing investigation, answer it directly and only use headings if they help. '
+            . 'When you investigate a problem, say whether the evidence shows a mistake, a system fault or possible misconduct, how sure you are, and which record or person to check. '
             . 'Plain business English, no jargon, under 450 words. Use Markdown.';
-        $prompt = 'Scope: ' . $scope . "\n" . ($question !== '' ? 'Question from the auditor: ' . $question . "\n" : '') . "\nComputed summary:\n- " . implode("\n- ", $fallback)
+        $conv = '';
+        foreach (array_slice($history, -6) as $t) {
+            $conv .= 'Auditor: ' . mb_substr((string) ($t['q'] ?? ''), 0, 600) . "\nYou: " . mb_substr((string) ($t['a'] ?? ''), 0, 1800) . "\n\n";
+        }
+        $prompt = 'Scope: ' . $scope . "\n" . ($conv !== '' ? "\nEarlier in this investigation:\n" . $conv : '')
+            . ($question !== '' ? 'Question from the auditor: ' . $question . "\n" : '') . "\nComputed summary:\n- " . implode("\n- ", $fallback)
             . "\n\nEVIDENCE (JSON):\n" . fx_aiFacts($scope, $facts);
         $r = cdp_aiComplete($system, $prompt, null, null, null, 2000);
         if (empty($r['ok']) || trim((string) ($r['text'] ?? '')) === '') {

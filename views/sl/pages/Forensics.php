@@ -17,7 +17,10 @@ if (!function_exists('fxv_ev')) {
         $o .= '<span class="fx-ic ' . h($e['tone']) . '" title="' . h($src['label']) . '"><i class="ic ic-sm ' . h($e['icon']) . '" aria-hidden="true"></i></span>';
         $o .= '<div class="fx-body"><div class="fx-top"><time class="mono">' . h(substr($e['ts'], 11, 8) ?: $e['ts']) . '</time>';
         $o .= '<b class="fx-t">' . h($e['title']) . '</b>';
-        $o .= '<span class="fx-src"><i class="ic ic-sm ' . h($src['icon']) . '" aria-hidden="true"></i>' . h($src['label']) . '</span></div>';
+        $o .= '<span class="fx-src"><i class="ic ic-sm ' . h($src['icon']) . '" aria-hidden="true"></i>' . h($src['label']) . '</span>';
+        $ai = ['scope' => 'row', 'label' => 'event in the ' . $src['label'], 'uid' => (int) $e['uid'], 'row' => json_encode(['at' => $e['ts'], 'what' => $e['title'], 'detail' => $e['detail'], 'who' => $e['who'], 'ip' => $e['ip'], 'ref' => $e['ref']], JSON_UNESCAPED_UNICODE)];
+        if (!empty($e['rec']['t']) && !empty($e['rec']['id'])) $ai += ['t' => $e['rec']['t'], 'id' => (int) $e['rec']['id']];
+        $o .= fxv_aiBtn($ai, $e['title'], '', 'Explain this event: why did it happen, what came before and after, and is anything wrong with it?', 'icon') . '</div>';
         $meta = [];
         if ($e['who'] !== '') {
             $meta[] = $e['uid'] > 0 && fx_isStaff($e['uid'])
@@ -127,58 +130,88 @@ if (!function_exists('fxv_ev')) {
     }
 
     /** A finding table. */
-    function fxv_finding(string $k, array $f, bool $open): string
+    function fxv_finding(string $k, array $f, bool $open, string $from, string $to): string
     {
         $n = count($f['rows']);
         $o = '<details class="fx-find ' . h($f['sev']) . '" id="f-' . h($k) . '"' . ($open || ($n && $f['sev'] === 'bad') ? ' open' : '') . '>';
-        $o .= '<summary><span class="fx-sev ' . h($f['sev']) . '">' . ['bad' => 'Serious', 'warn' => 'Check', 'info' => 'Note'][$f['sev']] . '</span><b>' . h($f['title']) . '</b><span class="fx-n ' . ($n ? h($f['sev']) : 'zero') . '">' . sl_num($n) . '</span></summary>';
+        $o .= '<summary><span class="fx-sev ' . h($f['sev']) . '">' . ['bad' => 'Serious', 'warn' => 'Check', 'info' => 'Note'][$f['sev']] . '</span><b>' . h($f['title']) . '</b><span class="fx-n ' . ($n ? h($f['sev']) : 'zero') . '">' . sl_num($n) . '</span>'
+            . ($n ? fxv_aiBtn(['scope' => 'finding', 'key' => $k, 'from' => $from, 'to' => $to], 'Investigate: ' . $f['title'], 'Investigate', 'Investigate ' . ($n === 1 ? 'this case' : 'these ' . $n . ' cases') . '. Which ones look like mistakes, which like a system fault, and which could be misconduct? Who should I talk to first?', 'fx-aib-sum') : '')
+            . '</summary>';
         $o .= '<p class="mut sm">' . h($f['why']) . '</p>';
         if (!$n) return $o . '<p class="sm fx-clean"><i class="ic ic-sm i-check" aria-hidden="true"></i>Nothing found in this period.</p></details>';
-        $o .= '<div class="sl-tw"><table class="sl-table fx-ft"><thead><tr>';
+        $o .= '<div class="sl-tw"><table class="sl-table fx-ft"><thead><tr><th class="fx-aicell"><span class="sr-only">AI</span></th>';
         foreach ($f['cols'] as $label) $o .= '<th>' . h($label) . '</th>';
         $o .= '</tr></thead><tbody>';
         $link = $f['link'] ?? null;
         foreach (array_slice($f['rows'], 0, 400) as $row) {
-            $o .= '<tr>';
+            $cells = '';
             foreach ($f['cols'] as $c => $label) {
                 $v = (string) ($row[$c] ?? '');
                 if ($link && $c === $link[0] && $v !== '' && !empty($row[$link[2]])) {
-                    $o .= '<td><a class="mono" href="' . h(fx_traceHref((string) $row[$link[1]], (int) $row[$link[2]])) . '">' . h($v) . '</a></td>';
+                    $cells .= '<td><a class="mono" href="' . h(fx_traceHref((string) $row[$link[1]], (int) $row[$link[2]])) . '">' . h($v) . '</a></td>';
                 } else {
-                    $o .= '<td' . (preg_match('/^\d{4}-\d\d-\d\d/', $v) || preg_match('/^[A-Z]{2,5}\d{3,}$/', $v) ? ' class="mono"' : '') . '>' . h($v) . '</td>';
+                    $cells .= '<td' . (preg_match('/^\d{4}-\d\d-\d\d/', $v) || preg_match('/^[A-Z]{2,5}\d{3,}$/', $v) ? ' class="mono"' : '') . '>' . h($v) . '</td>';
                 }
             }
-            $o .= '</tr>';
+            $ai = ['scope' => 'row', 'label' => $f['title'], 'from' => $from, 'to' => $to, 'row' => json_encode(array_intersect_key($row, $f['cols'] + ['t' => 1, 'id' => 1]), JSON_UNESCAPED_UNICODE)];
+            if ($link && !empty($row[$link[2]])) $ai += ['t' => (string) $row[$link[1]], 'id' => (int) $row[$link[2]]];
+            $first = (string) (reset($row) ?: '');
+            $o .= '<tr><td class="fx-aicell">' . fxv_aiBtn($ai, $f['title'] . ($first !== '' ? ': ' . $first : ''), '', 'Investigate this case: what happened, who did it, and is it a mistake, a system fault or possible misconduct?', 'icon') . '</td>' . $cells . '</tr>';
         }
         $o .= '</tbody></table></div>';
         if ($n > 400) $o .= '<p class="mut sm">First 400 of ' . sl_num($n) . ' shown. Export for all of them.</p>';
         return $o . '</details>';
     }
 
-    function fxv_ai(string $scope, array $params, string $label = 'Summarise with AI'): string
+    /**
+     * A button that opens the AI investigation panel. $params go to forensics.php?ai=1; $q is the first question
+     * (empty = a summary). $kind: '' (text button), 'icon' (small round button), or extra classes.
+     */
+    function fxv_aiBtn(array $params, string $title, string $label = 'Ask AI', string $q = '', string $kind = ''): string
     {
-        $attrs = '';
-        foreach ($params + ['scope' => $scope] as $k => $v) $attrs .= ' data-' . h($k) . '="' . h((string) $v) . '"';
-        return '<div class="fx-ai" ' . $attrs . '><div class="row g8 wrap"><button type="button" class="sl-btn fx-ai-go"><i class="ic ic-sm i-spark" aria-hidden="true"></i>' . h($label) . '</button>'
-            . '<input class="sl-in fx-ai-q" type="text" maxlength="600" placeholder="Optional: ask something specific" aria-label="Question for the AI"></div><div class="fx-ai-out" aria-live="polite" hidden></div></div>';
+        $icon = $kind === 'icon';
+        return '<button type="button" class="fx-aib' . ($icon ? ' icon' : '') . ($kind !== '' && !$icon ? ' ' . h($kind) : '') . '" data-fx-ai="' . h(json_encode($params, JSON_UNESCAPED_UNICODE)) . '"'
+            . ' data-title="' . h($title) . '" data-q="' . h($q) . '"' . ($icon ? ' aria-label="' . h('Investigate with AI: ' . $title) . '" title="Investigate with AI"' : '') . '>'
+            . '<i class="ic ic-sm i-spark" aria-hidden="true"></i>' . ($icon ? '' : h($label)) . '</button>';
+    }
+
+    /** A card-width launcher: main button, a question box, and quick prompts. */
+    function fxv_ai(string $scope, array $params, string $label = 'Summarise with AI', string $title = '', array $prompts = []): string
+    {
+        $p = $params + ['scope' => $scope];
+        $title = $title !== '' ? $title : $label;
+        $o = '<div class="fx-ai" data-fx-ai="' . h(json_encode($p, JSON_UNESCAPED_UNICODE)) . '" data-title="' . h($title) . '">'
+            . '<span class="fx-ai-badge"><i class="ic i-spark" aria-hidden="true"></i></span>'
+            . '<div class="fx-ai-main"><form class="fx-ai-ask"><input class="sl-in fx-ai-q" type="text" maxlength="600" placeholder="Ask the AI to investigate anything here…" aria-label="Question for the AI">'
+            . '<button type="submit" class="sl-btn fx-ai-go"><i class="ic ic-sm i-spark" aria-hidden="true"></i>' . h($label) . '</button></form>';
+        if ($prompts) {
+            $o .= '<div class="fx-ai-prompts">';
+            foreach ($prompts as $pq) $o .= '<button type="button" class="fx-prompt" data-q="' . h($pq) . '">' . h($pq) . '</button>';
+            $o .= '</div>';
+        }
+        return $o . '</div></div>';
     }
 }
 ?>
 <div class="row g8 mut sm"><a href="<?= h(sl_route('Reports')) ?>">Insights</a><i class="ic ic-sm i-right" aria-hidden="true"></i><span style="color:var(--ink)">Forensics</span></div>
 <div class="sl-head fx-head">
   <div><h1 class="sl-title row g8"><i class="ic i-shield" aria-hidden="true"></i>Forensics</h1><p class="sl-lede">Every action on every package, person and screen, pulled from <?= count(array_filter($S, fn($s) => $s['ready'])) ?> logs and tables into one timeline. Read-only.</p></div>
-  <form method="get" class="fx-range row g6 wrap" action="forensics.php">
+  <form method="get" class="fx-range" action="forensics.php">
     <input type="hidden" name="tab" value="<?= h($tab) ?>">
     <?php foreach (['uid', 'cid', 't', 'id', 'q'] as $keep): if (isset($_GET[$keep]) && $_GET[$keep] !== ''): ?><input type="hidden" name="<?= $keep ?>" value="<?= h((string) $_GET[$keep]) ?>"><?php endif; endforeach; ?>
     <label class="sr-only" for="fx-from">From</label><input id="fx-from" class="sl-in mono" type="date" name="from" value="<?= h($d['from']) ?>" max="<?= date('Y-m-d') ?>">
     <span class="mut">to</span>
     <label class="sr-only" for="fx-to">To</label><input id="fx-to" class="sl-in mono" type="date" name="to" value="<?= h($d['to']) ?>" max="<?= date('Y-m-d') ?>">
     <button class="sl-btn ghost" type="submit"><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Apply</button>
+    <span class="fx-sep" aria-hidden="true"></span>
     <select class="sl-sel native fx-preset" aria-label="Quick range"><option value="">Quick range…</option><?php foreach ($d['presets'] as $pl => [$pf, $pt]): ?><option value="<?= h($pf . '|' . $pt) ?>" <?= $pf === $d['from'] && $pt === $d['to'] ? 'selected' : '' ?>><?= h($pl) ?></option><?php endforeach; ?></select>
-    <?php if ($d['canExport'] && $tab !== 'ask'): ?><a class="sl-btn ghost" href="<?= h(sl_url(['export' => 'csv'])) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export</a><?php endif; ?>
+    <?php if ($d['canExport'] && $tab !== 'ask'): ?><span class="fx-sep" aria-hidden="true"></span><a class="sl-btn ghost" href="<?= h(sl_url(['export' => 'csv'])) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export</a><?php endif; ?>
+    <button type="button" class="sl-btn fx-aib-top" data-fx-ai="<?= h(json_encode(['scope' => 'period', 'from' => $d['from'], 'to' => $d['to']])) ?>" data-title="<?= h('Investigation: ' . $d['from'] . ' to ' . $d['to']) ?>" data-q=""><i class="ic ic-sm i-spark" aria-hidden="true"></i>AI investigator</button>
   </form>
 </div>
-<nav class="fx-tabs" aria-label="Forensics sections"><?php foreach ($d['tabs'] as $k => [$lab, $ic]): ?><a class="<?= $k === $tab ? 'on' : '' ?>" href="<?= h('forensics.php?' . http_build_query(['tab' => $k, 'from' => $d['from'], 'to' => $d['to']])) ?>" <?= $k === $tab ? 'aria-current="page"' : '' ?>><i class="ic ic-sm <?= h($ic) ?>" aria-hidden="true"></i><?= h($lab) ?></a><?php endforeach; ?></nav>
+<?php $fxTabInfo = ['overview' => ['Score, trends, alerts', 'c1'], 'trace' => ['One package, every step', 'c2'], 'integrity' => ['Problems found', 'c3'], 'days' => ['Day by day', 'c4'],
+    'staff' => ['Who did what', 'c5'], 'customers' => ['One customer, all parcels', 'c6'], 'explorer' => ['Filter every event', 'c7'], 'ask' => ['Free questions', 'c8']]; ?>
+<nav class="fx-tabs" aria-label="Forensics sections"><?php foreach ($d['tabs'] as $k => [$lab, $ic]): $ti = $fxTabInfo[$k] ?? ['', 'c1']; ?><a class="fx-tab <?= h($ti[1]) ?> <?= $k === $tab ? 'on' : '' ?>" id="fx-tab-<?= h($k) ?>" href="<?= h('forensics.php?' . http_build_query(['tab' => $k, 'from' => $d['from'], 'to' => $d['to']])) ?>" <?= $k === $tab ? 'aria-current="page"' : '' ?>><span class="fx-tab-ic"><i class="ic ic-sm <?= h($ic) ?>" aria-hidden="true"></i></span><span class="fx-tab-tx"><b><?= h($lab) ?></b><small><?= h($ti[0]) ?></small></span></a><?php endforeach; ?></nav>
 <p class="mut sm fx-period"><i class="ic ic-sm i-calendar" aria-hidden="true"></i><?= h(date('D j M Y', strtotime($d['from']))) ?> to <?= h(date('D j M Y', strtotime($d['to']))) ?> · <?= (int) $d['days'] ?> day<?= $d['days'] === 1 ? '' : 's' ?></p>
 
 <?php /* ================================================================ OVERVIEW */ if ($tab === 'overview'): ?>
@@ -189,14 +222,14 @@ if (!function_exists('fxv_ev')) {
   </a>
   <?php foreach ($d['kpis'] as [$lab, $n, $ic, $sub, $tone]): ?><div class="fx-kpi <?= h($tone) ?>"><span class="fx-ic"><i class="ic ic-sm <?= h($ic) ?>" aria-hidden="true"></i></span><div><small><?= h($lab) ?></small><b><?= sl_num($n) ?></b><em><?= h($sub) ?></em></div></div><?php endforeach; ?>
 </div>
-<section class="sl-card col g10"><div class="sl-ch" style="margin:0"><div><h2 class="sl-ct">AI briefing</h2><div class="mut sm">A written account of the period: what happened, red flags with evidence, what to check next</div></div></div><?= fxv_ai('period', ['from' => $d['from'], 'to' => $d['to']], 'Brief me on this period') ?></section>
+<section class="sl-card col g10"><div class="sl-ch" style="margin:0"><div><h2 class="sl-ct">AI briefing</h2><div class="mut sm">A written account of the period: what happened, red flags with evidence, what to check next</div></div></div><?= fxv_ai('period', ['from' => $d['from'], 'to' => $d['to']], 'Brief me', 'AI briefing: ' . $d['from'] . ' to ' . $d['to'], ['What is the most serious problem this period?', 'Which staff member needs a closer look, and why?', 'Which packages could be lost or mislabelled?']) ?></section>
 <div class="fx-grid2">
   <section class="sl-card col g10"><div class="sl-ch" style="margin:0"><div><h2 class="sl-ct">Events per day</h2><div class="mut sm"><?= sl_num($d['total']) ?> events · click a day to open it</div></div></div><?= fxv_bars($d['bars'], 'Events per day') ?></section>
   <section class="sl-card col g10"><div class="sl-ch" style="margin:0"><div><h2 class="sl-ct">When work happens</h2><div class="mut sm">Weekday by hour · night hours are outlined</div></div></div><?= fxv_heat($d['heat']) ?></section>
 </div>
 <div class="fx-grid3">
   <section class="sl-card col g10"><h2 class="sl-ct">Integrity checks</h2>
-    <div class="col g4"><?php foreach ($d['findings'] as $f): ?><a class="fx-fl" href="<?= h(sl_url(['tab' => 'integrity', 'f' => $f['key']]) . '#f-' . $f['key']) ?>"><span class="fx-sev <?= h($f['sev']) ?>"></span><span class="grow"><?= h($f['title']) ?></span><b class="fx-n <?= $f['n'] ? h($f['sev']) : 'zero' ?>"><?= sl_num($f['n']) ?></b></a><?php endforeach; ?></div></section>
+    <div class="col g4"><?php foreach ($d['findings'] as $f): ?><div class="fx-flrow"><a class="fx-fl" href="<?= h(sl_url(['tab' => 'integrity', 'f' => $f['key']]) . '#f-' . $f['key']) ?>"><span class="fx-sev <?= h($f['sev']) ?>"></span><span class="grow"><?= h($f['title']) ?></span><b class="fx-n <?= $f['n'] ? h($f['sev']) : 'zero' ?>"><?= sl_num($f['n']) ?></b></a><?= $f['n'] ? fxv_aiBtn(['scope' => 'finding', 'key' => $f['key'], 'from' => $d['from'], 'to' => $d['to']], 'Investigate: ' . $f['title'], '', 'Investigate these cases. Which look like mistakes, which like a system fault, and which could be misconduct?', 'icon') : '<span class="fx-aib-gap"></span>' ?></div><?php endforeach; ?></div></section>
   <section class="sl-card col g10"><h2 class="sl-ct">Where the events come from</h2><?= fxv_mix($d['srcMix'], $S) ?></section>
   <section class="sl-card col g10"><h2 class="sl-ct">Most active staff</h2>
     <div class="col g4"><?php foreach ($d['staff'] as $p): ?><a class="fx-person" href="<?= h(sl_url(['tab' => 'staff', 'uid' => $p['uid']])) ?>"><span class="sl-av sm"><?= h(sl_initials($p['name'])) ?></span><span class="grow"><b class="fw5"><?= h($p['name']) ?></b><small class="mut"><?= (int) $p['create'] ?> created · <?= (int) $p['update'] ?> edits · <?= (int) $p['delete'] ?> deletes<?= $p['late'] ? ' · <span class="warn-t">' . (int) $p['late'] . ' at night</span>' : '' ?></small></span><span class="mono"><?= sl_num($p['n']) ?></span></a><?php endforeach; ?><?php if (!$d['staff']): ?><div class="mut sm">No staff activity.</div><?php endif; ?></div></section>
@@ -249,7 +282,7 @@ if (!function_exists('fxv_ev')) {
 <?php foreach ($d['aliases'] as $a): ?><div class="sm"><span class="mono fw5"><?= h($a['number']) ?></span> reserved <?= h($a['at']) ?><?= $a['by'] ? ' by ' . h($a['by']) : '' ?> · confidence <?= h($a['conf']) ?> · <?= h($a['cause']) ?></div><?php endforeach; ?></div></div><?php endif; ?>
 <div class="fx-grid2 fx-trace">
   <div class="col g16" style="min-width:0">
-    <section class="sl-card col g10"><h2 class="sl-ct row g6"><i class="ic ic-sm i-book" aria-hidden="true"></i>The story</h2><ul class="fx-story"><?php foreach ($d['story'] as $s): ?><li><?= h($s) ?></li><?php endforeach; ?></ul><?= fxv_ai('record', ['t' => $r['t'], 'id' => $r['id']], 'Explain this package with AI') ?></section>
+    <section class="sl-card col g10"><h2 class="sl-ct row g6"><i class="ic ic-sm i-book" aria-hidden="true"></i>The story</h2><ul class="fx-story"><?php foreach ($d['story'] as $s): ?><li><?= h($s) ?></li><?php endforeach; ?></ul><?= fxv_ai('record', ['t' => $r['t'], 'id' => $r['id']], 'Investigate', 'Package ' . $r['trk'], ['Why can\'t staff find this package?', 'Which number could be on the box?', 'Was anything done to it that should not have been?', 'Who is responsible for each step?']) ?></section>
     <section class="sl-card col g10"><div class="sl-ch" style="margin:0"><div><h2 class="sl-ct row g6"><i class="ic ic-sm i-route" aria-hidden="true"></i>Timeline</h2><div class="mut sm">Oldest first · every source · open a row for the field changes</div></div></div>
       <?= fxv_chips($d['srcCount'], $S) ?>
       <?= fxv_timeline($d['events'], $S, false, 2000) ?>
@@ -257,7 +290,7 @@ if (!function_exists('fxv_ev')) {
   </div>
   <aside class="col g16" style="min-width:0">
     <section class="sl-card col g8"><h2 class="sl-ct">Findings</h2>
-      <?php foreach ($d['find'] as $f): ?><div class="fx-fi <?= h($f['sev']) ?>"><i class="ic ic-sm <?= $f['sev'] === 'bad' ? 'i-alert' : ($f['sev'] === 'warn' ? 'i-flag' : 'i-info') ?>" aria-hidden="true"></i><span><?= h($f['text']) ?></span></div><?php endforeach; ?>
+      <?php foreach ($d['find'] as $f): ?><div class="fx-fi <?= h($f['sev']) ?>"><i class="ic ic-sm <?= $f['sev'] === 'bad' ? 'i-alert' : ($f['sev'] === 'warn' ? 'i-flag' : 'i-info') ?>" aria-hidden="true"></i><span class="grow"><?= h($f['text']) ?></span><?= fxv_aiBtn(['scope' => 'record', 't' => $r['t'], 'id' => $r['id']], 'Finding on ' . $r['trk'], '', 'Investigate this finding on ' . $r['trk'] . ': "' . $f['text'] . '". What caused it, who was involved, and what should I do?', 'icon') ?></div><?php endforeach; ?>
       <?php if (!$d['find']): ?><div class="fx-fi ok"><i class="ic ic-sm i-check" aria-hidden="true"></i><span>No integrity problems found for this record.</span></div><?php endif; ?></section>
     <section class="sl-card col g8"><h2 class="sl-ct">People who touched it</h2>
       <?php foreach ($c['staff'] as $uid => $nm): ?><a class="fx-person" href="<?= h(sl_url(['tab' => 'staff', 'uid' => $uid, 't' => null, 'id' => null, 'q' => null])) ?>"><span class="sl-av sm"><?= h(sl_initials($nm)) ?></span><span class="grow fw5"><?= h($nm) ?></span><span class="mono sm"><?= count(array_filter($d['events'], fn($e) => $e['uid'] === $uid)) ?></span></a><?php endforeach; ?>
@@ -275,8 +308,8 @@ if (!function_exists('fxv_ev')) {
   <div class="fx-kpi warn"><span class="fx-ic"><i class="ic ic-sm i-flag" aria-hidden="true"></i></span><div><small>To check</small><b><?= sl_num($sc['counts']['warn']) ?></b><em>allowed, but worth a look</em></div></div>
   <div class="fx-kpi"><span class="fx-ic"><i class="ic ic-sm i-info" aria-hidden="true"></i></span><div><small>Notes</small><b><?= sl_num($sc['counts']['info']) ?></b><em>context</em></div></div>
 </div>
-<section class="sl-card col g10"><h2 class="sl-ct">Ask the AI about these findings</h2><?= fxv_ai('period', ['from' => $d['from'], 'to' => $d['to']], 'Explain the findings') ?></section>
-<div class="col g10"><?php foreach ($d['find'] as $k => $f) echo fxv_finding($k, $f, $d['open'] === $k); ?></div>
+<section class="sl-card col g10"><h2 class="sl-ct">Ask the AI about these findings</h2><?= fxv_ai('period', ['from' => $d['from'], 'to' => $d['to']], 'Investigate', 'Integrity checks: ' . $d['from'] . ' to ' . $d['to'], ['Rank these problems by risk and tell me what to fix first', 'Are several problems caused by the same person or screen?', 'Which problems point to a system fault rather than staff?']) ?></section>
+<div class="col g10"><?php foreach ($d['find'] as $k => $f) echo fxv_finding($k, $f, $d['open'] === $k, $d['from'], $d['to']); ?></div>
 
 <?php /* ================================================================ DAYS */ elseif ($tab === 'days'): ?>
 <section class="sl-card col g10"><div class="sl-ch" style="margin:0"><div><h2 class="sl-ct">Calendar</h2><div class="mut sm">Darker means busier · the number is records entered · red dot means warnings</div></div></div>
@@ -289,7 +322,7 @@ if (!function_exists('fxv_ev')) {
   <div class="fx-kpi"><span class="fx-ic"><i class="ic ic-sm i-users" aria-hidden="true"></i></span><div><small>Staff active</small><b><?= count($d['dayStaff']) ?></b></div></div>
   <?php $fc = array_sum(array_map(fn($f) => count($f['rows']), array_filter($d['dayFind'], fn($f) => $f['sev'] !== 'info'))); ?><div class="fx-kpi <?= $fc ? 'warn' : '' ?>"><span class="fx-ic"><i class="ic ic-sm i-shield" aria-hidden="true"></i></span><div><small>Findings</small><b><?= sl_num($fc) ?></b></div></div>
 </div>
-<section class="sl-card col g10"><?= fxv_ai('day', ['day' => $d['day']], 'Summarise this day') ?></section>
+<section class="sl-card col g10"><?= fxv_ai('day', ['day' => $d['day']], 'Investigate', 'The day ' . $d['day'], ['What went wrong on this day?', 'Who entered packages and were any lost?', 'Was anything done outside working hours?']) ?></section>
 <div class="fx-grid2">
   <section class="sl-card col g10"><h2 class="sl-ct">By hour</h2><?= fxv_hours($d['dayHours']) ?></section>
   <section class="sl-card col g10"><h2 class="sl-ct">Who did what</h2>
@@ -301,7 +334,7 @@ if (!function_exists('fxv_ev')) {
 <?php if ($d['dayRecords']): ?><div class="sl-tw"><table class="sl-table"><thead><tr><th>Time</th><th>Number</th><th>What</th><th>Entered by</th></tr></thead><tbody>
 <?php foreach (array_reverse($d['dayRecords']) as $e): ?><tr><td class="mono"><?= h(substr($e['ts'], 11, 8)) ?></td><td><?php if (!empty($e['rec']['t'])): ?><a class="mono fw5" href="<?= h(fx_traceHref($e['rec']['t'], (int) $e['rec']['id'])) ?>"><?= h($e['ref']) ?></a><?php else: ?><span class="mono"><?= h($e['ref']) ?></span><?php endif; ?></td><td><?= h($e['title']) ?><div class="mut sm"><?= h($e['detail']) ?></div></td><td><?= h($e['who']) ?></td></tr><?php endforeach; ?>
 </tbody></table></div><?php else: ?><div class="mut sm">No records entered.</div><?php endif; ?></section>
-<?php $dayHas = array_filter($d['dayFind'], fn($f) => $f['rows']); if ($dayHas): ?><section class="col g10"><h2 class="sl-ct">Findings on this day</h2><?php foreach ($dayHas as $k => $f) echo fxv_finding($k, $f, false); ?></section><?php endif; ?>
+<?php $dayHas = array_filter($d['dayFind'], fn($f) => $f['rows']); if ($dayHas): ?><section class="col g10"><h2 class="sl-ct">Findings on this day</h2><?php foreach ($dayHas as $k => $f) echo fxv_finding($k, $f, false, $d['day'], $d['day']); ?></section><?php endif; ?>
 <section class="sl-card col g10"><div class="sl-ch" style="margin:0"><div><h2 class="sl-ct">Everything that happened</h2><div class="mut sm">Newest first</div></div></div>
   <?= fxv_chips($d['daySrc'], $S) ?><?= fxv_timeline($d['dayEvents'], $S, true, 1500) ?></section>
 
@@ -313,7 +346,7 @@ if (!function_exists('fxv_ev')) {
   <a class="sl-btn ghost" href="<?= h(sl_url(['tab' => 'explorer', 'uid' => $p['uid']])) ?>"><i class="ic ic-sm i-filter" aria-hidden="true"></i>In explorer</a></div>
   <div class="fx-clock"><?php foreach ([['Actions', $me['n']], ['Records saved', $p['created']], ['Edits', $me['update']], ['Status changes', $me['status']], ['Deletes', $me['delete']], ['Prints', $me['print']], ['Hand-outs', $me['handover']], ['Exports', $me['export']], ['At night', $me['late']], ['IP addresses', count($p['ips'])]] as [$k, $v]): ?><div><small><?= h($k) ?></small><b><?= sl_num($v) ?></b></div><?php endforeach; ?></div>
 </section>
-<section class="sl-card col g10"><?= fxv_ai('staff', ['uid' => $p['uid'], 'from' => $d['from'], 'to' => $d['to']], 'Summarise ' . $p['name'] . '’s work') ?></section>
+<section class="sl-card col g10"><?= fxv_ai('staff', ['uid' => $p['uid'], 'from' => $d['from'], 'to' => $d['to']], 'Investigate', $p['name'] . ', ' . $d['from'] . ' to ' . $d['to'], ['Is anything unusual about how ' . $p['name'] . ' works?', 'Which of their packages have problems?', 'Did they change or delete anything after the fact?']) ?></section>
 <div class="fx-grid2">
   <section class="sl-card col g10"><h2 class="sl-ct">Actions per day</h2><?= fxv_bars($d['bars'], 'Actions per day') ?></section>
   <section class="sl-card col g10"><h2 class="sl-ct">Working hours</h2><?= fxv_heat($p['tally']['heat']) ?></section>
@@ -331,8 +364,8 @@ if (!function_exists('fxv_ev')) {
 <section class="sl-card col g10"><h2 class="sl-ct">Everything they did</h2><?= fxv_chips($p['tally']['src'], $S) ?><?= fxv_timeline($p['events'], $S, true, 1500) ?></section>
 <?php else: ?>
 <section class="sl-card col g10"><div class="sl-ch" style="margin:0"><div><h2 class="sl-ct">Staff activity in the period</h2><div class="mut sm">Click a name for their full profile and timeline</div></div></div>
-<div class="sl-tw"><table class="sl-table"><thead><tr><th>Staff</th><th>Total</th><th>Created</th><th>Edits</th><th>Status</th><th>Prints</th><th>Hand-outs</th><th>Payments</th><th>Deletes</th><th>Exports</th><th>At night</th><th>First</th><th>Last</th></tr></thead><tbody>
-<?php foreach ($d['board'] as $p): ?><tr><td><a class="fw5" href="<?= h(sl_url(['uid' => $p['uid']])) ?>"><?= h($p['name']) ?></a></td><td class="mono fw5"><?= sl_num($p['n']) ?></td><td><?= (int) $p['create'] ?></td><td><?= (int) $p['update'] ?></td><td><?= (int) $p['status'] ?></td><td><?= (int) $p['print'] ?></td><td><?= (int) $p['handover'] ?></td><td><?= (int) $p['payment'] ?></td><td class="<?= $p['delete'] ? 'bad-t' : '' ?>"><?= (int) $p['delete'] ?></td><td class="<?= $p['export'] ? 'warn-t' : '' ?>"><?= (int) $p['export'] ?></td><td class="<?= $p['late'] ? 'warn-t' : '' ?>"><?= (int) $p['late'] ?></td><td class="mono sm"><?= h(substr($p['first'], 0, 16)) ?></td><td class="mono sm"><?= h(substr($p['last'], 0, 16)) ?></td></tr><?php endforeach; ?>
+<div class="sl-tw"><table class="sl-table"><thead><tr><th>Staff</th><th>Total</th><th>Created</th><th>Edits</th><th>Status</th><th>Prints</th><th>Hand-outs</th><th>Payments</th><th>Deletes</th><th>Exports</th><th>At night</th><th>First</th><th>Last</th><th><span class="sr-only">AI</span></th></tr></thead><tbody>
+<?php foreach ($d['board'] as $p): ?><tr><td><a class="fw5" href="<?= h(sl_url(['uid' => $p['uid']])) ?>"><?= h($p['name']) ?></a></td><td class="mono fw5"><?= sl_num($p['n']) ?></td><td><?= (int) $p['create'] ?></td><td><?= (int) $p['update'] ?></td><td><?= (int) $p['status'] ?></td><td><?= (int) $p['print'] ?></td><td><?= (int) $p['handover'] ?></td><td><?= (int) $p['payment'] ?></td><td class="<?= $p['delete'] ? 'bad-t' : '' ?>"><?= (int) $p['delete'] ?></td><td class="<?= $p['export'] ? 'warn-t' : '' ?>"><?= (int) $p['export'] ?></td><td class="<?= $p['late'] ? 'warn-t' : '' ?>"><?= (int) $p['late'] ?></td><td class="mono sm"><?= h(substr($p['first'], 0, 16)) ?></td><td class="mono sm"><?= h(substr($p['last'], 0, 16)) ?></td><td class="fx-aicell"><?= fxv_aiBtn(['scope' => 'staff', 'uid' => $p['uid'], 'from' => $d['from'], 'to' => $d['to']], $p['name'], '', 'Investigate ' . $p['name'] . '\'s work in this period. Is anything unusual?', 'icon') ?></td></tr><?php endforeach; ?>
 </tbody></table></div><?php if (!$d['board']): ?><div class="mut sm">No staff activity in this period.</div><?php endif; ?></section>
 <?php if ($d['idle']): ?><section class="sl-card col g8"><h2 class="sl-ct">Active accounts with nothing recorded (<?= count($d['idle']) ?>)</h2><div class="row g6 wrap"><?php foreach ($d['idle'] as $p): ?><a class="sl-pill" href="<?= h(sl_url(['uid' => $p['id']])) ?>"><?= h($p['name']) ?> <span class="mut"><?= h($p['role']) ?></span></a><?php endforeach; ?></div></section><?php endif; ?>
 <?php endif; ?>
@@ -345,7 +378,7 @@ if (!function_exists('fxv_ev')) {
 <?php if ($c = $d['c']): ?>
 <section class="sl-card fx-rec"><div class="fx-rec-h"><span class="sl-av fx-avl"><?= h(sl_initials($c['name'])) ?></span><div class="grow"><h2 class="fx-trk"><?= h($c['name']) ?></h2><div class="mut sm mono"><?= h($c['locker']) ?> · <?= h($c['phone']) ?> · <?= h($c['email']) ?></div></div></div>
   <div class="fx-clock"><div><small>Records</small><b><?= count($c['records']) ?></b></div><div><small>Billed</small><b><?= sl_num($c['billed'], 2) ?></b></div><div><small>Paid (GHS)</small><b><?= sl_num($c['paid'], 2) ?></b></div><div><small>Events in period</small><b><?= sl_num(count($c['events'])) ?></b></div><div><small>Handled by</small><b><?= count($c['handled']) ?> staff</b></div></div></section>
-<section class="sl-card col g10"><?= fxv_ai('customer', ['cid' => $c['id'], 'from' => $d['from'], 'to' => $d['to']], 'Summarise this customer') ?></section>
+<section class="sl-card col g10"><?= fxv_ai('customer', ['cid' => $c['id'], 'from' => $d['from'], 'to' => $d['to']], 'Investigate', 'Customer ' . $c['name'], ['Are any of this customer\'s parcels missing or stuck?', 'Do payments match what was billed?', 'Has anyone handled their parcels unusually?']) ?></section>
 <div class="fx-grid2">
   <section class="sl-card col g10"><h2 class="sl-ct">Their packages</h2><div class="sl-tw fx-scroll"><table class="sl-table"><thead><tr><th>Number</th><th>Type</th><th>Saved</th><th>Status</th><th>Entered by</th></tr></thead><tbody>
     <?php foreach ($c['records'] as $x): ?><tr><td><a class="mono fw5" href="<?= h(fx_traceHref($x['t'], $x['id'])) ?>"><?= h($x['trk']) ?></a></td><td><?= h($x['type']) ?></td><td class="mono sm"><?= h($x['at']) ?></td><td><?= h($x['status']) ?></td><td><?= h($x['by']) ?></td></tr><?php endforeach; ?></tbody></table></div></section>
@@ -367,16 +400,15 @@ if (!function_exists('fxv_ev')) {
   <fieldset class="fx-srcs"><legend class="sm mut">Sources (none ticked = all)</legend><?php foreach ($S as $k => $s): ?><label class="<?= $s['ready'] ? '' : 'off' ?>"><input type="checkbox" name="src[]" value="<?= h($k) ?>" <?= in_array($k, $f['src'], true) ? 'checked' : '' ?> <?= $s['ready'] ? '' : 'disabled' ?>><i class="ic ic-sm <?= h($s['icon']) ?>" aria-hidden="true"></i><?= h($s['label']) ?><?php if (isset($d['srcMix'][$k])): ?> <b class="mono"><?= sl_num($d['srcMix'][$k]) ?></b><?php endif; ?></label><?php endforeach; ?></fieldset>
 </form>
 <section class="sl-card col g10"><div class="sl-ch" style="margin:0"><div><h2 class="sl-ct"><?= sl_num($d['count']) ?> events</h2><div class="mut sm">Newest first</div></div></div>
-<?php if ($d['rows']): ?><div class="sl-tw"><table class="sl-table fx-xt"><thead><tr><th>When</th><th></th><th>What</th><th>Who</th><th>Reference</th><th>IP</th></tr></thead><tbody>
-<?php foreach ($d['rows'] as $e): $s = $S[$e['src']] ?? ['label' => $e['src'], 'icon' => 'i-activity']; ?><tr class="<?= h($e['tone']) ?>"><td class="mono sm nowrap"><?= h($e['ts']) ?></td><td><span class="fx-ic sm <?= h($e['tone']) ?>" title="<?= h($s['label']) ?>"><i class="ic ic-sm <?= h($e['icon']) ?>" aria-hidden="true"></i></span></td><td><b class="fw5"><?= h($e['title']) ?></b><div class="mut sm"><?= h($s['label']) ?><?= $e['detail'] !== '' ? ' · ' . h($e['detail']) : '' ?></div></td><td><?php if ($e['uid'] && fx_isStaff($e['uid'])): ?><a href="<?= h(sl_url(['tab' => 'staff', 'uid' => $e['uid'], 'page' => null])) ?>"><?= h($e['who']) ?></a><?php else: ?><?= h($e['who']) ?><?php endif; ?></td><td><?php if (!empty($e['rec']['t'])): ?><a class="mono" href="<?= h(fx_traceHref($e['rec']['t'], (int) $e['rec']['id'])) ?>"><?= h($e['ref']) ?></a><?php else: ?><span class="mono"><?= h($e['ref']) ?></span><?php endif; ?></td><td class="mono sm"><?= h($e['ip']) ?></td></tr><?php endforeach; ?>
+<?php if ($d['rows']): ?><div class="sl-tw"><table class="sl-table fx-xt"><thead><tr><th>When</th><th></th><th>What</th><th>Who</th><th>Reference</th><th>IP</th><th><span class="sr-only">AI</span></th></tr></thead><tbody>
+<?php foreach ($d['rows'] as $e): $s = $S[$e['src']] ?? ['label' => $e['src'], 'icon' => 'i-activity']; ?><tr class="<?= h($e['tone']) ?>"><td class="mono sm nowrap"><?= h($e['ts']) ?></td><td><span class="fx-ic sm <?= h($e['tone']) ?>" title="<?= h($s['label']) ?>"><i class="ic ic-sm <?= h($e['icon']) ?>" aria-hidden="true"></i></span></td><td><b class="fw5"><?= h($e['title']) ?></b><div class="mut sm"><?= h($s['label']) ?><?= $e['detail'] !== '' ? ' · ' . h($e['detail']) : '' ?></div></td><td><?php if ($e['uid'] && fx_isStaff($e['uid'])): ?><a href="<?= h(sl_url(['tab' => 'staff', 'uid' => $e['uid'], 'page' => null])) ?>"><?= h($e['who']) ?></a><?php else: ?><?= h($e['who']) ?><?php endif; ?></td><td><?php if (!empty($e['rec']['t'])): ?><a class="mono" href="<?= h(fx_traceHref($e['rec']['t'], (int) $e['rec']['id'])) ?>"><?= h($e['ref']) ?></a><?php else: ?><span class="mono"><?= h($e['ref']) ?></span><?php endif; ?></td><td class="mono sm"><?= h($e['ip']) ?></td><td class="fx-aicell"><?php $ai = ['scope' => 'row', 'label' => 'event in the ' . $s['label'], 'uid' => (int) $e['uid'], 'row' => json_encode(['at' => $e['ts'], 'what' => $e['title'], 'detail' => $e['detail'], 'who' => $e['who'], 'ip' => $e['ip'], 'ref' => $e['ref']], JSON_UNESCAPED_UNICODE)]; if (!empty($e['rec']['t'])) $ai += ['t' => $e['rec']['t'], 'id' => (int) $e['rec']['id']]; echo fxv_aiBtn($ai, $e['title'], '', 'Explain this event: why did it happen, what came before and after, and is anything wrong with it?', 'icon'); ?></td></tr><?php endforeach; ?>
 </tbody></table></div><?= sl_pager($d['page'], $d['per'], $d['count'], 'events') ?>
 <?php else: ?><div class="sl-empty"><span class="sl-tile"><i class="ic i-filter" aria-hidden="true"></i></span>No events match.</div><?php endif; ?></section>
 
 <?php /* ================================================================ ASK */ elseif ($tab === 'ask'): ?>
 <section class="sl-card col g12 fx-ask">
   <div class="row g10"><span class="fx-big air"><i class="ic i-spark" aria-hidden="true"></i></span><div><h2 class="sl-ct">Ask about <?= h(date('j M', strtotime($d['from']))) ?> to <?= h(date('j M Y', strtotime($d['to']))) ?></h2><div class="mut sm"><?= $d['aiReady'] ? 'The AI reads the events, staff totals and every integrity finding for the period, and answers only from them.' : 'No AI provider is connected (AI Center › settings), so answers are computed summaries. Connect one for written analysis.' ?></div></div></div>
-  <?= fxv_ai('period', ['from' => $d['from'], 'to' => $d['to']], 'Ask') ?>
-  <div class="col g6"><span class="sm mut">Try:</span><?php foreach ($d['examples'] as $x): ?><button type="button" class="fx-ex" data-q="<?= h($x) ?>"><i class="ic ic-sm i-message" aria-hidden="true"></i><?= h($x) ?></button><?php endforeach; ?></div>
+  <?= fxv_ai('period', ['from' => $d['from'], 'to' => $d['to']], 'Ask', 'Investigation: ' . $d['from'] . ' to ' . $d['to'], $d['examples']) ?>
   <p class="mut sm">For one package, staff member, customer or day, use the AI button on its own tab: it reads that full timeline.</p>
 </section>
 <?php endif; ?>
