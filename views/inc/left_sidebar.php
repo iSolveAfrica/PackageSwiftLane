@@ -781,6 +781,18 @@ if (empty($userData) && isset($user) && is_object($user) && method_exists($user,
 							</li>
 							<?php } ?>
 
+							<?php
+								// Admin / Super Admin with view_activity_logs, matching package_forensics.php.
+								if ($user->cdp_hasPermission('view_activity_logs')
+									&& (cdp_roleHasFlag((int) $user->userlevel, 'is_admin') || cdp_roleHasFlag((int) $user->userlevel, 'is_superadmin'))) { ?>
+							<li class="sidebar-item">
+								<a class="sidebar-link waves-effect waves-dark" href="package_forensics.php" aria-expanded="false">
+									<iconify-icon icon="mdi:magnify-scan" class="fs-5"></iconify-icon>
+									<span class="hide-menu"> Package Forensic Audit </span>
+								</a>
+							</li>
+							<?php } ?>
+
 							<?php if ($user->cdp_hasPermission('view_message_logs')) { ?>
 							<li class="sidebar-item">
 								<a class="sidebar-link waves-effect waves-dark" href="message_logs.php" aria-expanded="false">
