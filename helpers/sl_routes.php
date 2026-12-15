@@ -164,6 +164,7 @@ function sl_routes(): array
         'MessageCosts' => 'message_costs.php',
         'DevBilling'   => 'message_costs.php',
         'SystemLogs'   => 'system_logs.php',
+        'LogCenter'    => 'log_center.php',
         'Documents'    => 'documents.php',
 
         // Messaging
