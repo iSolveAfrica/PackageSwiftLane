@@ -12,14 +12,21 @@ if (!isset($d)) { $d = []; }
           <div><h1 class="sl-title">Warehouse</h1><p class="sl-lede"><?= h($d['lede']) ?></p></div>
           <div class="row g8 wrap"><a class="sl-btn ghost" href="<?= sl_route('LabelStudio') ?>"><i class="ic ic-sm i-print" aria-hidden="true"></i>Print bay labels</a><a class="sl-btn ghost" href="<?= sl_route('LockerSearch') ?>"><i class="ic ic-sm i-search" aria-hidden="true"></i>Locker search</a><?php if ($d['canReceive']): ?><a class="sl-btn ghost" href="<?= sl_route('PackageIntake') ?>"><i class="ic ic-sm i-scan" aria-hidden="true"></i>Receive parcels</a><?php endif; ?><?php if ($d['canHand']): ?><a class="sl-btn" href="<?= sl_route('HandOut') ?>"><i class="ic ic-sm i-truck" aria-hidden="true"></i>Hand out</a><?php endif; ?></div>
         </div>
-        <?php $S = $d['stats']; ?>
-        <section class="wh-stats" aria-label="Hand-over figures">
+        <?php $S = $d['stats'];
+        sl_statsFoldOpen('warehouse', 'Hand-over figures · ready · past the period · waiting · clearance · bays', [
+            ['label' => 'Ready to hand over', 'value' => sl_num($S['ready'])],
+            ['label' => 'Past the waiting period', 'value' => sl_num($S['past'])],
+            ['label' => 'Waiting 7–' . (int) $S['waitDays'] . ' days', 'value' => sl_num($S['week'])],
+            ['label' => 'Awaiting clearance', 'value' => sl_num($S['clearance'])],
+        ]); ?>
+        <section class="wh-stats" aria-label="Hand-over figures" data-sf-tiles>
           <a class="wh-st" href="#ready"><span class="wh-ic"><i class="ic i-box" aria-hidden="true"></i></span><b><?= sl_num($S['ready']) ?></b><span>Ready to hand over</span><small><?= sl_num($S['customers']) ?> customer<?= $S['customers'] === 1 ? '' : 's' ?> · <?= sl_num($S['cleared']) ?> cleared to go</small></a>
           <a class="wh-st bad" href="<?= $d['paNotify']['can'] ? '#pickup-ageing' : '#ready' ?>"><span class="wh-ic"><i class="ic i-clock" aria-hidden="true"></i></span><b><?= sl_num($S['past']) ?></b><span>Past the waiting period</span><small>over <?= (int) $S['waitDays'] ?> days<?= $S['oldest'] ? ' · oldest ' . (int) $S['oldest'] . ' days' : '' ?></small></a>
           <div class="wh-st warn"><span class="wh-ic"><i class="ic i-hourglass" aria-hidden="true"></i></span><b><?= sl_num($S['week']) ?></b><span>Waiting 7–<?= (int) $S['waitDays'] ?> days</span><small>remind before they pass the period</small></div>
           <div class="wh-st"><span class="wh-ic"><i class="ic i-receipt" aria-hidden="true"></i></span><b><?= sl_num($S['clearance']) ?></b><span>Awaiting payment clearance</span><small>cannot be handed over yet</small></div>
           <div class="wh-st"><span class="wh-ic"><i class="ic i-layers" aria-hidden="true"></i></span><b><?= sl_num($S['noBay']) ?></b><span>Not in a bay</span><small>shelve before the customer comes</small></div>
         </section>
+        <?php sl_statsFoldClose(); ?>
         <section class="sl-card flush" id="ready">
           <form method="get" class="row between wrap g12" style="padding: 16px 20px"><div><h2 class="sl-ct">Ready to hand over · <?= sl_num($d['count']) ?></h2><span class="mut sm">Longest waiting first · click a parcel to see its details</span></div><div class="sl-search" style="min-width: 200px"><i class="ic ic-sm i-search" aria-hidden="true"></i><input name="q" value="<?= h($d['q']) ?>" aria-label="Filter" placeholder="Name, locker, phone or tracking"></div></form>
           <div class="sl-tw"><table class="sl-table"><thead><tr><th>Parcel</th><th>Customer</th><th>Bay</th><th>Waiting</th><th>Pickup code</th><th></th></tr></thead><tbody>
