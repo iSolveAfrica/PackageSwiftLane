@@ -7,7 +7,7 @@ if (!isset($d)) { $d = []; }
 ?>
         <div class="sl-head">
           <div><h1 class="sl-title">Activity Logs</h1><p class="sl-lede">Who did what, and when, across the whole workspace</p></div>
-          <?php if ($d['canExport']): ?><a class="sl-btn ghost" href="<?= h(sl_url(['export' => 'csv', 'page' => null])) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export Log</a><?php endif; ?>
+          <div class="row g8 wrap"><a class="sl-btn ghost" href="<?= h(sl_route('LogCenter', ['tab' => 'activity'])) ?>"><i class="ic ic-sm i-activity" aria-hidden="true"></i>Query &amp; AI</a><?php if ($d['canExport']): ?><a class="sl-btn ghost" href="<?= h(sl_url(['export' => 'csv', 'page' => null])) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export Log</a><?php endif; ?></div>
         </div>
         <?php if (!$d['ready']): ?><div class="sl-card"><div class="sl-empty"><span class="sl-tile"><i class="ic i-clock" aria-hidden="true"></i></span>The activity log table is not installed yet. Run the database upgrade (migrations/2026_11_06_swiftlane_ui_core.sql) to start recording actions.</div></div>
         <?php else: ?>
