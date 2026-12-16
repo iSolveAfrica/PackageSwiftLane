@@ -6,6 +6,7 @@ define('CDP_ROOT', dirname(__DIR__, 2));
 require CDP_ROOT . '/helpers/sl_chart_interactions.php';
 require CDP_ROOT . '/helpers/sl_charts.php';
 function h($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
+require CDP_ROOT . '/helpers/sl_stats_fold.php';
 function sl_route($name, $params = []) { return strtolower($name) . '.php' . ($params ? '?' . http_build_query($params) : ''); }
 function sl_url($params = []) { return '?' . http_build_query($params); }
 function sl_num($n) { return number_format((float) $n); }
