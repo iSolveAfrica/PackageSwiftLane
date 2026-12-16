@@ -51,20 +51,20 @@
     }
     function heading(t) { return '<div class="swl-cs-section">' + CS.esc(t) + '</div>'; }
 
-    // ── King & general ─────────────────────────────────────────────────────
+    // ── Mr. GEE & general ─────────────────────────────────────────────────────
     function drawKing() {
         var s = S.settings, langs = (s.languages || 'en').split(','), ch = (s.notify_channels || '').split(',');
         var runs = {}; (S.king_runs || []).forEach(function (r) { runs[r.outcome] = r; });
         var total = Object.keys(runs).reduce(function (a, k) { return a + (+runs[k].n); }, 0);
         var h = '<form id="cs_king_form" autocomplete="off">';
         h += '<div class="swl-cs-banner ' + (S.ai_ready ? 'is-info' : '') + '">' + (S.ai_ready
-            ? 'AI provider: <b>' + CS.esc(S.ai_provider) + '</b>' + (S.ai_model ? ' · model <b>' + CS.esc(S.ai_model) + '</b>' : '') + ('. ' + (window.SL_KING || 'King') + ' uses this same provider for staff and for customers.')
-            : ('The AI provider is not set up yet. Set the provider, key and model on <a href="ai_assistant_settings.php">Tools › ' + (window.SL_KING || 'King') + '</a> before switching ' + (window.SL_KING || 'King') + ' on.')) + '</div>';
-        h += heading('What King does');
+            ? 'AI provider: <b>' + CS.esc(S.ai_provider) + '</b>' + (S.ai_model ? ' · model <b>' + CS.esc(S.ai_model) + '</b>' : '') + ('. ' + (window.SL_KING || 'Mr. GEE') + ' uses this same provider for staff and for customers.')
+            : ('The AI provider is not set up yet. Set the provider, key and model on <a href="ai_assistant_settings.php">Tools › ' + (window.SL_KING || 'Mr. GEE') + '</a> before switching ' + (window.SL_KING || 'Mr. GEE') + ' on.')) + '</div>';
+        h += heading('What Mr. GEE does');
         h += '<div class="row">' + [
             ['off', 'Off', 'Customers always reach a person. No AI anywhere.'],
             ['copilot', 'Helps agents only', 'Drafts, summaries and classification for staff. Customers talk to people.'],
-            ['customer', 'Answers customers', 'King answers in the chat first, using the customer\'s own records and published help, and hands over to a person on request or when unsure.']
+            ['customer', 'Answers customers', 'Mr. GEE answers in the chat first, using the customer\'s own records and published help, and hands over to a person on request or when unsure.']
         ].map(function (m) {
             return '<div class="col-md-4 mb-2"><label class="swl-cs-rule mb-0" style="cursor:pointer; height:100%;"><input type="radio" name="king_mode" value="' + m[0] + '"' + (s.king_mode === m[0] ? ' checked' : '') + dis() + '>'
                 + '<span class="grow"><span class="swl-cs-rule-name">' + CS.esc(m[1]) + '</span><br><span class="swl-cs-small swl-cs-muted">' + CS.esc(m[2]) + '</span></span></label></div>';
@@ -72,11 +72,11 @@
         h += '<div class="row">'
             + field('Assistant name', '<input class="form-control" id="cs_k_name" name="king_name" maxlength="40" value="' + CS.esc(s.king_name) + '"' + dis() + '>', '', 'cs_k_name', 'col-md-4')
             + field('Answers per conversation before handing over', '<input type="number" min="1" max="50" class="form-control" id="cs_k_turns" name="king_max_turns" value="' + CS.esc(s.king_max_turns) + '"' + dis() + '>', '', 'cs_k_turns', 'col-md-4')
-            + field(((window.SL_KING || 'King') + ' answers per day (0 = no cap)'), '<input type="number" min="0" class="form-control" id="cs_k_budget" name="king_daily_budget" value="' + CS.esc(s.king_daily_budget) + '"' + dis() + '>', 'When the cap is reached, new questions go straight to a person.', 'cs_k_budget', 'col-md-4')
-            + field('Greeting', '<textarea class="form-control" rows="3" id="cs_k_greet" name="king_greeting"' + dis() + '>' + CS.esc(s.king_greeting) + '</textarea>', ('Shown when a customer opens a new chat. Introduce ' + (window.SL_KING || 'King') + ' by name.'), 'cs_k_greet', 'col-md-6')
-            + field('Extra instructions for King', '<textarea class="form-control" rows="3" id="cs_k_instr" name="king_instructions" placeholder="e.g. Storage is free for 14 days; mention the Accra warehouse closes at 5 pm."' + dis() + '>' + CS.esc(s.king_instructions) + '</textarea>', 'Added to King\'s rules. It cannot widen what King may see or do.', 'cs_k_instr', 'col-md-6')
+            + field(((window.SL_KING || 'Mr. GEE') + ' answers per day (0 = no cap)'), '<input type="number" min="0" class="form-control" id="cs_k_budget" name="king_daily_budget" value="' + CS.esc(s.king_daily_budget) + '"' + dis() + '>', 'When the cap is reached, new questions go straight to a person.', 'cs_k_budget', 'col-md-4')
+            + field('Greeting', '<textarea class="form-control" rows="3" id="cs_k_greet" name="king_greeting"' + dis() + '>' + CS.esc(s.king_greeting) + '</textarea>', ('Shown when a customer opens a new chat. Introduce ' + (window.SL_KING || 'Mr. GEE') + ' by name.'), 'cs_k_greet', 'col-md-6')
+            + field('Extra instructions for Mr. GEE', '<textarea class="form-control" rows="3" id="cs_k_instr" name="king_instructions" placeholder="e.g. Storage is free for 14 days; mention the Accra warehouse closes at 5 pm."' + dis() + '>' + CS.esc(s.king_instructions) + '</textarea>', 'Added to Mr. GEE\'s rules. It cannot widen what Mr. GEE may see or do.', 'cs_k_instr', 'col-md-6')
             + field('Lookups per answer', '<input type="number" min="1" max="10" class="form-control" id="cs_k_rounds" name="king_max_rounds" value="' + CS.esc(s.king_max_rounds) + '"' + dis() + '>', '', 'cs_k_rounds', 'col-md-4')
-            + '<div class="col-md-8 form-group"><label>Languages King answers in</label><div>' + Object.keys(V.languages).map(function (k) {
+            + '<div class="col-md-8 form-group"><label>Languages Mr. GEE answers in</label><div>' + Object.keys(V.languages).map(function (k) {
                 return '<label class="mr-3 swl-cs-small"><input type="checkbox" name="languages[]" value="' + k + '"' + (langs.indexOf(k) > -1 ? ' checked' : '') + dis() + '> ' + CS.esc(V.languages[k]) + '</label>';
             }).join('') + '</div></div>'
             + '</div>';
@@ -364,7 +364,7 @@
     // ── Knowledge base ─────────────────────────────────────────────────────
     function drawKb() {
         var aud = { public: 'Everyone', customer: 'Signed-in customers', staff: 'Staff only' };
-        var h = '<p class="swl-cs-small swl-cs-muted">King answers only from published articles (and the customer\'s own records). Customers see public and customer articles in Help & Support. ' + (ADMIN ? '' : 'Your articles are saved as drafts; an administrator publishes them.') + '</p>';
+        var h = '<p class="swl-cs-small swl-cs-muted">Mr. GEE answers only from published articles (and the customer\'s own records). Customers see public and customer articles in Help & Support. ' + (ADMIN ? '' : 'Your articles are saved as drafts; an administrator publishes them.') + '</p>';
         var live = S.kb.filter(function (a) { return a.status !== 'retired'; });
         h += live.length ? live.map(function (a) {
             var st = { published: ['resolved', 'Published'], draft: ['closed', 'Draft'] }[a.status] || ['closed', a.status];
@@ -466,7 +466,7 @@
         $(document).on('click', '[data-canned-edit]', function () { editCanned(+$(this).data('canned-edit')); });
         $(document).on('click', '[data-canned-del]', function () { var id = $(this).data('canned-del'); CS.confirm('Delete this saved reply?', 'Automation rules that send it will report a problem.', 'Delete', function () { save({ action: 'canned_delete', id: id }); }); });
         $(document).on('click', '[data-kb-edit]', function () { editKb(+$(this).data('kb-edit')); });
-        $(document).on('click', '[data-kb-del]', function () { var id = $(this).data('kb-del'); CS.confirm('Retire this article?', 'Customers and King stop seeing it. It stays on record.', 'Retire', function () { save({ action: 'kb_delete', id: id }); }); });
+        $(document).on('click', '[data-kb-del]', function () { var id = $(this).data('kb-del'); CS.confirm('Retire this article?', 'Customers and Mr. GEE stop seeing it. It stays on record.', 'Retire', function () { save({ action: 'kb_delete', id: id }); }); });
         $(document).on('click', '[data-retry]', function () { save({ action: 'outbox_retry', id: $(this).data('retry') }, 'Queued again.'); });
     }
 })(window.jQuery);

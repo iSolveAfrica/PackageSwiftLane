@@ -28,7 +28,7 @@
     }
     function render() {
       var current = model.value, frag = document.createDocumentFragment(), seen = {}, shown = 0;
-      var groups = [['Recommended for ' + (window.SL_KING || 'King'), function (m) { return (m.badges || []).length > 0; }]];
+      var groups = [['Recommended for ' + (window.SL_KING || 'Mr. GEE'), function (m) { return (m.badges || []).length > 0; }]];
       if (state.list.some(function (m) { return m.tier; })) { groups.push(['Free models', function (m) { return m.tier === 'free'; }]); groups.push(['Paid models', function (m) { return m.tier === 'paid'; }]); }
       else groups.push(['All models', function () { return true; }]);
       groups.forEach(function (g) {

@@ -6,8 +6,8 @@ set_error_handler(function ($severity, $message, $file, $line) { throw new Error
 define('CDP_ROOT', dirname(__DIR__, 2));
 function h($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
 $admin = ($argv[1] ?? 'admin') === 'admin';
-$d = ['ready' => true, 'isAdmin' => $admin, 'configured' => true, 'active' => true, 'instance' => 'instance1', 'king' => 'King',
-    'ai' => ['ok' => false, 'code' => 'not_configured', 'message' => 'King is not set up yet.', 'setup_url' => ''], 'botEnabled' => false, 'me' => 1,
+$d = ['ready' => true, 'isAdmin' => $admin, 'configured' => true, 'active' => true, 'instance' => 'instance1', 'king' => 'Mr. GEE',
+    'ai' => ['ok' => false, 'code' => 'not_configured', 'message' => 'Mr. GEE is not set up yet.', 'setup_url' => ''], 'botEnabled' => false, 'me' => 1,
     'urls' => ['ajax' => 'ajax/comms/wa_web_ajax.php', 'inbox' => 'comms_inbox.php', 'send' => 'comms_send.php?mode=campaign', 'settings' => 'comms_settings.php',
         'messaging' => 'config_whatsapp.php', 'home' => 'comms_hub.php']];
 ?>

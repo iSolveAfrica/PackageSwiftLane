@@ -5,7 +5,7 @@
  * - filters: selects submit at once, quick date ranges;
  * - a row (click, Enter) opens the drawer: full message, provider response,
  *   attempts, cost, opens and clicks, links to the customer, record and
- *   campaign; Retry, Cancel, Send again; "Explain this failure" with King;
+ *   campaign; Retry, Cancel, Send again; "Explain this failure" with Mr. GEE;
  * - ?open=<ref> opens a row on load, and the address follows the drawer.
  * Endpoint: ajax/comms/outbox_ajax.php. Public: window.SLOutbox.open(ref).
  */
@@ -13,7 +13,7 @@
     'use strict';
     var B = window.SL_OUTBOX || window.SL_HISTORY || {};
     var AJ = B.ajax || 'ajax/comms/outbox_ajax.php';
-    var AI = B.ai || { ok: false, name: 'King' };
+    var AI = B.ai || { ok: false, name: 'Mr. GEE' };
     function $(id) { return document.getElementById(id); }
     function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function toast(m, bad) { if (window.SL && SL.toast) SL.toast(m, bad); }

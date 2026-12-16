@@ -15,7 +15,7 @@ $p = $d['prefs'];
 $chIcon = ['whatsapp' => 'i-wa', 'sms' => 'i-message', 'email' => 'i-mail', 'survey' => 'i-star', 'preferences' => 'i-sliders', '' => 'i-send'];
 $boot = ['ajax' => $d['ajax'], 'open' => preg_match('/^(log|queue|cs|dlv|in)-\d+$/', (string) ($_GET['open'] ?? '')) ? (string) $_GET['open'] : '',
     'ai' => ['ok' => !empty($d['ai']['ok']), 'code' => (string) ($d['ai']['code'] ?? ''), 'message' => (string) ($d['ai']['message'] ?? ''),
-        'setup_url' => (string) ($d['ai']['setup_url'] ?? ''), 'name' => (string) ($d['ai']['assistant'] ?? 'King')],
+        'setup_url' => (string) ($d['ai']['setup_url'] ?? ''), 'name' => (string) ($d['ai']['assistant'] ?? 'Mr. GEE')],
     'canAct' => $d['canAct'], 'outboxUrl' => $d['outboxUrl'], 'self' => sl_route('CommsCustomers'), 'uid' => $c ? $c['id'] : 0];
 ?>
 <div class="sl-head"><div><h1 class="sl-title">Customer history</h1><p class="sl-lede">Every message one customer got from us or sent us, and what they agreed to receive.</p></div>

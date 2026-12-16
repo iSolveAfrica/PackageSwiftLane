@@ -385,13 +385,13 @@ switch ($action) {
             'campaign_duplicate' => 'Copied as a new draft.', 'campaign_delete' => 'Draft deleted.'];
         $out($r + ['message' => $r['ok'] ? $msgs[$action] : $r['error']]);
 
-    // ---- writing with King ------------------------------------------------
+    // ---- writing with Mr. GEE ------------------------------------------------
 
     case 'ai':
         require_once(__DIR__ . '/../../helpers/comms_ai.php');
         $ch = (string) $P('channel');
         if (!in_array($ch, ['whatsapp', 'sms', 'email'], true)) {
-            $out(['ok' => false, 'message' => 'King writes WhatsApp, SMS and e-mail messages.'], 422);
+            $out(['ok' => false, 'message' => 'Mr. GEE writes WhatsApp, SMS and e-mail messages.'], 422);
         }
         $blocks = cdp_opsDecode((string) $P('blocks'), []);
         $ctx = ['name' => (string) $P('name'), 'goal' => (string) $P('goal'), 'tone' => (string) $P('tone', 'keep'),

@@ -37,7 +37,7 @@ if (empty($req['tools'])) {
     reply([['type' => 'text', 'text' => 'COPILOT: ' . substr($sys, 0, 40)]], 'end_turn');
 }
 if ($toolResults && strpos($firstUser, 'LATE-ACCEPT') !== false) {
-    // King handed over, then an agent accepts before King's closing words come back.
+    // Mr. GEE handed over, then an agent accepts before Mr. GEE's closing words come back.
     $pdo = new PDO('mysql:host=127.0.0.1;dbname=' . getenv('CS_TEST_DB'), getenv('CS_TEST_USER'), getenv('CS_TEST_PASS'));
     $pdo->exec("UPDATE cdb_cs_conversations SET owner_state = 'human_active', owner_seq = owner_seq + 1 ORDER BY id DESC LIMIT 1");
 }
@@ -54,8 +54,8 @@ if (preg_match('/OTHER-RECORD (\S+)/', $firstUser, $m)) {
     toolUse('get_record', ['tracking' => $m[1]]);
 }
 if (strpos($firstUser, 'RACE') !== false) {
-    // A person takes the chat while "King" is thinking.
+    // A person takes the chat while "Mr. GEE" is thinking.
     $pdo = new PDO('mysql:host=127.0.0.1;dbname=' . getenv('CS_TEST_DB'), getenv('CS_TEST_USER'), getenv('CS_TEST_PASS'));
     $pdo->exec("UPDATE cdb_cs_conversations SET owner_state = 'human_active', owner_seq = owner_seq + 1 ORDER BY id DESC LIMIT 1");
 }
-reply([['type' => 'text', 'text' => 'Hello from fake King']], 'end_turn');
+reply([['type' => 'text', 'text' => 'Hello from fake Mr. GEE']], 'end_turn');

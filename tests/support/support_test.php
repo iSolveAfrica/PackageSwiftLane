@@ -6,7 +6,7 @@
  *
  * The database must hold the app schema (install.done/swiftlane_database.sql)
  * and nothing you care about: the script adds users, orders and support rows.
- * King is exercised against tests/support/fake_claude.php, started here on
+ * Mr. GEE is exercised against tests/support/fake_claude.php, started here on
  * 127.0.0.1:8765, so no real AI provider is called.
  */
 
@@ -83,7 +83,7 @@ $orderA = (int) $pdo->lastInsertId();
 echo "Tables and settings\n";
 check(cdp_csEnsureTables(), 'tables created');
 check(count(cdp_csTeams()) === 1 && cdp_csTeams()[0]['is_default'], 'one default team seeded');
-check(cdp_csSetting('king_mode') === 'off', 'King starts switched off');
+check(cdp_csSetting('king_mode') === 'off', 'Mr. GEE starts switched off');
 $team = cdp_csTeams()[0]['id'];
 cdp_csX("INSERT INTO cdb_cs_team_members (team_id, user_id, is_lead, capacity) VALUES (:t, :u, 1, 10), (:t2, :u2, 0, 10)", [':t' => $team, ':u' => $staff1, ':t2' => $team, ':u2' => $staff2]);
 
@@ -95,14 +95,14 @@ check(!cdp_csWantsHuman('Where is my package AWB123?'), 'a tracking question is 
 
 echo "Conversation, idempotency, handover\n";
 $conv = cdp_csConvCreate($custA, 'web', 'Where is my parcel');
-check($conv > 0 && cdp_csConv($conv)->owner_state === 'handoff_queued', 'with King off, a new chat waits for a person');
+check($conv > 0 && cdp_csConv($conv)->owner_state === 'handoff_queued', 'with Mr. GEE off, a new chat waits for a person');
 $m1 = cdp_csMessageAdd($conv, null, 'customer', $custA, 'Where is my parcel?', 'public', ['client_msg_id' => 'abc-1']);
 $m2 = cdp_csMessageAdd($conv, null, 'customer', $custA, 'Where is my parcel?', 'public', ['client_msg_id' => 'abc-1']);
 check($m1['id'] > 0 && $m2['duplicate'] && $m2['id'] === $m1['id'], 'retried send with the same client id is stored once');
 
 cdp_csSettingSet('king_mode', 'customer');
 $conv2 = cdp_csConvCreate($custA, 'web', null);
-check(cdp_csConv($conv2)->owner_state === 'ai_active', 'with King on, a new chat starts with King');
+check(cdp_csConv($conv2)->owner_state === 'ai_active', 'with Mr. GEE on, a new chat starts with Mr. GEE');
 cdp_csMessageAdd($conv2, null, 'customer', $custA, 'My package from Amazon never arrived', 'public');
 $tid = cdp_csHandover($conv2, 'Customer asked for a person', 'customer', $custA, ['summary' => 'Amazon package missing']);
 $tk = cdp_csTicket($tid);
@@ -217,7 +217,7 @@ check($search['total'] === 1, 'search by reference finds the ticket');
 $counts = cdp_csInboxCounts($staff1);
 check($counts['all'] === $list['total'], 'view count equals the list total');
 
-echo "King (against a local fake provider)\n";
+echo "Mr. GEE (against a local fake provider)\n";
 $srv = proc_open([PHP_BINARY, '-S', '127.0.0.1:8765', __DIR__ . '/fake_claude.php'], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes,
     null, ['CS_TEST_DB' => $db, 'CS_TEST_USER' => CDP_DB_USER, 'CS_TEST_PASS' => CDP_DB_PASS]);
 usleep(600000);
@@ -226,7 +226,7 @@ cdp_aiSettingSet('provider', 'claude');
 cdp_aiSettingSet('model', 'claude-opus-5-5');
 cdp_aiSettingSet('key_claude', 'test-key');
 cdp_csSettings(true);
-check(cdp_csKingOn(), 'King is on once a provider key is set');
+check(cdp_csKingOn(), 'Mr. GEE is on once a provider key is set');
 $userA = new User(1, $custA);
 $udA = (object) ['id' => $custA, 'fname' => 'Ama', 'lname' => 'Test'];
 
@@ -234,15 +234,15 @@ $c = cdp_csConvCreate($custA, 'web');
 cdp_csMessageAdd($c, null, 'customer', $custA, 'hello', 'public');
 $r = cdp_csKingRespond($c, $userA, $udA);
 $msgs = cdp_csMessages($c, null, 'customer');
-check(!empty($r['answered']) && end($msgs)['author_type'] === 'king' && end($msgs)['body'] === 'Hello from fake King', 'King answers a customer');
-check(cdp_csConv($c)->ai_turns == 1 && q("SELECT COUNT(*) AS n FROM cdb_cs_ai_runs WHERE conversation_id = :c AND outcome = 'answered'", [':c' => $c])[0]->n == 1, 'King run is logged');
+check(!empty($r['answered']) && end($msgs)['author_type'] === 'king' && end($msgs)['body'] === 'Hello from fake Mr. GEE', 'Mr. GEE answers a customer');
+check(cdp_csConv($c)->ai_turns == 1 && q("SELECT COUNT(*) AS n FROM cdb_cs_ai_runs WHERE conversation_id = :c AND outcome = 'answered'", [':c' => $c])[0]->n == 1, 'Mr. GEE run is logged');
 
 cdp_csKbSave(['title' => 'Storage fees', 'body' => 'Packages are stored free for 30 days. Storage fees apply after that.', 'audience' => 'customer', 'status' => 'published'], new User(9, $admin));
 cdp_csMessageAdd($c, null, 'customer', $custA, 'HELP-ARTICLE what are storage fees', 'public');
 cdp_csKingRespond($c, $userA, $udA);
 $last = cdp_csMessages($c, null, 'staff');
 $last = end($last);
-check(strpos($last['body'], 'Storage fees') !== false && $last['meta']['sources'][0]['title'] === 'Storage fees', 'King answers from the approved article and records it as the source');
+check(strpos($last['body'], 'Storage fees') !== false && $last['meta']['sources'][0]['title'] === 'Storage fees', 'Mr. GEE answers from the approved article and records it as the source');
 $cust = cdp_csMessages($c, null, 'customer');
 check(!isset(end($cust)['meta']['sources']) && !isset(end($cust)['meta']['tools']), 'sources and tool traces are not sent to the customer');
 
@@ -250,13 +250,13 @@ cdp_csMessageAdd($c, null, 'customer', $custA, 'OTHER-RECORD ' . $refB, 'public'
 cdp_csKingRespond($c, $userA, $udA);
 $last = cdp_csMessages($c, null, 'staff');
 $last = end($last);
-check(strpos($last['body'], '"found":0') !== false && strpos($last['body'], 'Kofi') === false, "asking King for another customer's tracking number finds nothing");
+check(strpos($last['body'], '"found":0') !== false && strpos($last['body'], 'Kofi') === false, "asking Mr. GEE for another customer's tracking number finds nothing");
 
 $c3 = cdp_csConvCreate($custA, 'web');
 cdp_csMessageAdd($c3, null, 'customer', $custA, 'RACE where is my box', 'public');
 $r = cdp_csKingRespond($c3, $userA, $udA);
 $msgs = cdp_csMessages($c3, null, 'customer');
-check(empty($r['answered']) && end($msgs)['author_type'] === 'customer', 'a person took the chat while King was thinking: the late answer is dropped');
+check(empty($r['answered']) && end($msgs)['author_type'] === 'customer', 'a person took the chat while Mr. GEE was thinking: the late answer is dropped');
 check(q("SELECT COUNT(*) AS n FROM cdb_cs_ai_runs WHERE conversation_id = :c AND outcome = 'discarded'", [':c' => $c3])[0]->n == 1, 'the dropped answer is logged as discarded');
 
 $c4 = cdp_csConvCreate($custA, 'web');
@@ -264,18 +264,18 @@ cdp_csMessageAdd($c4, null, 'customer', $custA, 'PERSON-PLEASE my shipment is la
 $r = cdp_csKingRespond($c4, $userA, $udA);
 $cv = cdp_csConv($c4);
 $tk4 = cdp_csTicket($cv->ticket_id);
-check(!empty($r['handover']) && $cv->owner_state === 'handoff_queued' && $tk4 && $tk4->priority === 'high' && $tk4->category === 'shipment', 'King hands over with a ticket carrying its priority and category');
+check(!empty($r['handover']) && $cv->owner_state === 'handoff_queued' && $tk4 && $tk4->priority === 'high' && $tk4->category === 'shipment', 'Mr. GEE hands over with a ticket carrying its priority and category');
 $m = cdp_csMessages($c4, null, 'customer');
-check(end($m)['author_type'] === 'king', "King's handover message is kept");
+check(end($m)['author_type'] === 'king', "Mr. GEE's handover message is kept");
 cdp_csMessageAdd($c4, $tk4->id, 'customer', $custA, 'hello?', 'public');
 $r = cdp_csKingRespond($c4, $userA, $udA);
-check(empty($r['answered']), 'King stays quiet once the chat is with the team');
+check(empty($r['answered']), 'Mr. GEE stays quiet once the chat is with the team');
 
 $c6 = cdp_csConvCreate($custA, 'web');
 cdp_csMessageAdd($c6, null, 'customer', $custA, 'LATE-ACCEPT I need someone', 'public');
 $r = cdp_csKingRespond($c6, $userA, $udA);
 $m = cdp_csMessages($c6, null, 'customer');
-check(empty($r['answered']) && end($m)['author_type'] !== 'king' && cdp_csConv($c6)->owner_state === 'human_active', 'King handed over, a person accepted before King finished: the late answer is dropped');
+check(empty($r['answered']) && end($m)['author_type'] !== 'king' && cdp_csConv($c6)->owner_state === 'human_active', 'Mr. GEE handed over, a person accepted before Mr. GEE finished: the late answer is dropped');
 
 $before = q("SELECT COUNT(*) AS n FROM cdb_cs_settings WHERE setting_key = 'schema_version'")[0]->n;
 check($before == 1, 'schema version recorded, so later requests skip the table DDL');

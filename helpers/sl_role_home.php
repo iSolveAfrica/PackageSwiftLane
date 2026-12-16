@@ -622,7 +622,7 @@ function sl_roleHome($user, $userData, array $d = [], array $ph = []): array
             $A('search', 'Find customer', sl_route('LockerSearch'));
             if ($can('view_client_list')) $A('users', 'Customers', sl_route('Customers'));
             if ($nav('cs:agent')) $A('book', 'Playbooks', sl_route('CsPlaybook'));
-            if ($nav('ai:use')) $A('ai', 'Ask ' . (function_exists('cdp_kingName') ? cdp_kingName() : 'King'), sl_route('StaffAI'));
+            if ($nav('ai:use')) $A('ai', 'Ask ' . (function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE'), sl_route('StaffAI'));
             if ($nav('ops:staff')) { $A('mail', 'Compose', sl_route('ComposeMessage')); $A('archive', 'History', sl_route('CommsCustomers')); }
             break;
 

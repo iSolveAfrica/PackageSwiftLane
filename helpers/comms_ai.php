@@ -6,7 +6,7 @@
 
 /**
  * AI writing for every Communications page, through the AI assistant
- * (King): one entry point, cdp_commAiDraft(), and the same validation the
+ * (Mr. GEE): one entry point, cdp_commAiDraft(), and the same validation the
  * Notification Studio uses (helpers/notify_studio.php cdp_notifyAi*):
  * only the placeholders that trigger really fills survive, an SMS is
  * measured with real values (one retry when it is longer than 160
@@ -20,7 +20,7 @@
  *
  * The model is called with cdp_aiComplete() (helpers/ai_assistant_llm.php).
  * Not set up: ['ok' => false, 'code' => 'not_configured', 'error' => ..., 'setup_url' => ...].
- * The signed-in user's role may not use King: code 'not_allowed'.
+ * The signed-in user's role may not use Mr. GEE: code 'not_allowed'.
  */
 
 require_once __DIR__ . '/ops_db.php';
@@ -42,10 +42,10 @@ if (!function_exists('cdp_commAiDraft')) {
         ];
     }
 
-    /** The assistant's name (King by default). */
+    /** The assistant's name (Mr. GEE by default). */
     function cdp_commAiName()
     {
-        return function_exists('cdp_kingName') ? cdp_kingName() : 'King';
+        return function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE';
     }
 
     /**

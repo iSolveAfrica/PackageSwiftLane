@@ -21,7 +21,7 @@ function sl_csBase($user, string $tab): array
     $out = [
         'ready' => $ready, 'isAdmin' => $isAdmin, 'uid' => cdp_csUid(), 'tab' => $tab,
         'tabs' => array_map(fn($t) => ['label' => $t[0], 'href' => $t[1] === 'CsTicket' ? sl_route('CsInbox', ['view' => 'mine']) : sl_route($t[1]), 'on' => $t[2] === $tab], array_filter($tabs, fn($t) => $isAdmin || !in_array($t[2], ['rules', 'ai', 'channels', 'reports'], true) || $t[2] === 'reports')),
-        'king' => cdp_csSetting('king_name', 'King'), 'kingOn' => cdp_csKingOn(), 'copilot' => cdp_csCopilotOn(), 'aiReady' => cdp_csAiReady(),
+        'king' => cdp_kingName(), 'kingOn' => cdp_csKingOn(), 'copilot' => cdp_csCopilotOn(), 'aiReady' => cdp_csAiReady(),
         'statuses' => cdp_csStatuses(), 'priorities' => cdp_csPriorities(), 'categories' => cdp_csCategories(), 'channels' => cdp_csChannels(), 'languages' => cdp_csLanguages(),
         'teams' => $ready ? cdp_csTeams() : [], 'agents' => $ready ? cdp_csAgents() : [],
     ];
@@ -359,7 +359,7 @@ function sl_csChannelHealth(): array
     $emailOk = $settings && (($settings->mailer ?? '') === 'PHP' || trim((string) ($settings->smtp_host ?? '')) !== '');
     $kingOn = cdp_csKingOn();
     return [
-        ['label' => 'Web chat widget', 'icon' => 'globe', 'cls' => 'g', 'state' => 'ON', 'pill' => 'delivered', 'detail' => $kingOn ? cdp_csSetting('king_name', 'King') . ' answers first' : 'A person answers'],
+        ['label' => 'Web chat widget', 'icon' => 'globe', 'cls' => 'g', 'state' => 'ON', 'pill' => 'delivered', 'detail' => $kingOn ? cdp_kingName() . ' answers first' : 'A person answers'],
         ['label' => 'Support request form', 'icon' => 'inbox', 'cls' => 'y', 'state' => 'ON', 'pill' => 'delivered', 'detail' => 'Help & Support › New request'],
         ['label' => 'E-mail · outgoing updates', 'icon' => 'at', 'cls' => 'v', 'state' => $emailOk ? 'ON' : 'SETUP', 'pill' => $emailOk ? 'delivered' : 'pending', 'detail' => $emailOk ? 'Uses Settings › Email' : 'Set up the mail server first'],
         ['label' => 'WhatsApp · outgoing updates', 'icon' => 'message', 'cls' => 'g', 'state' => in_array('whatsapp', explode(',', cdp_csSetting('notify_channels', 'email')), true) ? 'ON' : 'OFF', 'pill' => in_array('whatsapp', explode(',', cdp_csSetting('notify_channels', 'email')), true) ? 'delivered' : 'pending', 'detail' => 'Settings › WhatsApp provider'],
@@ -508,7 +508,7 @@ function sl_csChannelsData($user, $core): array
 }
 
 // ---------------------------------------------------------------------------
-// AI for customers (King)
+// AI for customers (Mr. GEE)
 // ---------------------------------------------------------------------------
 function sl_csAiData($user, $core): array
 {

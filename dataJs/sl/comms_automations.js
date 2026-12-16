@@ -8,7 +8,7 @@
  *   Drafted / Custom / Off chips and the counts in step with them
  * - Edit opens the shared editor drawer: status and event texts (template_get /
  *   template_save / template_reset), old-screen texts (legacy_get / legacy_save)
- * - the in-app bell line of a status, and "Redraft all with King"
+ * - the in-app bell line of a status, and "Redraft all with Mr. GEE"
  */
 (function () {
     'use strict';
@@ -18,7 +18,7 @@
         if (!cfgEl || !root) return;
         var cfg; try { cfg = JSON.parse(cfgEl.textContent); } catch (e) { return; }
         var CE = window.SLCommsEditor;
-        var AJAX = cfg.ajax, AI = cfg.ai || {}, KING = AI.name || 'King';
+        var AJAX = cfg.ajax, AI = cfg.ai || {}, KING = AI.name || 'Mr. GEE';
         var CH = { whatsapp: 'WhatsApp', sms: 'SMS', email: 'E-mail', inapp: 'In-app' };
         var STATE = { drafted: 'Drafted', shared: 'Shared', custom: 'Custom', off: 'Off' };
         var STATES = ['drafted', 'shared', 'custom', 'off'];
@@ -152,7 +152,7 @@
             rowTags(tr); counts(); apply();
         }
 
-        /* ---------- King settings for the editors ---------- */
+        /* ---------- Mr. GEE settings for the editors ---------- */
         function kingOpts() {
             if (!CE) return false;
             return { url: AJAX, params: { action: 'ai' }, name: KING, tones: AI.tones && AI.tones.length ? AI.tones : undefined,
@@ -445,7 +445,7 @@
             });
         }
 
-        /* ---------- Status messages: redraft all with King ---------- */
+        /* ---------- Status messages: redraft all with Mr. GEE ---------- */
         var rd = document.getElementById('cs-redraft');
         var rdBtn = $('[data-cs-redraft]', root);
         if (rd && rdBtn) {

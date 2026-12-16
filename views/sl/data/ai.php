@@ -105,8 +105,8 @@ function sl_aiCenterData($user, $core): array
         ['icon' => 'i-ai', 'l' => 'Assistant', 'v' => $d['configured'] ? 'On' : ($d['hasKey'] ? 'Off' : 'Not set up'), 's' => $d['providerLabel'] . ' · ' . $d['model'], 'sp' => $spark('cdb_ai_messages', "role = 'assistant'")],
         ['icon' => 'i-clock', 'l' => 'Questions · 30 days', 'v' => sl_num($stats['total']), 's' => sl_num($stats['users'] ?? 0) . ' people asked', 'sp' => $spark('cdb_ai_questions')],
         ['icon' => 'i-alert', 'l' => 'Not answered', 'v' => sl_num(count($stats['unanswered'])), 's' => 'errors or no access', 'sp' => $spark('cdb_ai_questions', "outcome <> 'answered'")],
-        ['icon' => 'i-spark', 'l' => 'King for customers', 'v' => ['off' => 'Off', 'copilot' => 'Agents only', 'customer' => 'On'][$king] ?? $king, 's' => sl_num($d['usage']['csRuns']) . ' runs · ' . sl_num($d['usage']['csErrors']) . ' failed', 'sp' => $spark('cdb_cs_ai_runs')],
-        ['icon' => 'i-scan', 'l' => 'Tokens · 30 days', 'v' => sl_num($d['usage']['tokens'] + $d['usage']['csTokens']), 's' => 'staff assistant and King', 'sp' => $spark('cdb_ai_messages', "role = 'assistant'")],
+        ['icon' => 'i-spark', 'l' => 'Mr. GEE for customers', 'v' => ['off' => 'Off', 'copilot' => 'Agents only', 'customer' => 'On'][$king] ?? $king, 's' => sl_num($d['usage']['csRuns']) . ' runs · ' . sl_num($d['usage']['csErrors']) . ' failed', 'sp' => $spark('cdb_cs_ai_runs')],
+        ['icon' => 'i-scan', 'l' => 'Tokens · 30 days', 'v' => sl_num($d['usage']['tokens'] + $d['usage']['csTokens']), 's' => 'staff assistant and Mr. GEE', 'sp' => $spark('cdb_ai_messages', "role = 'assistant'")],
     ];
     $cov = [
         ['Staff chat with ' . cdp_kingName(), cdp_kingName(), 'StaffAI', $d['configured']], ['Explain this page', 'Help menu → Ask ' . cdp_kingName(), 'StaffAI', $d['configured']], ['Answers scoped to the role', cdp_kingName(), 'StaffAI', true],

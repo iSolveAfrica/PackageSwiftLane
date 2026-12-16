@@ -1,12 +1,12 @@
 <?php
 /**
  * M-CSupport: customer help and chat (support.php). Same element ids as views/sl/pages/SupportHelp.php, so the
- * unchanged dataJs/sl/support_help.js drives it against ajax/support/customer_ajax.php (chat with King or a person,
+ * unchanged dataJs/sl/support_help.js drives it against ajax/support/customer_ajax.php (chat with Mr. GEE or a person,
  * requests, earlier chats, help articles, new request, one request). The .mx-body is the chat scroller (#hp-scroll).
  */
 $cfg = (array) ($d['cfg'] ?? []);
-$king = (array) ($cfg['king'] ?? ['on' => false, 'name' => 'King']);
-$kName = (string) ($king['name'] ?? 'King');
+$king = (array) ($cfg['king'] ?? ['on' => false, 'name' => 'Mr. GEE']);
+$kName = (string) ($king['name'] ?? 'Mr. GEE');
 $slPhone['nav'] = 'none';
 $slPhone['scripts'][] = 'dataJs/sl/support_help.js';
 ?>
@@ -43,7 +43,7 @@ $slPhone['scripts'][] = 'dataJs/sl/support_help.js';
 <div id="hp-help" class="pc-list"></div>
 </div>
 </main>
-<div class="mx-foot"><div id="hp-files" class="pc-files"></div><form id="hp-form" autocomplete="off"><div class="mx-comp"><label class="mx-ib" aria-label="Attach a photo or PDF" style="cursor:pointer"><i class="ic i-paperclip" aria-hidden="true"></i><input type="file" id="hp-file" accept="image/*,application/pdf,text/plain" hidden></label><textarea id="hp-text" rows="1" maxlength="4000" placeholder="Ask a question" aria-label="Message" class="pc-comp"></textarea><button type="submit" class="mx-send" id="hp-send" aria-label="Send"><i class="ic i-send" aria-hidden="true"></i></button></div></form></div>
+<div class="mx-foot"><div id="hp-files" class="pc-files"></div><form id="hp-form" autocomplete="off" data-voice data-voice-in="#hp-text" data-voice-log="#hp-thread" data-voice-answer=".bub:not(.me)"><div class="mx-comp"><label class="mx-ib" aria-label="Attach a photo or PDF" style="cursor:pointer"><i class="ic i-paperclip" aria-hidden="true"></i><input type="file" id="hp-file" accept="image/*,application/pdf,text/plain" hidden></label><textarea id="hp-text" rows="1" maxlength="4000" placeholder="Ask a question" aria-label="Message" class="pc-comp"></textarea><button type="submit" class="mx-send" id="hp-send" aria-label="Send"><i class="ic i-send" aria-hidden="true"></i></button></div></form></div>
 
 <div class="sl-dialog" id="hp-tk" hidden><div class="sl-modal col g12" role="dialog" aria-labelledby="hp-tk-title">
   <div class="row between"><h2 class="sl-ct" id="hp-tk-title">Request</h2><button type="button" class="mx-ib" data-sl-close aria-label="Close"><i class="ic i-x" aria-hidden="true"></i></button></div>

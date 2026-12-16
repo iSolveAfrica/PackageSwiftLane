@@ -274,15 +274,16 @@ if (!function_exists('cdp_kingName')) {
   {
     static $name = null;
     if ($name === null) {
-      $name = 'King';
+      $name = 'Mr. GEE';
       if (!function_exists('cdp_csSetting') && is_file(__DIR__ . '/support.php')) {
         require_once __DIR__ . '/support.php';
       }
       if (function_exists('cdp_csSetting')) {
         try {
           // Plain text only: the name is placed into HTML and scripts across the site.
-          $v = trim(str_replace(['<', '>', '&', '"', '`', '\\'], '', (string) cdp_csSetting('king_name', 'King')));
-          if ($v !== '') {
+          $v = trim(str_replace(['<', '>', '&', '"', '`', '\\'], '', (string) cdp_csSetting('king_name', 'Mr. GEE')));
+          // "King" was the earlier default name: an install that never changed it now uses the official name
+          if ($v !== '' && strcasecmp($v, 'King') !== 0) {
             $name = $v;
           }
         } catch (\Throwable $e) {
@@ -294,7 +295,7 @@ if (!function_exists('cdp_kingName')) {
   }
 }
 
-/** Persona lines added to every AI system prompt so it always speaks as King. */
+/** Persona lines added to every AI system prompt so it always speaks as Mr. GEE. */
 if (!function_exists('cdp_kingPersona')) {
   function cdp_kingPersona($king)
   {

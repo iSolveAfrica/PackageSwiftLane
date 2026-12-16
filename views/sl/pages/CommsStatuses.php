@@ -5,7 +5,7 @@
  * Drafted (the message written for that status, helpers/notify_drafts.php),
  * Custom (saved here) or Off. Edit opens the shared editor drawer
  * (dataJs/sl/comms_editor.js) with the e-mail in the drag-and-drop canvas;
- * the in-app bell line has its own small editor. Write with King per channel,
+ * the in-app bell line has its own small editor. Write with Mr. GEE per channel,
  * or Redraft all. Supersedes the Notification Studio (notify_studio.php
  * redirects here) and reuses its engine.
  * Data: views/sl/data/comms_automations.php. Behaviour: dataJs/sl/comms_automations.js.
@@ -14,7 +14,7 @@
 if (!isset($d)) { $d = []; }
 $canEdit = !empty($d['canEdit']);
 $isAdmin = !empty($d['isAdmin']);
-$ai = $d['ai'] ?? ['ok' => false, 'name' => 'King', 'message' => '', 'setup_url' => '', 'tones' => [], 'code' => ''];
+$ai = $d['ai'] ?? ['ok' => false, 'name' => 'Mr. GEE', 'message' => '', 'setup_url' => '', 'tones' => [], 'code' => ''];
 $king = (string) $ai['name'];
 $chs = ['whatsapp' => ['WhatsApp', 'i-wa'], 'sms' => ['SMS', 'i-message'], 'email' => ['E-mail', 'i-mail'], 'inapp' => ['In-app', 'i-bell']];
 $stateLabel = ['drafted' => 'Drafted', 'shared' => 'Shared', 'custom' => 'Custom', 'off' => 'Off'];

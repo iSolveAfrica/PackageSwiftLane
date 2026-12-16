@@ -3,7 +3,7 @@
 // * Customer Service — the customer side (Support Hub and chat widget).   *
 // *                                                                       *
 // * GET  action=bootstrap                 settings, chats, tickets, records *
-// * GET  action=brief                     King's personal briefing (chat)  *
+// * GET  action=brief                     Mr. GEE's personal briefing (chat)  *
 // * GET  action=poll conversation_id after [peek]  new messages (peek: do  *
 // *                                        not mark them read)            *
 // * GET  action=ticket id                  one of my tickets               *
@@ -12,7 +12,7 @@
 // * POST action=send    conversation_id message client_msg_id files[]      *
 // * POST action=quick   conversation_id intent client_msg_id (quick reply) *
 // * POST action=human   conversation_id                                    *
-// * POST action=solved  conversation_id    "King solved it"                *
+// * POST action=solved  conversation_id    "Mr. GEE solved it"                *
 // * POST action=ticket_create subject category description entity          *
 // * POST action=ticket_reply  id message client_msg_id files[]            *
 // * POST action=rate    id score comment                                   *
@@ -27,14 +27,14 @@ require_once("../../loader.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_once(__DIR__ . '/../../helpers/querys.php');
 require_once(__DIR__ . '/../../helpers/support_king.php');
-require_once(__DIR__ . '/../../helpers/sl_auth.php'); // money, dates and routes for King's briefing cards
+require_once(__DIR__ . '/../../helpers/sl_auth.php'); // money, dates and routes for Mr. GEE's briefing cards
 require_login();
 if (!isset($core) || !is_object($core)) {
     $core = new Core();
 }
 // One fixed clock for every support row, whatever ran first (the phone app's router creates Core, which switches
 // PHP to the site's timezone, before this file runs): the support clock (cdp_csClockTz, php.ini's date.timezone),
-// as the desk stamps them. King's account answers and briefing switch to the site's timezone themselves
+// as the desk stamps them. Mr. GEE's account answers and briefing switch to the site's timezone themselves
 // (cdp_csKingInSite), because the shipping records they read are written in it.
 $csTz = cdp_csClockTz()->getName();
 date_default_timezone_set($csTz);
@@ -85,12 +85,12 @@ $convState = function ($conv) {
     $tk = $conv->ticket_id ? cdp_csTicket($conv->ticket_id) : null;
     $seen = $tk ? cdp_csOne("SELECT MAX(seen_at) AS s FROM cdb_cs_presence WHERE ticket_id = :t", [':t' => (int) $tk->id]) : null;
     return ['owner' => (string) $conv->owner_state, 'owner_name' => $owner, 'ticket_ref' => $tk ? (string) $tk->public_ref : '',
-        // King chat extras: the ticket to rate once a person closed the chat, the queue while waiting, when the team last looked.
+        // Mr. GEE chat extras: the ticket to rate once a person closed the chat, the queue while waiting, when the team last looked.
         'ticket_id' => $tk ? (int) $tk->id : 0, 'rated' => $tk && $tk->csat_score !== null ? (int) $tk->csat_score : null,
         'can_rate' => $tk && in_array($tk->status, ['resolved', 'closed'], true) && $tk->csat_score === null && cdp_csSetting('csat_enabled', '1') === '1',
         'queue' => $conv->owner_state === 'handoff_queued' ? cdp_csQueueInfo($conv) : null, 'staff_seen' => (string) ($seen->s ?? ''), 'now' => cdp_csNow()];
 };
-// What King may say about paying: My bills when the customer may see it, and whether online payment is on for them
+// What Mr. GEE may say about paying: My bills when the customer may see it, and whether online payment is on for them
 // (as the My bills page decides it: permission, a configured gateway, consolidated billing). Otherwise bills are paid at the office.
 $payOpts = function () use ($user) {
     $bills = function_exists('cdp_financeEnabled') && cdp_financeEnabled() && $user->cdp_hasPermission('view_my_bills') ? sl_route('MyBills') : '';
@@ -138,7 +138,7 @@ if ($method !== 'POST') {
             if (!$conv) {
                 $reply(['ok' => false, 'error' => 'Chat not found.'], 404);
             }
-            // Fully automated support: a chat the team has not answered in time goes back to King, who
+            // Fully automated support: a chat the team has not answered in time goes back to Mr. GEE, who
             // answers the waiting message right away (when the AI is configured).
             $wasOwner = (string) $conv->owner_state;
             $conv = cdp_csAutoReclaim($conv);
@@ -180,7 +180,7 @@ if ($method !== 'POST') {
                 return ['id' => $a['id'], 'title' => $a['title'], 'body' => $a['body'], 'category' => $a['category'], 'updated_at' => $a['updated_at']];
             }, $hits)]);
 
-        case 'brief': // King's greeting: what matters now, from this customer's own records only
+        case 'brief': // Mr. GEE's greeting: what matters now, from this customer's own records only
             $userData = $user->cdp_getUserData();
             $live = cdp_csKingLiveConv($uid);
             $b = cdp_csKingBriefing($uid, ['since' => (string) ($_SESSION['last'] ?? ''), 'exclude_ticket' => $live ? (int) $live->ticket_id : 0] + $payOpts());
@@ -198,7 +198,7 @@ if ($method !== 'POST') {
         default: // bootstrap
             $reply([
                 'ok' => true,
-                'king' => ['on' => cdp_csAiFirst(), 'name' => cdp_csSetting('king_name', 'King'), 'greeting' => cdp_csSetting('king_greeting')],
+                'king' => ['on' => cdp_csAiFirst(), 'name' => cdp_kingName(), 'greeting' => cdp_csSetting('king_greeting')],
                 'hours' => cdp_csSetting('business_hours', ''),
                 'conversations' => cdp_csConvListForCustomer($uid),
                 'tickets' => $myTickets(),
@@ -212,9 +212,9 @@ if ($method !== 'POST') {
 $userData = $user->cdp_getUserData();
 $first = cdp_csKingFirst($userData);
 
-$viaKing = ($_POST['via'] ?? '') === 'king'; // the King chat (views/sl/inc/king_chat.php), not the Help page
+$viaKing = ($_POST['via'] ?? '') === 'king'; // the Mr. GEE chat (views/sl/inc/king_chat.php), not the Help page
 if ($viaKing) {
-    cdp_csKingViaChat(true); // hand-overs from it carry a short note: King and the chat's header already say what happens next
+    cdp_csKingViaChat(true); // hand-overs from it carry a short note: Mr. GEE and the chat's header already say what happens next
 }
 
 // What follows any customer message: a resolved chat comes back to life with whoever should own it,
@@ -248,7 +248,7 @@ $customerWrote = function ($conv, $text, $messageId) use ($uid) {
     return $conv;
 };
 
-// The King chat never writes into a chat the team already closed: King owns the customer's next message, in a new
+// The Mr. GEE chat never writes into a chat the team already closed: Mr. GEE owns the customer's next message, in a new
 // chat (a second tab or device may still hold the old one). Returns the conversation to write to.
 $kingChatConv = function ($conv) use ($uid, $viaKing, $tooFast, $reply) {
     if (!$viaKing || $conv->owner_state !== 'resolved') {
@@ -263,23 +263,23 @@ $kingChatConv = function ($conv) use ($uid, $viaKing, $tooFast, $reply) {
         return $conv;
     }
     if ($new->owner_state === 'handoff_queued' && !$new->ticket_id) {
-        cdp_csOwnerMove($id, 'ai_active', 'system', null, 'King chat');
+        cdp_csOwnerMove($id, 'ai_active', 'system', null, 'Mr. GEE chat');
         $new = cdp_csConv($id);
     }
     return $new;
 };
 
-// What King's last message offered (e.g. 'human' after "Would you like me to do that now?").
+// What Mr. GEE's last message offered (e.g. 'human' after "Would you like me to do that now?").
 $kingOffer = function ($convId, $beforeId) {
     $m = cdp_csOne("SELECT author_type, meta FROM cdb_cs_messages WHERE conversation_id = :c AND visibility = 'public' AND author_type <> 'customer' AND id < :b ORDER BY id DESC LIMIT 1",
         [':c' => (int) $convId, ':b' => (int) $beforeId]);
     return $m && $m->author_type === 'king' ? (string) (cdp_csDecode($m->meta)['offer'] ?? '') : '';
 };
 
-// King answers a typed message while it owns the chat. A request for a person, or the question whether
-// King is a person, is answered without the AI (truthfully, always); with no AI provider, short questions
+// Mr. GEE answers a typed message while it owns the chat. A request for a person, or the question whether
+// Mr. GEE is a person, is answered without the AI (truthfully, always); with no AI provider, short questions
 // about the account are answered from the account, a problem only a person can decide (refund, damage,
-// payment trouble ...) goes to the team with its topic, and anything else goes to a person in King's own words.
+// payment trouble ...) goes to the team with its topic, and anything else goes to a person in Mr. GEE's own words.
 $kingAnswer = function ($conv, $text, $hasFiles, $messageId) use ($user, $userData, $uid, $first, $payOpts, $kingOffer) {
     $asks = cdp_csKingAsksIdentity($text);
     if (cdp_csWantsHuman($text)) {
@@ -313,7 +313,7 @@ $kingAnswer = function ($conv, $text, $hasFiles, $messageId) use ($user, $userDa
     cdp_csKingRespond($conv->id, $user, $userData);
 };
 
-// While the chat waits for a person, King still answers "am I talking to a bot?" truthfully, and says once that
+// While the chat waits for a person, Mr. GEE still answers "am I talking to a bot?" truthfully, and says once that
 // the team will see what the customer adds.
 $queuedAnswer = function ($conv, $text) use ($uid) {
     if ($conv->owner_state !== 'handoff_queued' || !$conv->ticket_id) {
@@ -365,10 +365,10 @@ switch ($action) {
         }
         $conv = cdp_csConv($id);
         if ($viaKing) {
-            // The King chat already greeted with the briefing. King owns the chat (account answers, the AI when set up)
-            // until the customer asks for a person, even when King does not answer customers on the Help page.
+            // The Mr. GEE chat already greeted with the briefing. Mr. GEE owns the chat (account answers, the AI when set up)
+            // until the customer asks for a person, even when Mr. GEE does not answer customers on the Help page.
             if ($conv->owner_state === 'handoff_queued' && !$conv->ticket_id) {
-                cdp_csOwnerMove($id, 'ai_active', 'system', null, 'King chat');
+                cdp_csOwnerMove($id, 'ai_active', 'system', null, 'Mr. GEE chat');
                 $conv = cdp_csConv($id);
             }
         } elseif ($conv->owner_state === 'ai_active') {
@@ -406,7 +406,7 @@ switch ($action) {
         if (!$m['duplicate']) {
             $wasQueued = $conv->owner_state === 'handoff_queued' && $conv->ticket_id;
             $conv = $customerWrote($conv, $text, $m['id']);
-            session_write_close(); // King may take a while; never lock the customer's other tabs
+            session_write_close(); // Mr. GEE may take a while; never lock the customer's other tabs
             if ($conv->owner_state === 'ai_active') {
                 $kingAnswer($conv, $text, (bool) $files, $m['id']);
             } elseif ($conv->owner_state === 'handoff_queued' && !$conv->ticket_id) {
@@ -429,12 +429,12 @@ switch ($action) {
             $conv = $kingChatConv($conv);
         }
         session_write_close();
-        // King says it is bringing someone in (when King has the chat); the packet carries the account snapshot.
+        // Mr. GEE says it is bringing someone in (when Mr. GEE has the chat); the packet carries the account snapshot.
         cdp_csKingHandover($conv->id, 'Customer pressed "Talk to a person"', cdp_csKingLine('asked', $first), 'customer', $uid);
         $conv = cdp_csConv($conv->id);
         $reply(['ok' => true, 'conversation_id' => (int) $conv->id, 'messages' => cdp_csMessages($conv->id, null, 'customer', (int) ($_POST['after'] ?? 0))] + $convState($conv));
 
-    case 'quick': // a quick reply: the customer's words come from the server's list, King answers from the account
+    case 'quick': // a quick reply: the customer's words come from the server's list, Mr. GEE answers from the account
         $intents = cdp_csKingIntents();
         $intent = (string) ($_POST['intent'] ?? '');
         if (!isset($intents[$intent])) {
@@ -478,9 +478,9 @@ switch ($action) {
             $reply(['ok' => false, 'error' => 'Chat not found.'], 404);
         }
         if ($conv->owner_state === 'ai_active') {
-            // The customer's own confirmation: the only thing that counts as a verified King resolution.
+            // The customer's own confirmation: the only thing that counts as a verified Mr. GEE resolution.
             cdp_csX("UPDATE cdb_cs_conversations SET ai_outcome = 'confirmed' WHERE id = :i", [':i' => (int) $conv->id]);
-            cdp_csOwnerMove($conv->id, 'resolved', 'customer', $uid, 'Customer confirmed King solved it');
+            cdp_csOwnerMove($conv->id, 'resolved', 'customer', $uid, 'Customer confirmed Mr. GEE solved it');
             cdp_csMessageAdd($conv->id, null, 'system', null, 'Glad that helped. You can write here again any time.', 'public', ['meta' => ['kind' => 'closed']]);
         }
         $conv = cdp_csConv($conv->id);

@@ -3,7 +3,7 @@
 // * Swiftlane - Integrated Web Shipping System                            *
 // * Copyright (c) iSolveAfrica Ltd. All rights reserved.                  *
 // *************************************************************************
-// * Help & Support: customers chat with King or a person, follow their requests, read help articles.
+// * Help & Support: customers chat with Mr. GEE or a person, follow their requests, read help articles.
 // * Swift Lane design: views/sl/pages/SupportHelp.php + dataJs/sl/support_help.js
 // * (ajax/support/customer_ajax.php). See helpers/support.php and docs/CUSTOMER_SERVICE.md.
 // *************************************************************************
@@ -34,7 +34,7 @@ if ($ready && !empty($_GET['about']) && strpos((string) $_GET['about'], ':') !==
 }
 $cfg = [
     'url' => 'ajax/support/customer_ajax.php',
-    'king' => ['on' => $ready && cdp_csAiFirst(), 'name' => (string) cdp_csSetting('king_name', 'King'), 'greeting' => (string) cdp_csSetting('king_greeting')],
+    'king' => ['on' => $ready && cdp_csAiFirst(), 'name' => cdp_kingName(), 'greeting' => (string) cdp_csSetting('king_greeting')],
     'hours' => (string) cdp_csSetting('business_hours', ''),
     'entity' => $entity,
     'openTicket' => (int) ($_GET['t'] ?? 0),

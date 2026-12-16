@@ -910,7 +910,7 @@ function sl_dvxLogs(array $f): array
                     'message' => ucfirst((string) $r->status) . ': ' . ($r->subject ?: $r->source_label) . ' → ' . ($r->recipient_name ?: $r->recipient_to) . ($r->status === 'failed' && $r->status_detail ? ' · ' . mb_substr((string) $r->status_detail, 0, 160) : ''),
                     'detail' => ['channel' => $r->channel, 'to' => $r->recipient_to, 'status' => $r->status, 'status_detail' => $r->status_detail, 'source' => $r->source_label, 'sent_by' => $r->sent_by_name]];
             } elseif ($s === 'ai') {
-                $rows[] = ['id' => 'k' . $r->id, 'ts' => $r->created_at, 'source' => 'ai', 'service' => 'King AI', 'level' => $r->lvl,
+                $rows[] = ['id' => 'k' . $r->id, 'ts' => $r->created_at, 'source' => 'ai', 'service' => 'Mr. GEE AI', 'level' => $r->lvl,
                     'message' => ucfirst((string) $r->kind) . ' ' . $r->outcome . ($r->latency_ms ? ' in ' . $r->latency_ms . ' ms' : '') . ($r->lvl !== 'INFO' && $r->detail ? ' · ' . mb_substr((string) $r->detail, 0, 200) : ''),
                     'detail' => ['provider' => $r->provider, 'model' => $r->model, 'outcome' => $r->outcome, 'detail' => $r->detail, 'latency_ms' => $r->latency_ms,
                         'tokens' => (int) $r->tokens_in + (int) $r->tokens_out, 'ticket_id' => $r->ticket_id, 'conversation_id' => $r->conversation_id]];

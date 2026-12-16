@@ -7,7 +7,7 @@
  *   channel      email | sms | whatsapp | inapp   (op ai also takes "all")
  *   enabled      1/0, subject, body (text channels), blocks (JSON, e-mail)
  *   op ai        tone (cdp_notifyAiTones), instruction (optional, short): asks the
- *                AI assistant (King) to rewrite the message and returns a
+ *                AI assistant (Mr. GEE) to rewrite the message and returns a
  *                PROPOSAL per channel. Nothing is saved; the studio shows it
  *                and the administrator accepts, retries or discards it.
  *   op drafts    on = 1/0: the studio switch "Status-specific messages". It
@@ -218,7 +218,7 @@ function notify_studio_ai(string $key, string $channel, bool $isComms, string $e
 {
     global $user, $core;
     require_once __DIR__ . '/../../helpers/ai_assistant.php';
-    $king = function_exists('cdp_kingName') ? cdp_kingName() : 'King';
+    $king = function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE';
     $setup = function_exists('sl_route') ? sl_route('AiCenter') : 'ai_center.php';
     if (!cdp_aiConfigured()) {
         sl_json(['success' => false, 'code' => 'not_configured', 'setup_url' => $setup,

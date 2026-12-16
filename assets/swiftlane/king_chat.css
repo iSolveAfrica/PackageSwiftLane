@@ -1,4 +1,4 @@
-/* King, the customer care chat (views/sl/inc/king_chat.php, dataJs/sl/king_chat.js).
+/* Mr. GEE, the customer care chat (views/sl/inc/king_chat.php, dataJs/sl/king_chat.js).
    Dock: a bubble at the bottom right of every customer page; the chat opens as a sheet (full screen on phones).
    Inline: the panel at the top of the customer dashboard (desktop); on phones a large card that opens the
    full-screen chat. Colours come from the Swift Lane tokens, so the dark theme follows by itself. */
@@ -229,7 +229,7 @@ html.kc-lock,html.kc-lock body{overflow:hidden!important}
 
 @media print{.kc{display:none!important}}
 
-/* King's avatar (views/sl/inc/king_chat.php $kcFace): the owner's headset icon on the brand amber, online dot */
+/* Mr. GEE's avatar (views/sl/inc/king_chat.php $kcFace): the owner's headset icon on the brand amber, online dot */
 .kc-av.face{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 75%,#fff),var(--accent));color:var(--accent-ink,#1F1A17)}
 .kc-av.face .kc-face{width:56%;height:56%;background:currentColor}
 .kc-av.face .kc-on{right:-1px;bottom:-1px}

@@ -2,7 +2,7 @@
 /** The "More" bottom sheet (#more) of the Notifications & Messages phone screens: shortcuts to the app's main places. */
 $naRoutes = sl_routes();
 $naMore = [['Home', 'grid', sl_route('Main')], ['Notifications', 'bell', sl_route('MyNotifications')]];
-if (isset($naRoutes['StaffAI']) && function_exists('sl_navAllowed') && sl_navAllowed('ai:use', [])) $naMore[] = ['Ask ' . (function_exists('cdp_kingName') ? cdp_kingName() : 'King'), 'ai', sl_route('StaffAI')];
+if (isset($naRoutes['StaffAI']) && function_exists('sl_navAllowed') && sl_navAllowed('ai:use', [])) $naMore[] = ['Ask ' . (function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE'), 'ai', sl_route('StaffAI')];
 $naMore[] = ['Full menu', 'more', 'menu.php'];
 $naMore[] = ['Open the full page', 'ext', sl_url(['view' => 'web'])];
 ?>

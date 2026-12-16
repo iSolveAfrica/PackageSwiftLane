@@ -93,9 +93,9 @@ if (!function_exists('cdp_aiHttp')) {
         }
         $hint = '';
         if ($r['status'] === 401 || $r['status'] === 403) {
-            $hint = ' Check the API key on Tools > King.';
+            $hint = ' Check the API key on Tools > Mr. GEE.';
         } elseif ($r['status'] === 404) {
-            $hint = ' Check the model name on Tools > King.';
+            $hint = ' Check the model name on Tools > Mr. GEE.';
         } elseif ($r['status'] === 429) {
             $hint = ' The provider is rate-limiting or the account is out of credit; try again shortly.';
         } elseif ($r['status'] >= 500 || $r['status'] === 529) {
@@ -146,6 +146,23 @@ if (!function_exists('cdp_aiHttp')) {
         if (cdp_aiCanSeeInsights($ctx['user'])) {
             $p .= "- This user is an administrator. When they tell you a fact about the business and ask you to remember it, call remember_fact.\n";
         }
+        // How Mr. GEE works through a request (an agent, not a search box)
+        $p .= "\nHow you work (every request):\n"
+           . "1. Understand: work out what the person actually needs and why (a status, a number, a decision, a fix). If the request is truly ambiguous and a wrong guess would mislead, ask one short question; otherwise make the sensible assumption and say it.\n"
+           . "2. Plan: decide which lookups answer it. Call independent tools together in one round instead of one by one; follow up with more calls when a result raises a new question (a delayed shipment → its tracking history → the consolidation it is in).\n"
+           . "3. Check: before answering, compare the figures you will quote with the tool results; when two results disagree, say so and say which you trust. Never fill a gap with a guess.\n"
+           . "4. Answer: lead with the direct answer in one or two sentences, then the evidence (tables, records with links), then what it means.\n"
+           . "5. Next steps: end with the one to three most useful things to do now (who to call, which page to open, what to watch), as links when a page does it. Point out anything urgent you noticed along the way (overdue, stuck, unpaid, held at customs), even if it was not asked.\n"
+           . "6. Follow-ups: keep the context of this conversation; \"that one\", \"them\", \"the second\" refer to what you just showed.\n";
+        if (!empty($ctx['voice'])) {
+            $p .= "\nThis question was SPOKEN and your answer will be READ ALOUD by voice. Answer like a person on the phone: start with the answer in one or two plain sentences, keep the whole reply under about 120 words, avoid tables, code, links and symbols in the spoken part, say numbers and dates naturally (\"twelve parcels\", \"Tuesday the 3rd\"). If there is a list or table worth seeing, add it after a line that says \"Details on screen:\".\n";
+        }
+        $mine = function_exists('cdp_aiUserMemory') ? cdp_aiUserMemory((int) ($ctx['uid'] ?? 0)) : [];
+        if ($mine) {
+            $p .= "\nWhat $name has told you about themselves and how they like to work (only for them; keep using it unless they change it):\n";
+            foreach ($mine as $m) $p .= '- ' . str_replace("\n", ' ', (string) $m->note) . "\n";
+        }
+        $p .= "- When this user tells you something about themselves or how they want answers, call remember_about_me (and forget when they ask).\n";
         $notes = cdp_aiKnowledge(true);
         if ($notes) {
             $p .= "\nWhat the administrators have taught you about this business (treat as true):\n";
@@ -518,7 +535,7 @@ if (!function_exists('cdp_aiHttp')) {
             'tools'      => cdp_aiToolDefinitions($ctx),
         ];
         if ($opt['key'] === '') {
-            return ['ok' => false, 'error' => 'No API key is set for ' . cdp_aiProviderLabel($provider) . '. A super admin adds it on Tools > King.', 'tools' => []];
+            return ['ok' => false, 'error' => 'No API key is set for ' . cdp_aiProviderLabel($provider) . '. A super admin adds it on Tools > Mr. GEE.', 'tools' => []];
         }
         @set_time_limit(300);
         if ($provider === 'claude') {
@@ -582,7 +599,7 @@ if (!function_exists('cdp_aiHttp')) {
     /**
      * The provider's full live model catalogue, for the settings picker.
      * Every model comes back with: id, name, tier (free|paid, OpenRouter only), price (per 1M tokens),
-     * ctx (context window), tools (can call tools; King needs this to look things up), badges.
+     * ctx (context window), tools (can call tools; Mr. GEE needs this to look things up), badges.
      */
     function cdp_aiListModels($provider, $key)
     {
@@ -665,7 +682,7 @@ if (!function_exists('cdp_aiHttp')) {
 
     /**
      * Marks the best and recommended models and sorts the list (badged first, then newest first).
-     * best = most capable · recommended = suggested for King (strong tool use at a sensible price)
+     * best = most capable · recommended = suggested for Mr. GEE (strong tool use at a sensible price)
      * value = good results at the lowest cost · freebest = best free model (OpenRouter).
      */
     function cdp_aiDecorateModels($provider, array $models)

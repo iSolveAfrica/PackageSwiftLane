@@ -312,7 +312,7 @@ if (!function_exists('cdp_surveyEnsure')) {
     // ---------------------------------------------------------------- forms
 
     /**
-     * Clean a question list from the builder or from King.
+     * Clean a question list from the builder or from Mr. GEE.
      * @return array{ok:bool,error:string,questions:array}
      */
     function cdp_surveyCleanQuestions($list)

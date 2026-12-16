@@ -189,7 +189,7 @@
     api('ai', { chat_id: chatId, mode: mode, draft: body.value }, true).then(function (j) {
       say('');
       if (mode === 'refine') { body.value = j.text || body.value; body.focus(); return; }
-      sug.replaceChildren(); var h = el('div', 'na-sgh'); h.innerHTML = '<i class="ic ic-sm i-spark" aria-hidden="true"></i>'; h.append(el('small', '', 'King suggests'));
+      sug.replaceChildren(); var h = el('div', 'na-sgh'); h.innerHTML = '<i class="ic ic-sm i-spark" aria-hidden="true"></i>'; h.append(el('small', '', 'Mr. GEE suggests'));
       var x = el('button', '', ''); x.type = 'button'; x.setAttribute('aria-label', 'Close suggestions'); x.innerHTML = '<i class="ic ic-sm i-x" aria-hidden="true"></i>'; x.addEventListener('click', function () { sug.hidden = true; }); h.append(x); sug.append(h);
       (j.suggestions || []).forEach(function (t) { var b = el('button', '', t); b.type = 'button'; b.addEventListener('click', function () { body.value = t; sug.hidden = true; body.focus(); }); sug.append(b); });
       sug.hidden = !(j.suggestions || []).length; if (sug.hidden) toast('AI had no suggestion.'); else sug.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

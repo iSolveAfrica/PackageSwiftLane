@@ -3,7 +3,7 @@
  * preview the server compiles (the same code that sends the e-mail), shown at
  * desktop or phone width.
  * SMS / WhatsApp / in-app: a text box with a phone-style preview.
- * The AI assistant (King) rewrites a channel, every channel of a message, or
+ * The AI assistant (Mr. GEE) rewrites a channel, every channel of a message, or
  * every status: its results are PROPOSALS kept in this browser tab
  * (sessionStorage) until the administrator accepts, retries or discards them.
  * Saves to ajax/sl/notify_studio_ajax.php. */
@@ -14,7 +14,7 @@
   var D = JSON.parse(dataEl.textContent || '{}');
   var URL_AJAX = 'ajax/sl/notify_studio_ajax.php';
   var AI = D.ai || {};
-  var KING = AI.name || 'King';
+  var KING = AI.name || 'Mr. GEE';
   var f = document.getElementById('nsd-form');
   var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   var escH = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
@@ -481,7 +481,7 @@
       .finally(function () { busy(test, false); });
   });
 
-  // ================= rewrite with King =================
+  // ================= rewrite with Mr. GEE =================
   var aiBox = $('[data-nsd-ai]'), propBox = $('[data-nsd-prop]');
   if (!aiBox) return;
   var aiStatus = $('[data-nsd-ai-status]'), aiSetup = $('[data-nsd-ai-setup]'), aiIns = $('[data-nsd-ai-ins]');

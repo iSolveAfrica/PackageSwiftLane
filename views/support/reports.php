@@ -1,7 +1,7 @@
 <?php
 // *************************************************************************
 // * Customer Service reports (staff). Volume, response and resolution     *
-// * times (median and 90th percentile), SLA attainment, ratings, King's    *
+// * times (median and 90th percentile), SLA attainment, ratings, Mr. GEE's    *
 // * results, breakdowns and agents, compared with the previous period.    *
 // * Every number has a definition at the bottom. CSV export of tickets.   *
 // * Data: ajax/support/reports_ajax.php (dataJs/support_reports.js).      *
@@ -75,11 +75,11 @@ $actions = '<a class="btn btn-secondary btn-sm" href="support_inbox.php"><iconif
                     <div class="swl-rp-row is-21">
                         <section class="swl-rp-card">
                             <div class="swl-rp-h"><iconify-icon icon="solar:graph-up-linear" class="is-blue" aria-hidden="true"></iconify-icon><h2>Volume and outcomes per day</h2><span class="r" id="cs_daily_note"></span></div>
-                            <div id="cs_chart_daily" class="swl-rp-chart" role="img" aria-label="Tickets created, resolved, solved by King and handed to a person, per day"></div>
+                            <div id="cs_chart_daily" class="swl-rp-chart" role="img" aria-label="Tickets created, resolved, solved by Mr. GEE and handed to a person, per day"></div>
                         </section>
                         <section class="swl-rp-card">
-                            <div class="swl-rp-h"><iconify-icon icon="solar:magic-stick-3-linear" class="is-violet" aria-hidden="true"></iconify-icon><h2>Where King's chats ended</h2></div>
-                            <div id="cs_chart_ends" class="swl-rp-chart is-sm" role="img" aria-label="Where King's chats ended"></div>
+                            <div class="swl-rp-h"><iconify-icon icon="solar:magic-stick-3-linear" class="is-violet" aria-hidden="true"></iconify-icon><h2>Where Mr. GEE's chats ended</h2></div>
+                            <div id="cs_chart_ends" class="swl-rp-chart is-sm" role="img" aria-label="Where Mr. GEE's chats ended"></div>
                             <div class="swl-rp-kingnote" id="cs_king"></div>
                         </section>
                     </div>
@@ -120,12 +120,12 @@ $actions = '<a class="btn btn-secondary btn-sm" href="support_inbox.php"><iconif
                         <div class="swl-rp-h"><iconify-icon icon="solar:info-circle-linear" class="is-blue" aria-hidden="true"></iconify-icon><h2>How these numbers are worked out</h2></div>
                         <dl class="swl-cs-defs mb-0">
                                 <dt>Tickets</dt><dd>Tickets created in the period that match the filters, including staff requests. Spam, trash and merged tickets are left out.</dd>
-                                <dt>First reply</dt><dd>From the ticket being created to the first public reply by a person (King's answers do not count). Median: half were faster. 90th percentile: 9 in 10 were faster.</dd>
+                                <dt>First reply</dt><dd>From the ticket being created to the first public reply by a person (Mr. GEE's answers do not count). Median: half were faster. 90th percentile: 9 in 10 were faster.</dd>
                                 <dt>Resolution time</dt><dd>From creation to the latest resolution, for tickets resolved in the period, in elapsed calendar time.</dd>
                                 <dt>SLA met</dt><dd>Of tickets with a deadline that has passed or been met, the share that met it. A missed deadline stays missed even if the ticket is fixed later. Paused time (waiting on the customer) is excluded when pausing is on.</dd>
                                 <dt>Solved first time</dt><dd>Resolved tickets that were never reopened.</dd>
                                 <dt>Rating</dt><dd>Share of ratings that were 4 or 5 stars, out of the ratings received (with how many were asked).</dd>
-                                <dt>King solved</dt><dd>Chats where King answered and the customer never needed a person. "Confirmed" means the customer pressed "This solved it"; the rest simply ended. Handed over: King passed the chat to a person.</dd>
+                                <dt>Mr. GEE solved</dt><dd>Chats where Mr. GEE answered and the customer never needed a person. "Confirmed" means the customer pressed "This solved it"; the rest simply ended. Handed over: Mr. GEE passed the chat to a person.</dd>
                                 <dt>Times</dt><dd id="cs_basis">Server time zone.</dd>
                             </dl>
                     </section>

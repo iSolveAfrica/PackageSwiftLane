@@ -20,10 +20,11 @@
     if (!text || !live) return;
     bubble(true, text); q.value = '';
     var t = typing();
-    SL.post(url, { action: 'send', message: text, conversation_id: conv }).then(function (j) {
+    var spoken = !!form.__voiceTurn; form.__voiceTurn = false; // spoken question (dataJs/sl/voice.js)
+    SL.post(url, { action: 'send', message: text, conversation_id: conv, voice: spoken ? 1 : 0 }).then(function (j) {
       t.remove();
       if (j.conversation_id) { conv = j.conversation_id; history.replaceState(null, '', 'ai_assistant.php?c=' + conv); }
-      if (!j.ok) { var e = bubble(false, j.error || j.message || ((window.SL_KING || 'King') + ' could not answer.')); e.querySelector('.ai-b').style.background = 'var(--red-bg)'; return; }
+      if (!j.ok) { var e = bubble(false, j.error || j.message || ((window.SL_KING || 'Mr. GEE') + ' could not answer.')); e.querySelector('.ai-b').style.background = 'var(--red-bg)'; return; }
       bubble(false, j.answer, j.tools);
     }).catch(function () { t.remove(); SL.toast('Network error', true); });
   }

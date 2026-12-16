@@ -28,7 +28,7 @@
     CS.Chat = function ($root, opts) {
         var self = this;
         opts = opts || {};
-        var king = opts.king || { on: false, name: 'King' };
+        var king = opts.king || { on: false, name: 'Mr. GEE' };
         var st = { conv: 0, last: 0, owner: king.on ? 'ai_active' : 'handoff_queued', ownerName: '', ticketRef: '', busy: false, files: [], timer: null, delay: 4000, seen: {} };
 
         $root.html(
@@ -116,7 +116,7 @@
         }
 
         function header() {
-            var s = st.owner, name = king.name || 'King', line = '';
+            var s = st.owner, name = king.name || 'Mr. GEE', line = '';
             if (s === 'ai_active') { line = 'Ask for a person any time'; }
             else if (s === 'handoff_queued') { name = 'Support team'; line = 'Waiting for a person · we reply here'; }
             else if (s === 'human_active') { name = st.ownerName ? st.ownerName + ' · Support team' : 'Support team'; line = 'You are chatting with a person'; }
@@ -155,7 +155,7 @@
                         + (link ? '<a href="' + CS.esc(link) + '">Open</a>' : '') + '</div>';
                 }).join('') + '</div>';
             }
-            var who = type === 'king' ? (m.author || 'King') + ' · AI' : (type === 'staff' ? m.author : '');
+            var who = type === 'king' ? (m.author || 'Mr. GEE') + ' · AI' : (type === 'staff' ? m.author : '');
             var meta = (who ? CS.esc(who) + ' · ' : '') + CS.esc(m.created_at ? CS.when(m.created_at) : '');
             return '<div class="' + cls + '" data-id="' + CS.esc(m.id) + '">' + av + '<div><div class="swl-cs-bubble">' + body + cards + CS.attachments(m.attachments) + '</div>'
                 + (type !== 'system' && meta ? '<div class="swl-cs-meta">' + meta + '</div>' : '') + '</div></div>';
@@ -246,7 +246,7 @@
             var $tmp = $thread.find('[data-id="' + tmpId + '"]');
             $tmp.find('.swl-cs-meta').text('Sending…');
             toBottom();
-            if (st.owner === 'ai_active') { typing(true, (king.name || 'King') + ' is checking…'); }
+            if (st.owner === 'ai_active') { typing(true, (king.name || 'Mr. GEE') + ' is checking…'); }
             ensureConv().then(function () {
                 return CS.post(opts.url, { action: 'send', conversation_id: st.conv, message: text, client_msg_id: cid, after: st.last, files: files.map(function (f) { return f.token; }) });
             }).done(function (r) {

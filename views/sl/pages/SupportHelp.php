@@ -1,7 +1,7 @@
 <?php
 /**
  * SupportHelp - the customer's Help & Support page (support.php), replacing views/support/hub.php.
- * Left: the chat with King (AI) or a person. Right: the customer's requests, earlier chats and help articles.
+ * Left: the chat with Mr. GEE (AI) or a person. Right: the customer's requests, earlier chats and help articles.
  * Everything talks to the unchanged ajax/support/customer_ajax.php (dataJs/sl/support_help.js):
  * bootstrap, poll, start, send, human, solved, upload, ticket, ticket_create, ticket_reply, rate, help, kb_vote.
  * The floating chat button (views/support/widget.php) stays hidden on this page, as before.
@@ -29,7 +29,7 @@ $cfg = $d['cfg'];
       <?php endforeach; ?>
     </div>
     <div class="row g6 wrap" id="hp-files"></div>
-    <form class="row g8" id="hp-form" autocomplete="off">
+    <form class="row g8" id="hp-form" autocomplete="off" data-voice data-voice-in="#hp-text" data-voice-log="#hp-thread" data-voice-answer=".bub:not(.me)">
       <label class="sl-ib" title="Attach a photo or PDF" style="cursor:pointer"><i class="ic ic-sm i-paperclip" aria-hidden="true"></i><span class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Attach a photo or PDF</span><input type="file" id="hp-file" accept="image/*,application/pdf,text/plain" hidden></label>
       <textarea class="sl-in grow" id="hp-text" rows="1" maxlength="4000" placeholder="Write a message…" aria-label="Message" style="resize:none;min-height:40px"></textarea>
       <button type="submit" class="sl-btn" id="hp-send"><i class="ic ic-sm i-send" aria-hidden="true"></i>Send</button>

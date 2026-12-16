@@ -129,9 +129,9 @@ $rank = function (array $rows, string $valueKey, callable $labelFn, callable $su
     <?php if (!empty($d['aiOn'])): ?>
     <div class="si-chips"><?php foreach (['What needs my attention today?', 'Which customers are growing or slowing down?', 'Which items should we plan space for next month?', 'How does this month compare with the last 12 months?', 'Who owes the most and what should we chase?'] as $c): ?><button type="button" data-si-ask="<?= h($c) ?>"><?= h($c) ?></button><?php endforeach; ?></div>
     <form class="si-askf" data-si-form><input class="sl-in" name="q" maxlength="400" placeholder="Ask anything about shipments, e.g. which customer shipped the most laptops?" aria-label="Question about shipments"><button class="sl-btn sm" type="submit">Ask</button></form>
-    <div class="si-out" data-si-out aria-live="polite"><p class="mut sm">The brief reads the figures on this page (same branch scope) and suggests what to do next. Answers come from the AI set up on Tools > King.</p></div>
+    <div class="si-out" data-si-out data-voice-read aria-live="polite"><p class="mut sm">The brief reads the figures on this page (same branch scope) and suggests what to do next. Answers come from the AI set up on Tools > Mr. GEE.</p></div>
     <?php else: ?>
-    <p class="mut sm" style="margin:0"><?= h(cdp_kingName()) ?> is not set up yet. A super admin turns it on in Tools > King; the shipment brief and questions then appear here.</p>
+    <p class="mut sm" style="margin:0"><?= h(cdp_kingName()) ?> is not set up yet. A super admin turns it on in Tools > Mr. GEE; the shipment brief and questions then appear here.</p>
     <?php endif; ?>
   </article>
 </section>

@@ -244,9 +244,12 @@ if (!function_exists('cdp_aiSettings')) {
             'key_openrouter' => '',
             'audience'       => 'all',     // all | staff
             'effort'         => 'medium',  // low | medium | high (Claude)
-            'max_rounds'     => '8',       // tool rounds per question
+            'max_rounds'     => '12',      // tool rounds per question (an agent plans and follows up: room for chained lookups)
             'instructions'   => '',        // extra house rules for the assistant
             'suggest_pages'  => '1',       // let the assistant file page ideas
+            'voice_tts'      => 'auto',    // auto: the OpenAI voice when key_openai is set, else the browser's | browser
+            'voice_name'     => 'onyx',    // OpenAI voice for Mr. GEE (alloy, ash, ballad, coral, echo, fable, nova, onyx, sage, shimmer, verse)
+            'voice_lang'     => 'en-GB',   // language the microphone listens for
         ];
     }
 
@@ -473,7 +476,7 @@ if (!function_exists('cdp_aiPageCatalogue')) {
             ['my_bills.php', 'My Bills', 'A customer\'s own invoices.', 'view_my_bills'],
             ['client_virtual_mail_box_addresses.php', 'My Virtual Addresses', 'A customer\'s overseas shipping addresses.', 'client_virtual_mail_box_addresses'],
             ['track.php', 'Public Tracking', 'Track any shipment by its tracking number.', ''],
-            ['ai_assistant.php', 'King', 'Chat with King.', ''],
+            ['ai_assistant.php', 'Mr. GEE', 'Chat with Mr. GEE.', ''],
         ];
     }
 
@@ -867,6 +870,8 @@ if (!function_exists('cdp_aiLogQuestion')) {
             'list_statuses'     => 'Statuses',
             'suggest_page'      => 'Page ideas',
             'remember_fact'     => 'Teaching the assistant',
+            'remember_about_me' => 'Personal memory',
+            'platform_activity' => 'Who is online & what they did',
         ];
     }
 }

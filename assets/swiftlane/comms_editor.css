@@ -218,7 +218,7 @@ html.ce-lock{overflow:hidden}
 .ce-pv-stage{display:flex;justify-content:center;background:#E9E5DE;border-radius:12px;padding:12px}
 .ce-pv-stage iframe{width:100%;height:62vh;border:0;background:#fff;border-radius:6px;transition:width .2s}
 
-/* Write with King */
+/* Write with Mr. GEE */
 .ce-king{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--violet) 28%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--violet-bg) 70%,var(--card)),var(--card))}
 .ce-k-hd{display:flex;align-items:center;gap:8px}
 .ce-k-av{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--violet);color:#fff;font-size:14px}

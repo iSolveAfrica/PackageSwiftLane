@@ -4,8 +4,8 @@
  * app, on UltraMsg (the instance the app already sends with). Link the phone
  * with a QR code, read every chat and group with its history, reply with text,
  * pictures and documents, see delivery and read ticks, and work each chat with
- * the customer and their shipments beside it (assign, close, hand to King,
- * King's reply suggestions, quick replies, tags, open a ticket). Administrators
+ * the customer and their shipments beside it (assign, close, hand to Mr. GEE,
+ * Mr. GEE's reply suggestions, quick replies, tags, open a ticket). Administrators
  * also export contacts and group members (CSV / Excel) and save them as
  * contacts campaigns can reach.
  * View views/sl/pages/WhatsAppWeb.php, script dataJs/sl/whatsapp_web.js,

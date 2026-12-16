@@ -131,7 +131,7 @@ $tabs = [
                         <div class="swl-dev-card">
                             <div class="swl-dev-toolbar">
                                 <label class="swl-cs-sr" for="dv_log_src">Source</label>
-                                <select class="custom-select" id="dv_log_src"><option value="">All sources</option><option value="activity">Application activity</option><option value="messages">Messages (e-mail, SMS, WhatsApp)</option><option value="ai">King AI</option><option value="php">PHP errors</option><option value="alerts">Alerts</option></select>
+                                <select class="custom-select" id="dv_log_src"><option value="">All sources</option><option value="activity">Application activity</option><option value="messages">Messages (e-mail, SMS, WhatsApp)</option><option value="ai">Mr. GEE AI</option><option value="php">PHP errors</option><option value="alerts">Alerts</option></select>
                                 <label class="swl-cs-sr" for="dv_log_lvl">Level</label>
                                 <select class="custom-select" id="dv_log_lvl"><option value="">All levels</option><option value="INFO">Info</option><option value="WARN">Warning</option><option value="ERROR">Error</option></select>
                                 <label class="swl-cs-sr" for="dv_log_win">Time window</label>

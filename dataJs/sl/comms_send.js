@@ -1,6 +1,6 @@
 /* Send page (comms_send.php, views/sl/pages/CommsSend.php): one person, several people or a
  * campaign. Uses the shared editor kit (dataJs/sl/comms_editor.js: WhatsApp and SMS phones, the
- * e-mail canvas, Write with King) and posts to ajax/comms/send_ajax.php. Plain JS, needs swiftlane.js. */
+ * e-mail canvas, Write with Mr. GEE) and posts to ajax/comms/send_ajax.php. Plain JS, needs swiftlane.js. */
 (function () {
     'use strict';
     var AJAX = 'ajax/comms/send_ajax.php';

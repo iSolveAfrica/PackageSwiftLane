@@ -8,7 +8,7 @@ $slBoardCss = $slPage['board'] ? 'assets/swiftlane/pages/' . $slPage['board'] . 
 <meta name="csrf-param" content="<?= h(cdp_csrf_param()) ?>">
 <meta name="csrf-token" content="<?= h(cdp_csrf_token()) ?>">
 <meta name="color-scheme" content="light dark">
-<script>window.SL_KING = <?= json_encode(function_exists('cdp_kingName') ? cdp_kingName() : 'King', JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
+<script>window.SL_KING = <?= json_encode(function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE', JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
 <?php require_once CDP_ROOT . '/helpers/sl_maps.php'; ?>
 <script>window.SL_MAPS = <?= json_encode(sl_mapsPublic(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) ?>;</script>
 <script defer src="<?= h(cdp_asset('assets/swiftlane/slmaps.js')) ?>"></script>

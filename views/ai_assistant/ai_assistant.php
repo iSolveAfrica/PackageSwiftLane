@@ -129,7 +129,7 @@ if ($canManage || $canInsights) {
                                             Choose the provider (Claude, OpenAI or OpenRouter), paste the API key, pick a model and switch it on in
                                             <a href="ai_assistant_settings.php">Assistant Settings</a>.
                                         <?php else : ?>
-                                            Ask a super admin to set it up under Tools &gt; King.
+                                            Ask a super admin to set it up under Tools &gt; Mr. GEE.
                                         <?php endif; ?>
                                     </div>
                                 <?php endif; ?>

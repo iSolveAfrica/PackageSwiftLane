@@ -177,7 +177,7 @@ $money = fn($v) => trim($cur . ' ' . number_format((float) $v, (float) $v > 0 &&
 <li>Customers change their choices on <a href="<?= h($d['links']['prefs']) ?>">Notification preferences</a> (the only preferences the senders read).</li></ul></div>
 </section>
 
-<!-- King -->
+<!-- Mr. GEE -->
 <form class="sl-card col g16 cs-sec" id="cs-king" data-sl-form action="<?= h($ajax) ?>" method="post">
 <input type="hidden" name="action" value="save_king">
 <div class="sl-ch" style="margin:0"><div><h2 class="sl-ct"><?= h($kg['name']) ?> on WhatsApp</h2><span class="mut sm"><?= h($kg['name']) ?> answers customers in WhatsApp first and hands over to a person when asked or unsure.</span></div><button class="sl-btn sm" type="submit">Save</button></div>

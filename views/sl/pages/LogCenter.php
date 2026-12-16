@@ -35,7 +35,7 @@ $icons = ['overview' => 'i-grid', 'activity' => 'i-clock', 'staff' => 'i-users',
       </button>
     <?php endforeach; ?>
     <span class="grow"></span>
-    <?php if ($c['ai']): ?><span class="lc-ai-pill"><i class="ic ic-sm i-spark" aria-hidden="true"></i><?= h($c['king']) ?> AI on</span><?php else: ?><span class="lc-ai-pill off" title="Connect an AI provider under Tools › King to ask questions in plain English">AI off</span><?php endif; ?>
+    <?php if ($c['ai']): ?><span class="lc-ai-pill"><i class="ic ic-sm i-spark" aria-hidden="true"></i><?= h($c['king']) ?> AI on</span><?php else: ?><span class="lc-ai-pill off" title="Connect an AI provider under Tools › Mr. GEE to ask questions in plain English">AI off</span><?php endif; ?>
   </nav>
 
   <div class="lc-body" data-lc-body aria-live="polite">

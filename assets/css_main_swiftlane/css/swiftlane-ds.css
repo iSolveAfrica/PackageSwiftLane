@@ -2211,7 +2211,7 @@ a:has(> .btn:only-child) { display: inline-flex; max-width: 100%; }
 }
 
 /* ── 25. Customer Service (support*.php) ─────────────────────────────────────
-   Support Hub + King chat (customers), the chat button on customer pages,
+   Support Hub + Mr. GEE chat (customers), the chat button on customer pages,
    the staff inbox, the ticket workspace, settings and reports. Built from the
    tokens only; status colours carry a text label too. */
 .swl-cs-muted { color: var(--slate-400); }

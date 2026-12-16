@@ -1,0 +1,27 @@
+/* Voice for the AI chats (dataJs/sl/voice.js): microphone, talk mode, Listen buttons */
+.slv-form{align-items:flex-end}
+.slv-mic,.slv-talk{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line-2);background:var(--card);color:var(--ink);display:inline-grid;place-items:center;cursor:pointer;padding:0;transition:background .15s,color .15s,box-shadow .15s}
+.slv-mic svg,.slv-talk svg,.slv-say svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.slv-mic:hover,.slv-talk:hover{background:var(--hover)}
+.slv-mic.on{background:#E5484D;border-color:#E5484D;color:#fff;box-shadow:0 0 0 0 rgba(229,72,77,.5);animation:slv-ring 1.4s infinite}
+.slv-mic.on svg{fill:#fff;stroke:none}
+.slv-talk.on{background:var(--ink);border-color:var(--ink);color:var(--inverse)}
+.slv-mic.off,.slv-talk.off{opacity:.45}
+@keyframes slv-ring{70%{box-shadow:0 0 0 10px rgba(229,72,77,0)}100%{box-shadow:0 0 0 0 rgba(229,72,77,0)}}
+.slv-bar{--lvl:.3;display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:10px 12px;border-radius:14px;background:var(--ink);color:var(--inverse);font-size:13.5px}
+.slv-bar[hidden]{display:none}
+.slv-bar b{font-weight:600;white-space:nowrap}.slv-bar small{flex:1;min-width:0;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slv-end{flex:none;height:30px;padding:0 12px;border-radius:999px;border:0;background:rgba(255,255,255,.16);color:inherit;font:500 12.5px var(--font,inherit);cursor:pointer}
+.slv-orb{display:inline-flex;align-items:center;gap:3px;height:20px}
+.slv-orb i{display:block;width:3px;height:6px;border-radius:2px;background:currentColor;opacity:.9}
+.slv-bar.is-l .slv-orb i{animation:slv-eq .9s ease-in-out infinite}.slv-bar.is-l .slv-orb i:nth-child(2){animation-delay:.15s}.slv-bar.is-l .slv-orb i:nth-child(3){animation-delay:.3s}.slv-bar.is-l .slv-orb i:nth-child(4){animation-delay:.45s}
+.slv-bar.is-s .slv-orb i{background:#5CD6A0;animation:slv-eq .6s ease-in-out infinite}.slv-bar.is-s .slv-orb i:nth-child(2n){animation-delay:.2s}
+.slv-bar.is-w .slv-orb i{animation:slv-dot 1.2s ease-in-out infinite;height:5px}.slv-bar.is-w .slv-orb i:nth-child(2){animation-delay:.15s}.slv-bar.is-w .slv-orb i:nth-child(3){animation-delay:.3s}.slv-bar.is-w .slv-orb i:nth-child(4){animation-delay:.45s}
+@keyframes slv-eq{0%,100%{height:5px}50%{height:18px}}
+@keyframes slv-dot{0%,100%{opacity:.3}50%{opacity:1}}
+.slv-say{display:inline-flex;align-items:center;gap:5px;margin-top:8px;height:28px;padding:0 10px 0 8px;border-radius:999px;border:1px solid var(--line-2);background:var(--card);color:var(--ink-2);font:500 12.5px var(--font,inherit);cursor:pointer}
+.slv-say svg{width:15px;height:15px}
+.slv-say:hover{background:var(--hover);color:var(--ink)}
+.slv-say.on{background:var(--ink);border-color:var(--ink);color:var(--inverse)}
+.slv-say.on svg{animation:slv-dot 1s infinite}
+@media (prefers-reduced-motion:reduce){.slv-mic.on,.slv-orb i,.slv-say.on svg{animation:none!important}}

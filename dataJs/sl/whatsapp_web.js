@@ -10,7 +10,7 @@
   var CFG = {};
   try { CFG = JSON.parse(root.getAttribute('data-cfg') || '{}'); } catch (e) { CFG = {}; }
   var AJAX = CFG.ajax || 'ajax/comms/wa_web_ajax.php';
-  var KING = CFG.king || 'King';
+  var KING = CFG.king || 'Mr. GEE';
   var $ = function (id) { return document.getElementById(id); };
   var conn = $('ww_conn'), app = $('ww_app'), list = $('ww_list'), main = $('ww_main'), panel = $('ww_panel'), note = $('ww_note');
   var S = { state: '', filter: 'all', q: '', chat: null, chatId: '', lsig: '', msig: '', rows: [], counts: {}, messages: [], customer: null,
@@ -541,7 +541,7 @@
     $('ww_qr_rows').appendChild(div);
   }
 
-  /* ---------- King ---------- */
+  /* ---------- Mr. GEE ---------- */
   function openKing(tone) {
     var k = $('ww_king'), b = root.querySelector('[data-ww="king"]');
     closeQuick();
@@ -604,7 +604,7 @@
         h += '<section class="ww-pc"><h3>Customer</h3><p class="mut sm">This number is not linked to a customer account (no account has this phone number).</p></section>';
       }
     }
-    // Conversation: status, owner, King
+    // Conversation: status, owner, Mr. GEE
     var closed = c.status === 'closed';
     h += '<section class="ww-pc"><h3>Conversation</h3><dl class="ww-dl"><dt>Status</dt><dd>' + (closed ? '<span class="sl-pill plain">Closed</span>' : c.bot ? '<span class="sl-pill onway">With ' + esc(KING) + '</span>' : '<span class="sl-pill delivered">Open</span>') + '</dd>' +
       '<dt>Assigned</dt><dd>' + (c.assignee ? esc(c.assignee === CFG.me ? 'You' : c.assignee_name) : '<span class="mut">Nobody</span>') + '</dd></dl><div class="ww-acts">';

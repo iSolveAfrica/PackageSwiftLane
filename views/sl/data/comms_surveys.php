@@ -5,7 +5,7 @@
  * Results (KPIs, trend, per question, by rider and branch, comments and low
  * scores, every answer) for a period and a form; the survey forms with what
  * they sent; the statuses a form can be sent after; the pop-up settings; the
- * invitation message switches (trigger "survey" on Automations); King.
+ * invitation message switches (trigger "survey" on Automations); Mr. GEE.
  * Forms and settings are saved by ajax/comms/surveys_ajax.php; the invitation
  * text by ajax/comms/automation_ajax.php (key "survey", the shared editor).
  */
@@ -18,7 +18,7 @@ function sl_csvCanEdit($u = null): bool
     return cdp_opsRank($u) >= 3;
 }
 
-/** King for the builder and the invitation editor. */
+/** Mr. GEE for the builder and the invitation editor. */
 function sl_csvAi(): array
 {
     require_once CDP_ROOT . '/helpers/comms_ai.php';

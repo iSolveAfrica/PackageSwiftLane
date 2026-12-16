@@ -346,7 +346,7 @@
     function group(label, html, id) { return '<div class="form-group"><label' + (id ? ' for="' + id + '"' : '') + '>' + CS.esc(label) + '</label>' + html + '</div>'; }
     function section(title, html) { return '<div class="swl-cs-section">' + CS.esc(title) + '</div><div>' + html + '</div>'; }
 
-    // ── Side cards (canvas: customer, King's summary, actions, shipments, service level) ──
+    // ── Side cards (canvas: customer, Mr. GEE's summary, actions, shipments, service level) ──
     var REC_ICON = { shipment: 'solar:plain-2-linear', pickup: 'solar:map-point-linear', package: 'solar:box-linear', consolidation: 'solar:layers-linear' };
     function drawSide() {
         var t = D.ticket, c = D.customer;
@@ -513,8 +513,8 @@
     var EVENTS = {
         'ticket.created': 'Ticket created', 'ticket.updated': 'Changed', 'ticket.reopened': 'Reopened', 'ticket.resolved': 'Resolved', 'ticket.merged': 'Merged',
         'ticket.tags': 'Tags', 'ticket.linked': 'Record linked', 'ticket.unlinked': 'Record unlinked', 'ticket.assigned': 'Assigned',
-        'ownership.handoff_queued': 'Waiting for a person', 'ownership.human_active': 'A person took the chat', 'ownership.ai_active': 'Chat back with King',
-        'ownership.resolved': 'Chat resolved', 'ownership.transferred': 'Chat taken over', 'conversation.started': 'Chat started', 'king.discarded': 'Late answer from ' + (V.king || 'King') + ' discarded',
+        'ownership.handoff_queued': 'Waiting for a person', 'ownership.human_active': 'A person took the chat', 'ownership.ai_active': 'Chat back with Mr. GEE',
+        'ownership.resolved': 'Chat resolved', 'ownership.transferred': 'Chat taken over', 'conversation.started': 'Chat started', 'king.discarded': 'Late answer from ' + (V.king || 'Mr. GEE') + ' discarded',
         'ticket.acknowledged': 'Customer acknowledged', 'task.created': 'Task added', 'ai.summary': 'AI summary', 'rule.ran': 'Automation ran',
         'proposal.approved': 'Approved', 'proposal.declined': 'Declined', 'bulk.update': 'Bulk change',
         'sla.warning': 'SLA warning', 'sla.breached': 'SLA missed', 'proposal.created': 'Approval asked', 'proposal.decided': 'Approval decided',

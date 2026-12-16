@@ -2288,7 +2288,7 @@ if (!function_exists('cdp_commFindUserByPhone')) {
     /**
      * WHERE clause shared by the inbox list and its counts, so the two always
      * agree. $status: '' (all), 'open' (waiting for a person), 'mine'
-     * (assigned to me, not closed), 'bot' (with King), 'closed'.
+     * (assigned to me, not closed), 'bot' (with Mr. GEE), 'closed'.
      */
     function cdp_commThreadWhere($status, $q, array &$b)
     {
@@ -2343,8 +2343,8 @@ if (!function_exists('cdp_commFindUserByPhone')) {
     /**
      * Conversations waiting for a person: the sidebar badge, the Communications
      * tab and the inbox's "Waiting for a person" filter all use this one figure.
-     * Definition: status 'open'. An unread message in a thread King is handling
-     * (status 'bot') is being answered by King, so it does not wait for a
+     * Definition: status 'open'. An unread message in a thread Mr. GEE is handling
+     * (status 'bot') is being answered by Mr. GEE, so it does not wait for a
      * person; a handoff or a failed bot answer sets the status to 'open'.
      * One COUNT per request (static cache).
      */

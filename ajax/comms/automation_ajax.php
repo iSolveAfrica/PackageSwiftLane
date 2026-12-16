@@ -6,7 +6,7 @@
  * POST only (CSRF checked by require_login). action =
  *   template_get    key, language                  the editor's values for a status or event key
  *   template_save   key, channel, language, enabled (1/0, optional), subject, body,
- *                   e-mail: html + design_json (canvas) or blocks (studio JSON from King),
+ *                   e-mail: html + design_json (canvas) or blocks (studio JSON from Mr. GEE),
  *                   wa_template_name / _lang / _params (WhatsApp Cloud), via_ai
  *   template_reset  key, channel, language         back to the predefined text
  *   save_rule       key, channel, value            one trigger channel on/off (sl-toggle data-sl-save)
@@ -16,7 +16,7 @@
  *   inapp_reset     key
  *   test_send       key, channel, subject, body, html   a test to yourself (e-mail, or your own phone)
  *   ai              key, channel, tone, instruction, subject, body, blocks
- *                   Write with King: answers {success, proposals: {<channel>: {...}}, model, assistant}
+ *                   Write with Mr. GEE: answers {success, proposals: {<channel>: {...}}, model, assistant}
  *                   (the shape dataJs/sl/comms_editor.js expects); never saves
  *   legacy_get      key (legacy:<source>)         the legacy template rows per channel
  *   legacy_save     key, channel, table, id, subject, body | html + design_json
@@ -76,7 +76,7 @@ $keyOk = function (bool $allowLegacy = false) use ($key) {
         sl_json(['success' => false, 'message' => 'Unknown status.'], 422);
     }
 };
-/** A simple per-user hourly limit (session): tests cost money, King calls cost tokens. */
+/** A simple per-user hourly limit (session): tests cost money, Mr. GEE calls cost tokens. */
 $limit = function (string $what, int $max) {
     $now = time();
     $hits = array_values(array_filter((array) ($_SESSION['sl_ca_rate'][$what] ?? []), function ($t) use ($now) { return (int) $t > $now - 3600; }));
@@ -378,7 +378,7 @@ switch ($action) {
         }
         $finish($res, (string) $me->phone, '', $text, 'Test sent to your phone ' . $me->phone);
 
-    // ---------------------------------------------------------------- King
+    // ---------------------------------------------------------------- Mr. GEE
     case 'ai':
         $keyOk(true);
         $chOk(['whatsapp', 'sms', 'email', 'inapp']);
@@ -544,7 +544,7 @@ function sl_caCleanHtml(string $html, bool $legacy): string
     return $park ? strtr($out, $park) : $out;
 }
 
-/** cdp_commAiDraft result -> the editor kit's King answer. */
+/** cdp_commAiDraft result -> the editor kit's Mr. GEE answer. */
 function sl_caAiAnswer(array $res, string $channel, string $key): array
 {
     if (empty($res['ok'])) {
@@ -564,12 +564,12 @@ function sl_caAiAnswer(array $res, string $channel, string $key): array
         $p['preview'] = $res['preview'];
     }
     cdp_activityLog(['module' => 'notifications', 'verb' => 'other', 'action' => 'automations.ai', 'outcome' => 'ok', 'entity_type' => 'notification',
-        'entity_label' => $key, 'summary' => ($res['assistant'] ?? 'King') . ' proposed ' . (SL_CA_CHANNELS + ['inapp' => 'In-app'])[$channel] . ' text for ' . cdp_commTriggerLabel($key) . ' (not saved)']);
+        'entity_label' => $key, 'summary' => ($res['assistant'] ?? 'Mr. GEE') . ' proposed ' . (SL_CA_CHANNELS + ['inapp' => 'In-app'])[$channel] . ' text for ' . cdp_commTriggerLabel($key) . ' (not saved)']);
     return ['success' => true, 'proposals' => [$channel => $p], 'model' => (string) ($res['model'] ?? ''), 'assistant' => (string) ($res['assistant'] ?? '')];
 }
 
 /**
- * Write with King for an old-screen template: the text keeps the [TAGS] that
+ * Write with Mr. GEE for an old-screen template: the text keeps the [TAGS] that
  * screen fills, and nothing else. Unknown tags are removed with a warning.
  */
 function sl_caLegacyAi(string $key, string $channel, string $tone, string $instruction, string $subject, string $body): array

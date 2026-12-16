@@ -9,7 +9,7 @@
 /**
  * Customer Service — the helpdesk core.
  *
- * Customers talk to King (the AI agent, helpers/support_king.php) or ask for a
+ * Customers talk to Mr. GEE (the AI agent, helpers/support_king.php) or ask for a
  * person at any time. Staff work every case from one inbox. This file holds
  * everything that is not the language model:
  *
@@ -17,7 +17,7 @@
  *   - settings, access rules, public references
  *   - conversations, messages and the ownership state machine
  *       ai_active -> handoff_queued -> human_active -> resolved
- *     which is separate from the ticket status and is what stops King from
+ *     which is separate from the ticket status and is what stops Mr. GEE from
  *     answering once a person owns the conversation
  *   - tickets: lifecycle, version checks, tags, followers, links, tasks, merge
  *   - SLA clocks (first response / resolution, pause while waiting on the
@@ -370,16 +370,16 @@ if (!function_exists('cdp_csSettings')) {
         return [
             'seeded'            => '0',
             'king_mode'         => 'off',        // off | copilot | customer
-            'king_always'       => '1',          // AI-first support: King opens and owns every new chat until a person takes it
-            'king_reclaim_min'  => '60',         // minutes with no reply from the team before King takes a waiting chat back; 0 = never
-            'king_name'         => 'King',
-            'king_greeting'     => "Hi, I'm King, the Swift Lane support assistant. I can check your shipments, packages and bills, explain where things stand, and get you to a person whenever you want.",
+            'king_always'       => '1',          // AI-first support: Mr. GEE opens and owns every new chat until a person takes it
+            'king_reclaim_min'  => '60',         // minutes with no reply from the team before Mr. GEE takes a waiting chat back; 0 = never
+            'king_name'         => 'Mr. GEE',
+            'king_greeting'     => "Hi, I'm Mr. GEE, the Swift Lane support assistant. I can check your shipments, packages and bills, explain where things stand, and get you to a person whenever you want.",
             'king_instructions' => '',
-            'king_max_turns'    => '12',         // King turns in one conversation before it hands over
+            'king_max_turns'    => '12',         // Mr. GEE turns in one conversation before it hands over
             'king_max_rounds'   => '6',          // tool lookups per answer
             'king_daily_budget' => '0',          // AI answers per day across all customers; 0 = no cap
             'copilot_enabled'   => '1',
-            'languages'         => 'en',         // languages King answers in (comma list)
+            'languages'         => 'en',         // languages Mr. GEE answers in (comma list)
             'business_hours'    => '',           // shown to customers when queued; nothing is shown when empty
             'offline_note'      => 'A member of our team will reply here as soon as they are available. You do not need to stay on this page: we will notify you.',
             'ack_enabled'       => '1',          // acknowledge new tickets once
@@ -418,7 +418,14 @@ if (!function_exists('cdp_csSettings')) {
     function cdp_csSetting($key, $default = '')
     {
         $all = cdp_csSettings();
-        return array_key_exists($key, $all) ? $all[$key] : $default;
+        $v = array_key_exists($key, $all) ? $all[$key] : $default;
+        // The assistant was called "King" before it became "Mr. GEE": saved texts that still use the old default name
+        // (greeting, instructions, ...) say the current name. A name changed to something else is left alone.
+        if (is_string($v) && strpos($v, 'King') !== false && strpos((string) $key, 'king') === 0) {
+            if ($key === 'king_name') return strcasecmp(trim($v), 'King') === 0 ? 'Mr. GEE' : $v;
+            $v = preg_replace('/\bKing\b/', function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE', $v);
+        }
+        return $v;
     }
 
     function cdp_csSettingSet($key, $value, $userId = null)
@@ -443,7 +450,7 @@ if (!function_exists('cdp_csIsAgent')) {
         return is_object($user) && !empty($user->logged_in) && cdp_roleRankById((int) $user->userlevel) >= 2;
     }
 
-    /** Administrators configure it (teams, rules, SLA, King, knowledge publishing). */
+    /** Administrators configure it (teams, rules, SLA, Mr. GEE, knowledge publishing). */
     function cdp_csIsAdmin($user)
     {
         return is_object($user) && !empty($user->logged_in) && cdp_roleRankById((int) $user->userlevel) >= 3;
@@ -568,7 +575,7 @@ if (!function_exists('cdp_csStatuses')) {
 
     function cdp_csOwnerStates()
     {
-        return ['ai_active' => 'King is answering', 'handoff_queued' => 'Waiting for a person', 'human_active' => 'With a person', 'resolved' => 'Resolved'];
+        return ['ai_active' => 'Mr. GEE is answering', 'handoff_queued' => 'Waiting for a person', 'human_active' => 'With a person', 'resolved' => 'Resolved'];
     }
 
     /** Normalised tag: lower case, letters, digits and dashes, max 40. */
@@ -622,8 +629,8 @@ if (!function_exists('cdp_csNewRef')) {
 if (!function_exists('cdp_csConvCreate')) {
 
     /**
-     * AI-first support: every new chat starts with King (the account answers, plus the AI when a provider is
-     * configured) and only reaches people through a handover. On unless king_always is switched off AND King
+     * AI-first support: every new chat starts with Mr. GEE (the account answers, plus the AI when a provider is
+     * configured) and only reaches people through a handover. On unless king_always is switched off AND Mr. GEE
      * is not answering customers.
      */
     function cdp_csAiFirst()
@@ -759,7 +766,7 @@ if (!function_exists('cdp_csConvCreate')) {
         $rows = cdp_csQ("SELECT m.*, TRIM(CONCAT(COALESCE(u.fname,''),' ',COALESCE(u.lname,''))) AS author_name
             FROM cdb_cs_messages m LEFT JOIN cdb_users u ON u.id = m.author_id
             WHERE " . implode(' AND ', $where) . " AND m.id > :after ORDER BY m.id ASC LIMIT " . (int) $limit, $b);
-        $king = cdp_csSetting('king_name', 'King');
+        $king = cdp_kingName();
         return array_map(function ($m) use ($audience, $king) {
             $name = (string) $m->author_name;
             if ($m->author_type === 'king') {
@@ -847,7 +854,7 @@ if (!function_exists('cdp_csOwnerTransitions')) {
         return true;
     }
 
-    /** Does this text ask for a person? Checked before King is called. */
+    /** Does this text ask for a person? Checked before Mr. GEE is called. */
     function cdp_csWantsHuman($text)
     {
         $t = mb_strtolower((string) $text);
@@ -889,7 +896,7 @@ if (!function_exists('cdp_csOwnerTransitions')) {
         }
         if (($moved || $newTicket) && $ticketId) {
             // The handover packet: what the person picking this up needs, so the customer never repeats themselves.
-            $lines = ["**Handover from " . cdp_csSetting('king_name', 'King') . "**", '', '- Reason: ' . ($reason ?: 'Customer asked for a person')];
+            $lines = ["**Handover from " . cdp_kingName() . "**", '', '- Reason: ' . ($reason ?: 'Customer asked for a person')];
             foreach (['summary' => 'Summary', 'facts' => 'Verified facts', 'attempted' => 'Already tried', 'outstanding' => 'Still needed', 'entities' => 'Records'] as $k => $label) {
                 if (!empty($packet[$k])) {
                     $v = is_array($packet[$k]) ? implode('; ', array_map('strval', $packet[$k])) : (string) $packet[$k];
@@ -907,7 +914,7 @@ if (!function_exists('cdp_csOwnerTransitions')) {
             $hours = trim((string) cdp_csSetting('business_hours', ''));
             $tk = cdp_csTicket($ticketId);
             if (!empty($packet['short_note'])) {
-                // The King chat: King already said what happens next and the chat's header shows the queue, so only the facts.
+                // The Mr. GEE chat: Mr. GEE already said what happens next and the chat's header shows the queue, so only the facts.
                 $note = ($tk ? 'Reference **' . $tk->public_ref . '**' : '') . ($hours !== '' ? ($tk ? ' · ' : '') . 'Hours: ' . $hours : '');
             } else {
                 $note = "You're in the queue for a member of our team. They'll see this whole conversation, so you won't need to repeat anything.";
@@ -932,10 +939,10 @@ if (!function_exists('cdp_csOwnerTransitions')) {
     }
 
     /**
-     * Fully automated support: a chat waiting for a person (queued, or taken but silent) goes back to King
+     * Fully automated support: a chat waiting for a person (queued, or taken but silent) goes back to Mr. GEE
      * after king_reclaim_min minutes without a staff reply, so the customer is never left hanging. Only when
      * the customer is actually waiting (the last public message is not the team's); the ticket stays open for
-     * the team, and King says honestly why it is stepping back in. Returns the conversation as it is now.
+     * the team, and Mr. GEE says honestly why it is stepping back in. Returns the conversation as it is now.
      */
     function cdp_csAutoReclaim($conv)
     {
@@ -952,10 +959,10 @@ if (!function_exists('cdp_csOwnerTransitions')) {
         if (!$last || $last->author_type === 'staff') {
             return $conv; // the team spoke last: the customer is not waiting on us
         }
-        if (!cdp_csOwnerMove($conv->id, 'ai_active', 'system', null, 'No reply from the team in ' . $min . ' min — ' . cdp_csSetting('king_name', 'King') . ' took the chat back')) {
+        if (!cdp_csOwnerMove($conv->id, 'ai_active', 'system', null, 'No reply from the team in ' . $min . ' min — ' . cdp_kingName() . ' took the chat back')) {
             return $conv;
         }
-        $king = cdp_csSetting('king_name', 'King');
+        $king = cdp_kingName();
         cdp_csMessageAdd($conv->id, $conv->ticket_id, 'king', null,
             "Sorry for the wait — our team hasn't been able to get back to you yet, so I'm stepping back in to help right away."
             . ($conv->ticket_id ? ' Your request stays with the team, and' : ' And') . " you can ask for a person again any time.",
@@ -965,7 +972,7 @@ if (!function_exists('cdp_csOwnerTransitions')) {
     }
 
     /**
-     * A staff member takes the conversation. King stops answering from this
+     * A staff member takes the conversation. Mr. GEE stops answering from this
      * moment. When another person already has it, only an explicit $takeover
      * (a lead reassigning the chat) moves it.
      */
@@ -1018,7 +1025,7 @@ if (!function_exists('cdp_csOwnerTransitions')) {
     }
 
     /**
-     * What a customer waiting for a person is told (King chat, Help page):
+     * What a customer waiting for a person is told (Mr. GEE chat, Help page):
      * their place in the queue, who the chat is assigned to, whether anyone on
      * the team is working right now, the published support hours, and the
      * usual wait: the median of the last 30 days, only when there are at least
@@ -1585,7 +1592,7 @@ if (!function_exists('cdp_csTeams')) {
      * Picks an agent in a team: available, under capacity (checked now, not
      * when the rule was written). 'round_robin' takes the longest since last
      * assignment, 'least_loaded' the fewest open tickets. 0 when nobody fits:
-     * the ticket then stays in the team queue, never back to King.
+     * the ticket then stays in the team queue, never back to Mr. GEE.
      */
     function cdp_csPickAgent($teamId, $mode)
     {
@@ -1698,8 +1705,8 @@ if (!function_exists('cdp_csRuleTriggers')) {
             'create_task'   => ['label' => 'Create a task (due in hours: "Title | 24")', 'value' => 'text'],
             'notify_team'   => ['label' => 'Notify the team', 'value' => 'text'],
             'notify_leads'  => ['label' => 'Notify team leads (escalate)', 'value' => 'text'],
-            'ai_classify'   => ['label' => 'King: detect language, suggest tags & category', 'value' => 'none'],
-            'ai_summarize'  => ['label' => 'King: write the case summary', 'value' => 'none'],
+            'ai_classify'   => ['label' => 'Mr. GEE: detect language, suggest tags & category', 'value' => 'none'],
+            'ai_summarize'  => ['label' => 'Mr. GEE: write the case summary', 'value' => 'none'],
         ];
     }
 
@@ -2026,11 +2033,11 @@ if (!function_exists('cdp_csRuleTriggers')) {
                 case 'ai_classify':
                 case 'ai_summarize':
                     if ($dryRun) {
-                        return $say(true, 'Would ask King (runs only when King is set up).');
+                        return $say(true, 'Would ask Mr. GEE (runs only when Mr. GEE is set up).');
                     }
                     require_once __DIR__ . '/support_king.php';
                     $r = $type === 'ai_classify' ? cdp_csCopilotClassify($tk->id, null, true) : cdp_csCopilotSummary($tk->id, null, true);
-                    return $say(!empty($r['ok']), !empty($r['ok']) ? 'Done' : ($r['error'] ?? 'King could not run.'));
+                    return $say(!empty($r['ok']), !empty($r['ok']) ? 'Done' : ($r['error'] ?? 'Mr. GEE could not run.'));
             }
         } catch (Throwable $e) {
             error_log('CS_RULE_ACTION ' . $type . ' ' . $e->getMessage());
@@ -2371,7 +2378,7 @@ if (!function_exists('cdp_csInboxViews')) {
             'mine'        => ['Mine', "$live AND $openish AND t.assignee_id = $u"],
             'unassigned'  => ['Unassigned', "$live AND $openish AND t.assignee_id IS NULL"],
             'queued'      => ['Waiting for a person', "$live AND c.owner_state = 'handoff_queued'"],
-            'ai'          => ['King is answering', "$live AND c.owner_state = 'ai_active' AND $openish"],
+            'ai'          => ['Mr. GEE is answering', "$live AND c.owner_state = 'ai_active' AND $openish"],
             'new'         => ['New', "$live AND t.status = 'new'"],
             'open'        => ['Open', "$live AND t.status = 'open'"],
             'pending_customer' => ['Waiting on customer', "$live AND t.status = 'pending_customer'"],
@@ -2551,7 +2558,7 @@ if (!function_exists('cdp_csStaffSend')) {
      * A staff reply or note. $lastSeenId: the newest message the agent had on
      * screen; when another person replied publicly after it, the send is
      * refused (unless $force) so two agents do not answer at cross purposes.
-     * A public reply on a chat King owns takes the chat first, atomically.
+     * A public reply on a chat Mr. GEE owns takes the chat first, atomically.
      */
     function cdp_csStaffSend($ticketId, $agentId, $body, $mode, array $opt = [])
     {
@@ -2577,7 +2584,7 @@ if (!function_exists('cdp_csStaffSend')) {
                 AND m.id > :s AND m.visibility = 'public' AND m.author_type IN ('staff','king') AND NOT (m.author_type = 'staff' AND m.author_id = :u) ORDER BY m.id DESC LIMIT 1",
                 ($tk->conversation_id ? [':c' => (int) $tk->conversation_id] : []) + [':t' => (int) $ticketId, ':s' => $lastSeen, ':u' => (int) $agentId]);
             if ($newer) {
-                $who = $newer->author_type === 'king' ? cdp_csSetting('king_name', 'King') : cdp_csUserName($newer->author_id);
+                $who = $newer->author_type === 'king' ? cdp_kingName() : cdp_csUserName($newer->author_id);
                 return ['ok' => false, 'conflict' => true, 'error' => $who . ' replied to the customer after you opened this. Read their reply, then send again (or send anyway).'];
             }
         }
@@ -2647,7 +2654,7 @@ if (!function_exists('cdp_csStaffSend')) {
     }
 
     /**
-     * A request that needs an authorised person (King and staff can create;
+     * A request that needs an authorised person (Mr. GEE and staff can create;
      * only administrators decide). Bound to the exact details by a hash and
      * to an expiry, so a later "yes" cannot approve something else.
      */
@@ -2680,7 +2687,7 @@ if (!function_exists('cdp_csStaffSend')) {
             $expired = $p->status === 'pending' && strtotime($p->expires_at) < time();
             return ['id' => (int) $p->id, 'kind' => (string) $p->kind, 'kind_label' => cdp_csProposalKinds()[$p->kind] ?? $p->kind,
                 'details' => $d['details'] ?? [], 'status' => $expired ? 'expired' : (string) $p->status, 'hash' => substr((string) $p->payload_hash, 0, 12),
-                'requested_by' => $p->requested_by_type === 'king' ? cdp_csSetting('king_name', 'King') : cdp_csUserName($p->requested_by),
+                'requested_by' => $p->requested_by_type === 'king' ? cdp_kingName() : cdp_csUserName($p->requested_by),
                 'decided_by' => cdp_csUserName($p->decided_by), 'decision_note' => (string) $p->decision_note, 'created_at' => (string) $p->created_at,
                 'expires_at' => (string) $p->expires_at];
         }, cdp_csQ("SELECT * FROM cdb_cs_proposals WHERE ticket_id = :t ORDER BY id DESC", [':t' => (int) $ticketId]));
@@ -3004,7 +3011,7 @@ if (!function_exists('cdp_csReport')) {
         }
         ksort($byDay);
         ksort($resDay);
-        // Conversations and King.
+        // Conversations and Mr. GEE.
         $convs = cdp_csQ("SELECT c.id, c.owner_state, c.ticket_id, c.handover_at, c.ai_turns, c.ai_outcome, c.rating, c.created_at
             FROM cdb_cs_conversations c WHERE c.created_at BETWEEN :f AND :t", [':f' => $b[':f'], ':t' => $b[':t']]);
         $ai = ['conversations' => count($convs), 'engaged' => 0, 'handed_over' => 0, 'contained' => 0, 'confirmed' => 0, 'abandoned' => 0];
@@ -3081,7 +3088,7 @@ if (!function_exists('cdp_csReport')) {
         ];
     }
 
-    /** One row per day of the period (empty days included): created, resolved, King solved, handed to a person. */
+    /** One row per day of the period (empty days included): created, resolved, Mr. GEE solved, handed to a person. */
     function cdp_csDaily($from, $to, array $created, array $resolved, array $ai)
     {
         $rows = [];

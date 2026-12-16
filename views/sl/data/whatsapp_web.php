@@ -15,10 +15,10 @@ function sl_waWebAllowed(): bool
     return cdp_opsRank() >= 2;
 }
 
-/** King availability for the reply suggestions (never throws). */
+/** Mr. GEE availability for the reply suggestions (never throws). */
 function sl_waWebAi($user): array
 {
-    $king = function_exists('cdp_kingName') ? cdp_kingName() : 'King';
+    $king = function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE';
     $out = ['ok' => false, 'code' => 'not_configured', 'message' => $king . ' is not set up yet.', 'setup_url' => '', 'assistant' => $king];
     if (!is_file(CDP_ROOT . '/helpers/comms_ai.php')) {
         return $out;
@@ -43,7 +43,7 @@ function sl_waWebData($user): array
         'configured' => $cfg['configured'],
         'active' => $cfg['active'],
         'instance' => $cfg['instance'],
-        'king' => function_exists('cdp_kingName') ? cdp_kingName() : 'King',
+        'king' => function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE',
         'ai' => sl_waWebAi($user),
         'botEnabled' => cdp_commSetting('bot_enabled') === '1',
         'me' => cdp_opsUid(),

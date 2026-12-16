@@ -1,13 +1,13 @@
 /* Communications > Surveys (views/sl/pages/CommsSurveys.php).
  * Needs swiftlane.js (SL.post, SL.toast, dialogs, tabs, sl-toggle) and, for the
  * invitation text, dataJs/sl/email_builder.js + dataJs/sl/comms_editor.js (SLCommsEditor).
- * Endpoints: ajax/comms/surveys_ajax.php (forms, King questions, one survey's answers),
+ * Endpoints: ajax/comms/surveys_ajax.php (forms, Mr. GEE questions, one survey's answers),
  * ajax/comms/automation_ajax.php (the "survey" invitation text, key survey).
  *
  * - the survey builder: name, intro, questions (rating 1-5, recommend 0-10,
  *   one choice, several choices, free text; required; order), thank-you line,
  *   when it is sent (statuses, delay, once per N days), channels, live preview,
- *   Write questions with King
+ *   Write questions with Mr. GEE
  * - "All answers" of one survey
  * - the invitation message editor (shared editor drawer)
  */
@@ -18,7 +18,7 @@
         var root = document.getElementById('sv-root');
         if (!cfgEl || !root || !window.SL) return;
         var cfg; try { cfg = JSON.parse(cfgEl.textContent); } catch (e) { return; }
-        var AJAX = cfg.ajax, AI = cfg.ai || {}, KING = AI.name || 'King', CAN = !!cfg.canEdit;
+        var AJAX = cfg.ajax, AI = cfg.ai || {}, KING = AI.name || 'Mr. GEE', CAN = !!cfg.canEdit;
         var TYPES = cfg.types || {}, CHS = cfg.channels || {}, INV = cfg.invite || {};
         var CHI = { inapp: 'i-bell', whatsapp: 'i-wa', sms: 'i-message', email: 'i-mail' };
         window.SL_KING_NAME = KING;

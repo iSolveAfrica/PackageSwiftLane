@@ -279,11 +279,11 @@ switch ($action) {
         $r = cdp_commReply($t, mb_substr($text, 0, 4000), 'agent', cdp_opsUid());
         $sent = !empty($r['success']);
         if ($sent) {
-            // A person who replied takes the thread: King stops answering it.
+            // A person who replied takes the thread: Mr. GEE stops answering it.
             cdp_opsX("UPDATE cdb_comm_threads SET status = 'open', bot_active = 0, handoff_reason = NULL, assignee_id = COALESCE(assignee_id, :u) WHERE id = :id",
                 [':u' => cdp_opsUid(), ':id' => (int) $t->id]);
         } else {
-            // Not sent: the thread stays as it was (King keeps it, the list preview
+            // Not sent: the thread stays as it was (Mr. GEE keeps it, the list preview
             // stays the last real message). The attempt shows as "Not delivered".
             cdp_opsX("UPDATE cdb_comm_threads SET last_message = :m, last_out_at = :o, updated_at = :u WHERE id = :id",
                 [':m' => $t->last_message, ':o' => $t->last_out_at, ':u' => $t->updated_at, ':id' => (int) $t->id]);

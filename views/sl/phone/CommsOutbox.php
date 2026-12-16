@@ -70,7 +70,7 @@ $pages = (int) ceil(min($d['total'], $d['maxPage'] * $d['per']) / max(1, $d['per
 <?php if (!empty($dd['record'])): ?><div><span>Record</span><b><?= h($dd['record']) ?></b></div><?php endif; ?>
 </div>
 <?php if ($bad && !empty($dd['can_explain']) && $d['canAct']): ?>
-<div class="na-king"><i class="ic ic-sm i-spark" aria-hidden="true"></i><span><b>Explain this failure</b><small data-ob-explain-out><?= !empty($d['ai']['ok']) ? 'Ask ' . h($d['ai']['assistant'] ?? 'King') . ' why this message failed and what to do next.' : h($d['ai']['assistant'] ?? 'King') . ' is not set up yet.' ?></small><?php if (!empty($d['ai']['ok'])): ?><button type="button" class="mx-lnk" style="text-align:left" data-na-post="<?= h($ajax) ?>" data-p-action="explain" data-p-ref="<?= h($dd['ref']) ?>" data-ob-explain>Ask <?= h($d['ai']['assistant'] ?? 'King') ?></button><?php endif; ?></span></div>
+<div class="na-king"><i class="ic ic-sm i-spark" aria-hidden="true"></i><span><b>Explain this failure</b><small data-ob-explain-out><?= !empty($d['ai']['ok']) ? 'Ask ' . h($d['ai']['assistant'] ?? 'Mr. GEE') . ' why this message failed and what to do next.' : h($d['ai']['assistant'] ?? 'Mr. GEE') . ' is not set up yet.' ?></small><?php if (!empty($d['ai']['ok'])): ?><button type="button" class="mx-lnk" style="text-align:left" data-na-post="<?= h($ajax) ?>" data-p-action="explain" data-p-ref="<?= h($dd['ref']) ?>" data-ob-explain>Ask <?= h($d['ai']['assistant'] ?? 'Mr. GEE') ?></button><?php endif; ?></span></div>
 <?php endif; ?>
 <?php if ($d['canAct']): ?>
 <div class="mx-two">

@@ -2,13 +2,13 @@
 /**
  * CommsInbox - WhatsApp Inbox, part of Communications (comms_inbox.php).
  * Customers' WhatsApp messages arrive through webhooks/whatsapp.php
- * (cdp_commHandleInbound); King answers first when switched on and hands over
+ * (cdp_commHandleInbound); Mr. GEE answers first when switched on and hands over
  * to a person; staff answer here. List, conversation and actions are drawn by
  * dataJs/comms_inbox.js from ajax/comms/comms_ajax.php. Styles: pages/CommsInbox.css.
  */
 if (!isset($d)) { $d = []; }
 require_once CDP_ROOT . '/helpers/sl_nav.php';
-$king = (string) ($d['king'] ?? 'King');
+$king = (string) ($d['king'] ?? 'Mr. GEE');
 $c = $d['conn'] ?? null;
 $isAdmin = !empty($d['isAdmin']);
 $commsHome = sl_navAllowed(['push_notifications', 'manage_newsletter', 'view_message_logs'], []) ? sl_route('CommsHub') : sl_route('CommsCenter');

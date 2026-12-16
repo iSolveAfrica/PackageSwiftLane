@@ -63,7 +63,7 @@
     }).catch(function (err) { toast(err.message || 'Network error', true); }).finally(function () { a.removeAttribute('aria-busy'); });
   });
 
-  /* Outbox: "Explain this failure" writes King's answer into [data-ob-explain-out] */
+  /* Outbox: "Explain this failure" writes Mr. GEE's answer into [data-ob-explain-out] */
   document.addEventListener('na:done', function (e) {
     var b = e.target.closest('[data-ob-explain]'); if (!b) return;
     var out = document.querySelector('[data-ob-explain-out]'), j = e.detail || {};

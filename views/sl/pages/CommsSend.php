@@ -3,7 +3,7 @@
  * CommsSend - one Send page for every message a person writes: one person,
  * several people or a campaign; WhatsApp (phone preview), SMS (phone preview
  * and counter), E-mail (the drag-and-drop builder) and the in-app bell; now or
- * later; who will be skipped and why; approval; Write with King.
+ * later; who will be skipped and why; approval; Write with Mr. GEE.
  * Data: views/sl/data/comms_send.php. Script: dataJs/sl/comms_send.js.
  * Endpoint: ajax/comms/send_ajax.php.
  */

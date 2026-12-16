@@ -26,7 +26,7 @@ $rangeLabel = $f['from'] !== '' || $f['to'] !== ''
     ? ($d['defaultRange'] ? 'Last 30 days' : ($f['from'] !== '' ? sl_date($f['from'], 'M j') : '…') . ' – ' . ($f['to'] !== '' ? sl_date($f['to'], 'M j') : 'today'))
     : 'Any date';
 $boot = ['ajax' => $d['ajax'], 'open' => $d['open'], 'ai' => ['ok' => !empty($d['ai']['ok']), 'code' => (string) ($d['ai']['code'] ?? ''),
-    'message' => (string) ($d['ai']['message'] ?? ''), 'setup_url' => (string) ($d['ai']['setup_url'] ?? ''), 'name' => (string) ($d['ai']['assistant'] ?? 'King')],
+    'message' => (string) ($d['ai']['message'] ?? ''), 'setup_url' => (string) ($d['ai']['setup_url'] ?? ''), 'name' => (string) ($d['ai']['assistant'] ?? 'Mr. GEE')],
     'canAct' => $d['canAct'], 'outboxUrl' => sl_route('CommsOutbox')];
 ?>
 <div class="sl-head"><div><h1 class="sl-title">Outbox</h1><p class="sl-lede">Everything we sent, are about to send, did not send, and what customers sent us. Click a row for the full story.</p></div>

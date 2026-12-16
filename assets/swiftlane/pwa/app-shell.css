@@ -153,7 +153,7 @@ html.pwa-gated, html.pwa-gated body { overflow: hidden; }
 }
 /* ---------- customer home on phones ---------- */
 @media (max-width: 767px), (max-height: 500px) and (max-width: 950px) and (pointer: coarse) {
-  /* King (customer care chat, views/sl/inc/king_chat.php) on the dashboard: a compact chat bar, not a hero card.
+  /* Mr. GEE (customer care chat, views/sl/inc/king_chat.php) on the dashboard: a compact chat bar, not a hero card.
      One line with the latest news, a small Chat button; tapping anywhere opens the full chat as before. */
   body[data-mobile-role="customer"] .kc[data-mode="inline"] .kc-teaser { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 12px;
     padding: 10px 10px 10px 12px; min-height: 0; border-radius: 18px; box-shadow: none; }
@@ -161,7 +161,7 @@ html.pwa-gated, html.pwa-gated body { overflow: hidden; }
   body[data-mobile-role="customer"] .kc[data-mode="inline"] .kc-teaser .kc-av { grid-row: 1 / span 2; width: 40px; height: 40px; font-size: 17px; }
   body[data-mobile-role="customer"] .kc[data-mode="inline"] .kc-teaser .kc-who { grid-column: 2; display: flex; align-items: baseline; gap: 6px; min-width: 0; }
   body[data-mobile-role="customer"] .kc[data-mode="inline"] .kc-teaser .kc-who b { font-size: 15px; }
-  body[data-mobile-role="customer"] .kc[data-mode="inline"] .kc-teaser .kc-who small { display: none; } /* room for King's news line */
+  body[data-mobile-role="customer"] .kc[data-mode="inline"] .kc-teaser .kc-who small { display: none; } /* room for Mr. GEE's news line */
   body[data-mobile-role="customer"] .kc[data-mode="inline"] .kc-teaser .kc-teaser-hello { display: none; }
   body[data-mobile-role="customer"] .kc[data-mode="inline"] .kc-teaser .kc-teaser-lead { grid-column: 2; font-size: 13.5px; line-height: 1.35; -webkit-line-clamp: 1; color: var(--muted); }
   body[data-mobile-role="customer"] .kc[data-mode="inline"] .kc-teaser .kc-teaser-tags { display: none; }

@@ -3,7 +3,7 @@
 // ============================================================================
 // Customer Service — shared helpers for the support pages and the chat button.
 // Escaping first, then a small Markdown subset: no HTML from a customer, an
-// agent or King ever reaches the page as HTML.
+// agent or Mr. GEE ever reaches the page as HTML.
 // ============================================================================
 
 (function ($) {
@@ -151,7 +151,7 @@
 
     CS.labels = {
         status: { 'new': 'New', open: 'Open', pending_customer: 'Waiting on customer', pending_internal: 'Waiting on our team', on_hold: 'On hold', resolved: 'Resolved', closed: 'Closed' },
-        owner: { ai_active: 'King is answering', handoff_queued: 'Waiting for a person', human_active: 'With a person', resolved: 'Chat resolved' },
+        owner: { ai_active: 'Mr. GEE is answering', handoff_queued: 'Waiting for a person', human_active: 'With a person', resolved: 'Chat resolved' },
         sla: { ok: 'On track', warning: 'Due soon', breached: 'Missed', paused: 'Paused', met: 'Met' },
         priority: { low: 'Low', normal: 'Normal', high: 'High', urgent: 'Urgent' }
     };
