@@ -1,4 +1,4 @@
-/* Security & DevOps module bar (views/sl/inc/secops_bar.php). Uses the theme tokens, so it fits the dark
+/* Dev & Sec module bar (views/sl/inc/secops_bar.php). Uses the theme tokens, so it fits the dark
    DevOps pages and the light Security Center / Activity monitor pages alike. */
 .so-bar{position:relative;z-index:30;display:flex;flex-direction:column;gap:10px;margin:0 0 18px;padding:12px 14px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 6px 18px rgba(15,23,42,.05)}
 .so-top{display:flex;align-items:center;gap:14px;min-width:0;flex-wrap:wrap}
