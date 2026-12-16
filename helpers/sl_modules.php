@@ -54,7 +54,14 @@ function sl_modules(): array
         // Support and AI
         'support'       => ['label' => 'Customer care', 'group' => 'support', 'desc' => 'Support desk, tickets, rules, playbooks, channels, customer chat', 'nav' => ['supporthub', 'servicepanel', 'tickets', 'csrules', 'playbook', 'knowledge', 'csrep', 'cschan', 'cssupai'], 'customer' => true, 'api' => [], 'jobs' => ['cron/support_worker.php']],
         'ai'            => ['label' => 'AI and Mr. GEE', 'group' => 'support', 'desc' => 'Ask Mr. GEE staff assistant and the AI Automation Center', 'nav' => ['aicenter', 'csai'], 'customer' => false, 'api' => [], 'jobs' => []],
+        // Command centers and business-wide pages
+        'centers'       => ['label' => 'Command center dashboards', 'group' => 'centers', 'desc' => 'Data Center, Management Center, Gerald Master View and Control Panels', 'nav' => ['datacenter', 'execdash', 'masterview', 'panels'], 'customer' => false, 'api' => [], 'jobs' => []],
+        'livetrack'     => ['label' => 'Live tracking map', 'group' => 'centers', 'desc' => 'The live map of parcels and riders, for staff and for customers (Track my parcels)', 'nav' => ['livetrack'], 'customer' => true, 'api' => [], 'jobs' => []],
+        'documents'     => ['label' => 'Documents', 'group' => 'centers', 'desc' => 'The documents library', 'nav' => ['docs'], 'customer' => false, 'api' => [], 'jobs' => []],
+        'partners'      => ['label' => 'Partner portal', 'group' => 'people', 'desc' => 'The portal for agents and partners', 'nav' => ['agentportal'], 'customer' => false, 'api' => [], 'jobs' => []],
+        'printstudio'   => ['label' => 'Label and receipt designer', 'group' => 'centers', 'desc' => 'Label Printing and Receipt Layout designers (printing keeps the last saved layout)', 'nav' => ['lblstudio', 'rcptstudio'], 'customer' => false, 'api' => [], 'jobs' => []],
         // Insights and developer
+        'audit'         => ['label' => 'Activity and audit pages', 'group' => 'insights', 'desc' => 'Activity monitor, Activity Logs, Log Center, Forensics, Package Number Audit and Staff Activity. Switching off hides the pages; the audit trail keeps recording', 'nav' => ['monitor', 'activity', 'logcenter', 'forensics', 'pkgforensics', 'staffact'], 'customer' => false, 'api' => [], 'jobs' => []],
         'reports'       => ['label' => 'Reports', 'group' => 'insights', 'desc' => 'The Reports page and every report list, print and Excel export (activity logs and the Security Center are not part of it)', 'nav' => ['reports'], 'customer' => false, 'api' => [], 'jobs' => []],
         'api'           => ['label' => 'REST API', 'group' => 'insights', 'desc' => 'Partner API keys, monitoring and live traffic', 'nav' => ['apis', 'apitraffic'], 'customer' => true, 'api' => ['*'], 'jobs' => []],
         'developer'     => ['label' => 'Developer console', 'group' => 'insights', 'desc' => 'Switched off only by the locked shutdown on Developer access (needs an unlock code to return)', 'nav' => [], 'customer' => false, 'api' => [], 'jobs' => [], 'core' => true],
@@ -72,6 +79,7 @@ function sl_moduleGroups(): array
         'ops' => ['label' => 'Operations', 'icon' => 'i-box', 'desc' => 'Shipping, consolidation, pickups, warehouse, delivery and freight'],
         'people' => ['label' => 'People', 'icon' => 'i-users', 'desc' => 'Customers, riders and staff'],
         'hr' => ['label' => 'HR & Payroll', 'icon' => 'i-card', 'desc' => 'People, attendance, payroll and exits'],
+        'centers' => ['label' => 'Command centers and tools', 'icon' => 'i-grid', 'desc' => 'Business dashboards, live map, documents and print designers'],
         'finance' => ['label' => 'Finance', 'icon' => 'i-dollar', 'desc' => 'Billing, payments and loyalty'],
         'messaging' => ['label' => 'Communications', 'icon' => 'i-message', 'desc' => 'Messages and automations'],
         'support' => ['label' => 'Support and AI', 'icon' => 'i-ticket', 'desc' => 'Customer care and assistants'],
@@ -114,7 +122,8 @@ function sl_moduleRouteMap(): array
         ['~^ajax/(sl/warehouse_ajax|sl/package_intake_ajax|locker/|pickup_code/|pickup_client_ajax|sl/handout_ajax)~', ['warehouse']],
         ['~^handover_log\.php~', ['warehouse']],
         // Delivery system
-        ['~^(last_mile|delivery_(dispatch|request|job|proof|schedule|settings|tracking)|rider_(dispatch|detail|settings))\.php~', ['delivery']],
+        ['~^(last_mile|delivery_(dispatch|request|job|proof|schedule|settings|tracking|pricing|done|offer)|rider_(dispatch|detail|settings))\.php~', ['delivery']],
+        ['~^ajax/sl/delivery_offer_ajax~', ['delivery']],
         ['~^ajax/sl/(rider_position|dispatch_ai|delivery_ajax|delivery_settings_ajax|delivery_zone_ajax|rider_ajax|rider_fees_ajax)~', ['delivery']],
         ['~^(smart_routing|route_planner|rider_tracking|rider_route)\.php~', ['delivery']],
         ['~^ajax/sl/(smart_routing_ajax|route_planner_ajax)~', ['delivery']],
@@ -161,6 +170,16 @@ function sl_moduleRouteMap(): array
         // REST API pages
         ['~^api_(access|connections|monitor|traffic)~', ['api']],
         ['~^ajax/sl/(api_connections_ajax|api_tokens_ajax)~', ['api']],
+        // Command centers, live map, documents, partner portal, print designers, activity and audit pages
+        ['~^(data_center|exec_dashboard|master_view|control_panels)\.php~', ['centers']],
+        ['~^live_tracking\.php~', ['livetrack']],
+        ['~^documents\.php~', ['documents']],
+        ['~^agent_portal\.php~', ['partners']],
+        ['~^(label_studio|receipt_studio)\.php~', ['printstudio']],
+        ['~^ajax/sl/receipt_options_ajax~', ['printstudio']],
+        ['~^(monitor|activity_logs|log_center|forensics|package_forensics|staff_activity)\.php~', ['audit']],
+        ['~^ajax/sl/log_center_ajax~', ['audit']],
+        ['~^my_rewards\.php~', ['loyalty']],
         // Customer portal
         ['~^sign-up\.php~', ['portal_signup']],
         ['~^ajax/sign_up_ajax~', ['portal_signup']],
@@ -181,6 +200,8 @@ function sl_moduleDevPages(): array
         'dev_database.php' => 'database', 'dev_issues.php' => 'issues', 'dev_changelog.php' => 'issues', 'module_controller.php' => 'modules',
         // legacy pages that belong to the developer side
         'backup.php' => 'database', 'message_costs.php' => 'logs',
+        // Dev & Sec pages outside the dev_* family: developer tag + Security section, not just a permission
+        'security_center.php' => 'security', 'dev_console.php' => 'security',
     ];
 }
 
@@ -193,6 +214,9 @@ function sl_moduleDevNav(): array
         'devov' => 'overview', 'devsvc' => 'services', 'devlogs' => 'logs', 'devmet' => 'metrics', 'devinfra' => 'infrastructure',
         'devdep' => 'deployments', 'devalert' => 'alerts', 'devissues' => 'issues', 'devint' => 'github', 'devgh' => 'github',
         'devdb' => 'database', 'devover' => 'overrides', 'devmod' => 'modules', 'devaccess' => 'access', 'devbilling' => 'logs',
+        'security' => 'security', 'devconsole' => 'security',
+        // Dev & Sec menu headings: only developers (tagged on Developer access) see them
+        'so_observe' => 'overview', 'so_respond' => 'overview', 'so_ship' => 'overview', 'so_secure' => 'overview',
     ];
 }
 

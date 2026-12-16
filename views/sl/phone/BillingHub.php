@@ -28,7 +28,7 @@ $links = [
 <main class="mx-body">
 <section class="mx-card mx-tgs pp-wrap">
 <?php if ($d['canSwitch']): ?>
-  <?= sl_mxToggle('Finance module', $d['mNote'], (bool) $d['on'], 'ajax/sl/finance_switch_ajax.php', 'finance_enabled', [], false) ?>
+  <?= sl_mxToggle('Finance module', $d['mNote'], (bool) $d['on'], 'ajax/sl/finance_switch_ajax.php', 'finance_enabled', [], empty($d['canSwitch'])) ?>
 <?php else: ?>
   <div class="mx-tg"><span class="mx-rm"><b>Finance module</b><small><?= h($d['mNote']) ?></small></span><span class="sl-pill <?= $d['on'] ? 'delivered' : 'plain' ?>"><?= $d['on'] ? 'On' : 'Off' ?></span></div>
 <?php endif; ?>

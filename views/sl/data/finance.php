@@ -477,7 +477,10 @@ function sl_billingHubData($user, $core): array
     $d['mAria'] = $on ? 'true' : 'false';
     $d['mNote'] = $on ? 'Prices, invoices, payments and clearance are part of the workflow.' : 'Finance is off: parcels move without invoices, payments or clearance. Nothing is deleted.';
     if ($pinned) $d['mNote'] .= ' Set by CDP_FINANCE_ENABLED in config/config.php, so the switch here is recorded but not applied.';
-    $d['canSwitch'] = $user->cdp_hasPermission(['manage_finance_switch', 'superadmin']) || sl_userIs('superadmin');
+    // Module on/off belongs to the developer side: tagged developer with the Modules section (Developer access), not every super admin
+    require_once CDP_ROOT . '/helpers/devops.php';
+    $d['canSwitch'] = cdp_devCanUse($user) && cdp_devSectionAllowed($user, 'modules');
+    if (!$d['canSwitch']) $d['mNote'] = trim(($d['mNote'] ?? '') . ' Switched on or off by a developer in the Module Controller.');
     $u = sl_finPaymentsSql();
     $monthStart = date('Y-m-01');
     $billedM = (float) sl_scalar("SELECT COALESCE(SUM(total_order),0) FROM cdb_add_order WHERE is_deleted = 0 AND order_date >= :m", [':m' => $monthStart]);

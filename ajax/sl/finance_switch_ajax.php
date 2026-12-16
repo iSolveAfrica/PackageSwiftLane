@@ -9,7 +9,10 @@ require_login();
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') sl_json(['success' => false, 'message' => 'POST required'], 405);
 if (CDP_APP_MODE_DEMO === true) sl_json(['success' => false, 'message' => 'Demo mode: changes are disabled'], 403);
 $user = new User();
-if (!sl_userIs('superadmin') && !$user->cdp_hasPermission('manage_finance_switch')) sl_json(['success' => false, 'message' => 'Only a super admin can switch finance on or off'], 403);
+// Modules are switched on and off from the developer side only: a tagged developer with the Modules section.
+// Being a super admin is not enough.
+require_once __DIR__ . '/../../helpers/devops.php';
+cdp_devRequireSection('modules', true);
 if (!sl_tableExists('cdb_sl_settings')) sl_json(['success' => false, 'message' => 'Run the database upgrade first'], 409);
 $on = in_array((string) ($_POST['value'] ?? $_POST['on'] ?? ''), ['1', 'true', 'on'], true);
 $db = new Conexion();
