@@ -204,6 +204,9 @@ function sl_render(string $view, array $page, array $d = []): void
         $page['scripts'][] = 'dataJs/sl/dev_workspace.js';
     }
     $slPage = $page;
+    // Developer and Finance pages: password confirmation, audit, no caching (helpers/protected_area.php)
+    require_once CDP_ROOT . '/helpers/protected_area.php';
+    if (($slProtArea = sl_protectedAreaOf((string) $page['board'])) !== '') sl_protectedGuard($slProtArea, (string) $page['title']);
     $viewFile = CDP_ROOT . '/views/sl/pages/' . $view . '.php';
     // Phones get the phone app screen of this page when there is one (helpers/sl_phone.php); computers and
     // tablets always get the web page.

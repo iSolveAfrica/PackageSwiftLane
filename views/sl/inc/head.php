@@ -21,6 +21,7 @@ $slBoardCss = $slPage['board'] ? 'assets/swiftlane/pages/' . $slPage['board'] . 
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/swiftlane.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/app.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/color.css')) ?>">
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/protected.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/ai-page.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/chart-cards.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/stats-fold.css')) ?>">
