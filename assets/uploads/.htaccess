@@ -1,0 +1,15 @@
+# Uploaded files are data, never code (helpers/security_controls.php,
+# docs/SECURITY_PERFORMANCE_CONTROLS.md). New uploads are stored under our own
+# name with the extension of the type read from their contents
+# (helpers/uploads.php); this refuses anything script-like that is already here
+# or arrives another way. This folder also holds the app's own SVG icons and
+# login pictures, so only server-side script types are refused here.
+<FilesMatch "(?i)\.(php[0-9]?|phtml|phar|pht|phps|cgi|pl|py|sh|asp|aspx|jsp|shtml)(\.|$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

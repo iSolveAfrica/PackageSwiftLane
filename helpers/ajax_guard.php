@@ -67,6 +67,15 @@ function require_login() {
 
     _ajax_guard_require_csrf();
 
+    // Change-request rate limit per session (helpers/security_controls.php):
+    // far above anything a person reaches, it stops runaway scripts and loops.
+    require_once __DIR__ . '/activity_log.php';
+    require_once __DIR__ . '/security_controls.php';
+    if (!sc_writeRateLimit()) {
+        _ajax_guard_send(429, ['success' => false, 'error' => 'Too many requests',
+            'message' => 'Too many changes in one minute. Wait a moment and try again.']);
+    }
+
     // Audit trail. Every authenticated AJAX endpoint passes through here, so
     // arming the shutdown auto-logger at this one point means a mutating
     // endpoint is recorded whether or not anyone instrumented it by hand.
@@ -195,6 +204,9 @@ function _ajax_guard_send($httpCode, array $body) {
         header('HTTP/1.1 403 Forbidden');
     } elseif ($httpCode === 419) {
         header('HTTP/1.1 419 Authentication Timeout');
+    } elseif ($httpCode === 429) {
+        header('HTTP/1.1 429 Too Many Requests');
+        header('Retry-After: 60');
     }
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode($body);

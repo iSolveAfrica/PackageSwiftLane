@@ -30,3 +30,10 @@ define('CDP_API_ALLOWED_ORIGINS', '*');
 // Development only. Never enable on a public server.
 define('CDP_DISPLAY_ERRORS', false);
 // define('CDP_ERROR_LOG', __DIR__ . '/../logs/php-error.log');
+
+// Signed-in sessions idle longer than this many seconds are ended (minimum 1440, default 8 hours).
+// define('CDP_SESSION_LIFETIME', 28800);
+
+// Most changes (POST requests) one signed-in session may send per minute before it is
+// asked to wait (default 600). 0 turns the limit off.
+// define('CDP_WRITE_RATE_LIMIT', 600);

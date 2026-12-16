@@ -103,39 +103,23 @@ if (empty($errors)) {
 
         // Verifica si se envió un archivo
         if (isset($_FILES[$fileInputName]) && $_FILES[$fileInputName]['error'] == UPLOAD_ERR_OK) {
-            // Obtiene la información del archivo
-            $file_name = $_FILES[$fileInputName]['name'];
-            $file_tmp = $_FILES[$fileInputName]['tmp_name'];
-            $file_type = $_FILES[$fileInputName]['type'];
-
-            // Verifica el tipo de archivo (ajusta esto según tus necesidades)
-            $allowed_types = ['image/jpeg', 'image/png', 'image/gif'];
-            if (!in_array($file_type, $allowed_types)) {
+            // The type is read from the file's contents and the file is stored
+            // under our own name with that type's extension (helpers/uploads.php).
+            // assets/uploads/ is web-served: the browser's name, extension and
+            // claimed type are never trusted, so a script cannot be planted there.
+            require_once __DIR__ . '/../../helpers/uploads.php';
+            $allowed = ['image/jpeg', 'image/png', 'image/gif'];
+            $detected = cdp_uploadDetect($_FILES[$fileInputName]['tmp_name']);
+            if (!in_array($detected, $allowed, true)) {
                 $response['message'] = 'File type not allowed. Upload a JPEG, PNG, or GIF image.';
                 return false;
             }
-
-            // Genera un nombre único para el archivo
-            $user_id = intval($_POST['id']);
-            $file_name = $user_id . '_' . time() . '_' . $file_name;
-
-            // Ruta completa donde se guardará el archivo
-            $upload_path = $uploadDir . $file_name;
-
-            // Mueve el archivo al directorio de carga
-            if (move_uploaded_file($file_tmp, $upload_path)) {
-                // Devuelve la ruta relativa del archivo
-                return 'uploads/' . $file_name;
-            } else {
-                // Error al mover el archivo
-                $error = error_get_last();
-                if ($error && $error['type'] === E_WARNING) {
-                    $response['message'] = 'Error uploading file. ' . $error['message'];
-                } else {
-                    $response['message'] = 'Error uploading file.';
-                }
+            $stored = cdp_uploadStore($_FILES[$fileInputName], $uploadDir, (string) intval($_POST['id'] ?? 0) . '_' . $fileInputName, 'images', 5242880);
+            if (empty($stored['ok'])) {
+                $response['message'] = $stored['error'] ?? 'Error uploading file.';
                 return false;
             }
+            return 'uploads/' . $stored['name'];
         }
 
         return null;
