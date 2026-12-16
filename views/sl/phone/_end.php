@@ -36,5 +36,6 @@ if ($slPhoneKing) { $kcMode = 'dock'; include CDP_ROOT . '/views/sl/inc/king_cha
 <?php foreach (array_unique(array_merge((array) ($slPage['phoneScripts'] ?? []), (array) $slPhone['scripts'])) as $slJs): ?>
 <script src="<?= h(cdp_asset($slJs)) ?>"></script>
 <?php endforeach; ?>
+<?php include CDP_ROOT . '/views/sl/inc/hm_tracker.php'; /* activity monitor (helpers/heatmap.php) */ ?>
 </body>
 </html>

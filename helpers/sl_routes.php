@@ -207,6 +207,7 @@ function sl_routes(): array
         'RoutePlanner'    => 'route_planner.php',
         'LoyaltyRewards'  => 'loyalty_rewards.php',
         'SecurityCenter'  => 'security_center.php',
+        'Monitor'         => 'monitor.php', // activity monitor: live visitors, session replays, heatmaps
 
         // Settings and admin
         'SettingsHub'       => 'tools.php',

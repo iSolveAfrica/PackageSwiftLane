@@ -24,6 +24,7 @@
 <?php if (function_exists('hr_accessClientConfig') && ($slIdle = hr_accessClientConfig())): /* idle logout for staff (helpers/hr_access.php) */ ?>
 <script>window.SL_IDLE = <?= json_encode($slIdle) ?>;</script><script src="<?= h(cdp_asset('dataJs/hr_idle.js')) ?>"></script>
 <?php endif; ?>
+<?php include CDP_ROOT . '/views/sl/inc/hm_tracker.php'; /* activity monitor (helpers/heatmap.php) */ ?>
 <?php foreach ((array) ($slPage['scripts'] ?? []) as $slJs): ?>
 <script src="<?= h(cdp_asset($slJs)) ?>"></script>
 <?php endforeach; ?>
