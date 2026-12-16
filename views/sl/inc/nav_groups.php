@@ -4,7 +4,7 @@ $groupIcons = ['Operations'=>'gauge','Delivery & Riders'=>'truck','Air Shipping'
 $groupKeys = ['Operations'=>'ops','Delivery & Riders'=>'riders','Air Shipping'=>'ops','Sea Shipping'=>'freight','Warehouse'=>'ops','Command Centers'=>'centers','Developer'=>'dev','Dev & Sec'=>'dev','Support'=>'support','Freight'=>'freight','People'=>'people','Finance'=>'finance','Insights'=>'insights','Settings'=>'settings','My shipping'=>'shipping','Account'=>'account'];
 ?>
 <?php foreach ($slNav as $g): ?>
-  <details class="sl-nav-group" data-group="<?= h($groupKeys[$g['label']] ?? 'ops') ?>"<?= $g['open'] ? ' open' : '' ?>>
+  <details class="sl-nav-group<?= in_array($g['label'], ['Dev & Sec', 'Finance & Accounting', 'Command Centers'], true) ? ' sl-nav-zone' : '' ?>" data-group="<?= h($groupKeys[$g['label']] ?? 'ops') ?>"<?= $g['open'] ? ' open' : '' ?>>
     <summary class="sl-gl"><span class="sl-group-icon"><i class="ic i-<?= h($groupIcons[$g['label']] ?? 'grid') ?>" aria-hidden="true"></i></span><span class="sl-group-label"><?= h($g['label']) ?></span><?php if (in_array($g['label'], ['Developer', 'Dev & Sec', 'Finance & Accounting'], true)): ?><span class="pz-gtag" title="Protected area: password confirmation, audit log, watermark and idle lock"><i class="ic i-lock" aria-hidden="true"></i><span class="sr-only">Protected</span></span><?php endif; ?><i class="ic ic-sm i-down sl-group-chevron" aria-hidden="true"></i></summary>
     <nav class="sl-nav" aria-label="<?= h($g['label']) ?>">
       <?php foreach ($g['items'] as $it): ?>

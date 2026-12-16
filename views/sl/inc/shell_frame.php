@@ -95,10 +95,23 @@
       function save(){try{sessionStorage.setItem(k,String(s.scrollTop));}catch(e){}}
       s.addEventListener('click',save,true);addEventListener('pagehide',save);})();</script>
 
-    <main class="sl-main<?= !empty($slPage['mainClass']) ? ' ' . h($slPage['mainClass']) : '' ?>" id="sl-main" tabindex="-1">
+<?php
+    // Restricted zones (Dev & Sec, Finance, Command Centers): hazard tape, amber frame and accents (assets/swiftlane/zone.css)
+    $slZoneMap = ['Dev & Sec' => ['dev', 'Restricted zone · Dev & Sec', 'Changes here affect the whole platform'], 'Finance & Accounting' => ['finance', 'Restricted zone · Finance', 'Money, payments and the books'], 'Command Centers' => ['centers', 'Control zone · Command Centers', 'Live controls for the whole business']];
+    $slZone = null;
+    $slProtArea = (string) ($GLOBALS['slProtected'] ?? '');
+    if ($slProtArea === 'developer') $slZone = $slZoneMap['Dev & Sec'];
+    elseif ($slProtArea === 'finance') $slZone = $slZoneMap['Finance & Accounting'];
+    else foreach (($slNav ?? []) as $g) if (!empty($g['open']) && isset($slZoneMap[$g['label']])) { $slZone = $slZoneMap[$g['label']]; break; }
+    require_once CDP_ROOT . '/helpers/secops.php';
+    $slIsSecops = in_array((string) ($slPage['board'] ?? ''), sl_secopsBoards(), true);
+    if ($slIsSecops) $slZone = $slZoneMap['Dev & Sec'];
+?>
+    <main class="sl-main<?= !empty($slPage['mainClass']) ? ' ' . h($slPage['mainClass']) : '' ?><?= $slZone ? ' sl-zone zone-' . h($slZone[0]) : '' ?>" id="sl-main" tabindex="-1">
+      <?php if ($slZone): ?><div class="sl-zone-tape" role="note"><span class="sl-zone-chip"><i class="ic ic-sm i-alert" aria-hidden="true"></i><b><?= h($slZone[1]) ?></b><small><?= h($slZone[2]) ?></small></span></div><?php endif; ?>
       <div class="sl-wrap<?= !empty($slPage['wide']) ? ' wide' : '' ?>">
 <?php if (!empty($GLOBALS['slProtected']) && function_exists('sl_protectedChrome')) sl_protectedChrome(); /* Developer / Finance: protection strip, watermark, idle lock */ ?>
-<?php if (empty($slPage['plain']) && in_array((string) ($slPage['board'] ?? ''), (function () { require_once CDP_ROOT . '/helpers/secops.php'; return sl_secopsBoards(); })(), true)) include CDP_ROOT . '/views/sl/inc/secops_bar.php'; /* Dev & Sec module bar */ ?>
+<?php if (empty($slPage['plain']) && $slIsSecops) include CDP_ROOT . '/views/sl/inc/secops_bar.php'; /* Dev & Sec module bar */ ?>
 <?php if (!empty($_SESSION['imp_original_username'])): ?>
         <div class="sl-banner warn"><i class="ic ic-sm i-eye" aria-hidden="true"></i>You are viewing the app as <b><?= h($slName) ?></b>. <a href="view_as.php?stop=1" class="fw5">Exit view mode</a></div>
 <?php endif; ?>

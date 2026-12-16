@@ -1,0 +1,62 @@
+/* Restricted zones — Dev & Sec, Finance & Accounting, Command Centers.
+   Loaded by views/sl/inc/shell_frame.php when the page belongs to one of those groups.
+   Amber hazard tape on top, amber frame + glow around the page, amber accents on cards,
+   headings and the secured strip, so it is obvious you are somewhere changes matter. */
+.sl-zone{--z1:#F59E0B;--z2:#EA580C;--zk:#111111;--zbg:rgba(245,158,11,.08);--zline:rgba(245,158,11,.55)}
+.sl-zone.zone-dev{--z2:#DC2626}
+.sl-zone.zone-finance{--z1:#F5B60B;--z2:#B45309}
+.sl-zone.zone-centers{--z2:#F97316}
+
+/* frame: amber border, glow and a faint warm wash */
+html body .sl-main.sl-zone{position:relative;border:2px solid var(--zline);padding-top:0;padding-left:24px;padding-right:24px;
+  box-shadow:0 0 0 4px rgba(245,158,11,.10),0 18px 40px -22px rgba(234,88,12,.55);
+  background:radial-gradient(1200px 380px at 100% 0,rgba(245,158,11,.10),transparent 60%),
+             radial-gradient(900px 300px at 0 100%,rgba(234,88,12,.06),transparent 60%),var(--main)}
+.sl-main.sl-zone>.sl-wrap{padding-top:22px}
+@media(max-width:900px){html body .sl-main.sl-zone{padding-left:16px;padding-right:16px}}
+
+/* hazard tape across the top */
+.sl-zone-tape{position:relative;margin:0 -24px;display:flex;align-items:center;justify-content:center;min-height:40px;padding:6px 16px;
+  background:repeating-linear-gradient(-45deg,var(--z1) 0 14px,var(--zk) 14px 28px);background-size:200% 100%;
+  border-bottom:2px solid var(--zk);border-radius:calc(var(--r-xl,22px) - 2px) calc(var(--r-xl,22px) - 2px) 0 0;animation:slZoneTape 18s linear infinite}
+.sl-zone-chip{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 14px;border-radius:999px;background:var(--zk);color:var(--z1);
+  border:1.5px solid var(--z1);box-shadow:0 2px 10px rgba(0,0,0,.35);font-size:13px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.sl-zone-chip b{font-weight:700}
+.sl-zone-chip small{font-size:12px;letter-spacing:.02em;text-transform:none;color:#FDE68A;opacity:.85;overflow:hidden;text-overflow:ellipsis}
+.sl-zone-chip small::before{content:"·";margin-right:8px;opacity:.6}
+.sl-zone-chip .ic{background:var(--z1);animation:slZoneBlink 1.6s ease-in-out infinite}
+@keyframes slZoneTape{to{background-position:100% 0}}
+@keyframes slZoneBlink{50%{opacity:.35}}
+
+/* accents inside the page */
+.sl-zone .sl-card{border-color:color-mix(in srgb,var(--z1) 28%,var(--line));box-shadow:inset 3px 0 0 color-mix(in srgb,var(--z1) 70%,transparent)}
+.sl-zone .sl-card:hover{border-color:color-mix(in srgb,var(--z1) 50%,var(--line))}
+.sl-zone .sl-head h1,.sl-zone h1.sl-title,.sl-zone .sl-wrap>h1{position:relative}
+.sl-zone .sl-head h1::after,.sl-zone .sl-wrap>h1::after{content:"";display:block;width:64px;height:4px;margin-top:8px;border-radius:4px;
+  background:repeating-linear-gradient(-45deg,var(--z1) 0 6px,var(--zk) 6px 12px)}
+.sl-zone .sl-tile{background:var(--zbg);color:var(--z2)}
+.sl-zone .sl-table th{color:color-mix(in srgb,var(--z2) 70%,var(--muted))}
+.sl-zone .sl-btn:not(.ghost):not(.sl-btn-violet){box-shadow:0 0 0 2px rgba(245,158,11,.25)}
+.sl-zone :focus-visible{outline-color:var(--z1)}
+
+/* the secured strip and the Dev & Sec bar take the amber colours */
+.sl-zone .pz-strip{border:1.5px solid var(--z1);box-shadow:0 0 0 3px rgba(245,158,11,.14),0 14px 30px -16px rgba(234,88,12,.7)}
+.sl-zone .pz-seal{background:linear-gradient(135deg,var(--z1),var(--z2));box-shadow:0 0 0 4px rgba(245,158,11,.22),0 10px 24px -8px rgba(234,88,12,.8)}
+.sl-zone .so-bar{border-color:var(--zline);background:linear-gradient(180deg,var(--zbg),transparent 70%),var(--card)}
+.sl-zone .so-logo{background:linear-gradient(135deg,var(--z1),var(--z2));box-shadow:0 6px 14px rgba(234,88,12,.35)}
+
+/* side menu: the three zone groups get an amber stripe and icon */
+.sl-nav-zone{position:relative}
+.sl-nav-zone>.sl-gl::before{content:"";position:absolute;left:0;top:10px;width:3px;height:32px;border-radius:3px;
+  background:repeating-linear-gradient(-45deg,#F59E0B 0 4px,#111 4px 8px)}
+.sl-nav-zone .sl-group-icon{background:rgba(245,158,11,.16);color:#B45309}
+.sl-nav-zone[open]{background:rgba(245,158,11,.08);box-shadow:inset 0 0 0 1px rgba(245,158,11,.35)}
+.sl-nav-zone[open]>.sl-gl .sl-group-icon{background:linear-gradient(135deg,#F59E0B,#EA580C);color:#fff}
+.sl-nav-zone .sl-nav a.is-active{background:rgba(245,158,11,.18);box-shadow:inset 3px 0 0 #F59E0B}
+
+.dk .sl-zone,.sl-zone.dk{--zbg:rgba(245,158,11,.12)}
+.dk .sl-nav-zone .sl-group-icon{color:#FBBF24}
+
+@media(max-width:900px){.sl-zone-tape{margin:0 -16px}}
+@media(max-width:700px){.sl-zone-chip small{display:none}}
+@media(prefers-reduced-motion:reduce){.sl-zone-tape,.sl-zone-chip .ic{animation:none}}
