@@ -16,7 +16,7 @@
     var OPS = window.OPS, esc = OPS.esc, URL = 'ajax/comms/comms_ajax.php';
     var wrap = document.getElementById('ib_wrap');
     if (!wrap) { return; }
-    var KING = wrap.getAttribute('data-king') || 'King';
+    var KING = wrap.getAttribute('data-king') || 'Mr. GEE';
     var FILTERS = ['all', 'open', 'mine', 'bot', 'closed'];
     var EMPTY = { all: 'No conversations yet.', open: 'Nobody is waiting for a person.', mine: 'No open conversations are assigned to you.',
         bot: 'No conversations are with ' + KING + ' right now.', closed: 'No closed conversations.' };
@@ -242,7 +242,7 @@
             if (keep) { $('#ib_body').val(keep); }
         }
         st.footKey = key;
-        // The hint follows King's state without touching the reply box.
+        // The hint follows Mr. GEE's state without touching the reply box.
         var hint = document.getElementById('ib_hint');
         if (hint && hint.innerHTML !== hintText(r.thread)) { hint.innerHTML = hintText(r.thread); }
         return prev;

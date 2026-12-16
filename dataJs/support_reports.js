@@ -82,13 +82,13 @@
             kpi('solar:ticket-linear', 'New tickets', r.tickets.toLocaleString(), r.resolved + ' resolved · ' + r.reopened + ' reopened', delta(r.tickets, p.tickets, false)),
             kpi('solar:stopwatch-linear', 'First reply', CS.dur(r.human_first_response.median), 'Median · 90% within ' + CS.dur(r.human_first_response.p90), delta(r.human_first_response.median, p.human_first_median, true, 'min')),
             kpi('solar:shield-check-linear', 'SLA met', slaR == null ? '–' : slaR + '%', r.sla_resolve.met + ' of ' + r.sla_resolve.eligible + (slaF == null ? '' : ' · first reply ' + slaF + '%'), delta(slaR, slaRp, false, 'pts')),
-            kpi('solar:magic-stick-3-linear', 'Solved by King', kingRate == null ? '–' : kingRate + '%', r.ai.contained + ' of ' + r.ai.engaged + ' chats King answered', delta(kingRate, kingPrev, false, 'pts')),
+            kpi('solar:magic-stick-3-linear', 'Solved by Mr. GEE', kingRate == null ? '–' : kingRate + '%', r.ai.contained + ' of ' + r.ai.engaged + ' chats Mr. GEE answered', delta(kingRate, kingPrev, false, 'pts')),
             kpi('solar:smile-circle-linear', 'Happy customers', cs == null ? '–' : cs + '%', r.csat.responses + ' ratings from ' + r.csat.asked + ' resolved', delta(cs, csp, false, 'pts')),
             kpi('solar:hand-shake-linear', 'Wait for a person', CS.dur(r.handover_wait.median), 'Median from handover to a person replying · ' + r.handover_wait.n + ' chats')
         ].join(''));
         var sparkData = {
             'New tickets': (r.daily || []).map(function (x) { return x.created; }), 'First reply': (r.daily || []).map(function (x) { return x.resolved; }),
-            'SLA met': (r.daily || []).map(function (x) { return x.resolved; }), 'Solved by King': (r.daily || []).map(function (x) { return x.king; }),
+            'SLA met': (r.daily || []).map(function (x) { return x.resolved; }), 'Solved by Mr. GEE': (r.daily || []).map(function (x) { return x.king; }),
             'Happy customers': (r.daily || []).map(function (x) { return x.resolved; }), 'Wait for a person': (r.daily || []).map(function (x) { return x.handed; })
         };
         var SC = ['#2563eb', '#0e7490', '#047857', '#7c3aed', '#d97706', '#b91c1c'];
@@ -127,7 +127,7 @@
 
         var ai = r.ai, runs = r.ai_runs;
         $('#cs_king').html(ai.conversations ? '<p class="mb-2">' + CS.esc(V.king) + ' answered ' + ai.engaged + ' chats. ' + (ai.engaged ? Math.round(ai.confirmed / ai.engaged * 100) : 0) + '% of customers confirmed ' + CS.esc(V.king) + ' solved it; ' + (ai.engaged ? Math.round(ai.handed_over / ai.engaged * 100) : 0) + '% went to a person.</p><dl class="swl-cs-kv mb-2">'
-            + '<dt>Chats started</dt><dd>' + ai.conversations + '</dd><dt>King answered</dt><dd>' + ai.engaged + '</dd>'
+            + '<dt>Chats started</dt><dd>' + ai.conversations + '</dd><dt>Mr. GEE answered</dt><dd>' + ai.engaged + '</dd>'
             + '<dt>Solved, confirmed</dt><dd>' + ai.confirmed + '</dd><dt>Solved, not confirmed</dt><dd>' + (ai.contained - ai.confirmed - ai.abandoned) + '</dd>'
             + '<dt>Left mid-chat</dt><dd>' + ai.abandoned + '</dd><dt>Handed to a person</dt><dd>' + ai.handed_over + '</dd></dl>'
             + '<p class="swl-cs-small swl-cs-muted mb-0">' + runs.n + ' AI calls · ' + (runs.latency_ms ? (Math.round(runs.latency_ms / 100) / 10) + ' s average' : '–') + ' · ' + runs.errors + ' errors'
@@ -186,7 +186,7 @@
                 series: [
                     { name: 'New tickets', data: daily.map(function (x) { return x.created; }) },
                     { name: 'Resolved', data: daily.map(function (x) { return x.resolved; }) },
-                    { name: 'Solved by King', data: daily.map(function (x) { return x.king; }) },
+                    { name: 'Solved by Mr. GEE', data: daily.map(function (x) { return x.king; }) },
                     { name: 'Handed to a person', data: daily.map(function (x) { return x.handed; }) }
                 ],
                 colors: [PAL.blue, PAL.teal, PAL.violet, PAL.amber],
@@ -200,12 +200,12 @@
             });
         }
 
-        // 2. Where King's chats ended.
+        // 2. Where Mr. GEE's chats ended.
         var ai = r.ai || {};
         var left = ai.abandoned || 0, handed = ai.handed_over || 0, conf = ai.confirmed || 0;
         var solvedNot = Math.max(0, (ai.contained || 0) - conf - left);
         var ends = [conf, solvedNot, left, handed];
-        if (ends.reduce(function (a, b) { return a + b; }, 0) === 0) { $('#cs_chart_ends').html('<div class="swl-cs-empty">No King chats in this period.</div>'); }
+        if (ends.reduce(function (a, b) { return a + b; }, 0) === 0) { $('#cs_chart_ends').html('<div class="swl-cs-empty">No Mr. GEE chats in this period.</div>'); }
         else {
             chart('ends', 'cs_chart_ends', {
                 chart: { type: 'donut', height: 240 },
@@ -224,7 +224,7 @@
             ['Resolution SLA', r.sla_resolve.eligible ? pctOr0(pct(r.sla_resolve.met, r.sla_resolve.eligible)) : 0, r.sla_resolve.eligible],
             ['Solved first time', r.fcr.eligible ? pct(r.fcr.met, r.fcr.eligible) : 0, r.fcr.eligible],
             ['Happy customers', r.csat.responses ? pct(r.csat.positive, r.csat.responses) : 0, r.csat.responses],
-            ['King solved', ai.engaged ? pct(ai.contained, ai.engaged) : 0, ai.engaged]
+            ['Mr. GEE solved', ai.engaged ? pct(ai.contained, ai.engaged) : 0, ai.engaged]
         ];
         chart('health', 'cs_chart_health', {
             chart: { type: 'radialBar', height: 260 },

@@ -6,7 +6,7 @@
  *
  * cdp_commOutboxFeed() is a UNION over
  *   log    cdb_message_log      every attempt at a send primitive, from any
- *                               origin (old screens, King, the inbox, campaigns,
+ *                               origin (old screens, Mr. GEE, the inbox, campaigns,
  *                               broadcasts, support, delivery requests...).
  *                               Attempts that belong to a Communication Center
  *                               outbox row (outbox_id) are shown inside that row.
@@ -42,7 +42,7 @@ if (!function_exists('cdp_commOutboxFeed')) {
             'campaign'   => 'Campaigns and broadcasts',
             'individual' => 'Sent by staff',
             'inbox'      => 'WhatsApp Inbox',
-            'king'       => 'King (automatic replies)',
+            'king'       => 'Mr. GEE (automatic replies)',
             'support'    => 'Support desk',
             'delivery'   => 'Delivery requests',
             'account'    => 'Account and security',
@@ -684,7 +684,7 @@ if (!function_exists('cdp_commOutboxFeed')) {
 
     function cdp_commAiNameSafe()
     {
-        return function_exists('cdp_kingName') ? cdp_kingName() : 'King';
+        return function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE';
     }
 
     /** Lookup key of an address: lower-case e-mail, or the last 9 digits of a phone number. */
@@ -1434,7 +1434,7 @@ if (!function_exists('cdp_commOutboxFeed')) {
         return ['ok' => true, 'id' => (int) ($q['ids'][0] ?? 0)];
     }
 
-    /** An address with most of it hidden, for text that leaves the server (King). */
+    /** An address with most of it hidden, for text that leaves the server (Mr. GEE). */
     function cdp_commOutboxMaskTo($to)
     {
         $to = trim((string) $to);
@@ -1448,7 +1448,7 @@ if (!function_exists('cdp_commOutboxFeed')) {
         return strlen($digits) >= 4 ? '(a number ending ' . substr($digits, -3) . ', ' . strlen($digits) . ' digits' . (strpos($to, '+') === 0 ? ', with +' : '') . ')' : '(a short number)';
     }
 
-    /** Personal data and secrets out of a provider response before King sees it. */
+    /** Personal data and secrets out of a provider response before Mr. GEE sees it. */
     function cdp_commOutboxRedact($s)
     {
         $s = (string) $s;
@@ -1459,7 +1459,7 @@ if (!function_exists('cdp_commOutboxFeed')) {
         return $s;
     }
 
-    /** Facts for King's "Explain this failure". */
+    /** Facts for Mr. GEE's "Explain this failure". */
     function cdp_commOutboxExplainContext(array $d)
     {
         $att = $d['attempt_list'] ?? [];

@@ -2,7 +2,7 @@
 /**
  * CsPlaybook - from docs/handover/artifact-source/CsPlaybook.dc.html.
  * The design's "sentence" shows the busiest published rule; the "skills" grid holds the knowledge base
- * (cdb_cs_kb, what King may quote) and the saved replies (cdb_cs_canned).
+ * (cdb_cs_kb, what Mr. GEE may quote) and the saved replies (cdb_cs_canned).
  * Data: views/sl/data/support.php (sl_csPlaybookData). Writes: ajax/support/admin_ajax.php (kb_save, kb_delete, canned_save, canned_delete).
  */
 if (!isset($d)) { $d = []; }

@@ -310,7 +310,7 @@ if (!function_exists('cdp_notifyChannels')) {
     /**
      * What is still due on one shipment / package, formatted ("$42.00"), for the
      * payment messages: total_order while the invoice is unpaid (status_invoice
-     * 2 or 23, as My bills and King count it), '' when paid or nothing is due.
+     * 2 or 23, as My bills and Mr. GEE count it), '' when paid or nothing is due.
      */
     function cdp_notifyAmountDue($orderId, $module = 'air')
     {
@@ -873,7 +873,7 @@ if (!function_exists('cdp_notifyChannels')) {
     }
 
     // ------------------------------------------------------------------
-    // Rewriting with the AI assistant (King): prompt and validation.
+    // Rewriting with the AI assistant (Mr. GEE): prompt and validation.
     // The call itself is cdp_aiComplete() (helpers/ai_assistant_llm.php), made by
     // ajax/sl/notify_studio_ajax.php. Nothing here saves: the studio shows the
     // result as a proposal the administrator accepts, retries or discards.
@@ -958,7 +958,7 @@ if (!function_exists('cdp_notifyChannels')) {
      * @param array $current  channel => ['subject' => , 'body' => , 'blocks' => []]
      * @return array{0:string,1:string}
      */
-    function cdp_notifyAiPrompt(array $ctx, array $channels, array $current, $tone = 'keep', $instruction = '', $assistant = 'King', $company = 'Swift Lane')
+    function cdp_notifyAiPrompt(array $ctx, array $channels, array $current, $tone = 'keep', $instruction = '', $assistant = 'Mr. GEE', $company = 'Swift Lane')
     {
         $tones = cdp_notifyAiTones();
         $system = "You are {$assistant}, the writing assistant of {$company}, a freight forwarder that ships parcels from the United States to Ghana.\n"

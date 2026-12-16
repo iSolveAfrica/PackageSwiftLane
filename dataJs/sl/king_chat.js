@@ -1,6 +1,6 @@
-/* King, the customer care chat (views/sl/inc/king_chat.php). Talks to ajax/support/customer_ajax.php:
+/* Mr. GEE, the customer care chat (views/sl/inc/king_chat.php). Talks to ajax/support/customer_ajax.php:
    brief (the personal briefing), start via=king, send, quick (quick replies), human, upload, poll (peek while closed), rate.
-   Every POST says via=king: a chat the team closed is never reopened from here (King owns the next message).
+   Every POST says via=king: a chat the team closed is never reopened from here (Mr. GEE owns the next message).
    Dock mode: a bubble on every customer page that opens a chat sheet (full screen on phones).
    Inline mode: the customer dashboard panel (desktop) / card that opens the full-screen chat (phones).
    Everything the server or the customer wrote is escaped before it reaches the page. */
@@ -8,7 +8,7 @@
   'use strict';
   var CFG = window.SL_KC, root = document.getElementById('kc');
   if (!CFG || !root || !window.SL) return;
-  var URL_ = CFG.url, KING = CFG.name || 'King', INLINE = CFG.mode === 'inline';
+  var URL_ = CFG.url, KING = CFG.name || 'Mr. GEE', INLINE = CFG.mode === 'inline';
   var phoneQ = window.matchMedia('(max-width: 767px)');
   var q = function (sel) { return root.querySelector(sel); };
   var panel = q('#kc-panel'), thread = q('[data-kc-thread]'), scroller = q('[data-kc-scroll]'), text = q('[data-kc-text]');
@@ -74,7 +74,7 @@
     return (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + (CFG.first ? ', ' + CFG.first : '');
   }
   function initial(name) { return esc(String(name || '?').trim().charAt(0).toUpperCase() || '?'); }
-  // King's avatar markup from the server (the AI icon, SL_KC.face); the letter when it is missing
+  // Mr. GEE's avatar markup from the server (the AI icon, SL_KC.face); the letter when it is missing
   var FACE = typeof CFG.face === 'string' && /^<(i|svg) /.test(CFG.face) ? CFG.face : '';
   function kingAv() { return FACE || initial(KING); }
   function icon(cls) { return /^i-[a-z0-9-]+$/.test(cls || '') ? '<i class="ic ic-sm ' + cls + '" aria-hidden="true"></i>' : ''; }
@@ -159,7 +159,7 @@
     return added;
   }
   function toBottom() { requestAnimationFrame(function () { scroller.scrollTop = scroller.scrollHeight; }); }
-  /* "Seen" on the customer's latest message once King or the team answered, or the team opened the chat after it. */
+  /* "Seen" on the customer's latest message once Mr. GEE or the team answered, or the team opened the chat after it. */
   function readState() {
     var mine = thread.querySelectorAll('.kc-row.me'), lastMine = mine[mine.length - 1];
     thread.querySelectorAll('.kc-seen').forEach(function (x) { x.remove(); });
@@ -245,7 +245,7 @@
     statusBox.innerHTML = s; statusBox.hidden = !s;
     statusBox.className = 'kc-status' + (st.owner === 'human_active' ? ' live' : '');
   }
-  /* The team closed the chat: say so, ask for a rating when the ticket can be rated, and King owns the next message
+  /* The team closed the chat: say so, ask for a rating when the ticket can be rated, and Mr. GEE owns the next message
      (a new chat on the server). */
   function closedByAgent(before) {
     var conv = st.conv;
@@ -340,7 +340,7 @@
     if (!st.conv || document.hidden || st.owner === 'resolved') return;
     var person = st.owner === 'handoff_queued' || st.owner === 'human_active';
     if (!st.open && !person) return;
-    // King's answers come back with the send itself: while only King has the chat, a slow poll only catches a take-over.
+    // Mr. GEE's answers come back with the send itself: while only Mr. GEE has the chat, a slow poll only catches a take-over.
     st.timer = setTimeout(function () { pollNow(!st.open); }, st.open ? (person ? 3500 : 30000) : 15000);
   }
   function pollNow(peek, from) {
@@ -404,7 +404,7 @@
     state(r); addList(r.messages);
   }
   function busy(on) { st.busy = on; q('[data-kc-send]').disabled = on && !text.value.trim(); root.classList.toggle('kc-busy', on); }
-  function next() { // a message typed while King was answering goes out now
+  function next() { // a message typed while Mr. GEE was answering goes out now
     var n = st.outbox.shift(); if (n) sendNow(n.body, n.cid, n.el, n.files);
   }
   function send(body) {
@@ -413,7 +413,7 @@
     if (!body && !files.length) return;
     text.value = ''; grow(); st.files = []; drawFiles();
     var cid = uid(), el = optimistic(body, files);
-    if (st.busy) { // King is still answering: keep it, send it right after
+    if (st.busy) { // Mr. GEE is still answering: keep it, send it right after
       var meta = el && el.querySelector('[data-kc-meta]'); if (meta) meta.textContent = 'Waiting to send…';
       st.outbox.push({ body: body, cid: cid, el: el, files: files }); return;
     }
@@ -650,7 +650,7 @@
     var first = store.get('auto') !== '1';
     setTimeout(function () { store.set('auto', '1'); }, 1500);
     // Phones: never open full screen by itself (it covered the whole home page); the compact chat bar on the
-    // dashboard shows King's briefing line and opens the chat when tapped.
+    // dashboard shows Mr. GEE's briefing line and opens the chat when tapped.
     if (phone()) { load(); }
     else if (store.get('min') === '1') { load(); st.open = true; close(); }
     else open('auto');

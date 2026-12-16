@@ -16,7 +16,7 @@ function sl_appScreens(): array
         ['Staff app · home, full menu and search', 'M-Panels', 'Control panels', 'control_panels.php', 'staff'],
         ['Staff app · home, full menu and search', 'M-Notifs', 'Notifications', 'notifications_list.php', 'staff'],
         ['Staff app · home, full menu and search', 'M-Workspace', 'My workspace', 'workspace.php', 'staff'],
-        ['Staff app · home, full menu and search', 'M-AskKing', 'Ask King', 'ai_assistant.php', 'staff'],
+        ['Staff app · home, full menu and search', 'M-AskKing', 'Ask Mr. GEE', 'ai_assistant.php', 'staff'],
         ['Staff app · operations (air first, sea optional)', 'M-Air', 'Air shipments', 'courier_list.php', 'staff'],
         ['Staff app · operations (air first, sea optional)', 'M-ShipDetail', 'SL-A240913', 'courier_view.php', 'staff'],
         ['Staff app · operations (air first, sea optional)', 'M-NewShip', 'New shipment', 'courier_add.php', 'staff'],

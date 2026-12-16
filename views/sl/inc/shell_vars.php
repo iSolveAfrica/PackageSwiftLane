@@ -78,9 +78,9 @@ $slAssistantUrl = $slCanAskAI ? sl_route('StaffAI', ['q' => 'Explain this page',
 // The AI pop-up (views/sl/inc/ai_page.php) on every page whose user may ask the assistant
 // (staff with AI access; customers too when the assistant's audience includes them), except the assistant itself.
 $slAiPopup = sl_navAllowed('ai:use', []) && ($slPage['board'] ?? '') !== 'StaffAI';
-// King, the customer care chat (views/sl/inc/king_chat.php), for customer accounts (role rank 0): the icon at the
+// Mr. GEE, the customer care chat (views/sl/inc/king_chat.php), for customer accounts (role rank 0): the icon at the
 // bottom right of every page ('dock'; it pops up the common questions, then the chat), none on the
-// Help page (its own chat). Customers get King instead of the staff AI pop-up: never both on one page.
+// Help page (its own chat). Customers get Mr. GEE instead of the staff AI pop-up: never both on one page.
 $slKingChat = '';
 if ($slIsClient && sl_self() !== 'support.php' && empty($slPage['legacy'])) { // legacy pages (views/inc/topbar.php) keep what they had
     require_once CDP_ROOT . '/helpers/support.php';

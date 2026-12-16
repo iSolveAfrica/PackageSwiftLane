@@ -3,7 +3,7 @@
 // page - WhatsApp (UltraMsg / Meta Cloud API, link the phone by QR), SMS
 // (Hubtel / mNotify), e-mail (SMTP / PHP mail), sending rules (master switch,
 // who sends status messages, quiet hours, reminders, campaign approval),
-// consent and STOP keywords, King (the WhatsApp bot), costs and a test send
+// consent and STOP keywords, Mr. GEE (the WhatsApp bot), costs and a test send
 // per channel (views/sl/pages/CommsSettings.php). Administrators (rank 3+);
 // provider keys need a super admin or the API-settings permission.
 // Saves: ajax/comms/settings_ajax.php.

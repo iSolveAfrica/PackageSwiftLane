@@ -3,7 +3,7 @@
    (ajax/ai_assistant/chat_ajax.php: send, delete). Never shows an answer the server did not return. */
 (function () {
   var root = document.getElementById('ak'); if (!root) return;
-  var live = root.getAttribute('data-live') === '1', conv = parseInt(root.getAttribute('data-conv'), 10) || 0, king = root.getAttribute('data-king') || 'King';
+  var live = root.getAttribute('data-live') === '1', conv = parseInt(root.getAttribute('data-conv'), 10) || 0, king = root.getAttribute('data-king') || 'Mr. GEE';
   var th = document.getElementById('ak-th'), q = document.getElementById('ak-q'), form = document.getElementById('ak-form'), url = 'ajax/ai_assistant/chat_ajax.php';
   function now() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function render(el, text) { if (window.SL && SL.aiResponse) SL.aiResponse.render(el, text); else el.textContent = text; }
@@ -20,7 +20,8 @@
     if (!text || !live) return;
     bubble(true, text); q.value = '';
     var t = bubble(false, ''); t.querySelector('p,.mx-ans').textContent = '…';
-    SL.post(url, { action: 'send', message: text, conversation_id: conv }).then(function (j) {
+    var spoken = !!form.__voiceTurn; form.__voiceTurn = false; // spoken question (dataJs/sl/voice.js)
+    SL.post(url, { action: 'send', message: text, conversation_id: conv, voice: spoken ? 1 : 0 }).then(function (j) {
       t.remove();
       if (j.conversation_id) { conv = j.conversation_id; history.replaceState(null, '', 'ai_assistant.php?c=' + conv); }
       if (!j.ok) { var e = bubble(false, ''); e.querySelector('p,.mx-ans').textContent = j.error || j.message || (king + ' could not answer.'); e.querySelector('p,.mx-ans').classList.add('ak-err'); return; }

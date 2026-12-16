@@ -53,7 +53,7 @@ function sl_modules(): array
         'automations'   => ['label' => 'Automations', 'group' => 'messaging', 'desc' => 'When this happens, do that', 'nav' => ['auto'], 'customer' => false, 'api' => [], 'jobs' => []],
         // Support and AI
         'support'       => ['label' => 'Customer care', 'group' => 'support', 'desc' => 'Support desk, tickets, rules, playbooks, channels, customer chat', 'nav' => ['supporthub', 'servicepanel', 'tickets', 'csrules', 'playbook', 'knowledge', 'csrep', 'cschan', 'cssupai'], 'customer' => true, 'api' => [], 'jobs' => ['cron/support_worker.php']],
-        'ai'            => ['label' => 'AI and King', 'group' => 'support', 'desc' => 'Ask King staff assistant and the AI Automation Center', 'nav' => ['aicenter', 'csai'], 'customer' => false, 'api' => [], 'jobs' => []],
+        'ai'            => ['label' => 'AI and Mr. GEE', 'group' => 'support', 'desc' => 'Ask Mr. GEE staff assistant and the AI Automation Center', 'nav' => ['aicenter', 'csai'], 'customer' => false, 'api' => [], 'jobs' => []],
         // Insights and developer
         'reports'       => ['label' => 'Reports', 'group' => 'insights', 'desc' => 'The Reports page and every report list, print and Excel export (activity logs and the Security Center are not part of it)', 'nav' => ['reports'], 'customer' => false, 'api' => [], 'jobs' => []],
         'api'           => ['label' => 'REST API', 'group' => 'insights', 'desc' => 'Partner API keys, monitoring and live traffic', 'nav' => ['apis', 'apitraffic'], 'customer' => true, 'api' => ['*'], 'jobs' => []],

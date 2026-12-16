@@ -3,7 +3,7 @@
 // * Notifications & Messages > Settings (comms_settings.php).             *
 // *                                                                       *
 // * POST only, CSRF checked by require_login. Administrators (rank 3+)    *
-// * change sending rules, the status-message owner and King. Provider     *
+// * change sending rules, the status-message owner and Mr. GEE. Provider     *
 // * keys (WhatsApp, SMS, e-mail), the webhook key and the connection      *
 // * checks need a super admin or the manage_api_settings permission.      *
 // * Secrets are never sent back: a blank secret field keeps the saved one.*
@@ -571,7 +571,7 @@ switch ($action) {
         $out(true, $want === 'comms' ? 'The Automation Center now sends status messages. The old screens stay silent for them.' : 'The old screens send status messages again.',
             ['owner' => $want, 'status' => sl_commsChannelStatus()]);
 
-    // -------------------------------------------------------------------- King
+    // -------------------------------------------------------------------- Mr. GEE
     case 'save_king':
         $in = [];
         if ($has('bot_daily_cap')) {

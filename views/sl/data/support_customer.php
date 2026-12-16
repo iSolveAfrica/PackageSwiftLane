@@ -39,7 +39,7 @@ function sl_scRequestsData(int $uid, string $filter): array
             WHERE (m.ticket_id = :t" . ($x['conversationId'] ? ' OR m.conversation_id = :c' : '') . ") AND m.visibility = 'public' ORDER BY m.id DESC LIMIT 1", $x['conversationId'] ? [':t' => $x['id'], ':c' => $x['conversationId']] : [':t' => $x['id']]);
         $who = 'You';
         if ($last && $last->author_type === 'staff') $who = explode(' ', trim((string) $last->nm))[0] ?: 'Support team';
-        elseif ($last && $last->author_type === 'king') $who = cdp_csSetting('king_name', 'King');
+        elseif ($last && $last->author_type === 'king') $who = cdp_kingName();
         elseif ($last && $last->author_type === 'system') $who = 'Swift Lane';
         $x['last'] = $last ? $who . ' · ' . sl_ago($last->created_at) : 'You · ' . $x['updated'];
         $x['newReply'] = $last && $last->author_type !== 'customer' && $x['waiting'];

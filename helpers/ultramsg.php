@@ -1400,7 +1400,7 @@ if (!function_exists('cdp_umCustomer')) {
             'phone' => (string) $u->phone, 'shipments' => array_slice($ships, 0, 6), 'balance' => $bal];
     }
 
-    /** Facts King may use for a reply suggestion (no customer: none). */
+    /** Facts Mr. GEE may use for a reply suggestion (no customer: none). */
     function cdp_umFacts($userId)
     {
         if (!$userId) {

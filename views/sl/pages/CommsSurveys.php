@@ -4,14 +4,14 @@
  * Results: KPIs, trend, every question's answers, by rider and branch,
  * comments and low scores, export. Surveys: the forms (questions, when they
  * are sent, channels), edited in the builder (dataJs/sl/comms_surveys.js),
- * with King writing questions. Pop-up & invitation: the in-app pop-up
+ * with Mr. GEE writing questions. Pop-up & invitation: the in-app pop-up
  * settings and the invitation text (shared editor, key "survey").
  * Data: views/sl/data/comms_surveys.php. Saves: ajax/comms/surveys_ajax.php.
  * Styles: pages/CommsSurveys.css (+ the question styles of helpers/comms_surveys.php).
  */
 if (!isset($d)) { $d = []; }
 $canEdit = !empty($d['canEdit']);
-$ai = $d['ai'] ?? ['ok' => false, 'name' => 'King', 'message' => '', 'setup_url' => '', 'tones' => [], 'code' => ''];
+$ai = $d['ai'] ?? ['ok' => false, 'name' => 'Mr. GEE', 'message' => '', 'setup_url' => '', 'tones' => [], 'code' => ''];
 $res = $d['results'] ?? null;
 $k = $res['kpi'] ?? [];
 $tab = $d['tab'] ?? 'results';

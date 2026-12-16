@@ -6,7 +6,7 @@
  * Everything comes from helpers/comms_outbox_view.php: one read-only list over
  * the message log, the Communication Center outbox, the Support desk and
  * delivery-request queues and the WhatsApp messages customers sent.
- * Row detail, retry / cancel / send again, King's "Explain this failure",
+ * Row detail, retry / cancel / send again, Mr. GEE's "Explain this failure",
  * CSV export and preference saving: ajax/comms/outbox_ajax.php.
  */
 require_once CDP_ROOT . '/helpers/sl_view.php';
@@ -50,17 +50,17 @@ function sl_commsOutboxCanCosts($user): bool
     }
 }
 
-/** King availability for the "Explain this failure" button (never throws). */
+/** Mr. GEE availability for the "Explain this failure" button (never throws). */
 function sl_commsOutboxAi($user): array
 {
     if (!is_file(CDP_ROOT . '/helpers/comms_ai.php')) {
-        return ['ok' => false, 'code' => 'not_configured', 'message' => '', 'setup_url' => '', 'assistant' => function_exists('cdp_kingName') ? cdp_kingName() : 'King'];
+        return ['ok' => false, 'code' => 'not_configured', 'message' => '', 'setup_url' => '', 'assistant' => function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE'];
     }
     require_once CDP_ROOT . '/helpers/comms_ai.php';
     try {
         return cdp_commAiAvailable($user);
     } catch (Throwable $e) {
-        return ['ok' => false, 'code' => 'error', 'message' => '', 'setup_url' => '', 'assistant' => 'King'];
+        return ['ok' => false, 'code' => 'error', 'message' => '', 'setup_url' => '', 'assistant' => 'Mr. GEE'];
     }
 }
 

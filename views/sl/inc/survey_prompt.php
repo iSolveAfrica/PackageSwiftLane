@@ -29,7 +29,7 @@ try {
     return;
 }
 $spRef = trim((string) ($spSurvey->entity_ref ?? ''));
-// Intro and thank-you may carry {company} / {first_name} (written with King): filled, never shown raw.
+// Intro and thank-you may carry {company} / {first_name} (written with Mr. GEE): filled, never shown raw.
 $spUid = (int) ($_SESSION['userid'] ?? 0);
 $spIntro = cdp_surveyFillText($spForm['intro'] !== '' ? $spForm['intro'] : 'Tell us in a few seconds how it went.', $spUid);
 $spThanks = cdp_surveyFillText($spForm['thanks'] !== '' ? $spForm['thanks'] : cdp_surveyDefaultThanks(), $spUid);
@@ -52,7 +52,7 @@ $spThanks = cdp_surveyFillText($spForm['thanks'] !== '' ? $spForm['thanks'] : cd
 .sp-done{text-align:center;padding:12px 4px}
 .sp-done .sp-ic{margin:0 auto 10px;background:var(--green-bg,var(--field));color:var(--green-ink,var(--ink))}
 .sp-done h2{margin:0 0 6px;font:600 19px var(--font)}
-/* King's floating button and its bubble sit above dialogs: keep them out of the survey's way while it is open. */
+/* Mr. GEE's floating button and its bubble sit above dialogs: keep them out of the survey's way while it is open. */
 html.sp-open .kc-launch,html.sp-open .kc-pop{display:none!important}
 @media (max-width:560px){.sp-qs{max-height:58vh}.sp-ft .sl-btn{flex:1}.sp-never{width:100%;text-align:center}}
 </style>

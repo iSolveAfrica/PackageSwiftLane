@@ -2,7 +2,7 @@
 /**
  * Send (Communications): one person, several people or a campaign, by
  * WhatsApp, SMS, e-mail and the in-app bell, with the phone previews, the
- * drag-and-drop e-mail builder and Write with King. Replaces Compose message,
+ * drag-and-drop e-mail builder and Write with Mr. GEE. Replaces Compose message,
  * Push notifications (except the invoice push), the Email builder and the
  * Campaigns / Segments tabs of the old Communication Center.
  * View views/sl/pages/CommsSend.php, script dataJs/sl/comms_send.js,

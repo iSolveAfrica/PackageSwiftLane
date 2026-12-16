@@ -67,7 +67,7 @@ $vars = array_keys(sl_caSample($key, $ch === 'sms' ? 'sms' : ''));
 <?php if ($vars): ?><div class="mx-chips"><?php foreach (array_slice($vars, 0, 10) as $v): ?><span>[<?= h(strtoupper($v)) ?>]</span><?php endforeach; ?></div><?php endif; ?>
 <?php if ($ch === 'inapp'): ?><div class="mx-tg"><span class="mx-rm"><b>Show the in-app line</b><small>In the notification bell</small></span><button type="button" class="mx-sw<?= $cell['on'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $cell['on'] ? 'true' : 'false' ?>" aria-label="Show the in-app line" data-input="#cs-en" <?= $canEdit ? '' : 'disabled' ?>></button></div><?php endif; ?>
 <?php if ($canEdit): ?>
-<div class="mx-two"><a class="mx-btn sec" href="<?= h(sl_url(['view' => 'web', 'open' => (int) $openRow['id']])) ?>"><i class="ic ic-sm i-spark" aria-hidden="true"></i>Write with <?= h($d['ai']['name'] ?? 'King') ?></a><button type="button" class="mx-btn sec" data-na-post="<?= h($ajax) ?>" data-p-action="<?= $ch === 'inapp' ? 'inapp_reset' : 'template_reset' ?>" data-p-key="<?= h($key) ?>" data-p-channel="<?= h($ch) ?>" data-p-language="en" data-sl-confirm="Go back to the predefined text for this channel?" data-sl-reload>Reset to predefined</button></div>
+<div class="mx-two"><a class="mx-btn sec" href="<?= h(sl_url(['view' => 'web', 'open' => (int) $openRow['id']])) ?>"><i class="ic ic-sm i-spark" aria-hidden="true"></i>Write with <?= h($d['ai']['name'] ?? 'Mr. GEE') ?></a><button type="button" class="mx-btn sec" data-na-post="<?= h($ajax) ?>" data-p-action="<?= $ch === 'inapp' ? 'inapp_reset' : 'template_reset' ?>" data-p-key="<?= h($key) ?>" data-p-channel="<?= h($ch) ?>" data-p-language="en" data-sl-confirm="Go back to the predefined text for this channel?" data-sl-reload>Reset to predefined</button></div>
 <div class="mx-btns"><button type="submit" class="mx-btn">Save message</button><?php if ($ch !== 'inapp'): ?><button type="button" class="mx-btn sec" data-na-post="<?= h($ajax) ?>" data-p-action="save_rule" data-p-key="<?= h($key) ?>" data-p-channel="<?= h($ch) ?>" data-p-value="<?= $cell['on'] ? 0 : 1 ?>" data-sl-reload>Switch <?= h($chs[$ch]) ?> <?= $cell['on'] ? 'off' : 'on' ?></button><?php endif; ?></div>
 <?php else: ?><p class="mx-note" style="margin:0">Only an administrator or someone with the notification-rules permission changes this text.</p><?php endif; ?>
 </form>
@@ -75,7 +75,7 @@ $vars = array_keys(sl_caSample($key, $ch === 'sms' ? 'sms' : ''));
 </section>
 <p class="mx-note">The in-app line shows in the notification bell, which staff also see, so it never carries the pickup code.</p>
 <?php endif; ?>
-<?php if ($canEdit && $rows): ?><div class="mx-btns"><a class="mx-btn sec" href="<?= h(sl_url(['view' => 'web'])) ?>"><i class="ic ic-sm i-spark" aria-hidden="true"></i>Redraft all with <?= h($d['ai']['name'] ?? 'King') ?> (full page)</a></div><?php endif; ?>
+<?php if ($canEdit && $rows): ?><div class="mx-btns"><a class="mx-btn sec" href="<?= h(sl_url(['view' => 'web'])) ?>"><i class="ic ic-sm i-spark" aria-hidden="true"></i>Redraft all with <?= h($d['ai']['name'] ?? 'Mr. GEE') ?> (full page)</a></div><?php endif; ?>
 <?php endif; ?>
 <?php include __DIR__ . '/_na_more.php'; ?>
 </main>

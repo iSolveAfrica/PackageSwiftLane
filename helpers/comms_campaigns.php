@@ -175,7 +175,7 @@ if (!function_exists('cdp_cmpPresets')) {
         return [$w, $b];
     }
 
-    /** Plain-words description of an audience (shown in the list and given to King). */
+    /** Plain-words description of an audience (shown in the list and given to Mr. GEE). */
     function cdp_cmpAudienceLabel(array $a)
     {
         $parts = [];

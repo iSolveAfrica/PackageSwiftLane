@@ -84,7 +84,7 @@ $ticketPayload = function ($t) use ($uid, $user, $isAdmin) {
         'following' => (bool) cdp_csOne("SELECT 1 AS x FROM cdb_cs_followers WHERE ticket_id = :t AND user_id = :u", [':t' => (int) $t->id, ':u' => $uid]),
         'sla' => cdp_csSlaClock($t), 'proposals' => cdp_csProposals($t->id), 'similar' => cdp_csSimilarOpen($t->customer_id, $t->id),
         'history' => array_map(function ($e) {
-            return ['type' => (string) $e->event_type, 'actor' => $e->actor_type === 'staff' ? cdp_csUserName($e->actor_id) : ($e->actor_type === 'king' ? cdp_csSetting('king_name', 'King') : ucfirst($e->actor_type)),
+            return ['type' => (string) $e->event_type, 'actor' => $e->actor_type === 'staff' ? cdp_csUserName($e->actor_id) : ($e->actor_type === 'king' ? cdp_kingName() : ucfirst($e->actor_type)),
                 'data' => cdp_csDecode($e->data), 'at' => (string) $e->created_at];
         }, cdp_csQ("SELECT * FROM cdb_cs_events WHERE ticket_id = :t ORDER BY id DESC LIMIT 80", [':t' => (int) $t->id])),
         'viewers' => cdp_csPresence($t->id, $uid),
@@ -160,7 +160,7 @@ if ($method !== 'POST') {
         case 'kb':
             $reply(['ok' => true, 'articles' => cdp_csKbSearch((string) ($_GET['q'] ?? ''), ['public', 'customer', 'staff'], 8)]);
 
-        case 'pulse': // the inbox top bar: happy customers, King today, colleagues online
+        case 'pulse': // the inbox top bar: happy customers, Mr. GEE today, colleagues online
             $cs = cdp_csOne("SELECT SUM(csat_score >= 4) AS p, COUNT(csat_score) AS n FROM cdb_cs_tickets WHERE csat_score IS NOT NULL AND resolved_at >= NOW() - INTERVAL 30 DAY");
             $k = cdp_csOne("SELECT SUM(ai_turns > 0 OR ai_outcome IS NOT NULL) AS e, SUM((ai_turns > 0 OR ai_outcome IS NOT NULL) AND handover_at IS NULL) AS c
                 FROM cdb_cs_conversations WHERE created_at >= CURDATE()");
@@ -287,14 +287,14 @@ switch ($action) {
         cdp_csNotifyTeam($id, 'Chat returned to the queue: ' . $t->public_ref);
         $reply(['ok' => true] + $ticketPayload(cdp_csTicket($id)));
 
-    case 'release': // explicit, visible return to King
+    case 'release': // explicit, visible return to Mr. GEE
         $t = $needTicket($id);
         $conv = $t->conversation_id ? cdp_csConv($t->conversation_id) : null;
         if (!$conv || !in_array($conv->owner_state, ['human_active', 'handoff_queued'], true) || !cdp_csKingOn()) {
-            $reply(['ok' => false, 'error' => cdp_csKingOn() ? 'This chat cannot go back to King.' : 'King is not switched on.']);
+            $reply(['ok' => false, 'error' => cdp_csKingOn() ? 'This chat cannot go back to Mr. GEE.' : 'Mr. GEE is not switched on.']);
         }
-        if (cdp_csOwnerMove($conv->id, 'ai_active', 'staff', $uid, 'Returned to King by ' . cdp_csUserName($uid))) {
-            cdp_csMessageAdd($conv->id, $t->id, 'system', null, cdp_csSetting('king_name', 'King') . ' is back in this chat. Ask for a person at any time.', 'public', ['meta' => ['kind' => 'king_back']]);
+        if (cdp_csOwnerMove($conv->id, 'ai_active', 'staff', $uid, 'Returned to Mr. GEE by ' . cdp_csUserName($uid))) {
+            cdp_csMessageAdd($conv->id, $t->id, 'system', null, cdp_kingName() . ' is back in this chat. Ask for a person at any time.', 'public', ['meta' => ['kind' => 'king_back']]);
         }
         $reply(['ok' => true] + $ticketPayload(cdp_csTicket($id)));
 

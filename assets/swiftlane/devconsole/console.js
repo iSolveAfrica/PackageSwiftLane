@@ -647,7 +647,7 @@ BUILD.issues = b => {
 /* ---------- AI & AUTOMATIONS ---------- */
 BUILD.ai = b => {
   const A = D.ai || {}, au = D.autos || { list: [] };
-  b.innerHTML = head('AI & automations', `The AI assistant (King) and the automatic rules that run on ${h(company)}.`, link('ai_center.php', 'AI Automation Center')) + `
+  b.innerHTML = head('AI & automations', `The AI assistant (Mr. GEE) and the automatic rules that run on ${h(company)}.`, link('ai_center.php', 'AI Automation Center')) + `
   <div class="grid g4">${[
     kpi({ l: 'AI assistant', ic: 'ph-sparkle', v: A.enabled ? 'On' : 'Off', s: A.enabled ? h(A.provider + ' · ' + A.model) : '', c: A.enabled ? (A.keySet ? 'var(--rf-ok)' : 'var(--rf-warn)') : 'var(--rf-faint)', foot: A.enabled ? (A.keySet ? 'key set on the server · ' + (A.audience === 'staff' ? 'staff only' : 'staff and customers') : 'no key set: answers fall back to account data') : 'switched off in the AI Automation Center', footC: A.enabled && !A.keySet ? 'var(--rf-warn)' : '' }),
     kpi({ l: 'Questions · 30 days', ic: 'ph-chat-circle-dots', v: fx(A.msgs30 || 0), s: fx(A.convs30 || 0) + ' conversations', c: 'var(--rf-c-sky)' }),

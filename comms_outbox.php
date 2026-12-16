@@ -2,10 +2,10 @@
 /**
  * Outbox (Communications): every message that went out, is waiting, was
  * blocked or skipped, or came in from a customer - status triggers, old-screen
- * sends, campaigns and broadcasts, staff messages, inbox replies, King, the
+ * sends, campaigns and broadcasts, staff messages, inbox replies, Mr. GEE, the
  * Support desk and delivery-request notices - with filters, a detail drawer
  * (full message, provider response, attempts, cost, opens and clicks, links),
- * retry / cancel / send again, King's "Explain this failure" and CSV export.
+ * retry / cancel / send again, Mr. GEE's "Explain this failure" and CSV export.
  * Replaces the Communication Center Outbox tab and Message Logs (message_logs.php redirects here).
  * View views/sl/pages/CommsOutbox.php, script dataJs/sl/comms_outbox.js, endpoint ajax/comms/outbox_ajax.php.
  */

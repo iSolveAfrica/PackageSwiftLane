@@ -602,9 +602,9 @@ if (!function_exists('cdp_devQ')) {
         $runs = cdp_devTableExists('cdb_cs_ai_runs') ? cdp_devOne("SELECT COUNT(*) AS n, SUM(outcome LIKE 'error%') AS e, AVG(latency_ms) AS l FROM cdb_cs_ai_runs WHERE created_at >= NOW() - INTERVAL 1 DAY") : null;
         $rn = $runs ? (int) $runs->n : 0;
         $re = $runs ? (int) $runs->e : 0;
-        $add('ai', 'AI provider (King)', $aiProv ?: 'Not set up', 'external', !$aiOn ? 'not_configured' : ($rn >= 5 && $re / $rn > 0.2 ? 'degraded' : 'operational'), [
+        $add('ai', 'AI provider (Mr. GEE)', $aiProv ?: 'Not set up', 'external', !$aiOn ? 'not_configured' : ($rn >= 5 && $re / $rn > 0.2 ? 'degraded' : 'operational'), [
             'latency_ms' => $runs && $runs->l !== null ? round((float) $runs->l) : null, 'error_rate' => $rn ? round($re / $rn * 100, 2) : 0,
-            'throughput' => $rn . ' calls today', 'detail' => $aiOn ? $re . ' errors in 24 h' : 'Set the key in Tools › King']);
+            'throughput' => $rn . ' calls today', 'detail' => $aiOn ? $re . ' errors in 24 h' : 'Set the key in Tools › Mr. GEE']);
         // Messaging channels
         foreach (['email' => ['E-mail (SMTP)', 'PHPMailer'], 'sms' => ['SMS', 'Hubtel / mNotify / Twilio'], 'whatsapp' => ['WhatsApp', 'WhatsApp API']] as $k => $label) {
             $c = $ch[$k] ?? null;
@@ -964,7 +964,7 @@ if (!function_exists('cdp_devQ')) {
             foreach (cdp_devQ("SELECT id, created_at, kind, provider, model, outcome, detail, latency_ms, tokens_in, tokens_out, ticket_id, conversation_id
                     FROM cdb_cs_ai_runs WHERE $w ORDER BY id DESC LIMIT $limit", $b) as $r) {
                 $lvl = strpos((string) $r->outcome, 'error') === 0 ? 'ERROR' : ($r->outcome === 'discarded' ? 'WARN' : 'INFO');
-                $out[] = ['id' => 'k' . $r->id, 'ts' => $r->created_at, 'source' => 'ai', 'service' => 'King AI', 'level' => $lvl,
+                $out[] = ['id' => 'k' . $r->id, 'ts' => $r->created_at, 'source' => 'ai', 'service' => 'Mr. GEE AI', 'level' => $lvl,
                     'message' => ucfirst((string) $r->kind) . ' ' . $r->outcome . ($r->latency_ms ? ' in ' . $r->latency_ms . ' ms' : ''),
                     'detail' => ['provider' => $r->provider, 'model' => $r->model, 'outcome' => $r->outcome, 'detail' => $r->detail, 'latency_ms' => $r->latency_ms,
                         'tokens' => (int) $r->tokens_in + (int) $r->tokens_out, 'ticket_id' => $r->ticket_id, 'conversation_id' => $r->conversation_id]];
@@ -1507,7 +1507,7 @@ if (!function_exists('cdp_devUsers')) {
         $bundle = cdp_devDiagBundle($scope, $window, $paths);
         $rules = cdp_devDiagRules($bundle);
         $question = trim(mb_substr((string) $question, 0, 2000));
-        $ai = ['ok' => false, 'error' => 'AI provider not set up (Tools › King). The report holds the automatic findings and the evidence only.'];
+        $ai = ['ok' => false, 'error' => 'AI provider not set up (Tools › Mr. GEE). The report holds the automatic findings and the evidence only.'];
         $provider = $model = null;
         if (!function_exists('cdp_aiComplete')) {
             @include_once __DIR__ . '/ai_assistant.php';

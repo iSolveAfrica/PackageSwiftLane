@@ -87,7 +87,7 @@ $aiSuggest = $aiClient ? $aiClientAsk : ($aiAsk[$aiBoard] ?? ['Explain this page
         <div class="sl-ai-chips"><?php foreach ($aiSuggest as $q): ?><button type="button" data-ai-q><?= h($q) ?></button><?php endforeach; ?></div>
       </div>
     </div>
-    <form class="sl-ai-form" data-ai-form autocomplete="off">
+    <form class="sl-ai-form" data-ai-form autocomplete="off" data-voice data-voice-in="[data-ai-in]" data-voice-log="[data-ai-log]" data-voice-answer=".sl-ai-msg.bot:not(.wait)" data-voice-wait=".wait">
       <textarea rows="1" data-ai-in maxlength="4000" placeholder="Ask about this page or anything else…" aria-label="Your question"></textarea>
       <button type="submit" class="sl-ai-send" aria-label="Send"><i class="ic ic-sm i-send" aria-hidden="true"></i></button>
     </form>

@@ -7,7 +7,7 @@ $csVocab = [
     'channels' => cdp_csChannels(), 'languages' => cdp_csLanguages(), 'owners' => cdp_csOwnerStates(),
     'teams' => array_map(function ($t) { return ['id' => $t['id'], 'name' => $t['name'], 'active' => $t['active']]; }, cdp_csTeams()),
     'agents' => array_map(function ($a) { return ['id' => $a['id'], 'name' => $a['name']]; }, cdp_csAgents()),
-    'me' => cdp_csUid(), 'admin' => cdp_csIsAdmin($user), 'king' => cdp_csSetting('king_name', 'King'),
+    'me' => cdp_csUid(), 'admin' => cdp_csIsAdmin($user), 'king' => cdp_kingName(),
     'king_on' => cdp_csKingOn(), 'copilot' => cdp_csCopilotOn(),
 ];
 ?>

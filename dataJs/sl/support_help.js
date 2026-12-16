@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var CFG = window.SL_HELP || {}, URL_ = CFG.url || 'ajax/support/customer_ajax.php';
-  var king = CFG.king || { on: false, name: 'King', greeting: '' };
+  var king = CFG.king || { on: false, name: 'Mr. GEE', greeting: '' };
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var st = { conv: 0, last: 0, seen: {}, owner: king.on ? 'ai_active' : 'handoff_queued', ownerName: '', ticketRef: '', files: [], busy: false, timer: null, delay: 4000 };
@@ -69,7 +69,7 @@
   /* ---- chat ---- */
   var thread = $('hp-thread'), scroll = $('hp-scroll'), text = $('hp-text');
   function header() {
-    var s = st.owner, name = king.name || 'King', line;
+    var s = st.owner, name = king.name || 'Mr. GEE', line;
     if (s === 'ai_active') line = 'Automated customer care assistant · ask for a person any time';
     else if (s === 'handoff_queued') { name = 'Customer care team'; line = 'Connecting you to our customer care team · we reply here'; }
     else if (s === 'human_active') { name = st.ownerName ? st.ownerName + ' · Customer care' : 'Customer care team'; line = (st.ownerName || 'A member of our team') + ' from our customer care team is with you'; }
@@ -86,10 +86,10 @@
     if (t === 'system') return '<div class="mut sm" style="text-align:center;padding:4px 12px" data-id="' + esc(m.id) + '">' + md(m.body) + '</div>';
     var cards = '';
     if (m.meta && m.meta.cards && m.meta.cards.length) {
-      // King chat answers (views/sl/inc/king_chat.php) carry their own card format; their text already lists the same records.
+      // Mr. GEE chat answers (views/sl/inc/king_chat.php) carry their own card format; their text already lists the same records.
       cards = m.meta.cards.filter(function (c) { return !c.k; }).map(function (c) { var l = safeUrl(c.link); return '<div class="sl-card col g4" style="padding:10px;margin-top:6px"><b class="mono sm">' + esc(c.tracking) + '</b><span class="sm">' + esc(c.status || 'Status not recorded') + (c.payment ? ' · ' + esc(c.payment) : '') + '</span>' + (c.updated ? '<span class="mut sm">Last update ' + esc(full(c.updated)) + '</span>' : '') + (l ? '<a class="sm fw5" href="' + esc(l) + '">Open</a>' : '') + '</div>'; }).join('');
     }
-    var who = t === 'king' ? (m.author || 'King') + ' · Automated assistant' : (t === 'staff' ? m.author + ' · Customer care' : '');
+    var who = t === 'king' ? (m.author || 'Mr. GEE') + ' · Automated assistant' : (t === 'staff' ? m.author + ' · Customer care' : '');
     var meta = (who ? esc(who) + ' · ' : '') + esc(m.created_at ? when(m.created_at) : '');
     return '<div class="bub' + (mine ? ' me' : '') + '" data-id="' + esc(m.id) + '">' + (meta ? '<small data-meta>' + meta + '</small>' : '<small data-meta></small>') + md(m.body) + cards + atts(m.attachments) + '</div>';
   }
@@ -151,7 +151,7 @@
     add({ id: tmp, author_type: 'customer', body: body, attachments: files, created_at: '' });
     var el = thread.querySelector('[data-id="' + tmp + '"]'); el.querySelector('[data-meta]').textContent = 'Sending…';
     scroll.scrollTop = scroll.scrollHeight;
-    if (st.owner === 'ai_active') typing(true, (king.name || 'King') + ' is checking…');
+    if (st.owner === 'ai_active') typing(true, (king.name || 'Mr. GEE') + ' is checking…');
     ensureConv().then(function () {
       return post({ action: 'send', conversation_id: st.conv, message: body, client_msg_id: cid, after: st.last, files: files.map(function (f) { return f.token; }) });
     }).then(function (r) {

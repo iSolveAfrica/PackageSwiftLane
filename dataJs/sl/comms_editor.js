@@ -9,7 +9,7 @@
  *   mount(el, options)       -> editor   the same editor inline in el (no overlay, no close button)
  *   phone(el, options)       -> phone    a WhatsApp or SMS phone preview (fills or adopts the markup)
  *   tagChips(el, tags, opts) -> chips    placeholder chips that insert at the cursor of a field
- *   king(el, options)        -> panel    "Write with King": instruction, tone, proposal, Accept / Try again / Discard
+ *   king(el, options)        -> panel    "Write with Mr. GEE": instruction, tone, proposal, Accept / Try again / Discard
  *   smsCount(text)           -> {chars, length, parts, perPart, remaining, encoding:'GSM-7'|'Unicode', unicodeChars}
  *   waHtml(text, sample)     -> safe HTML of a WhatsApp message (*bold* _italic_ ~strike~ ```mono```, links)
  *   fill(text, sample)       -> text with {placeholders} / [TAGS] replaced by sample values (unknown ones kept)
@@ -19,7 +19,7 @@
  *
  * Editor options (open / mount):
  *   title, subtitle            drawer heading
- *   key                        trigger key ('status:12', 'claim_reminder', 'manual', ...): posted to King
+ *   key                        trigger key ('status:12', 'claim_reminder', 'manual', ...): posted to Mr. GEE
  *   channels                   ['whatsapp', 'sms', 'email'] (tab order; default all three)
  *   channel                    the tab to show first
  *   values                     { whatsapp: {body, media:{file,kind,name,url}}, sms: {body},
@@ -77,7 +77,7 @@
         sms: { label: 'SMS', icon: 'i-message' },
         email: { label: 'E-mail', icon: 'i-mail' }
     };
-    var KING = function (o) { return (o && o.name) || window.SL_KING_NAME || 'King'; };
+    var KING = function (o) { return (o && o.name) || window.SL_KING_NAME || 'Mr. GEE'; };
     var TONES = [['keep', 'Keep tone'], ['warmer', 'Warmer'], ['formal', 'More formal'], ['shorter', 'Shorter'], ['urgent', 'More urgent'], ['reassuring', 'Reassuring']];
 
     // =====================================================================
@@ -294,7 +294,7 @@
     }
 
     // =====================================================================
-    // Write with King
+    // Write with Mr. GEE
     // =====================================================================
     function king(container, o) {
         o = o || {};

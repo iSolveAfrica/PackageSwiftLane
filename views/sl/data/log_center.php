@@ -37,7 +37,7 @@ function sl_logCenterData($user, $core, array $allowed): array
             'to' => (string) ($_GET['to'] ?? ''),
             'sources' => $sources,
             'ai' => li_aiAvailable($user),
-            'king' => function_exists('cdp_kingName') ? cdp_kingName() : 'King',
+            'king' => function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE',
             'canExport' => cdp_canExportData(),
             'links' => [
                 'activity' => sl_route('ActivityLogs'),

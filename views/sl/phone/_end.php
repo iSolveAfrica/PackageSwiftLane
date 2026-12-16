@@ -7,8 +7,8 @@ $slCls = trim('mx ' . $slPhone['cls'] . ($slNav === 'dev' ? ' dk' : '') . ($slNa
 <div class="<?= h($slCls) ?>" id="sl-app"><?= $slPhoneBody ?><?= $slNav !== 'none' ? sl_phoneNav($slNav, (string) $slPhone['tab']) : '' ?></div>
 <?php include CDP_ROOT . '/views/sl/inc/app_install.php'; ?>
 <?php
-// AI on the phone screens, as on the web pages: staff with AI access get "Ask King" about the screen they are on
-// (views/sl/inc/ai_page.php); customers get King, the customer care chat (views/sl/inc/king_chat.php), except on
+// AI on the phone screens, as on the web pages: staff with AI access get "Ask Mr. GEE" about the screen they are on
+// (views/sl/inc/ai_page.php); customers get Mr. GEE, the customer care chat (views/sl/inc/king_chat.php), except on
 // the home screen (its own chat button and help prompt) and the Help page (its own chat).
 $slSignedIn = !empty($_SESSION['userid']);
 $slIsClient = $slSignedIn && function_exists('sl_userIs') && sl_userIs('client');
@@ -36,6 +36,7 @@ if ($slPhoneKing) { $kcMode = 'dock'; include CDP_ROOT . '/views/sl/inc/king_cha
 <?php foreach (array_unique(array_merge((array) ($slPage['phoneScripts'] ?? []), (array) $slPhone['scripts'])) as $slJs): ?>
 <script src="<?= h(cdp_asset($slJs)) ?>"></script>
 <?php endforeach; ?>
+<?php include CDP_ROOT . '/views/sl/inc/voice.php'; /* voice for Mr. GEE's chats */ ?>
 <?php include CDP_ROOT . '/views/sl/inc/hm_tracker.php'; /* activity monitor (helpers/heatmap.php) */ ?>
 </body>
 </html>

@@ -43,7 +43,7 @@
 
     var charts = {};
 
-    // Top bar: happy customers (30 days), solved by King today, colleagues online.
+    // Top bar: happy customers (30 days), solved by Mr. GEE today, colleagues online.
     function loadPulse() {
         CS.get(URL_, { action: 'pulse' }).done(function (r) {
             if (!r || !r.ok) { return; }
@@ -270,7 +270,7 @@
             $('#cs_count').text(r.list.total.toLocaleString() + (r.list.total === 1 ? ' ticket' : ' tickets') + ({ sla: ' · most urgent first', activity: ' · latest first', created: ' · newest first', oldest: ' · oldest first', priority: ' · highest priority first' }[st.sort] || ''));
             var ai = counts.ai || 0;
             $('#cs_king_title').text(V.king_on ? V.king + ' is answering' : V.king + ' is off');
-            $('#cs_king_line').text(V.king_on ? ai + ' chat' + (ai === 1 ? '' : 's') + ' now · hands over when unsure or asked' : 'Switch King on in Settings to answer customers first.');
+            $('#cs_king_line').text(V.king_on ? ai + ' chat' + (ai === 1 ? '' : 's') + ' now · hands over when unsure or asked' : 'Switch Mr. GEE on in Settings to answer customers first.');
             drawRows(r.list);
         }).fail(function (x) { if (x.statusText !== 'abort') { CS.fail(x); } }).always(function () { $('#cs_rows').css('opacity', 1); xhr = null; });
     }
@@ -296,7 +296,7 @@
         h += group('Needs attention', view('queued', 'Waiting for a person', counts.queued ? ' is-hot' : '') + view('sla_risk', 'SLA at risk', counts.sla_risk ? ' is-hot is-red' : '') + view('overdue', 'Overdue', counts.overdue ? ' is-hot is-red' : ''));
         h += group('Views', Object.keys(VIRTUAL).slice(0, 4).map(function (k) {
             return item(k, VIRTUAL[k][0], VIRTUAL[k][1], (extra.channels || {})[VIRTUAL[k][2].channel], virtualOn(k), 'data-virtual="' + k + '"');
-        }).join('') + view('ai', 'King AI chats') + item('vip', VIRTUAL.vip[0], VIRTUAL.vip[1], extra.vip, virtualOn('vip'), 'data-virtual="vip"') + view('followed'), true);
+        }).join('') + view('ai', 'Mr. GEE AI chats') + item('vip', VIRTUAL.vip[0], VIRTUAL.vip[1], extra.vip, virtualOn('vip'), 'data-virtual="vip"') + view('followed'), true);
         h += group('Tickets', view('all') + view('unassigned') + view('mine', 'My open') + view('new') + view('internal')
             + '<div class="swl-desk-sep" role="separator"></div>'
             + view('open') + view('pending_customer', 'Pending') + view('pending_internal') + view('on_hold') + view('resolved', 'Solved') + view('closed')
@@ -333,7 +333,7 @@
         return '<span class="swl-cs-av t' + (h % 6) + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + CS.esc(ini) + '</span>';
     }
 
-    // Who has the ticket: King, a person, a chat waiting for a person, or nobody.
+    // Who has the ticket: Mr. GEE, a person, a chat waiting for a person, or nobody.
     function owner(t) {
         var open = ['resolved', 'closed'].indexOf(t.status) === -1;
         if (open && t.owner_state === 'ai_active') {

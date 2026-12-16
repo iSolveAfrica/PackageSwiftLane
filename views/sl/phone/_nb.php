@@ -27,7 +27,7 @@ if (!function_exists('sl_nbSpark')) {
             . ($spark ? '<div class="mx-sp" aria-hidden="true">' . sl_nbSpark($spark) . '</div>' : '') . '</div>';
     }
 
-    /** The design's "More" sheet (#more): home, smart search, notifications, Ask King, full menu, share. */
+    /** The design's "More" sheet (#more): home, smart search, notifications, Ask Mr. GEE, full menu, share. */
     function sl_nbMore(string $shareTitle = ''): string
     {
         global $user;
@@ -36,7 +36,7 @@ if (!function_exists('sl_nbSpark')) {
             . $row('grid', 'Home', sl_route('Main'))
             . $row('search', 'Smart search', sl_route('LockerSearch'))
             . $row('bell', 'Notifications', sl_route('Notifications'));
-        if (function_exists('sl_navAllowed') && sl_navAllowed('ai:use', [])) $out .= $row('ai', 'Ask ' . (function_exists('cdp_kingName') ? cdp_kingName() : 'King'), sl_route('StaffAI'));
+        if (function_exists('sl_navAllowed') && sl_navAllowed('ai:use', [])) $out .= $row('ai', 'Ask ' . (function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE'), sl_route('StaffAI'));
         $out .= $row('more', 'Full menu', 'menu.php');
         $out .= '<button type="button" class="mx-row nb-sharebtn" data-mx-share="" data-title="' . h($shareTitle) . '" aria-label="Share this screen"><span class="mx-li"><i class="ic i-send" aria-hidden="true"></i></span><span class="mx-rm"><b>Share</b></span></button></section>';
         return $out;

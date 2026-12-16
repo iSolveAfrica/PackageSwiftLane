@@ -504,6 +504,37 @@ if (!function_exists('cdp_aiModules')) {
                 ],
             ];
         }
+        // Personal memory: what this person tells Mr. GEE about themselves and how they like to work (only for them).
+        $tools[] = [
+            'name' => 'remember_about_me',
+            'description' => 'Remember (or forget) something this user tells you about themselves or how they like you to work: their branch or role, the customers or routes they look after, how they want answers (short, with tables, in another language), what to call them. Use it when they say "remember…", "from now on…", "I always…", or ask you to forget something. Never store passwords, card numbers or other secrets.',
+            'parameters' => [
+                'type' => 'object',
+                'properties' => [
+                    'action' => ['type' => 'string', 'enum' => ['remember', 'forget'], 'description' => 'remember adds a note; forget removes the notes that contain the given text.'],
+                    'note'   => ['type' => 'string', 'description' => 'One short sentence in the third person, e.g. "Prefers short answers with a table."'],
+                ],
+                'required' => ['action', 'note'],
+                'additionalProperties' => false,
+            ],
+        ];
+        // The activity monitor (helpers/heatmap.php): who is on the platform and what they did. Same permission as its page.
+        if (isset($ctx['user']) && $ctx['user']->cdp_hasPermission('view_system_logs')) {
+            $tools[] = [
+                'name' => 'platform_activity',
+                'description' => 'Who is using the platform and what they did, from the activity monitor: people online now (customers, staff, riders, visitors) with the page they are on and whether they are active, idle or away; visits today; or one person\'s visits and actions (clicks, pages, forms, idle and away times, arrival and leaving times). Use for questions like "who is online", "what is Ama doing", "when did Kofi log in today", "which pages do customers use most".',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'view'   => ['type' => 'string', 'enum' => ['online_now', 'today', 'person', 'top_pages'], 'description' => 'online_now: people on the platform now; today: visit figures for today; person: one person\'s recent visits and actions; top_pages: most used pages in the last 7 days.'],
+                        'person' => ['type' => 'string', 'description' => 'Name, username or e-mail of the person (for view=person).'],
+                        'role'   => ['type' => 'string', 'enum' => ['customer', 'staff', 'rider', 'visitor', 'all'], 'description' => 'Limit to one kind of user. Optional.'],
+                    ],
+                    'required' => ['view'],
+                    'additionalProperties' => false,
+                ],
+            ];
+        }
         if (cdp_aiCanSeeInsights($ctx['user'])) {
             $tools[] = [
                 'name' => 'remember_fact',
@@ -535,7 +566,7 @@ if (!function_exists('cdp_aiModules')) {
     function cdp_aiRunTool($name, $args, $ctx)
     {
         $args = is_array($args) ? $args : [];
-        // Another feature (Customer Service / King) can bring its own tools: it passes
+        // Another feature (Customer Service / Mr. GEE) can bring its own tools: it passes
         // a runner in the context and may hand read-only lookups back here.
         if (isset($ctx['tool_runner']) && is_callable($ctx['tool_runner'])) {
             $runner = $ctx['tool_runner'];
@@ -573,6 +604,8 @@ if (!function_exists('cdp_aiModules')) {
                 case 'list_statuses':   return cdp_aiToolStatuses();
                 case 'suggest_page':    return cdp_aiToolSuggestPage($args, $ctx);
                 case 'remember_fact':   return cdp_aiToolRemember($args, $ctx);
+                case 'remember_about_me': return cdp_aiToolRememberMe($args, $ctx);
+                case 'platform_activity': return cdp_aiToolPlatformActivity($args, $ctx);
             }
             return ['error' => 'Unknown tool ' . $name];
         } catch (Throwable $e) {
@@ -1043,12 +1076,104 @@ if (!function_exists('cdp_aiModules')) {
         return $id ? ['ok' => true, 'note' => 'Idea passed on to the administrators.'] : ['error' => 'Could not save the idea.'];
     }
 
+    /** Personal notes about one user (cdb_ai_user_memory), loaded into that user's system prompt. */
+    function cdp_aiUserMemoryReady()
+    {
+        static $ok = null;
+        if ($ok !== null) return $ok;
+        try {
+            $db = new Conexion();
+            $db->cdp_query("CREATE TABLE IF NOT EXISTS cdb_ai_user_memory (id INT NOT NULL AUTO_INCREMENT, user_id INT NOT NULL, note VARCHAR(400) NOT NULL,
+                created_at DATETIME NOT NULL, PRIMARY KEY (id), KEY idx_user (user_id, id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            $ok = (bool) $db->cdp_execute();
+        } catch (Throwable $e) {
+            $ok = false;
+        }
+        return $ok;
+    }
+
+    function cdp_aiUserMemory($uid)
+    {
+        if (!$uid || !cdp_aiUserMemoryReady()) return [];
+        $db = new Conexion();
+        $db->cdp_query('SELECT id, note, created_at FROM cdb_ai_user_memory WHERE user_id = :u ORDER BY id DESC LIMIT 30');
+        $db->bind(':u', (int) $uid);
+        $db->cdp_execute();
+        return array_reverse((array) $db->cdp_registros());
+    }
+
+    function cdp_aiToolRememberMe(array $a, $ctx)
+    {
+        $uid = (int) ($ctx['uid'] ?? 0);
+        $note = trim(preg_replace('/\s+/', ' ', strip_tags((string) ($a['note'] ?? ''))));
+        if (!$uid || $note === '' || !cdp_aiUserMemoryReady()) return ['error' => 'Nothing to remember.'];
+        if (preg_match('/\b(password|passcode|pin|cvv|card number|otp)\b/i', $note)) return ['error' => 'Secrets such as passwords or card numbers are never stored. Tell the user so.'];
+        $db = new Conexion();
+        if (($a['action'] ?? 'remember') === 'forget') {
+            $db->cdp_query('DELETE FROM cdb_ai_user_memory WHERE user_id = :u AND note LIKE :n');
+            $db->bind(':u', $uid); $db->bind(':n', '%' . mb_substr($note, 0, 60) . '%');
+            $db->cdp_execute();
+            return ['ok' => true, 'forgotten' => $db->cdp_rowCount()];
+        }
+        $db->cdp_query('INSERT INTO cdb_ai_user_memory (user_id, note, created_at) VALUES (:u, :n, NOW())');
+        $db->bind(':u', $uid); $db->bind(':n', mb_substr($note, 0, 400));
+        $db->cdp_execute();
+        $db->cdp_query('DELETE FROM cdb_ai_user_memory WHERE user_id = :u AND id NOT IN (SELECT id FROM (SELECT id FROM cdb_ai_user_memory WHERE user_id = :u2 ORDER BY id DESC LIMIT 30) k)');
+        $db->bind(':u', $uid); $db->bind(':u2', $uid);
+        $db->cdp_execute();
+        return ['ok' => true, 'note' => 'Remembered for this user only.'];
+    }
+
+    /** Reads the activity monitor (helpers/heatmap.php) for people with view_system_logs. */
+    function cdp_aiToolPlatformActivity(array $a, $ctx)
+    {
+        if (!$ctx['user']->cdp_hasPermission('view_system_logs')) return ['error' => 'The activity monitor needs the "view system logs" permission.'];
+        require_once __DIR__ . '/heatmap.php';
+        if (!hm_ensure()) return ['error' => 'The activity monitor is not set up.'];
+        $tz = new DateTimeZone(date_default_timezone_get());
+        $loc = function ($utc) use ($tz) { if (!$utc) return null; $d = new DateTime((string) $utc, new DateTimeZone('UTC')); $d->setTimezone($tz); return $d->format('Y-m-d H:i:s'); };
+        $role = in_array($a['role'] ?? '', ['customer', 'staff', 'rider', 'visitor'], true) ? $a['role'] : '';
+        $rw = $role ? ' AND s.role = ' . hm_db()->dbh->quote($role) : '';
+        $live = gmdate('Y-m-d H:i:s', time() - HM_LIVE_SECONDS);
+        $page = 'monitor.php';
+        switch ((string) ($a['view'] ?? 'online_now')) {
+            case 'today':
+                $d = gmdate('Y-m-d 00:00:00');
+                $rows = hm_q("SELECT s.role, COUNT(*) visits, COUNT(DISTINCT s.visitor) people, SUM(s.clicks) clicks, SUM(s.pages) pages, AVG(s.active_ms) act FROM cdb_hm_sessions s WHERE s.started_at >= :d $rw GROUP BY s.role", [':d' => $d]);
+                return ['link' => $page, 'day_utc' => substr($d, 0, 10), 'by_role' => array_map(fn($r) => ['role' => $r->role, 'visits' => (int) $r->visits, 'people' => (int) $r->people, 'clicks' => (int) $r->clicks, 'pages' => (int) $r->pages, 'avg_active' => hm_dur($r->act)], $rows)];
+            case 'top_pages':
+                $rows = hm_q("SELECT p.path, MAX(p.title) title, COUNT(*) views, COUNT(DISTINCT p.session_id) visits, SUM(p.clicks) clicks, AVG(p.active_ms) act FROM cdb_hm_pageviews p INNER JOIN cdb_hm_sessions s ON s.id = p.session_id
+                    WHERE p.started_at >= :d $rw GROUP BY p.path ORDER BY views DESC LIMIT 15", [':d' => gmdate('Y-m-d H:i:s', time() - 7 * 86400)]);
+                return ['link' => $page . '?tab=heat', 'period' => 'last 7 days', 'pages' => array_map(fn($r) => ['page' => $r->title ?: $r->path, 'path' => $r->path, 'views' => (int) $r->views, 'visits' => (int) $r->visits, 'clicks' => (int) $r->clicks, 'avg_active' => hm_dur($r->act)], $rows)];
+            case 'person':
+                $q = trim((string) ($a['person'] ?? ''));
+                if ($q === '') return ['error' => 'Say whose activity to look up.'];
+                $ss = hm_q("SELECT s.* FROM cdb_hm_sessions s LEFT JOIN cdb_users u ON u.id = s.user_id WHERE (s.user_name LIKE :q OR u.username LIKE :q OR u.email LIKE :q) $rw ORDER BY s.last_seen_at DESC LIMIT 5", [':q' => '%' . $q . '%']);
+                if (!$ss) return ['found' => false, 'note' => 'No visits on record for "' . $q . '" in the last ' . HM_RETENTION_DAYS . ' days.'];
+                $out = [];
+                foreach ($ss as $s) {
+                    $isLive = $s->ended_at === null && (string) $s->last_seen_at >= $live;
+                    $ev = hm_q("SELECT e.at, e.type, e.label FROM cdb_hm_events e WHERE e.session_id = :s AND e.type NOT IN ('scroll','resize') ORDER BY e.id DESC LIMIT 40", [':s' => (int) $s->id]);
+                    $out[] = ['name' => $s->user_name, 'role' => $s->role, 'arrived' => $loc($s->started_at), 'left' => $isLive ? 'still online (' . $s->state . ')' : $loc($s->ended_at ?: $s->last_seen_at),
+                        'active' => hm_dur($s->active_ms), 'idle' => hm_dur($s->idle_ms), 'away' => hm_dur($s->hidden_ms), 'pages' => (int) $s->pages, 'clicks' => (int) $s->clicks,
+                        'device' => $s->device . ' · ' . $s->os . ' · ' . $s->browser, 'replay' => $page . '?s=' . (int) $s->id,
+                        'last_actions' => array_map(fn($e) => ['at' => $loc(substr((string) $e->at, 0, 19)), 'what' => $e->label], array_reverse($ev))];
+                }
+                return ['visits' => $out, 'note' => 'Times are local. Typed text is never recorded.'];
+            default:
+                $rows = hm_q("SELECT s.id, s.user_name, s.role, s.state, s.started_at, s.cur_title, s.pages, s.clicks, p.path FROM cdb_hm_sessions s LEFT JOIN cdb_hm_pageviews p ON p.id = s.cur_pv
+                    WHERE s.ended_at IS NULL AND s.last_seen_at >= :c $rw ORDER BY s.role, s.started_at LIMIT 60", [':c' => $live]);
+                return ['link' => $page, 'online_now' => count($rows), 'people' => array_map(fn($r) => ['name' => $r->user_name ?: 'Visitor (not signed in)', 'role' => $r->role, 'state' => $r->state,
+                    'page' => $r->cur_title ?: $r->path, 'on_site_since' => $loc($r->started_at), 'pages' => (int) $r->pages, 'clicks' => (int) $r->clicks, 'watch_live' => $page . '?s=' . (int) $r->id], $rows)];
+        }
+    }
+
     function cdp_aiToolRemember(array $a, $ctx)
     {
         if (!cdp_aiCanSeeInsights($ctx['user'])) {
             return ['error' => 'Only administrators can teach the assistant.'];
         }
         $id = cdp_aiKnowledgeAdd((string) ($a['fact'] ?? ''), $ctx['uid'], 'chat');
-        return $id ? ['ok' => true, 'note' => 'Saved. It is listed under Tools > King > What King knows.'] : ['error' => 'Nothing to save.'];
+        return $id ? ['ok' => true, 'note' => 'Saved. It is listed under Tools > Mr. GEE > What Mr. GEE knows.'] : ['error' => 'Nothing to save.'];
     }
 }

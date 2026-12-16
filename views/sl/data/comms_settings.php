@@ -4,7 +4,7 @@
  * views/sl/pages/CommsSettings.php). One page for everything about the
  * channels: providers (WhatsApp UltraMsg / Meta Cloud API, SMS Hubtel /
  * mNotify, e-mail SMTP / PHP mail), sending rules, consent and opt-out,
- * King (the WhatsApp bot), costs and a test send per channel.
+ * Mr. GEE (the WhatsApp bot), costs and a test send per channel.
  *
  * Secrets never reach the page: only whether one is saved. Saves go to
  * ajax/comms/settings_ajax.php.
@@ -139,7 +139,7 @@ function sl_commsChannelStatus(): array
     $on = $s['enabled'] === '1';
     $out['worker'] = ['label' => 'Automatic messages', 'icon' => 'i-bolt', 'provider' => $last !== '' ? 'Worker ran ' . sl_ago($last) : 'Worker never ran',
         'state' => !$on ? 'Switched off' : ($fresh ? 'Running' : 'Worker late'), 'ok' => $on && $fresh, 'warn' => $on && !$fresh];
-    // King
+    // Mr. GEE
     $ai = function_exists('cdp_commAiAvailable') ? cdp_commAiAvailable() : ['ok' => false];
     $bot = $s['bot_enabled'] === '1';
     $out['king'] = ['label' => cdp_kingName(), 'icon' => 'i-ai', 'provider' => !empty($ai['ok']) ? 'AI ready' : 'AI not set up',
@@ -198,7 +198,7 @@ function sl_commsSettingsData($user, $core): array
         $consent['unsub'] = (int) sl_scalar("SELECT COUNT(*) FROM cdb_newsletter_unsubscribes", [], 0);
     }
 
-    // King
+    // Mr. GEE
     $ai = function_exists('cdp_commAiAvailable') ? cdp_commAiAvailable($user) : ['ok' => false, 'code' => 'not_configured', 'message' => '', 'setup_url' => sl_route('AiCenter'), 'assistant' => cdp_kingName()];
     $botToday = $ready ? (int) cdp_opsVal("SELECT COUNT(*) FROM cdb_comm_messages WHERE author_type = 'bot' AND created_at >= :f", [':f' => date('Y-m-d 00:00:00')], 0) : 0;
 

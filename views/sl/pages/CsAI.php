@@ -1,6 +1,6 @@
 <?php
 /**
- * CsAI - from docs/handover/artifact-source/CsAI.dc.html: the AI for customers (King) and the agent copilot.
+ * CsAI - from docs/handover/artifact-source/CsAI.dc.html: the AI for customers (Mr. GEE) and the agent copilot.
  * Data: views/sl/data/support.php (sl_csAiData: cdb_cs_settings king_* / copilot_enabled, cdb_cs_ai_runs).
  * Writes: ajax/support/admin_ajax.php action=settings (administrators). Never shows invented answers:
  * the demo boxes show real recent runs or a "not configured" state.
@@ -42,7 +42,7 @@ $tg = function (string $key, bool $on, string $label) use ($admin) {
   // This listener runs in the capture phase, so it always sees the switch
   // before swiftlane.js flips it (that file loads after this page, so a
   // plain listener here used to read the old state and save it back: the
-  // King switch "would not turn on").
+  // Mr. GEE switch "would not turn on").
   function setSwitch(sw, on) { sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false'); }
   function save(data, sw, want) {
     // Flip it now and mark it busy: swiftlane.js skips busy switches, so it

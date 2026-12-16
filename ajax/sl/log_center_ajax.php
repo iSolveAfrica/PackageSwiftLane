@@ -69,7 +69,7 @@ $q = mb_substr((string) ($_REQUEST['q'] ?? ''), 0, 2000);
 
 $aiGate = function () use ($user, $fail) {
     if (!li_aiAvailable($user)) {
-        $fail('The AI assistant is not switched on for this account (Tools › King).', 403);
+        $fail('The AI assistant is not switched on for this account (Tools › Mr. GEE).', 403);
     }
     $hits = array_filter((array) ($_SESSION['li_ai_hits'] ?? []), fn($t) => $t > time() - 300);
     if (count($hits) >= 20) {

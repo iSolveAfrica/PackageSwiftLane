@@ -2,14 +2,14 @@
 /**
  * WhatsAppWeb - the company's WhatsApp number inside the app (whatsapp_web.php).
  * Three panes like WhatsApp Web: chats (search and filters), the conversation
- * (bubbles, media, ticks, composer with attachments, quick replies and King)
- * and the details beside it (customer, shipments, balance, assign, close, King,
+ * (bubbles, media, ticks, composer with attachments, quick replies and Mr. GEE)
+ * and the details beside it (customer, shipments, balance, assign, close, Mr. GEE,
  * tags, ticket, group members and exports). A connection screen with the QR
  * code shows until the phone is linked. Drawn by dataJs/sl/whatsapp_web.js from
  * ajax/comms/wa_web_ajax.php. Styles: pages/WhatsAppWeb.css.
  */
 if (!isset($d)) { $d = []; }
-$king = (string) ($d['king'] ?? 'King');
+$king = (string) ($d['king'] ?? 'Mr. GEE');
 $isAdmin = !empty($d['isAdmin']);
 $ai = (array) ($d['ai'] ?? []);
 $u = (array) ($d['urls'] ?? []);

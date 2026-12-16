@@ -36,7 +36,7 @@ $isOwner = $t['assignee_id'] === $d['uid'];
 <div class="thread chat" id="tk-thread" data-sl-tabpanel="conversation" aria-live="polite">
 <div class="chat-sys" data-kind="start"><i class="ic ic-sm i-message" aria-hidden="true"></i><span>Ticket created from <?= h($t['channelLabel']) ?> · <?= h($t['opened']) ?></span></div>
 <?php
-// Chat view: customer on the left, team / King on the right, notes in amber; consecutive messages from one person are grouped.
+// Chat view: customer on the left, team / Mr. GEE on the right, notes in amber; consecutive messages from one person are grouped.
 $chatPrev = null; $chatDay = null;
 $chatSysIcon = function ($txt) { $t = strtolower($txt); return strpos($t, 'joined') !== false ? 'i-user' : (strpos($t, 'handover') !== false || strpos($t, 'king') !== false ? 'i-ai' : (strpos($t, 'queue') !== false ? 'i-clock' : (strpos($t, 'resolv') !== false || strpos($t, 'solved') !== false ? 'i-check' : 'i-info'))); };
 foreach ($d['thread'] as $m):

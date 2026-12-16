@@ -1,28 +1,28 @@
 <?php
 /**
- * King, the customer care chat, for signed-in customers (role rank 0).
+ * Mr. GEE, the customer care chat, for signed-in customers (role rank 0).
  *
  *   $kcMode = 'dock'   every customer page (views/sl/inc/shell_end.php): a bubble at the bottom right that
  *                      opens a chat sheet (full screen on phones);
  *   $kcMode = 'inline' the customer dashboard (views/sl/pages/ClientDashboard.php): a panel at the top of
  *                      the page on desktop, a large card on phones that opens the full-screen chat.
  *
- * When opened, King greets the customer by first name with a briefing built on the server from their own
+ * When opened, Mr. GEE greets the customer by first name with a briefing built on the server from their own
  * records (helpers/support_king.php cdp_csKingBriefing): parcels ready for pickup, what changed since the last
- * visit, balance due, open requests ... as cards, then quick replies. Questions go to King (the AI when a
+ * visit, balance due, open requests ... as cards, then quick replies. Questions go to Mr. GEE (the AI when a
  * provider is set up, account answers otherwise); "Talk to a person" hands the chat to the Customer Care desk.
  * Endpoint: ajax/support/customer_ajax.php (brief, start via=king, send, quick, human, poll, rate).
  * Behaviour: dataJs/sl/king_chat.js. Styles: assets/swiftlane/king_chat.css.
  *
- * King is presented warmly and personally (a headset icon, "Hi, I'm King", the customer's first name); the footer
- * under the chat still says plainly that King is automated and a person is one tap away.
+ * Mr. GEE is presented warmly and personally (a headset icon, "Hi, I'm Mr. GEE", the customer's first name); the footer
+ * under the chat still says plainly that Mr. GEE is automated and a person is one tap away.
  */
 require_once CDP_ROOT . '/helpers/support.php';
 $kcMode = ($kcMode ?? 'dock') === 'inline' ? 'inline' : 'dock';
-$kcKing = function_exists('cdp_kingName') ? cdp_kingName() : 'King';
+$kcKing = function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE';
 $kcFirst = trim((string) ($userData->fname ?? ''));
 $kcFirst = $kcFirst !== '' ? mb_convert_case(mb_strtolower($kcFirst), MB_CASE_TITLE) : '';
-// The chat this customer has going (a person on it or waiting, or King's from today): unread count for the bubble.
+// The chat this customer has going (a person on it or waiting, or Mr. GEE's from today): unread count for the bubble.
 $kcLive = null;
 try {
     if (function_exists('cdp_csTablesExist') && cdp_csTablesExist()) {
@@ -54,8 +54,8 @@ $kcCfg = [
 ];
 $kcSite = $kcCfg['site'];
 $kcIni = mb_strtoupper(mb_substr($kcKing, 0, 1));
-// King's avatar: the owner's headset icon (assets/swiftlane/king-headset.png, stored unaltered) on the brand amber.
-// Used on the bubble, the dashboard card, the chat header, the typing dots and every message King sends
+// Mr. GEE's avatar: the owner's headset icon (assets/swiftlane/king-headset.png, stored unaltered) on the brand amber.
+// Used on the bubble, the dashboard card, the chat header, the typing dots and every message Mr. GEE sends
 // (dataJs/sl/king_chat.js reads SL_KC.face).
 $kcFace = '<i class="kc-face kc-headset" aria-hidden="true"></i>';
 $kcCfg['face'] = $kcFace;
@@ -106,7 +106,7 @@ foreach (['where' => 'Where is my package?', 'eta' => 'When will it arrive?', 'p
     </div>
     <div class="kc-chips" data-kc-chips role="group" aria-label="Quick questions"></div>
     <div class="kc-files" data-kc-files hidden></div>
-    <form class="kc-form" data-kc-form autocomplete="off">
+    <form class="kc-form" data-kc-form autocomplete="off" data-voice data-voice-in="[data-kc-text]" data-voice-log="[data-kc-thread]" data-voice-answer=".kc-row.k .kc-bub, .kc-row.p .kc-bub" data-voice-wait=".kc-wait">
       <input type="file" data-kc-file accept="image/*,application/pdf" multiple hidden tabindex="-1" aria-hidden="true">
       <button type="button" class="kc-attach" data-kc-attach aria-label="Attach a photo or file" title="Attach a photo or file"><i class="ic i-paperclip" aria-hidden="true"></i></button>
       <label class="kc-sr" for="kc-text">Message <?= h($kcKing) ?></label>

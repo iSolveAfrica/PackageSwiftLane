@@ -49,7 +49,7 @@ $actions = '<a class="btn btn-secondary btn-sm" href="support_reports.php"><icon
                         <a href="customers_list.php" aria-label="Customers" title="Customers"><iconify-icon icon="solar:users-group-rounded-linear" aria-hidden="true"></iconify-icon></a>
                         <a href="support_reports.php" aria-label="Reports" title="Reports"><iconify-icon icon="solar:chart-2-linear" aria-hidden="true"></iconify-icon></a>
                         <a href="support_settings.php#rules" aria-label="Automation" title="Automation"><iconify-icon icon="solar:bolt-linear" aria-hidden="true"></iconify-icon></a>
-                        <a href="support_settings.php#king" class="is-king" aria-label="King AI" title="King AI"><iconify-icon icon="solar:magic-stick-3-linear" aria-hidden="true"></iconify-icon></a>
+                        <a href="support_settings.php#king" class="is-king" aria-label="Mr. GEE AI" title="Mr. GEE AI"><iconify-icon icon="solar:magic-stick-3-linear" aria-hidden="true"></iconify-icon></a>
                         <span class="grow"></span>
                         <a href="support_settings.php" aria-label="Settings" title="Settings"><iconify-icon icon="solar:settings-linear" aria-hidden="true"></iconify-icon></a>
                         <a href="support_settings.php#kb" aria-label="Help articles" title="Help articles"><iconify-icon icon="solar:question-circle-linear" aria-hidden="true"></iconify-icon></a>
@@ -63,14 +63,14 @@ $actions = '<a class="btn btn-secondary btn-sm" href="support_reports.php"><icon
                         <nav class="swl-desk-views" id="cs_views" aria-label="Views"></nav>
                         <div class="swl-desk-king" id="cs_king_card">
                             <span class="ic"><iconify-icon icon="solar:magic-stick-3-linear" aria-hidden="true"></iconify-icon></span>
-                            <div><b id="cs_king_title">King is answering</b><span id="cs_king_line">…</span></div>
+                            <div><b id="cs_king_title">Mr. GEE is answering</b><span id="cs_king_line">…</span></div>
                         </div>
                     </aside>
 
                     <main class="swl-desk-main">
                         <header class="swl-desk-top">
                             <span class="swl-desk-chip" id="cs_pulse_csat" title="Share of ratings that were 4 or 5 stars, last 30 days"><iconify-icon icon="solar:smile-circle-linear" class="is-green" aria-hidden="true"></iconify-icon><b>–</b> happy customers</span>
-                            <span class="swl-desk-chip" id="cs_pulse_king" title="Chats King answered today that never needed a person"><iconify-icon icon="solar:magic-stick-3-linear" class="is-violet" aria-hidden="true"></iconify-icon><b>–</b> solved by King today</span>
+                            <span class="swl-desk-chip" id="cs_pulse_king" title="Chats Mr. GEE answered today that never needed a person"><iconify-icon icon="solar:magic-stick-3-linear" class="is-violet" aria-hidden="true"></iconify-icon><b>–</b> solved by Mr. GEE today</span>
                             <label class="swl-desk-search" for="cs_q">
                                 <iconify-icon icon="solar:magnifer-linear" aria-hidden="true"></iconify-icon>
                                 <span class="swl-cs-sr">Search tickets</span>

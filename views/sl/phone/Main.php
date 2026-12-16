@@ -53,7 +53,7 @@ if ($can('dispatch_riders')) $actions[] = ['route', 'Dispatch', sl_route('RiderD
 if ($can('add_consolidate_shipment')) $actions[] = ['layers', 'Consolidate', sl_route('NewConsolidation')];
 if ($can('prealert_list')) $actions[] = ['inbox', 'Pre-alerts', sl_route('PreAlerts')];
 if (sl_navAllowed('ops:staff', [])) $actions[] = ['message', 'WhatsApp', sl_route('CommsInbox')];
-if (sl_navAllowed('ai:use', [])) $actions[] = ['ai', 'Ask ' . (function_exists('cdp_kingName') ? cdp_kingName() : 'King'), sl_route('StaffAI')];
+if (sl_navAllowed('ai:use', [])) $actions[] = ['ai', 'Ask ' . (function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE'), sl_route('StaffAI')];
 
 // More of the desktop dashboard on the phone: the "today" cards, work queues, the 14-day forecast,
 // the US packages pipeline and live shipments (all already in $d, scoped to this user's permissions).

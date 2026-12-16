@@ -226,7 +226,7 @@
   .ww-app{grid-template-columns:minmax(260px,300px) minmax(0,1fr)}
 }
 /* too little room for three panes: the details float over the conversation, which keeps its width
-   (OVERLAY_W in dataJs/sl/whatsapp_web.js is the same 960 px); the quick replies and King stay above them */
+   (OVERLAY_W in dataJs/sl/whatsapp_web.js is the same 960 px); the quick replies and Mr. GEE stay above them */
 @container ww (max-width:959px){
   .ww-app,.ww-app.has-panel{grid-template-columns:minmax(260px,300px) minmax(0,1fr)}
   .ww-panel{position:absolute;top:0;right:0;bottom:0;width:min(360px,100%);z-index:5;box-shadow:-12px 0 32px rgba(0,0,0,.14)}

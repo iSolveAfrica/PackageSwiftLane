@@ -80,7 +80,7 @@
 .nsd-switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;align-self:flex-start}
 .nsd-modetext{color:var(--ink);margin:0;line-height:1.45}
 
-/* rewrite with King */
+/* rewrite with Mr. GEE */
 .nsd-ai{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--violet) 30%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--violet-bg) 70%,var(--card))}
 .nsd-ai-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 .nsd-ai-t{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--violet-ink)}

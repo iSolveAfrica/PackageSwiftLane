@@ -10,7 +10,7 @@
  *   form_duplicate id
  *   form_delete    id                          a survey already sent is switched off instead
  *   settings_save  popup, max_prompts, gap_hours, window_days   the in-app pop-up
- *   ai             name, purpose, count, instruction   Write questions with King; never saves
+ *   ai             name, purpose, count, instruction   Write questions with Mr. GEE; never saves
  *   response       id                          every answer of one survey (Results row detail)
  *   invite_email_reset                         the e-mail invitation back to its built-in design
  *
@@ -37,7 +37,7 @@ if (!cdp_surveyEnsure()) {
 $action = (string) ($_POST['action'] ?? '');
 $uid = (int) ($_SESSION['userid'] ?? 0);
 $P = function ($k, $d = '') { return isset($_POST[$k]) && !is_array($_POST[$k]) ? (string) $_POST[$k] : $d; };
-// Reading a form or an answer: staff. Everything else (King writes for the builder): administrators.
+// Reading a form or an answer: staff. Everything else (Mr. GEE writes for the builder): administrators.
 if (!in_array($action, ['form_get', 'response'], true)) {
     if (defined('CDP_APP_MODE_DEMO') && CDP_APP_MODE_DEMO === true && $action !== 'ai') {
         sl_json(['success' => false, 'message' => 'Demo mode: changes are disabled'], 403);
@@ -135,7 +135,7 @@ switch ($action) {
         if (!$clean['ok']) {
             sl_json(['success' => false, 'message' => $clean['error'], 'code' => 'invalid']);
         }
-        // The pop-up and survey.php fill {company} / {first_name}; anything else King left in braces is dropped.
+        // The pop-up and survey.php fill {company} / {first_name}; anything else Mr. GEE left in braces is dropped.
         $plain = function ($t) {
             $t = preg_replace('/\{(?!company\}|first_name\})[a-z_]*\}/', '', (string) $t);
             return trim(preg_replace('/\s+([,.!?])/u', '$1', preg_replace('/[ \t]{2,}/', ' ', $t)));

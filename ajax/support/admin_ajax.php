@@ -4,7 +4,7 @@
 // *                                                                       *
 // * GET  action=load                 everything the settings page shows    *
 // * GET  action=rule_runs rule_id    a rule's recent runs                  *
-// * POST action=settings             King, hours, notifications, SLA       *
+// * POST action=settings             Mr. GEE, hours, notifications, SLA       *
 // * POST action=team_save | team_delete | member_save | member_remove    *
 // * POST action=rule_save | rule_delete | rule_status | rule_simulate     *
 // * POST action=rule_template key    add a shipped template as a draft     *
@@ -110,10 +110,10 @@ switch ($action) {
                 continue;
             }
             if ($k === 'king_mode' && $v === 'customer' && !cdp_csAiReady()) {
-                $reply(['ok' => false, 'error' => 'Set the AI provider, key and model on Tools > King first, then switch King on for customers.']);
+                $reply(['ok' => false, 'error' => 'Set the AI provider, key and model on Tools > Mr. GEE first, then switch Mr. GEE on for customers.']);
             }
             if ($k === 'king_name') {
-                $v = cdp_csClip($v, 40) ?: 'King';
+                $v = cdp_csClip($v, 40) ?: 'Mr. GEE';
             }
             if ($k === 'notify_channels') {
                 $v = implode(',', array_intersect(array_map('trim', explode(',', $v)), ['email', 'whatsapp', 'sms']));

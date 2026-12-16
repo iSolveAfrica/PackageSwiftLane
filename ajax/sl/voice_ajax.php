@@ -1,0 +1,55 @@
+<?php
+/**
+ * Voice for the AI chats (dataJs/sl/voice.js), for any signed-in person.
+ *   POST action=transcribe  audio (file)   → {ok, text}     speech to text, for browsers without their own
+ *   POST action=speak       text           → audio/mpeg     the site's voice for Mr. GEE's answers
+ * Both use the OpenAI key saved on Tools › Mr. GEE (key_openai). Without it the browser does both (voice.js).
+ * Limited to 120 requests an hour per session.
+ */
+require_once __DIR__ . '/../../loader.php';
+require_once __DIR__ . '/../../helpers/ajax_guard.php';
+require_once __DIR__ . '/../../helpers/ai_assistant.php';
+require_once __DIR__ . '/../../helpers/ai_assistant_llm.php';
+require_login();
+$fail = function (string $m, int $code = 400) { http_response_code($code); header('Content-Type: application/json'); echo json_encode(['ok' => false, 'error' => $m]); exit; };
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') $fail('POST required', 405);
+$_SESSION['slv_hits'] = array_values(array_filter((array) ($_SESSION['slv_hits'] ?? []), fn($t) => $t > time() - 3600));
+if (count($_SESSION['slv_hits']) >= 120) $fail('Voice is resting for a moment. Type your question, or try again in a few minutes.', 429);
+$_SESSION['slv_hits'][] = time();
+session_write_close();
+$key = cdp_aiApiKey('openai');
+if ($key === '') $fail('No speech provider is set up on this site. Your browser does the speaking and listening instead.', 501);
+$base = rtrim(function_exists('cdp_aiBaseUrl') ? cdp_aiBaseUrl('openai') : 'https://api.openai.com/v1', '/');
+$action = (string) ($_POST['action'] ?? '');
+
+if ($action === 'transcribe') {
+    $f = $_FILES['audio'] ?? null;
+    if (!$f || ($f['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) $fail('No recording arrived.');
+    if ($f['size'] > 24 * 1024 * 1024) $fail('That recording is too long. Keep it under a few minutes.');
+    $ch = curl_init($base . '/audio/transcriptions');
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_TIMEOUT => 90, CURLOPT_CONNECTTIMEOUT => 15,
+        CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $key],
+        CURLOPT_POSTFIELDS => ['model' => 'gpt-4o-mini-transcribe', 'response_format' => 'json', 'file' => new CURLFile($f['tmp_name'], 'audio/webm', 'speech.webm')]]);
+    $body = curl_exec($ch); $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    $j = json_decode((string) $body, true);
+    if ($status !== 200 || !isset($j['text'])) $fail('Could not write down the recording (' . ($j['error']['message'] ?? 'speech service error') . ').', 502);
+    header('Content-Type: application/json');
+    echo json_encode(['ok' => true, 'text' => trim((string) $j['text'])], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+if ($action === 'speak') {
+    $text = trim((string) ($_POST['text'] ?? ''));
+    if ($text === '') $fail('Nothing to read.');
+    $text = mb_substr($text, 0, 4000);
+    $voice = preg_replace('/[^a-z]/', '', (string) cdp_aiSetting('voice_name', 'onyx')) ?: 'onyx';
+    $r = cdp_aiHttp('POST', $base . '/audio/speech', ['Authorization' => 'Bearer ' . $key, 'Content-Type' => 'application/json'],
+        ['model' => 'gpt-4o-mini-tts', 'voice' => $voice, 'input' => $text, 'response_format' => 'mp3',
+         'instructions' => 'You are Mr. GEE, a warm, confident and friendly customer care and operations colleague at a shipping company in Ghana. Speak clearly at a relaxed pace.'], 90);
+    if ($r['status'] !== 200 || $r['body'] === '') $fail('The voice service did not answer.', 502);
+    header('Content-Type: audio/mpeg');
+    header('Cache-Control: private, max-age=600');
+    echo $r['body'];
+    exit;
+}
+$fail('Unknown action');

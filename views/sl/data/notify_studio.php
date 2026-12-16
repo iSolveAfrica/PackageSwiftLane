@@ -108,9 +108,9 @@ function sl_notifyStudioData($user, $core): array
         return $q === '' || mb_stripos($label, $q) !== false;
     };
 
-    // AI assistant (King): may this user ask it for a rewrite here?
+    // AI assistant (Mr. GEE): may this user ask it for a rewrite here?
     require_once CDP_ROOT . '/helpers/ai_assistant.php';
-    $king = function_exists('cdp_kingName') ? cdp_kingName() : 'King';
+    $king = function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE';
     $aiConfigured = cdp_aiConfigured();
     $aiCanUse = cdp_aiCanUse($user);
     $ai = ['name' => $king, 'ready' => $aiConfigured && $aiCanUse, 'configured' => $aiConfigured, 'canUse' => $aiCanUse,
@@ -296,7 +296,7 @@ function sl_notifyStudioData($user, $core): array
         } else {
             // A status only offers the fields it fills: the pickup code where a code
             // is issued, the payment link and amount where payment is asked (the
-            // same rules King follows). The others are shown greyed out, with why.
+            // same rules Mr. GEE follows). The others are shown greyed out, with why.
             $curKind = $cur['kind'] === 'status' ? $cur['draftKind'] : '';
             foreach (cdp_notifyPlaceholders() as $k => [$desc, $scope]) {
                 if ($scope === 'all' || ($scope === 'status' && $cur['kind'] === 'status') || ($scope === 'action' && in_array($k, $cur['vars'] ?? [], true))) {

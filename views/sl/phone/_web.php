@@ -2,7 +2,7 @@
 /**
  * Any page that has no phone screen of its own (views/sl/phone/<View>.php), on a phone: the web page's content
  * inside the phone app frame, so every screen feels like the app: the app bar (back, title, search), the
- * artifact's tab bar, Ask King / King chat (views/sl/phone/_end.php), and phone-friendly spacing
+ * artifact's tab bar, Ask Mr. GEE / Mr. GEE chat (views/sl/phone/_end.php), and phone-friendly spacing
  * (assets/swiftlane/pwa/phone-web.css). The page's own stylesheet still loads ($slPage['board'] is kept).
  * Chosen in helpers/sl_view.php sl_render(); computers and tablets never see it.
  */

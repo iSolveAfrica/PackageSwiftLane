@@ -1,6 +1,6 @@
 <?php
 // *************************************************************************
-// * Customer Service settings. King and general, teams and routing,       *
+// * Customer Service settings. Mr. GEE and general, teams and routing,       *
 // * automation rules (with a dry-run simulator), service levels, saved    *
 // * replies, the knowledge base, and channels and delivery health.        *
 // * Administrators change settings; agents keep their own saved replies   *
@@ -13,7 +13,7 @@ $userData = $user->cdp_getUserData();
 $ready = cdp_csEnsureTables();
 $isAdmin = cdp_csIsAdmin($user);
 $actions = '<a class="btn btn-secondary btn-sm" href="support_inbox.php"><iconify-icon icon="solar:inbox-linear"></iconify-icon> Inbox</a>' . ' ' . cdp_themeToggle();
-$tabs = ['king' => 'King & general', 'teams' => 'Teams & routing', 'rules' => 'Automation', 'sla' => 'Service levels', 'canned' => 'Saved replies', 'kb' => 'Knowledge base', 'channels' => 'Channels & delivery'];
+$tabs = ['king' => 'Mr. GEE & general', 'teams' => 'Teams & routing', 'rules' => 'Automation', 'sla' => 'Service levels', 'canned' => 'Saved replies', 'kb' => 'Knowledge base', 'channels' => 'Channels & delivery'];
 $tabIcons = ['king' => 'solar:magic-stick-3-linear', 'teams' => 'solar:users-group-two-rounded-linear', 'rules' => 'solar:bolt-linear', 'sla' => 'solar:stopwatch-linear', 'canned' => 'solar:clipboard-text-linear', 'kb' => 'solar:notebook-linear', 'channels' => 'solar:global-linear'];
 ?>
 <!DOCTYPE html>

@@ -2,7 +2,7 @@
 /**
  * Shipment insights: AI brief and questions for the Air Shipments page.
  * POST range=30d|90d|12m|all, q=optional question. Sends the user's own (scoped) shipment
- * figures to the AI provider configured on Tools > King and returns a short brief.
+ * figures to the AI provider configured on Tools > Mr. GEE and returns a short brief.
  */
 require_once __DIR__ . '/../../loader.php';
 require_once __DIR__ . '/../../helpers/ajax_guard.php';
@@ -21,7 +21,7 @@ if (sl_userIs('client')) {
 $core = (isset($core) && $core instanceof Core) ? $core : new Core();
 $user->cdp_getUserPermissions();
 if (!cdp_aiCanUse($user) || !cdp_aiConfigured()) {
-    sl_json(['success' => false, 'message' => cdp_kingName() . ' is not set up yet. A super admin turns it on in Tools > King.'], 409);
+    sl_json(['success' => false, 'message' => cdp_kingName() . ' is not set up yet. A super admin turns it on in Tools > Mr. GEE.'], 409);
 }
 
 $range = (string) ($_POST['range'] ?? '12m');

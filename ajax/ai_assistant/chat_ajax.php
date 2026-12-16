@@ -64,7 +64,7 @@ if ($action === 'rename') {
 
 // ── send ────────────────────────────────────────────────────────────────────
 if (!cdp_aiConfigured()) {
-    $reply(['ok' => false, 'error' => cdp_kingName() . ' is not set up yet. A super admin chooses the provider, API key and model on Tools > King.']);
+    $reply(['ok' => false, 'error' => cdp_kingName() . ' is not set up yet. A super admin chooses the provider, API key and model on Tools > Mr. GEE.']);
 }
 
 $question = trim((string) ($_POST['message'] ?? ''));
@@ -115,6 +115,7 @@ session_write_close(); // a long answer must not lock the user's other tabs
 
 $userData = $user->cdp_getUserData();
 $ctx = cdp_aiContext($user, $userData);
+$ctx['voice'] = !empty($_POST['voice']); // asked by voice (dataJs/sl/voice.js): the answer is read aloud
 // Asked from a pop-up. 'page' (views/sl/inc/ai_page.php) sends what is on screen;
 // named scopes (e.g. air_shipments) add a context line (cdp_aiScopedQuestion).
 // The history keeps the question as typed.

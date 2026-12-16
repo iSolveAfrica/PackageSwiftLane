@@ -3,13 +3,13 @@
  * M-WaInbox (list) and M-WaChat (one conversation, ?c=<thread id>) for comms_inbox.php.
  * Lists use the same filters and search as ajax/comms/comms_ajax.php?action=threads (?f=open|mine|bot|all|closed, ?q=).
  * Opening a conversation marks it read through action=thread; replies go to action=reply (fields action, id, body);
- * assign / close / reopen / King on-off go to action=thread_update (id, op), all the endpoints the web inbox uses.
+ * assign / close / reopen / Mr. GEE on-off go to action=thread_update (id, op), all the endpoints the web inbox uses.
  */
 require_once CDP_ROOT . '/views/sl/data/phone_msg.php';
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 $slPhone['scripts'][] = 'dataJs/sl/phone/msg.js';
 $slPhone['tab'] = 'Inbox';
-$king = (string) ($d['king'] ?? 'King');
+$king = (string) ($d['king'] ?? 'Mr. GEE');
 $ajax = 'ajax/comms/comms_ajax.php';
 $me = (int) ($userData->id ?? 0);
 $cid = (int) ($_GET['c'] ?? 0);

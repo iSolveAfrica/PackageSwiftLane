@@ -560,7 +560,7 @@ function sl_caGet(string $k): string
     return is_string($v) ? $v : '';
 }
 
-/** What the page needs to know about King (the AI assistant). */
+/** What the page needs to know about Mr. GEE (the AI assistant). */
 function sl_caAi(): array
 {
     require_once CDP_ROOT . '/helpers/comms_ai.php';

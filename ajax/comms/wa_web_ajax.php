@@ -347,7 +347,7 @@ switch ($action) {
         }
         $r = cdp_umSend((string) $c->chat_id, $text, $media, $me, $P('nonce'));
         if ($r['ok'] && $t && empty($r['duplicate'])) {
-            // The inbox shows the same conversation: a person who replied takes it, King stops answering.
+            // The inbox shows the same conversation: a person who replied takes it, Mr. GEE stops answering.
             require_once __DIR__ . '/../../helpers/comms.php';
             cdp_commThreadLogOutbound((string) $c->phone, (int) $c->user_id, $text !== '' ? $text : '[' . $media['kind'] . ']', 'agent', $me, $r['provider_id'] ?? null);
             cdp_opsX("UPDATE cdb_comm_threads SET status = 'open', bot_active = 0, handoff_reason = NULL, unread = 0, assignee_id = COALESCE(assignee_id, :u) WHERE id = :id",
@@ -365,7 +365,7 @@ switch ($action) {
         }
         if ((int) $c->is_group === 1) {
             if (in_array($op, ['bot_on', 'bot_off'], true)) {
-                cdp_opsOut(['ok' => false, 'error' => 'King answers one-to-one chats only.']);
+                cdp_opsOut(['ok' => false, 'error' => 'Mr. GEE answers one-to-one chats only.']);
             }
             if ($c->status === 'closed' && $op === 'assign_me') {
                 cdp_opsOut(['ok' => false, 'error' => 'This chat is closed. Reopen it first.']);
