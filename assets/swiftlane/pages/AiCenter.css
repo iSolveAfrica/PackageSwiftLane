@@ -56,3 +56,33 @@
 .aic-mp-info{font-size:13.5px;color:var(--muted);overflow-wrap:anywhere}
 .aic-mp-info.warn{color:var(--amber-ink)}
 @media (min-width:900px){.aic-mp{grid-column:span 2}}
+
+/* AI centre: Mr. GEE's status, section tabs and shortcuts (views/sl/pages/AiCenter.php, dataJs/sl/ai_center.js) */
+.aic-hero{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 20px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 12%,var(--card)),var(--card) 55%)}
+.aic-av{position:relative;flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 75%,#fff),var(--accent));color:var(--accent-ink,#1F1A17)}
+.aic-av .kc-headset{display:block;width:56%;height:56%;background:currentColor;-webkit-mask:url("../king-headset.png") center/contain no-repeat;mask:url("../king-headset.png") center/contain no-repeat}
+.aic-dot{position:absolute;right:1px;bottom:1px;width:14px;height:14px;border-radius:50%;border:3px solid var(--card);background:var(--line-2)}
+.aic-hero.on .aic-dot{background:var(--green)}
+.aic-name{font-size:21px;font-weight:650;letter-spacing:-.01em}
+.aic-min{min-width:260px}
+.aic-hero .mut .ic{background:var(--muted);vertical-align:-2px}
+.sc-tabs{position:sticky;top:0;z-index:5;display:flex;gap:4px;padding:5px;border-radius:14px;background:color-mix(in srgb,var(--field) 92%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.sc-tabs button{flex:none;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:500 14px var(--font);cursor:pointer;white-space:nowrap}
+.sc-tabs button .ic{background:currentColor}
+.sc-tabs button:hover{color:var(--ink)}
+.sc-tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.sc-tabs em{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--active);color:var(--ink-2);font-size:12px;display:inline-grid;place-items:center}
+.sc-panel{display:flex;flex-direction:column;gap:16px}
+.sc-panel[hidden]{display:none}
+.aic-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.sc-q{display:flex;align-items:center;gap:12px;padding:14px 16px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;border:1px solid var(--line)}
+.sc-q:hover{border-color:var(--ink-2)}
+.sc-q .col{flex:1;min-width:0}.sc-q b{font-size:14.5px;font-weight:600}
+.sc-q-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--active)}.sc-q-ic .ic{background:var(--ink-2)}
+.sc-go{background:var(--muted)}
+.aic-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.aic-two.sc-panel{display:grid}.aic-two.sc-panel[hidden]{display:none}
+.aic-voice{border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px;margin:0;display:flex;flex-direction:column;gap:10px}
+.aic-voice legend{display:inline-flex;align-items:center;gap:6px;padding:0 6px;font-weight:600;font-size:14px}.aic-voice legend .ic{background:var(--ink-2)}
+@media (max-width:1100px){.aic-quick{grid-template-columns:1fr 1fr}.aic-two{grid-template-columns:1fr}}
+@media (max-width:640px){.aic-quick{grid-template-columns:1fr}}

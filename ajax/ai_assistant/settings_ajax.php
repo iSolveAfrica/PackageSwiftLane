@@ -124,6 +124,10 @@ switch ($action) {
             'max_rounds'    => (string) max(2, min(15, (int) ($_POST['max_rounds'] ?? 8))),
             'instructions'  => mb_substr(trim((string) ($_POST['instructions'] ?? '')), 0, 4000),
             'suggest_pages' => !empty($_POST['suggest_pages']) && $_POST['suggest_pages'] !== '0' ? '1' : '0',
+            // voice (dataJs/sl/voice.js, ajax/sl/voice_ajax.php)
+            'voice_tts'     => ($_POST['voice_tts'] ?? 'auto') === 'browser' ? 'browser' : 'auto',
+            'voice_name'    => in_array($_POST['voice_name'] ?? '', ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer', 'verse'], true) ? $_POST['voice_name'] : 'onyx',
+            'voice_lang'    => preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', (string) ($_POST['voice_lang'] ?? '')) ? $_POST['voice_lang'] : 'en-GB',
         ];
         foreach (array_keys($providers) as $p) {
             if (!empty($_POST['clear_key_' . $p])) {

@@ -129,3 +129,21 @@
     post({ action: 'idea_status', id: s.getAttribute('data-aic-idea'), status: s.value }).then(function (j) { SL.toast(j.success ? 'Saved' : j.message, !j.success); });
   });
 })();
+
+/* Sections as tabs (views/sl/pages/AiCenter.php): one at a time, remembered in the address (#settings, #knowledge, …). */
+(function () {
+  var bar = document.querySelector('[data-aic-tabs]'); if (!bar) return;
+  var tabs = Array.prototype.slice.call(bar.querySelectorAll('[data-aic-tab]')), panels = Array.prototype.slice.call(document.querySelectorAll('[data-aic-panel]'));
+  var names = tabs.map(function (t) { return t.getAttribute('data-aic-tab'); });
+  function show(n, push) {
+    if (names.indexOf(n) === -1) n = 'overview';
+    tabs.forEach(function (t) { var on = t.getAttribute('data-aic-tab') === n; t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1; });
+    panels.forEach(function (p) { p.hidden = p.getAttribute('data-aic-panel') !== n; });
+    if (push) history.replaceState(null, '', '#' + n);
+  }
+  bar.addEventListener('click', function (e) { var t = e.target.closest('[data-aic-tab]'); if (t) show(t.getAttribute('data-aic-tab'), true); });
+  bar.addEventListener('keydown', function (e) { var i = tabs.indexOf(document.activeElement); if (i < 0 || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return; e.preventDefault(); var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); show(n.getAttribute('data-aic-tab'), true); });
+  document.addEventListener('click', function (e) { var g = e.target.closest('[data-aic-go]'); if (g) { e.preventDefault(); show(g.getAttribute('data-aic-go'), true); bar.scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
+  addEventListener('hashchange', function () { show(location.hash.slice(1)); });
+  var h = location.hash.slice(1); show(h === 'questions-ov' ? 'questions' : h);
+})();
