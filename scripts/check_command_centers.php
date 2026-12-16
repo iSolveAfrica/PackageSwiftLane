@@ -5,12 +5,13 @@ require CDP_ROOT . '/helpers/sl_nav.php';
 
 $groups = sl_navStaff();
 $names = array_column($groups, 'label');
-$expectedGroups = ['Operations', 'Command Centers', 'Developer', 'Support'];
+$expectedGroups = ['Operations', 'Command Centers', 'Security & DevOps', 'Support'];
 // Other groups (e.g. RIDERS) may sit between them; these four keep their order and Operations comes first.
 if ($names[0] !== 'Operations' || array_values(array_intersect($names, $expectedGroups)) !== $expectedGroups) throw new RuntimeException('The primary sidebar groups are out of order.');
 $expected = [
-    'Command Centers' => ['Management Center', 'Gerald Master View', 'AI Automation Center', 'Payment Gateways', 'Loyalty & Referrals', 'Customer Care', 'Notifications & Messages', 'Security Center', 'My Account Security'],
-    'Developer' => ['Developer Console'],
+    'Command Centers' => ['Data Center', 'Management Center', 'Gerald Master View', 'AI Automation Center', 'Payment Gateways', 'Loyalty & Referrals', 'Customer Care', 'Notifications & Messages', 'Activity monitor', 'My Account Security'],
+    // Security & DevOps: Overview, then the module menus (helpers/secops.php repeats them in the module bar)
+    'Security & DevOps' => ['Overview', 'Observe', 'Respond', 'Ship', 'Secure', 'Message Costs'],
     'Support' => ['Support Desk', 'Service Panel', 'Service Reports', 'Playbooks', 'Knowledge Base', 'Support Settings'],
 ];
 $ids = [];
@@ -42,4 +43,4 @@ foreach ($groups as $group) {
         }
     }
 }
-echo "PASS: center, developer and support navigation (with the Notifications & Messages sub-menu) uses unique ids and local pages.\n";
+echo "PASS: center, security & devops and support navigation (with the Notifications & Messages sub-menu) uses unique ids and local pages.\n";

@@ -64,6 +64,7 @@ include CDP_ROOT . '/views/sl/pages/partials/dev_subnav.php';
 <?php endforeach; ?>
 </div>
 
+<?php $sec = $d['sec'] ?? null; include CDP_ROOT . '/views/sl/pages/partials/secops_posture.php'; ?>
 <div class="dvx-grid dvx-g2">
 <section data-workspace-region="5" class="dvx-card" aria-labelledby="dvx-al-h">
   <div class="dvx-ch"><h2 class="dvx-ct" id="dvx-al-h">Active alerts <span class="dvx-badge <?= $d['alertsOpen'] ? 'bad' : '' ?>"><?= (int) $d['alertsOpen'] ?></span></h2><a class="dvx-link" href="<?= h(sl_route('DevAlerts')) ?>">Manage alerts</a></div>
