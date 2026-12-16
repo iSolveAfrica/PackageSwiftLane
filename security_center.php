@@ -1,9 +1,8 @@
 <?php
 /**
- * Security Center — the operations-console view (views/console/shell.php +
- * dataJs/ops_console.js, sections served by ajax/console/security_ajax.php).
- * The previous one-page Swift Lane board stays at ?view=classic: it holds
- * the per-check pop-ups and the per-person device/passkey actions.
+ * Security Center in the Swift Lane design (views/sl/pages/SecurityCenter.php): score, sections as tabs
+ * (Overview, Security checks, Devices & log-ins, Sign-ins, Sign-in policy, Features), the per-check pop-ups and the
+ * per-person device / passkey actions. The older operations-console view stays at ?view=console.
  */
 require_once 'loader.php';
 $user = new User();
@@ -11,7 +10,7 @@ $core = new Core();
 require_once 'helpers/sl_view.php';
 sl_gate('view_system_logs');
 
-if (($_GET['view'] ?? '') === 'classic') {
+if (($_GET['view'] ?? '') !== 'console') {
     require_once 'views/sl/data/security.php';
     sl_render('SecurityCenter', ['id' => 'security', 'title' => 'Security and reliability', 'board' => 'SecurityCenter', 'scripts' => ['dataJs/sl/security_center.js']], sl_securityData($user, $core));
     exit;

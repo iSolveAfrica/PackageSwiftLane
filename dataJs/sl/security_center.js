@@ -270,3 +270,41 @@
   window.addEventListener('hashchange', followHash);
   if (SL && !SL.securityCenter) SL.securityCenter = { openUser: openUser };
 })();
+
+/* Sections as tabs (views/sl/pages/SecurityCenter.php): one section at a time, the address remembers it (#checks,
+   #devices, …); links to a person (#user-<id>) open Devices, to a check (#sc-d-<k>) open Checks, and the KPI tiles
+   that filter the checks switch to the Checks tab first. */
+(function () {
+  var bar = document.querySelector('[data-sc-tabs]'); if (!bar) return;
+  var tabs = Array.prototype.slice.call(bar.querySelectorAll('[data-sc-tab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-sc-panel]'));
+  var names = tabs.map(function (t) { return t.getAttribute('data-sc-tab'); });
+  function show(name, push) {
+    if (names.indexOf(name) === -1) name = 'overview';
+    tabs.forEach(function (t) { var on = t.getAttribute('data-sc-tab') === name; t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1; });
+    panels.forEach(function (p) { p.hidden = p.getAttribute('data-sc-panel') !== name; });
+    if (push) history.replaceState(null, '', '#' + name);
+    try { localStorage.setItem('sc.tab', name); } catch (e) {}
+  }
+  function fromHash() {
+    var h = location.hash.replace('#', '');
+    if (/^user-\d+/.test(h)) return 'devices';
+    if (/^sc-d-/.test(h) || h === 'sc-checks') return 'checks';
+    if (h === 'sc-devices') return 'devices';
+    if (h === 'sc-cov') return 'features';
+    return names.indexOf(h) !== -1 ? h : '';
+  }
+  bar.addEventListener('click', function (e) { var t = e.target.closest('[data-sc-tab]'); if (t) show(t.getAttribute('data-sc-tab'), true); });
+  bar.addEventListener('keydown', function (e) {
+    var i = tabs.indexOf(document.activeElement); if (i < 0) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); show(n.getAttribute('data-sc-tab'), true); }
+  });
+  document.addEventListener('click', function (e) {
+    var g = e.target.closest('[data-sc-go]'); if (g) { e.preventDefault(); show(g.getAttribute('data-sc-go'), true); bar.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    var k = e.target.closest('.sc-kpis [data-filter], .sc-kpis a[href^="#"]');
+    if (k) { var href = k.getAttribute('href') || ''; if (k.getAttribute('data-filter')) show('checks', true); else if (/#(sc-devices|user-)/.test(href)) show('devices', true); else if (/#sc-checks|#sc-d-/.test(href)) show('checks', true); else if (/#sc-cov/.test(href)) show('features', true); }
+  }, true);
+  addEventListener('hashchange', function () { var f = fromHash(); if (f) show(f); });
+  var start = fromHash(); if (!start) { try { start = localStorage.getItem('sc.tab') || ''; } catch (e) { start = ''; } }
+  show(start || 'overview');
+})();
