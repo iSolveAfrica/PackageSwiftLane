@@ -126,6 +126,8 @@ function sl_navStaff(): array
                 'perm' => ['ops:staff', 'push_notifications', 'manage_newsletter', 'view_message_logs'],
                 'count' => fn() => sl_navCommsWaiting(), 'children' => sl_navCommsChildren()],
             ['id' => 'security', 'label' => 'Security Center', 'icon' => 'shield', 'board' => 'SecurityCenter', 'perm' => 'view_system_logs'],
+            ['id' => 'monitor', 'label' => 'Activity monitor', 'icon' => 'eye', 'board' => 'Monitor', 'perm' => 'view_system_logs',
+                'count' => fn() => function_exists('sl_tableExists') && sl_tableExists('cdb_hm_sessions') ? sl_navCount("SELECT COUNT(*) FROM cdb_hm_sessions WHERE ended_at IS NULL AND last_seen_at >= UTC_TIMESTAMP() - INTERVAL 45 SECOND") : 0],
             ['id' => 'accountsec', 'label' => 'My Account Security', 'icon' => 'lock', 'board' => 'AccountSecurity', 'perm' => 'customers_profile_edit'],
         ]],
         ['label' => 'Developer', 'items' => [

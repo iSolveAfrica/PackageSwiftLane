@@ -108,5 +108,6 @@ if (!function_exists('cdp_authFrameOpen')) {
         <a href="terms.php">Terms &amp; Conditions</a>
     </footer>
         <?php
+        if (defined('CDP_ROOT') && function_exists('h') && function_exists('cdp_asset')) include CDP_ROOT . '/views/sl/inc/hm_tracker.php'; // activity monitor
     }
 }

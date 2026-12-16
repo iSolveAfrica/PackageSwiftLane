@@ -5,5 +5,6 @@
 <?php foreach ((array) ($slPage['scripts'] ?? []) as $slJs): ?>
 <script src="<?= h(cdp_asset($slJs)) ?>"></script>
 <?php endforeach; ?>
+<?php include CDP_ROOT . '/views/sl/inc/hm_tracker.php'; /* activity monitor (helpers/heatmap.php) */ ?>
 </body>
 </html>

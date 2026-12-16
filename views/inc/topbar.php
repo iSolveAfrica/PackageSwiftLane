@@ -33,5 +33,6 @@ register_shutdown_function(function () use ($user, $core, $slAiPopup, $slIsClien
         include CDP_ROOT . '/views/sl/inc/ai_page.php';
         echo '<script src="' . h(cdp_asset('dataJs/sl/ai_page.js')) . '"></script>' . "\n";
     }
+    include CDP_ROOT . '/views/sl/inc/hm_tracker.php'; // activity monitor (helpers/heatmap.php)
     echo "</body></html>\n";
 });
