@@ -225,6 +225,8 @@ function sl_navStaff(): array
             ['id' => 'activity', 'label' => 'Activity Logs', 'icon' => 'clock', 'board' => 'ActivityLogs', 'perm' => 'view_activity_logs'],
             ['id' => 'logcenter', 'label' => 'Log Center', 'icon' => 'activity', 'board' => 'LogCenter', 'perm' => ['view_activity_logs', 'view_system_logs', 'view_message_logs', 'view_staff_productivity']],
             ['id' => 'forensics', 'label' => 'Forensics', 'icon' => 'shield', 'board' => 'Forensics', 'perm' => 'view_forensics'],
+            // Admins only (package_forensics.php also checks the admin role): SAS numbers handed out but never saved.
+            ['id' => 'pkgforensics', 'label' => 'Package Number Audit', 'icon' => 'search', 'board' => 'PackageForensics', 'perm' => 'view_activity_logs'],
             // Message logs live in Notifications & Messages > Outbox (one messaging area, no second entry here).
         ]],
         ['label' => 'Settings', 'items' => [

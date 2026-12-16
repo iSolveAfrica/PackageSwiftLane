@@ -160,6 +160,7 @@ function sl_routes(): array
         'Reports'      => 'reports.php',
         'ActivityLogs' => 'activity_logs.php',
         'Forensics'    => 'forensics.php',
+        'PackageForensics' => 'package_forensics.php',
         'MessageLogs'  => 'message_logs.php',
         'MessageCosts' => 'message_costs.php',
         'DevBilling'   => 'message_costs.php',
