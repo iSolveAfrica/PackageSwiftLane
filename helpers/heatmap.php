@@ -13,7 +13,7 @@
  * elements with class "hm-block" are not recorded at all; recordings are kept HM_RETENTION_DAYS days.
  * Only people with the view_system_logs permission open the console.
  */
-const HM_RETENTION_DAYS = 30;
+const HM_RETENTION_DAYS = 180; // six months: a person's activity can be reviewed over any period up to this
 const HM_LIVE_SECONDS = 45;      // a tab that sent nothing for this long is no longer "on the site"
 const HM_IDLE_SECONDS = 60;      // no mouse, key, touch or scroll for this long: idle
 
@@ -141,6 +141,31 @@ function hm_closeStale(): void
 {
     hm_exec("UPDATE cdb_hm_sessions SET ended_at = last_seen_at, end_reason = COALESCE(end_reason, 'timeout'), state = 'gone'
         WHERE ended_at IS NULL AND last_seen_at < :c", [':c' => gmdate('Y-m-d H:i:s', time() - 30 * 60)]);
+}
+
+/**
+ * The period asked for (GET from / to as Y-m-d in the site's time, or days): [startUtc, endUtc, label].
+ * At most HM_RETENTION_DAYS back.
+ */
+function hm_period(array $g): array
+{
+    $tz = new DateTimeZone(date_default_timezone_get());
+    $ok = fn($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v);
+    if ($ok($g['from'] ?? null)) {
+        $f = new DateTime($g['from'] . ' 00:00:00', $tz);
+        $t = new DateTime(($ok($g['to'] ?? null) ? $g['to'] : date('Y-m-d')) . ' 23:59:59', $tz);
+        if ($t < $f) [$f, $t] = [$t, $f];
+        $label = $f->format('M j, Y') . ' – ' . $t->format('M j, Y');
+    } else {
+        $days = max(1, min(HM_RETENTION_DAYS, (int) ($g['days'] ?? 7)));
+        $f = new DateTime('today', $tz); if ($days > 1) $f->modify('-' . ($days - 1) . ' days');
+        $t = new DateTime('now', $tz);
+        $label = $days === 1 ? 'Today' : 'Last ' . $days . ' days';
+    }
+    $min = new DateTime('-' . HM_RETENTION_DAYS . ' days', $tz);
+    if ($f < $min) $f = $min;
+    $f->setTimezone(new DateTimeZone('UTC')); $t->setTimezone(new DateTimeZone('UTC'));
+    return [$f->format('Y-m-d H:i:s'), $t->format('Y-m-d H:i:s'), $label];
 }
 
 /** Human time span: 3 s, 4 min 10 s, 1 h 5 min. */

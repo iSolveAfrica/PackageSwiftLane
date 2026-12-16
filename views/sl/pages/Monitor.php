@@ -5,7 +5,24 @@
  */
 if (!isset($d)) { $d = []; }
 ?>
-<div class="hm" id="hm" data-tab="<?= h($d['tab']) ?>" data-sid="<?= (int) $d['sid'] ?>" data-user="<?= (int) $d['user'] ?>" data-api="ajax/sl/hm_admin.php">
+<?php $person = (int) ($d['user'] ?? 0); $embed = !empty($d['embed']); ?>
+<div class="hm<?= $person ? ' hm-person-mode' : '' ?><?= $embed ? ' hm-embed' : '' ?>" id="hm" data-tab="<?= h($d['tab']) ?>" data-sid="<?= (int) $d['sid'] ?>" data-user="<?= $person ?>" data-person="<?= $person ? 1 : 0 ?>" data-embed="<?= $embed ? 1 : 0 ?>" data-days="<?= (int) $d['days'] ?>" data-path="<?= h($d['path'] ?? '') ?>" data-api="ajax/sl/hm_admin.php">
+<?php if ($person): ?>
+  <?php if (!$embed): ?><div class="sl-head"><div><a class="mut sm" href="monitor.php?tab=sessions">Activity monitor</a><h1 class="sl-title">Activity of <?= h($d['name']) ?></h1><p class="sl-lede">Every visit, page, click and tap over the period you choose (up to <?= (int) $d['retention'] ?> days), with replays of the real pages and their own heatmaps. What they typed is never recorded.</p></div></div><?php endif; ?>
+  <div class="hm-period" data-hm-period>
+    <div class="sl-seg boxed" data-hm-pdays><a data-v="1">Today</a><a data-v="7">7 days</a><a data-v="30">30 days</a><a data-v="90">90 days</a><a data-v="180">180 days</a></div>
+    <label class="hm-range"><span>From</span><input type="date" class="sl-in" data-hm-from></label><label class="hm-range"><span>to</span><input type="date" class="sl-in" data-hm-to></label>
+    <span class="mut sm" data-hm-plabel></span>
+    <?php if ($embed): ?><a class="sl-btn ghost sm" target="_top" data-hm-full href="monitor.php?user=<?= $person ?>"><i class="ic ic-sm i-expand" aria-hidden="true"></i>Open full screen</a><?php endif; ?>
+  </div>
+  <nav class="hm-tabs" role="tablist" aria-label="Activity views">
+    <button type="button" role="tab" data-hm-tab="overview"><i class="ic ic-sm i-chart" aria-hidden="true"></i>Overview</button>
+    <button type="button" role="tab" data-hm-tab="sessions"><i class="ic ic-sm i-clock" aria-hidden="true"></i>Visits</button>
+    <button type="button" role="tab" data-hm-tab="heat"><i class="ic ic-sm i-grid" aria-hidden="true"></i>Heatmaps</button>
+  </nav>
+  <section class="hm-panel" data-hm-panel="overview" hidden><div data-hm-person><p class="mut">Loading…</p></div></section>
+  <section class="hm-panel" data-hm-panel="live" hidden><div data-hm-live></div></section>
+<?php else: ?>
   <div class="sl-head">
     <div><h1 class="sl-title">Activity monitor</h1><p class="sl-lede">Who is on the platform right now, every visit by customers, staff, riders and visitors: each page, click and tap in plain words with times, the replay of the real page, live viewing and heatmaps. What people type is always hidden. Visits are kept <?= (int) $d['retention'] ?> days.</p></div>
     <div class="row g8"><span class="hm-pulse" data-hm-updated>Updating…</span></div>
@@ -31,12 +48,13 @@ if (!isset($d)) { $d = []; }
     <div class="hm-bar"><div class="sl-seg boxed" data-hm-livefilter><a class="on" data-v="">Everyone</a><a data-v="customer">Customers</a><a data-v="staff">Staff</a><a data-v="rider">Riders</a><a data-v="visitor">Visitors</a></div><span class="mut sm">Refreshes every 5 seconds. Green: active · amber: idle · grey: on another tab or app.</span></div>
     <div class="hm-live" data-hm-live></div>
   </section>
+<?php endif; ?>
 
   <section class="hm-panel" data-hm-panel="sessions" hidden>
     <form class="hm-bar" data-hm-sform>
-      <div class="sl-seg boxed" data-hm-role><a class="on" data-v="">Everyone</a><a data-v="customer">Customers</a><a data-v="staff">Staff</a><a data-v="rider">Riders</a><a data-v="visitor">Visitors</a></div>
+      <div class="sl-seg boxed" data-hm-role<?= $person ? ' hidden' : '' ?>><a class="on" data-v="">Everyone</a><a data-v="customer">Customers</a><a data-v="staff">Staff</a><a data-v="rider">Riders</a><a data-v="visitor">Visitors</a></div>
       <label class="sl-search"><i class="ic ic-sm i-search" aria-hidden="true"></i><input name="q" placeholder="Name, IP address or page" aria-label="Search visits"></label>
-      <input class="sl-in hm-day" type="date" name="day" aria-label="Day">
+      <?php if (!$person): ?><input class="sl-in hm-day" type="date" name="day" aria-label="Day"><?php else: ?><input type="hidden" name="day" value=""><?php endif; ?>
       <span class="mut sm" data-hm-stotal></span>
     </form>
     <div class="sl-card flush"><div class="sl-tw"><table class="sl-table hm-table"><thead><tr><th>Person</th><th>Arrived</th><th>Left</th><th>Time</th><th>Active · idle · away</th><th class="num">Pages</th><th class="num">Clicks</th><th>Device</th><th>Last page</th></tr></thead><tbody data-hm-srows></tbody></table></div></div>
@@ -47,8 +65,8 @@ if (!isset($d)) { $d = []; }
     <div class="hm-bar">
       <label class="sl-sel native hm-page-sel"><select data-hm-hpath aria-label="Page"></select><i class="ic ic-sm i-down" aria-hidden="true"></i></label>
       <div class="sl-seg boxed" data-hm-hdev><a class="on" data-v="desktop">Computer</a><a data-v="tablet">Tablet</a><a data-v="phone">Phone</a></div>
-      <div class="sl-seg boxed" data-hm-hrole><a class="on" data-v="">Everyone</a><a data-v="customer">Customers</a><a data-v="staff">Staff</a><a data-v="visitor">Visitors</a></div>
-      <div class="sl-seg boxed" data-hm-hdays><a data-v="1">Today</a><a class="on" data-v="7">7 days</a><a data-v="30">30 days</a></div>
+      <?php if (!$person): ?><div class="sl-seg boxed" data-hm-hrole><a class="on" data-v="">Everyone</a><a data-v="customer">Customers</a><a data-v="staff">Staff</a><a data-v="visitor">Visitors</a></div>
+      <div class="sl-seg boxed" data-hm-hdays><a data-v="1">Today</a><a class="on" data-v="7">7 days</a><a data-v="30">30 days</a><a data-v="90">90 days</a><a data-v="180">180 days</a></div><?php endif; ?>
     </div>
     <div class="hm-heat">
       <div class="hm-stage-wrap"><div class="hm-stage-h"><b data-hm-htitle>Pick a page</b><span class="mut sm" data-hm-hmeta></span><label class="hm-op"><span>Heat</span><input type="range" min="0" max="100" value="75" data-hm-hop aria-label="Heat strength"></label></div><div class="hm-stage" data-hm-stage><p class="mut">Choose a page above to see where people click and tap on it.</p></div></div>

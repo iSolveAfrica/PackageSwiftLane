@@ -109,6 +109,7 @@ $heads = ['ship' => ['Tracking', 'Date', 'Destination', 'Weight', 'Amount', 'Sta
             <?php if ($d['canDelete']): ?><button class="sl-btn ghost sm" style="color:var(--red-ink)" data-sl-action="ajax/sl/customer_profile_ajax.php" data-p-op="delete" data-p-id="<?= (int) $d['id'] ?>" data-sl-confirm="Delete <?= h($d['name']) ?> permanently? Only possible without shipments."><i class="ic ic-sm i-trash" aria-hidden="true"></i>Delete customer</button><?php endif; ?>
           </aside>
         </div>
+        <?php $paUser = (int) $d['id']; $paName = $d['name']; include __DIR__ . '/partials/person_activity.php'; /* visits, clicks and heatmaps (activity monitor) */ ?>
 <?php if ($d['canEdit']): ?>
 <div class="sl-dialog" id="cp-block" hidden><form class="sl-modal col g12" data-sl-form data-sl-reload action="ajax/sl/customer_status_ajax.php" method="post" role="dialog" aria-label="Block customer"><input type="hidden" name="op" value="block"><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
 <div class="row g10"><span class="sl-tile" style="background:var(--red-bg);color:var(--red-ink)"><i class="ic i-ban" aria-hidden="true"></i></span><div class="col"><b class="fw5">Block <?= h($d['name']) ?>?</b><span class="mut sm">They can't log in, book pickups or get offers.</span></div></div>

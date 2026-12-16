@@ -4,6 +4,11 @@
 (function () {
   var root = document.getElementById('hm'); if (!root) return;
   var API = root.getAttribute('data-api');
+  /* one person (?user=, profiles): every list is limited to them and to the chosen period (up to 180 days) */
+  var PERSON = root.getAttribute('data-person') === '1', EMBED = root.getAttribute('data-embed') === '1';
+  var P = { days: +root.getAttribute('data-days') || 30, from: '', to: '' };
+  function withPer(o) { if (!PERSON) return o; if (P.from) { o.from = P.from; o.to = P.to || ''; } else o.days = P.days; o.user = +root.getAttribute('data-user'); return o; }
+  function urlFor(extra) { var u = new URLSearchParams(); if (PERSON) { u.set('user', root.getAttribute('data-user')); if (EMBED) u.set('embed', '1'); if (P.from) { u.set('from', P.from); if (P.to) u.set('to', P.to); } else u.set('days', P.days); } Object.keys(extra).forEach(function (k) { if (extra[k] !== '' && extra[k] != null) u.set(k, extra[k]); }); return '?' + u.toString(); }
   function q(s, el) { return (el || root).querySelector(s); }
   function qa(s, el) { return Array.prototype.slice.call((el || root).querySelectorAll(s)); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -30,7 +35,7 @@
       k('sessions', t.sessions); k('sessions-s', t.people + ' people · ' + Object.keys(t.by_role || {}).map(function (x) { return t.by_role[x] + ' ' + (ROLE[x] || x).toLowerCase() + (t.by_role[x] === 1 ? '' : 's'); }).join(' · '));
       k('clicks', t.clicks); k('pages-s', t.pages + ' pages opened'); k('avg', t.avg_active);
       var m = q('[data-hm-n="live"]'); if (m) m.textContent = n.all ? n.all : '';
-      q('[data-hm-updated]').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      var up = q('[data-hm-updated]'); if (up) up.textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     }).catch(function () {});
   }
 
@@ -58,10 +63,10 @@
   sf.addEventListener('submit', function (e) { e.preventDefault(); sPg = 1; sessions(); });
   sf.addEventListener('input', function () { clearTimeout(sT); sT = setTimeout(function () { sPg = 1; sessions(); }, 350); });
   function sessions() {
-    return get({ action: 'sessions', role: sRole, q: sf.q.value.trim(), day: sf.day.value, pg: sPg, user: sUser || '' }).then(function (r) {
+    return get(withPer({ action: 'sessions', role: sRole, q: sf.q.value.trim(), day: sf.day.value, pg: sPg, user: sUser || '' })).then(function (r) {
       if (!r || !r.ok) return;
-      q('[data-hm-stotal]').textContent = r.total + ' visit' + (r.total === 1 ? '' : 's') + (sUser ? ' by this person · ' : '') ;
-      if (sUser) q('[data-hm-stotal]').insertAdjacentHTML('beforeend', '<a href="#" data-clear-user>show everyone</a>');
+      q('[data-hm-stotal]').textContent = r.total + ' visit' + (r.total === 1 ? '' : 's') + (PERSON ? ' in this period' : sUser ? ' by this person · ' : '');
+      if (sUser && !PERSON) q('[data-hm-stotal]').insertAdjacentHTML('beforeend', '<a href="#" data-clear-user>show everyone</a>');
       q('[data-hm-srows]').innerHTML = r.rows.map(function (s) {
         var tot = s.active_ms + s.idle_ms + s.hidden_ms || 1;
         return '<tr data-open="' + s.id + '" tabindex="0"><td><div class="sl-cell"><span class="sl-av sm">' + esc(ini(s.name)) + '</span><span><span class="fw5">' + esc(s.name) + '</span><span class="sub">' + esc(ROLE[s.role] || s.role) + (s.ip ? ' · ' + esc(s.ip) : '') + '</span></span></div></td>'
@@ -77,6 +82,67 @@
   q('[data-hm-pager]').addEventListener('click', function (e) { var b = e.target.closest('[data-pg]'); if (b) { sPg = +b.getAttribute('data-pg'); sessions(); } });
   root.addEventListener('click', function (e) { if (e.target.closest('[data-clear-user]')) { e.preventDefault(); sUser = 0; sessions(); } });
 
+  /* ---------- one person over a period ---------- */
+  function periodInit() {
+    var box = q('[data-hm-period]'); if (!box) return;
+    var sp = new URLSearchParams(location.search);
+    if (sp.get('from')) { P.from = sp.get('from'); P.to = sp.get('to') || ''; } else if (sp.get('days')) P.days = +sp.get('days') || 30;
+    var f = q('[data-hm-from]'), t = q('[data-hm-to]'), today = new Date(), min = new Date(Date.now() - 179 * 864e5);
+    var iso = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+    f.max = t.max = iso(today); f.min = t.min = iso(min);
+    function mark() { qa('[data-hm-pdays] a').forEach(function (a) { a.classList.toggle('on', !P.from && +a.getAttribute('data-v') === P.days); }); f.value = P.from; t.value = P.to; }
+    function changed() { mark(); H.stale = true; H.canvas = null; history.replaceState(null, '', urlFor({ tab: cur === 'visit' ? 'sessions' : cur })); if (cur === 'overview') person(); else if (cur === 'sessions') { sPg = 1; sessions(); } else if (cur === 'heat') { H.stale = false; pagesList(); } else if (cur === 'visit') tab('sessions'); }
+    seg('[data-hm-pdays]', function (v) { P.days = +v; P.from = P.to = ''; changed(); });
+    [f, t].forEach(function (el) { el.addEventListener('change', function () { if (!f.value) return; P.from = f.value; P.to = t.value || ''; changed(); }); });
+    mark();
+  }
+  function person() {
+    var box = q('[data-hm-person]'); if (!box) return;
+    return get(withPer({ action: 'person' })).then(function (r) {
+      if (!r || !r.ok) { box.innerHTML = '<div class="sl-banner warn">' + esc((r && r.error) || 'Could not load.') + '</div>'; return; }
+      var lab = q('[data-hm-plabel]'); if (lab) lab.textContent = r.period;
+      var t = r.totals, tot = t.active_ms + t.idle_ms + t.hidden_ms || 1;
+      if (!t.visits) { box.innerHTML = (r.live ? liveCard(r) : '') + '<div class="sl-card sl-empty"><span class="sl-tile"><i class="ic i-eye" aria-hidden="true"></i></span>No activity on the platform in this period (' + esc(r.period.toLowerCase()) + '). Activity is kept 180 days.</div>'; return; }
+      // every day of the period, also the quiet ones
+      var map = {}; r.days.forEach(function (d) { map[d.day] = d; });
+      var start = new Date(r.from), end = new Date(r.to), all = [];
+      for (var d = new Date(start.getFullYear(), start.getMonth(), start.getDate()); d <= end && all.length < 190; d.setDate(d.getDate() + 1)) { var k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); all.push(map[k] || { day: k, visits: 0, active_min: 0, away_min: 0, clicks: 0, pages: 0 }); }
+      var peak = Math.max.apply(null, all.map(function (x) { return x.active_min + x.away_min; }).concat([1]));
+      var hPeak = Math.max.apply(null, r.hours.concat([1]));
+      var dayLabel = function (k) { var x = new Date(k + 'T12:00:00'); return x.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }); };
+      box.innerHTML = (r.live ? liveCard(r) : '')
+        + '<div class="hm-kpis p">'
+        + kp('Visits', t.visits, t.days_on + ' day' + (t.days_on === 1 ? '' : 's') + ' active')
+        + kp('Active time', t.active, 'mouse, typing, scrolling')
+        + kp('Idle · away', t.idle + ' · ' + t.away, 'idle on the page · other tab or app')
+        + kp('Pages opened', t.pages, r.pages.length + ' different pages')
+        + kp('Clicks and taps', t.clicks, (t.rage ? t.rage + ' frustrated · ' : '') + (t.dead ? t.dead + ' on non-buttons' : 'all on buttons and links'))
+        + kp('First · last seen', day(t.first), 'last ' + day(t.last)) + '</div>'
+        + '<span class="hm-split big" title="Active ' + t.active + ' · idle ' + t.idle + ' · away ' + t.away + '"><i class="a" style="width:' + (100 * t.active_ms / tot) + '%"></i><i class="i" style="width:' + (100 * t.idle_ms / tot) + '%"></i><i class="h" style="width:' + (100 * t.hidden_ms / tot) + '%"></i></span>'
+        + '<div class="hm-pgrid">'
+        + '<section class="sl-card col g8 hm-days-card"><div class="row between"><h3 class="sl-ct">Day by day</h3><span class="mut sm"><i class="hm-k a"></i>active minutes <i class="hm-k h"></i>idle or away</span></div>'
+        + '<div class="hm-days" role="img" aria-label="Active minutes per day">' + all.map(function (x) { return '<span title="' + esc(dayLabel(x.day) + ': ' + x.visits + ' visits · ' + x.active_min + ' min active · ' + x.away_min + ' min idle or away · ' + x.clicks + ' clicks · ' + x.pages + ' pages' + (x.first ? ' · from ' + clock(x.first) + ' to ' + clock(x.last) : '')) + '" data-day="' + x.day + '"><i class="h" style="height:' + (100 * x.away_min / peak) + '%"></i><i class="a" style="height:' + (100 * x.active_min / peak) + '%"></i></span>'; }).join('') + '</div>'
+        + '<div class="hm-days-ax"><span>' + esc(dayLabel(all[0].day)) + '</span><span>' + esc(dayLabel(all[all.length - 1].day)) + '</span></div>'
+        + '<div class="hm-dlist">' + r.days.slice().reverse().slice(0, 14).map(function (x) { return '<div><b>' + esc(dayLabel(x.day)) + '</b><span>' + clock(x.first) + ' → ' + clock(x.last) + '</span><span>' + x.visits + ' visit' + (x.visits === 1 ? '' : 's') + ' · ' + x.active_min + ' min active · ' + x.clicks + ' clicks</span></div>'; }).join('') + '</div></section>'
+        + '<section class="sl-card col g8"><h3 class="sl-ct">Time of day they act</h3><div class="hm-hours" role="img" aria-label="Clicks and form steps by hour">' + r.hours.map(function (n, h) { return '<span title="' + h + ':00 – ' + h + ':59: ' + n + '"><i style="height:' + (100 * n / hPeak) + '%"></i></span>'; }).join('') + '</div><div class="hm-days-ax"><span>00:00</span><span>12:00</span><span>23:00</span></div>'
+        + '<h3 class="sl-ct" style="margin-top:8px">Devices</h3><ul class="hm-dev">' + r.devices.map(function (x) { return '<li><b>' + esc(x.device + ' · ' + x.os + ' · ' + x.browser) + '</b><span>' + x.visits + ' visits · last ' + day(x.last) + (x.ip ? ' · IP ' + esc(x.ip) : '') + '</span></li>'; }).join('') + '</ul></section>'
+        + '</div>'
+        + '<div class="hm-pgrid">'
+        + '<section class="sl-card flush"><div class="row between" style="padding:14px 16px 6px"><h3 class="sl-ct">Pages they used</h3><span class="mut sm">Heatmap shows only their clicks</span></div><div class="sl-tw"><table class="sl-table"><thead><tr><th>Page</th><th>Screen</th><th class="num">Views</th><th class="num">Clicks</th><th>Active</th><th class="num">Scrolled</th><th></th></tr></thead><tbody>'
+        + r.pages.map(function (x) { return '<tr><td><b class="fw5">' + esc(x.title || x.path) + '</b><div class="mut sm mono">' + esc(x.path) + '</div></td><td>' + esc(x.device) + '</td><td class="num">' + x.views + '</td><td class="num">' + x.clicks + '</td><td>' + esc(x.active) + '</td><td class="num">' + x.scroll + '%</td><td><button type="button" class="sl-btn ghost sm" data-heat-path="' + esc(x.path) + '" data-heat-dev="' + esc(x.device) + '"><i class="ic ic-sm i-grid" aria-hidden="true"></i>Heatmap</button></td></tr>'; }).join('') + '</tbody></table></div></section>'
+        + '<section class="sl-card col g8"><h3 class="sl-ct">What they click most</h3><ol class="hm-top">' + (r.actions.length ? r.actions.map(function (a) { var mx = r.actions[0].n; return '<li><span class="hm-tb"><b title="' + esc(a.label) + '">' + esc(a.label) + '</b><i style="width:' + Math.max(4, 100 * a.n / mx) + '%"></i></span><span class="hm-tn">' + a.n + '<small>last ' + day(a.last) + '</small></span></li>'; }).join('') : '<li class="mut sm">No clicks in this period.</li>') + '</ol></section>'
+        + '</div>';
+    });
+  }
+  function kp(l, v, s) { return '<div class="hm-kpi"><small>' + esc(l) + '</small><b>' + esc(v) + '</b><span>' + esc(s) + '</span></div>'; }
+  function liveCard(r) { return '<div class="hm-livebar"><span class="hm-live-dot" aria-hidden="true"></span><b>On the platform now</b><span>' + esc((STATE[r.live.state] || r.live.state) + (r.live.page ? ' · ' + r.live.page : '')) + '</span><button type="button" class="sl-btn sm" data-open="' + r.live.id + '">Watch live</button></div>'; }
+  root.addEventListener('click', function (e) {
+    var hb = e.target.closest('[data-heat-path]'); if (!hb) return;
+    H.path = hb.getAttribute('data-heat-path'); H.device = hb.getAttribute('data-heat-dev') || 'desktop';
+    qa('[data-hm-hdev] a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-v') === H.device); });
+    H.stale = true; H.canvas = null; tab('heat');
+  });
+
   /* ---------- one visit ---------- */
   var V = null; // {id, session, pages, events, pv, player, seq, timer, follow}
   var PlayerCls = window.rrwebPlayer && (window.rrwebPlayer.default || window.rrwebPlayer);
@@ -84,7 +150,7 @@
     stopVisit();
     V = { id: id, pv: 0, seq: 0, events: [], player: null, timer: null, follow: true, filter: '' };
     show('visit');
-    if (push !== false) history.pushState({ s: id }, '', '?tab=sessions&s=' + id);
+    if (push !== false) history.pushState({ s: id }, '', urlFor({ tab: 'sessions', s: id }));
     q('[data-hm-vhead]').innerHTML = '<p class="mut">Loading…</p>';
     return loadVisit(true);
   }
@@ -196,9 +262,9 @@
   hsel.addEventListener('change', function () { H.path = hsel.value; heat(); });
   q('[data-hm-hop]').addEventListener('input', draw);
   function pagesList() {
-    return get({ action: 'pages', role: H.role, device: H.device, days: H.days }).then(function (r) {
+    return get(withPer({ action: 'pages', role: H.role, device: H.device, days: H.days })).then(function (r) {
       if (!r || !r.ok) return;
-      hsel.innerHTML = r.rows.length ? r.rows.map(function (p) { return '<option value="' + esc(p.path) + '"' + (p.path === H.path ? ' selected' : '') + '>' + esc((p.title || p.path) + ' — ' + p.path + ' · ' + p.views + ' views · ' + p.clicks + ' clicks') + '</option>'; }).join('') : '<option value="">No pages visited on this screen size in this period</option>';
+      hsel.innerHTML = r.rows.length ? r.rows.map(function (p) { return '<option value="' + esc(p.path) + '"' + (p.path === H.path ? ' selected' : '') + '>' + esc((p.title || p.path) + ' — ' + p.path + ' · ' + p.views + ' views · ' + p.clicks + ' clicks') + '</option>'; }).join('') : '<option value="">' + (PERSON ? 'No pages used on this screen size in this period' : 'No pages visited on this screen size in this period') + '</option>';
       if (!r.rows.some(function (p) { return p.path === H.path; })) H.path = r.rows.length ? r.rows[0].path : '';
       hsel.value = H.path; heat();
     });
@@ -207,7 +273,7 @@
     var stage = q('[data-hm-stage]');
     if (!H.path) { stage.innerHTML = '<p class="mut">No page visits yet for this choice.</p>'; q('[data-hm-top]').innerHTML = ''; q('[data-hm-scroll]').innerHTML = ''; return; }
     stage.innerHTML = '<p class="mut">Loading the page and its clicks…</p>';
-    get({ action: 'heat', path: H.path, device: H.device, role: H.role, days: H.days }).then(function (r) {
+    get(withPer({ action: 'heat', path: H.path, device: H.device, role: H.role, days: H.days })).then(function (r) {
       if (!r || !r.ok) return;
       H.data = r;
       q('[data-hm-htitle]').textContent = r.base ? r.base.title || H.path : H.path;
@@ -263,13 +329,18 @@
   function show(name) { cur = name; qa('[data-hm-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-hm-panel') !== name; }); qa('[data-hm-tab]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-hm-tab') === name || (name === 'visit' && b.getAttribute('data-hm-tab') === 'sessions')); b.setAttribute('aria-selected', b.classList.contains('on')); }); }
   function tab(name, push) {
     stopVisit(); show(name);
-    if (push !== false) history.pushState({ tab: name }, '', '?tab=' + name);
-    if (name === 'live') live(); else if (name === 'sessions') sessions(); else if (name === 'heat') { if (!hsel.options.length) pagesList(); else if (!H.canvas) heat(); }
+    if (push !== false) history.pushState({ tab: name }, '', urlFor({ tab: name }));
+    if (name === 'overview') person(); else if (name === 'live') live(); else if (name === 'sessions') { sPg = 1; sessions(); } else if (name === 'heat') { if (!hsel.options.length || H.stale) { H.stale = false; pagesList(); } else if (!H.canvas) heat(); }
   }
   qa('[data-hm-tab]').forEach(function (b) { b.addEventListener('click', function () { tab(b.getAttribute('data-hm-tab')); }); });
-  addEventListener('popstate', function () { var p = new URLSearchParams(location.search); if (p.get('s')) openVisit(+p.get('s'), false); else tab(p.get('tab') || 'live', false); });
-  setInterval(function () { if (document.hidden) return; overview(); if (cur === 'live') live(); }, 5000);
-  overview();
+  addEventListener('popstate', function () { var p = new URLSearchParams(location.search); if (p.get('s')) openVisit(+p.get('s'), false); else tab(p.get('tab') || (PERSON ? 'overview' : 'live'), false); });
+  setInterval(function () { if (document.hidden || PERSON) return; overview(); if (cur === 'live') live(); }, 5000);
+  if (!PERSON) overview(); else periodInit();
   var sid = +root.getAttribute('data-sid');
-  if (sid) openVisit(sid, false); else tab(root.getAttribute('data-tab') || 'live', false);
+  if (root.getAttribute('data-path')) H.path = root.getAttribute('data-path');
+  if (sid) openVisit(sid, false); else tab(root.getAttribute('data-tab') || (PERSON ? 'overview' : 'live'), false);
+  /* inside a profile: the frame takes the page's height */
+  if (EMBED && window.parent !== window) {
+    var lastH = 0; setInterval(function () { var h = Math.ceil(root.getBoundingClientRect().bottom + window.scrollY) + 12; /* the content, not the frame (lets it shrink) */ if (Math.abs(h - lastH) > 4) { lastH = h; try { parent.postMessage({ type: 'sl-hm-height', h: h, user: root.getAttribute('data-user') }, location.origin); } catch (e) {} } }, 400);
+  }
 })();
