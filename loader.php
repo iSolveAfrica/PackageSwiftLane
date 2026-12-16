@@ -101,7 +101,7 @@ if (PHP_SAPI !== 'cli' && !headers_sent() && strpos($_SERVER['SCRIPT_NAME'] ?? '
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: strict-origin-when-cross-origin');
-    header('Permissions-Policy: camera=(self), microphone=(), geolocation=(self)');
+    header('Permissions-Policy: camera=(self), microphone=(self), geolocation=(self)');
     // Content-Security-Policy, deliberately conservative: only directives that cannot break the app.
     // No default-src / script-src / style-src, so inline scripts and styles, CDN assets, map tiles,
     // payment redirects and form posts work as before. frame-ancestors repeats X-Frame-Options
