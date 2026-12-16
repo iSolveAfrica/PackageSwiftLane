@@ -21,11 +21,12 @@ $soCanLogs = sl_secopsDevAllowed($user ?? null, 'logs');
 <nav class="so-bar" aria-label="Dev and Sec" data-so data-so-logs="<?= $soCanLogs ? h(sl_route('DevLogs')) : '' ?>">
   <div class="so-top">
     <a class="so-brand" href="<?= h(sl_route('DevOverview')) ?>"><span class="so-logo" aria-hidden="true"><i class="ic ic-sm i-shield"></i></span><span class="col"><b>Dev &amp; Sec</b><small><?= h($soActiveGroup ?: 'Platform operations') ?></small></span></a>
-    <ul class="so-pulse" aria-label="Live status">
-      <?php foreach ($soPulse as $p): ?><li><a class="so-pill t-<?= h($p['tone']) ?>" href="<?= h($p['href']) ?>" title="<?= h($p['l']) ?>: <?= h($p['v']) ?>"><i aria-hidden="true"></i><span><?= h($p['l']) ?></span><b><?= h($p['v']) ?></b></a></li><?php endforeach; ?>
-    </ul>
+    <span class="so-live"><i aria-hidden="true"></i>Live · updated <?= h(date('H:i')) ?></span>
     <button class="so-jump" type="button" data-so-jump aria-haspopup="dialog"><i class="ic ic-sm i-search" aria-hidden="true"></i><span>Jump to…</span><kbd>Ctrl K</kbd></button>
   </div>
+  <?php if ($soPulse): ?><ul class="so-pulse" aria-label="Live status">
+    <?php foreach ($soPulse as $p): $tw = ['ok' => 'Healthy', 'warn' => 'Check', 'bad' => 'Act now', 'info' => 'Now'][$p['tone']] ?? ''; ?><li><a class="so-tile t-<?= h($p['tone']) ?>" href="<?= h($p['href']) ?>" title="<?= h($p['l']) ?>: <?= h($p['v']) ?> · <?= h($tw) ?>"><span class="so-t-l"><i aria-hidden="true"></i><?= h($p['l']) ?></span><b><?= h($p['v']) ?></b><?php if (($p['k'] ?? '') === 'score' && preg_match('~^(\d+)/(\d+)$~', (string) $p['v'], $m) && (int) $m[2]): ?><span class="so-t-bar" aria-hidden="true"><span style="width:<?= round((int) $m[1] / (int) $m[2] * 100) ?>%"></span></span><?php else: ?><small><?= h($tw) ?></small><?php endif; ?></a></li><?php endforeach; ?>
+  </ul><?php endif; ?>
   <ul class="so-menu" role="menubar">
     <?php foreach ($soMenu as $gi => [$gl, $items]): $first = $items[0]; $on = $gl === $soActiveGroup; ?>
       <li class="so-g<?= $on ? ' on' : '' ?>" role="none">
