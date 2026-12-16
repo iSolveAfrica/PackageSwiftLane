@@ -66,6 +66,19 @@ $pageSize = (int) sl_get($d, 'pageSize', 25);
 <div class="sl-head"><div><h1 class="sl-title" style="font-size:22px">Security and reliability</h1><p class="sl-lede">The checks behind the system: sign-in, permissions, tokens, backups, versions, headers, cron and queues. Click any check to see what it means and how to fix it.</p></div><div class="row g8 wrap"><a class="sl-btn ghost" href="<?= sl_route('SystemLogs') ?>">System logs</a><?php if (sl_secNeeds(sl_route('StaffPermissions')) === ''): ?><a class="sl-btn" href="<?= sl_route('StaffPermissions') ?>">Permissions</a><?php endif; ?></div></div>
 <?php if (sl_get($d, 'flash')): ?><div class="fr-ok" role="status"><i class="ic ic-sm i-check" aria-hidden="true"></i><?= sl_v($d, 'flash') ?></div><?php endif; ?>
 
+<?php
+$scChk = (array) sl_get($d, 'chk', []);
+$scTot = max(1, count($scChk)); $scPass = (int) sl_get($d, 'passN', 0); $scPct = (int) round(100 * $scPass / $scTot);
+$scBad = array_values(array_filter($scChk, fn($c) => $c['d'] === 'e')); $scWarn = array_values(array_filter($scChk, fn($c) => $c['d'] === 'w'));
+$scTabs = ['overview' => ['Overview', 'i-gauge', count($scBad) + count($scWarn)], 'checks' => ['Security checks', 'i-shield', count($scChk)], 'devices' => ['Devices & log-ins', 'i-monitor', count($people)],
+    'signins' => ['Sign-ins', 'i-key', count((array) sl_get($d, 'recent', []))], 'policy' => ['Sign-in policy', 'i-lock', count((array) sl_get($d, 'policy', []))], 'features' => ['Features', 'i-grid', count((array) sl_get($d, 'cov', []))]];
+?>
+<div class="sc-top">
+  <section class="sl-card sc-score <?= $scBad ? 'bad' : ($scWarn ? 'warn' : 'ok') ?>" aria-label="Security score">
+    <div class="sc-ring" style="--p:<?= $scPct ?>" role="img" aria-label="<?= $scPct ?>% of checks passing"><b><?= $scPct ?>%</b></div>
+    <div class="col g4"><span class="sc-eyebrow">Security score</span><b class="sc-score-v"><?= $scPass ?> of <?= count($scChk) ?> checks passing</b><span class="mut sm">Measured live on this installation at <?= sl_v($d, 'ran') ?>.</span>
+      <span class="row g6 wrap"><?php if ($scBad): ?><button type="button" class="sc-chip bad" data-sc-go="overview"><?= count($scBad) ?> problem<?= count($scBad) === 1 ? '' : 's' ?></button><?php endif; ?><?php if ($scWarn): ?><button type="button" class="sc-chip warn" data-sc-go="overview"><?= count($scWarn) ?> to look at</button><?php endif; ?><?php if (!$scBad && !$scWarn): ?><span class="sc-chip ok">All clear</span><?php endif; ?></span></div>
+  </section>
 <div class="hb-ks sc-kpis"><?php foreach ((array) sl_get($d, 'kpis', []) as $k): ?>
 <?php $tag = !empty($k['open']) ? 'button' : 'a'; ?>
 <<?= $tag ?> class="hb-k sc-k" <?= $tag === 'button' ? 'type="button" data-sl-open="' . h($k['open']) . '" aria-haspopup="dialog"' : 'href="' . h($k['href']) . '"' ?><?= !empty($k['filter']) ? ' data-sc-filter="' . h($k['filter']) . '"' : '' ?> aria-label="<?= h($k['aria'] . ': ' . $k['v']) ?>">
@@ -73,7 +86,34 @@ $pageSize = (int) sl_get($d, 'pageSize', 25);
   <b class="hb-kv"><?= sl_v($k, 'v') ?></b>
   <span class="hb-kf"><span class="hb-ks2"><?= sl_v($k, 's') ?></span><?php if (sl_get($k, 'sp')): ?><span class="hb-sp" aria-hidden="true"><?php foreach ((array) sl_get($k, 'sp', []) as $hgt): ?><i title="<?= h($hgt['t']) ?>" style="<?= h($hgt['s']) ?>"></i><?php endforeach; ?></span><?php endif; ?></span>
 </<?= $tag ?>><?php endforeach; ?></div>
+</div>
 
+<nav class="sc-tabs" role="tablist" aria-label="Security Center sections" data-sc-tabs>
+  <?php foreach ($scTabs as $k => [$l, $ic, $n]): ?><button type="button" role="tab" id="sc-tab-<?= $k ?>" aria-controls="sc-panel-<?= $k ?>" data-sc-tab="<?= $k ?>"><i class="ic ic-sm <?= $ic ?>" aria-hidden="true"></i><span><?= h($l) ?></span><?php if ($n): ?><em class="<?= $k === 'overview' && $scBad ? 'bad' : ($k === 'overview' ? 'warn' : '') ?>"><?= (int) $n ?></em><?php endif; ?></button><?php endforeach; ?>
+</nav>
+
+<div class="sc-panel" id="sc-panel-overview" role="tabpanel" aria-labelledby="sc-tab-overview" data-sc-panel="overview">
+  <section class="sl-card col g10">
+    <div class="sl-ch" style="margin:0"><div><h2 class="sl-ct">Needs attention</h2><span class="mut sm">Every check that is not passing, worst first, with what to do. Open one for the full explanation.</span></div><button type="button" class="sl-btn ghost sm" data-sc-go="checks">All checks</button></div>
+    <?php if (!$scBad && !$scWarn): ?><div class="sc-allclear"><span class="sl-tile"><i class="ic i-check" aria-hidden="true"></i></span><div class="col"><b>Everything is passing</b><span class="mut sm">All <?= count($scChk) ?> security and reliability checks are green right now.</span></div></div><?php endif; ?>
+    <div class="sc-attn"><?php foreach (array_merge($scBad, $scWarn) as $c): ?>
+      <?php $open = $c['jump'] !== '' ? 'href="' . h($c['jump']) . '"' : 'data-sl-open="sc-d-' . h($c['k']) . '" aria-haspopup="dialog"'; $tag = $c['jump'] !== '' ? 'a' : 'button'; ?>
+      <<?= $tag ?> <?= $tag === 'button' ? 'type="button" ' : '' ?>class="sc-attn-i <?= $c['d'] === 'e' ? 'bad' : 'warn' ?>" <?= $open ?>>
+        <span class="sc-attn-ic"><i class="ic ic-sm <?= $c['d'] === 'e' ? 'i-alert' : 'i-info' ?>" aria-hidden="true"></i></span>
+        <span class="col grow sc-min"><span class="row g8 wrap"><b><?= h($c['t']) ?></b><?= sl_pill($c['d'] === 'e' ? 'Problem' : 'Look at this', $c['d'] === 'e' ? 'pending' : 'onway') ?></span><span class="sc-attn-now"><?= h($c['s']) ?></span><?php if ($c['fix'] !== ''): ?><span class="sc-attn-fix"><b>What to do:</b> <?= h($c['fix']) ?></span><?php endif; ?></span>
+        <i class="ic ic-sm i-right sc-go" aria-hidden="true"></i>
+      </<?= $tag ?>>
+    <?php endforeach; ?></div>
+  </section>
+  <div class="sc-quick">
+    <button type="button" class="sl-card sc-q" data-sc-go="devices"><span class="sc-q-ic"><i class="ic i-monitor" aria-hidden="true"></i></span><span class="col"><b><?= (int) ($sum['staff'] ?? count($people)) ?> staff accounts</b><span class="mut sm"><?= (int) ($sum['devices'] ?? 0) ?> remembered devices · <?= (int) ($sum['reset'] ?? 0) ?> must reset password</span></span><i class="ic ic-sm i-right sc-go" aria-hidden="true"></i></button>
+    <button type="button" class="sl-card sc-q" data-sc-go="signins"><span class="sc-q-ic"><i class="ic i-key" aria-hidden="true"></i></span><span class="col"><b><?= count((array) sl_get($d, 'recent', [])) ?> recent sign-ins</b><span class="mut sm"><?= count((array) sl_get($d, 'burst', [])) ?> address<?= count((array) sl_get($d, 'burst', [])) === 1 ? '' : 'es' ?> with failed sign-ins in 7 days</span></span><i class="ic ic-sm i-right sc-go" aria-hidden="true"></i></button>
+    <button type="button" class="sl-card sc-q" data-sc-go="policy"><span class="sc-q-ic"><i class="ic i-lock" aria-hidden="true"></i></span><span class="col"><b><?= count(array_filter((array) sl_get($d, 'policy', []), fn($p) => !empty($p['on']))) ?> of <?= count((array) sl_get($d, 'policy', [])) ?> sign-in rules on</b><span class="mut sm">Codes, passkeys, lock-outs, trusted devices</span></span><i class="ic ic-sm i-right sc-go" aria-hidden="true"></i></button>
+    <button type="button" class="sl-card sc-q" data-sc-go="features"><span class="sc-q-ic"><i class="ic i-grid" aria-hidden="true"></i></span><span class="col"><b><?= count((array) sl_get($d, 'cov', [])) ?> security features</b><span class="mut sm">What protects the system and where each one lives</span></span><i class="ic ic-sm i-right sc-go" aria-hidden="true"></i></button>
+  </div>
+</div>
+
+<div class="sc-panel" id="sc-panel-checks" role="tabpanel" aria-labelledby="sc-tab-checks" data-sc-panel="checks">
 <section class="sl-card sc-checks" id="sc-checks" data-sl-scope aria-labelledby="sc-checks-t">
   <div class="sl-ch"><div><h2 class="sl-ct" id="sc-checks-t">Security checks</h2><span class="mut sm"><?= sl_v($d, 'passN') ?> passing · <?= sl_v($d, 'warnN') ?> to look at · checked at <?= sl_v($d, 'ran') ?></span></div>
     <div class="row g8 wrap"><div class="sl-seg boxed" data-sl-filter role="group" aria-label="Show checks"><button type="button" class="on" data-f="all">All <?= count((array) sl_get($d, 'chk', [])) ?></button><button type="button" data-f="warn">To look at <?= sl_v($d, 'warnN') ?></button><button type="button" data-f="ok">Passing <?= sl_v($d, 'passN') ?></button></div><a class="sl-btn ghost sm" href="<?= h(sl_self()) ?>"><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Run checks now</a></div></div>
@@ -86,6 +126,9 @@ $pageSize = (int) sl_get($d, 'pageSize', 25);
   <p class="mut sm" data-sl-empty hidden>No checks in this group.</p>
 </section>
 
+</div>
+
+<div class="sc-panel" id="sc-panel-devices" role="tabpanel" aria-labelledby="sc-tab-devices" data-sc-panel="devices">
 <section class="sl-card sc-people" id="sc-devices" data-page-size="<?= $pageSize ?>" aria-labelledby="sc-devices-t">
   <div class="sc-ph">
     <div class="col g4"><h2 class="sl-ct" id="sc-devices-t">Devices and log-ins</h2><span class="mut sm">Every active staff account. Open a person to see each remembered device, their passkeys and their last sign-ins<?= $can ? ', and to forget devices or ask for a new password' : '' ?>.</span></div>
@@ -125,6 +168,9 @@ $pageSize = (int) sl_get($d, 'pageSize', 25);
   <div class="sc-foot"><span class="mut sm" data-sc-shown aria-live="polite"></span><button type="button" class="sl-btn ghost sm" data-sc-more hidden>Show all</button></div>
 </section>
 
+</div>
+
+<div class="sc-panel" id="sc-panel-signins" role="tabpanel" aria-labelledby="sc-tab-signins" data-sc-panel="signins">
 <div class="sc-two">
   <section class="sl-card col g10 sc-recent" aria-labelledby="sc-recent-t">
     <div class="sl-ch" style="margin:0"><h2 class="sl-ct" id="sc-recent-t">Latest sign-ins</h2><?php if (sl_get($d, 'logsHref')): ?><a class="sl-btn ghost sm" href="<?= h($d['logsHref']) ?>">All sign-ins</a><?php endif; ?></div>
@@ -142,16 +188,22 @@ $pageSize = (int) sl_get($d, 'pageSize', 25);
         <<?= $bu['href'] ? 'a class="sc-rl" href="' . h($bu['href']) . '"' : 'div class="sc-rl na"' ?>><span class="sc-ri bad"><i class="ic ic-sm i-globe" aria-hidden="true"></i></span><span class="col grow sc-min"><span class="mono fw5"><?= h($bu['ip']) ?></span><span class="mut sm sc-ell">Tried: <?= h($bu['who']) ?></span></span><span class="col sc-rn"><b class="fw5"><?= (int) $bu['n'] ?></b><span class="mut sm nw"><?= h($bu['last']) ?></span></span></<?= $bu['href'] ? 'a' : 'div' ?>>
       <?php endforeach; ?><?php if (!sl_get($d, 'burst')): ?><span class="mut sm">No failed sign-ins in the last 7 days.</span><?php endif; ?></div>
     </section>
-    <section class="sl-card col g10" aria-labelledby="sc-policy-t">
+  </div>
+</div>
+
+</div>
+
+<div class="sc-panel" id="sc-panel-policy" role="tabpanel" aria-labelledby="sc-tab-policy" data-sc-panel="policy">
+    <section class="sl-card col g10 sc-policy" aria-labelledby="sc-policy-t">
       <div class="sl-ch" style="margin:0"><div><h2 class="sl-ct" id="sc-policy-t">Sign-in policy</h2><span class="mut sm">Read from the live settings; open a line to see or change it</span></div></div>
       <div class="sc-rl-list"><?php foreach ((array) sl_get($d, 'policy', []) as $p): ?>
         <?php $inner = '<span class="col grow sc-min"><span>' . h($p['t']) . '</span><span class="mut sm">' . h($p['d']) . '</span></span><span class="sl-toggle ' . ($p['on'] ? 'on' : '') . '" aria-hidden="true"></span><span class="sc-sr">' . ($p['on'] ? 'On' : 'Off') . '</span><i class="ic ic-sm i-right sc-go" aria-hidden="true"></i>'; ?>
         <?php if (!empty($p['open'])): ?><button type="button" class="sc-rl" data-sl-open="<?= h($p['open']) ?>" aria-haspopup="dialog"><?= $inner ?></button><?php elseif (!empty($p['needs'])): ?><div class="sc-rl na" title="<?= h('Your role cannot open this setting: ' . $p['needs']) ?>"><?= str_replace('<i class="ic ic-sm i-right sc-go" aria-hidden="true"></i>', '<i class="ic ic-sm i-lock sc-go" aria-hidden="true"></i>', $inner) ?></div><?php else: ?><a class="sc-rl" href="<?= h($p['href']) ?>"><?= $inner ?></a><?php endif; ?>
       <?php endforeach; ?></div>
     </section>
-  </div>
 </div>
 
+<div class="sc-panel" id="sc-panel-features" role="tabpanel" aria-labelledby="sc-tab-features" data-sc-panel="features">
 <section class="col g10" id="sc-cov" data-sl-scope aria-labelledby="sc-cov-t"><div class="row between wrap g8"><h2 class="sl-ct" id="sc-cov-t">Security features and where they live</h2><div class="sl-seg boxed" data-sl-filter role="group" aria-label="Show features"><?php foreach ((array) sl_get($d, 'cf', []) as $i => $f): ?><button type="button" class="<?= $i === 0 ? 'on' : '' ?>" data-f="<?= h($f['f']) ?>"><?= h($f['label']) ?> <?= (int) $f['n'] ?></button><?php endforeach; ?></div></div>
 <div class="hb-cov"><?php foreach ((array) sl_get($d, 'cov', []) as $c): ?>
   <?php $inner = '<span class="n">' . (int) $c['n'] . '</span><span class="col grow sc-min"><b class="fw5 sm">' . h($c['t']) . '</b><span class="mut sc-cs">' . h($c['where'] . ($c['kind'] === 'locked' ? ' · ' . $c['needs'] : '')) . '</span>'
@@ -162,6 +214,7 @@ $pageSize = (int) sl_get($d, 'pageSize', 25);
   <?php else: ?><button type="button" class="hb-i sc-cov<?= $c['kind'] === 'none' ? ' nb' : '' ?>" data-sl-open="<?= h($c['target']) ?>" aria-haspopup="dialog" data-sl-row data-f="<?= h($c['group']) ?>"><?= $inner ?></button><?php endif; ?>
 <?php endforeach; ?></div>
 <p class="mut sm" data-sl-empty hidden>Nothing in this group.</p></section>
+</div>
 
 <?php
 foreach ((array) sl_get($d, 'chk', []) as $c) {
