@@ -114,6 +114,7 @@ function sl_navStaff(): array
             ['id' => 'rfees', 'label' => 'Rider Fees', 'icon' => 'truck', 'board' => 'RiderSettings', 'perm' => ['manage_rider_fees', 'view_tools']],
         ]],
         ['label' => 'Command Centers', 'items' => [
+            ['id' => 'datacenter', 'label' => 'Data Center', 'icon' => 'globe', 'board' => 'DataCenter', 'perm' => ['main_dashboard_index', 'view_exec_dashboard', 'view_dashboard']],
             ['id' => 'execdash', 'label' => 'Management Center', 'icon' => 'chart', 'board' => 'ExecDashboard', 'perm' => ['main_dashboard_index', 'view_exec_dashboard']],
             ['id' => 'masterview', 'label' => 'Gerald Master View', 'icon' => 'gauge', 'board' => 'MasterView', 'perm' => 'ops:mgmt'],
             ['id' => 'aicenter', 'label' => 'AI Automation Center', 'icon' => 'ai', 'board' => 'AiCenter', 'perm' => 'ai:manage'],
