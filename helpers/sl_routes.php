@@ -208,6 +208,7 @@ function sl_routes(): array
         'LoyaltyRewards'  => 'loyalty_rewards.php',
         'SecurityCenter'  => 'security_center.php',
         'Monitor'         => 'monitor.php', // activity monitor: live visitors, session replays, heatmaps
+        'DataCenter'      => 'data_center.php', // control tower: KPIs, quotes vs bookings, volume by mode, AI, exceptions, live transit
 
         // Settings and admin
         'SettingsHub'       => 'tools.php',
