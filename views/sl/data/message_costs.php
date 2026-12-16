@@ -15,9 +15,19 @@ function sl_messageCostsData($user, $core): array
     $_REQUEST['to'] = $range === 'all' ? '' : $today;
     $_REQUEST['group'] = (string) ($_GET['group'] ?? 'auto');
     $r = cdp_mcReport(cdp_mcFilters());
-    $cur = cdp_mcSettings()['currency'];
-    $money = fn($v) => $cur . ' ' . cdp_mcMoney($v);
-    $d = ['ok' => !empty($r['ok']), 'range' => $range, 'currency' => $cur, 'canEdit' => cdp_mcCanEdit($user),
+    // Prices are entered in one currency (USD or GHS, the "currency" setting); the page can show every figure in
+    // either, converted at the app's exchange rate (cdb_settings.exchange_rate, GHS per USD; helpers/display_currency.php).
+    require_once CDP_ROOT . '/helpers/display_currency.php';
+    $rawCur = (string) cdp_mcSettings()['currency'];
+    $priceCcy = preg_match('/GH|₵|cedi/iu', $rawCur) ? 'GHS' : 'USD';
+    $rate = sl_exchangeRateValue();
+    $want = strtoupper((string) ($_GET['ccy'] ?? ''));
+    $view = in_array($want, ['USD', 'GHS'], true) ? $want : (function_exists('sl_displayCurrency') ? sl_displayCurrency() : $priceCcy);
+    if ($rate <= 0) $view = $priceCcy;
+    $f = $view === $priceCcy ? 1.0 : ($priceCcy === 'USD' ? $rate : 1 / $rate);
+    $cur = $view;
+    $money = fn($v) => $cur . ' ' . cdp_mcMoney((float) $v * $f);
+    $d = ['ok' => !empty($r['ok']), 'range' => $range, 'currency' => $cur, 'priceCcy' => $priceCcy, 'rate' => $rate, 'converted' => $view !== $priceCcy, 'canEdit' => cdp_mcCanEdit($user),
         'ranges' => [['k' => 'today', 'l' => 'Today'], ['k' => '7d', 'l' => '7d'], ['k' => 'month', 'l' => 'This month'], ['k' => 'year', 'l' => 'This year'], ['k' => 'all', 'l' => 'All time']]];
     $labels = ['sms' => ['SMS', 'i-message', ''], 'whatsapp' => ['WhatsApp', 'i-phone', 'y'], 'email' => ['E-mail · SMTP', 'i-mail', 'r']];
     $current = $r['current'] ?? cdp_mcCurrentRates();
@@ -28,19 +38,19 @@ function sl_messageCostsData($user, $core): array
         $d['cards'][] = ['label' => $l[0], 'icon' => $l[1], 'tick' => $l[2], 'fig' => $money($t['cost']), 'share' => sl_pct($t['cost'], $grand), 'ft' => sl_num($t['sent']) . ' sent · ' . $money($current[$ch] ?? 0) . ' each', 'href' => sl_route('MessageLogs', ['filter' => $ch])];
     }
     $periods = $r['periods'] ?? [];
-    $series = array_map(fn($p) => (float) $p['cost'], $periods);
+    $series = array_map(fn($p) => round((float) $p['cost'] * $f, 2), $periods);
     $d['grand'] = $money($r['grand']['cost'] ?? 0);
-    $d['avg'] = $periods ? $money(array_sum($series) / count($series)) : $money(0);
+    $d['avg'] = $periods ? $cur . ' ' . cdp_mcMoney(array_sum($series) / count($series)) : $money(0);
     $d['group'] = $r['group'] ?? 'day';
     $max = max(0.01, max($series ?: [0]));
     $d['series'] = $series; $d['seriesLabels'] = array_column($periods, 'period');
     $d['line'] = count($series) > 1 ? sl_svgLinePath($series, 550, 190, 12, $max, 44) : '';
-    $d['lineMax'] = $money($max);
+    $d['lineMax'] = $cur . ' ' . cdp_mcMoney($max);
     $d['xFirst'] = $periods ? $periods[0]['period'] : '';
     $d['xLast'] = $periods ? end($periods)['period'] : '';
     $src = array_slice($r['sources'] ?? [], 0, 6);
     $bars = [];
-    foreach ($src as $s) $bars[mb_substr($s['label'], 0, 12)] = round($s['cost'], 2);
+    foreach ($src as $s) $bars[mb_substr($s['label'], 0, 12)] = round($s['cost'] * $f, 2);
     $d['barSeries'] = $bars;
     require_once CDP_ROOT . '/views/sl/data/api_admin.php';
     $d['bars'] = $bars ? sl_apiBars($bars) : '';
