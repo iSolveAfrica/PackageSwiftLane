@@ -20,7 +20,13 @@
     var style = val('osm_style'), t = data.tiles[style] || data.tiles.standard;
     C.provider = p === 'google' && data.key ? 'google' : 'osm';
     C.key = C.key || data.key;
-    C.type = val('google_type'); C.styles = data.styles[val('google_theme')] || []; C.theme = val('google_theme'); C.traffic = val('google_traffic') === '1';
+    C.type = val('google_type'); C.styles = (data.styles[val('google_theme')] || []).slice(); C.theme = val('google_theme'); C.traffic = val('google_traffic') === '1';
+    Object.keys(data.layerRules || {}).forEach(function (k) { if (val('show_' + k) !== '1') C.styles = C.styles.concat(data.layerRules[k]); });
+    C.controls = {}; form.querySelectorAll('[name^=ctl_]').forEach(function (f) { C.controls[f.name.slice(4)] = f.checked; });
+    var mn = parseInt(val('min_zoom'), 10), mx = parseInt(val('max_zoom'), 10), bk = parseInt(val('bounds_km'), 10);
+    C.minZoom = isFinite(mn) ? mn : 2; C.maxZoom = isFinite(mx) ? mx : 20; C.sat = data.sat;
+    var la0 = parseFloat(val('center_lat')), ln0 = parseFloat(val('center_lng'));
+    C.bounds = bk > 0 && isFinite(la0) && isFinite(ln0) ? [[la0 - bk / 111.32, ln0 - bk / (111.32 * Math.cos(la0 * Math.PI / 180))], [la0 + bk / 111.32, ln0 + bk / (111.32 * Math.cos(la0 * Math.PI / 180))]] : null;
     C.tiles = { url: t.url, attr: t.attr, max: t.max, sub: t.sub, style: style };
     var center = isFinite(lat) && isFinite(lng) ? [lat, lng] : C.center, zoom = isFinite(z) ? z : C.zoom;
     if (map) { center = [map.getCenter().lat, map.getCenter().lng]; zoom = map.getZoom(); map.remove(); map = null; }

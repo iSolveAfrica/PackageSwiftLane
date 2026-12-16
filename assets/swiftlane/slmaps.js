@@ -57,26 +57,60 @@
     return googlePromise;
   }
 
-  function osmLayer(L) {
-    var t = C.tiles || {};
+  function osmLayer(L, sat) {
+    var t = (sat && C.sat) || C.tiles || {};
     return L.tileLayer(t.url, { attribution: t.attr, maxZoom: t.max || 19, subdomains: t.sub || 'abc', detectRetina: true });
   }
 
   /* Base map on a Leaflet map. Google first when chosen; OpenStreetMap when Google cannot load. */
-  function baseLayer(map) {
+  function baseLayer(map, sat) {
     var L = window.L;
+    if (!map._slPrefs) prefs(map);
     if (C.provider === 'google' && C.key) {
       return loadGoogle().then(function () { return script(C.lib.mutantJs); }).then(function () {
-        var g = L.gridLayer.googleMutant({ type: C.type || 'roadmap', styles: C.styles || [], maxZoom: 21 });
+        var g = L.gridLayer.googleMutant({ type: sat ? 'hybrid' : (C.type || 'roadmap'), styles: sat ? [] : (C.styles || []), maxZoom: 21 });
         if (C.traffic) g.addGoogleLayer('TrafficLayer');
         g.addTo(map);
         // key refused for this web address (or billing off): show OpenStreetMap instead of Google's error page
         var swap = function () { if (!map.hasLayer(g)) return; map.removeLayer(g); osmLayer(L).addTo(map); map.fire('slmaps:fallback'); };
         if (authFailed) setTimeout(swap, 0); else document.addEventListener('slmaps:auth-failed', swap);
         return g;
-      }).catch(function () { var o = osmLayer(L).addTo(map); map.fire('slmaps:fallback'); return o; });
+      }).catch(function () { var o = osmLayer(L, sat).addTo(map); map.fire('slmaps:fallback'); return o; }).then(function (b) { map._slBase = b; return b; });
     }
-    return Promise.resolve(osmLayer(L).addTo(map));
+    var o = osmLayer(L, sat).addTo(map); map._slBase = o;
+    return Promise.resolve(o);
+  }
+
+  /* Settings > Maps & addresses: controls, zoom range and movement limit on every Leaflet map */
+  function prefs(map) {
+    var L = window.L, k = C.controls || {}; map._slPrefs = true;
+    if (k.zoom === false && map.zoomControl) map.removeControl(map.zoomControl);
+    if (k.scroll === false) map.scrollWheelZoom.disable();
+    if (k.drag === false) map.dragging.disable();
+    if (k.dblclick === false) map.doubleClickZoom.disable();
+    if (C.minZoom) map.setMinZoom(C.minZoom);
+    if (C.maxZoom) map.setMaxZoom(C.maxZoom);
+    if (C.bounds) { map.options.maxBoundsViscosity = 1; map.setMaxBounds(C.bounds); }
+    if (k.scale) L.control.scale({ imperial: false }).addTo(map);
+    var bar = null;
+    function button(label, title, fn) {
+      if (!bar) {
+        var Ctl = L.Control.extend({ options: { position: 'topright' }, onAdd: function () { bar = L.DomUtil.create('div', 'leaflet-bar sl-map-tools'); L.DomEvent.disableClickPropagation(bar); return bar; } });
+        new Ctl().addTo(map);
+      }
+      var a = L.DomUtil.create('a', '', bar); a.href = '#'; a.role = 'button'; a.title = title; a.setAttribute('aria-label', title); a.innerHTML = label;
+      L.DomEvent.on(a, 'click', function (e) { L.DomEvent.preventDefault(e); fn(a); });
+      return a;
+    }
+    if (k.fullscreen) button('&#x26F6;', 'Full screen', function () {
+      var el = map.getContainer();
+      if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().then(function () { setTimeout(function () { map.invalidateSize(); }, 200); });
+    });
+    if (k.maptype) button('Satellite', 'Switch between map and satellite', function (a) {
+      var sat = !map._slSat; map._slSat = sat; a.textContent = sat ? 'Map' : 'Satellite';
+      var old = map._slBase; baseLayer(map, sat).then(function () { if (old) map.removeLayer(old); });
+    });
+    document.addEventListener('fullscreenchange', function () { setTimeout(function () { map.invalidateSize(); }, 200); });
   }
 
   function leaflet(el, opts) {
@@ -92,7 +126,19 @@
     // maps with a mapId (advanced markers) take no style array; they follow the colour scheme instead
     if (extra && extra.mapId) { if (C.theme === 'dark' && window.google && google.maps.ColorScheme) o.colorScheme = google.maps.ColorScheme.DARK; }
     else if (C.styles && C.styles.length) o.styles = C.styles;
-    return Object.assign(o, extra || {});
+    o = Object.assign(o, extra || {});
+    // Settings > Maps & addresses decide the controls, over what each page asked for
+    var k = C.controls;
+    if (k) {
+      o.zoomControl = k.zoom !== false; o.fullscreenControl = !!k.fullscreen; o.mapTypeControl = !!k.maptype; o.streetViewControl = !!k.streetview;
+      o.scaleControl = !!k.scale; o.disableDoubleClickZoom = k.dblclick === false;
+      o.gestureHandling = k.drag === false ? 'none' : (k.scroll === false ? 'cooperative' : (o.gestureHandling || 'greedy'));
+      o.clickableIcons = !(C.styles || []).some(function (r) { return r.featureType === 'poi.business'; });
+    }
+    if (C.minZoom) o.minZoom = C.minZoom;
+    if (C.maxZoom) o.maxZoom = C.maxZoom;
+    if (C.bounds) o.restriction = { latLngBounds: { south: C.bounds[0][0], west: C.bounds[0][1], north: C.bounds[1][0], east: C.bounds[1][1] }, strictBounds: false };
+    return o;
   }
   function applyGoogle(map) {
     if (C.traffic && window.google) new google.maps.TrafficLayer().setMap(map);

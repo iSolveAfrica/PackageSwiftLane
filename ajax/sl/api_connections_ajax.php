@@ -33,6 +33,11 @@ function sl_apiWrite(string $pkey, array $src, string $value, int $uid): bool
             return (bool) $db->cdp_execute();
         case 'metpay':
             if (!in_array($src[2], ['public_key', 'secret_key', 'paypal_client_id', 'is_active'], true)) return false;
+            // the Hubtel payments row (id 6) is not in older installs: create it before the first save
+            if ((int) $src[1] === 6 && !sl_row('SELECT id FROM cdb_met_payment WHERE id = 6')) {
+                $db->cdp_query("INSERT INTO cdb_met_payment (id, name_pay, is_active) VALUES (6, 'Hubtel', 0)");
+                $db->cdp_execute();
+            }
             $db->cdp_query("UPDATE cdb_met_payment SET {$src[2]} = :v WHERE id = :id");
             $db->bind(':v', $value); $db->bind(':id', (int) $src[1]);
             return (bool) $db->cdp_execute();
