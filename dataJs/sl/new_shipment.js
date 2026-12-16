@@ -344,6 +344,16 @@
     new MutationObserver(function () { if (lbl.hidden) leave(); }).observe(lbl, { attributes: true, attributeFilter: ['hidden'] });
   }
 
+  // ---- a fresh number issued to me (ajax/uid_number.php); the old one stays listed as not saved ----
+  var newNum = $('[data-ns-newnum]');
+  if (newNum) newNum.addEventListener('click', function () {
+    newNum.disabled = true;
+    SL.post('ajax/uid_number.php', { scope: 'order_no', action: 'new' }).then(function (j) {
+      if (j && j.ok && j.order_no) { var h = $('[name="order_no"]'), v = $('[data-ns-number]'); if (h) h.value = j.order_no; if (v) v.textContent = j.order_no; SL.toast('New number issued to you: ' + j.order_no); }
+      else SL.toast((j && j.error) || 'Could not issue a new number', true);
+    }).catch(function () { SL.toast('Network error. Please try again.', true); }).finally(function () { newNum.disabled = false; });
+  });
+
   // ---- submit to the legacy endpoint ----
   var next = false;
   f.addEventListener('click', function (e) { if (e.target.closest('[type="submit"]')) next = !!e.target.closest('[data-ns-next]'); });

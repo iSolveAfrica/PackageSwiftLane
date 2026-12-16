@@ -149,7 +149,7 @@ $delitimerow = $db->cdp_registro();
         <?php $paymethodrow = $core->cdp_getPaymentMethod(); ?>
         <?php $itemrow = $core->cdp_getItem(); ?>
         <?php $driverrow = $user->cdp_userAllDriver(); ?>
-        <?php $track = $core->cdp_online_shopping_track(); ?>
+        <?php require_once __DIR__ . '/../../helpers/unique_ids.php'; /* number ISSUED to this user, theirs until saved */ $track = cdp_uidHold('package_no', $_SESSION['userid'] ?? 0); ?>
         <?php $categories = $core->cdp_getCategoriesById(26); ?>
         <?php $code_countries = $core->cdp_getCodeCountries(); ?>
 
@@ -241,11 +241,16 @@ $delitimerow = $db->cdp_registro();
                                             <div class="form-group col-md-6">
                                                 <label for="inputcom" class="control-label col-form-label"><?php echo $lang['leftorder14442'] ?></label>
                                                 <div class="input-group mb-3">
-                                                    <input type="number" class="form-control" name="order_no" id="order_no" value="<?php print_r(cdp_generarCodigo('' . $core->digit_random . '')); ?>" onchange="cdp_validateTrackNumber(this.value, '<?php echo $trackDigitsx; ?>');">
+                                                    <input type="number" class="form-control" name="order_no" id="order_no" value="<?php echo $track; ?>" onchange="cdp_validateTrackNumber(this.value, '<?php echo $trackDigitsx; ?>');">
                                                     <input type="hidden" name="order_no_main" id="order_no_main" value="<?php echo $track; ?>">
                                                 </div>
                                             </div>
                                         <?php } ?>
+                                    <?php
+                                    $uidScope = 'package_no'; $uidKind = 'package';
+                                    $uidLabelUrl = 'print_label_package.php'; $uidReceiptUrl = 'print_invoice_package.php'; $uidViewUrl = 'customer_packages_view.php';
+                                    include __DIR__ . '/../inc/uid_number_panel.php';
+                                    ?>
                                     </div>
                                 </div>
                             </div>

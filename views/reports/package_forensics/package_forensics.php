@@ -110,12 +110,13 @@ $pf_recCols = [
                                 <?php } ?>
                             </div>
                         <?php } elseif (!$pf_lookup['records'] && $pf_lookup['registry']) { ?>
-                            <div class="alert alert-danger">This number was handed out but has no record. Widen the date range to see what was saved in its place.</div>
+                            <?php $pf_to_who = ''; foreach ($pf_lookup['registry'] as $pf_rg) { if (!empty($pf_rg['issued_to'])) { $pf_to_who = $pf_rg['issued_to']; } } ?>
+                            <div class="alert alert-danger">This number is <b>NOT SAVED in the system</b>. It was handed out<?php echo $pf_to_who !== '' ? ' to <b>' . $e($pf_to_who) . '</b>' : ''; ?> but has no record. Widen the date range to see what was saved in its place.</div>
                         <?php } ?>
                         <h5>Records</h5>
                         <?php $pf_table($pf_lookup['records'], ['number' => 'Number', 'type' => 'Type', 'at' => 'Saved at', 'by' => 'Entered by', 'customer' => 'Customer', 'status' => 'Status', 'id' => 'ID']); ?>
                         <h5 class="mt-3">Number registry</h5>
-                        <?php $pf_table($pf_lookup['registry'], ['scope' => 'Kind', 'value' => 'Number', 'at' => 'Handed out at']); ?>
+                        <?php $pf_table($pf_lookup['registry'], ['scope' => 'Kind', 'value' => 'Number', 'at' => 'Handed out at', 'issued_to' => 'Issued to']); ?>
                         <h5 class="mt-3">Activity log</h5>
                         <?php $pf_table($pf_lookup['log'], ['at' => 'When', 'user' => 'Who', 'action' => 'Action', 'what' => 'What', 'posted' => 'Number on the form', 'page' => 'Page']); ?>
                         <h5 class="mt-3">Shipment history</h5>
