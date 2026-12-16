@@ -153,15 +153,17 @@ function cdp_import_statements($path, $callback)
     }
 }
 
-function cdp_import_plan($path, PDO $pdo)
+function cdp_import_plan($path, PDO $pdo, $allowFixes = false)
 {
     $source = [];
     $sourceTypes = [];
+    $sourceCreate = [];
     $inserts = [];
-    cdp_import_statements($path, function ($sql) use (&$source, &$sourceTypes, &$inserts) {
+    cdp_import_statements($path, function ($sql) use (&$source, &$sourceTypes, &$sourceCreate, &$inserts) {
         if (preg_match('/^CREATE TABLE(?: IF NOT EXISTS)? `?([a-zA-Z0-9_]+)`?\s*\(/i', $sql, $match)) {
             preg_match_all('/^\s*`([^`]+)`\s+\S+/m', $sql, $columns);
             $source[$match[1]] = $columns[1];
+            $sourceCreate[$match[1]] = $sql;
             preg_match_all('/^\s*`([^`]+)`\s+([a-zA-Z]+(?:\([^)]*\))?(?:\s+unsigned)?)/im', $sql, $types, PREG_SET_ORDER);
             foreach ($types as $type) {
                 $sourceTypes[$match[1]][$type[1]] = strtolower($type[2]);
@@ -189,9 +191,17 @@ function cdp_import_plan($path, PDO $pdo)
         $target[$row['TABLE_NAME']][$row['COLUMN_NAME']] = $row;
     }
     $issues = [];
+    $fixes = [];
     foreach ($inserts as $table => $explicit) {
         if (!isset($target[$table])) {
-            $issues[] = "$table: table missing on temp";
+            // With $allowFixes a table that is only in the dump is created from the dump's own definition,
+            // when every part of it passes cdp_import_safe_create(); otherwise the import is refused as before.
+            $create = $allowFixes && isset($sourceCreate[$table]) ? cdp_import_safe_create($table, $sourceCreate[$table]) : null;
+            if ($create) {
+                $fixes[] = ['table' => $table, 'kind' => 'table', 'what' => "create table $table (" . count($source[$table]) . ' columns)', 'sql' => $create];
+            } else {
+                $issues[] = "$table: table missing on temp" . ($allowFixes ? (isset($sourceCreate[$table]) ? ' (its definition in the dump could not be checked as safe)' : ' (the dump has no CREATE TABLE for it)') : '');
+            }
             continue;
         }
         $columns = $explicit ?: (isset($source[$table]) ? $source[$table] : null);
@@ -200,6 +210,18 @@ function cdp_import_plan($path, PDO $pdo)
             continue;
         }
         $missing = array_diff($columns, array_keys($target[$table]));
+        if ($missing && $allowFixes) {
+            // Columns only in the dump are added (never changed or dropped) from the dump's definition.
+            $defs = isset($sourceCreate[$table]) ? cdp_import_column_defs($sourceCreate[$table]) : [];
+            foreach ($missing as $k => $col) {
+                $def = $defs[$col] ?? null;
+                $safe = $def !== null ? cdp_import_safe_column($def, false) : null;
+                if ($safe !== null) {
+                    $fixes[] = ['table' => $table, 'kind' => 'column', 'what' => "add column $table.$col", 'sql' => 'ALTER TABLE `' . $table . '` ADD COLUMN ' . $safe];
+                    unset($missing[$k]);
+                }
+            }
+        }
         if ($missing) {
             $issues[] = "$table: missing target columns " . implode(', ', $missing);
         }
@@ -213,11 +235,140 @@ function cdp_import_plan($path, PDO $pdo)
                 $issues[] = "$table: required target column $name has no source value";
             }
         }
-        if (!$explicit && $columns !== array_keys($target[$table])) {
+        // A positional INSERT is given the dump's own column list on import (sl_dbApply), so the order only
+        // matters where that is not done (backup.php, no fixes).
+        if (!$explicit && !$allowFixes && $columns !== array_keys($target[$table])) {
             $issues[] = "$table: positional column order differs; export with explicit INSERT columns";
         }
     }
-    return ['tables' => $inserts, 'source' => $source, 'issues' => $issues];
+    return ['tables' => $inserts, 'source' => $source, 'issues' => $issues, 'fixes' => $fixes];
+}
+
+/** Column definitions of a CREATE TABLE statement: [column => full definition text], keys left out. */
+function cdp_import_column_defs($createSql)
+{
+    $open = strpos($createSql, '(');
+    $close = strrpos($createSql, ')');
+    if ($open === false || $close === false || $close <= $open) {
+        return [];
+    }
+    $out = [];
+    foreach (cdp_import_split_top(substr($createSql, $open + 1, $close - $open - 1)) as $part) {
+        $part = trim($part);
+        if (preg_match('/^`?([A-Za-z0-9_]+)`?\s+/', $part, $m) && !preg_match('/^(?:PRIMARY|UNIQUE|KEY|INDEX|CONSTRAINT|FOREIGN|FULLTEXT|SPATIAL|CHECK)\b/i', $part)) {
+            $out[$m[1]] = $part;
+        }
+    }
+    return $out;
+}
+
+/** Splits on commas that are not inside brackets or quotes. */
+function cdp_import_split_top($body)
+{
+    $parts = [];
+    $cur = '';
+    $depth = 0;
+    $quote = null;
+    $n = strlen($body);
+    for ($i = 0; $i < $n; $i++) {
+        $ch = $body[$i];
+        if ($quote !== null) {
+            $cur .= $ch;
+            if ($ch === '\\' && $i + 1 < $n) {
+                $cur .= $body[++$i];
+            } elseif ($ch === $quote) {
+                $quote = null;
+            }
+            continue;
+        }
+        if ($ch === "'" || $ch === '"' || $ch === '`') {
+            $quote = $ch;
+        } elseif ($ch === '(') {
+            $depth++;
+        } elseif ($ch === ')') {
+            $depth--;
+        } elseif ($ch === ',' && $depth === 0) {
+            $parts[] = $cur;
+            $cur = '';
+            continue;
+        }
+        $cur .= $ch;
+    }
+    if (trim($cur) !== '') {
+        $parts[] = $cur;
+    }
+    return $parts;
+}
+
+/**
+ * One column definition from a dump, rebuilt only from parts on an allow-list (name, a plain type, UNSIGNED,
+ * CHARACTER SET / COLLATE, NULL / NOT NULL, a literal or CURRENT_TIMESTAMP default, ON UPDATE CURRENT_TIMESTAMP,
+ * a quoted COMMENT; for a new table also AUTO_INCREMENT and PRIMARY KEY). Anything else (generated columns,
+ * expressions, a second statement) returns null, so nothing but a column definition ever reaches ALTER / CREATE.
+ */
+function cdp_import_safe_column($def, $newTable)
+{
+    $str = "'(?:[^'\\\\]|\\\\.|'')*'";
+    $type = '(?:(?:tiny|small|medium|big)?int(?:\(\d+\))?|integer|bool(?:ean)?|bit\(\d+\)|(?:decimal|numeric|dec)\(\d+(?:,\s*\d+)?\)|float(?:\(\d+(?:,\s*\d+)?\))?|double(?:\s+precision)?(?:\(\d+,\s*\d+\))?|real'
+        . '|(?:var)?char\(\d+\)|(?:var)?binary\(\d+\)|(?:tiny|medium|long)?text|(?:tiny|medium|long)?blob|date|datetime(?:\(\d\))?|timestamp(?:\(\d\))?|time(?:\(\d\))?|year(?:\(4\))?|json'
+        . '|(?:enum|set)\(\s*' . $str . '(?:\s*,\s*' . $str . ')*\s*\))';
+    $lit = '(?:' . $str . '|[-+]?\d+(?:\.\d+)?|NULL|TRUE|FALSE|b\'[01]*\'|current_timestamp(?:\(\d?\))?|now\(\))';
+    $attrs = ['unsigned', 'zerofill', '(?:character\s+set|charset)\s+[a-z0-9_]+', 'collate\s+[a-z0-9_]+', 'not\s+null', 'null',
+        'default\s+' . $lit, 'default\s+\(\s*' . $lit . '\s*\)', 'on\s+update\s+current_timestamp(?:\(\d?\))?', 'comment\s+' . $str];
+    if ($newTable) {
+        $attrs[] = 'auto_increment';
+        $attrs[] = 'primary\s+key';
+        $attrs[] = 'unique(?:\s+key)?';
+    }
+    $re = '/^`?([A-Za-z0-9_]+)`?\s+(' . $type . ')((?:\s+(?:' . implode('|', $attrs) . '))*)\s*$/is';
+    $def = trim($def);
+    if (!preg_match($re, $def, $m)) {
+        return null;
+    }
+    return '`' . $m[1] . '` ' . $m[2] . preg_replace('/\s+/', ' ', $m[3]);
+}
+
+/**
+ * CREATE TABLE IF NOT EXISTS for a table that only the dump has, rebuilt from cdp_import_safe_column() and plain
+ * PRIMARY / UNIQUE / KEY clauses. Foreign keys, full-text and check clauses are left out (data only needs the
+ * columns). Returns null when any column or key fails the allow-list.
+ */
+function cdp_import_safe_create($table, $createSql)
+{
+    if (!preg_match('/^[A-Za-z0-9_]+$/', $table)) {
+        return null;
+    }
+    $open = strpos($createSql, '(');
+    $close = strrpos($createSql, ')');
+    if ($open === false || $close === false || $close <= $open) {
+        return null;
+    }
+    $lines = [];
+    $cols = 0;
+    $idx = '`?[A-Za-z0-9_]+`?(?:\(\d+\))?(?:\s+(?:ASC|DESC))?';
+    foreach (cdp_import_split_top(substr($createSql, $open + 1, $close - $open - 1)) as $part) {
+        $part = trim($part);
+        if ($part === '') {
+            continue;
+        }
+        if (preg_match('/^(?:CONSTRAINT|FOREIGN|FULLTEXT|SPATIAL|CHECK)\b/i', $part)) {
+            continue;
+        }
+        if (preg_match('/^(PRIMARY\s+KEY|UNIQUE(?:\s+(?:KEY|INDEX))?(?:\s+`?[A-Za-z0-9_]+`?)?|(?:KEY|INDEX)\s+`?[A-Za-z0-9_]+`?)\s*\(\s*(' . $idx . '(?:\s*,\s*' . $idx . ')*)\s*\)(?:\s+USING\s+(?:BTREE|HASH))?$/i', $part, $k)) {
+            $lines[] = preg_replace('/\s+/', ' ', $k[1]) . ' (' . preg_replace('/\s+/', ' ', $k[2]) . ')';
+            continue;
+        }
+        $col = cdp_import_safe_column($part, true);
+        if ($col === null) {
+            return null;
+        }
+        $lines[] = $col;
+        $cols++;
+    }
+    if (!$cols) {
+        return null;
+    }
+    return 'CREATE TABLE IF NOT EXISTS `' . $table . "` (\n  " . implode(",\n  ", $lines) . "\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
 }
 
 function cdp_import_normalize_type($type)

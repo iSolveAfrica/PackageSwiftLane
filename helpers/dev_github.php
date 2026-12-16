@@ -1621,13 +1621,15 @@ if (!function_exists('sl_ghCan')) {
 
     /**
      * Everything that can be checked before the automatic backup: schema plan, strict scan of every
-     * INSERT, protected tables (skipped in both modes), owner-only tables, and in "empty" mode that each
-     * target table is empty. Throws on a problem. Returns ['plan', 'tables' (to load), 'skip', 'ownerOnly'].
+     * INSERT, protected tables (skipped in every mode), owner-only tables, and in "empty" mode that each
+     * target table is empty. Tables and columns that only the dump has become $plan['fixes'] (added from the
+     * dump's definition after the backup, see cdp_import_safe_column); anything else that does not fit throws.
+     * Returns ['plan', 'tables' (to load), 'skip', 'ownerOnly'].
      */
     function sl_dbPrecheck(string $path, string $mode, PDO $pdo): array
     {
         require_once CDP_ROOT . '/helpers/database_import.php';
-        $plan = cdp_import_plan($path, $pdo);
+        $plan = cdp_import_plan($path, $pdo, true);
         if ($plan['issues']) {
             throw new RuntimeException('Schema mismatch: ' . implode('; ', array_slice($plan['issues'], 0, 8)));
         }
@@ -1637,6 +1639,24 @@ if (!function_exists('sl_ghCan')) {
         if (!$tables) {
             throw new RuntimeException('Every table in this dump is protected (console access, audit log, migration ledger): nothing to import.');
         }
+        $noKey = [];
+        if ($mode === 'merge') {
+            // "Add missing rows" compares rows by primary / unique key. A table with neither cannot tell a row it
+            // already has from a new one, so it is only filled when empty; otherwise it is kept as it is.
+            foreach ($tables as $i => $t) {
+                if (!cdp_devTableExists($t)) continue; // created by a fix: empty
+                $hasKey = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = " . $pdo->quote($t) . " AND NON_UNIQUE = 0")->fetchColumn() > 0;
+                if (!$hasKey && $pdo->query('SELECT 1 FROM `' . $t . '` LIMIT 1')->fetchColumn() !== false) {
+                    $noKey[] = $t;
+                    $skip[] = $t;
+                    unset($tables[$i]);
+                }
+            }
+            $tables = array_values($tables);
+            if (!$tables) {
+                throw new RuntimeException('Nothing to add: every table in this dump is protected or has rows and no key to compare them by.');
+            }
+        }
         if ($mode === 'empty') {
             foreach ($tables as $t) {
                 if ($pdo->query('SELECT 1 FROM `' . $t . '` LIMIT 1')->fetchColumn() !== false) {
@@ -1644,13 +1664,17 @@ if (!function_exists('sl_ghCan')) {
                 }
             }
         }
-        return ['plan' => $plan, 'tables' => $tables, 'skip' => $skip, 'ownerOnly' => array_values(array_filter($tables, 'sl_dbOwnerOnlyTable'))];
+        return ['plan' => $plan, 'tables' => $tables, 'skip' => $skip, 'noKey' => $noKey, 'ownerOnly' => array_values(array_filter($tables, 'sl_dbOwnerOnlyTable'))];
     }
 
     /**
-     * Apply a staged dump after sl_dbPrecheck(). 'empty': insert into the (empty) tables. 'replace':
-     * delete the rows of the tables in the dump, then insert. Protected tables are skipped in both modes.
-     * One transaction; only statements that pass sl_dbStrictInsert run; DDL is never executed.
+     * Apply a staged dump after sl_dbPrecheck(). 'merge': add the dump's rows that are not here yet; a row
+     * whose primary or unique key is already in the table is kept exactly as it is (nothing is deleted or
+     * overwritten). 'empty': insert into the (empty) tables. 'replace': delete the rows of the tables in the
+     * dump, then insert. Protected tables are skipped in every mode.
+     * First the plan's fixes run (missing tables / columns, additive and rebuilt from an allow-list; DDL
+     * commits on its own, so this is before the transaction and after the backup). Then one transaction in
+     * which only statements that pass sl_dbStrictInsert run; no DDL from the file is ever executed as written.
      */
     function sl_dbApply(string $path, string $mode, int $jobId, ?array $pre = null, ?PDO $pdo = null): array
     {
@@ -1661,9 +1685,18 @@ if (!function_exists('sl_ghCan')) {
         $plan = $pre['plan'];
         $skip = $pre['skip'];
         $tables = $pre['tables'];
-        sl_dbJobLog($jobId, $mode === 'empty' ? 'Mode: into empty tables only' : 'Mode: replace the rows of the tables in the dump');
-        if ($skip) sl_dbJobLog($jobId, 'Protected, kept as they are: ' . implode(', ', $skip));
+        sl_dbJobLog($jobId, ['merge' => 'Mode: add missing rows, keep every row already here', 'empty' => 'Mode: into empty tables only', 'replace' => 'Mode: replace the rows of the tables in the dump'][$mode] ?? $mode);
+        $noKey = $pre['noKey'] ?? [];
+        if (array_diff($skip, $noKey)) sl_dbJobLog($jobId, 'Protected, kept as they are: ' . implode(', ', array_diff($skip, $noKey)));
+        if ($noKey) sl_dbJobLog($jobId, 'No primary or unique key to compare rows by, so kept as they are: ' . implode(', ', $noKey));
+        foreach ($plan['fixes'] ?? [] as $fx) {
+            if (in_array($fx['table'], $skip, true)) continue;
+            $pdo->exec($fx['sql']);
+            sl_dbJobLog($jobId, 'Schema: ' . $fx['what']);
+        }
         $inserted = 0;
+        $kept = [];
+        $filled = [];
         $pdo->beginTransaction();
         try {
             $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
@@ -1673,16 +1706,38 @@ if (!function_exists('sl_ghCan')) {
                     sl_dbJobLog($jobId, "Cleared $t ($del rows)");
                 }
             }
-            cdp_import_statements($path, function ($sql) use ($pdo, $plan, $skip, $tables, &$inserted) {
+            $merge = [];
+            cdp_import_statements($path, function ($sql) use ($pdo, $plan, $skip, $tables, $mode, &$inserted, &$merge) {
                 if (!preg_match('/^INSERT\b/i', $sql)) return; // schema and session statements are never run
-                [$t, $cols] = sl_dbStrictInsert($sql);
+                [$t, $cols, $tuples] = sl_dbStrictInsert($sql);
                 if (in_array($t, $skip, true)) return;
                 if (!in_array($t, $tables, true)) throw new RuntimeException("Unexpected table $t.");
                 if ($cols === null) {
-                    $sql = preg_replace('/^(INSERT\s+INTO\s+`?[A-Za-z0-9_]+`?)\s*VALUES/i', '$1 (' . implode(', ', array_map(fn($c) => '`' . str_replace('`', '', $c) . '`', $plan['source'][$t])) . ') VALUES', $sql, 1);
+                    $cols = $plan['source'][$t];
+                    $sql = preg_replace('/^(INSERT\s+INTO\s+`?[A-Za-z0-9_]+`?)\s*VALUES/i', '$1 (' . implode(', ', array_map(fn($c) => '`' . str_replace('`', '', $c) . '`', $cols)) . ') VALUES', $sql, 1);
+                }
+                if ($mode === 'merge') {
+                    // A row whose key is already here is kept; only its blank fields (NULL, or '' in a text
+                    // column) take the dump's value, so a value here is never changed. Every other error still
+                    // stops and rolls back, unlike INSERT IGNORE.
+                    if (!isset($merge[$t])) {
+                        $merge[$t] = ['before' => (int) $pdo->query('SELECT COUNT(*) FROM `' . $t . '`')->fetchColumn(), 'n' => 0, 'tuples' => 0, 'upd' => sl_dbMergeUpdate($pdo, $t, $cols)];
+                    }
+                    $merge[$t]['n'] += (int) $pdo->exec($sql . ' ON DUPLICATE KEY UPDATE ' . $merge[$t]['upd']);
+                    $merge[$t]['tuples'] += $tuples;
+                    return;
                 }
                 $inserted += (int) $pdo->exec($sql);
             });
+            // merge: rows added = growth of the table; the rest of the affected count is fields filled in
+            // rows already here (MySQL counts an updated row as 2, an unchanged one as 0).
+            foreach ($merge as $t => $m) {
+                $added = (int) $pdo->query('SELECT COUNT(*) FROM `' . $t . '`')->fetchColumn() - $m['before'];
+                $inserted += $added;
+                $filledN = intdiv(max(0, $m['n'] - $added), 2);
+                if ($filledN) $filled[$t] = $filledN;
+                if ($m['tuples'] - $added - $filledN > 0) $kept[$t] = $m['tuples'] - $added - $filledN;
+            }
             $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
             $pdo->commit();
         } catch (Throwable $e) {
@@ -1692,7 +1747,44 @@ if (!function_exists('sl_ghCan')) {
             throw $e;
         }
         sl_dbJobLog($jobId, 'Inserted ' . number_format($inserted) . ' rows into ' . count($tables) . ' tables');
-        return ['tables' => count($tables), 'skipped' => $skip, 'rows' => $inserted];
+        if ($filled) {
+            arsort($filled);
+            sl_dbJobLog($jobId, 'Already here, blank fields filled in from the dump: ' . number_format(array_sum($filled)) . ' rows · ' . implode(', ', array_map(fn($t, $n) => "$t $n", array_keys($filled), $filled)));
+        }
+        if ($kept) {
+            arsort($kept);
+            sl_dbJobLog($jobId, 'Already here and kept unchanged: ' . number_format(array_sum($kept)) . ' rows · ' . implode(', ', array_map(fn($t, $n) => "$t $n", array_keys($kept), $kept)));
+        }
+        return ['tables' => count($tables), 'skipped' => $skip, 'rows' => $inserted, 'filled' => array_sum($filled), 'kept' => array_sum($kept), 'fixes' => count($plan['fixes'] ?? [])];
+    }
+
+    /**
+     * ON DUPLICATE KEY UPDATE clause for "add what is missing": each non-key column of the INSERT takes the
+     * incoming value only where the row here has none (NULL, or '' in a text column), so nothing here is ever
+     * overwritten. With no such column it is a no-op on the first column.
+     */
+    function sl_dbMergeUpdate(PDO $pdo, string $t, array $cols): string
+    {
+        $q = $pdo->quote($t);
+        $key = array_map('strtolower', $pdo->query("SELECT COLUMN_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = $q AND NON_UNIQUE = 0")->fetchAll(PDO::FETCH_COLUMN));
+        $types = [];
+        foreach ($pdo->query("SELECT COLUMN_NAME, DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = $q")->fetchAll(PDO::FETCH_NUM) as [$c, $ty]) {
+            $types[strtolower($c)] = strtolower($ty);
+        }
+        $set = [];
+        foreach ($cols as $c) {
+            $c = str_replace('`', '', $c);
+            $lc = strtolower($c);
+            if (in_array($lc, $key, true) || !isset($types[$lc])) continue;
+            $b = '`' . $c . '`';
+            $blank = in_array($types[$lc], ['char', 'varchar', 'text', 'tinytext', 'mediumtext', 'longtext'], true) ? "($b IS NULL OR $b = '')" : "$b IS NULL";
+            $set[] = "$b = IF($blank, VALUES($b), $b)";
+        }
+        if (!$set) {
+            $c0 = '`' . str_replace('`', '', $cols[0]) . '`';
+            return "$c0 = $c0";
+        }
+        return implode(', ', $set);
     }
 
     function sl_dbJobs(int $limit = 15): array
