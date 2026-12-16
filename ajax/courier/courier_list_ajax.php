@@ -409,14 +409,6 @@ if ($numrows > 0) { ?>
 							                </a>
 							            <?php } ?>
 
-							            <!-- IMPRIMIR ETIQUETA DE ENVÍO PERMISO -->
-							            <?php if ($row->order_incomplete == 0 && $user->cdp_hasPermission('print_label')) { ?>
-							                <a class="dropdown-item" href="print_label_ship.php?id=<?php echo $row->order_id; ?>" target="_blank">
-							                    <i style="color:#343a40" class="ti-printer"></i>
-							                    &nbsp;<?php echo $lang['toollabel'] ?>
-							                </a>
-							            <?php } ?>
-
 							            <!-- EDITAR ENVÍO PERMISO -->
 							            <?php if ($row->order_incomplete == 1 && $user->cdp_hasPermission('edit_shipment')) { ?>
 							                <?php //if ($row->is_consolidate == 0 ) { ?>
@@ -468,8 +460,10 @@ if ($numrows > 0) { ?>
 							                <?php } ?>
 							            <?php } ?>
 
-                                        <?php if ($user->cdp_hasPermission('print_label')) { ?>
-							                <a class="dropdown-item" target="blank" href="print_label_ship.php?id=<?php echo $row->order_id; ?>">
+                                        <?php // Print Label: anyone who can create or edit shipments can reprint
+                                              // the label (they already print it from the save popup). ?>
+                                        <?php if ($user->cdp_hasPermission('print_label', 'add_shipment', 'edit_shipment')) { ?>
+							                <a class="dropdown-item" target="_blank" href="print_label_ship.php?id=<?php echo $row->order_id; ?>">
 							                    <i style="color:#343a40" class="ti-printer"></i>
 							                    &nbsp;<?php echo 'Print Label'; ?>
 							                </a>

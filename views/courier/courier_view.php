@@ -284,7 +284,7 @@ if ($row_order->status_invoice == 1) {
                                                         <?php } ?>
 
                                                         <!-- IMPRIMIR ETIQUETA DE ENVÍO PERMISO -->
-                                                        <?php if ($row_order->order_incomplete == 0 && $user->cdp_hasPermission('print_label')) { ?>
+                                                        <?php if ($user->cdp_hasPermission('print_label', 'add_shipment', 'edit_shipment')) { ?>
                                                             <a class="dropdown-item" href="print_label_ship.php?id=<?php echo $row_order->order_id; ?>" target="_blank">
                                                                 <i class="ti-printer"></i>&nbsp;<?php echo $lang['toollabel'] ?>
                                                             </a>
