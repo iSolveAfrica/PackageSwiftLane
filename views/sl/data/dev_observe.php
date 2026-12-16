@@ -1174,6 +1174,9 @@ function sl_dvxOverviewData($user, $core): array
     $d['logs'] = sl_dvxLogsPublic(sl_dvxLogs(['window' => 60, 'limit' => 14]));
     $d['srv'] = sl_dvxServer($snap);
     $d['dbv'] = $snap['db'] ?? [];
+    // Security & people (Security Center, sign-ins, protected areas, Activity monitor): helpers/secops.php
+    require_once CDP_ROOT . '/helpers/secops.php';
+    $d['sec'] = sl_secopsPosture($user);
     return $d;
 }
 

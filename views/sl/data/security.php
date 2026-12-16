@@ -442,6 +442,7 @@ function sl_securityData($user, $core): array
     ]);
 
     $d['chk'] = array_values($chk);
+    if (is_file(CDP_ROOT . '/helpers/secops.php')) { require_once CDP_ROOT . '/helpers/secops.php'; sl_secopsRememberScore($d['chk']); }
     $warn = count(array_filter($chk, fn($c) => $c['d'] !== ''));
     $d['passN'] = count($chk) - $warn;
     $d['warnN'] = $warn;

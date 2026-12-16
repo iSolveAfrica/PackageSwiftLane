@@ -19,7 +19,7 @@ const SL_PROT_IDLE = 600;       // seconds without activity before the page lock
 /** Areas: key => [label, menu group label]. */
 function sl_protectedAreas(): array
 {
-    return ['developer' => ['Developer', 'Developer'], 'finance' => ['Finance & Accounting', 'Finance & Accounting']];
+    return ['developer' => ['Security & DevOps', 'Security & DevOps'], 'finance' => ['Finance & Accounting', 'Finance & Accounting']];
 }
 
 /** Board name and script name => area key, from the menu groups (children included). */

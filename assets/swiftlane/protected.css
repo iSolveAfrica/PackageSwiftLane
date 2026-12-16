@@ -21,3 +21,4 @@ html.pz-locked body{overflow:hidden}
 .sl-gl .pz-gtag .ic{width:11px;height:11px;background:currentColor}
 .sl-gl .pz-gtag+.sl-group-chevron{margin-left:6px}
 @media print{.pz-wm{position:fixed}}
+.pz-gtag .sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
