@@ -13,6 +13,9 @@ if ($d['paySee']) $tabs['pay'] = ['Pay', 'i-dollar'];
 if ($d['hrSee']) $tabs['records'] = ['Records', 'i-folder'];
 $tabs['access'] = ['Access & security', 'i-shield'];
 $tabs['activity'] = ['Activity', 'i-activity'];
+global $user;
+$spPlatform = isset($user) && $user->cdp_hasPermission('view_system_logs'); // their visits, clicks and heatmaps (activity monitor)
+if ($spPlatform) $tabs['platform'] = ['Platform use', 'i-eye'];
 if (!isset($tabs[$tab])) $tab = 'overview';
 $btnReset = 'border:0;background:none;width:100%;text-align:left;font:inherit;cursor:pointer';
 ?>
@@ -180,6 +183,7 @@ $btnReset = 'border:0;background:none;width:100%;text-align:left;font:inherit;cu
   </div>
 
   <!-- ================= ACTIVITY ================= -->
+  <?php if ($spPlatform): ?><div data-sl-tabpanel="platform" <?= $tab === 'platform' ? '' : 'hidden' ?>><?php $paUser = (int) $d['id']; $paName = $d['name']; include __DIR__ . '/partials/person_activity.php'; ?></div><?php endif; ?>
   <div data-sl-tabpanel="activity" <?= $tab === 'activity' ? '' : 'hidden' ?>>
     <section class="sl-card"><div class="sl-ch"><div class="col g4"><h2 class="sl-ct">Everything <?= h($d['first']) ?> did lately</h2><span class="mut sm">Latest 40 actions (page views and background refreshes left out)</span></div><?php if ($d['hasLog']): ?><a class="sl-btn sm ghost" href="<?= sl_route('StaffActivity', ['id' => $d['id']]) ?>"><i class="ic ic-sm i-clock" aria-hidden="true"></i>Day timeline</a><?php endif; ?></div>
       <ul class="sp-feed big"><?php foreach ($d['recent'] as $a): ?><li class="v-<?= h($a['verb']) ?>"><i></i><div><span><?= h($a['text']) ?><?php if ($a['ref'] !== ''): ?> <b class="mono"><?= h($a['ref']) ?></b><?php endif; ?><?php if (!$a['ok']): ?> <span class="sl-pill pending">Failed</span><?php endif; ?></span><small><?= h($a['mod']) ?> · <?= h($a['at']) ?></small></div></li><?php endforeach; ?><?php if (!$d['recent']): ?><li class="mut sm">Nothing recorded yet.</li><?php endif; ?></ul></section>
