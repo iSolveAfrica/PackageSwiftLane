@@ -286,10 +286,8 @@ if (empty($errors)) {
     $templatessender   = 2;
     $templatesreceiver = 1;
 
-    // Uniqueness: the posted number is only a suggestion. Claim it (or the next
-    // free one) so two people saving at once can never share a number.
-    $_POST['order_no'] = cdp_uidClaim('order_no', $_POST['order_no'] ?? '');
-    $next_order             = $_POST['order_no'];
+    // The shipment number is claimed further down, right before the INSERT,
+    // once every check that can reject this save has passed (see below).
     $min_cost_tax           = $core->min_cost_tax;
     $min_cost_declared_tax  = $core->min_cost_declared_tax;
 
@@ -385,6 +383,15 @@ if (empty($errors)) {
         // logistics_default1 is the sea/Ocean Freight default and must not leak here.
         $order_item_category_in = 26;
     }
+
+    // Uniqueness: the posted number is only a suggestion. Claim it (or the next
+    // free one) so two people saving at once can never share a number. This is
+    // done HERE, after every check that can still reject the save: claiming it
+    // earlier meant a rejected save kept the number reserved, so the retry was
+    // silently given a different number than the one shown on the form.
+    $requested_order_no = cdp_uidNormalize('order_no', $_POST['order_no'] ?? '');
+    $_POST['order_no']  = cdp_uidClaim('order_no', $_POST['order_no'] ?? '');
+    $next_order         = $_POST['order_no'];
 
     $dataShipment = array(
         'user_id'              => $_SESSION['userid'],
@@ -1123,6 +1130,8 @@ if (empty($errors)) {
 
         $messages[] = $lang['message_ajax_success_add_shipment'];
     } else {
+        // Nothing was stored: give the number back so a retry can use it.
+        cdp_uidRelease('order_no', $_POST['order_no']);
         $errors['critical_error'] = $lang['message_ajax_error2'];
     }
     }
@@ -1138,5 +1147,10 @@ if (!empty($errors)) {
         'success'     => true,
         'messages'    => $messages,
         'shipment_id' => $shipment_id,
+        // The number actually saved, so the screen and the label always agree.
+        'order_no'           => $_POST['order_no'],
+        'order_track'        => $code_prefix . $_POST['order_no'],
+        'requested_order_no' => $requested_order_no,
+        'number_changed'     => ($requested_order_no !== '' && $requested_order_no !== $_POST['order_no']),
     ]);
 }

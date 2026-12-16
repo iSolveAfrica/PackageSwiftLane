@@ -372,7 +372,10 @@
       if (j.shipment_id === undefined && typeof j.message === 'string' && j.message.indexOf('{') >= 0) { try { j = JSON.parse(j.message.slice(j.message.indexOf('{"'))); } catch (e2) {} }
       if (j.success) {
         saved = true;
-        SL.toast((j.messages || ['Shipment created']).join(' '));
+        // The number actually saved: the form, the toast and the label must all show this one.
+        var no = $('[name="order_no"]'); if (no && j.order_no) no.value = j.order_no;
+        if (j.number_changed) SL.toast('Saved as ' + (j.order_track || j.order_no) + ', not ' + j.requested_order_no + ' (that number was taken). Write ' + (j.order_track || j.order_no) + ' on the package.', true);
+        else SL.toast((j.order_track ? 'Shipment ' + j.order_track + ' saved. ' : '') + (j.messages || ['Shipment created']).join(' '));
         var id = j.shipment_id;
         // Staff get the label pop-up here; customers go straight to the shipment.
         if (!client && id && labels.open) { labels.open(id, next); return; }
