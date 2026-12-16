@@ -101,3 +101,19 @@ jobs:
           SL_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=accounting_test
           SL_TEST_DB_PASSWORD: ci-scratch-password
         run: php scripts/check_accounting_db.php
+      - name: Install a second disposable schema for the security controls
+        env:
+          MYSQL_PWD: ci-scratch-password
+        run: |
+          mysql --host=127.0.0.1 --user=root -e 'CREATE DATABASE controls_test'
+          mysql --host=127.0.0.1 --user=root controls_test < database/fresh_install_schema.sql
+      - name: Verify append-only audit, posted-entry locks, indexes, alerts, sessions and rate limit
+        env:
+          SL_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=controls_test
+          SL_TEST_DB_PASSWORD: ci-scratch-password
+        run: php scripts/check_security_controls_db.php
+      - name: Verify the accounting suite still passes with the controls installed
+        env:
+          SL_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=controls_test
+          SL_TEST_DB_PASSWORD: ci-scratch-password
+        run: php scripts/check_accounting_db.php

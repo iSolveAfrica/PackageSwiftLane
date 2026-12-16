@@ -22,6 +22,7 @@
 
 
 require_once __DIR__ . '/../helpers/otp_settings.php';
+require_once __DIR__ . '/../helpers/security_controls.php';
 require_once __DIR__ . '/../helpers/finance_switch.php';
 
 class User
@@ -84,6 +85,14 @@ class User
                 header("Location: login.php"); // Redirige al usuario a la página de inicio de sesión
                 exit();
             }
+            // Every other role: the session has been idle longer than the
+            // configured session lifetime (CDP_SESSION_LIFETIME, 8 h by
+            // default), which PHP's garbage collector only enforces now and
+            // then. End it here so an unattended signed-in browser does not
+            // stay open indefinitely. The next page asks for sign-in as usual.
+            if (!empty($_SESSION['userid'])) {
+                $this->cdp_endStaleSession();
+            }
         }
         $_SESSION['LAST_ACTIVITY'] = time(); // actualiza la hora de la última actividad
     }
@@ -95,6 +104,12 @@ class User
     {
         if (isset($_SESSION['username']) && $_SESSION['username'] != "Guest") {
             $row = $this->cdp_getUserInfo($_SESSION['username']);
+            // The account is gone, or its password was changed after this
+            // session signed in (helpers/security_controls.php): end the session.
+            if (!$row || !sc_sessionPasswordGuard($row)) {
+                $this->cdp_endStaleSession();
+                return false;
+            }
             $this->uid = $row->id;
             $this->username = $row->username;
             $this->locker = $row->locker;
@@ -210,6 +225,7 @@ class User
         }
         $_SESSION['userid'] = $user->id;
         $_SESSION['username'] = $user->username;
+        sc_sessionPasswordStart($user);
         $_SESSION['email'] = $user->email;
         $_SESSION['name_off'] = $user->name_off;
         $_SESSION['name'] = $user->fname . ' ' . $user->lname;
@@ -358,6 +374,22 @@ class User
     /**
      * Users::cdp_logout()
      */
+    /**
+     * End a session that may no longer be used (idle too long, password
+     * changed elsewhere, account removed) without sending headers: the page
+     * then treats the visitor as signed out and shows sign-in as usual.
+     */
+    private function cdp_endStaleSession()
+    {
+        $_SESSION = array();
+        if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
+            session_regenerate_id(true);
+        }
+        $this->logged_in = false;
+        $this->username = $_SESSION['username'] = "Guest";
+        $this->userlevel = 0;
+    }
+
     public function cdp_logout()
     {
         // Clear all session variables
