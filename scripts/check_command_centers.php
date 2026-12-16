@@ -5,13 +5,13 @@ require CDP_ROOT . '/helpers/sl_nav.php';
 
 $groups = sl_navStaff();
 $names = array_column($groups, 'label');
-$expectedGroups = ['Operations', 'Command Centers', 'Security & DevOps', 'Support'];
+$expectedGroups = ['Operations', 'Command Centers', 'Dev & Sec', 'Support'];
 // Other groups (e.g. RIDERS) may sit between them; these four keep their order and Operations comes first.
 if ($names[0] !== 'Operations' || array_values(array_intersect($names, $expectedGroups)) !== $expectedGroups) throw new RuntimeException('The primary sidebar groups are out of order.');
 $expected = [
     'Command Centers' => ['Data Center', 'Management Center', 'Gerald Master View', 'AI Automation Center', 'Payment Gateways', 'Loyalty & Referrals', 'Customer Care', 'Notifications & Messages', 'Activity monitor', 'My Account Security'],
-    // Security & DevOps: Overview, then the module menus (helpers/secops.php repeats them in the module bar)
-    'Security & DevOps' => ['Overview', 'Observe', 'Respond', 'Ship', 'Secure', 'Message Costs'],
+    // Dev & Sec: Overview, then the module menus (helpers/secops.php repeats them in the module bar)
+    'Dev & Sec' => ['Overview', 'Observe', 'Respond', 'Ship', 'Secure'],
     'Support' => ['Support Desk', 'Service Panel', 'Service Reports', 'Playbooks', 'Knowledge Base', 'Support Settings'],
 ];
 $ids = [];
@@ -34,7 +34,7 @@ foreach ($groups as $group) {
 }
 // Notifications & Messages: one Command Centers item whose sub-menu lists every messaging page, in this order.
 $comms = array_column(sl_navCommsChildren(), 'label');
-$expectedComms = ['Overview', 'Automations', 'Status messages', 'Send', 'Outbox', 'WhatsApp', 'WhatsApp Web', 'Customer history', 'Surveys', 'Settings'];
+$expectedComms = ['Overview', 'Automations', 'Status messages', 'Send', 'Outbox', 'Message costs', 'WhatsApp', 'WhatsApp Web', 'Customer history', 'Surveys', 'Settings'];
 if ($comms !== $expectedComms) throw new RuntimeException('The Notifications & Messages sub-menu is not ' . implode(', ', $expectedComms));
 foreach ($groups as $group) {
     foreach ($group['items'] as $item) {
@@ -43,4 +43,4 @@ foreach ($groups as $group) {
         }
     }
 }
-echo "PASS: center, security & devops and support navigation (with the Notifications & Messages sub-menu) uses unique ids and local pages.\n";
+echo "PASS: center, Dev & Sec and support navigation (with the Notifications & Messages sub-menu) uses unique ids and local pages.\n";

@@ -130,9 +130,9 @@ function sl_navStaff(): array
                 'count' => fn() => function_exists('sl_tableExists') && sl_tableExists('cdb_hm_sessions') ? sl_navCount("SELECT COUNT(*) FROM cdb_hm_sessions WHERE ended_at IS NULL AND last_seen_at >= UTC_TIMESTAMP() - INTERVAL 45 SECOND") : 0],
             ['id' => 'accountsec', 'label' => 'My Account Security', 'icon' => 'lock', 'board' => 'AccountSecurity', 'perm' => 'customers_profile_edit'],
         ]],
-        // Security & DevOps: one module (the module bar on each page repeats these menus: helpers/secops.php).
+        // Dev & Sec: one module (the module bar on each page repeats these menus: helpers/secops.php).
         // The group label is the protected area's menu group (helpers/protected_area.php).
-        ['label' => 'Security & DevOps', 'items' => [
+        ['label' => 'Dev & Sec', 'items' => [
             ['id' => 'devov', 'label' => 'Overview', 'icon' => 'grid', 'board' => 'DevOverview', 'perm' => 'view_developer'],
             ['id' => 'so_observe', 'label' => 'Observe', 'icon' => 'activity', 'board' => 'DevServices', 'perm' => 'view_developer', 'children' => [
                 ['id' => 'devsvc', 'label' => 'Services', 'icon' => 'server', 'board' => 'DevServices', 'perm' => 'view_developer'],
@@ -160,7 +160,6 @@ function sl_navStaff(): array
                 ['id' => 'devconsole', 'label' => 'Shield Console', 'icon' => 'shield', 'board' => 'DevConsole', 'perm' => 'view_developer'],
                 ['id' => 'devaccess', 'label' => 'Developer Access', 'icon' => 'lock', 'board' => 'DevAccess', 'perm' => 'view_developer'],
             ]],
-            ['id' => 'devbilling', 'label' => 'Message Costs', 'icon' => 'dollar', 'board' => 'DevBilling', 'perm' => ['view_developer', 'view_message_logs']],
         ]],
         ['label' => 'Support', 'items' => [
             ['id' => 'tickets', 'label' => 'Support Desk', 'icon' => 'ticket', 'board' => 'CsInbox', 'perm' => 'cs:agent',
@@ -265,6 +264,7 @@ function sl_navCommsChildren(): array
         ['id' => 'commsstatuses', 'label' => 'Status messages', 'icon' => 'track', 'board' => 'CommsStatuses', 'perm' => 'ops:staff'],
         ['id' => 'commssend', 'label' => 'Send', 'icon' => 'send', 'board' => 'CommsSend', 'perm' => 'ops:staff'],
         ['id' => 'commsoutbox', 'label' => 'Outbox', 'icon' => 'archive', 'board' => 'CommsOutbox', 'perm' => ['ops:staff', 'view_message_logs']],
+        ['id' => 'devbilling', 'label' => 'Message costs', 'icon' => 'dollar', 'board' => 'MessageCosts', 'perm' => ['view_developer', 'view_message_logs']],
         ['id' => 'commsinbox', 'label' => 'WhatsApp', 'icon' => 'message', 'board' => 'CommsInbox', 'perm' => 'ops:staff',
             'count' => fn() => sl_navCommsWaiting()],
         // The company's WhatsApp number inside the app (whatsapp_web.php gates on rank 2+, as ops:staff).

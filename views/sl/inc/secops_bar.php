@@ -1,6 +1,6 @@
 <?php
 /**
- * Security & DevOps module bar: shown by the shell on every page of the module (helpers/secops.php sl_secopsBoards).
+ * Dev & Sec module bar: shown by the shell on every page of the module (helpers/secops.php sl_secopsBoards).
  * Brand, live status strip (each figure opens the page behind it), grouped menus and a Ctrl+K jump box.
  * Expects $user and $slPage (shell scope).
  */
@@ -18,9 +18,9 @@ $soCanLogs = sl_secopsDevAllowed($user ?? null, 'logs');
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/secops.css')) ?>">
 <script defer src="<?= h(cdp_asset('dataJs/sl/secops.js')) ?>"></script>
-<nav class="so-bar" aria-label="Security and DevOps" data-so data-so-logs="<?= $soCanLogs ? h(sl_route('DevLogs')) : '' ?>">
+<nav class="so-bar" aria-label="Dev and Sec" data-so data-so-logs="<?= $soCanLogs ? h(sl_route('DevLogs')) : '' ?>">
   <div class="so-top">
-    <a class="so-brand" href="<?= h(sl_route('DevOverview')) ?>"><span class="so-logo" aria-hidden="true"><i class="ic ic-sm i-shield"></i></span><span class="col"><b>Security &amp; DevOps</b><small><?= h($soActiveGroup ?: 'Platform operations') ?></small></span></a>
+    <a class="so-brand" href="<?= h(sl_route('DevOverview')) ?>"><span class="so-logo" aria-hidden="true"><i class="ic ic-sm i-shield"></i></span><span class="col"><b>Dev &amp; Sec</b><small><?= h($soActiveGroup ?: 'Platform operations') ?></small></span></a>
     <ul class="so-pulse" aria-label="Live status">
       <?php foreach ($soPulse as $p): ?><li><a class="so-pill t-<?= h($p['tone']) ?>" href="<?= h($p['href']) ?>" title="<?= h($p['l']) ?>: <?= h($p['v']) ?>"><i aria-hidden="true"></i><span><?= h($p['l']) ?></span><b><?= h($p['v']) ?></b></a></li><?php endforeach; ?>
     </ul>
