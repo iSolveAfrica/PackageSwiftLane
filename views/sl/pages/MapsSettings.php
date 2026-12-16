@@ -14,7 +14,7 @@ $sel = function (string $name, array $opts, string $cur) {
 <div class="sl-head"><div><h1 class="sl-title">Maps &amp; addresses</h1><p class="sl-lede">One mapping system for the whole platform: choose Google Maps or OpenStreetMap, how maps look and where they open. Route planning, rider routes, tracking, deliveries and address fields all follow these settings.</p></div></div>
 <?php if ($c['providerSet'] === 'google' && $c['browserKey'] === ''): ?><div class="sl-card" style="border-color:var(--amber-ink,#b7791f)"><b class="fw5">Google Maps is chosen but no browser key is saved.</b> <span class="mut">Maps show OpenStreetMap until you add one.</span></div><?php endif; ?>
 <form class="ms" data-sl-form data-sl-reload action="ajax/sl/maps_settings_ajax.php" method="post" autocomplete="off" id="ms-form">
-<input type="hidden" name="op" value="save">
+<input type="hidden" name="op" value="save"><input type="hidden" name="map_prefs" value="1">
 <div class="ms-grid">
 <div class="col g16">
   <section class="sl-card col g12"><h2 class="sl-ct">Map provider</h2>
@@ -38,6 +38,19 @@ $sel = function (string $name, array $opts, string $cur) {
     </div>
     <div class="grid cols2" style="gap:12px" data-ms-when="osm">
       <label class="sl-field"><span class="sl-lab">OpenStreetMap style</span><?= $sel('osm_style', $ch['osm_style'], $c['osmStyle']) ?></label>
+    </div>
+  </section>
+
+  <section class="sl-card col g12"><div class="row between wrap g8"><h2 class="sl-ct">What the map shows</h2><span class="mut sm" data-ms-when="osm">OpenStreetMap maps are fixed pictures: these apply when Google Maps is chosen.</span></div>
+    <div class="ms-checks"><?php foreach ($d['layers'] as $k => $l): ?><label class="ms-check"><input type="checkbox" name="show_<?= h($k) ?>" value="1" data-ms="show_<?= h($k) ?>"<?= !empty($c['layers'][$k]) ? ' checked' : '' ?>><span><b><?= h($l[0]) ?></b><small><?= h($l[1]) ?></small></span></label><?php endforeach; ?></div>
+  </section>
+
+  <section class="sl-card col g12"><h2 class="sl-ct">Map controls</h2><div class="mut sm">What people can do on every map in the platform: staff pages, the customer app and public tracking.</div>
+    <div class="ms-checks"><?php foreach ($d['controls'] as $k => $l): ?><label class="ms-check"><input type="checkbox" name="ctl_<?= h($k) ?>" value="1" data-ms="ctl_<?= h($k) ?>"<?= !empty($c['controls'][$k]) ? ' checked' : '' ?>><span><b><?= h($l[0]) ?></b><?= $l[1] !== '' ? '<small>' . h($l[1]) . '</small>' : '' ?></span></label><?php endforeach; ?></div>
+    <div class="grid cols3" style="gap:12px">
+      <label class="sl-field"><span class="sl-lab">Farthest zoom out</span><input class="sl-in mono" type="number" min="2" max="21" name="min_zoom" value="<?= (int) $c['minZoom'] ?>" data-ms="min_zoom"><span class="sl-note">2 = whole world</span></label>
+      <label class="sl-field"><span class="sl-lab">Closest zoom in</span><input class="sl-in mono" type="number" min="2" max="21" name="max_zoom" value="<?= (int) $c['maxZoom'] ?>" data-ms="max_zoom"><span class="sl-note">18 = street, 21 = building</span></label>
+      <label class="sl-field"><span class="sl-lab">Keep maps within (km)</span><input class="sl-in mono" type="number" min="0" max="5000" name="bounds_km" value="<?= (int) $c['boundsKm'] ?>" data-ms="bounds_km"><span class="sl-note">Of the opening point below. 0 = no limit</span></label>
     </div>
   </section>
 
@@ -70,4 +83,4 @@ $sel = function (string $name, array $opts, string $cur) {
   <div class="mut sm" id="ms-prev-note">Changes show here before you save. A new Google key is used after saving.</div></section></aside>
 </div>
 </form>
-<script type="application/json" id="ms-data"><?= json_encode(['key' => $c['browserKey'], 'tiles' => array_map(fn($t) => ['url' => $t[0], 'attr' => $t[1], 'max' => $t[2], 'sub' => $t[3]], $d['tiles']), 'styles' => $d['styles']], JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) ?></script>
+<script type="application/json" id="ms-data"><?= json_encode(['key' => $c['browserKey'], 'tiles' => array_map(fn($t) => ['url' => $t[0], 'attr' => $t[1], 'max' => $t[2], 'sub' => $t[3]], $d['tiles']), 'styles' => $d['styles'], 'layerRules' => array_map(fn($l) => $l[3], $d['layers']), 'sat' => ['url' => $d['tiles']['satellite'][0], 'attr' => $d['tiles']['satellite'][1], 'max' => $d['tiles']['satellite'][2], 'sub' => $d['tiles']['satellite'][3]]], JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) ?></script>

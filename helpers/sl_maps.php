@@ -14,6 +14,10 @@
  *   maps_address_provider    auto | google | osm   address suggestions (auto: Google when a key is set)
  *   maps_address_country     ISO country code that address suggestions are limited to ('' = any)
  *   maps_tracking_real       1 | 0                  real map in the live tracking console
+ *   maps_show_<layer>        1 | 0                  what Google maps show (sl_mapsLayers: shops, places, parks…)
+ *   maps_ctl_<control>       1 | 0                  controls on every map (sl_mapsControls: zoom, full screen…)
+ *   maps_min_zoom / maps_max_zoom                    farthest and closest zoom people can reach
+ *   maps_bounds_km           0..5000                keep maps within this distance of the opening point (0 = no limit)
  *
  * Older key stores stay in sync (saving writes them too): cdb_settings.apikey / latitude / longitude
  * (legacy Google settings) and cdb_delivery_config.browser_key / server_key (delivery pricing). Reading
@@ -35,6 +39,37 @@ function sl_mapsChoices(): array
         'google_theme' => ['default' => 'Google default', 'light' => 'Light (soft grey)', 'dark' => 'Dark', 'clean' => 'Clean (no shops or points of interest)'],
         'osm_style' => ['standard' => 'OpenStreetMap standard', 'light' => 'Light (CARTO Positron)', 'dark' => 'Dark (CARTO Dark Matter)', 'topo' => 'Topographic (OpenTopoMap)', 'satellite' => 'Satellite (Esri World Imagery)'],
         'address_provider' => ['auto' => 'Automatic (Google when a key is set)', 'google' => 'Google Places', 'osm' => 'OpenStreetMap (Nominatim)'],
+    ];
+}
+
+/** What a map shows (Google maps): key => [label, hint, on by default, Google style rules used when it is switched off]. */
+function sl_mapsLayers(): array
+{
+    $off = fn(string $type, string $el = 'all') => ['featureType' => $type, 'elementType' => $el, 'stylers' => [['visibility' => 'off']]];
+    return [
+        'shops' => ['Shops, restaurants and businesses', 'Business pins and names', true, [$off('poi.business')]],
+        'places' => ['Schools, hospitals, churches and other places', 'Public places of interest', true, [$off('poi.attraction'), $off('poi.government'), $off('poi.medical'), $off('poi.place_of_worship'), $off('poi.school'), $off('poi.sports_complex')]],
+        'parks' => ['Parks and green areas', 'Park names and icons', true, [$off('poi.park', 'labels')]],
+        'transit' => ['Bus stations, rail and airports', 'Public transport lines and stops', true, [$off('transit')]],
+        'road_labels' => ['Street names', 'Names written along roads', true, [$off('road', 'labels.text')]],
+        'road_numbers' => ['Highway numbers', 'Road number shields (N1, A1…)', true, [$off('road', 'labels.icon')]],
+        'area_names' => ['Neighbourhood names', 'Suburb and area names', true, [$off('administrative.neighborhood', 'labels'), $off('administrative.land_parcel', 'labels')]],
+        'water_labels' => ['Sea, river and lake names', 'Names on water', true, [$off('water', 'labels')]],
+    ];
+}
+
+/** Map controls people get: key => [label, hint, on by default, Google maps only]. */
+function sl_mapsControls(): array
+{
+    return [
+        'zoom' => ['Zoom buttons', '+ and − buttons on the map', true, false],
+        'fullscreen' => ['Full-screen button', 'Open the map over the whole screen', true, false],
+        'maptype' => ['Map / Satellite switch', 'Let people switch to satellite pictures', false, false],
+        'scale' => ['Distance scale', 'A scale bar in km', false, false],
+        'streetview' => ['Street View', 'The little yellow person (Google only)', false, true],
+        'scroll' => ['Zoom with the mouse wheel', 'Off: hold Ctrl (or use two fingers) to zoom, so pages scroll normally', true, false],
+        'drag' => ['Move the map by dragging', 'Off: the map stays where it opens', true, false],
+        'dblclick' => ['Zoom in with a double click', '', true, false],
     ];
 }
 
@@ -115,7 +150,34 @@ function sl_mapsConfig(): array
         'addressProviderSet' => $addr, 'addressProvider' => $addrUse === 'google' && $browser === '' ? 'osm' : $addrUse,
         'country' => strtoupper(preg_replace('/[^A-Za-z]/', '', sl_setting('maps_address_country', 'GH'))),
         'trackingReal' => sl_setting('maps_tracking_real', '1') === '1',
+        'layers' => array_map(fn($k) => sl_setting('maps_show_' . $k, sl_mapsLayers()[$k][2] ? '1' : '0') === '1', array_combine(array_keys(sl_mapsLayers()), array_keys(sl_mapsLayers()))),
+        'controls' => array_map(fn($k) => sl_setting('maps_ctl_' . $k, sl_mapsControls()[$k][2] ? '1' : '0') === '1', array_combine(array_keys(sl_mapsControls()), array_keys(sl_mapsControls()))),
+        'minZoom' => max(2, min(21, (int) sl_setting('maps_min_zoom', '2'))), 'maxZoom' => max(2, min(21, (int) sl_setting('maps_max_zoom', '20'))),
+        'boundsKm' => max(0, min(5000, (int) sl_setting('maps_bounds_km', '0'))),
     ];
+}
+
+/** Google style array: the theme plus a rule for every map feature switched off. */
+function sl_mapsStyles(string $theme, array $layers): array
+{
+    $st = sl_mapsGoogleStyles($theme);
+    foreach (sl_mapsLayers() as $k => $l) {
+        if (empty($layers[$k])) {
+            $st = array_merge($st, $l[3]);
+        }
+    }
+    return $st;
+}
+
+/** [[south, west], [north, east]] box around the opening point, or null for no limit. */
+function sl_mapsBounds(array $c): ?array
+{
+    if (empty($c['boundsKm'])) {
+        return null;
+    }
+    $dLat = $c['boundsKm'] / 111.32;
+    $dLng = $c['boundsKm'] / max(1, 111.32 * cos(deg2rad($c['lat'])));
+    return [[max(-85, $c['lat'] - $dLat), max(-180, $c['lng'] - $dLng)], [min(85, $c['lat'] + $dLat), min(180, $c['lng'] + $dLng)]];
 }
 
 /** What browsers get (window.SL_MAPS): no server key. */
@@ -124,8 +186,10 @@ function sl_mapsPublic(): array
     $c = sl_mapsConfig();
     $t = sl_mapsOsmTiles()[$c['osmStyle']];
     return ['provider' => $c['provider'], 'key' => $c['provider'] === 'google' || $c['addressProvider'] === 'google' ? $c['browserKey'] : '',
-        'type' => $c['googleType'], 'styles' => sl_mapsGoogleStyles($c['googleTheme']), 'theme' => $c['googleTheme'], 'traffic' => $c['traffic'],
+        'type' => $c['googleType'], 'styles' => sl_mapsStyles($c['googleTheme'], $c['layers']), 'theme' => $c['googleTheme'], 'traffic' => $c['traffic'],
         'tiles' => ['url' => $t[0], 'attr' => $t[1], 'max' => $t[2], 'sub' => $t[3], 'style' => $c['osmStyle']],
+        'sat' => (fn($x) => ['url' => $x[0], 'attr' => $x[1], 'max' => $x[2], 'sub' => $x[3], 'style' => 'satellite'])(sl_mapsOsmTiles()['satellite']),
+        'controls' => $c['controls'], 'minZoom' => $c['minZoom'], 'maxZoom' => $c['maxZoom'], 'bounds' => sl_mapsBounds($c),
         'center' => [$c['lat'], $c['lng']], 'zoom' => $c['zoom'], 'address' => $c['addressProvider'], 'country' => $c['country'], 'trackingReal' => $c['trackingReal'],
         'lib' => ['leafletJs' => cdp_asset('assets/vendor/libs/leaflet/leaflet.js'), 'leafletCss' => cdp_asset('assets/vendor/libs/leaflet/leaflet.css'),
             'mutantJs' => cdp_asset('assets/vendor/libs/leaflet-googlemutant/Leaflet.GoogleMutant.js')]];
@@ -169,6 +233,19 @@ function sl_mapsSave(array $in, int $uid): array
     if ($zoom < 2 || $zoom > 18) {
         $e['zoom'] = 'Zoom from 2 to 18';
     }
+    $prefs = !empty($in['map_prefs']);            // forms without the look and controls sections keep what is saved
+    $cur = sl_mapsConfig();
+    $minZ = $prefs ? (int) ($one('min_zoom') ?: 2) : $cur['minZoom'];
+    $maxZ = $prefs ? (int) ($one('max_zoom') ?: 20) : $cur['maxZoom'];
+    if ($minZ < 2 || $maxZ > 21 || $minZ > $maxZ) {
+        $e['min_zoom'] = 'Closest and farthest zoom between 2 and 21, farthest first';
+    } elseif ($zoom < $minZ || $zoom > $maxZ) {
+        $e['zoom'] = 'The opening zoom must sit between the farthest and closest zoom';
+    }
+    $bKm = !$prefs ? $cur['boundsKm'] : ($one('bounds_km') === '' ? 0 : (int) $one('bounds_km'));
+    if ($bKm < 0 || $bKm > 5000) {
+        $e['bounds_km'] = 'From 0 (no limit) to 5000 km';
+    }
     $country = strtoupper($one('address_country'));
     if ($country !== '' && !preg_match('/^[A-Z]{2}$/', $country)) {
         $e['address_country'] = 'Two-letter country code, e.g. GH';
@@ -189,6 +266,17 @@ function sl_mapsSave(array $in, int $uid): array
     sl_settingSet('maps_center_lng', (string) round((float) $lng, 6), $uid);
     sl_settingSet('maps_zoom', (string) $zoom, $uid);
     sl_settingSet('maps_address_country', $country, $uid);
+    if ($prefs) {
+        foreach (array_keys(sl_mapsLayers()) as $k) {
+            sl_settingSet('maps_show_' . $k, !empty($in['show_' . $k]) ? '1' : '0', $uid);
+        }
+        foreach (array_keys(sl_mapsControls()) as $k) {
+            sl_settingSet('maps_ctl_' . $k, !empty($in['ctl_' . $k]) ? '1' : '0', $uid);
+        }
+    }
+    sl_settingSet('maps_min_zoom', (string) $minZ, $uid);
+    sl_settingSet('maps_max_zoom', (string) $maxZ, $uid);
+    sl_settingSet('maps_bounds_km', (string) $bKm, $uid);
     foreach ($keys as $k => $v) {
         sl_settingSet('maps_' . $k, $v, $uid);
     }

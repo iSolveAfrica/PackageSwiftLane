@@ -13,5 +13,5 @@ require_once 'helpers/sl_maps.php';
 $c = sl_mapsConfig();
 $d = ['c' => $c, 'choices' => sl_mapsChoices(), 'tiles' => sl_mapsOsmTiles(), 'styles' => array_map('sl_mapsGoogleStyles', array_combine(array_keys(sl_mapsChoices()['google_theme']), array_keys(sl_mapsChoices()['google_theme']))),
     'browserMask' => sl_mapsMask($c['browserKey']), 'serverMask' => sl_mapsMask($c['serverKey']), 'envBrowser' => (bool) getenv('CDP_GOOGLE_MAPS_BROWSER_KEY'), 'envServer' => (bool) getenv('CDP_GOOGLE_MAPS_SERVER_KEY'),
-    'country' => sl_setting('maps_address_country', 'GH')];
+    'country' => sl_setting('maps_address_country', 'GH'), 'layers' => sl_mapsLayers(), 'controls' => sl_mapsControls()];
 sl_render('MapsSettings', ['id' => 'maps', 'title' => 'Maps & addresses', 'board' => 'MapsSettings', 'scripts' => ['dataJs/sl/maps_settings.js']], $d);

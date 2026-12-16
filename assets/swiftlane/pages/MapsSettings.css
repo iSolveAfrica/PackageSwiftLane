@@ -9,3 +9,8 @@
 .ms-opt input{margin-top:3px}
 .ms-opt-b{display:grid;gap:2px}.ms-opt-b small{color:var(--muted);font-size:13px}
 [data-ms-when][hidden]{display:none!important}
+.ms-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ms-check{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);cursor:pointer}
+.ms-check small{display:block;color:var(--mut);font-size:12px;margin-top:2px}.ms-check input{margin-top:3px}
+.ms-check:has(input:checked){border-color:var(--ink,#161615)}
+@media(max-width:700px){.ms-checks{grid-template-columns:1fr}}
