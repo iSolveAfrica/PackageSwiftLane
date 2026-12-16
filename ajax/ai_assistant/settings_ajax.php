@@ -18,6 +18,7 @@
 
 require_once("../../loader.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
+require_once(__DIR__ . '/../../helpers/voice_presets.php');
 require_once(__DIR__ . '/../../helpers/ai_assistant_llm.php');
 require_login();
 
@@ -126,7 +127,8 @@ switch ($action) {
             'suggest_pages' => !empty($_POST['suggest_pages']) && $_POST['suggest_pages'] !== '0' ? '1' : '0',
             // voice (dataJs/sl/voice.js, ajax/sl/voice_ajax.php)
             'voice_tts'     => ($_POST['voice_tts'] ?? 'auto') === 'browser' ? 'browser' : 'auto',
-            'voice_name'    => in_array($_POST['voice_name'] ?? '', ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer', 'verse'], true) ? $_POST['voice_name'] : 'onyx',
+            'voice_name'    => isset(sl_voicePresets()[$_POST['voice_name'] ?? '']) ? $_POST['voice_name'] : 'gh_man',
+            'voice_tone'    => isset(sl_voiceTones()[$_POST['voice_tone'] ?? '']) ? $_POST['voice_tone'] : 'warm',
             'voice_lang'    => preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', (string) ($_POST['voice_lang'] ?? '')) ? $_POST['voice_lang'] : 'en-GB',
         ];
         foreach (array_keys($providers) as $p) {

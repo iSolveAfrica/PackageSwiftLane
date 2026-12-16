@@ -248,7 +248,8 @@ if (!function_exists('cdp_aiSettings')) {
             'instructions'   => '',        // extra house rules for the assistant
             'suggest_pages'  => '1',       // let the assistant file page ideas
             'voice_tts'      => 'auto',    // auto: the OpenAI voice when key_openai is set, else the browser's | browser
-            'voice_name'     => 'onyx',    // OpenAI voice for Mr. GEE (alloy, ash, ballad, coral, echo, fable, nova, onyx, sage, shimmer, verse)
+            'voice_name'     => 'gh_man',  // default voice preset (helpers/voice_presets.php): gh_man, gh_woman or a plain OpenAI voice
+            'voice_tone'     => 'warm',    // default tone: warm, professional, cheerful, calm, energetic
             'voice_lang'     => 'en-GB',   // language the microphone listens for
         ];
     }
