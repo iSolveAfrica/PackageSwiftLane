@@ -42,6 +42,7 @@
     return '<!doctype html>\n' + doc.documentElement.outerHTML;
   }
   function friendlyTools(container) {
+    if (!container) return;
     var tools = Array.from(container.querySelectorAll(':scope > .ai-tool'));
     if (!tools.length) return;
     var labels = { list_pages: 'Found related pages', count_records: 'Checked record counts', list_records: 'Reviewed records', suggest_page: 'Saved a page idea', system_overview: 'Checked the overview', track_shipment: 'Checked tracking', get_record: 'Read record details', remember_fact: 'Saved a fact' };

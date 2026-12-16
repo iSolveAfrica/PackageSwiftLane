@@ -11,7 +11,7 @@
     var chips = document.getElementById('ak-chips'); if (chips) chips.remove();
     var m = document.createElement('div'); m.className = 'mx-msg ' + (me ? 'me' : 'ai');
     (tools || []).forEach(function (t) { var s = document.createElement('small'); s.textContent = '⌕ ' + (t.name || '') + (t.summary ? ' · ' + t.summary : ''); m.appendChild(s); });
-    var p = document.createElement(me ? 'p' : 'div'); if (!me) p.className = 'mx-ans'; if (me) p.textContent = text; else render(p, text); m.appendChild(p);
+    var p = document.createElement(me ? 'p' : 'div'); if (!me) p.className = 'mx-ans'; m.appendChild(p); if (me) p.textContent = text; else render(p, text); // in the bubble first: the renderer reads its tool lines
     var tm = document.createElement('small'); tm.textContent = now(); m.appendChild(tm);
     th.appendChild(m); m.scrollIntoView({ block: 'end' }); return m;
   }
@@ -19,7 +19,7 @@
     text = (text || '').trim();
     if (!text || !live) return;
     bubble(true, text); q.value = '';
-    var t = bubble(false, ''); t.querySelector('p,.mx-ans').textContent = '…';
+    var t = bubble(false, ''); t.querySelector('p,.mx-ans').textContent = '…'; t.querySelector('p,.mx-ans').classList.add('wait'); // not an answer (voice.js skips .wait)
     var spoken = !!form.__voiceTurn; form.__voiceTurn = false; // spoken question (dataJs/sl/voice.js)
     SL.post(url, { action: 'send', message: text, conversation_id: conv, voice: spoken ? 1 : 0 }).then(function (j) {
       t.remove();
