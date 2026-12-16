@@ -898,7 +898,8 @@ function sl_newShipmentData($user, $core, bool $client): array
     $mode = 'air'; // Sea packages use their dedicated registration flow.
     $d = [
         'client' => $client, 'mode' => $mode,
-        'prefix' => (string) ($settings->prefix ?? 'SL-'), 'nextNo' => (string) cdp_uidNext('order_no'),
+        'prefix' => (string) ($settings->prefix ?? 'SL-'), 'nextNo' => (string) ($client ? cdp_uidNext('order_no') : cdp_uidHold('order_no', $uid)),   // staff: the number is issued to them (helpers/unique_ids.php)
+        'unsavedNos' => $client ? [] : array_slice(cdp_uidUnsavedFor('order_no', $uid), 1, 5),
         'numberCountries' => sl_rows('SELECT name, iso2 FROM cdb_countries WHERE is_active = 1 AND iso2 <> "" ORDER BY name'),
         'agencies' => $look['agencies'], 'offices' => $look['offices'], 'couriers' => $look['couriers'], 'packaging' => $look['packaging'], 'delitimes' => $look['delitimes'], 'services' => $look['services'],
         'statuses' => $core->cdp_getStatusByType(1) ?: $look['statuses'], 'payTerms' => sl_rows('SELECT id, label, days FROM cdb_payment_methods ORDER BY id'), 'payModes' => $look['payments'],

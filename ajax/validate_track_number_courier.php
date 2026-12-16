@@ -29,4 +29,6 @@ require_once(__DIR__ . "/../helpers/unique_ids.php");
 // same existence check the save handlers use (real table + reservations), so
 // the form and the server can never disagree.
 $search = isset($_REQUEST['track']) ? cdp_sanitize($_REQUEST['track']) : '';
-echo json_encode(cdp_uidExists('order_no', $search));
+// Your own unsaved number is available to you; saved numbers and numbers
+// issued to someone else are not.
+echo json_encode(cdp_uidTakenFor('order_no', $search, $_SESSION['userid'] ?? 0));

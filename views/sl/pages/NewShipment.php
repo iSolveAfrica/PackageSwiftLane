@@ -49,7 +49,11 @@ $unit = h($d['rates']['weight']);
     <div class="ns-num">
       <span class="sl-lab">Shipment number</span>
       <strong class="ns-number-value"><span data-ns-prefix><?= h($d['prefix']) ?></span><span data-ns-number><?= h($d['nextNo']) ?></span></strong>
-      <span class="sl-hint">Reserved when you save. The next free number is used if this one is taken.</span>
+      <?php if ($client): ?><span class="sl-hint">Reserved when you save. The next free number is used if this one is taken.</span>
+      <?php else: ?><span class="sl-hint">Issued to you. Nobody else can use it, and the shipment is saved with exactly this number or not at all.</span>
+      <div class="row g8 wrap"><button type="button" class="sl-btn ghost sm" data-ns-newnum><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Get a new number</button></div>
+      <?php if (!empty($d['unsavedNos'])): ?><div class="ns-unsaved" role="note"><b>Not saved yet:</b> <?php foreach ($d['unsavedNos'] as $u): ?><span class="sl-pill warn"><?= h($d['prefix'] . $u->value) ?></span> <?php endforeach; ?><small>Numbers issued to you that no shipment uses. Do not put them on a box.</small></div><?php endif; ?>
+      <?php endif; ?>
       <?php if (!$client): ?>
       <div class="row g8 wrap ns-country-row">
         <button type="button" class="sl-btn ghost sm" data-ns-number-change aria-expanded="false"><i class="ic ic-sm i-pin" aria-hidden="true"></i>Change country</button>

@@ -114,3 +114,4 @@
   .ns-form .ns-s1{order:1}.ns-form .ns-s2{order:2}.ns-form .split>.b{order:3}.ns-form .ns-s4{order:4}
   .ns-price{position:static}
 }
+.ns-unsaved{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:13px}.ns-unsaved small{flex-basis:100%;color:var(--muted)}
