@@ -97,6 +97,7 @@
 
     <main class="sl-main<?= !empty($slPage['mainClass']) ? ' ' . h($slPage['mainClass']) : '' ?>" id="sl-main" tabindex="-1">
       <div class="sl-wrap<?= !empty($slPage['wide']) ? ' wide' : '' ?>">
+<?php if (!empty($GLOBALS['slProtected']) && function_exists('sl_protectedChrome')) sl_protectedChrome(); /* Developer / Finance: protection strip, watermark, idle lock */ ?>
 <?php if (!empty($_SESSION['imp_original_username'])): ?>
         <div class="sl-banner warn"><i class="ic ic-sm i-eye" aria-hidden="true"></i>You are viewing the app as <b><?= h($slName) ?></b>. <a href="view_as.php?stop=1" class="fw5">Exit view mode</a></div>
 <?php endif; ?>

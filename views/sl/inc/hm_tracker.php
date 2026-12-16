@@ -16,7 +16,7 @@ if ($hmTok !== ''):
     $hmRoot = function_exists('sl_pwa_root') ? sl_pwa_root() : '';
     $hmBoard = (string) ($slPage['board'] ?? '');
     $hmCfg = ['url' => $hmRoot . 'ajax/sl/hm_collect.php', 'tok' => $hmTok, 'lib' => cdp_asset($hmRoot . 'assets/vendor/rrweb/rrweb-record-2.2.2.min.js'),
-        'idle' => HM_IDLE_SECONDS, 'rec' => $hmBoard !== 'Monitor' && basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) !== 'monitor.php'];
+        'idle' => HM_IDLE_SECONDS, 'rec' => $hmBoard !== 'Monitor' && basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) !== 'monitor.php' && empty($GLOBALS['slProtected'])]; // protected areas: actions only, never a page recording
 ?>
 <script>window.SL_HM = <?= json_encode($hmCfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) ?>;</script>
 <script defer src="<?= h(cdp_asset($hmRoot . 'dataJs/sl/hm_tracker.js')) ?>"></script>

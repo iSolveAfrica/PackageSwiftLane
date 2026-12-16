@@ -39,6 +39,7 @@
   }
   /* What is on screen: the visible text of the page's main area (tables come through row by row). */
   function pageText() {
+    if (box.getAttribute('data-protected') === '1') return '[Protected page: its contents are not sent to the AI provider. Answer with the tools.]';
     var main = document.getElementById('sl-main') || document.querySelector('main') || document.body;
     var t = (main.innerText || '').replace(/ /g, ' ').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
     return t.length > 9000 ? t.slice(0, 9000) + '\n[…page continues]' : t;

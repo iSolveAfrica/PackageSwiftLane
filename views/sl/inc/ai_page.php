@@ -71,7 +71,7 @@ if ($aiBoard==='Accounting') {
 $aiClientAsk = ['Where are my parcels?', 'Do I owe anything?', 'When will my next parcel arrive?', 'How do I book a pickup?'];
 $aiSuggest = $aiClient ? $aiClientAsk : ($aiAsk[$aiBoard] ?? ['Explain this page', 'What do the numbers here mean?', 'What needs attention here?', 'Which other pages relate to this?']);
 ?>
-<div class="sl-ai" id="sl-ai" hidden data-board="<?= h($aiBoard) ?>" data-title="<?= h($aiTitle) ?>" data-full="<?= h(sl_route('StaffAI')) ?>">
+<div class="sl-ai" id="sl-ai" hidden<?= !empty($GLOBALS['slProtected']) ? ' data-protected="1"' : '' ?> data-board="<?= h($aiBoard) ?>" data-title="<?= h($aiTitle) ?>" data-full="<?= h(sl_route('StaffAI')) ?>">
   <div class="sl-ai-panel" role="dialog" aria-modal="false" aria-labelledby="sl-ai-h">
     <header class="sl-ai-head">
       <span class="sl-ai-ic"><i class="ic i-ai" aria-hidden="true"></i></span>

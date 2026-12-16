@@ -18,6 +18,8 @@ if (!isset($user) || !($user instanceof User)) {
 if (!isset($core) || !($core instanceof Core)) {
     $core = new Core();
 }
+require_once CDP_ROOT . '/helpers/protected_area.php'; // Developer and Finance pages: password confirmation, audit, no caching
+if (($slProtArea = sl_protectedAreaOf((string) ($slPage['board'] ?? '') ?: sl_boardForScript())) !== '') sl_protectedGuard($slProtArea, trim(strip_tags((string) ($GLOBALS['title'] ?? ''))));
 require __DIR__ . '/../sl/inc/shell_vars.php';
 require_once CDP_ROOT . '/helpers/sl_mobile.php';
 echo '<script>document.body.dataset.mobileRole=' . json_encode(sl_bodyRole()) . ';</script>';
