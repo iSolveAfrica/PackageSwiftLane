@@ -1,6 +1,6 @@
 <?php
 /**
- * Security & DevOps module: one place for every developer, security and operations page.
+ * Dev & Sec module: one place for every developer, security and operations page.
  *
  *   sl_secopsMenu($user)    grouped menu (Observe / Respond / Ship / Secure / Settings) of the pages this user may open
  *   sl_secopsBoards()       boards that belong to the module: the shell shows the module bar on them
@@ -59,7 +59,6 @@ function sl_secopsMenu($user): array
         ]],
         ['Settings', [
             ['modules', 'Modules', 'ModuleController', 'i-sliders', $p('view_developer'), 'Switch platform modules on and off'],
-            ['costs', 'Message costs', 'DevBilling', 'i-dollar', $p(['view_developer', 'view_message_logs']), 'SMS, WhatsApp and e-mail spend'],
             ['ai', 'AI centre', 'AiCenter', 'i-ai', $p('ai:manage'), 'AI provider, model, voice and usage'],
         ]],
     ];
@@ -76,7 +75,7 @@ function sl_secopsBoards(): array
 {
     return ['DevOverview', 'DevServices', 'DevLogs', 'DevMetrics', 'DevTraces', 'ApiMonitor', 'DevAlerts', 'DevIssues', 'Monitor', 'SystemLogs',
         'DevDeployments', 'DevInfrastructure', 'DevDatabase', 'DevIntegrations', 'DevEngineering', 'SecurityCenter', 'DevSecurity', 'DevAccess',
-        'ModuleController', 'DevBilling', 'MessageCosts'];
+        'ModuleController'];   // Message costs lives under Notifications & Messages, not here
 }
 
 /** Live figures for the strip; each links to the page that explains it. */

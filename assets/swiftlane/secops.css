@@ -1,4 +1,4 @@
-/* Security & DevOps module bar (views/sl/inc/secops_bar.php). Uses the theme tokens, so it fits the dark
+/* Dev & Sec module bar (views/sl/inc/secops_bar.php). Uses the theme tokens, so it fits the dark
    DevOps pages and the light Security Center / Activity monitor pages alike. */
 .so-bar{position:relative;z-index:30;display:flex;flex-direction:column;gap:10px;margin:0 0 18px;padding:12px 14px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 6px 18px rgba(15,23,42,.05)}
 .so-top{display:flex;align-items:center;gap:14px;min-width:0;flex-wrap:wrap}
@@ -83,3 +83,23 @@
 .so-ips b{color:#EF4444;margin-left:4px}
 @media (max-width:1100px){.so-sec-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.so-sec-grid{grid-template-columns:1fr}}
+
+/* top row: brand, live note, jump · then the status figures as an even row of tiles */
+.so-top{justify-content:space-between}
+.so-live{display:inline-flex;align-items:center;gap:7px;margin-left:auto;font-size:12px;color:var(--muted)}
+.so-live i{width:7px;height:7px;border-radius:50%;background:#10B981;box-shadow:0 0 0 3px color-mix(in srgb,#10B981 22%,transparent)}
+.so-bar .so-pulse{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;overflow:visible;flex:none}
+.so-tile{--tone:#10B981;position:relative;display:flex;flex-direction:column;gap:3px;height:100%;padding:10px 12px 10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--field);color:var(--ink);text-decoration:none;overflow:hidden;transition:transform .15s,border-color .15s,box-shadow .15s}
+.so-tile::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--tone)}
+.so-tile:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--tone) 55%,var(--line));box-shadow:0 8px 18px -12px color-mix(in srgb,var(--tone) 70%,transparent)}
+.so-t-l{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.so-t-l i{width:7px;height:7px;border-radius:50%;background:var(--tone)}
+.so-tile b{font-size:19px;font-weight:650;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.so-tile small{font-size:11.5px;color:color-mix(in srgb,var(--tone) 70%,var(--muted))}
+.so-t-bar{display:block;height:4px;margin-top:4px;border-radius:4px;background:color-mix(in srgb,var(--tone) 18%,var(--line))}.so-t-bar span{display:block;height:100%;border-radius:4px;background:var(--tone)}
+.so-tile.t-ok{--tone:#10B981}.so-tile.t-warn{--tone:#F59E0B}.so-tile.t-bad{--tone:#EF4444}.so-tile.t-info{--tone:#3B82F6}
+.so-tile.t-bad{background:color-mix(in srgb,#EF4444 7%,var(--field));border-color:color-mix(in srgb,#EF4444 35%,var(--line))}
+.so-tile.t-bad .so-t-l i{animation:so-blink 1.6s infinite}
+@keyframes so-blink{50%{opacity:.35}}
+@media(max-width:700px){.so-bar .so-pulse{grid-template-columns:repeat(2,minmax(0,1fr))}.so-live{display:none}}
+@media(prefers-reduced-motion:reduce){.so-tile.t-bad .so-t-l i{animation:none}}

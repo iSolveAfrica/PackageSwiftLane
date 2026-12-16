@@ -1,4 +1,4 @@
-/* Security & DevOps module bar: group menus and the Ctrl+K jump box (views/sl/inc/secops_bar.php). */
+/* Dev & Sec module bar: group menus and the Ctrl+K jump box (views/sl/inc/secops_bar.php). */
 (function () {
   'use strict';
   var bar = document.querySelector('[data-so]');
