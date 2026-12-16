@@ -79,9 +79,15 @@ if (!function_exists('cdp_uidScopes')) {
             scope      VARCHAR(40) NOT NULL,
             value      VARCHAR(64) NOT NULL,
             created_at DATETIME    NOT NULL,
-            PRIMARY KEY (scope, value)
+            held_by    INT         NULL,
+            status     VARCHAR(10) NOT NULL DEFAULT 'used',
+            status_at  DATETIME    NULL,
+            PRIMARY KEY (scope, value),
+            KEY idx_uid_held (scope, held_by, status)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         $db->cdp_execute();
+        // Same shape as main (numbers issued per person: held_by, status, status_at), so main's rows load here.
+        // An older registry gets the columns from migrations/2026_12_16_main_schema_parity.sql.
     }
 
     /** Number of digits configured for a scope (falls back to 6). */

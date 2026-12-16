@@ -131,8 +131,14 @@ function dmg_execute(PDO $pdo, string $path, callable $log): array
         cdp_import_statements($path, function (string $sql) use ($pdo, &$n, $log) {
             $n++;
             $head = strtoupper(substr(ltrim($sql), 0, 6));
-            if (in_array($head, ['SELECT', 'SHOW T', 'SHOW C', 'SHOW I', 'DESCRI'], true) || str_starts_with($head, 'SHOW')) {
-                $q = $pdo->query($sql); $q->fetchAll(); $q->closeCursor();
+            // EXECUTE of a prepared "IF(exists, 'SELECT 1', 'ALTER …')" returns a result set when the step is
+            // skipped; it is read and closed here, or the next statement fails with "unbuffered queries active".
+            if (in_array($head, ['SELECT', 'SHOW T', 'SHOW C', 'SHOW I', 'DESCRI', 'EXECUT'], true) || str_starts_with($head, 'SHOW')) {
+                $q = $pdo->query($sql);
+                do {
+                    if ($q->columnCount() > 0) $q->fetchAll();
+                } while ($q->nextRowset());
+                $q->closeCursor();
             } else {
                 $pdo->exec($sql);
             }

@@ -133,7 +133,7 @@ switch ($op) {
             $sha = hash_file('sha256', $path);
             $job = sl_dbJobStart('upload', ['status' => 'staged', 'file_name' => mb_substr($name, 0, 190), 'stored_name' => $stored, 'file_bytes' => $size, 'sha256' => $sha]);
             sl_dbJobLog($job, 'Uploaded ' . $name . ' (' . sl_dbBytes($size) . ($isGz ? ', ' . sl_dbBytes(filesize($path)) . ' unpacked' : '') . '), sha256 ' . substr($sha, 0, 16) . '…');
-            $plan = cdp_import_plan($path, (new Conexion)->dbh);
+            $plan = cdp_import_plan($path, (new Conexion)->dbh, true);
             try {
                 $nIns = sl_dbScanDump($path);
                 sl_dbJobLog($job, "Strict check: $nIns INSERT statements, values only");
@@ -152,9 +152,10 @@ switch ($op) {
         $tables = array_keys($plan['tables']);
         $existing = sl_dbExistingRows($tables);
         $planOut = ['job' => $job, 'name' => $name, 'bytes' => $size, 'sha256' => $sha, 'issues' => array_slice($plan['issues'], 0, 50),
+            'fixes' => array_slice(array_column($plan['fixes'] ?? [], 'what'), 0, 200),
             'tables' => array_map(fn($t) => ['name' => $t, 'existing' => $existing[$t], 'protected' => sl_dbProtected($t), 'ownerOnly' => sl_dbOwnerOnlyTable($t)], $tables)];
         $_SESSION['sl_dev_db_stage'] = ['job' => $job, 'path' => $path, 'hash' => $sha, 'time' => time(), 'name' => $name, 'plan' => $planOut];
-        sl_dbJobLog($job, count($tables) . ' tables with data, ' . count($plan['issues']) . ' issues');
+        sl_dbJobLog($job, count($tables) . ' tables with data, ' . count($plan['issues']) . ' issues' . (!empty($plan['fixes']) ? ', ' . count($plan['fixes']) . ' tables / columns to add first' : ''));
         $audit('stage', 'Uploaded a database dump', 'Dump staged as job #' . $job . ' (' . sl_dbBytes($size) . '): ' . count($tables) . ' tables', 'success', ['job' => $job, 'sha256' => $sha]);
         sl_json(['success' => true, 'message' => 'Upload checked: ' . count($tables) . ' tables' . ($plan['issues'] ? ', ' . count($plan['issues']) . ' issues to fix first' : ''),
             'plan' => $planOut, 'reload' => true]);
@@ -189,7 +190,7 @@ switch ($op) {
         if (trim((string) ($_POST['confirm'] ?? '')) !== $want) {
             sl_json(['success' => false, 'message' => 'Type ' . $want . ' to confirm', 'errors' => ['confirm' => 'Type exactly: ' . $want]], 422);
         }
-        $mode = ($_POST['mode'] ?? 'empty') === 'replace' ? 'replace' : 'empty';
+        $mode = in_array($_POST['mode'] ?? '', ['merge', 'empty', 'replace'], true) ? (string) $_POST['mode'] : 'merge';
         $reauth();
         // the stage data is in $st; release the session so the user's other tabs keep working
         session_write_close();
@@ -242,7 +243,10 @@ switch ($op) {
             session_write_close();
         }
         $audit('import', 'Imported a database dump', 'Job #' . $job . " imported into " . CDP_DB_NAME . ": {$r['tables']} tables ($mode), backup taken first", 'success', ['job' => $job, 'skipped' => $r['skipped']]);
-        sl_json(['success' => true, 'message' => "Imported {$r['tables']} tables (" . number_format((int) ($r['rows'] ?? 0)) . ' rows). Backup taken first (job #' . $job . ').', 'reload' => true]);
+        sl_json(['success' => true, 'message' => "Imported {$r['tables']} tables (" . number_format((int) ($r['rows'] ?? 0)) . ' rows added'
+            . (!empty($r['filled']) ? ', ' . number_format((int) $r['filled']) . ' already here with blank fields filled in' : '')
+            . (!empty($r['kept']) ? ', ' . number_format((int) $r['kept']) . ' already here and kept unchanged' : '')
+            . (!empty($r['fixes']) ? ', ' . (int) $r['fixes'] . ' missing tables / columns added' : '') . '). Backup taken first (job #' . $job . ').', 'reload' => true]);
         break;
 
     case 'backup_now':
