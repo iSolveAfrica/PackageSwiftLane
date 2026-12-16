@@ -2,7 +2,8 @@
 /**
  * Voice for the AI chats (dataJs/sl/voice.js), for any signed-in person.
  *   POST action=transcribe  audio (file)   → {ok, text}     speech to text, for browsers without their own
- *   POST action=speak       text           → audio/mpeg     the site's voice for Mr. GEE's answers
+ *   POST action=speak       text [voice tone speed] → audio/mpeg   the site's voice for Mr. GEE's answers;
+ *        voice / tone / speed are the person's own choice (helpers/voice_presets.php), else the site default
  * Both use the OpenAI key saved on Tools › Mr. GEE (key_openai). Without it the browser does both (voice.js).
  * Limited to 120 requests an hour per session.
  */
@@ -10,6 +11,7 @@ require_once __DIR__ . '/../../loader.php';
 require_once __DIR__ . '/../../helpers/ajax_guard.php';
 require_once __DIR__ . '/../../helpers/ai_assistant.php';
 require_once __DIR__ . '/../../helpers/ai_assistant_llm.php';
+require_once __DIR__ . '/../../helpers/voice_presets.php';
 require_login();
 $fail = function (string $m, int $code = 400) { http_response_code($code); header('Content-Type: application/json'); echo json_encode(['ok' => false, 'error' => $m]); exit; };
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') $fail('POST required', 405);
@@ -42,10 +44,16 @@ if ($action === 'speak') {
     $text = trim((string) ($_POST['text'] ?? ''));
     if ($text === '') $fail('Nothing to read.');
     $text = mb_substr($text, 0, 4000);
-    $voice = preg_replace('/[^a-z]/', '', (string) cdp_aiSetting('voice_name', 'onyx')) ?: 'onyx';
+    $presets = sl_voicePresets();
+    $preset = (string) ($_POST['voice'] ?? '');
+    if (!isset($presets[$preset])) $preset = (string) cdp_aiSetting('voice_name', 'gh_man');
+    if (!isset($presets[$preset])) $preset = 'gh_man';
+    $tone = (string) ($_POST['tone'] ?? '');
+    if (!isset(sl_voiceTones()[$tone])) $tone = (string) cdp_aiSetting('voice_tone', 'warm');
+    $speed = (string) ($_POST['speed'] ?? 'normal');
     $r = cdp_aiHttp('POST', $base . '/audio/speech', ['Authorization' => 'Bearer ' . $key, 'Content-Type' => 'application/json'],
-        ['model' => 'gpt-4o-mini-tts', 'voice' => $voice, 'input' => $text, 'response_format' => 'mp3',
-         'instructions' => 'You are Mr. GEE, a warm, confident and friendly customer care and operations colleague at a shipping company in Ghana. Speak clearly at a relaxed pace.'], 90);
+        ['model' => 'gpt-4o-mini-tts', 'voice' => $presets[$preset]['voice'], 'input' => $text, 'response_format' => 'mp3',
+         'instructions' => sl_voiceInstructions($preset, $tone, $speed)], 90);
     if ($r['status'] !== 200 || $r['body'] === '') $fail('The voice service did not answer.', 502);
     header('Content-Type: audio/mpeg');
     header('Cache-Control: private, max-age=600');

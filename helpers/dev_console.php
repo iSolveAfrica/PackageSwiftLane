@@ -359,8 +359,8 @@ function sl_devHeaders(): array
             'loader.php sends a conservative policy; if it is missing, another script or the web server removed it.'],
         ['Referrer-Policy', 'Keeps full page addresses (which can hold tracking numbers) from leaking to other websites.', false,
             'loader.php sends strict-origin-when-cross-origin.'],
-        ['Permissions-Policy', 'Switches off browser features the app does not use (microphone) and keeps camera and location to this site.', false,
-            'loader.php sends camera=(self), microphone=(), geolocation=(self).'],
+        ['Permissions-Policy', 'Keeps the camera, microphone (voice chat with the AI, voice notes) and location to this site; other sites framed in a page get none of them.', false,
+            'loader.php sends camera=(self), microphone=(self), geolocation=(self).'],
     ];
     $have = [];
     foreach (headers_list() as $h) {
