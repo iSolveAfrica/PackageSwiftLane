@@ -24,6 +24,7 @@ if (!isset(sl_voiceTones()[$slvTone])) $slvTone = 'warm';
 $slvRoot = function_exists('sl_pwa_root') ? sl_pwa_root() : '';
 $slvCfg = ['url' => $slvRoot . 'ajax/sl/voice_ajax.php', 'stt' => $slvServer ? 'server' : 'browser', 'tts' => $slvServer ? 'server' : 'browser', 'lang' => $slvLang,
     'name' => function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE',
+    'mark' => cdp_asset($slvRoot . 'assets/swiftlane/brand/swift-mark.png'), // the Swift S in voice mode
     'defaults' => ['voice' => $slvPreset, 'tone' => $slvTone, 'speed' => 'normal'], 'user' => (int) ($_SESSION['userid'] ?? 0)] + sl_voiceClientConfig();
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset($slvRoot . 'assets/swiftlane/voice.css')) ?>">

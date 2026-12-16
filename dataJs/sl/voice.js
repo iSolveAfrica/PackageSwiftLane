@@ -35,6 +35,7 @@
     wave: SVG('<path d="M5 10.5v3M9 7.5v9M13 4.5v15M17 8v8M21 10.5v3"/>'),
     play: SVG('<path d="M11 5 6.5 9H3.5v6h3L11 19z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18.25 6.5a8 8 0 0 1 0 11"/>'),
     close: SVG('<path d="M6 6l12 12M18 6 6 18"/>'),
+    text: SVG('<path d="M4 6h16M4 10h16M4 14h10M4 18h7"/>'),
     tune: SVG('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
     check: SVG('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
     playSm: SVG('<path d="M8 5.5v13l10.5-6.5z"/>', ' class="fill"')
@@ -112,7 +113,7 @@
     if (btn) setBtn(btn, true);
     var finish = function (ok) { if (!speaking || speaking.text !== text) return; var s = speaking; speaking = null; if (s.btn) setBtn(s.btn, false); if (s.done) s.done(ok); };
     if (C.tts === 'server' && C.url) { // the site's natural voice
-      if (onCaption) onCaption(text);
+      var slist = chunks(text); if (onCaption) onCaption(-1, slist);
       var fd = new URLSearchParams(); fd.append('action', 'speak'); fd.append('text', text.slice(0, 4000)); fd.append('voice', p.voice); fd.append('tone', p.tone); fd.append('speed', p.speed);
       var tok = document.querySelector('meta[name="csrf-token"]'); if (tok) fd.append('csrf_token', tok.content);
       fetch(C.url, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-CSRF-Token': tok ? tok.content : '', 'X-Requested-With': 'XMLHttpRequest' } })
@@ -120,24 +121,33 @@
         .then(function (b) {
           if (!speaking || speaking.text !== text) return;
           audio = new Audio(URL.createObjectURL(b)); audio.onended = function () { finish(true); }; audio.onerror = function () { finish(false); };
+          // the natural voice gives no sentence events: follow its progress through the text
+          var total = slist.reduce(function (n, x) { return n + x.length; }, 0) || 1, at = -1;
+          audio.ontimeupdate = function () {
+            if (!onCaption || !audio || !audio.duration) return;
+            var want = audio.currentTime / audio.duration * total, n = 0, k = 0;
+            for (; k < slist.length; k++) { n += slist[k].length; if (n >= want) break; }
+            k = Math.min(k, slist.length - 1); if (k !== at) { at = k; onCaption(k, slist); }
+          };
           meterAudio(audio);
           return audio.play();
         })
-        .catch(function () { if (speaking && speaking.text === text) browserSpeak(text, finish, p); });
+        .catch(function () { if (speaking && speaking.text === text) browserSpeak(text, finish, p, true); });
       return;
     }
     browserSpeak(text, finish, p);
   }
-  function browserSpeak(text, finish, p) {
+  function browserSpeak(text, finish, p, started) {
     if (!synth) { finish(false); return; }
     var tone = find(TONES, p.tone), sp = find(SPEEDS, p.speed);
     if (!voice) voice = pickVoice();
     var list = chunks(text), i = 0;
+    if (onCaption && !started) onCaption(-1, list);
     (function next() {
       if (!speaking || speaking.text !== text) return;
       if (i >= list.length) { finish(true); return; }
       var part = list[i++];
-      if (onCaption) onCaption(part);
+      if (onCaption) onCaption(i - 1, list);
       var u = new SpeechSynthesisUtterance(part); if (voice) u.voice = voice; u.lang = voice ? voice.lang : LANG;
       u.rate = Math.max(0.6, Math.min(1.6, (tone.rate || 1) * (sp.rate || 1))); u.pitch = tone.pitch || 1;
       u.onboundary = function () { if (onSpeakLevel) onSpeakLevel(0.55 + Math.random() * 0.45); };
@@ -148,7 +158,7 @@
     var keep = setInterval(function () { if (!speaking || speaking.text !== text) { clearInterval(keep); return; } if (synth.speaking && !synth.paused) { synth.pause(); synth.resume(); } }, 10000);
   }
   var actx = null;
-  function meterAudio(a) { // the orb follows the natural voice
+  function meterAudio(a) { // the S follows the natural voice
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       var src = actx.createMediaElementSource(a), an = actx.createAnalyser(), buf = new Uint8Array(256); an.fftSize = 512;
@@ -175,7 +185,7 @@
         rec.onend = function () { clearTimeout(silenceT); stopMeter(); if (!stopped) { stopped = true; onEnd(finalText.trim()); } };
         try { rec.start(); } catch (e) { onEnd('', 'The microphone is busy. Try again.'); return; }
         silenceT = setTimeout(function () { if (!finalText) self.stop(); }, 8000);
-        if (onLevel && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { // a level for the orb only
+        if (onLevel && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { // a level for the S only
           navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) { if (stopped) { s.getTracks().forEach(function (t) { t.stop(); }); return; } meter = s; levelWatch(s, false); }).catch(function () {});
         }
         return;
@@ -201,7 +211,7 @@
     };
     this.stop = function () { clearTimeout(silenceT); if (rec) { try { rec.stop(); } catch (e) {} } if (mr && mr.state !== 'inactive') mr.stop(); };
     this.abort = function () { stopped = true; clearTimeout(silenceT); stopMeter(); if (rec) { try { rec.abort(); } catch (e) {} } if (mr && mr.state !== 'inactive') { mr.onstop = function () { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); }; mr.stop(); } };
-    function levelWatch(s, ends) { // drives the orb; for the recorder it also stops on 1.6 s of silence
+    function levelWatch(s, ends) { // drives the S; for the recorder it also stops on 1.6 s of silence
       try {
         var A = new (window.AudioContext || window.webkitAudioContext)(), an = A.createAnalyser(), src = A.createMediaStreamSource(s), buf = new Uint8Array(512), quiet = 0, heard = false;
         src.connect(an);
@@ -297,17 +307,23 @@
     if (live && live.on) return;
     var el = document.createElement('div'); el.className = 'slv-live'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Voice mode with ' + NAME);
     el.innerHTML = '<div class="slv-live-top"><span class="slv-chip"><i aria-hidden="true"></i>Live</span><b>' + esc(NAME) + '</b><span class="grow"></span>'
-      + '<span class="slv-who" data-who></span><button type="button" class="slv-ghost" data-set aria-label="Voice and tone">' + ICON.tune + '</button></div>'
-      + '<div class="slv-stage"><div class="slv-orb2" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i><i class="core"></i></div>'
-      + '<p class="slv-state" data-state aria-live="polite">Starting…</p><p class="slv-cap" data-cap></p></div>'
+      + '<span class="slv-who" data-who></span><button type="button" class="slv-ghost" data-tx-toggle aria-pressed="true" aria-label="Show or hide the transcript" title="Transcript">' + ICON.text + '</button>'
+      + '<button type="button" class="slv-ghost" data-set aria-label="Voice and tone" title="Voice &amp; tone">' + ICON.tune + '</button></div>'
+      + '<div class="slv-live-main"><div class="slv-stage">'
+      + '<button type="button" class="slv-mark" data-mark aria-label="Talk to ' + esc(NAME) + '"><i class="h1" aria-hidden="true"></i><i class="h2" aria-hidden="true"></i><i class="ring" aria-hidden="true"></i>'
+      + (C.mark ? '<img src="' + esc(C.mark) + '" alt="" draggable="false">' : '<b class="s" aria-hidden="true">S</b>') + '</button>'
+      + '<p class="slv-state" data-state aria-live="polite">Starting…</p><p class="slv-cap" data-cap></p>'
       + '<div class="slv-live-ctl"><button type="button" class="slv-rb" data-mute aria-pressed="false"><span class="o">' + ICON.mic + '</span><small>Mute</small></button>'
-      + '<button type="button" class="slv-rb end" data-end><span class="o">' + ICON.close + '</span><small>End</small></button></div>';
+      + '<button type="button" class="slv-rb end" data-end><span class="o">' + ICON.close + '</span><small>End</small></button></div></div>'
+      + '<aside class="slv-tx" aria-label="Transcript"><header><b>Transcript</b><small>What you said and what ' + esc(NAME) + ' is saying</small></header>'
+      + '<div class="slv-tx-list" data-tx aria-live="polite"><p class="slv-tx-empty">Start talking. Your words and ' + esc(NAME) + '\'s answers appear here as they are spoken.</p></div></aside></div>';
     document.body.appendChild(el); document.documentElement.classList.add('slv-live-open');
     live = { on: true, el: el, chat: chat, muted: false };
     var who = function () { var p = find(PRESETS, prefs().voice), t = find(TONES, prefs().tone); el.querySelector('[data-who]').textContent = p.label + ' · ' + t.label; };
     who();
     el.querySelector('[data-set]').addEventListener('click', function () { settings(el.querySelector('[data-set]')); var iv = setInterval(function () { if (!setEl || setEl.hidden) { clearInterval(iv); who(); } }, 300); });
     el.querySelector('[data-end]').addEventListener('click', function () { chat.endTalk(); });
+    el.querySelector('[data-tx-toggle]').addEventListener('click', function () { var off = el.classList.toggle('no-tx'); this.setAttribute('aria-pressed', off ? 'false' : 'true'); });
     el.querySelector('[data-mute]').addEventListener('click', function () {
       live.muted = !live.muted; var b = el.querySelector('[data-mute]');
       b.setAttribute('aria-pressed', live.muted ? 'true' : 'false'); b.classList.toggle('on', live.muted);
@@ -316,7 +332,7 @@
     });
     el.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (!setEl || setEl.hidden)) chat.endTalk(); });
     onSpeakLevel = function (l) { if (live && live.el) live.el.style.setProperty('--lvl', l.toFixed(2)); };
-    onCaption = function (t) { if (live && live.el && live.state === 'speaking') live.el.querySelector('[data-cap]').textContent = t; };
+    onCaption = function (i, list) { if (!live || !live.el) return; if (i < 0) txBot(list); else txMark(i); };
     requestAnimationFrame(function () { el.classList.add('in'); el.querySelector('[data-end]').focus(); });
   }
   function liveState(st, label, cap) {
@@ -326,6 +342,33 @@
     if (cap !== undefined) live.el.querySelector('[data-cap]').textContent = cap;
     if (st !== 'speaking' && st !== 'listening') live.el.style.setProperty('--lvl', '0');
   }
+  /* the transcript beside the S: your words live as you speak, the answer sentence by sentence as it is read */
+  function txList() { var l = live && live.el && live.el.querySelector('[data-tx]'); if (l) { var e = l.querySelector('.slv-tx-empty'); if (e) e.remove(); } return l; }
+  function txScroll(l, el) { if (!l) return; var top = el ? el.offsetTop - l.clientHeight / 3 : l.scrollHeight; l.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); }
+  function txUser(t, final) {
+    var l = txList(); if (!l) return;
+    var b = live.userB;
+    if (!b) { b = document.createElement('div'); b.className = 'slv-tx-m me'; b.innerHTML = '<small>You</small><p></p>'; l.appendChild(b); live.userB = b; }
+    b.querySelector('p').textContent = t; b.classList.toggle('typing', !final);
+    if (final) live.userB = null;
+    txScroll(l);
+  }
+  function txDropEmptyUser() { if (live && live.userB && !live.userB.querySelector('p').textContent.trim()) { live.userB.remove(); live.userB = null; } }
+  function txBot(list) {
+    var l = txList(); if (!l) return;
+    if (live.userB) { live.userB.classList.remove('typing'); live.userB = null; }
+    var b = document.createElement('div'); b.className = 'slv-tx-m bot'; b.innerHTML = '<small>' + esc(NAME) + '</small><p></p>';
+    var para = b.querySelector('p');
+    list.forEach(function (x, k) { var sp = document.createElement('span'); sp.textContent = x + ' '; sp.setAttribute('data-i', k); para.appendChild(sp); });
+    l.appendChild(b); live.botB = b; txScroll(l);
+  }
+  function txMark(i) {
+    if (!live || !live.botB) return;
+    var spans = live.botB.querySelectorAll('span[data-i]');
+    spans.forEach(function (sp, k) { sp.classList.toggle('now', k === i); sp.classList.toggle('said', k < i); });
+    if (spans[i]) txScroll(live.el.querySelector('[data-tx]'), spans[i]);
+  }
+  function txDone() { if (live && live.botB) { live.botB.querySelectorAll('span[data-i]').forEach(function (sp) { sp.classList.remove('now'); sp.classList.add('said'); }); live.botB = null; } }
   function liveClose() {
     if (!live) return; var el = live.el; live = null; onSpeakLevel = null; onCaption = null;
     document.documentElement.classList.remove('slv-live-open');
@@ -364,22 +407,22 @@
       if (!canSTT) { toast('Voice typing is not available in this browser. Use Chrome, Edge or Safari, or type your question.'); if (talkOn) endTalk(); return; }
       stopSpeaking();
       before = !talkOn && input.value && !/…$/.test(input.value) ? input.value.trim() + ' ' : '';
-      if (talkOn) { setValue(''); liveState('listening', 'Listening', ''); }
+      if (talkOn) { setValue(''); liveState('listening', 'Listening', 'Speak now. I answer when you pause.'); }
       else { mic.classList.add('on'); mic.innerHTML = ICON.stop; mic.setAttribute('aria-label', 'Stop and send'); form.classList.add('slv-listening'); input.setAttribute('placeholder', 'Listening… speak now'); }
       listening = new Listener(function (t, note) {
-        if (talkOn) { if (live) live.el.querySelector('[data-cap]').textContent = t; if (note) liveState('thinking', 'One moment', t); }
+        if (talkOn) { if (note) liveState('thinking', 'One moment', ''); else txUser(t, false); }
         else setValue(note ? t : before + t);
       }, function (t, err) {
         listening = null; micIdle();
         if (talkOn && live && live.muted) return;
         if (err) {
-          if (talkOn && /did not hear/.test(err)) { liveState('paused', 'Paused', 'I did not hear anything. Tap the orb to talk again.'); return; }
+          if (talkOn && /did not hear/.test(err)) { txDropEmptyUser(); liveState('paused', 'Paused', 'I did not hear anything. Tap the S to talk again.'); return; }
           toast(err); if (talkOn) endTalk(); return;
         }
         var text = (before + (t || '')).trim();
-        if (!text) { if (talkOn) liveState('paused', 'Paused', 'I did not catch that. Tap the orb to talk again.'); return; }
+        if (!text) { if (talkOn) { txDropEmptyUser(); liveState('paused', 'Paused', 'I did not catch that. Tap the S to talk again.'); } return; }
         setValue(text); awaiting = true;
-        if (talkOn) liveState('thinking', 'Thinking', '“' + (text.length > 120 ? text.slice(0, 117) + '…' : text) + '”');
+        if (talkOn) { txUser(text, true); liveState('thinking', 'Thinking', 'Looking it up…'); }
         submit();
       }, function (lvl) { var v = Math.min(1, lvl * 3); if (talkOn && live) live.el.style.setProperty('--lvl', v.toFixed(2)); else mic.style.setProperty('--lvl', v.toFixed(2)); });
       listening.start();
@@ -391,30 +434,31 @@
       if (listening) stopListening(true);
       talkOn = true; awaiting = false; form.classList.add('slv-talking');
       liveMode(api);
-      live.el.querySelector('.slv-orb2').addEventListener('click', function () { if (!live) return; if (speaking) { stopSpeaking(); listen(); } else if (!listening && !live.muted) listen(); });
+      live.el.querySelector('[data-mark]').addEventListener('click', function () { if (!live) return; if (speaking) { stopSpeaking(); listen(); } else if (!listening && !live.muted) listen(); });
       listen();
     }
     function endTalk() { talkOn = false; awaiting = false; form.classList.remove('slv-talking'); if (listening) listening.abort(); listening = null; micIdle(); stopSpeaking(); liveClose(); }
     api.listen = listen; api.endTalk = endTalk; api.stopListening = stopListening;
     talk.addEventListener('click', function () { if (talkOn) endTalk(); else startTalk(); });
-    form.addEventListener('submit', function () { if (!listening && input.value.trim()) { awaiting = true; if (talkOn) liveState('thinking', 'Thinking'); } setTimeout(syncEmpty, 0); }, true);
+    form.addEventListener('submit', function () { if (!listening && input.value.trim()) { awaiting = true; if (talkOn) { if (!form.__voiceTurn) txUser(input.value.trim(), true); liveState('thinking', 'Thinking', 'Looking it up…'); } /* spoken turns are already in the transcript */ } setTimeout(syncEmpty, 0); }, true);
 
     /* answers: a Listen button on each, read aloud in voice mode */
     function decorate(el) {
       if (!el || el.__voiced || el.nodeType !== 1) return;
       if (waitSel && (el.matches(waitSel) || el.querySelector(waitSel))) return;
-      var text = el.innerText || ''; if (!text.trim()) return;
+      var text = el.innerText || ''; if (!/[\p{L}\p{N}]/u.test(text)) return; // empty or a placeholder such as …
       el.__voiced = true;
       var b = el.querySelector('.slv-say'); // the answer renderer may have added it already (dataJs/sl/ai_response.js)
       if (!b) { el.appendChild(sayButton(function () { return clean(el); })); b = el.querySelector('.slv-say'); }
       if (awaiting) {
         awaiting = false;
         if (talkOn) {
-          liveState('speaking', 'Speaking', '');
+          liveState('speaking', 'Speaking', 'Tap the S to interrupt.');
           speak(clean(el), b, function (ok) {
+            txDone();
             if (!talkOn) return;
             if (live && live.muted) { liveState('muted', 'Muted', 'Tap Unmute when you want to talk.'); return; }
-            if (ok) setTimeout(function () { if (talkOn && !listening) listen(); }, 350); else liveState('paused', 'Paused', 'Tap the orb to talk again.');
+            if (ok) setTimeout(function () { if (talkOn && !listening) listen(); }, 350); else liveState('paused', 'Paused', 'Tap the S to talk again.');
           });
         }
       }
