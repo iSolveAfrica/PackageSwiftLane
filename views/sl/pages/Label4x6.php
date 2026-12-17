@@ -21,9 +21,9 @@ $pp = $p; $ppTeam = $user->cdp_hasPermission('view_tools'); $ppScope = 'me';
   <?php if (!$d['test']): ?><a class="sl-btn ghost" href="<?= h(sl_url(['size' => '12'])) ?>">Small label</a><a class="sl-btn ghost" href="<?= sl_route('LabelStudio', ['id' => $d['labels'][0]['id'] ?? null]) ?>">Label options</a><?php endif; ?>
   <details class="lb-pp"><summary class="sl-btn ghost"><i class="ic ic-sm i-sliders" aria-hidden="true"></i>Printer: <?= h($p['name']) ?> · <?= h($page['label']) ?></summary><div class="lb-pp-in"><?php include __DIR__ . '/partials/printer_panel.php'; ?></div></details>
 </div><?php endif; ?>
-<?php foreach ($d['labels'] as $l): ?>
-<div class="sl-page<?= $p['big'] === 'a4' ? ' a4' : '' ?>">
-<div class="lb lb46<?= $p['big'] === '44' ? ' sq' : '' ?><?= $p['dark'] ? ' dark' : '' ?><?= $p['border'] ? '' : ' nob' ?><?= $d['test'] ? ' test' : '' ?>" style="<?= h(sl_printerStyle($p)) ?>">
+<?php foreach ($d['labels'] as $l): for ($cp = 0; $cp < (int) ($p['copies'] ?? 1); $cp++): ?>
+<div class="sl-page<?= $p['big'] === 'a4' ? ' a4' : '' ?><?= !empty($p['rotate']) ? ' rot' : '' ?>">
+<div class="lb lb46<?= $p['big'] === '44' ? ' sq' : '' ?><?= $p['dark'] ? ' dark' : '' ?><?= $p['border'] ? '' : ' nob' ?><?= $d['test'] ? ' test' : '' ?>" style="<?= h(sl_printerStyle($p) . ($p['big'] === 'custom' ? 'width:' . $page['w'] . 'mm;height:' . $page['h'] . 'mm;' : '')) ?>">
   <?php foreach ($lay['order'] as $blk): if (!empty($lay['hide'][$blk])) continue; switch ($blk): case 'top': ?>
   <div class="l-top">
     <?php if ($p['logo']): ?><?= sl_brandLogo('black', 40, 'l-logo') ?><?php else: ?><b class="l-site"><?= h($l['site']) ?></b><?php endif; ?>
@@ -69,13 +69,14 @@ $pp = $p; $ppTeam = $user->cdp_hasPermission('view_tools'); $ppScope = 'me';
   <?php if ($d['test']): ?><div class="l-test"><b>TEST PRINT</b><span><?= h($p['name']) ?> · <?= h($page['label']) ?> · <?= h($p['dpi']) ?> dpi · move <?= h($p['dx']) ?>/<?= h($p['dy']) ?> mm · <?= (int) $p['scale'] ?>%</span><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><i class="x"></i></div><?php endif; ?>
 </div>
 </div>
-<?php endforeach; ?>
+<?php endfor; endforeach; ?>
 <?php if (!$d['labels']): ?><div class="sl-empty" style="padding:40px">No shipment to print. It may not exist or be outside your scope.</div><?php endif; ?>
 <style>
 <?= $page['css'] ?>
 <?php if (!empty($_GET['embed'])): ?>.sl-page{padding:0!important}body{background:#fff;overflow:hidden}<?php endif; ?>
 @media print{.sl-noprint{display:none!important}.sl-page{page-break-after:always;break-after:page;padding:0!important}body{background:#fff}}
 .sl-page{display:flex;justify-content:center;padding:12px 0}
+.sl-page.rot{rotate:180deg}
 .sl-page.a4{align-items:flex-start;padding-top:20mm}
 .lb-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px}
 .lb-pp{position:relative}.lb-pp summary{list-style:none;cursor:pointer}.lb-pp summary::-webkit-details-marker{display:none}
@@ -91,21 +92,21 @@ $pp = $p; $ppTeam = $user->cdp_hasPermission('view_tools'); $ppScope = 'me';
 .l-mode{display:flex;flex-direction:column;align-items:center;background:#000;color:#fff;border-radius:6px;padding:3px 12px 4px;line-height:1}
 .l-mode b{font-size:24px;font-weight:900;letter-spacing:.02em}.l-mode span{font-size:8px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
 .l-trk{display:flex;justify-content:space-between;align-items:center;gap:8px;border:2.5px solid #000;border-radius:8px;padding:8px 10px}
-.l-no{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:24px;letter-spacing:.06em;font-weight:800;line-height:1.05}
+.l-no{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:calc(24px * var(--lb-text,1));letter-spacing:.06em;font-weight:800;line-height:1.05}
 .l-sub{font-size:10px;font-weight:600}
 .l-tid{display:flex;flex-direction:column;min-width:0;flex:1}.l-tid svg{width:100%;max-width:230px;height:56px;display:block;margin:2px 0 1px}
 .l-qr{display:flex;flex-direction:column;align-items:center;gap:1px;flex:none}.l-qr svg{width:104px;height:104px;display:block}.l-qr span{font-size:7.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .l-nocar{display:block;width:100%;text-align:center;border:1.5px dashed #000;border-radius:6px;padding:10px;font-size:11px;font-weight:700}
 .l-to{display:flex;flex-direction:column;gap:2px;border:2px solid #000;border-radius:8px;padding:7px 10px}
-.l-name{font-size:21px;font-weight:800;line-height:1.15}
-.l-addr{font-size:11.5px;line-height:1.3}
+.l-name{font-size:calc(21px * var(--lb-text,1));font-weight:800;line-height:1.15}
+.l-addr{font-size:calc(11.5px * var(--lb-text,1));line-height:1.3}
 .l-lock{display:flex;flex-direction:column;align-items:center;border:2px solid #000;border-radius:6px;padding:2px 8px 3px;white-space:nowrap;line-height:1}.l-lock small{font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}.l-lock b{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:20px;font-weight:900;letter-spacing:.03em}
 .l-route{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;font-size:12px;font-weight:800;text-align:center}
 .l-route span{border:2px solid #000;border-radius:6px;padding:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .l-route span.dst{background:#000;color:#fff}.l-route i{font-style:normal;font-size:16px}
 .l-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .l-facts div{border:2px solid #000;border-radius:6px;padding:4px 6px;display:flex;flex-direction:column}
-.l-facts b{font-size:14px;font-weight:800}
+.l-facts b{font-size:calc(14px * var(--lb-text,1));font-weight:800}
 .l-facts .inv{background:#000;color:#fff}
 .l-from,.l-cont{font-size:10px;line-height:1.3}
 .l-flags{display:flex;gap:5px;flex-wrap:wrap}.l-flags span{font-size:9.5px;font-weight:900;border:2px solid #000;padding:1px 6px;border-radius:4px}
@@ -132,3 +133,4 @@ $pp = $p; $ppTeam = $user->cdp_hasPermission('view_tools'); $ppScope = 'me';
 .l-test .x{position:absolute;top:50%;left:50%;width:16px;height:16px;transform:translate(-50%,-50%);background:linear-gradient(#000,#000) center/1.5px 100% no-repeat,linear-gradient(#000,#000) center/100% 1.5px no-repeat}
 </style>
 <?php if ($p['auto'] && $d['labels'] && empty($_GET['embed'])): ?><script>addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script><?php endif; ?>
+<?php if (!empty($p['close']) && empty($_GET['embed'])): ?><script>addEventListener('afterprint', function () { setTimeout(function () { window.close(); }, 200); });</script><?php endif; ?>
