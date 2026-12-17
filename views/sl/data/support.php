@@ -586,10 +586,11 @@ function sl_csHubData($user, $core): array
     $cov = [
         ['Helpdesk', 'Support inbox', 'CsInbox'], ['Ticket management', 'Support inbox', 'CsInbox'], ['Automatic ticket numbers', 'Support ticket', 'CsInbox'], ['Tickets linked to shipments', 'Support ticket', 'CsInbox'],
         ['WhatsApp to ticket', 'Channels and teams', 'CsChannels'], ['E-mail to ticket', 'Channels and teams', 'CsChannels'], ['Live chat', 'Channels and teams', 'CsChannels'], ['AI bot hands over to staff', 'AI for customers', 'CsAI'],
-        ['Agent assignment', 'Ticket rules', 'CsRules'], ['Priority routing', 'Ticket rules', 'CsRules'], ['SLA timers', 'SLA board above', '#'], ['Automatic escalation', 'Escalation rules above', '#'],
-        ['Customer history', 'Customer in support', 'Customers'], ['Complaint categories', 'Categories above', '#'], ['Refunds and claims', 'Insurance and claims', 'InsuranceClaims'], ['Satisfaction ratings', 'Support reports', 'CsReports'],
-        ['Customer notes', 'Customer in support', 'Customers'], ['Support dashboard', 'Support reports', 'CsReports'], ['Help centre', 'Playbook', 'CsPlaybook'], ['Disputes', 'Approvals above', '#'],
+        ['Agent assignment', 'Ticket rules', 'CsRules'], ['Priority routing', 'Ticket rules', 'CsRules'], ['SLA timers', 'SLA board above', '#hub-sla'], ['Automatic escalation', 'Escalation rules above', '#hub-esc'],
+        ['Customer history', 'Customer in support', 'Customers'], ['Complaint categories', 'Categories above', '#hub-cats'], ['Refunds and claims', 'Insurance and claims', 'InsuranceClaims'], ['Satisfaction ratings', 'Support reports', 'CsReports'],
+        ['Customer notes', 'Customer in support', 'Customers'], ['Support dashboard', 'Support reports', 'CsReports'], ['Help centre', 'Playbook', 'CsPlaybook'], ['Disputes', 'Approvals above', '#hub-dis'],
     ];
-    $d['cov'] = array_map(fn($c, $i) => ['n' => $i + 1, 't' => $c[0], 'where' => $c[1], 'href' => $c[2] === '#' ? '#' : sl_route($c[2]), 'st' => $c[2] === '#' ? 'Here' : 'Built', 'pc' => $c[2] === '#' ? 'onway' : 'delivered', 'here' => $c[2] === '#'], $cov, array_keys($cov));
+    // '#hub-…' = a section on this page (jumps to it), anything else = the page that does it
+    $d['cov'] = array_map(fn($c, $i) => ['n' => $i + 1, 't' => $c[0], 'where' => $c[1], 'href' => $c[2][0] === '#' ? $c[2] : sl_route($c[2]), 'st' => $c[2][0] === '#' ? 'Here' : 'Open', 'pc' => $c[2][0] === '#' ? 'onway' : 'delivered', 'here' => $c[2][0] === '#'], $cov, array_keys($cov));
     return $d;
 }

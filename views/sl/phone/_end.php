@@ -25,7 +25,7 @@ if ($slPhoneAi):
     $slFirst = sl_phoneMe()['first'];
     $slIsClient = false;
     include CDP_ROOT . '/views/sl/inc/ai_page.php'; ?>
-<button type="button" class="mx-ai-fab" data-sl-ai aria-label="Ask <?= h(cdp_kingName()) ?> about this screen" title="Ask <?= h(cdp_kingName()) ?> about this screen"><i class="ic i-spark" aria-hidden="true"></i></button>
+<button type="button" class="mx-ai-fab" data-sl-ai aria-label="Ask <?= h(cdp_kingName()) ?> about this screen" title="Ask <?= h(cdp_kingName()) ?> about this screen"><i class="ic i-ai" aria-hidden="true"></i></button>
 <?php endif;
 if ($slPhoneKing) { $kcMode = 'dock'; include CDP_ROOT . '/views/sl/inc/king_chat.php'; }
 ?>

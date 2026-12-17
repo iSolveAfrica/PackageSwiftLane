@@ -100,7 +100,7 @@ $mapCfg = ['depot' => $d['map']['depot'], 'routes' => $d['map']['routes'], 'ride
 <span class="mx-rm"><b>Delivery #<?= (int) $u['id'] ?></b><small><?= h(implode(' · ', array_filter([$u['area'] ?: $u['address'], $u['n'] . ' pc', $fmtKg($u['kg']) . ' kg']))) ?></small></span>
 <select class="mx-in nb-ais" name="to" aria-label="Rider for delivery #<?= (int) $u['id'] ?>"><?php foreach ($riders as $o): if (!$o['planUnits'] && $o['status'] !== 'available') continue; ?><option value="<?= (int) $o['id'] ?>"<?= $o['id'] === $r['id'] ? ' selected' : '' ?>><?= h($o['name']) ?> · <?= count($o['planUnits']) ?> stops</option><?php endforeach; ?></select>
 <p class="nb-aim"><i class="ic ic-sm i-spark" aria-hidden="true"></i>Nearest: <?= h($r['name']) ?> · <?= count($r['planUnits']) ?> planned stops · <?= h($sg['km']) ?> from one of them</p>
-<div class="nb-aib"><?php if (function_exists('sl_navAllowed') && sl_navAllowed('ai:use', [])): ?><a class="nb-sb" href="<?= h(sl_route('StaffAI')) ?>"><i class="ic ic-sm i-spark" aria-hidden="true"></i>Ask AI</a><?php endif; ?><button type="submit" class="nb-sb">Add to plan</button></div>
+<div class="nb-aib"><?php if (function_exists('sl_navAllowed') && sl_navAllowed('ai:use', [])): ?><a class="nb-sb" href="<?= h(sl_route('StaffAI')) ?>"><i class="ic ic-sm i-ai" aria-hidden="true"></i>Ask AI</a><?php endif; ?><button type="submit" class="nb-sb">Add to plan</button></div>
 </form>
 <?php endforeach; ?>
 </section>
