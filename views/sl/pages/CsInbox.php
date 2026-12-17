@@ -5,16 +5,17 @@
  */
 if (!isset($d)) { $d = []; }
 ?>
-<div class="sl-head"><div><h1 class="sl-title">Support Inbox</h1><p class="sl-lede"><?= sl_num($d['total']) ?> tickets · <?= (int) $d['unassigned'] ?> unassigned · first reply in <?= h($d['firstReply']) ?></p></div><div class="row g8 wrap"><a class="sl-btn ghost" href="<?= sl_route('CsReports') ?>"><i class="ic ic-sm i-chart" aria-hidden="true"></i>Reports</a><button class="sl-btn" type="button" data-sl-open="cs-new"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New ticket</button></div></div>
-<div class="cs-tabs"><?php foreach ($d['tabs'] as $t): ?><a class="<?= $t['on'] ? 'on' : '' ?>" href="<?= h($t['href']) ?>"><?= h($t['label']) ?></a><?php endforeach; ?></div>
-<?php if (!$d['ready']): ?><div class="sl-banner warn">The helpdesk tables are missing. Run migrations/2026_11_06_support_ai_loyalty.sql (or give the database user CREATE once).</div><?php endif; ?>
-<div class="cs-layout"><div class="cs-side"><div class="h"><span>Views</span><a href="<?= h(sl_route('CsInbox')) ?>" aria-label="All open"><i class="ic ic-sm i-inbox" aria-hidden="true"></i></a></div>
+<?php ob_start(); ?><div class="cs-side"><div class="h"><span>Views</span><a href="<?= h(sl_route('CsInbox')) ?>" aria-label="All open"><i class="ic ic-sm i-inbox" aria-hidden="true"></i></a></div>
 <?php foreach ($d['views'] as $v): ?><a class="<?= $v['on'] ? 'on' : '' ?>" href="<?= h($v['href']) ?>"><i class="ic ic-sm <?= h($v['icon']) ?>" aria-hidden="true"></i><?= h($v['label']) ?><?php if ($v['n'] !== ''): ?><em><?= h($v['n']) ?></em><?php endif; ?></a><?php endforeach; ?>
 <?php if (!empty($d['savedViews'])): ?><div class="cs-sep"></div><div class="h"><span>Saved views</span></div><?php foreach ($d['savedViews'] as $v): ?><a class="<?= $v['on'] ? 'on' : '' ?>" href="<?= h($v['href']) ?>"><i class="ic ic-sm i-bookmark" aria-hidden="true"></i><?= h($v['name']) ?></a><?php endforeach; ?><?php endif; ?>
 <div class="cs-sep"></div><div class="h"><span>Teams</span><?php if ($d['isAdmin']): ?><a href="<?= sl_route('CsChannels') ?>" aria-label="Manage teams"><i class="ic ic-sm i-plus" aria-hidden="true"></i></a><?php endif; ?></div>
 <?php foreach ($d['teamsSide'] as $t): ?><a class="<?= $t['on'] ? 'on' : '' ?>" href="<?= h($t['href']) ?>"><i class="ic ic-sm i-users" aria-hidden="true"></i><?= h($t['name']) ?><em><?= h($t['n']) ?></em></a><?php endforeach; ?>
 <?php if (!$d['teamsSide']): ?><span class="mut sm" style="padding:0 8px">No teams yet</span><?php endif; ?>
-<div class="cs-sep"></div><div class="h"><span>Tags</span></div><div class="row wrap g6" style="padding:0 8px"><?php foreach ($d['tags'] as $t): ?><a class="tg <?= $t['on'] ? '' : 'off' ?>" href="<?= h($t['href']) ?>">#<?= h($t['tag']) ?></a><?php endforeach; ?><?php if (!$d['tags']): ?><span class="mut sm">No tags yet</span><?php endif; ?></div></div>
+<div class="cs-sep"></div><div class="h"><span>Tags</span></div><div class="row wrap g6" style="padding:0 8px"><?php foreach ($d['tags'] as $t): ?><a class="tg <?= $t['on'] ? '' : 'off' ?>" href="<?= h($t['href']) ?>">#<?= h($t['tag']) ?></a><?php endforeach; ?><?php if (!$d['tags']): ?><span class="mut sm">No tags yet</span><?php endif; ?></div></div><?php $csExtra = ob_get_clean(); ?>
+<?php include CDP_ROOT . '/views/sl/inc/cs_nav.php'; ?>
+<div class="sl-head"><div><h1 class="sl-title">Support Inbox</h1><p class="sl-lede"><?= sl_num($d['total']) ?> tickets · <?= (int) $d['unassigned'] ?> unassigned · first reply in <?= h($d['firstReply']) ?></p></div><div class="row g8 wrap"><a class="sl-btn ghost" href="<?= sl_route('CsReports') ?>"><i class="ic ic-sm i-chart" aria-hidden="true"></i>Reports</a><button class="sl-btn" type="button" data-sl-open="cs-new"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New ticket</button></div></div>
+<?php if (!$d['ready']): ?><div class="sl-banner warn">The helpdesk tables are missing. Run migrations/2026_11_06_support_ai_loyalty.sql (or give the database user CREATE once).</div><?php endif; ?>
+<div class="cs-layout">
 <div class="cs-main"><section class="sl-card flush">
 <form method="get" class="row wrap g12" style="padding:14px 16px">
 <?php foreach (['view' => $d['view'], 'team_id' => $d['teamId'] ?: '', 'tag' => $d['tag']] as $k => $v): if ($v !== '' && $v !== 'all'): ?><input type="hidden" name="<?= h($k) ?>" value="<?= h($v) ?>"><?php endif; endforeach; ?>
@@ -41,3 +42,4 @@ if (!isset($d)) { $d = []; }
 <?php if (!$d['rows']): ?><tr><td colspan="8"><div class="sl-empty"><span class="sl-tile"><i class="ic i-inbox" aria-hidden="true"></i></span><?= $d['ready'] ? 'No tickets in this view.' : 'The helpdesk is not installed yet.' ?><?php if ($d['ready']): ?><button class="sl-btn ghost sm" type="button" data-sl-open="cs-new">Create the first ticket</button><?php endif; ?></div></td></tr><?php endif; ?>
 </tbody></table></div><?= sl_pager($d['page'], $d['per'], $d['count'], 'tickets') ?></section></div></div>
 <?php include CDP_ROOT . '/views/sl/pages/_cs_new_ticket.php'; ?>
+</div></div>

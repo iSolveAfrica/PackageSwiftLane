@@ -15,8 +15,8 @@ $tg = function (string $key, bool $on, string $label) use ($admin) {
     return '<span class="sl-toggle ' . ($on ? 'on' : '') . '" role="switch" aria-checked="' . ($on ? 'true' : 'false') . '" aria-label="' . h($label) . '" ' . ($admin ? 'data-ai-key="' . h($key) . '"' : 'data-static') . '></span>';
 };
 ?>
+<?php include CDP_ROOT . '/views/sl/inc/cs_nav.php'; ?>
 <div class="sl-head"><div><h1 class="sl-title"><?= h($d['king']) ?></h1><p class="sl-lede">Let <?= h($d['king']) ?> handle the repeatable parts of support · <?= h($d['king']) ?> uses <?= h($d['providerLabel']) ?><?= $d['model'] ? ' · ' . h($d['model']) : '' ?></p></div><div class="row g8 wrap"><?php if ($admin): ?><button class="sl-btn" type="button" data-ai-all <?= $ready ? '' : 'aria-disabled="true"' ?>><i class="ic ic-sm i-spark" aria-hidden="true"></i>Turn on all</button><?php endif; ?></div></div>
-<div class="cs-tabs"><?php foreach ($d['tabs'] as $t): ?><a class="<?= $t['on'] ? 'on' : '' ?>" href="<?= h($t['href']) ?>"><?= h($t['label']) ?></a><?php endforeach; ?></div>
 <?php if (!$ready): ?><div class="sl-banner warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><b class="fw5">AI provider not configured.</b> <?= h($d['king']) ?> and the copilot stay off until a super admin sets the provider, API key and model in the <a href="<?= sl_route('AiCenter') ?>">AI centre</a>. Customers are answered by people meanwhile.</span></div><?php endif; ?>
 <div class="grid cols3">
 <div class="aicard"><div class="row between"><span class="sl-tile"><i class="ic i-cog" aria-hidden="true"></i></span><?= $tg('agent', $agentOn, $d['king'] . ' for customers') ?></div><h3><?= h($d['king']) ?> for customers</h3><p>Answers customers in the web chat from their own records and published help, then hands over to a person when needed, when asked, or when unsure.</p><div class="demo"><?php if ($d['runs'] && ($k = array_values(array_filter($d['runs'], fn($r) => $r['kind'] === 'king')))): ?><b>Last answer</b> <?= h($k[0]['at']) ?> · <?= h($k[0]['outcome']) ?><?= $k[0]['ref'] ? ' · ' . h($k[0]['ref']) : '' ?><?php else: ?>No customer chats answered yet. Mode: <b><?= h(['off' => 'Off', 'copilot' => 'Helps agents only', 'customer' => 'Answers customers'][$s['king_mode']] ?? $s['king_mode']) ?></b>.<?php endif; ?></div><div class="row g8"><a class="sl-btn ghost sm" href="support.php">Try the agent</a><?php if ($admin): ?><button class="sl-btn ghost sm" type="button" data-sl-open="ai-limits">Set limits</button><?php endif; ?></div></div>
@@ -127,3 +127,4 @@ if (!empty($L['ready'])):
 })();
 </script>
 <?php endif; ?>
+</div></div>
