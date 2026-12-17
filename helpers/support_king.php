@@ -868,7 +868,7 @@ if (!function_exists('cdp_csKingBriefing')) {
             if ($eta === '' || strpos($eta, '0000') === 0) {
                 $eta = '';
             }
-            $isAir = in_array((int) $r->cat, $air, true);
+            $isAir = $r->type === 'shipment' && function_exists('cdp_isSeaCategory') ? !cdp_isSeaCategory($r->cat) : in_array((int) $r->cat, $air, true); // Mr. GEE: same air/sea rule as the app
             list($label, $cls, $meaning, $news) = cdp_csKingStatus($st, $isAir, $styles[$st] ?? '');
             $ref = trim((string) $r->pre . (string) $r->no);
             $out[] = [
