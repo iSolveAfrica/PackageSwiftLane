@@ -240,20 +240,45 @@ function sl_overviewData($user, $core, $userData): array
     $d['fcPill'] = $over ? 'overdue' : 'delivered';
     $d['fcNote'] = $over ? "$over day" . ($over > 1 ? 's' : '') . ' over capacity' : 'Within capacity';
 
-    // ── US packages pipeline (sea / locker packages) ───────────────────────
-    $pk = fn(string $where) => (int) sl_scalar("SELECT COUNT(*) FROM cdb_customers_packages a WHERE $where $agency");
+    // ── US packages: one journey, US warehouse → Ghana → customer ──────────
+    // Every stage counts the same parcels (air shipments + locker packages) by their current status,
+    // so the tiles follow one another and add up.
+    $both = function (string $where) use ($agency): int {
+        return (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.is_pickup = 0 AND $where $agency")
+            + (int) sl_scalar("SELECT COUNT(*) FROM cdb_customers_packages a WHERE $where $agency");
+    };
+    $oldest = function (string $where) use ($agency): int {
+        $o = array_filter([sl_scalar("SELECT MIN(a.order_date) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.is_pickup = 0 AND $where $agency", [], null), sl_scalar("SELECT MIN(a.order_date) FROM cdb_customers_packages a WHERE $where $agency", [], null)]);
+        return $o ? max(0, (int) floor((time() - strtotime((string) min($o))) / 86400)) : 0;
+    };
+    $daysOld = fn(int $n) => $n ? 'oldest ' . $n . ' day' . ($n === 1 ? '' : 's') : 'none waiting';
+    $atUs = $both('a.status_courier IN (1,2,11,13)');
+    $onWay = $both('a.status_courier IN (3,5)');
+    $inGh = $both('a.status_courier = 4');
+    $ready = $both('a.status_courier IN (6,32)');
+    $readyOld = $both('a.status_courier IN (6,32) AND a.order_date < CURDATE() - INTERVAL 14 DAY');
+    $onRoute = $both('a.status_courier = 7');
+    $onHold = $both('a.status_courier IN (12,25,28,29)');
+    $handed7 = (int) sl_scalar("SELECT COUNT(DISTINCT t.order_track) FROM cdb_courier_track t WHERE t.status_courier IN (8,15) AND t.t_date >= CURDATE() - INTERVAL 6 DAY");
+    $handedT = (int) sl_scalar("SELECT COUNT(DISTINCT t.order_track) FROM cdb_courier_track t WHERE t.status_courier IN (8,15) AND t.t_date >= CURDATE()");
+    $paToday = (int) sl_scalar('SELECT COUNT(*) FROM cdb_pre_alert WHERE prealert_date >= CURDATE()');
     $d['pipe'] = [
-        ['icon' => 'i-bell', 'n' => $prealerts, 'label' => 'Pre-alerted', 'sub' => (int) sl_scalar('SELECT COUNT(*) FROM cdb_pre_alert WHERE is_package = 1 AND prealert_date >= CURDATE() AND prealert_date < CURDATE() + INTERVAL 1 DAY') . ' matched today'],
-        ['icon' => 'i-warehouse', 'n' => $pk('a.status_courier = 2'), 'label' => 'Collected US', 'sub' => $pk('a.status_courier = 2 AND a.order_date >= CURDATE() AND a.order_date < CURDATE() + INTERVAL 1 DAY') . ' today'],
-        ['icon' => 'i-upload', 'n' => $pk('a.order_date >= CURDATE() - INTERVAL 14 DAY'), 'label' => 'Input', 'sub' => 'last 14 days'],
-        ['icon' => 'i-layers', 'n' => $pk('a.is_consolidate = 1 AND a.status_courier NOT IN (8,15)'), 'label' => 'Consolidated', 'sub' => (int) sl_scalar("SELECT COUNT(*) FROM cdb_consolidate_packages WHERE status_courier NOT IN ('3','8','15','21')") . ' boxes open'],
-        ['icon' => 'i-plane', 'n' => $pk('a.status_courier = 3'), 'label' => 'On the way', 'sub' => 'in transit'],
-        ['icon' => 'i-pin', 'n' => $pk('a.status_courier = 4'), 'label' => 'Arrived', 'sub' => 'in warehouse'],
-        ['icon' => 'i-check', 'n' => $pk('a.status_courier IN (6,32)'), 'label' => 'Ready for pickup', 'sub' => 'codes sent'],
-        ['icon' => 'i-user', 'n' => (int) sl_scalar("SELECT COUNT(*) FROM cdb_courier_track t WHERE t.status_courier = 15 AND t.t_date >= CURDATE() AND t.t_date < CURDATE() + INTERVAL 1 DAY"), 'label' => 'Picked up', 'sub' => 'today'],
+        ['icon' => 'i-bell', 'n' => $prealerts, 'label' => 'Pre-alerted', 'sub' => $paToday . ' added today'],
+        ['icon' => 'i-warehouse', 'n' => $atUs, 'label' => 'At US warehouse', 'sub' => $daysOld($oldest('a.status_courier IN (1,2,11,13)'))],
+        ['icon' => 'i-plane', 'n' => $onWay, 'label' => 'On the way', 'sub' => 'to Ghana'],
+        ['icon' => 'i-pin', 'n' => $inGh, 'label' => 'Arrived Ghana', 'sub' => 'being sorted'],
+        ['icon' => 'i-check', 'n' => $ready, 'label' => 'Ready for pickup', 'sub' => $readyOld ? $readyOld . ' over 14 days' : 'waiting for customers'],
+        ['icon' => 'i-truck', 'n' => $onRoute, 'label' => 'Out for delivery', 'sub' => $driversOut . ' rider' . ($driversOut === 1 ? '' : 's')],
+        ['icon' => 'i-user', 'n' => $handed7, 'label' => 'Handed over', 'sub' => 'last 7 days · ' . $handedT . ' today'],
+        ['icon' => 'i-alert', 'n' => $onHold, 'label' => 'On hold', 'sub' => $onHold ? 'needs attention' : 'nothing held', 'warn' => $onHold > 0],
     ];
-    $collected = array_values(sl_dailyCounts('cdb_customers_packages', 'order_date', 14));
-    $input = array_values(sl_dailyCounts('cdb_add_order', 'order_date', 14, ' AND is_deleted = 0'));
+    // received at the US warehouse (registered) vs handed to the customer, per day
+    $recA = sl_dailyCounts('cdb_add_order', 'order_date', 14, ' AND is_deleted = 0 AND is_pickup = 0');
+    $recB = sl_dailyCounts('cdb_customers_packages', 'order_date', 14);
+    $collected = array_values(array_map(fn($k) => $recA[$k] + ($recB[$k] ?? 0), array_keys($recA)));
+    $hoMap = [];
+    foreach (sl_rows("SELECT DATE(t.t_date) AS d, COUNT(DISTINCT t.order_track) AS c FROM cdb_courier_track t WHERE t.status_courier IN (8,15) AND t.t_date >= CURDATE() - INTERVAL 13 DAY GROUP BY DATE(t.t_date)") as $r) $hoMap[$r->d] = (int) $r->c;
+    $input = array_map(fn($k) => $hoMap[$k] ?? 0, array_keys($recA));
     $maxCI = max(1, max($collected), max($input));
     $bars = [];
     foreach ($collected as $i => $v) {
@@ -262,14 +287,17 @@ function sl_overviewData($user, $core, $userData): array
         $bars[] = sprintf('<rect x="%.1f" y="%.1f" width="33.7" height="%.1f" rx="4" fill="%s"/>', $x, 170 - $hgt, $hgt, $i === 13 ? '#8E8A82' : '#D6D2CA');
     }
     $d['ciBars'] = implode('', $bars);
-    $d['ciSeries'] = [['name' => 'Packages collected', 'values' => $collected], ['name' => 'Shipments input', 'values' => $input]];
+    $d['ciSeries'] = [['name' => 'Received', 'values' => $collected], ['name' => 'Handed over', 'values' => $input]];
     $d['ciDays'] = array_map(fn($i) => date('M j, Y', strtotime('-' . (13 - $i) . ' days')), range(0, 13));
     $d['ciLine'] = sl_svgPoints($input, 640, 170, 20, $maxCI, 22.9);
     $pts = explode(' ', $d['ciLine']);
     $d['ciDots'] = implode('', array_map(fn($p) => '<circle cx="' . explode(',', $p)[0] . '" cy="' . explode(',', $p)[1] . '" r="3" fill="#E08A3C"/>', array_filter($pts)));
     $d['ciLabels'] = [date('M j', strtotime('-13 days')), date('M j', strtotime('-7 days')), date('M j')];
-    $d['ciTotals'] = ['collected' => array_sum($collected), 'input' => array_sum($input), 'weight' => (float) sl_scalar("SELECT COALESCE(AVG(a.total_weight),0) FROM cdb_customers_packages a WHERE a.order_date >= CURDATE() - INTERVAL 14 DAY")];
-    $carriers = sl_rows("SELECT c.name_com AS name, COUNT(*) AS n FROM cdb_customers_packages a JOIN cdb_courier_com c ON c.id = a.order_courier WHERE a.order_date >= CURDATE() - INTERVAL 30 DAY GROUP BY c.id ORDER BY n DESC LIMIT 5");
+    $wA = sl_row("SELECT COALESCE(SUM(total_weight),0) w, COUNT(*) n FROM cdb_add_order WHERE is_deleted = 0 AND is_pickup = 0 AND order_date >= CURDATE() - INTERVAL 13 DAY");
+    $wB = sl_row("SELECT COALESCE(SUM(total_weight),0) w, COUNT(*) n FROM cdb_customers_packages WHERE order_date >= CURDATE() - INTERVAL 13 DAY");
+    $wN = (int) ($wA->n ?? 0) + (int) ($wB->n ?? 0);
+    $d['ciTotals'] = ['collected' => array_sum($collected), 'input' => array_sum($input), 'weight' => $wN ? ((float) ($wA->w ?? 0) + (float) ($wB->w ?? 0)) / $wN : 0];
+    $carriers = sl_rows("SELECT c.name_com AS name, COUNT(*) AS n FROM (SELECT order_courier FROM cdb_add_order WHERE is_deleted = 0 AND is_pickup = 0 AND order_date >= CURDATE() - INTERVAL 30 DAY UNION ALL SELECT order_courier FROM cdb_customers_packages WHERE order_date >= CURDATE() - INTERVAL 30 DAY) a JOIN cdb_courier_com c ON c.id = a.order_courier GROUP BY c.id, c.name_com ORDER BY n DESC LIMIT 5");
     $ctot = array_sum(array_map(fn($r) => (int) $r->n, $carriers)) ?: 1;
     $cmax = $carriers ? (int) $carriers[0]->n : 1;
     $d['carriers'] = array_map(fn($r) => ['name' => $r->name, 'pct' => sl_pct($r->n, $ctot), 'w' => sl_pct($r->n, $cmax)], $carriers);
@@ -284,7 +312,7 @@ function sl_overviewData($user, $core, $userData): array
     // ── Payment gateways ───────────────────────────────────────────────────
     $gw = [];
     foreach (sl_rows('SELECT id, name_pay, detail_pay, is_active, public_key FROM cdb_met_payment ORDER BY is_active DESC, id LIMIT 2') as $g) {
-        $gw[] = ['name' => $g->name_pay, 'desc' => strip_tags((string) $g->detail_pay), 'active' => (int) $g->is_active === 1, 'configured' => !empty($g->public_key), 'href' => 'payment_mode_list.php'];
+        $gw[] = ['name' => ucfirst(str_replace('_', ' ', (string) $g->name_pay)), 'desc' => html_entity_decode(strip_tags(html_entity_decode((string) $g->detail_pay, ENT_QUOTES | ENT_HTML5)), ENT_QUOTES | ENT_HTML5), 'active' => (int) $g->is_active === 1, 'configured' => !empty($g->public_key), 'href' => 'payment_mode_list.php'];
     }
     $d['gateways'] = $gw;
 
