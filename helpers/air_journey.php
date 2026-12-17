@@ -274,3 +274,53 @@ function cdp_getTrackEvents(array $codes)
     $rows = $db->cdp_registros();
     return is_array($rows) ? $rows : [];
 }
+
+/**
+ * The 10 summary steps shown on a shipment (courier_view.php) and its status picture, in order.
+ * Every status in cdb_styles lands on exactly one of them (cdp_summaryStep).
+ */
+function cdp_summarySteps(string $mode = 'air'): array
+{
+    $sea = $mode === 'sea';
+    return [
+        1 => ['Registered', 'Booked in and received at our office.'],
+        2 => ['Approved', 'Checked and approved for shipping.'],
+        3 => ['Consolidated', $sea ? 'Packed into a container with other parcels.' : 'Packed with other parcels for the next flight.'],
+        4 => [$sea ? 'Loaded on vessel' : 'Accepted by airline', $sea ? 'The shipping line has the container on board.' : 'The airline has accepted the cargo for its flight.'],
+        5 => ['In transit', $sea ? 'Sailing towards Ghana.' : 'Flying to Accra.'],
+        6 => ['Arrived at customs', 'Arrived in Ghana and going through customs.'],
+        7 => ['Arrived at Accra office', 'Cleared and being sorted at the Accra office.'],
+        8 => ['Ready for pickup', 'Ready at the Accra office to collect or send out.'],
+        9 => ['Picked up', 'Collected by the customer.'],
+        10 => ['Delivered', 'Delivered to the customer.'],
+    ];
+}
+
+/** Statuses that pause or stop a shipment (hold, cancelled, rejected): the step stays where it was. */
+function cdp_summaryIsPause(int $statusId, string $statusName): bool
+{
+    $t = strtolower(str_replace('_', ' ', $statusName));
+    if (preg_match('/airline/', $t)) return false; // "Rejected by airline" is a real step
+    return in_array($statusId, [12, 21, 29], true) || (bool) preg_match('/\b(hold|held|cancel|reject|void)/', $t);
+}
+
+/** Which of the 10 summary steps (1..10) a status belongs to: by name first, then this install's ids. */
+function cdp_summaryStep(int $statusId, string $statusName): int
+{
+    $t = ' ' . strtolower(str_replace('_', ' ', $statusName)) . ' ';
+    $has = function (array $n) use ($t) { foreach ($n as $x) if (strpos($t, $x) !== false) return true; return false; };
+    if (trim($t) !== '') {
+        if ($has(['delivered to airline', 'rejected by airline', 'prepared for airline', 'consolidat', 'packed', 'awaiting new shipment'])) return 3;
+        if ($has(['accepted by airline', 'scheduled', 'loaded on', 'on board', 'booked on'])) return 4;
+        if ($has(['no picked', 'not picked', 'ready for pick', 'ready for collection', 'pick up', 'pickup', 'available', 'on route', 'out for delivery', 'auction'])) return 8;
+        if ($has(['picked up', 'collected'])) return 9;
+        if ($has([' delivered '])) return 10;
+        if ($has(['accra office', 'sorting', 'distribution', 'invoic', 'payment', 'cleared', 'released'])) return 7;
+        if ($has(['customs', 'clearance', 'clearing', 'arrived in accra', 'arrived accra', 'kotoka', 'arrived at port', 'tema'])) return 6;
+        if ($has(['transit', 'departed', 'in the air', 'at sea', 'sailing'])) return 5;
+        if ($has(['approved'])) return 2;
+    }
+    $byId = [10 => 2, 13 => 3, 28 => 3, 31 => 4, 3 => 5, 30 => 6, 5 => 7, 19 => 7, 23 => 7, 33 => 7,
+        6 => 8, 7 => 8, 14 => 8, 16 => 8, 32 => 8, 35 => 8, 15 => 9, 8 => 10];
+    return $byId[$statusId] ?? 1;
+}

@@ -338,19 +338,26 @@ function sl_shipmentLoad(int $id): ?array
     return compact('o', 'track', 'sender', 'recip', 'rtype', 'addr', 'items', 'events', 'carrier', 'eff', 'driver', 'files', 'courier', 'deli', 'payLabel', 'payMode', 'office', 'charge', 'gateway', 'eta');
 }
 
-/** 5-step customer progress (Registered, At warehouse, In transit, Arrived, Delivered) from the air stage. */
+/** Which of the 10 summary steps (helpers/air_journey.php cdp_summarySteps) a status belongs to. */
 function sl_shipmentStep(int $statusId, string $statusName): int
 {
-    if (cdp_isHandedOver($statusId)) return 5;
-    $air = cdp_airStageIndex($statusId, $statusName);
-    if ($air !== null) {
-        if ($air >= 7) return 4; // Arrived in Accra (stage 7 of 0..10)
-        if ($air >= 5) return 3;
-        if ($air >= 1) return 2;
-        return 1;
+    require_once CDP_ROOT . '/helpers/air_journey.php';
+    return cdp_summaryStep($statusId, $statusName);
+}
+
+/**
+ * The shipment's current step. A hold, cancel or reject does not move the shipment: it stays on the
+ * step of the last real status in its history (Registered when there is none).
+ */
+function sl_shipmentStepNow(int $statusId, string $statusName, array $events): int
+{
+    require_once CDP_ROOT . '/helpers/air_journey.php';
+    if (!cdp_summaryIsPause($statusId, $statusName)) return cdp_summaryStep($statusId, $statusName);
+    foreach (array_reverse($events) as $e) {
+        $n = str_replace('_', ' ', (string) ($e->mod_style ?? ''));
+        if ((int) $e->status_courier > 0 && !cdp_summaryIsPause((int) $e->status_courier, $n)) return cdp_summaryStep((int) $e->status_courier, $n);
     }
-    $p = cdp_trackProgress($statusId, $statusName);
-    return [1, 2, 3, 4, 4, 4, 5][$p['index']] ?? 1;
+    return 1;
 }
 
 function sl_shipmentDetailData($user, $core, int $id): array
@@ -362,7 +369,7 @@ function sl_shipmentDetailData($user, $core, int $id): array
     $o = $s['o'];
     $client = sl_userIs('client');
     $statusName = str_replace('_', ' ', $s['eff']->mod_style);
-    $step = sl_shipmentStep((int) $s['eff']->status_id, $statusName);
+    $step = sl_shipmentStepNow((int) $s['eff']->status_id, $statusName, $s['events']);
     $from = $s['addr'] ? trim($s['addr']->sender_city . ', ' . $s['addr']->sender_country, ', ') : ($s['office']->city ?? '');
     $to = $s['addr'] ? trim(($s['rtype'] === 'user' ? $s['addr']->sender_city : $s['addr']->recipient_city) . ', ' . ($s['rtype'] === 'user' ? $s['addr']->sender_country : $s['addr']->recipient_country), ', ') : '';
     $items = [];
@@ -382,7 +389,7 @@ function sl_shipmentDetailData($user, $core, int $id): array
         'mode' => (int) $o->order_item_category === 27 ? 'Sea' : 'Air', 'carrier' => $s['courier']->name_com ?? '', 'carrierNo' => $s['carrier']->tracking_number ?? '',
         'recipient' => $s['recip'] ? trim($s['recip']->fname . ' ' . $s['recip']->lname) : '—', 'from' => $from ?: '—', 'to' => $to ?: '—',
         'eta' => $s['eta'] !== 'N/A' && $s['eta'] !== '' ? (strtotime($s['eta']) ? sl_date($s['eta']) : $s['eta']) : 'Not set',
-        'step' => $step, 'steps' => ['Registered', 'At warehouse', 'In transit', 'Arrived', 'Delivered'],
+        'step' => $step, 'steps' => array_column(cdp_summarySteps((int) $o->order_item_category === 27 ? 'sea' : 'air'), 0),
         'items' => $items, 'kg' => (float) $o->total_weight > 0 ? sl_weight($o->total_weight) : sl_weight($kg),
         'sender' => ['name' => sl_userName($s['sender']), 'ini' => sl_initials(sl_userName($s['sender'])), 'mail' => $s['sender']->email ?? '', 'phone' => $s['sender']->phone ?? '—', 'locker' => $s['sender']->locker ?? '', 'id' => (int) $o->sender_id, 'addr' => $s['addr'] ? trim(implode(', ', array_filter([$s['addr']->sender_address, $s['addr']->sender_city, $s['addr']->sender_state])), ', ') : '—'],
         'recip' => ['name' => $s['recip'] ? trim($s['recip']->fname . ' ' . $s['recip']->lname) : '—', 'ini' => sl_initials($s['recip'] ? $s['recip']->fname . ' ' . $s['recip']->lname : '?'), 'mail' => $s['recip']->email ?? '', 'phone' => $s['recip']->phone ?? '—', 'addr' => $s['addr'] ? trim(implode(', ', array_filter($s['rtype'] === 'user' ? [$s['addr']->sender_address, $s['addr']->sender_city, $s['addr']->sender_state] : [$s['addr']->recipient_address, $s['addr']->recipient_city, $s['addr']->recipient_state])), ', ') : '—'],
@@ -428,14 +435,15 @@ function sl_shipmentDetailCharts(array $s, int $step): array
     $start = strtotime((string) ($o->order_datetime ?: $o->order_date)) ?: $now;
     $done = cdp_isHandedOver($o->status_courier);
     // time in each step: from each event to the next one (the last one runs until now, unless delivered)
-    $stage = array_fill(1, 5, 0);
+    $stage = array_fill(1, 10, 0);
     $ev = array_values(array_filter($s['events'], fn($e) => strtotime((string) $e->t_date)));
     $marks = [];
     $prevT = $start;
     $prevStep = 1;
     foreach ($ev as $e) {
         $t = max($start, strtotime((string) $e->t_date));
-        $st = sl_shipmentStep((int) $e->status_courier, str_replace('_', ' ', (string) ($e->mod_style ?? '')));
+        $en = str_replace('_', ' ', (string) ($e->mod_style ?? ''));
+        $st = cdp_summaryIsPause((int) $e->status_courier, $en) ? $prevStep : sl_shipmentStep((int) $e->status_courier, $en); // a hold keeps the step
         $stage[$prevStep] += max(0, $t - $prevT);
         $marks[] = ['t' => $t, 'label' => str_replace('_', ' ', (string) ($e->mod_style ?: 'Update')), 'when' => sl_date($e->t_date, 'M j, H:i'), 'step' => $st];
         $prevT = $t;
@@ -494,7 +502,8 @@ function sl_shipmentDetailCharts(array $s, int $step): array
 function sl_shipmentScene(array $s): array
 {
     require_once CDP_ROOT . '/helpers/parcel_scene.php';
-    return sl_parcelScene((int) $s['o']->order_item_category === 27 ? 'sea' : 'air', (int) $s['eff']->status_id, (string) $s['eff']->mod_style);
+    return sl_parcelScene((int) $s['o']->order_item_category === 27 ? 'sea' : 'air', (int) $s['eff']->status_id, (string) $s['eff']->mod_style,
+        sl_shipmentStepNow((int) $s['eff']->status_id, str_replace('_', ' ', (string) $s['eff']->mod_style), $s['events']));
 }
 
 /** Shipment tracking (advanced) page. $id = 0 shows the finder with recent shipments. */
@@ -540,6 +549,14 @@ function sl_shipmentTrackingData($user, $core, int $id, string $q = ''): array
     $journey = cdp_airJourney((int) $s['eff']->status_id, $statusName, $s['events'], $core->site_name ?? '');
     $idx = (int) $journey['index'];
     $isSea = (int) $o->order_item_category === 27;
+    // The same 10 summary steps as the shipment page (helpers/air_journey.php)
+    $sumStep = sl_shipmentStepNow((int) $s['eff']->status_id, $statusName, $s['events']);
+    $sumSteps = cdp_summarySteps($isSea ? 'sea' : 'air');
+    $d['sumStep'] = $sumStep;
+    $d['sumLabel'] = $sumSteps[$sumStep][0];
+    $d['sumText'] = $sumSteps[$sumStep][1];
+    $d['mode'] = $isSea ? 'Sea' : 'Air';
+    $d['route'] = $s['addr'] ? trim(($s['addr']->sender_city ?? '') . ' → ' . (($s['rtype'] === 'user' ? $s['addr']->sender_city : $s['addr']->recipient_city) ?? ''), ' →') : '';
     $d['status'] = $statusName;
     $d['stCls'] = sl_statusClass($s['eff']->status_id);
     $last = $s['events'] ? end($s['events']) : null;
@@ -549,6 +566,7 @@ function sl_shipmentTrackingData($user, $core, int $id, string $q = ''): array
     $d['recipient'] = $s['recip'] ? trim($s['recip']->fname . ' ' . $s['recip']->lname) : '—';
     // Sibling packages: same sender, still open.
     $sib = sl_rows('SELECT order_id, order_prefix, order_no, status_courier, total_weight FROM cdb_add_order WHERE sender_id = :s AND is_deleted = 0 AND status_courier NOT IN (8,15,21) ORDER BY order_id DESC LIMIT 6', [':s' => (int) $o->sender_id]);
+    $sib = array_values(array_filter($sib, fn($p) => (int) $p->order_id !== $id)); // the one being viewed has its own block
     $d['pkgs'] = array_map(fn($p) => ['id' => (int) $p->order_id, 'track' => $p->order_prefix . $p->order_no, 'cls' => (int) $p->order_id === $id ? 'on' : '', 'what' => (float) $p->total_weight > 0 ? sl_weight($p->total_weight) : 'weight pending', 'st' => sl_statusLabel($p->status_courier), 'pc' => sl_statusClass($p->status_courier)], $sib);
     $d['pkN'] = count($sib);
     $d['consol'] = $s['eff']->in_consolidation ? $s['eff']->consolidate_code : '';
@@ -577,22 +595,22 @@ function sl_shipmentTrackingData($user, $core, int $id, string $q = ''): array
         }
         $d['legNote'] = 'Sea freight · ' . $p['steps'][$p['index']]['label'];
     } else {
-        // Direct flight: warehouse, flight to Accra, customs, collection.
+        // Direct flight: warehouse, flight to Accra, customs, collection (by the summary step).
         $groups = [
-            ['t' => 'US warehouse', 'icon' => 'i-warehouse', 'from' => 0, 'to' => 4],
-            ['t' => 'Flight to Accra', 'icon' => 'i-plane', 'from' => 5, 'to' => 7],
-            ['t' => 'Customs and clearance', 'icon' => 'i-layers', 'from' => 8, 'to' => 9],
-            ['t' => 'Collection', 'icon' => 'i-box', 'from' => 10, 'to' => 10],
+            ['t' => 'US warehouse', 'icon' => 'i-warehouse', 'from' => 1, 'to' => 4],
+            ['t' => 'Flight to Accra', 'icon' => 'i-plane', 'from' => 5, 'to' => 5],
+            ['t' => 'Customs and clearance', 'icon' => 'i-layers', 'from' => 6, 'to' => 6],
+            ['t' => 'Collection', 'icon' => 'i-box', 'from' => 7, 'to' => 10],
         ];
         foreach ($groups as $g) {
-            $cls = $delivered || $idx > $g['to'] ? 'ok' : (($idx >= $g['from'] && $idx <= $g['to']) ? 'warn' : '');
+            $cls = $delivered || $sumStep > $g['to'] ? 'ok' : (($sumStep >= $g['from'] && $sumStep <= $g['to']) ? 'warn' : '');
             $legs[] = ['t' => $g['t'], 'icon' => $g['icon'], 'cls' => $cls];
         }
-        $d['legNote'] = 'Air · ' . ($journey['steps'][$idx]['label'] ?? $statusName);
+        $d['legNote'] = 'Air · ' . $d['sumLabel'];
     }
     $d['legs'] = $legs;
     require_once CDP_ROOT . '/helpers/parcel_scene.php';
-    $d['scene'] = sl_parcelScene($isSea ? 'sea' : 'air', (int) $s['eff']->status_id, (string) $s['eff']->mod_style);
+    $d['scene'] = sl_parcelScene($isSea ? 'sea' : 'air', (int) $s['eff']->status_id, (string) $s['eff']->mod_style, $sumStep);
     $d['sceneDone'] = $delivered;
     // Map: the direct lane, JFK to Accra, with the plane at its stage along the route.
     $d['map'] = null;
@@ -609,7 +627,7 @@ function sl_shipmentTrackingData($user, $core, int $id, string $q = ''): array
     $d['vIcon'] = $isSea ? 'i-ship' : ($idx >= 8 || $delivered ? 'i-truck' : ($idx >= 5 ? 'i-plane' : 'i-warehouse'));
     $d['vName'] = $journey['flights'] ? 'Flight ' . implode(' / ', array_slice(array_unique(array_filter($journey['flights'])), 0, 2)) : ($journey['awb'] ? 'AWB ' . $journey['awb'] : ($s['courier']->name_com ?? 'Carrier'));
     $d['vSub'] = $s['carrier']->tracking_number ?? 'No carrier number yet';
-    $d['vNow'] = $journey['steps'][$idx]['label'] ?? $statusName;
+    $d['vNow'] = $d['sumLabel'];
     // Milestones
     $ms = [];
     foreach (array_reverse($s['events']) as $i => $e) {
@@ -618,11 +636,11 @@ function sl_shipmentTrackingData($user, $core, int $id, string $q = ''): array
     $d['ms'] = $ms;
     $d['msN'] = count($ms);
     // Customs
-    $cusIdx = $isSea ? null : $idx;
-    $cusSteps = [['t' => 'Arrived in Accra', 'at' => 7], ['t' => 'Documents lodged', 'at' => 8], ['t' => 'Inspection / duties', 'at' => 8], ['t' => 'Cleared / released', 'at' => 9]];
-    $d['cus'] = array_map(fn($c) => ['t' => $c['t'], 'cls' => $delivered || ($cusIdx !== null && $cusIdx > $c['at']) ? 'done' : (($cusIdx !== null && $cusIdx === $c['at']) ? 'now' : '')], $cusSteps);
-    // Stages: 7 arrived in Accra, 8 customs, 9 cleared, 10 ready for collection.
-    $d['cusNote'] = $delivered || $idx >= 9 ? 'Cleared. Duties were settled with the shipment invoice.' : ($idx >= 8 ? 'At customs now. We update this stage as soon as the broker reports.' : 'Customs starts when the flight lands in Accra.');
+    // Customs is automatic: once the shipment is past customs (Arrived at Accra office or later) every
+    // customs step is ticked; while it is at customs, "Arrived" is done and the rest are in progress.
+    $cusSteps = [['t' => 'Arrived in Ghana', 'first' => true], ['t' => 'Documents lodged'], ['t' => 'Inspection / duties'], ['t' => 'Cleared / released']];
+    $d['cus'] = array_map(fn($c) => ['t' => $c['t'], 'cls' => $delivered || $sumStep >= 7 || ($sumStep === 6 && !empty($c['first'])) ? 'done' : ($sumStep === 6 ? 'now' : '')], $cusSteps);
+    $d['cusNote'] = $delivered || $sumStep >= 7 ? 'Cleared automatically: the shipment has passed customs and reached the Accra office.' : ($sumStep === 6 ? 'At customs now. It is marked cleared automatically when it reaches the Accra office.' : 'Customs starts when the shipment lands in Ghana and is cleared automatically.');
     $priv = json_decode((string) sl_slSetting('tracking_public_privacy', '{}'), true) ?: [];
     $d['cusVis'] = !empty($priv['customs']);
     // Proof of delivery

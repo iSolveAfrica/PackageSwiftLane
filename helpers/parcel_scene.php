@@ -10,15 +10,15 @@
 require_once __DIR__ . '/track_progress.php';
 require_once __DIR__ . '/air_journey.php';
 
-function sl_parcelScene(string $mode, int $statusId, string $statusName): array
+function sl_parcelScene(string $mode, int $statusId, string $statusName, ?int $step = null): array
 {
     $dir = 'assets/swiftlane/cargo/stage/';
     $name = str_replace('_', ' ', $statusName);
     $courier = ['img' => $dir . 'courier-ready.png', 'agent' => true, 'mode' => $mode];
-    if (in_array($statusId, [6, 32], true)) {
+    if ($mode === 'sea' && in_array($statusId, [6, 32], true)) {
         return $courier + ['title' => 'Ready for pickup', 'text' => 'Your parcel is in Accra and ready to hand over.'];
     }
-    if (function_exists('cdp_isHandedOver') ? cdp_isHandedOver($statusId) : in_array($statusId, [8, 15], true)) {
+    if ($mode === 'sea' && (function_exists('cdp_isHandedOver') ? cdp_isHandedOver($statusId) : in_array($statusId, [8, 15], true))) {
         return $courier + ['title' => 'Handed over', 'text' => 'Delivered to the customer by the Swift team.'];
     }
     if ($mode === 'sea') {
@@ -34,9 +34,11 @@ function sl_parcelScene(string $mode, int $statusId, string $statusName): array
         [$f, $t, $x] = $sea[max(0, min($i, 5))];
         return ['img' => $dir . $f . '.png', 'title' => $t, 'text' => $x, 'agent' => false, 'mode' => 'sea'];
     }
-    $a = cdp_airStageIndex($statusId, $name) ?? 0;
-    if ($a >= 10) return $courier + ['title' => 'Ready for pickup', 'text' => 'Your parcel is in Accra and ready to hand over.'];
-    if ($a >= 7) return ['img' => $dir . 'air-3-unloading.png', 'title' => 'Landed in Accra', 'text' => 'Off the plane, through customs and into sorting.', 'agent' => false, 'mode' => 'air'];
-    if ($a >= 5) return ['img' => $dir . 'air-2-in-flight.png', 'title' => 'In the air', 'text' => 'Flying to Accra.', 'agent' => false, 'mode' => 'air'];
-    return ['img' => $dir . 'air-1-loading.png', 'title' => 'At the warehouse', 'text' => 'Checked in, weighed and being loaded for the next flight.', 'agent' => false, 'mode' => 'air'];
+    // Air: the caption is the same summary step as the progress bar (helpers/air_journey.php), so they never disagree.
+    require_once __DIR__ . '/air_journey.php';
+    $n = $step ?? cdp_summaryStep($statusId, $name);
+    [$t, $x] = cdp_summarySteps('air')[$n];
+    if ($n >= 8) return $courier + ['title' => $t, 'text' => $x];
+    $img = $n >= 6 ? 'air-3-unloading' : ($n === 5 ? 'air-2-in-flight' : 'air-1-loading');
+    return ['img' => $dir . $img . '.png', 'title' => $t, 'text' => $x, 'agent' => false, 'mode' => 'air'];
 }

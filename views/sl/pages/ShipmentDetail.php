@@ -11,16 +11,14 @@ if (!empty($d['missing'])): ?>
 <?php
 $ch = $d['ch'];
 $stageNames = $d['steps'];
-$stageCls = ['s1', 's2', 's3', 's4', 's5'];
+$stageCls = array_map(fn($i) => 's' . $i, range(1, count($stageNames)));
+$stageLast = count($stageNames);
 $fmtDur = function (int $sec): string {
     if ($sec <= 0) return '—';
     if ($sec < 3600) return max(1, (int) round($sec / 60)) . ' min';
     if ($sec < 86400) return round($sec / 3600, 1) . ' h';
     return round($sec / 86400, 1) . ' days';
 };
-$stageTotal = max(1, array_sum($ch['stage']));
-$cmpMax = max(1, $ch['days'], (float) ($ch['laneAvg'] ?? 0));
-$chargeSum = max(0.01, array_sum(array_map(fn($c) => $c['v'], $ch['charges'])));
 $mPeak = max(1, max($ch['months']));
 ?>
         <div class="sl-head sdx-head">
@@ -34,9 +32,9 @@ $mPeak = max(1, max($ch['months']));
           <div class="sdx-hero-main">
             <div class="sdx-route"><div><small>From</small><b><?= h($d['from']) ?></b></div><span class="sdx-arrow" aria-hidden="true"><i class="ic <?= $d['mode'] === 'Air' ? 'i-plane' : 'i-ship' ?>"></i></span><div class="tr"><small>To</small><b><?= h($d['to']) ?></b></div></div>
             <?php $sc = $d['scene'] ?? null; $scDone = $ch['done'] ?? false; include __DIR__ . '/partials/parcel_scene.php'; ?>
-            <ol class="sdx-steps" aria-label="Step <?= (int) $d['step'] ?> of 5: <?= h($stageNames[$d['step'] - 1] ?? '') ?>" style="--p:<?= $ch['done'] ? 1 : round(($d['step'] - 1) / 4, 3) ?>">
-              <?php foreach ($stageNames as $i => $sn): $n = $i + 1; $cls = $n < $d['step'] || ($n === 5 && $ch['done']) ? 'done' : ($n === $d['step'] ? 'now' : ''); ?>
-              <li class="<?= $cls ?>"><span class="sdx-dot"><?php if ($cls === 'done'): ?><i class="ic ic-sm i-check" aria-hidden="true"></i><?php else: ?><?= $n ?><?php endif; ?></span><b><?= h($sn) ?></b><small><?= h($ch['reached'][$n] ?? ($cls === 'now' ? 'now' : '—')) ?></small></li>
+            <ol class="sdx-steps" aria-label="Step <?= (int) $d['step'] ?> of <?= $stageLast ?>: <?= h($stageNames[$d['step'] - 1] ?? '') ?>" style="--n:<?= $stageLast ?>;--p:<?= round(($d['step'] - 1) / max(1, $stageLast - 1), 3) ?>">
+              <?php foreach ($stageNames as $i => $sn): $n = $i + 1; $cls = $n < $d['step'] || ($n === $d['step'] && $ch['done']) ? 'done' : ($n === $d['step'] ? 'now' : ''); ?>
+              <li class="<?= $cls ?>"><span class="sdx-dot"><?php if ($cls === 'done'): ?><i class="ic ic-sm i-check" aria-hidden="true"></i><?php else: ?><?= $n ?><?php endif; ?></span><b><?= h($sn) ?></b><small><?= h($n <= $d['step'] && isset($ch['reached'][$n]) ? $ch['reached'][$n] : ($cls === 'now' ? 'now' : '—')) ?></small></li>
               <?php endforeach; ?>
             </ol>
             <div class="sdx-meta"><span><i class="ic ic-sm i-clock" aria-hidden="true"></i><?= $ch['done'] ? 'Delivered in <b>' . h($ch['days']) . ' days</b>' : '<b>' . h($ch['days']) . ' days</b> on the way' ?></span><span><i class="ic ic-sm i-calendar" aria-hidden="true"></i>Estimated delivery <b><?= h($d['eta']) ?></b></span><span><i class="ic ic-sm i-truck" aria-hidden="true"></i><?= h($d['carrier'] ?: 'No carrier') ?> <b class="mono"><?= h($d['carrierNo'] ?: '—') ?></b></span></div>
@@ -57,37 +55,6 @@ $mPeak = max(1, max($ch['months']));
 
         <?php $cwEntityType='shipment'; include __DIR__.'/partials/customer_shipment_support.php'; ?>
         <div class="sdx-charts">
-        <section class="sl-card col g12" aria-labelledby="sdx-time-h">
-            <div class="row between wrap g8"><div><h2 class="sl-ct" id="sdx-time-h">Time in each step</h2><span class="mut sm"><?= h($ch['startLabel']) ?> → <?= h($ch['endLabel']) ?> · from <?= (int) $d['eventCount'] ?> tracking update<?= (int) $d['eventCount'] === 1 ? '' : 's' ?></span></div></div>
-            <div class="sdx-stack" <?= sl_chartAttrs([['name' => 'Time', 'values' => array_map(fn($v) => round($v / 86400, 2), array_values($ch['stage'])), 'unit' => 'days']], $stageNames, 'Days in each step') ?> role="img" aria-label="Time in each step">
-              <?php foreach ($ch['stage'] as $n => $sec): if ($sec <= 0) continue; ?><i class="<?= $stageCls[$n - 1] ?>" style="flex:<?= round($sec / $stageTotal * 1000) ?>" title="<?= h($stageNames[$n - 1] . ': ' . $fmtDur($sec)) ?>"></i><?php endforeach; ?>
-            </div>
-            <ul class="sdx-legend">
-              <?php foreach ($ch['stage'] as $n => $sec): ?><li class="<?= $sec ? '' : 'zero' ?>"><i class="<?= $stageCls[$n - 1] ?>"></i><span><?= h($stageNames[$n - 1]) ?></span><b><?= h($fmtDur($sec)) ?></b><small><?= $sec ? sl_pct($sec, $stageTotal) . '%' : '' ?></small></li><?php endforeach; ?>
-            </ul>
-            <div class="sdx-cmp">
-              <div class="row between sm"><span class="fw5">Days on the way</span><span class="mut"><?= $ch['laneAvg'] !== null ? 'usual from ' . sl_num($ch['laneN']) . ' recent ' . strtolower($d['mode']) . ' deliveries' : 'not enough recent deliveries to compare' ?></span></div>
-              <div class="sdx-cmp-row"><span>This shipment</span><span class="sdx-cmp-bar"><i class="me" style="width:<?= round(100 * $ch['days'] / $cmpMax, 1) ?>%"></i></span><b><?= h($ch['days']) ?> d</b></div>
-              <?php if ($ch['laneAvg'] !== null): ?><div class="sdx-cmp-row"><span>Usual</span><span class="sdx-cmp-bar"><i style="width:<?= round(100 * $ch['laneAvg'] / $cmpMax, 1) ?>%"></i></span><b><?= h($ch['laneAvg']) ?> d</b></div><?php endif; ?>
-            </div>
-          </section>
-          <section class="sl-card col g12" aria-labelledby="sdx-chg-h">
-            <div class="row between wrap g8"><div><h2 class="sl-ct" id="sdx-chg-h">Charges</h2><span class="mut sm">What makes up the total</span></div><b class="sdx-total"><?= h($d['total']) ?></b></div>
-            <?php if ($ch['charges']): ?>
-            <div class="sdx-stack chg" <?= sl_chartAttrs([['name' => 'Amount', 'values' => array_map(fn($c) => round($c['v'], 2), $ch['charges'])]], array_map(fn($c) => $c['l'], $ch['charges']), 'Charges') ?> role="img" aria-label="Charges split">
-              <?php foreach ($ch['charges'] as $i => $c): ?><i class="c<?= $i % 6 ?>" style="flex:<?= max(1, round($c['v'] / $chargeSum * 1000)) ?>" title="<?= h($c['l'] . ': ' . sl_money($c['v'])) ?>"></i><?php endforeach; ?>
-            </div>
-            <ul class="sdx-legend">
-              <?php foreach ($ch['charges'] as $i => $c): ?><li><i class="c<?= $i % 6 ?>"></i><span><?= h($c['l']) ?></span><b><?= h(sl_money($c['v'])) ?></b><small><?= sl_pct($c['v'], $chargeSum) ?>%</small></li><?php endforeach; ?>
-              <?php if ($ch['discount'] > 0): ?><li><i class="disc"></i><span>Discount</span><b>−<?= h(sl_money($ch['discount'])) ?></b><small></small></li><?php endif; ?>
-            </ul>
-            <?php else: ?><p class="mut sm" style="margin:0">No charges calculated yet.</p><?php endif; ?>
-            <div class="sl-kv sdx-paykv"><div><span>Payment</span><span><span class="sl-pill <?= h($d['payCls']) ?>"><?= h($d['pay']) ?></span></span></div><div><span>Method</span><span><?= h($d['payMethod']) ?></span></div><div><span><?= $d['pay'] === 'Paid' ? 'Paid on' : 'Due' ?></span><span><?= h($d['pay'] === 'Paid' ? $d['paidOn'] : $d['due']) ?></span></div></div>
-          </section>
-        </div>
-
-        <div class="split">
-          <div class="a col g16">
             <section class="sl-card flush">
               <div class="row between" style="padding: 16px 20px"><h2 class="sl-ct">Items</h2><span class="mut sm"><?= count($d['items']) ?> lines · <?= h($d['kg']) ?></span></div>
               <div class="sl-tw"><table class="sl-table"><thead><tr><th>Qty</th><th>Description</th><th class="num">Weight</th><th style="width:22%">Share of weight</th><th class="num">Custom price</th><th class="num">Declared value</th></tr></thead><tbody>
@@ -96,6 +63,21 @@ $mPeak = max(1, max($ch['months']));
               </tbody></table></div>
               <?php if ($d['notes'] !== ''): ?><div style="padding: 12px 20px; border-top: 1px solid var(--line)" class="sm"><span class="mut">Notes</span> · <?= h($d['notes']) ?></div><?php endif; ?>
             </section>
+          <section class="sl-card col g12 sdx-bill" aria-labelledby="sdx-chg-h">
+            <div class="row between wrap g8"><div><h2 class="sl-ct" id="sdx-chg-h">Charges</h2><span class="mut sm">What makes up the total</span></div></div>
+            <?php if ($ch['charges']): ?>
+            <dl class="sdx-lines">
+              <?php foreach ($ch['charges'] as $c): ?><div><dt><?= h($c['l']) ?></dt><dd><?= h(sl_money($c['v'])) ?></dd></div><?php endforeach; ?>
+              <?php if ($ch['discount'] > 0): ?><div class="disc"><dt>Discount</dt><dd>−<?= h(sl_money($ch['discount'])) ?></dd></div><?php endif; ?>
+            </dl>
+            <?php else: ?><p class="mut sm" style="margin:0">No charges calculated yet.</p><?php endif; ?>
+            <div class="sdx-due"><span>Total</span><b><?= h($d['total']) ?></b></div>
+            <div class="sl-kv sdx-paykv"><div><span>Payment</span><span><span class="sl-pill <?= h($d['payCls']) ?>"><?= h($d['pay']) ?></span></span></div><div><span>Method</span><span><?= h($d['payMethod']) ?></span></div><div><span><?= $d['pay'] === 'Paid' ? 'Paid on' : 'Due' ?></span><span><?= h($d['pay'] === 'Paid' ? $d['paidOn'] : $d['due']) ?></span></div></div>
+          </section>
+        </div>
+
+        <div class="split">
+          <div class="a col g16">
             <div class="grid cols2">
               <section class="sl-card col g12"><div class="row between"><h2 class="sl-ct">Sender</h2><i class="ic i-user mut" aria-hidden="true"></i></div>
                 <div class="row g12"><span class="sl-av"><?= h($d['sender']['ini']) ?></span><div><div class="fw5"><?php if (!$d['client']): ?><a href="<?= sl_route('CustomerProfile', ['id' => $d['sender']['id']]) ?>" style="color:inherit"><?= h($d['sender']['name']) ?></a><?php else: ?><?= h($d['sender']['name']) ?><?php endif; ?></div><div class="mut sm"><?= h($d['sender']['mail']) ?></div></div></div>

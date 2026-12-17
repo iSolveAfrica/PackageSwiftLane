@@ -63,3 +63,11 @@
 .tk-code{display:flex;gap:6px;align-items:center;min-height:60px}
 .tk-code span{display:grid;place-items:center;width:36px;height:48px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font:600 24px/1 var(--mono,ui-monospace,monospace);color:var(--ink)}
 .tk-code.is-empty{width:96px;height:60px;justify-content:center;border:1px dashed var(--line);border-radius:10px;color:var(--muted)}
+
+/* The shipment being viewed: its own block above everything else */
+.tk-now{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(220px,1fr);gap:16px 28px;align-items:center;padding:20px 22px;border:2px solid var(--ink);border-radius:18px;background:var(--card)}
+.tk-now-trk{font:650 34px var(--mono);letter-spacing:.02em;color:var(--ink);line-height:1.1}
+.tk-now-step{display:flex;flex-direction:column;gap:3px;padding-left:20px;border-left:1px solid var(--line)}
+.tk-now-step small{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em}.tk-now-step b{font-size:20px;font-weight:650}
+.tk-now-bar{display:block;height:8px;border-radius:4px;background:var(--field);margin-top:8px;overflow:hidden}.tk-now-bar i{display:block;height:100%;background:var(--green);border-radius:4px}
+@media (max-width:760px){.tk-now{grid-template-columns:1fr}.tk-now-step{padding-left:0;border-left:0;border-top:1px solid var(--line);padding-top:12px}.tk-now-trk{font-size:26px}}
