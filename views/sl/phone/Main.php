@@ -3,7 +3,7 @@
  * M-Home: the staff home screen on a phone. $d = views/sl/data/overview.php, plus views/sl/data/phone_home.php.
  * The top of the screen is the role home of the design (M-HSuper, M-HAdmin, M-HBranch, M-HOps, M-HWh, M-HDispatch,
  * M-HCs, M-HFin, M-HCash, M-HHr, M-HDev, M-HAgent): identity card, "why this role", four role KPIs, "Your work today",
- * the role's quick actions and, for a super admin, "View the app as" (helpers/sl_role_home.php). The M-Home desk follows.
+ * the role's quick actions (helpers/sl_role_home.php). The M-Home desk follows.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 require_once CDP_ROOT . '/views/sl/data/phone_home.php';
@@ -91,14 +91,7 @@ $wh = $d['warehouse'] ?? [];
 <?php endforeach; ?>
 </section>
 <?php endif; ?>
-<?php if ($rv['key'] === 'superadmin'): ?>
-<div class="mx-sec"><h2>View the app as</h2><a href="departments.php">All roles</a></div>
-<div class="rv-chips">
-<?php foreach ($rv['chips'] as $c): ?>
-<?php if ($c['href'] !== ''): ?><a href="<?= h($c['href']) ?>" title="<?= h('View as ' . $c['who']) ?>"><?= sl_roleHomeBadge($c['key'], 24, 'rv-mini') ?><?= h($c['label']) ?></a><?php else: ?><span class="rv-chip-off" title="No account has this role yet"><?= sl_roleHomeBadge($c['key'], 24, 'rv-mini') ?><?= h($c['label']) ?></span><?php endif; ?>
-<?php endforeach; ?>
-</div>
-<?php endif; ?>
+<?php /* "View the app as" chips removed from the home screen: viewing as someone stays on their staff profile (view_as.php). */ ?>
 <div class="mx-sec"><h2>Your work today</h2></div>
 <?php if ($rv['work']): ?>
 <section class="mx-card mx-list">
