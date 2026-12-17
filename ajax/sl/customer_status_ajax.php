@@ -62,9 +62,9 @@ switch ($op) {
         if ($ok && $hold) {
             // parcels not yet delivered are held (status 29 "Held" if present, else 12 Rejected is too strong: keep status, flag note)
             if ((int) sl_scalar('SELECT COUNT(*) FROM cdb_styles WHERE id = 29') > 0) {
-                $db->cdp_query('UPDATE cdb_add_order SET status_courier = 29 WHERE sender_id = :u AND is_deleted = 0 AND status_courier IN (4,6,32)');
-                $db->bind(':u', $id);
-                $db->cdp_execute();
+                // one history row per parcel: the timeline shows it and the "On Hold" status message goes out
+                require_once __DIR__ . '/../../helpers/querys.php';
+                cdp_senderStatusMove($id, [4, 6, 32], 29, 'On hold: account on hold', $actor);
             }
         }
         if ($ok && $notify && !empty($target->email) && function_exists('cdp_sendMail')) {
@@ -85,9 +85,8 @@ switch ($op) {
             $db->bind(':b', $actor); $db->bind(':u', $id);
             $db->cdp_execute();
             if ((int) sl_scalar('SELECT COUNT(*) FROM cdb_styles WHERE id = 29') > 0) {
-                $db->cdp_query('UPDATE cdb_add_order SET status_courier = 6 WHERE sender_id = :u AND is_deleted = 0 AND status_courier = 29');
-                $db->bind(':u', $id);
-                $db->cdp_execute();
+                require_once __DIR__ . '/../../helpers/querys.php';
+                cdp_senderStatusMove($id, [29], 6, 'Released: account active again', $actor);
             }
         }
         if ($ok && function_exists('cdp_activityLog')) {

@@ -37,6 +37,8 @@ function sl_pmModules(): array
 
 function sl_staffPermissionsData($user, $core): array
 {
+    require_once CDP_ROOT . '/helpers/perm_catalogue.php';
+    sl_permEnsureCatalogue(); // every permission the menu checks can be granted
     $roles = cdp_roleFlagsMap();
     $hasDept = sl_tableExists('cdb_departments') && sl_tableExists('cdb_department_permissions') && sl_tableExists('cdb_department_members');
     $hasOvr = sl_tableExists('cdb_user_permission_overrides');

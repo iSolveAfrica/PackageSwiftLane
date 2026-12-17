@@ -186,7 +186,7 @@ $chip = function (float $x, float $y, string $k, string $v, string $anchor = 'le
         <div class="tc-sec on" data-tc-sec="overview">
           <div class="tc-ov<?= !empty($it['office']) ? ' has-agent' : '' ?>">
             <div class="tc-veh-card">
-              <?php if (!empty($it['art'])): ?><figure class="tc-art-img<?= $it['art']['key'] === 'ship' ? ' light' : '' ?>"><img src="<?= h(cdp_asset($it['art']['file'])) ?>" alt="<?= h($it['art']['alt']) ?>" decoding="async"></figure><?php endif; ?>
+              <?php if (!empty($it['art'])): ?><figure class="tc-art-img<?= $it['art']['key'] === 'ship' ? ' light' : '' ?><?= !empty($it['art']['stopped']) ? ' cargo-stopped' : '' ?>"<?= !empty($it['art']['stopped']) ? ' data-stopped="' . h(ucfirst($it['art']['stopped'])) . '"' : '' ?>><img src="<?= h(cdp_asset($it['art']['file'])) ?>" alt="<?= h($it['art']['alt']) ?>" decoding="async"></figure><?php endif; ?>
               <b><?= h($it['carrier']) ?> / <?= h($it['vehicle']) ?></b>
               <span><?= $it['flight'] !== '' ? 'Flight ' . h($it['flight']) . ' · ' : '' ?><?= $it['awb'] !== '' ? 'AWB ' . h($it['awb']) : h($it['modeL']) . ' · ' . h($it['weight']) ?><?= $it['customer'] !== $it['weight'] ? ' · ' . h($it['customer']) : '' ?></span>
             </div>

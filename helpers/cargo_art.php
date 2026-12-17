@@ -66,7 +66,9 @@ function sl_cargoArtDefault(int $statusId, string $name, bool $sea): string
         // moving
         3 => $sea ? 'ship' : 'plane',
         // arrived, in the warehouse, held, sorting
-        4 => 'yard', 5 => 'yard', 25 => 'yard', 28 => 'yard', 29 => 'yard',
+        4 => 'yard', 5 => 'yard', 28 => 'yard', 29 => 'yard',
+        // not shipped yet: still being packed, not in the port yard
+        25 => 'packing',
         // ready, out for delivery, delivered, collected
         6 => 'opened', 7 => 'opened', 8 => 'opened', 15 => 'opened', 16 => 'opened', 32 => 'opened',
     ];
@@ -99,7 +101,22 @@ function sl_cargoArtFor(int $statusId, string $name, bool $sea): array
     // 'plane' was the single air picture before there was one per stage: treat it as no choice
     if ($saved === 'plane') $saved = '';
     $key = isset($art[$saved]) ? $saved : sl_cargoArtDefault($statusId, $name, $sea);
-    return ['key' => $key, 'file' => 'assets/swiftlane/cargo/' . $art[$key][0], 'alt' => $art[$key][1], 'custom' => isset($art[$saved])];
+    // Cancelled / rejected / returned: the picture is shown greyed out with a "stopped" label, never as if the cargo were moving.
+    $stopped = sl_cargoArtStopped($statusId, $name);
+    return ['key' => $key, 'file' => 'assets/swiftlane/cargo/' . $art[$key][0], 'alt' => $art[$key][1] . ($stopped ? ' (stopped: ' . $stopped . ')' : ''),
+        'custom' => isset($art[$saved]), 'stopped' => $stopped];
+}
+
+/** '' while the shipment moves; 'cancelled', 'rejected' or 'returned' when it has stopped. */
+function sl_cargoArtStopped(int $statusId, string $name): string
+{
+    if ($statusId === 21) return 'cancelled';
+    if ($statusId === 12) return 'rejected';
+    $n = strtolower($name);
+    foreach (['cancel' => 'cancelled', 'reject' => 'rejected', 'return' => 'returned', 'void' => 'cancelled'] as $w => $label) {
+        if (strpos($n, $w) !== false) return $label;
+    }
+    return '';
 }
 
 /** Every status with its air and sea picture, for the settings page. */

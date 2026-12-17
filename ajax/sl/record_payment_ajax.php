@@ -116,11 +116,19 @@ try {
             }
         }
     }
+    $released = [];
     if (!empty($_POST['release']) && (int) sl_scalar('SELECT COUNT(*) FROM cdb_styles WHERE id = 29') > 0) {
+        $db->cdp_query('SELECT order_id FROM cdb_add_order WHERE sender_id = :u AND is_deleted = 0 AND status_courier = 29');
+        $db->bind(':u', $customerId);
+        $released = array_map(fn($x) => (int) $x->order_id, $db->cdp_registros() ?: []);
         $db->cdp_query('UPDATE cdb_add_order SET status_courier = 6 WHERE sender_id = :u AND is_deleted = 0 AND status_courier = 29');
         $db->bind(':u', $customerId); $db->cdp_execute();
     }
     $db->dbh->commit();
+    // After the commit: one history row per released parcel, so the "Available" status message goes out
+    if ($released) {
+        cdp_senderStatusMove($customerId, [29], 6, 'Released: payment received', (int) $_SESSION['userid'], $released, false);
+    }
 } catch (Throwable $e) {
     $db->dbh->rollBack();
     sl_json(['success' => false, 'message' => $e->getMessage()], 500);
