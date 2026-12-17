@@ -7,7 +7,7 @@
  *   - voice mode (the wave button, in Send's place while the box is empty): a full-screen spoken conversation,
  *     you speak → Mr. GEE answers out loud → it listens again, until you end it;
  *   - a "Listen" button under every answer that reads it aloud in full (tap again to stop);
- *   - Voice & tone: each person picks the voice (Ghanaian woman, Ghanaian man, …), tone and speed. Kept in this browser.
+ *   - Voice & tone: each person picks the voice (Woman, Man, …), tone and speed. Kept in this browser.
  *     Any element with data-voice-settings opens it too.
  * Speech to text: the browser's own recognition (Chrome, Edge, Safari, Android, iPhone); elsewhere the recording is sent
  * to ajax/sl/voice_ajax.php (transcribe) when the site has a speech provider. Text to speech: the site's natural voice
@@ -23,7 +23,7 @@
   var canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
   var canSTT = !!SR || (canRec && C.stt === 'server');
   var synth = window.speechSynthesis;
-  var PRESETS = C.presets || [{ id: 'gh_man', label: 'Ghanaian man', hint: 'Friendly, Accra accent', gender: 'm', accent: 'gh' }, { id: 'gh_woman', label: 'Ghanaian woman', hint: 'Warm, Accra accent', gender: 'f', accent: 'gh' }];
+  var PRESETS = C.presets || [{ id: 'gh_man', label: 'Man', hint: 'Friendly and clear', gender: 'm', accent: 'gh' }, { id: 'gh_woman', label: 'Woman', hint: 'Warm and friendly', gender: 'f', accent: 'gh' }];
   var TONES = C.tones || [{ id: 'warm', label: 'Warm', hint: 'Kind and caring', rate: 1, pitch: 1 }];
   var SPEEDS = C.speeds || [{ id: 'slow', label: 'Slower', rate: 0.88 }, { id: 'normal', label: 'Normal', rate: 1 }, { id: 'fast', label: 'Faster', rate: 1.15 }];
   var DEF = C.defaults || { voice: 'gh_man', tone: 'warm', speed: 'normal' };
@@ -94,7 +94,7 @@
     });
     best = best || vs[0];
     var bi = voiceInfo(best);
-    voiceNote = p.accent === 'gh' && bi.a < 3 ? 'This browser has no Ghanaian voice, so its closest one is used (' + best.name + '). The natural Ghanaian voice needs an OpenAI key in the AI centre.' : 'Browser voice: ' + best.name;
+    voiceNote = p.accent === 'gh' && bi.a < 3 ? 'This browser uses its closest voice (' + best.name + '). The natural voice needs an OpenAI key in the AI centre.' : 'Browser voice: ' + best.name;
     return best;
   }
   if (synth) { voice = pickVoice(); if (synth.onvoiceschanged !== undefined) synth.onvoiceschanged = function () { voice = pickVoice(); }; }
@@ -258,7 +258,7 @@
       + '<section class="slv-sheet" role="dialog" aria-modal="true" aria-labelledby="slv-set-t">'
       + '<header><span class="slv-set-ic" aria-hidden="true">' + ICON.tune + '</span><span class="grow"><b id="slv-set-t">Voice &amp; tone</b><small>How ' + esc(NAME) + ' sounds to you</small></span><button type="button" class="slv-x" data-close aria-label="Close">' + ICON.close + '</button></header>'
       + '<div class="slv-set-b">'
-      + '<h3>Voice</h3><div class="slv-grid gh" role="radiogroup" aria-label="Ghanaian voices">' + gh.map(function (p) { return card(p, true); }).join('') + '</div>'
+      + '<h3>Voice</h3><div class="slv-grid gh" role="radiogroup" aria-label="Voices">' + gh.map(function (p) { return card(p, true); }).join('') + '</div>'
       + '<details class="slv-more"><summary>More voices</summary><div class="slv-grid" role="radiogroup" aria-label="More voices">' + other.map(function (p) { return card(p, false); }).join('') + '</div></details>'
       + '<h3>Tone</h3><div class="slv-seg tones" role="radiogroup" aria-label="Tone">' + TONES.map(function (t) { return '<button type="button" role="radio" data-t="' + t.id + '" title="' + esc(t.hint) + '"><b>' + esc(t.label) + '</b><small>' + esc(t.hint) + '</small></button>'; }).join('') + '</div>'
       + '<h3>Speed</h3><div class="slv-seg speeds" role="radiogroup" aria-label="Speed">' + SPEEDS.map(function (s) { return '<button type="button" role="radio" data-s="' + s.id + '"><b>' + esc(s.label) + '</b></button>'; }).join('') + '</div>'

@@ -14,8 +14,8 @@ if (!function_exists('sl_voicePresets')) {
     function sl_voicePresets(): array
     {
         return [
-            'gh_woman' => ['label' => 'Ghanaian woman', 'hint' => 'Warm, Accra accent',     'voice' => 'coral',   'gender' => 'f', 'accent' => 'gh'],
-            'gh_man'   => ['label' => 'Ghanaian man',   'hint' => 'Friendly, Accra accent', 'voice' => 'ash',     'gender' => 'm', 'accent' => 'gh'],
+            'gh_woman' => ['label' => 'Woman', 'hint' => 'Warm and friendly',     'voice' => 'coral',   'gender' => 'f', 'accent' => 'gh'],
+            'gh_man'   => ['label' => 'Man',   'hint' => 'Friendly and clear', 'voice' => 'ash',     'gender' => 'm', 'accent' => 'gh'],
             'onyx'     => ['label' => 'Onyx',    'hint' => 'Deep, calm',   'voice' => 'onyx',    'gender' => 'm', 'accent' => ''],
             'ash'      => ['label' => 'Ash',     'hint' => 'Warm',         'voice' => 'ash',     'gender' => 'm', 'accent' => ''],
             'echo'     => ['label' => 'Echo',    'hint' => 'Clear',        'voice' => 'echo',    'gender' => 'm', 'accent' => ''],
