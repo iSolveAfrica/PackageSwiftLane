@@ -3891,6 +3891,42 @@ function cdp_shipCategoryIds($mode)
 }
 
 /**
+ * Every shipment carries a real shipment type (cdb_category). A valid type is kept as it was created
+ * (sea stays sea, air stays air); a missing or unknown one becomes the default for that record:
+ * air for courier shipments (cdb_add_order), sea for customer packages (cdb_customers_packages).
+ */
+function cdp_shipTypeEnforce($categoryId, $default = 'air')
+{
+    static $valid = null;
+    if ($valid === null) {
+        $valid = array();
+        $db = new Conexion;
+        $db->cdp_query("SELECT id FROM cdb_category");
+        $db->cdp_execute();
+        foreach ((array) $db->cdp_registros() as $r) $valid[(int) $r->id] = true;
+    }
+    $id = (int) $categoryId;
+    if ($id > 0 && isset($valid[$id])) return $id;
+    $ids = cdp_shipCategoryIds($default === 'sea' ? 'sea' : 'air');
+    $want = $default === 'sea' ? 27 : 26;
+    return in_array($want, $ids, true) ? $want : (int) ($ids[0] ?? $want);
+}
+
+/** On an edit: a missing or unknown type keeps the shipment's saved type (an edit never turns sea into air). */
+function cdp_shipTypeKeep($categoryId, $table, $orderId, $default = 'air')
+{
+    $id = (int) $categoryId;
+    if ($id > 0 && cdp_shipTypeEnforce($id, $default) === $id) return $id;
+    $table = $table === 'cdb_customers_packages' ? 'cdb_customers_packages' : 'cdb_add_order';
+    $db = new Conexion;
+    $db->cdp_query("SELECT order_item_category FROM $table WHERE order_id = :id");
+    $db->bind(':id', (int) $orderId);
+    $db->cdp_execute();
+    $row = $db->cdp_registro();
+    return cdp_shipTypeEnforce($row ? $row->order_item_category : 0, $default);
+}
+
+/**
  * One rule for every page: a shipment is sea freight only when its category is a sea one
  * (Ocean / Sea / Maritime freight). Everything else, including no category, is air.
  */
@@ -7097,7 +7133,7 @@ function cdp_insertCourierShipment($datos)
     $db->bind(':agency',  $datos["agency"]);
     $db->bind(':origin_off',  $datos["origin_off"]);
     $db->bind(':order_package',  $datos["order_package"]);
-    $db->bind(':order_item_category',  $datos["order_item_category"]);
+    $db->bind(':order_item_category',  cdp_shipTypeEnforce($datos["order_item_category"] ?? 0, 'air'));
     $db->bind(':order_courier',  $datos["order_courier"]);
     $db->bind(':order_service_options',  $datos["order_service_options"]);
     $db->bind(':order_deli_time',  $datos["order_deli_time"]);
@@ -7184,7 +7220,7 @@ function cdp_insertCourierPickupFromCustomer($datos)
     $db->bind(':receiver_address_id',  $datos["recipient_address_id"]);
     $db->bind(':order_date',  $datos['order_date']);
     $db->bind(':order_package',  $datos["order_package"]);
-    $db->bind(':order_item_category',  $datos["order_item_category"]);
+    $db->bind(':order_item_category',  cdp_shipTypeEnforce($datos["order_item_category"] ?? 0, 'air'));
     $db->bind(':status_courier',  $datos["status_courier"]);
     $db->bind(':due_date',   $datos["due_date"]);
     $db->bind(':status_invoice',   $datos["status_invoice"]);
@@ -7240,7 +7276,7 @@ function cdp_updateCourierShipmentFromCustomer($datos)
     $db->bind(':agency',  $datos["agency"]);
     $db->bind(':origin_off',  $datos["origin_off"]);
     $db->bind(':order_package',  $datos["order_package"]);
-    $db->bind(':order_item_category',  $datos["order_item_category"]);
+    $db->bind(':order_item_category',  cdp_shipTypeKeep($datos["order_item_category"] ?? 0, 'cdb_add_order', (int) $datos['order_id'], 'air'));
     $db->bind(':order_courier',  $datos["order_courier"]);
     $db->bind(':order_service_options',  $datos["order_service_options"]);
     $db->bind(':order_deli_time',  $datos["order_deli_time"]);
@@ -7297,7 +7333,7 @@ function cdp_updateCourierShipment($datos)
     $db->bind(':agency',  $datos["agency"]);
     $db->bind(':origin_off',  $datos["origin_off"]);
     $db->bind(':order_package',  $datos["order_package"]);
-    $db->bind(':order_item_category',  $datos["order_item_category"]);
+    $db->bind(':order_item_category',  cdp_shipTypeKeep($datos["order_item_category"] ?? 0, 'cdb_add_order', (int) $datos['order_id'], 'air'));
     $db->bind(':order_courier',  $datos["order_courier"]);
     $db->bind(':order_service_options',  $datos["order_service_options"]);
     $db->bind(':order_deli_time',  $datos["order_deli_time"]);
@@ -8216,7 +8252,7 @@ function cdp_insertCustomerPackages($datos) {
         // CRITICAL FIX: Map recipient_id from POST to receiver_id in database
         $db->bind(':receiver_id',  $datos["recipient_id"] ?? 0);
         $db->bind(':receiver_address_id',  $datos["recipient_address_id"] ?? 0);
-        $db->bind(':order_item_category',  $datos["order_item_category"] ?? 0);
+        $db->bind(':order_item_category',  cdp_shipTypeEnforce($datos["order_item_category"] ?? 0, 'sea'));
         $db->bind(':order_courier',  $datos["order_courier"]);
         $db->bind(':order_service_options',  $datos["order_service_options"]);
         $db->bind(':order_deli_time',  $datos["order_deli_time"]);
@@ -8337,7 +8373,7 @@ function cdp_updateCustomerPackages($datos)
     $db->bind(':provider_purchase',  $datos["provider_purchase"]);
     $db->bind(':price_purchase',  $datos["price_purchase"]);
     $db->bind(':order_package',  $datos["order_package"]);
-    $db->bind(':order_item_category',  $datos["order_item_category"]);
+    $db->bind(':order_item_category',  cdp_shipTypeKeep($datos["order_item_category"] ?? 0, 'cdb_customers_packages', (int) $datos['order_id'], 'sea'));
     $db->bind(':order_courier',  $datos["order_courier"]);
     $db->bind(':order_service_options',  $datos["order_service_options"]);
     $db->bind(':order_deli_time',  $datos["order_deli_time"]);

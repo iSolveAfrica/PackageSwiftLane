@@ -119,7 +119,7 @@ function sl_labelFor(int $id, string $type = 'air'): ?array
     $deli = sl_row('SELECT delitime FROM cdb_delivery_time WHERE id = :id', [':id' => (int) $o->order_deli_time]);
     $pack = sl_row('SELECT name_pack FROM cdb_packaging WHERE id = :id', [':id' => (int) $o->order_package]);
     $office = sl_row('SELECT name_off, address, city FROM cdb_offices WHERE id = :id', [':id' => (int) $o->origin_off]);
-    $sea = $type === 'sea' || (int) $o->order_item_category === 27;
+    $sea = $type === 'sea' || cdp_isSeaCategory($o->order_item_category);
     $phone = (string) ($recip->phone ?? '');
     $masked = strlen($phone) > 6 ? substr($phone, 0, max(3, strlen($phone) - 7)) . ' *** ' . substr($phone, -4) : $phone;
     $bay = '';
