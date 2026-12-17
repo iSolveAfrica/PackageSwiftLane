@@ -313,7 +313,7 @@ if (!function_exists('cdp_csKingSystemPrompt')) {
         $ctx = cdp_aiContext($user, $userData);
         $ctx['scope'] = ['type' => 'client', 'user_id' => $customerId, 'branch_id' => 0]; // Mr. GEE always speaks within the customer's own scope
         $ctx['uid'] = $customerId;
-        $state = ['handover' => false, 'cards' => [], 'sources' => [], 'ticket_id' => (int) $conv->ticket_id];
+        $state = ['handover' => false, 'cards' => [], 'sources' => [], 'learned' => [], 'ticket_id' => (int) $conv->ticket_id];
         $ctx['tool_runner'] = function ($name, $args, $c) use ($convId, $customerId, &$state) {
             return cdp_csKingTool($name, $args, $c, $convId, $customerId, $state);
         };
@@ -337,7 +337,8 @@ if (!function_exists('cdp_csKingSystemPrompt')) {
         if ($text === '') {
             $text = $state['handover'] ? "I've passed this to our team." : "Sorry, I couldn't work that out. Could you say it another way, or ask for a person?";
         }
-        $meta = ['ai_run' => true, 'tools' => $res['tools'] ?? [], 'sources' => array_values($state['sources']), 'cards' => array_slice($state['cards'], 0, 4)];
+        $meta = ['ai_run' => true, 'tools' => $res['tools'] ?? [], 'sources' => array_values($state['sources']), 'cards' => array_slice($state['cards'], 0, 4),
+            'learned' => array_values($state['learned'] ?? [])];
 
         // Ownership gate: write only if Mr. GEE still owns the chat (or Mr. GEE itself handed over in this answer).
         $db = new Conexion;
@@ -375,6 +376,9 @@ if (!function_exists('cdp_csKingSystemPrompt')) {
             cdp_csX("UPDATE cdb_cs_tickets SET first_response_at = COALESCE(first_response_at, :n), last_activity_at = :n2 WHERE id = :i",
                 [':n' => cdp_csNow(), ':n2' => cdp_csNow(), ':i' => (int) $state['ticket_id']]);
         }
+        if (!empty($state['learned'])) {
+            cdp_csLearnUsed(array_values($state['learned']));
+        }
         cdp_csAiLog('king', $convId, $state['ticket_id'], $res, $state['handover'] ? 'handover' : 'answered', $ms);
         return ['answered' => true, 'handover' => $state['handover'], 'message_id' => $mid];
     }
@@ -399,10 +403,20 @@ if (!function_exists('cdp_csKingSystemPrompt')) {
                 foreach ($hits as $h) {
                     $state['sources'][$h['id']] = ['id' => $h['id'], 'title' => $h['title'], 'version' => $h['version']];
                 }
-                if (!$hits) {
+                // Answers the team taught Mr. GEE (approved staff replies and answered questions): helpers/support_learn.php
+                require_once __DIR__ . '/support_learn.php';
+                $taught = cdp_csLearnSearch((string) ($args['query'] ?? ''), 3);
+                foreach ($taught as $t) {
+                    $state['learned'][$t['id']] = $t['id'];
+                }
+                if (!$hits && !$taught) {
+                    cdp_csLearnUnanswered((int) $convId, (int) $customerId, (string) ($args['query'] ?? ''));
                     return ['articles' => [], 'note' => 'No approved article covers this. Do not answer from general knowledge; say you are not sure and offer a person.'];
                 }
-                return ['articles' => array_map(function ($h) { return ['title' => $h['title'], 'text' => mb_substr($h['body'], 0, 2500), 'updated' => $h['updated_at']]; }, $hits)];
+                return ['articles' => array_merge(
+                    array_map(function ($h) { return ['title' => $h['title'], 'text' => mb_substr($h['body'], 0, 2500), 'updated' => $h['updated_at']]; }, $hits),
+                    array_map(function ($t) { return ['title' => 'Answer from our team to: ' . $t['question'], 'text' => mb_substr($t['answer'], 0, 2500), 'updated' => $t['updated_at']]; }, $taught)
+                )];
 
             case 'my_tickets':
                 return ['tickets' => array_map(function ($t) {

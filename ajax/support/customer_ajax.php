@@ -559,6 +559,10 @@ switch ($action) {
         }
         $reply(['ok' => true, 'tickets' => $myTickets()]);
 
+    case 'king_vote': // thumbs up / down on one of Mr. GEE's replies (helpers/support_learn.php)
+        require_once __DIR__ . '/../../helpers/support_learn.php';
+        $reply(cdp_csLearnVote((int) ($_POST['id'] ?? 0), $uid, !empty($_POST['helpful']) && $_POST['helpful'] !== '0'));
+
     case 'kb_vote':
         $col = !empty($_POST['helpful']) ? 'helpful' : 'not_helpful';
         cdp_csX("UPDATE cdb_cs_kb SET $col = $col + 1 WHERE id = :i AND status = 'published' AND audience IN ('public','customer')", [':i' => (int) ($_POST['id'] ?? 0)]);

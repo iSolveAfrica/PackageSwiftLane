@@ -738,6 +738,15 @@ if (!function_exists('cdp_csConvCreate')) {
             }
             cdp_csX("UPDATE cdb_cs_tickets SET $sets WHERE id = :i", $b);
         }
+        // Mr. GEE learns from the team: the first staff reply in a chat it handed over becomes a suggested answer (helpers/support_learn.php).
+        if ($authorType === 'staff' && $visibility !== 'internal' && $convId) {
+            try {
+                require_once __DIR__ . '/support_learn.php';
+                cdp_csLearnFromStaff((int) $convId, (int) $r['id'], (int) $authorId, (string) $body);
+            } catch (Throwable $e) {
+                error_log('CS_LEARN_STAFF ' . $e->getMessage());
+            }
+        }
         return ['id' => $r['id'], 'duplicate' => false];
     }
 
@@ -767,7 +776,7 @@ if (!function_exists('cdp_csConvCreate')) {
             FROM cdb_cs_messages m LEFT JOIN cdb_users u ON u.id = m.author_id
             WHERE " . implode(' AND ', $where) . " AND m.id > :after ORDER BY m.id ASC LIMIT " . (int) $limit, $b);
         $king = cdp_kingName();
-        return array_map(function ($m) use ($audience, $king) {
+        $out = array_map(function ($m) use ($audience, $king) {
             $name = (string) $m->author_name;
             if ($m->author_type === 'king') {
                 $name = $king;
@@ -779,7 +788,11 @@ if (!function_exists('cdp_csConvCreate')) {
             }
             $meta = cdp_csDecode($m->meta);
             if ($audience === 'customer') {
-                unset($meta['sources'], $meta['tools'], $meta['ai_run']);
+                // Mr. GEE's own answers (not greetings or handover lines) get thumbs up / down in the chat
+                if ($m->author_type === 'king' && !empty($meta['ai_run'])) {
+                    $meta['votable'] = true;
+                }
+                unset($meta['sources'], $meta['tools'], $meta['ai_run'], $meta['learned']);
             }
             return [
                 'id' => (int) $m->id, 'conversation_id' => (int) $m->conversation_id, 'ticket_id' => (int) $m->ticket_id,
@@ -789,6 +802,18 @@ if (!function_exists('cdp_csConvCreate')) {
                 'delivery_state' => (string) $m->delivery_state, 'created_at' => (string) $m->created_at,
             ];
         }, $rows);
+        $votable = array_column(array_filter($out, fn($x) => !empty($x['meta']['votable'])), 'id');
+        if ($votable) {
+            require_once __DIR__ . '/support_learn.php';
+            $votes = cdp_csLearnVotesFor($votable);
+            foreach ($out as &$x) {
+                if (isset($votes[$x['id']])) {
+                    $x['meta']['vote'] = $votes[$x['id']];
+                }
+            }
+            unset($x);
+        }
+        return $out;
     }
 }
 

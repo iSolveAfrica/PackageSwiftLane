@@ -111,9 +111,14 @@
       + '</article>';
   }
   function cardsHtml(list) { return list && list.length ? '<div class="kc-cards' + (list.length === 1 ? ' one' : '') + '">' + list.map(cardHtml).join('') + '</div>' : ''; }
-  function kingRow(inner, id, when) {
+  function kingRow(inner, id, when, meta) {
+    meta = meta || {};
+    // Thumbs up / down on Mr. GEE's own answers: the team sees the votes and they rank what Mr. GEE was taught
+    var vote = meta.votable && typeof id === 'number' ? '<span class="kc-vote" data-kc-vote-box="' + id + '" role="group" aria-label="Was this helpful?">'
+      + '<button type="button" class="' + (meta.vote === 'up' ? 'on' : '') + '" data-kc-vote="1" aria-pressed="' + (meta.vote === 'up') + '" title="Helpful" aria-label="Helpful">👍</button>'
+      + '<button type="button" class="' + (meta.vote === 'down' ? 'on' : '') + '" data-kc-vote="0" aria-pressed="' + (meta.vote === 'down') + '" title="Not helpful" aria-label="Not helpful">👎</button></span>' : '';
     return '<div class="kc-row k" data-id="' + esc(id) + '"><span class="kc-av sm' + (FACE ? ' face' : '') + '" aria-hidden="true">' + kingAv() + '</span><div class="kc-msg"><div class="kc-bub">' + inner + '</div>'
-      + '<small class="kc-meta">' + esc(KING) + (when ? ' · ' + esc(when) : '') + '</small></div></div>';
+      + '<small class="kc-meta">' + esc(KING) + (when ? ' · ' + esc(when) : '') + vote + '</small></div></div>';
   }
   function bubble(m) {
     var t = m.author_type, meta = m.meta || {};
@@ -124,7 +129,7 @@
     }
     if (t === 'king') {
       var inner = meta.lead ? md(meta.lead) + cardsHtml(meta.cards) + (meta.tail ? md(meta.tail) : '') : md(m.body) + cardsHtml(meta.cards && meta.cards[0] && meta.cards[0].k ? meta.cards : []);
-      return kingRow(inner, m.id, stamp(m.created_at));
+      return kingRow(inner, m.id, stamp(m.created_at), meta);
     }
     if (t === 'staff') {
       return '<div class="kc-row p" data-id="' + esc(m.id) + '"><span class="kc-av sm p" aria-hidden="true">' + initial(m.author) + '</span><div class="kc-msg"><div class="kc-bub">' + md(m.body) + atts(m.attachments) + '</div>'
@@ -570,6 +575,19 @@
   q('[data-kc-human]').addEventListener('click', function () { human('Talk to a person'); });
   chipsBox.addEventListener('click', function (e) { var b = e.target.closest('[data-kc-intent]'); if (b) quick(b.getAttribute('data-kc-intent'), b.textContent.trim()); });
   thread.addEventListener('click', function (e) {
+    var vb = e.target.closest('[data-kc-vote]');
+    if (vb) {
+      var vbox = vb.closest('[data-kc-vote-box]'), up = vb.getAttribute('data-kc-vote') === '1';
+      post({ action: 'king_vote', id: vbox.getAttribute('data-kc-vote-box'), helpful: up ? 1 : 0 }).then(function (r) {
+        if (!r || r.ok === false) { fail(r); return; }
+        vbox.querySelectorAll('[data-kc-vote]').forEach(function (x) { var on = (x.getAttribute('data-kc-vote') === '1') === up; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+        if (!up && !vbox.getAttribute('data-kc-asked')) {
+          vbox.setAttribute('data-kc-asked', '1');
+          SL.toast('Thanks. Tap "Talk to a person" if you still need help.');
+        }
+      }, fail);
+      return;
+    }
     var all = e.target.closest('[data-kc-show-all]');
     if (all) {
       var box = all.closest('.kc-bub').querySelector('[data-kc-extra]'); if (box) box.hidden = false;

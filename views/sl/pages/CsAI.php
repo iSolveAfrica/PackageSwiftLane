@@ -26,6 +26,62 @@ $tg = function (string $key, bool $on, string $label) use ($admin) {
 <div class="aicard"><div class="row between"><span class="sl-tile"><i class="ic i-lang" aria-hidden="true"></i></span><?= $tg('copilot', $copOn, 'Language detection') ?></div><h3>Language detection</h3><p>Spots the customer's language; a language set by hand is never overwritten.</p><div class="demo">Answers in: <?= h(implode(', ', array_map(fn($x) => cdp_csLanguages()[trim($x)] ?? $x, explode(',', $s['languages'])))) ?></div><div class="row g8"><?php if ($admin): ?><button class="sl-btn ghost sm" type="button" data-sl-open="ai-limits">Choose languages</button><?php endif; ?></div></div>
 <div class="aicard"><div class="row between"><span class="sl-tile"><i class="ic i-hash" aria-hidden="true"></i></span><?= $tg('copilot', $copOn, 'Tag suggestions') ?></div><h3>Tag suggestions</h3><p>Proposes tags and a category so routing rules fire correctly.</p><div class="demo"><?php foreach (sl_rows('SELECT tag FROM cdb_cs_ticket_tags GROUP BY tag ORDER BY COUNT(*) DESC LIMIT 3') as $tgx): ?><span class="tg">#<?= h($tgx->tag) ?></span> <?php endforeach; ?></div><div class="row g8"><a class="sl-btn ghost sm" href="<?= sl_route('CsRules') ?>">Manage rules</a></div></div>
 </div>
+<?php
+/* What Mr. GEE is learning (helpers/support_learn.php): questions it could not answer, staff replies to approve,
+   the answers it uses, and customers' thumbs. Writes: ajax/support/learn_ajax.php (customer service administrators). */
+$L = $d['learn'] ?? ['ready' => false];
+if (!empty($L['ready'])):
+  $LU = 'ajax/support/learn_ajax.php';
+  $v = $L['votes'];
+  $card = function (array $r, string $kind) use ($admin, $LU) {
+    $who = $r['by'] !== '' ? h($r['by']) : '';
+    $facts = [];
+    if ($r['asked'] > 1) $facts[] = 'asked ' . (int) $r['asked'] . ' times';
+    if ($kind === 'approved') { $facts[] = 'used ' . (int) $r['used'] . 'x'; $facts[] = '👍 ' . (int) $r['up'] . ' · 👎 ' . (int) $r['down']; }
+    if ($kind === 'suggested') $facts[] = 'from ' . ($who !== '' ? $who . "'s" : 'a staff') . ' reply';
+    if ($kind === 'approved' && $who !== '') $facts[] = 'by ' . $who;
+    if ($r['ticket_id']) $facts[] = '<a href="' . h(sl_route('CsTicket', ['id' => $r['ticket_id']])) . '">ticket</a>';
+    $facts[] = h(sl_ago($r['at']));
+    $o = '<li class="lrn-item"><div class="lrn-q"><span class="lrn-tag">Q</span>' . h($r['question']) . '</div>';
+    if ($admin && $kind !== 'approved') {
+      $o .= '<form class="lrn-form" data-cs-form="approve" data-cs-url="' . h($LU) . '" data-cs-reload><input type="hidden" name="id" value="' . (int) $r['id'] . '">'
+        . '<textarea class="sl-in" name="answer" rows="3" placeholder="Write the answer ' . h(cdp_kingName()) . ' should give">' . h($r['answer']) . '</textarea>'
+        . '<div class="row g8 wrap"><button type="submit" class="sl-btn sm">' . ($kind === 'suggested' ? 'Approve answer' : 'Teach this answer') . '</button>'
+        . '<button type="button" class="sl-btn ghost sm" data-cs-action="dismiss" data-cs-url="' . h($LU) . '" data-p-id="' . (int) $r['id'] . '" data-cs-reload>Dismiss</button>'
+        . '<span class="mut sm">' . implode(' · ', $facts) . '</span></div></form>';
+    } else {
+      if ($r['answer'] !== '') $o .= '<div class="lrn-a"><span class="lrn-tag a">A</span>' . nl2br(h($r['answer'])) . '</div>';
+      $o .= '<div class="row g8 wrap between"><span class="mut sm">' . implode(' · ', $facts) . '</span>'
+        . ($admin ? '<button type="button" class="sl-btn ghost sm" data-cs-action="dismiss" data-cs-url="' . h($LU) . '" data-p-id="' . (int) $r['id'] . '" data-sl-confirm="Stop ' . h(cdp_kingName()) . ' using this answer?" data-cs-reload>Remove</button>' : '') . '</div>';
+    }
+    return $o . '</li>';
+  };
+?>
+<section class="sl-card lrn" id="learning">
+  <div class="row between wrap g8"><div><h2 class="sl-ct">What <?= h($d['king']) ?> is learning</h2><p class="mut sm" style="margin:2px 0 0">Questions it could not answer, your team's replies to approve, and what customers think of its answers. Nothing is used until a person approves it.</p></div>
+  <div class="lrn-stats"><span><b><?= count($L['unanswered']) ?></b> to answer</span><span><b><?= count($L['suggested']) ?></b> to approve</span><span><b><?= count($L['approved']) ?></b> taught</span><span title="Customer thumbs, last 30 days"><b><?= $v['pct'] === null ? '—' : $v['pct'] . '%' ?></b> helpful <small class="mut">(👍 <?= (int) $v['up'] ?> · 👎 <?= (int) $v['down'] ?>)</small></span></div></div>
+  <div class="lrn-cols">
+    <div><h3 class="lrn-h">Questions it could not answer</h3><?php if ($L['unanswered']): ?><ul class="lrn-list"><?php foreach ($L['unanswered'] as $r) echo $card($r, 'unanswered'); ?></ul><?php else: ?><p class="sl-empty sm">None right now. When <?= h($d['king']) ?> finds no answer, the question lands here.</p><?php endif; ?></div>
+    <div><h3 class="lrn-h">Your team's replies to approve</h3><?php if ($L['suggested']): ?><ul class="lrn-list"><?php foreach ($L['suggested'] as $r) echo $card($r, 'suggested'); ?></ul><?php else: ?><p class="sl-empty sm">None yet. The first reply your team sends in a chat <?= h($d['king']) ?> handed over shows up here.</p><?php endif; ?></div>
+  </div>
+  <h3 class="lrn-h">Answers <?= h($d['king']) ?> uses <span class="mut sm">(best rated first)</span></h3>
+  <?php if ($L['approved']): ?><ul class="lrn-list grid2"><?php foreach ($L['approved'] as $r) echo $card($r, 'approved'); ?></ul><?php else: ?><p class="sl-empty sm">No taught answers yet.</p><?php endif; ?>
+  <?php if ($admin): ?><details class="lrn-teach"><summary class="sl-btn ghost sm">Teach a new answer</summary><form class="lrn-form" data-cs-form="teach" data-cs-url="<?= h($LU) ?>" data-cs-reload>
+    <input class="sl-in" name="question" placeholder="The question, as a customer would ask it" required><textarea class="sl-in" name="answer" rows="3" placeholder="The answer" required></textarea><div><button type="submit" class="sl-btn sm">Teach <?= h($d['king']) ?></button></div></form></details><?php endif; ?>
+  <?php if ($L['badReplies']): ?><h3 class="lrn-h">Replies customers marked 👎</h3><ul class="lrn-list"><?php foreach ($L['badReplies'] as $b): ?><li class="lrn-item"><div class="lrn-a"><?= h(mb_substr($b['body'], 0, 280)) ?><?= mb_strlen($b['body']) > 280 ? '…' : '' ?></div><span class="mut sm"><?= h(sl_ago($b['at'])) ?><?php if ($b['ticket_id']): ?> · <a href="<?= h(sl_route('CsTicket', ['id' => $b['ticket_id']])) ?>">open the chat</a><?php endif; ?></span></li><?php endforeach; ?></ul><?php endif; ?>
+</section>
+<style>
+.lrn{display:flex;flex-direction:column;gap:14px}
+.lrn-stats{display:flex;flex-wrap:wrap;gap:6px}.lrn-stats span{padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--field);font-size:13.5px}
+.lrn-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.lrn-h{font-size:14px;font-weight:600;margin:0 0 8px}
+.lrn-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.lrn-list.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.lrn-item{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--field);display:flex;flex-direction:column;gap:8px;min-width:0}
+.lrn-q,.lrn-a{display:flex;gap:8px;align-items:flex-start;overflow-wrap:anywhere}.lrn-q{font-weight:500}.lrn-a{color:var(--ink-2);font-size:14.5px}
+.lrn-tag{flex:none;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:11.5px;font-weight:700;background:var(--sky-bg,#e0ecff);color:var(--sky-ink,#1d4ed8)}.lrn-tag.a{background:var(--green-bg,#dcfce7);color:var(--green-ink,#15803d)}
+.lrn-form{display:flex;flex-direction:column;gap:8px}.lrn-teach summary{list-style:none;display:inline-flex;cursor:pointer}.lrn-teach[open] summary{margin-bottom:8px}
+</style>
+<?php endif; ?>
 <section class="sl-card flush"><div class="row between" style="padding:14px 16px"><h2 class="sl-ct">Recent AI runs</h2><span class="mut sm"><?php foreach ($d['runStats'] as $r): ?><?= h($r['outcome']) ?> <?= (int) $r['n'] ?> · <?php endforeach; ?>last 7 days</span></div><div class="sl-tw"><table class="sl-table"><thead><tr><th>When</th><th>Kind</th><th>Ticket</th><th>Outcome</th><th>Model</th><th class="num">Tokens</th><th class="num">Time</th></tr></thead><tbody><?php foreach ($d['runs'] as $r): ?><tr><td class="mut"><?= h($r['at']) ?></td><td><?= h($r['kind']) ?></td><td><?php if ($r['ticket_id']): ?><a class="mono" href="<?= h(sl_route('CsTicket', ['id' => $r['ticket_id']])) ?>"><?= h($r['ref']) ?></a><?php else: ?>—<?php endif; ?></td><td><span class="sl-pill <?= $r['ok'] ? 'delivered' : 'overdue' ?>"><?= h($r['outcome']) ?></span><?php if ($r['detail']): ?><div class="mut" style="font-size:13.5px"><?= h(mb_substr($r['detail'], 0, 80)) ?></div><?php endif; ?></td><td class="mono sm"><?= h($r['model'] ?: '—') ?></td><td class="num"><?= sl_num($r['tokens']) ?></td><td class="num"><?= $r['ms'] ? sl_num($r['ms']) . ' ms' : '—' ?></td></tr><?php endforeach; ?><?php if (!$d['runs']): ?><tr><td colspan="7"><div class="sl-empty"><span class="sl-tile"><i class="ic i-ai" aria-hidden="true"></i></span>No AI runs yet<?= $ready ? '' : ': the provider is not configured' ?>.</div></td></tr><?php endif; ?></tbody></table></div></section>
 <?php if ($admin): ?>
 <div class="sl-dialog" id="ai-limits" hidden><form class="sl-modal" data-cs-form="settings" data-cs-url="ajax/support/admin_ajax.php" data-cs-reload role="dialog" aria-label="AI limits" style="width:min(680px,100%)"><b class="fw5"><?= h($d['king']) ?> settings</b>

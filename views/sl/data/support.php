@@ -527,6 +527,9 @@ function sl_csAiData($user, $core): array
         $d['kbPublished'] = (int) sl_scalar("SELECT COUNT(*) FROM cdb_cs_kb WHERE status = 'published'");
         $d['today'] = (int) sl_scalar("SELECT COUNT(*) FROM cdb_cs_ai_runs WHERE kind = 'king' AND DATE(created_at) = CURDATE()");
     }
+    // What Mr. GEE is learning from the team and from customers' thumbs (helpers/support_learn.php)
+    require_once CDP_ROOT . '/helpers/support_learn.php';
+    $d['learn'] = $d['ready'] ? cdp_csLearnOverview() : ['ready' => false];
     return $d;
 }
 
