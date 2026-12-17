@@ -9,8 +9,9 @@
 .pz-form{display:flex;flex-direction:column;gap:10px}
 .pz-err{margin:0;padding:8px 10px;border-radius:10px;background:var(--red-bg);color:var(--red-ink);font-size:13.5px}
 .pz-list{margin:4px 0 0;padding:12px 0 0 18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;display:flex;flex-direction:column;gap:4px}
-.pz-wm{position:fixed;inset:0;z-index:60;pointer-events:none;background-repeat:repeat}
-html.sl-dark .pz-wm{filter:invert(1)}
+.pz-wm{position:fixed;inset:0;z-index:60;pointer-events:none;background:var(--ink);opacity:.07;
+  -webkit-mask-image:var(--pz-wm);mask-image:var(--pz-wm);-webkit-mask-repeat:repeat;mask-repeat:repeat}
+html.sl-dark .pz-wm,.sl-app.dk .pz-wm{opacity:.09}
 .pz-idle{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--ink) 25%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .pz-idle[hidden]{display:none}
 html.pz-locked body{overflow:hidden}
