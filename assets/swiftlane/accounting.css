@@ -252,3 +252,36 @@ details.ac-panel details.ac-panel{margin:10px 18px}
 @media (max-width:480px){.acx-k{padding:12px}.acx-k-v{font-size:16px;white-space:normal;overflow-wrap:anywhere}.acx-k-l{white-space:normal}.acx-hero-a .sl-btn{flex:1 1 auto;justify-content:center}}
 .acx-card-h .acx-hero-a{margin-left:auto}
 .ac-table th{padding:10px 12px}.ac-table th button{margin:-10px -12px;padding:10px 12px!important}
+
+/* ---------- Finance's own sidebar (main menu folded on these pages; "Main menu" brings it back) ---------- */
+.ac-workspace.acx-framed{width:100%;box-sizing:border-box;display:grid;grid-template-columns:232px minmax(0,1fr);gap:24px;align-items:start;max-width:1680px}
+.acx-main{display:flex;flex-direction:column;gap:var(--acx-gap);min-width:0}
+.acx-main>*{min-width:0}
+.acx-side{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:12px;padding:12px;border:1px solid var(--line);border-radius:var(--r-lg,16px);background:var(--card)}
+.acx-side-top{display:flex;flex-direction:column;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.acx-back{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--field);color:var(--ink-2,var(--ink));font:inherit;font-size:12.5px;cursor:pointer}
+.acx-back:hover{border-color:var(--ink-3,var(--muted));color:var(--ink)}
+.acx-side-h{display:flex;align-items:center;gap:10px}
+.acx-side-h b{display:block;font-size:15px;font-weight:600;line-height:1.1}
+.acx-side-h small{color:var(--muted);font-size:12px}
+.acx-side-ic{width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,var(--ch-2),var(--ch-4))}
+.acx-side-ic .ic{background:#fff}
+.acx-side .acx-nav{flex-direction:column;gap:14px;overflow:visible;padding:0;border:0;background:none}
+.acx-side .acx-nav-g{border-left:0;padding:0;gap:4px}
+.acx-side .acx-nav-g>div{flex-direction:column;gap:2px}
+.acx-side .acx-nav a{display:flex;width:100%;padding:8px 10px;white-space:normal;line-height:1.25}
+.acx-side .acx-nav a span{min-width:0}
+@media (max-width:1100px){.ac-workspace.acx-framed{grid-template-columns:200px minmax(0,1fr);gap:16px}}
+@media (max-width:900px){
+  .ac-workspace.acx-framed{grid-template-columns:minmax(0,1fr)}
+  .acx-side{position:static;max-height:none;padding:8px}
+  .acx-side-top{flex-direction:row;align-items:center;justify-content:space-between;padding-bottom:8px}
+  .acx-side .acx-nav{flex-direction:row;overflow-x:auto;gap:6px}
+  .acx-side .acx-nav-g>div{flex-direction:row}
+  .acx-side .acx-nav a{white-space:nowrap;width:auto}
+}
+@media print{.acx-side{display:none!important}.ac-workspace.acx-framed{display:block}}
+/* sized by the room next to the finance menu, not by the window */
+.acx-main{container-type:inline-size;container-name:acx}
+@container acx (max-width:1180px){.acx-kpis{grid-template-columns:repeat(min(var(--n,4),3),minmax(0,1fr))}}
+@container acx (max-width:640px){.acx-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.acx-charts{grid-template-columns:1fr}}
