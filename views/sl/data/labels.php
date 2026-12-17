@@ -186,7 +186,7 @@ function sl_labelPrintData(array $ids, string $size, string $type = 'air'): arra
         if (isset($_GET['pieces'])) $per = max(1, min(50, (int) $_GET['pieces']));
         for ($p = 1; $p <= $per; $p++) {
             for ($c = 0; $c < $copies; $c++) {
-                $labels[] = $l + ['piece' => $p . ' / ' . $per, 'bcSmall' => sl_barcodeSvg($size === '12' && $opt['small']['use'] === 'carrier' && $l['carrierNo'] !== '' ? $l['carrierNo'] : $l['track'], 178, 40, 6.5)] + sl_labelCodes($l, $opt['big'], $p . ' / ' . $per);
+                $labels[] = $l + ['piece' => $p . ' / ' . $per, 'bcSmall' => sl_barcodeSvg($size === '12' && $opt['small']['use'] === 'carrier' && $l['carrierNo'] !== '' ? $l['carrierNo'] : $l['track'], 178, 40, 0)] + sl_labelCodes($l, $opt['big'], $p . ' / ' . $per);
             }
         }
     }
@@ -204,7 +204,7 @@ function sl_labelTestData(string $size): array
         'hub' => mb_strtoupper((string) ($core->site_name ?? 'Swift Lane')), 'hubAddr' => '', 'weight' => '2.5 lbs', 'pieces' => 1, 'received' => date('M j'), 'contents' => 'Printer test ×1', 'declared' => sl_money(0),
         'total' => sl_money(0), 'paid' => true, 'url' => rtrim((string) ($core->site_url ?? ''), '/') . '/track.php', 'site' => (string) ($core->site_name ?? 'Swift Lane'), 'ini' => 'SL',
         'sender' => 'SENDER NAME', 'senderCity' => 'NEW YORK, USA', 'siteUrl' => preg_replace('#^https?://#', '', rtrim((string) ($core->site_url ?? ''), '/')), 'sitePhone' => (string) ($core->c_phone ?? '')];
-    $l += ['piece' => '1 / 1', 'bcSmall' => sl_barcodeSvg($track, 178, 40, 6.5)] + sl_labelCodes($l, $opt['big'], '1 / 1');
+    $l += ['piece' => '1 / 1', 'bcSmall' => sl_barcodeSvg($track, 178, 40, 0)] + sl_labelCodes($l, $opt['big'], '1 / 1');
     return ['labels' => [$l], 'o' => $opt['big'], 's' => $opt['small'], 'size' => $size, 'p' => sl_printerOptions(), 'test' => true, 'lay' => sl_labelLayout()];
 }
 
@@ -383,7 +383,7 @@ function sl_labelStudioData($user, int $id, string $q, string $view): array
         $d['bc'] = sl_barcodeSvg($l['track'], 340, 70, 12);
         $d['bcLocker'] = sl_barcodeSvg($l['locker'] ?: $l['track'], 210, 36);
         $d['bcRet'] = sl_barcodeSvg('RET-' . $l['track'], 300, 60, 11);
-        $d['bcSmall'] = sl_barcodeSvg($opt['small']['use'] === 'carrier' && $l['carrierNo'] !== '' ? $l['carrierNo'] : $l['track'], 178, 40, 6.5);
+        $d['bcSmall'] = sl_barcodeSvg($opt['small']['use'] === 'carrier' && $l['carrierNo'] !== '' ? $l['carrierNo'] : $l['track'], 178, 40, 0);
         $d['qr'] = sl_codeGridSvg($l['url'], 78);
         $n = $l['pieces'] * max(1, (int) $o['copies']);
         $d['summary'] = $n . ' label' . ($n === 1 ? '' : 's') . ' · ' . $l['pieces'] . ' piece' . ($l['pieces'] === 1 ? '' : 's') . ' × ' . (int) $o['copies'] . ' cop' . ((int) $o['copies'] === 1 ? 'y' : 'ies') . ' · ' . $on . ' add-ons';
