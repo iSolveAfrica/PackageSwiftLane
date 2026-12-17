@@ -386,10 +386,10 @@ function sl_shipmentDetailData($user, $core, int $id): array
     [$payLabel, $payCls] = sl_shipPayPill($o->status_invoice);
     $d = [
         'id' => $id, 'track' => $s['track'], 'status' => $statusName, 'stCls' => sl_statusClass($s['eff']->status_id), 'stColor' => $s['eff']->color,
-        'mode' => (int) $o->order_item_category === 27 ? 'Sea' : 'Air', 'carrier' => $s['courier']->name_com ?? '', 'carrierNo' => $s['carrier']->tracking_number ?? '',
+        'mode' => cdp_isSeaCategory($o->order_item_category) ? 'Sea' : 'Air', 'carrier' => $s['courier']->name_com ?? '', 'carrierNo' => $s['carrier']->tracking_number ?? '',
         'recipient' => $s['recip'] ? trim($s['recip']->fname . ' ' . $s['recip']->lname) : '—', 'from' => $from ?: '—', 'to' => $to ?: '—',
         'eta' => $s['eta'] !== 'N/A' && $s['eta'] !== '' ? (strtotime($s['eta']) ? sl_date($s['eta']) : $s['eta']) : 'Not set',
-        'step' => $step, 'steps' => array_column(cdp_summarySteps((int) $o->order_item_category === 27 ? 'sea' : 'air'), 0),
+        'step' => $step, 'steps' => array_column(cdp_summarySteps(cdp_isSeaCategory($o->order_item_category) ? 'sea' : 'air'), 0),
         'items' => $items, 'kg' => (float) $o->total_weight > 0 ? sl_weight($o->total_weight) : sl_weight($kg),
         'sender' => ['name' => sl_userName($s['sender']), 'ini' => sl_initials(sl_userName($s['sender'])), 'mail' => $s['sender']->email ?? '', 'phone' => $s['sender']->phone ?? '—', 'locker' => $s['sender']->locker ?? '', 'id' => (int) $o->sender_id, 'addr' => $s['addr'] ? trim(implode(', ', array_filter([$s['addr']->sender_address, $s['addr']->sender_city, $s['addr']->sender_state])), ', ') : '—'],
         'recip' => ['name' => $s['recip'] ? trim($s['recip']->fname . ' ' . $s['recip']->lname) : '—', 'ini' => sl_initials($s['recip'] ? $s['recip']->fname . ' ' . $s['recip']->lname : '?'), 'mail' => $s['recip']->email ?? '', 'phone' => $s['recip']->phone ?? '—', 'addr' => $s['addr'] ? trim(implode(', ', array_filter($s['rtype'] === 'user' ? [$s['addr']->sender_address, $s['addr']->sender_city, $s['addr']->sender_state] : [$s['addr']->recipient_address, $s['addr']->recipient_city, $s['addr']->recipient_state])), ', ') : '—'],
@@ -502,7 +502,7 @@ function sl_shipmentDetailCharts(array $s, int $step): array
 function sl_shipmentScene(array $s): array
 {
     require_once CDP_ROOT . '/helpers/parcel_scene.php';
-    return sl_parcelScene((int) $s['o']->order_item_category === 27 ? 'sea' : 'air', (int) $s['eff']->status_id, (string) $s['eff']->mod_style,
+    return sl_parcelScene(cdp_isSeaCategory($s['o']->order_item_category) ? 'sea' : 'air', (int) $s['eff']->status_id, (string) $s['eff']->mod_style,
         sl_shipmentStepNow((int) $s['eff']->status_id, str_replace('_', ' ', (string) $s['eff']->mod_style), $s['events']));
 }
 
@@ -548,7 +548,7 @@ function sl_shipmentTrackingData($user, $core, int $id, string $q = ''): array
     $statusName = str_replace('_', ' ', $s['eff']->mod_style);
     $journey = cdp_airJourney((int) $s['eff']->status_id, $statusName, $s['events'], $core->site_name ?? '');
     $idx = (int) $journey['index'];
-    $isSea = (int) $o->order_item_category === 27;
+    $isSea = cdp_isSeaCategory($o->order_item_category);
     // The same 10 summary steps as the shipment page (helpers/air_journey.php)
     $sumStep = sl_shipmentStepNow((int) $s['eff']->status_id, $statusName, $s['events']);
     $sumSteps = cdp_summarySteps($isSea ? 'sea' : 'air');
@@ -871,7 +871,7 @@ function sl_deliveryTrackingData($user, $core, int $sel, string $filter, string 
             $openN = $dr ? (int) sl_scalar('SELECT COUNT(*) FROM cdb_add_order WHERE driver_id = :d AND status_courier = 7 AND is_deleted = 0', [':d' => (int) $dr->id]) : 0;
             $lastDr = $s['events'] ? end($s['events']) : null;
             $d['sel'] = [
-                'id' => $s['track'], 'oid' => $sel, 'courier' => $s['courier']->name_com ?? '—', 'type' => (int) $o->order_item_category === 27 ? 'Sea freight' : 'Air freight', 'pcs' => max(1, array_sum(array_map(fn($i) => (int) $i->order_item_quantity, $s['items']))), 'kg' => (float) $o->total_weight > 0 ? sl_weight($o->total_weight) : '—', 'fee' => sl_money($o->total_order),
+                'id' => $s['track'], 'oid' => $sel, 'courier' => $s['courier']->name_com ?? '—', 'type' => cdp_isSeaCategory($o->order_item_category) ? 'Sea freight' : 'Air freight', 'pcs' => max(1, array_sum(array_map(fn($i) => (int) $i->order_item_quantity, $s['items']))), 'kg' => (float) $o->total_weight > 0 ? sl_weight($o->total_weight) : '—', 'fee' => sl_money($o->total_order),
                 'code' => !empty($pc['verified']) ? 'Verified' : (!empty($pc['live']) ? 'Sent to customer' : 'Not issued'),
                 'rider' => $dr ? sl_userName($dr) : 'Unassigned', 'rini' => $dr ? sl_initials(sl_userName($dr)) : '?', 'rid' => $dr ? (int) $dr->id : 0, 'rstat' => $openN ? $openN . ' parcels on route' : 'No parcels on route', 'veh' => $dr->vehiclecode ?? '—', 'plate' => $dr->enrollment ?? '—', 'today' => $todayN . ' delivered', 'phone' => $dr->phone ?? '',
                 'mode' => 'Last scan ' . ($lastDr ? sl_ago($lastDr->t_date) : 'never') . ' · ' . count($s['events']) . ' events', 'status' => str_replace('_', ' ', $s['eff']->mod_style),
