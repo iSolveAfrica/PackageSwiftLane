@@ -49,3 +49,23 @@ The assistant cannot change data.
 - **Suggested Pages**: the assistant files a page idea when a question has no good page; **Analyse
   Questions** asks the model to group recent questions into themes and propose new pages. Repeated
   ideas collect votes; each can be marked New / Planned / Built / Dismissed.
+
+## Voice (speak to it, hear it answer)
+
+Every AI chat has a microphone, a full-screen voice mode and a Listen button (`dataJs/sl/voice.js`,
+`ajax/sl/voice_ajax.php`, `helpers/voice_presets.php`).
+
+- **Turn taking**: a finished phrase is sent after a 0.65 s pause (1.25 s while words are still being
+  heard). After the answer is spoken, listening restarts at once. Silence does not end the conversation:
+  it keeps listening for three rounds before it pauses.
+- **Interrupting**: on a computer, start talking while it speaks and it stops and listens (the microphone
+  stays open with echo cancelling). On a phone, tap the S.
+- **Voice starts fast**: with an OpenAI key the answer is voiced sentence by sentence. The first sentence
+  is requested alone and plays while the rest is fetched, so the voice starts after one short request
+  instead of after the whole answer.
+- **Phones**: sound is unlocked in the tap that starts voice mode; Android listens one sentence at a time;
+  iPhone records and the site writes it down when an OpenAI key is set (the recording keeps its real
+  format). A phone's microphone is not shared with a level meter while it listens.
+- **Spoken answers**: a spoken question gets a short conversational reply (the answer first, plain
+  sentences, one follow-up offer) and is told the words may be misheard. Spoken turns use the
+  `voice_effort` setting (default `low`) and at most 6 tool rounds so they come back quickly.

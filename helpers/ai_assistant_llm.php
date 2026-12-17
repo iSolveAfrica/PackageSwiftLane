@@ -155,7 +155,14 @@ if (!function_exists('cdp_aiHttp')) {
            . "5. Next steps: end with the one to three most useful things to do now (who to call, which page to open, what to watch), as links when a page does it. Point out anything urgent you noticed along the way (overdue, stuck, unpaid, held at customs), even if it was not asked.\n"
            . "6. Follow-ups: keep the context of this conversation; \"that one\", \"them\", \"the second\" refer to what you just showed.\n";
         if (!empty($ctx['voice'])) {
-            $p .= "\nThis question was SPOKEN and your answer will be READ ALOUD by voice. Answer like a person on the phone: start with the answer in one or two plain sentences, keep the whole reply under about 120 words, avoid tables, code, links and symbols in the spoken part, say numbers and dates naturally (\"twelve parcels\", \"Tuesday the 3rd\"). If there is a list or table worth seeing, add it after a line that says \"Details on screen:\".\n";
+            $p .= "\nVOICE CONVERSATION. This question was SPOKEN and your answer is READ ALOUD at once. For this reply these rules replace the ones above about depth, Markdown, tables and links:\n"
+               . "- Talk like a sharp, friendly colleague on a phone call. Give the answer itself in the very first sentence, then at most two or three short sentences of what matters most. Usually under 60 words; go longer only when asked to explain or go through a list.\n"
+               . "- Plain spoken sentences only: no Markdown, bullets, tables, links, codes in brackets or symbols. Say numbers, money and dates naturally (\"twelve parcels\", \"three hundred and forty cedis\", \"Tuesday the 3rd\"). Read a tracking number only when it is the answer.\n"
+               . "- Be quick: make only the lookups this question needs, together in one round. Do not add a list of next steps; mention one thing only if it is urgent.\n"
+               . "- Keep the conversation moving: when it helps, end with one short, natural follow-up offer or question (\"Want me to check who is handling it?\"). Never more than one.\n"
+               . "- The words came through speech recognition, so they may be misheard. Work out what was meant from the context of this business and the conversation (names of people and places, \"SAS\" numbers, tracking numbers spelled out, \"cedis\", \"Tema\", \"Kotoka\"); when a name or number is unclear, look for the closest match with the tools. Ask the person to repeat only when you truly cannot tell, in one short sentence.\n"
+               . "- Short replies such as \"yes\", \"the second one\", \"go on\", \"and yesterday?\" continue what you just said: act on them without asking what they mean.\n"
+               . "- When there are more than three records, say how many there are and the one or two that matter, then put the full list after a line that says \"Details on screen:\" (that part may use a table; it is shown, not read).\n";
         }
         $mine = function_exists('cdp_aiUserMemory') ? cdp_aiUserMemory((int) ($ctx['uid'] ?? 0)) : [];
         if ($mine) {
@@ -531,11 +538,17 @@ if (!function_exists('cdp_aiHttp')) {
             'key'        => cdp_aiApiKey($provider),
             'effort'     => in_array($s['effort'], ['low', 'medium', 'high', 'xhigh', 'max'], true) ? $s['effort'] : 'medium',
             'max_rounds' => max(2, min(15, (int) $s['max_rounds'])),
+            'voice'      => !empty($ctx['voice']),
             'system'     => cdp_aiSystemPrompt($ctx),
             'tools'      => cdp_aiToolDefinitions($ctx),
         ];
         if ($opt['key'] === '') {
             return ['ok' => false, 'error' => 'No API key is set for ' . cdp_aiProviderLabel($provider) . '. A super admin adds it on Tools > Mr. GEE.', 'tools' => []];
+        }
+        if ($opt['voice']) { // a spoken turn must come back fast: lighter thinking, fewer rounds (setting voice_effort)
+            $ve = (string) ($s['voice_effort'] ?? 'low');
+            $opt['effort'] = in_array($ve, ['low', 'medium', 'high'], true) ? $ve : 'low';
+            $opt['max_rounds'] = min($opt['max_rounds'], 6);
         }
         @set_time_limit(300);
         if ($provider === 'claude') {
