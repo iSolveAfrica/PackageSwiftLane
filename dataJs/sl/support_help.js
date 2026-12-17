@@ -91,7 +91,11 @@
     }
     var who = t === 'king' ? (m.author || 'Mr. GEE') + ' · Automated assistant' : (t === 'staff' ? m.author + ' · Customer care' : '');
     var meta = (who ? esc(who) + ' · ' : '') + esc(m.created_at ? when(m.created_at) : '');
-    return '<div class="bub' + (mine ? ' me' : '') + '" data-id="' + esc(m.id) + '">' + (meta ? '<small data-meta>' + meta + '</small>' : '<small data-meta></small>') + md(m.body) + cards + atts(m.attachments) + '</div>';
+    // Thumbs up / down on Mr. GEE's own answers (helpers/support_learn.php): the team sees the votes and they rank what Mr. GEE was taught
+    var vote = t === 'king' && m.meta && m.meta.votable && typeof m.id === 'number' ? '<span class="kc-vote" data-kc-vote-box="' + m.id + '" role="group" aria-label="Was this helpful?">'
+      + '<button type="button" class="' + (m.meta.vote === 'up' ? 'on' : '') + '" data-kc-vote="1" aria-pressed="' + (m.meta.vote === 'up') + '" title="Helpful" aria-label="Helpful">👍</button>'
+      + '<button type="button" class="' + (m.meta.vote === 'down' ? 'on' : '') + '" data-kc-vote="0" aria-pressed="' + (m.meta.vote === 'down') + '" title="Not helpful" aria-label="Not helpful">👎</button></span>' : '';
+    return '<div class="bub' + (mine ? ' me' : '') + '" data-id="' + esc(m.id) + '">' + (meta ? '<small data-meta>' + meta + '</small>' : '<small data-meta></small>') + md(m.body) + cards + atts(m.attachments) + vote + '</div>';
   }
   function add(m) {
     if (m.id && st.seen[m.id]) return;
@@ -164,6 +168,16 @@
       b.addEventListener('click', function () { el.remove(); delete st.seen[tmp]; sendRaw(body, cid, files); }); m.appendChild(b);
     }).finally(function () { st.busy = false; typing(false); $('hp-send').disabled = false; schedule(st.delay); });
   }
+  thread.addEventListener('click', function (e) {
+    var vb = e.target.closest('[data-kc-vote]');
+    if (!vb) return;
+    var box = vb.closest('[data-kc-vote-box]'), up = vb.getAttribute('data-kc-vote') === '1';
+    post({ action: 'king_vote', id: box.getAttribute('data-kc-vote-box'), helpful: up ? 1 : 0 }).then(function (r) {
+      if (!r || r.ok === false) { SL.toast((r && r.error) || 'That did not go through.', true); return; }
+      box.querySelectorAll('[data-kc-vote]').forEach(function (x) { var on = (x.getAttribute('data-kc-vote') === '1') === up; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+      if (!up) SL.toast('Thanks. Tap "Talk to a person" if you still need help.');
+    });
+  });
   $('hp-form').addEventListener('submit', function (e) { e.preventDefault(); send(text.value); });
   text.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(text.value); } });
   text.addEventListener('input', function () { text.style.height = 'auto'; text.style.height = Math.min(160, text.scrollHeight) + 'px'; });
