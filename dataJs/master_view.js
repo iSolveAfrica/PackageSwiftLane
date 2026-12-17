@@ -14,6 +14,18 @@
     var pct = function (v) { return v === null || v === undefined ? '—' : v + '%'; };
     var status = function (s) { return esc(String(s || '').replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); })); };
 
+    // Long lists: the first 5 on the dashboard, every row on master_view.php?full=<panel>.
+    var FULL = (new URLSearchParams(location.search)).get('full') || '';
+    var CAP = 5;
+    function cap(key, rows) {
+        rows = rows || [];
+        return FULL === key ? rows : rows.slice(0, CAP);
+    }
+    function more(key, rows, noun) {
+        rows = rows || [];
+        if (FULL === key || rows.length <= CAP) { return ''; }
+        return '<a class="mv-more" href="master_view.php?full=' + encodeURIComponent(key) + '">View all ' + OPS.num(rows.length) + ' ' + esc(noun) + ' <span aria-hidden="true">→</span></a>';
+    }
     function range() {
         var r = $('#mv_range').val(), t = new Date(), f = new Date(), iso = function (d) { return d.toISOString().slice(0, 10); };
         if (r === 'custom') { return { from: $('#mv_from').val(), to: $('#mv_to').val() }; }
@@ -109,27 +121,27 @@
         if (!d.destinations) { return null; }
         var cols = [{ key: 'country', label: 'Destination' }, { label: 'Shipments', render: function (r) { return OPS.num(r.n); } }];
         if (d.money) { cols.push({ label: 'Charges', render: function (r) { return cur(r.revenue); } }, { label: 'Margin', render: function (r) { return cur(r.margin); } }); }
-        return { size: 'half', html: '<h2 class="card-title">' + (d.money ? 'Revenue by destination' : 'Shipments by destination') + '</h2>' + OPS.table(cols, d.destinations, 'No shipments in this period.') };
+        return { size: 'half', html: '<h2 class="card-title">' + (d.money ? 'Revenue by destination' : 'Shipments by destination') + '</h2>' + OPS.table(cols, cap('destinations', d.destinations), 'No shipments in this period.') + more('destinations', d.destinations, 'destinations') };
     };
     W.receiving = function (d) {
         var r = d.receiving;
         if (!r) { return null; }
         var max = Math.max.apply(null, r.by_staff.map(function (x) { return Number(x.n); }).concat([1]));
-        return { size: 'half', html: '<h2 class="card-title">Warehouse receiving productivity</h2>' + OPS.hbars(r.by_staff.map(function (x) {
+        return { size: 'half', html: '<h2 class="card-title">Warehouse receiving productivity</h2>' + OPS.hbars(cap('receiving', r.by_staff).map(function (x) {
             return [x.name, OPS.num(x.n) + ' packages · ' + (x.per_day === null ? '—' : x.per_day) + ' a day', 100 * x.n / max];
-        })) + '<p class="swl-ops-muted mt-3">Packages received by hour of day</p>' + OPS.vbars(r.by_hour, r.by_hour.map(function (v, i) { return i + ':00'; }), 'Packages received by hour') };
+        })) + more('receiving', r.by_staff, 'staff') + '<p class="swl-ops-muted mt-3">Packages received by hour of day</p>' + OPS.vbars(r.by_hour, r.by_hour.map(function (v, i) { return i + ':00'; }), 'Packages received by hour') };
     };
     W.pending = function (d) {
         if (!d.pending) { return null; }
         return { size: 'half', html: '<h2 class="card-title">Pending shipments (no movement)</h2><p class="swl-ops-muted">Open shipments whose tracking has not moved for ' + esc(state.settings.stale_days) + ' days or more.</p>'
             + OPS.table([{ label: 'Tracking', render: function (r) { return '<strong>' + esc(r.trk) + '</strong>'; } }, { key: 'customer', label: 'Customer' }, { label: 'Status', render: function (r) { return status(r.status); } },
-                { label: 'Idle days', render: function (r) { return OPS.chip(r.idle_days, r.idle_days > 14 ? 'bad' : 'warn'); } }], d.pending, 'Nothing is stuck.') };
+                { label: 'Idle days', render: function (r) { return OPS.chip(r.idle_days, r.idle_days > 14 ? 'bad' : 'warn'); } }], cap('pending', d.pending), 'Nothing is stuck.') + more('pending', d.pending, 'pending shipments') };
     };
     W.delayed = function (d) {
         if (!d.delayed) { return null; }
         return { size: 'half', html: '<h2 class="card-title">Delayed shipments</h2><p class="swl-ops-muted">' + OPS.num(d.delayed.count) + ' open shipments past their delivery target (air ' + esc(state.settings.sla_air_days) + ' days, sea ' + esc(state.settings.sla_sea_days) + ' days).</p>'
             + OPS.table([{ label: 'Tracking', render: function (r) { return '<strong>' + esc(r.trk) + '</strong>'; } }, { key: 'order_date', label: 'Created' }, { key: 'customer', label: 'Customer' },
-                { label: 'Status', render: function (r) { return status(r.status); } }, { label: 'Days late', render: function (r) { return OPS.chip(r.days_late, 'bad'); } }], d.delayed.rows, 'No delayed shipments.') };
+                { label: 'Status', render: function (r) { return status(r.status); } }, { label: 'Days late', render: function (r) { return OPS.chip(r.days_late, 'bad'); } }], cap('delayed', d.delayed.rows), 'No delayed shipments.') + more('delayed', d.delayed.rows, 'delayed shipments') };
     };
     W.balances = function (d) {
         var b = d.balances;
@@ -138,7 +150,7 @@
         var tot = Math.max(0.01, b.total);
         return { size: 'half', html: '<h2 class="card-title">Outstanding customer balances (GHS)</h2>' + OPS.hbars(Object.keys(b.aging).map(function (k) { return [k + ' days', OPS.num(b.aging[k], 2), 100 * b.aging[k] / tot]; }))
             + '<div class="mt-3">' + OPS.table([{ label: 'Customer', render: function (r) { return esc(r.customer) + ' <span class="swl-ops-muted">' + esc(r.locker || '') + '</span>'; } },
-                { label: 'Balance', render: function (r) { return OPS.num(r.balance, 2); } }, { label: 'Oldest bill', render: function (r) { return esc(String(r.oldest || '').slice(0, 10)); } }], b.rows, 'Nobody owes anything.') + '</div>' };
+                { label: 'Balance', render: function (r) { return OPS.num(r.balance, 2); } }, { label: 'Oldest bill', render: function (r) { return esc(String(r.oldest || '').slice(0, 10)); } }], cap('balances', b.rows), 'Nobody owes anything.') + more('balances', b.rows, 'customers') + '</div>' };
     };
     W.complaints = function (d) {
         var c = d.complaints;
@@ -165,7 +177,7 @@
             { label: 'Shipments', render: function (r) { return OPS.num(r.shipments); } }, { label: 'Packages', render: function (r) { return OPS.num(r.packages); } },
             { label: 'Tasks done', render: function (r) { return OPS.num(r.tasks_done); } }, { label: 'On time', render: function (r) { return pct(r.on_time_pct); } },
             { label: 'Attendance', render: function (r) { return pct(r.attendance_pct); } }, { label: 'Hours', render: function (r) { return OPS.num(r.hours, 1); } },
-            { label: 'Score', render: function (r) { return r.score === null ? '—' : OPS.chip(r.score, r.score >= 75 ? 'ok' : (r.score >= 50 ? 'warn' : 'bad')); } }], d.employees, 'No staff activity in this period.') };
+            { label: 'Score', render: function (r) { return r.score === null ? '—' : OPS.chip(r.score, r.score >= 75 ? 'ok' : (r.score >= 50 ? 'warn' : 'bad')); } }], cap('employees', d.employees), 'No staff activity in this period.') + more('employees', d.employees, 'employees') };
     };
     W.costs = function (d) {
         var c = d.costs;
@@ -226,6 +238,13 @@
 
     function draw() {
         var d = state.data, html = '';
+        if (FULL && W[FULL]) {
+            // one panel with every row (opened from a "View all" link)
+            var one = W[FULL](d);
+            $('#mv_widgets').html('<p class="w-full mv-back"><a href="master_view.php"><span aria-hidden="true">←</span> Back to the Master View</a></p>'
+                + (one ? '<section class="sl-card w-full" aria-label="' + esc(state.widgets[FULL] || FULL) + '">' + one.html + '</section>' : '<p class="swl-ops-muted w-full">Nothing to show for this period.</p>'));
+            return;
+        }
         state.layout.order.forEach(function (k) {
             if (state.layout.hidden.indexOf(k) !== -1 || !W[k]) { return; }
             var w = W[k](d);
@@ -308,6 +327,27 @@
         if (!CFG.isAdmin) { return; }
         OPS.get(URL, { action: 'schedules' }).then(function (r) {
             var days = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+            // Sidebar: every schedule, the next one to go out first
+            var when = function (s) { return (s.frequency === 'weekly' ? 'Weekly, ' + days[s.weekday] : (s.frequency === 'monthly' ? 'Monthly, day ' + s.monthday : 'Daily')) + ' at ' + String(s.hour).padStart(2, '0') + ':00'; };
+            var soon = function (t) {
+                var ms = Date.parse(String(t || '').replace(' ', 'T')) - Date.now();
+                if (!isFinite(ms)) { return ''; }
+                if (ms <= 0) { return 'due now'; }
+                var h = Math.round(ms / 3600000);
+                return h < 1 ? 'in under an hour' : (h < 48 ? 'in ' + h + ' h' : 'in ' + Math.round(h / 24) + ' days');
+            };
+            var rows = (r.rows || []).slice().sort(function (a, b) { return String(a.next_run_at || '9').localeCompare(String(b.next_run_at || '9')); });
+            var side = '<div class="mv-sc-head"><h2 class="card-title">Scheduled reports</h2><button type="button" class="sl-btn sm" id="sc_new">New</button></div>'
+                + '<p class="swl-ops-muted swl-ops-small">E-mailed with the report attached. Next to go out first.</p>'
+                + (rows.length ? '<ol class="mv-sc-list">' + rows.map(function (s, i) {
+                    var ok = !s.last_status || /sent|ok/i.test(s.last_status);
+                    return '<li class="' + (i === 0 ? 'next' : '') + '"><div class="mv-sc-top"><b>' + esc(s.name) + '</b><span class="mv-sc-fmt">' + esc(String(s.format).toUpperCase()) + '</span></div>'
+                        + '<div class="mv-sc-when"><span class="mv-sc-next">' + (i === 0 ? 'Next · ' : '') + esc(String(s.next_run_at || '').slice(0, 16) || 'not planned') + '</span><small>' + esc(soon(s.next_run_at)) + '</small></div>'
+                        + '<div class="swl-ops-small swl-ops-muted">' + esc(when(s)) + ' · ' + esc(String(s.recipients || '').split(',').filter(Boolean).length) + ' recipient' + (String(s.recipients || '').split(',').filter(Boolean).length === 1 ? '' : 's') + '</div>'
+                        + '<div class="swl-ops-small"><i class="mv-dot ' + (ok ? 'ok' : 'bad') + '" aria-hidden="true"></i>Last sent ' + esc(s.last_run_at ? String(s.last_run_at).slice(0, 16) : 'never') + (s.last_status ? ' · ' + esc(s.last_status) : '') + '</div>'
+                        + '<div class="mv-sc-acts"><button type="button" class="btn btn-sm btn-secondary sc-run" data-id="' + s.id + '">Send now</button><button type="button" class="btn btn-sm btn-secondary sc-edit" data-row="' + esc(JSON.stringify(s)) + '">Edit</button><button type="button" class="btn btn-sm btn-secondary sc-del" data-id="' + s.id + '">Delete</button></div></li>';
+                }).join('') + '</ol>' : '<p class="swl-ops-muted">No scheduled reports yet. Press New to send the dashboard by e-mail every day, week or month.</p>');
+            $('#mv_sched_side').html(side);
             var h = '<h2 class="card-title">Scheduled reports</h2><p class="swl-ops-muted">Sent by e-mail with the report attached. Daily reports cover yesterday, weekly the last 7 days, monthly the last calendar month.</p>'
                 + OPS.table([{ label: 'Report', render: function (s) { return '<strong>' + esc(s.name) + '</strong><div class="swl-ops-small swl-ops-muted">' + esc(s.recipients) + '</div>'; } },
                     { label: 'When', render: function (s) { return esc(s.frequency === 'weekly' ? 'Weekly, ' + days[s.weekday] : (s.frequency === 'monthly' ? 'Monthly, day ' + s.monthday : 'Daily')) + ' ' + String(s.hour).padStart(2, '0') + ':00 · ' + esc(String(s.format).toUpperCase()); } },
@@ -327,19 +367,26 @@
                 + '</div><fieldset><legend>Sections</legend>' + wOpts.map(function (k) {
                     return '<span class="custom-control"><input type="checkbox" class="custom-control-input sc-sec" id="sc_s_' + k + '" value="' + k + '"' + (['executive', 'delivery', 'delayed', 'branches', 'alerts'].indexOf(k) !== -1 ? ' checked' : '') + '><label class="custom-control-label" for="sc_s_' + k + '">' + esc(r.widgets[k]) + '</label></span>';
                 }).join('') + '</fieldset><button type="button" class="btn" id="sc_save">Save schedule</button>';
-            $('#mv_schedules').html(h);
+            // the full table stays out of the way: only the form, shown with New or Edit
+            $('#mv_schedules').html(h.replace(/^[\s\S]*?<hr>/, ''));
         });
     }
     $(document).on('click', '#sc_save', function () {
         OPS.post(URL + '?action=save_schedule', { action: 'save_schedule', id: $('#sc_id').val(), name: $('#sc_name').val(), recipients: $('#sc_recipients').val(), frequency: $('#sc_frequency').val(),
             weekday: $('#sc_weekday').val(), monthday: $('#sc_monthday').val(), hour: $('#sc_hour').val(), format: $('#sc_format').val(), branch_id: $('#sc_branch').val(),
-            sections: $('.sc-sec:checked').map(function () { return this.value; }).get() }).then(function (r) { if (OPS.result(r, 'Saved, next run ' + (r.next_run_at || ''))) { schedules(); } });
+            sections: $('.sc-sec:checked').map(function () { return this.value; }).get() }).then(function (r) { if (OPS.result(r, 'Saved, next run ' + (r.next_run_at || ''))) { $('#mv_schedules').prop('hidden', true); schedules(); } });
     });
     $(document).on('click', '.sc-edit', function () {
         var s = $(this).data('row');
         $('#sc_title').text('Edit scheduled report'); $('#sc_id').val(s.id); $('#sc_name').val(s.name); $('#sc_recipients').val(s.recipients); $('#sc_frequency').val(s.frequency);
         $('#sc_weekday').val(s.weekday); $('#sc_monthday').val(s.monthday); $('#sc_hour').val(s.hour); $('#sc_format').val(s.format); $('#sc_branch').val(s.branch_id || 0);
         $('.sc-sec').each(function () { this.checked = String(s.sections).split(',').indexOf(this.value) !== -1; });
+        $('#mv_schedules').prop('hidden', false); document.getElementById('mv_schedules').scrollIntoView({ block: 'start', behavior: 'smooth' });
+        document.getElementById('sc_name').focus();
+    });
+    $(document).on('click', '#sc_new', function () {
+        $('#sc_title').text('New scheduled report'); $('#sc_id').val(0); $('#sc_name').val(''); $('#sc_recipients').val('');
+        $('#mv_schedules').prop('hidden', false); document.getElementById('mv_schedules').scrollIntoView({ block: 'start', behavior: 'smooth' });
         document.getElementById('sc_name').focus();
     });
     $(document).on('click', '.sc-del', function () {
