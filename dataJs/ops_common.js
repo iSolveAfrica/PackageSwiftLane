@@ -92,7 +92,11 @@
             var i = keys.indexOf($(this).data('tab'));
             if (ev.key === 'ArrowRight') { show(keys[(i + 1) % keys.length], true); ev.preventDefault(); }
             if (ev.key === 'ArrowLeft') { show(keys[(i - 1 + keys.length) % keys.length], true); ev.preventDefault(); }
+            if (ev.key === 'ArrowDown' && $(this).closest('[aria-orientation="vertical"]').length) { show(keys[(i + 1) % keys.length], true); ev.preventDefault(); }
+            if (ev.key === 'ArrowUp' && $(this).closest('[aria-orientation="vertical"]').length) { show(keys[(i - 1 + keys.length) % keys.length], true); ev.preventDefault(); }
         });
+        // a menu link to another section of the same page (e.g. staff_hub.php#performance) switches the pane
+        $(window).on('hashchange', function () { var k = (location.hash || '').replace('#', ''); if ($tabs.filter('[data-tab="' + k + '"]').length) { show(k, false); } });
         var start = (window.location.hash || '').replace('#', '');
         show($tabs.filter('[data-tab="' + start + '"]').length ? start : $tabs.first().data('tab'), false);
         return show;
