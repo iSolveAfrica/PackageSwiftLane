@@ -5,7 +5,8 @@
  * and gets, inside its message box next to Send:
  *   - a microphone: tap, speak, your words appear in the box and are sent when you stop talking (tap again to stop);
  *   - voice mode (the wave button, in Send's place while the box is empty): a full-screen spoken conversation,
- *     you speak → Mr. GEE answers out loud → it listens again, until you end it;
+ *     you speak → Mr. GEE answers out loud → it listens again, until you end it. On a computer you interrupt him by
+ *     simply talking; on a phone, tap the S. He answers after a short pause and keeps listening through silences;
  *   - a "Listen" button under every answer that reads it aloud in full (tap again to stop);
  *   - Voice & tone: each person picks the voice (Woman, Man, …), tone and speed. Kept in this browser.
  *     Any element with data-voice-settings opens it too.
@@ -22,6 +23,11 @@
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
   var canSTT = !!SR || (canRec && C.stt === 'server');
+  var UA = navigator.userAgent || '', IOS = /iP(hone|ad|od)/.test(UA) || (/Mac/.test(UA) && navigator.maxTouchPoints > 1), ANDROID = /Android/i.test(UA), MOBILE = IOS || ANDROID;
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var MIC = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }; // hears the person, not the room or its own voice
+  // iPhone's own recognition is unreliable: with a speech provider the recording is written down by the site instead
+  var useRec = canRec && C.stt === 'server' && (!SR || IOS);
   var synth = window.speechSynthesis;
   var PRESETS = C.presets || [{ id: 'gh_man', label: 'Man', hint: 'Friendly and clear', gender: 'm', accent: 'gh' }, { id: 'gh_woman', label: 'Woman', hint: 'Warm and friendly', gender: 'f', accent: 'gh' }];
   var TONES = C.tones || [{ id: 'warm', label: 'Warm', hint: 'Kind and caring', rate: 1, pitch: 1 }];
@@ -98,132 +104,240 @@
     return best;
   }
   if (synth) { voice = pickVoice(); if (synth.onvoiceschanged !== undefined) synth.onvoiceschanged = function () { voice = pickVoice(); }; }
-  var speaking = null, audio = null, onSpeakLevel = null, onCaption = null;
+  var speaking = null, audio = null, player = null, onSpeakLevel = null, onCaption = null, onSpeakStart = null;
+  var actx = null, meterAn = null, unlocked = false, silentUrl = '';
+  /* Phones only play sound that starts in a tap. Every voice button calls this in its tap, so the answer that
+     arrives seconds later can still be heard: one shared player, the audio context and the browser voice are woken. */
+  function unlock() {
+    try {
+      if (AC) { actx = actx || new AC(); if (actx.state === 'suspended') actx.resume(); }
+      if (C.tts === 'server' && !speaking) {
+        if (!player) { player = new Audio(); player.preload = 'auto'; player.setAttribute('playsinline', ''); }
+        if (!silentUrl) { // a tenth of a second of silence
+          var n = 800, b = new Uint8Array(44 + n), d = new DataView(b.buffer), w = function (o, t) { for (var i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+          w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+          d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true);
+          for (var i = 44; i < b.length; i++) b[i] = 128;
+          silentUrl = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+        }
+        player.src = silentUrl; var pr = player.play(); if (pr && pr.catch) pr.catch(function () {});
+      }
+      if (synth && !unlocked && !synth.speaking) { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); }
+    } catch (e) {}
+    unlocked = true;
+  }
+  function blip(f, len) { // a soft tone: "I am listening", "got it"
+    try {
+      if (!actx || actx.state !== 'running') return;
+      var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime; len = len || 0.09;
+      o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + len + 0.02);
+    } catch (e) {}
+  }
   function stopSpeaking() {
     if (synth) synth.cancel();
-    if (audio) { try { audio.pause(); } catch (e) {} audio = null; }
+    if (audio) { audio.onended = audio.onerror = audio.ontimeupdate = audio.onplaying = null; try { audio.pause(); } catch (e) {} audio = null; }
     if (speaking && speaking.btn) setBtn(speaking.btn, false);
-    var s = speaking; speaking = null; if (s && s.done) s.done(false);
+    var s = speaking; speaking = null; if (s) { if (s.drop) s.drop(); if (s.done) s.done(false); }
   }
   function speak(md, btn, done, opts) {
     stopSpeaking();
-    var text = plain(md); if (!text) { if (done) done(true); return; }
+    var text = plain(md).slice(0, 4000); if (!text) { if (done) done(true); return; }
     var p = Object.assign(prefs(), opts || {});
-    speaking = { btn: btn, done: done, text: text };
+    var job = speaking = { btn: btn, done: done, text: text };
     if (btn) setBtn(btn, true);
-    var finish = function (ok) { if (!speaking || speaking.text !== text) return; var s = speaking; speaking = null; if (s.btn) setBtn(s.btn, false); if (s.done) s.done(ok); };
-    if (C.tts === 'server' && C.url) { // the site's natural voice
-      var slist = chunks(text); if (onCaption) onCaption(-1, slist);
-      var fd = new URLSearchParams(); fd.append('action', 'speak'); fd.append('text', text.slice(0, 4000)); fd.append('voice', p.voice); fd.append('tone', p.tone); fd.append('speed', p.speed);
-      var tok = document.querySelector('meta[name="csrf-token"]'); if (tok) fd.append('csrf_token', tok.content);
-      fetch(C.url, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-CSRF-Token': tok ? tok.content : '', 'X-Requested-With': 'XMLHttpRequest' } })
-        .then(function (r) { if (!r.ok || !/audio/.test(r.headers.get('Content-Type') || '')) throw 0; return r.blob(); })
-        .then(function (b) {
-          if (!speaking || speaking.text !== text) return;
-          audio = new Audio(URL.createObjectURL(b)); audio.onended = function () { finish(true); }; audio.onerror = function () { finish(false); };
-          // the natural voice gives no sentence events: follow its progress through the text
-          var total = slist.reduce(function (n, x) { return n + x.length; }, 0) || 1, at = -1;
-          audio.ontimeupdate = function () {
-            if (!onCaption || !audio || !audio.duration) return;
-            var want = audio.currentTime / audio.duration * total, n = 0, k = 0;
-            for (; k < slist.length; k++) { n += slist[k].length; if (n >= want) break; }
-            k = Math.min(k, slist.length - 1); if (k !== at) { at = k; onCaption(k, slist); }
-          };
-          meterAudio(audio);
-          return audio.play();
-        })
-        .catch(function () { if (speaking && speaking.text === text) browserSpeak(text, finish, p, true); });
-      return;
+    var finish = function (ok) { if (speaking !== job) return; speaking = null; if (job.drop) job.drop(); if (job.btn) setBtn(job.btn, false); if (job.done) job.done(ok); };
+    var list = chunks(text); if (onCaption) onCaption(-1, list);
+    if (!(C.tts === 'server' && C.url)) { browserSpeak(list, 0, finish, p, job); return; }
+    /* The site's natural voice, sentence by sentence: the first sentence is asked for alone so the voice starts
+       within a moment, and the rest is fetched while it plays (two requests ahead), then played back to back. */
+    var segs = [], cur = null;
+    list.forEach(function (x, k) {
+      var n = segs.length - 1, cap = n <= 0 ? 90 : n === 1 ? 200 : 340;
+      if (cur && cur.text.length + x.length + 1 <= cap) { cur.text += ' ' + x; cur.to = k; } else { cur = { text: x, from: k, to: k }; segs.push(cur); }
+    });
+    var tok = document.querySelector('meta[name="csrf-token"]');
+    function get(i) {
+      var g = segs[i]; if (!g) return null;
+      if (!g.url) {
+        var fd = new URLSearchParams(); fd.append('action', 'speak'); fd.append('text', g.text); fd.append('voice', p.voice); fd.append('tone', p.tone); fd.append('speed', p.speed);
+        if (tok) fd.append('csrf_token', tok.content);
+        g.url = fetch(C.url, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-CSRF-Token': tok ? tok.content : '', 'X-Requested-With': 'XMLHttpRequest' } })
+          .then(function (r) { if (!r.ok || !/audio/.test(r.headers.get('Content-Type') || '')) throw 0; return r.blob(); })
+          .then(function (b) { return URL.createObjectURL(b); });
+        g.url.catch(function () {});
+      }
+      return g.url;
     }
-    browserSpeak(text, finish, p);
+    job.drop = function () { segs.forEach(function (g) { if (g.url) g.url.then(function (u) { URL.revokeObjectURL(u); }, function () {}); }); };
+    function fallback(i) { // the natural voice failed here: the browser's voice reads the rest
+      if (speaking !== job) return;
+      if (audio) { audio.onended = audio.onerror = audio.ontimeupdate = audio.onplaying = null; try { audio.pause(); } catch (e) {} audio = null; }
+      browserSpeak(list, segs[i].from, finish, p, job);
+    }
+    get(0); get(1);
+    (function play(i) {
+      if (speaking !== job) return;
+      if (i >= segs.length) { audio = null; finish(true); return; }
+      get(i + 1); get(i + 2);
+      get(i).then(function (url) {
+        if (speaking !== job) return;
+        var g = segs[i], a = audio = player = player || new Audio(), at = -1;
+        var size = 0; for (var k = g.from; k <= g.to; k++) size += list[k].length;
+        a.onended = function () { play(i + 1); };
+        a.onerror = function () { fallback(i); };
+        a.onplaying = function () { if (onSpeakStart) onSpeakStart(); };
+        a.ontimeupdate = function () { // no sentence events from the natural voice: follow its progress through this part
+          if (!onCaption || !a.duration) return;
+          var want = a.currentTime / a.duration * size, n = 0, k = g.from;
+          for (; k <= g.to; k++) { n += list[k].length; if (n >= want) break; }
+          k = Math.min(k, g.to); if (k !== at) { at = k; onCaption(k, list); }
+        };
+        a.src = url; meterAudio(a, job);
+        if (onCaption) { at = g.from; onCaption(g.from, list); }
+        var pr = a.play(); if (pr && pr.catch) pr.catch(function () { fallback(i); });
+      }, function () { fallback(i); });
+    })(0);
   }
-  function browserSpeak(text, finish, p, started) {
+  function browserSpeak(list, from, finish, p, job) {
     if (!synth) { finish(false); return; }
     var tone = find(TONES, p.tone), sp = find(SPEEDS, p.speed);
     if (!voice) voice = pickVoice();
-    var list = chunks(text), i = 0;
-    if (onCaption && !started) onCaption(-1, list);
+    var i = from || 0, began = false;
     (function next() {
-      if (!speaking || speaking.text !== text) return;
+      if (speaking !== job) return;
       if (i >= list.length) { finish(true); return; }
       var part = list[i++];
       if (onCaption) onCaption(i - 1, list);
       var u = new SpeechSynthesisUtterance(part); if (voice) u.voice = voice; u.lang = voice ? voice.lang : LANG;
       u.rate = Math.max(0.6, Math.min(1.6, (tone.rate || 1) * (sp.rate || 1))); u.pitch = tone.pitch || 1;
+      u.onstart = function () { if (!began) { began = true; if (onSpeakStart) onSpeakStart(); } };
       u.onboundary = function () { if (onSpeakLevel) onSpeakLevel(0.55 + Math.random() * 0.45); };
       u.onend = next; u.onerror = function (e) { if (e.error === 'interrupted' || e.error === 'canceled') return; next(); };
       synth.speak(u);
     })();
     // Chrome stops long speech after ~15 s unless nudged
-    var keep = setInterval(function () { if (!speaking || speaking.text !== text) { clearInterval(keep); return; } if (synth.speaking && !synth.paused) { synth.pause(); synth.resume(); } }, 10000);
+    var keep = setInterval(function () { if (speaking !== job) { clearInterval(keep); return; } if (synth.speaking && !synth.paused) { synth.pause(); synth.resume(); } }, 10000);
   }
-  var actx = null;
-  function meterAudio(a) { // the S follows the natural voice
+  function meterAudio(a, job) { // the S follows the natural voice
+    if (IOS || !AC) { (function fake() { if (speaking !== job) return; if (onSpeakLevel && !a.paused) onSpeakLevel(0.35 + Math.random() * 0.5); setTimeout(fake, 110); })(); return; }
     try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      var src = actx.createMediaElementSource(a), an = actx.createAnalyser(), buf = new Uint8Array(256); an.fftSize = 512;
-      src.connect(an); an.connect(actx.destination);
-      (function tick() { if (audio !== a || a.ended) return; an.getByteTimeDomainData(buf); var pk = 0; for (var i = 0; i < buf.length; i++) pk = Math.max(pk, Math.abs(buf[i] - 128)); if (onSpeakLevel) onSpeakLevel(Math.min(1, pk / 64)); requestAnimationFrame(tick); })();
+      actx = actx || new AC(); if (actx.state === 'suspended') actx.resume();
+      if (!a.__an) { var src = actx.createMediaElementSource(a); a.__an = actx.createAnalyser(); a.__an.fftSize = 512; src.connect(a.__an); a.__an.connect(actx.destination); }
+      if (a.__tick === job) return; a.__tick = job;
+      var an = a.__an, buf = new Uint8Array(256);
+      (function tick() { if (speaking !== job) return; an.getByteTimeDomainData(buf); var pk = 0; for (var i = 0; i < buf.length; i++) pk = Math.max(pk, Math.abs(buf[i] - 128)); if (onSpeakLevel) onSpeakLevel(Math.min(1, pk / 64)); requestAnimationFrame(tick); })();
     } catch (e) {}
+  }
+  /* Interrupt by talking (computers): while Mr. GEE speaks, the microphone stays open with echo cancelling. The first
+     moments of his voice set the level his own sound reaches the microphone at; a clearly louder, sustained sound is
+     the person talking: he stops and listens. Phones interrupt with a tap on the S (their speaker is too close to the microphone). */
+  var barge = null;
+  function bargeStop() { var b = barge; barge = null; if (!b) return; b.off = true; if (b.s) b.s.getTracks().forEach(function (t) { t.stop(); }); if (b.A) try { b.A.close(); } catch (e) {} }
+  function bargeStart(onVoice) {
+    bargeStop();
+    if (MOBILE || !AC || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    var b = barge = { off: false, t0: 0 };
+    onSpeakStart = function () { if (!b.t0) b.t0 = performance.now(); };
+    navigator.mediaDevices.getUserMedia(MIC).then(function (s) {
+      if (b.off) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      b.s = s; b.A = new AC();
+      var an = b.A.createAnalyser(), buf = new Uint8Array(1024), base = 0, hot = 0, last = performance.now(); an.fftSize = 1024;
+      b.A.createMediaStreamSource(s).connect(an);
+      (function tick() {
+        if (b.off) return;
+        an.getByteTimeDomainData(buf); var sum = 0; for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; }
+        var rms = Math.sqrt(sum / buf.length), now = performance.now(), dt = now - last; last = now;
+        if (!b.t0 || now - b.t0 < 700) base = Math.max(base, rms); // his own voice, as the microphone hears it
+        else {
+          var th = Math.max(0.05, base * 2.2);
+          if (rms > th) hot += dt; else { hot = Math.max(0, hot - dt * 2); base = Math.max(base * 0.999, Math.min(rms, th)); }
+          if (hot > 240) { bargeStop(); onVoice(); return; }
+        }
+        setTimeout(tick, 30);
+      })();
+    }).catch(function () {});
   }
   function setBtn(b, on) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); var l = b.querySelector('span'); if (l) l.textContent = on ? 'Stop' : 'Listen'; }
 
   /* ---------- listening (speech to text) ---------- */
   function Listener(onText, onEnd, onLevel) {
-    var self = this, rec = null, mr = null, stream = null, meter = null, finalText = '', stopped = false, silenceT = null;
+    var self = this, rec = null, mr = null, stream = null, meter = null, lastText = '', stopped = false, silenceT = null, pulseT = null, heard = false;
     function stopMeter() { if (meter) { meter.getTracks().forEach(function (t) { t.stop(); }); meter = null; } }
+    function pulse() { if (meter || !onLevel) return; onLevel(0.18 + Math.random() * 0.2); clearTimeout(pulseT); pulseT = setTimeout(function () { onLevel(0); }, 260); } // no level meter: the S moves with the words
     this.start = function () {
-      stopped = false; finalText = '';
-      if (SR) {
-        rec = new SR(); rec.lang = LANG; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
+      stopped = false; lastText = '';
+      if (SR && !useRec) {
+        // Phones: one sentence at a time (Android repeats words in continuous mode) and the browser itself hears the end of it.
+        rec = new SR(); rec.lang = LANG; rec.interimResults = true; rec.continuous = !MOBILE; rec.maxAlternatives = 1;
         rec.onresult = function (e) {
-          var interim = ''; for (var i = e.resultIndex; i < e.results.length; i++) { var r = e.results[i]; if (r.isFinal) finalText += r[0].transcript + ' '; else interim += r[0].transcript; }
-          onText((finalText + interim).trim(), false);
-          clearTimeout(silenceT); silenceT = setTimeout(function () { self.stop(); }, 1800); // you stopped talking: send
+          var fin = '', interim = '';
+          for (var i = 0; i < e.results.length; i++) { var r = e.results[i], t = r[0].transcript; if (!r.isFinal) interim += t; else if (ANDROID) fin = t; else fin += t + ' '; }
+          lastText = (fin + ' ' + interim).replace(/\s+/g, ' ').trim();
+          onText(lastText, false); pulse();
+          // you stopped talking: send. A finished phrase needs only a short pause; words still being heard get longer.
+          clearTimeout(silenceT); silenceT = setTimeout(function () { self.stop(); }, interim ? 1250 : 650);
         };
-        rec.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopped = true; stopMeter(); onEnd('', 'Allow the microphone for this site to talk to ' + NAME + '.'); } else if (e.error === 'no-speech') { stopped = true; stopMeter(); onEnd('', 'I did not hear anything. Tap the microphone and speak.'); } };
-        rec.onend = function () { clearTimeout(silenceT); stopMeter(); if (!stopped) { stopped = true; onEnd(finalText.trim()); } };
-        try { rec.start(); } catch (e) { onEnd('', 'The microphone is busy. Try again.'); return; }
-        silenceT = setTimeout(function () { if (!finalText) self.stop(); }, 8000);
-        if (onLevel && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { // a level for the S only
-          navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) { if (stopped) { s.getTracks().forEach(function (t) { t.stop(); }); return; } meter = s; levelWatch(s, false); }).catch(function () {});
+        rec.onerror = function (e) {
+          var msg = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Allow the microphone for this site to talk to ' + NAME + '.'
+            : e.error === 'no-speech' ? 'I did not hear anything. Tap the microphone and speak.'
+            : e.error === 'audio-capture' ? 'No microphone was found. Plug one in or check it is not in use.'
+            : e.error === 'network' ? 'Voice typing needs the internet. Check the connection and try again.' : '';
+          if (msg && !stopped) { stopped = true; clearTimeout(silenceT); stopMeter(); onEnd('', msg); }
+        };
+        rec.onend = function () { clearTimeout(silenceT); stopMeter(); if (!stopped) { stopped = true; onEnd(lastText); } };
+        try { rec.start(); } catch (e) { stopped = true; onEnd('', 'The microphone is busy. Try again.'); return; }
+        silenceT = setTimeout(function () { if (!lastText) self.stop(); }, 8000);
+        // a level for the S (computers only: a phone cannot share its microphone with the recognition)
+        if (onLevel && !MOBILE && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          navigator.mediaDevices.getUserMedia(MIC).then(function (s) { if (stopped) { s.getTracks().forEach(function (t) { t.stop(); }); return; } meter = s; levelWatch(s, false); }).catch(function () {});
         }
         return;
       }
       if (canRec && C.stt === 'server') {
-        navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
-          stream = s; var parts = []; mr = new MediaRecorder(s);
+        navigator.mediaDevices.getUserMedia(MIC).then(function (s) {
+          if (stopped) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+          stream = s; var parts = [], type = '';
+          ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].some(function (t) { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) { type = t; return true; } return false; });
+          mr = type ? new MediaRecorder(s, { mimeType: type, audioBitsPerSecond: 32000 }) : new MediaRecorder(s);
           mr.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
           mr.onstop = function () {
             stream.getTracks().forEach(function (t) { t.stop(); });
-            if (!parts.length) { onEnd(''); return; }
+            if (!parts.length || !heard) { onEnd('', heard ? '' : 'I did not hear anything. Tap the microphone and speak.'); return; }
             onText('Writing down what you said…', true);
-            var fd = new FormData(); fd.append('action', 'transcribe'); fd.append('audio', new Blob(parts, { type: mr.mimeType || 'audio/webm' }), 'speech.webm');
+            // the file is named for what the browser really recorded (iPhone records mp4, not webm)
+            var mime = (mr.mimeType || type || 'audio/webm').split(';')[0], ext = /mp4|m4a|aac/.test(mime) ? 'mp4' : /ogg/.test(mime) ? 'ogg' : /wav/.test(mime) ? 'wav' : 'webm';
+            var fd = new FormData(); fd.append('action', 'transcribe'); fd.append('audio', new Blob(parts, { type: mime }), 'speech.' + ext);
             var tok = document.querySelector('meta[name="csrf-token"]'); if (tok) fd.append('csrf_token', tok.content);
             fetch(C.url, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-CSRF-Token': tok ? tok.content : '', 'X-Requested-With': 'XMLHttpRequest' } })
               .then(function (r) { return r.json(); }).then(function (j) { onEnd(j && j.ok ? (j.text || '').trim() : '', j && !j.ok ? j.error : ''); }).catch(function () { onEnd('', 'Could not send the recording.'); });
           };
           mr.start(); levelWatch(s, true);
-        }).catch(function () { onEnd('', 'Allow the microphone for this site to talk to ' + NAME + '.'); });
+        }).catch(function () { if (!stopped) onEnd('', 'Allow the microphone for this site to talk to ' + NAME + '.'); });
         return;
       }
       onEnd('', 'Voice typing is not available in this browser. Use Chrome, Edge or Safari, or type your question.');
     };
     this.stop = function () { clearTimeout(silenceT); if (rec) { try { rec.stop(); } catch (e) {} } if (mr && mr.state !== 'inactive') mr.stop(); };
-    this.abort = function () { stopped = true; clearTimeout(silenceT); stopMeter(); if (rec) { try { rec.abort(); } catch (e) {} } if (mr && mr.state !== 'inactive') { mr.onstop = function () { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); }; mr.stop(); } };
-    function levelWatch(s, ends) { // drives the S; for the recorder it also stops on 1.6 s of silence
+    this.abort = function () { stopped = true; clearTimeout(silenceT); clearTimeout(pulseT); stopMeter(); if (rec) { try { rec.abort(); } catch (e) {} } if (mr && mr.state !== 'inactive') { mr.onstop = function () { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); }; mr.stop(); } };
+    function levelWatch(s, ends) { // drives the S; for the recorder it also hears when you have finished (0.85 s of quiet after speech)
       try {
-        var A = new (window.AudioContext || window.webkitAudioContext)(), an = A.createAnalyser(), src = A.createMediaStreamSource(s), buf = new Uint8Array(512), quiet = 0, heard = false;
+        var A = new AC(), an = A.createAnalyser(), src = A.createMediaStreamSource(s), buf = new Uint8Array(512), t0 = performance.now(), lastLoud = 0, noise = 0.01, loud = 0;
         src.connect(an);
         (function tick() {
           var live = ends ? (mr && mr.state !== 'inactive') : (meter === s && !stopped);
           if (!live) { A.close(); return; }
-          an.getByteTimeDomainData(buf); var peak = 0; for (var i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i] - 128));
+          an.getByteTimeDomainData(buf); var peak = 0, sum = 0; for (var i = 0; i < buf.length; i++) { var v = Math.abs(buf[i] - 128); if (v > peak) peak = v; sum += v * v; }
+          var rms = Math.sqrt(sum / buf.length) / 128, now = performance.now();
           if (onLevel) onLevel(peak / 128);
-          if (ends) { if (peak > 10) { heard = true; quiet = 0; } else quiet++; if ((heard && quiet > 95) || (!heard && quiet > 480)) { self.stop(); return; } }
+          if (ends) {
+            if (now - t0 < 300) noise = Math.max(noise, rms); // the room, before you speak
+            if (rms > Math.max(0.03, noise * 2.5)) { if (++loud > 2) { heard = true; lastLoud = now; } } else loud = 0;
+            if ((heard && now - lastLoud > 850) || (!heard && now - t0 > 7000) || now - t0 > 90000) { self.stop(); return; }
+          }
           requestAnimationFrame(tick);
         })();
-      } catch (e) {}
+      } catch (e) { heard = true; }
     }
   }
 
@@ -272,8 +386,8 @@
       var p = prefs();
       if (t.hasAttribute('data-close')) { closeSettings(); return; }
       if (t.hasAttribute('data-reset')) { try { localStorage.removeItem(PKEY); } catch (er) {} voice = pickVoice(); paintSettings(); sample(); return; }
-      if (t.hasAttribute('data-hear')) { var hb = t; if (hb.classList.contains('on')) stopSpeaking(); else sample(hb); return; }
-      if (t.hasAttribute('data-try')) { e.stopPropagation(); p.voice = t.getAttribute('data-try'); savePrefs(p); paintSettings(); sample(); return; }
+      if (t.hasAttribute('data-hear')) { var hb = t; if (hb.classList.contains('on')) stopSpeaking(); else { unlock(); sample(hb); } return; }
+      if (t.hasAttribute('data-try')) { unlock(); e.stopPropagation(); p.voice = t.getAttribute('data-try'); savePrefs(p); paintSettings(); sample(); return; }
       if (t.hasAttribute('data-v')) p.voice = t.getAttribute('data-v');
       if (t.hasAttribute('data-t')) p.tone = t.getAttribute('data-t');
       if (t.hasAttribute('data-s')) p.speed = t.getAttribute('data-s');
@@ -328,7 +442,7 @@
       live.muted = !live.muted; var b = el.querySelector('[data-mute]');
       b.setAttribute('aria-pressed', live.muted ? 'true' : 'false'); b.classList.toggle('on', live.muted);
       b.querySelector('.o').innerHTML = live.muted ? ICON.micOff : ICON.mic; b.querySelector('small').textContent = live.muted ? 'Unmute' : 'Mute';
-      if (live.muted) { chat.stopListening(true); liveState('muted', 'Muted', 'Tap Unmute when you want to talk.'); } else if (!speaking) chat.listen();
+      if (live.muted) { bargeStop(); chat.stopListening(true); liveState('muted', 'Muted', 'Tap Unmute when you want to talk.'); } else if (!speaking) chat.listen();
     });
     el.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (!setEl || setEl.hidden)) chat.endTalk(); });
     onSpeakLevel = function (l) { if (live && live.el) live.el.style.setProperty('--lvl', l.toFixed(2)); };
@@ -370,7 +484,7 @@
   }
   function txDone() { if (live && live.botB) { live.botB.querySelectorAll('span[data-i]').forEach(function (sp) { sp.classList.remove('now'); sp.classList.add('said'); }); live.botB = null; } }
   function liveClose() {
-    if (!live) return; var el = live.el; live = null; onSpeakLevel = null; onCaption = null;
+    if (!live) return; var el = live.el; live = null; onSpeakLevel = null; onCaption = null; onSpeakStart = null; bargeStop();
     document.documentElement.classList.remove('slv-live-open');
     el.classList.remove('in'); setTimeout(function () { el.remove(); }, 220);
   }
@@ -399,7 +513,7 @@
     input.addEventListener('input', syncEmpty); syncEmpty();
     new MutationObserver(syncEmpty).observe(input, { attributes: true, attributeFilter: ['disabled'] });
     var ph = input.getAttribute('placeholder') || '';
-    var listening = null, talkOn = false, awaiting = false, before = '', api = {};
+    var listening = null, talkOn = false, awaiting = false, before = '', quiet = 0, api = {};
     function setValue(v) { input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); }
     function submit() { form.__voiceTurn = true; setTimeout(function () { form.__voiceTurn = false; }, 4000); if (form.requestSubmit) form.requestSubmit(send || undefined); else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); }
     function micIdle() { mic.classList.remove('on'); mic.innerHTML = ICON.mic; mic.setAttribute('aria-label', 'Speak to ' + NAME); form.classList.remove('slv-listening'); input.setAttribute('placeholder', ph); }
@@ -407,7 +521,8 @@
       if (!canSTT) { toast('Voice typing is not available in this browser. Use Chrome, Edge or Safari, or type your question.'); if (talkOn) endTalk(); return; }
       stopSpeaking();
       before = !talkOn && input.value && !/…$/.test(input.value) ? input.value.trim() + ' ' : '';
-      if (talkOn) { setValue(''); liveState('listening', 'Listening', 'Speak now. I answer when you pause.'); }
+      bargeStop();
+      if (talkOn) { setValue(''); liveState('listening', 'Listening', 'Speak now. I answer as soon as you pause.'); if (!quiet) blip(620); }
       else { mic.classList.add('on'); mic.innerHTML = ICON.stop; mic.setAttribute('aria-label', 'Stop and send'); form.classList.add('slv-listening'); input.setAttribute('placeholder', 'Listening… speak now'); }
       listening = new Listener(function (t, note) {
         if (talkOn) { if (note) liveState('thinking', 'One moment', ''); else txUser(t, false); }
@@ -415,31 +530,34 @@
       }, function (t, err) {
         listening = null; micIdle();
         if (talkOn && live && live.muted) return;
-        if (err) {
-          if (talkOn && /did not hear/.test(err)) { txDropEmptyUser(); liveState('paused', 'Paused', 'I did not hear anything. Tap the S to talk again.'); return; }
-          toast(err); if (talkOn) endTalk(); return;
+        var text = err ? '' : (before + (t || '')).trim();
+        if (talkOn && !text && (!err || /did not hear/.test(err))) { // silence: keep listening for a while before pausing
+          txDropEmptyUser();
+          if (++quiet < 3) { listen(); return; }
+          quiet = 0; liveState('paused', 'Paused', 'Still here. Tap the S when you want to talk.'); return;
         }
-        var text = (before + (t || '')).trim();
-        if (!text) { if (talkOn) { txDropEmptyUser(); liveState('paused', 'Paused', 'I did not catch that. Tap the S to talk again.'); } return; }
+        quiet = 0;
+        if (err) { toast(err); if (talkOn) endTalk(); return; }
+        if (!text) return;
         setValue(text); awaiting = true;
-        if (talkOn) { txUser(text, true); liveState('thinking', 'Thinking', 'Looking it up…'); }
+        if (talkOn) { blip(880, 0.07); txUser(text, true); liveState('thinking', 'Thinking', 'Looking it up…'); }
         submit();
       }, function (lvl) { var v = Math.min(1, lvl * 3); if (talkOn && live) live.el.style.setProperty('--lvl', v.toFixed(2)); else mic.style.setProperty('--lvl', v.toFixed(2)); });
       listening.start();
     }
     function stopListening(abort) { if (!listening) return; if (abort) { listening.abort(); listening = null; micIdle(); } else listening.stop(); }
-    mic.addEventListener('click', function () { if (talkOn) return; if (listening) stopListening(); else listen(); });
+    mic.addEventListener('click', function () { if (talkOn) return; unlock(); if (listening) stopListening(); else listen(); });
     function startTalk() {
       if (!canSTT) { toast('Voice mode needs a browser that can hear you: Chrome, Edge or Safari.'); return; }
       if (listening) stopListening(true);
-      talkOn = true; awaiting = false; form.classList.add('slv-talking');
+      talkOn = true; awaiting = false; quiet = 0; form.classList.add('slv-talking');
       liveMode(api);
-      live.el.querySelector('[data-mark]').addEventListener('click', function () { if (!live) return; if (speaking) { stopSpeaking(); listen(); } else if (!listening && !live.muted) listen(); });
+      live.el.querySelector('[data-mark]').addEventListener('click', function () { if (!live) return; unlock(); quiet = 0; if (speaking) { stopSpeaking(); listen(); } else if (!listening && !live.muted) listen(); });
       listen();
     }
-    function endTalk() { talkOn = false; awaiting = false; form.classList.remove('slv-talking'); if (listening) listening.abort(); listening = null; micIdle(); stopSpeaking(); liveClose(); }
+    function endTalk() { talkOn = false; awaiting = false; form.classList.remove('slv-talking'); if (listening) listening.abort(); listening = null; micIdle(); bargeStop(); stopSpeaking(); liveClose(); }
     api.listen = listen; api.endTalk = endTalk; api.stopListening = stopListening;
-    talk.addEventListener('click', function () { if (talkOn) endTalk(); else startTalk(); });
+    talk.addEventListener('click', function () { if (talkOn) endTalk(); else { unlock(); startTalk(); } });
     form.addEventListener('submit', function () { if (!listening && input.value.trim()) { awaiting = true; if (talkOn) { if (!form.__voiceTurn) txUser(input.value.trim(), true); liveState('thinking', 'Thinking', 'Looking it up…'); } /* spoken turns are already in the transcript */ } setTimeout(syncEmpty, 0); }, true);
 
     /* answers: a Listen button on each, read aloud in voice mode */
@@ -453,13 +571,15 @@
       if (awaiting) {
         awaiting = false;
         if (talkOn) {
-          liveState('speaking', 'Speaking', 'Tap the S to interrupt.');
+          var canBarge = !MOBILE && !(live && live.muted);
+          liveState('speaking', 'Speaking', canBarge ? 'Just start talking to interrupt, or tap the S.' : 'Tap the S to interrupt.');
           speak(clean(el), b, function (ok) {
-            txDone();
+            txDone(); bargeStop();
             if (!talkOn) return;
             if (live && live.muted) { liveState('muted', 'Muted', 'Tap Unmute when you want to talk.'); return; }
-            if (ok) setTimeout(function () { if (talkOn && !listening) listen(); }, 350); else liveState('paused', 'Paused', 'Tap the S to talk again.');
+            if (ok) setTimeout(function () { if (talkOn && !listening && !speaking) listen(); }, 60); else if (!listening) liveState('paused', 'Paused', 'Tap the S to talk again.');
           });
+          if (canBarge && speaking) bargeStart(function () { if (talkOn && speaking && !(live && live.muted)) { stopSpeaking(); listen(); } });
         }
       }
     }
@@ -467,13 +587,13 @@
     function scan(n) { if (!ansSel || n.nodeType !== 1) return; if (n.matches(ansSel)) decorate(n); n.querySelectorAll(ansSel).forEach(decorate); }
     if (log && ansSel) {
       log.querySelectorAll(ansSel).forEach(function (n) { setTimeout(function () { decorate(n); }, 0); });
-      new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { setTimeout(function () { scan(n); }, 60); }); if (m.type === 'childList' && m.target.nodeType === 1 && m.target.closest && m.target.closest(ansSel) && !m.target.closest(ansSel).__voiced) setTimeout(function () { decorate(m.target.closest(ansSel)); }, 120); }); }).observe(log, { childList: true, subtree: true });
+      new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { setTimeout(function () { scan(n); }, 10); }); if (m.type === 'childList' && m.target.nodeType === 1 && m.target.closest && m.target.closest(ansSel) && !m.target.closest(ansSel).__voiced) setTimeout(function () { decorate(m.target.closest(ansSel)); }, 40); }); }).observe(log, { childList: true, subtree: true });
     }
   }
   /* a Listen button for any AI text (answers, briefs, reports): reads the text getText() returns */
   function sayButton(getText) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'slv-say'; b.innerHTML = ICON.play + '<span>Listen</span>'; b.setAttribute('aria-pressed', 'false'); b.title = 'Read this aloud';
-    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (b.classList.contains('on')) stopSpeaking(); else speak(typeof getText === 'function' ? getText() : String(getText || ''), b); });
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (b.classList.contains('on')) stopSpeaking(); else { unlock(); speak(typeof getText === 'function' ? getText() : String(getText || ''), b); } });
     var t = document.createElement('button'); t.type = 'button'; t.className = 'slv-say-set'; t.innerHTML = ICON.tune; t.title = 'Voice & tone'; t.setAttribute('aria-label', 'Voice and tone');
     t.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); settings(t); });
     var w = document.createElement('span'); w.className = 'slv-say-w'; w.appendChild(b); w.appendChild(t);
