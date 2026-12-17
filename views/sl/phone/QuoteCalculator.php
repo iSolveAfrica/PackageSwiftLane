@@ -51,9 +51,9 @@ $big = max($actual, $vol, 0.01);
 <div class="mx-sec"><h2>Your parcel</h2></div>
 <section class="mx-card mx-form">
 <div class="mx-two"><label class="mx-f"><small>Origin country</small><select class="mx-in mx-inp" name="origin" required><option value="">Select</option><?php foreach ((array) ($d['countries'] ?? []) as $c): ?><option value="<?= (int) $c->id ?>"<?= (int) ($d['origin'] ?? 0) === (int) $c->id ? ' selected' : '' ?>><?= h($c->name) ?></option><?php endforeach; ?></select></label>
-<label class="mx-f"><small>Destination</small><select class="mx-in mx-inp" name="destiny" required><option value="">Select</option><?php foreach ((array) ($d['countries'] ?? []) as $c): ?><option value="<?= (int) $c->id ?>"<?= (int) ($d['destiny'] ?? 0) === (int) $c->id ? ' selected' : '' ?>><?= h($c->name) ?></option><?php endforeach; ?></select></label></div>
+<label class="mx-f"><small>Destination</small><select class="mx-in mx-inp" name="destiny" required><option value="">Select</option><?php foreach ((array) ($d['dests'] ?? []) as $c): ?><option value="<?= (int) $c->id ?>"<?= (int) ($d['destiny'] ?? 0) === (int) $c->id ? ' selected' : '' ?>><?= h($c->name) ?></option><?php endforeach; ?></select></label></div>
 <div class="mx-two"><label class="mx-f"><small>Weight (<?= h($unit) ?>)</small><input class="mx-in mx-inp" name="weight" type="number" inputmode="decimal" min="0.01" step="0.01" required value="<?= h($num($d['weight'] ?? 0)) ?>"></label>
-<label class="mx-f"><small>Declared value</small><input class="mx-in mx-inp" name="value" type="number" inputmode="decimal" min="0" step="0.01" value="<?= h($num($d['value'] ?? 0)) ?>"></label></div>
+<label class="mx-f"><small>Declared value (USD)</small><input class="mx-in mx-inp" name="value" type="number" inputmode="decimal" min="0" step="0.01" value="<?= h($num($d['value'] ?? 0)) ?>"></label></div>
 <div class="mx-f"><small>Size L × W × H (<?= h($d['dimUnit'] ?? 'cm') ?>)</small><div class="mx-two" style="grid-template-columns:1fr 1fr 1fr"><input class="mx-in mx-inp" name="l" type="number" inputmode="decimal" min="0" step="0.1" aria-label="Length" value="<?= h($num($d['l'] ?? 0)) ?>"><input class="mx-in mx-inp" name="w" type="number" inputmode="decimal" min="0" step="0.1" aria-label="Width" value="<?= h($num($d['w'] ?? 0)) ?>"><input class="mx-in mx-inp" name="h" type="number" inputmode="decimal" min="0" step="0.1" aria-label="Height" value="<?= h($num($d['h'] ?? 0)) ?>"></div></div>
 </section>
 <button class="b2-cta" type="submit"><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Calculate</button>
@@ -71,7 +71,7 @@ $big = max($actual, $vol, 0.01);
 </section>
 <section class="mx-card b2-ml">
 <div><span>Weight band<small><?= h($r['band']) ?><?= empty($r['standard']) ? ' ' . h($unit) : '' ?></small></span><em><?= h($r['perUnit']) ?> / <?= h($unit) ?></em></div>
-<div><span>Freight<small><?= h($r['charge']) ?> <?= h($unit) ?> × <?= h($r['perUnit']) ?></small></span><em><?= h($r['freight']) ?></em></div>
+<div><span>Freight<small><?= h($r['charge']) ?> <?= h($unit) ?> × <?= h($r['perUnit']) ?></small></span><em><?= h($r['freight']) ?></em></div><?php if (!empty($r['declared'])): ?><div><span>Declared value<small>for customs</small></span><em><?= h($r['declared']) ?></em></div><?php endif; ?>
 <div class="mu"><span>Customs, duties, insurance<small>Billed on arrival</small></span><em>—</em></div>
 <div class="tot"><span>Estimate</span><em><?= h($r['total']) ?></em></div>
 </section>

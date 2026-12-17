@@ -154,12 +154,25 @@ function sl_trackData(string $code, $core): array
 
 function sl_quoteData($core): array
 {
-    $countries = sl_rows('SELECT DISTINCT c.id, c.name FROM cdb_countries c WHERE c.is_active = 1 ORDER BY c.name');
+    // The routes we ship: from the US, Canada or the UK, to Ghana or Nigeria. Weight in lbs, size in inches.
+    $pick = function (array $names) {
+        $out = [];
+        foreach ($names as $n) {
+            $r = sl_row('SELECT id, name FROM cdb_countries WHERE name = :n ORDER BY is_active DESC, id LIMIT 1', [':n' => $n]);
+            if ($r) $out[] = $r;
+        }
+        return $out;
+    };
+    $origins = $pick(['United States', 'Canada', 'United Kingdom']);
+    $dests = $pick(['Ghana', 'Nigeria']);
     $cats = sl_rows('SELECT id, name_item FROM cdb_category ORDER BY id');
-    $d = ['countries' => $countries, 'cats' => $cats, 'result' => null, 'error' => '', 'rate' => (float) ($core->exchange_rate ?? 0), 'unit' => $core->weight_p ?? 'kg', 'dimUnit' => $core->units ?? 'cm'];
+    $d = ['countries' => $origins, 'origins' => $origins, 'dests' => $dests, 'cats' => $cats, 'result' => null, 'error' => '', 'rate' => (float) ($core->exchange_rate ?? 0), 'unit' => 'lbs', 'dimUnit' => 'in'];
     $in = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : $_GET;
     $d['origin'] = (int) ($in['origin'] ?? 0);
     $d['destiny'] = (int) ($in['destiny'] ?? 0);
+    // only the routes above
+    if (!in_array($d['origin'], array_map(fn($c) => (int) $c->id, $origins), true)) $d['origin'] = 0;
+    if (!in_array($d['destiny'], array_map(fn($c) => (int) $c->id, $dests), true)) $d['destiny'] = 0;
     $d['weight'] = (float) ($in['weight'] ?? 0);
     $d['cat'] = (int) ($in['cat'] ?? 0);
     $d['l'] = (float) ($in['l'] ?? 0); $d['w'] = (float) ($in['w'] ?? 0); $d['h'] = (float) ($in['h'] ?? 0);
@@ -185,8 +198,8 @@ function sl_quoteData($core): array
     // No route price for this route and weight: quote the standard freight price from Settings (the price the
     // shipment forms start from), with the system's volumetric divisor. Said plainly on the result.
     $stdPrice = (float) ($core->value_weight ?? 0);
-    $stdDiv = (int) ($core->meter ?? 0) > 0 ? (int) $core->meter : 5000;
-    $volPct = $first ? max(1, (int) $first->volumetric_percentage) : $stdDiv;
+    // lbs and inches: the usual air divisor is 166 (cubic inches per lb); a tariff's own divisor is used when it is an inch one
+    $volPct = $first && (int) $first->volumetric_percentage > 0 && (int) $first->volumetric_percentage <= 400 ? (int) $first->volumetric_percentage : 166;
     $vol = ($d['l'] > 0 && $d['w'] > 0 && $d['h'] > 0) ? round($d['l'] * $d['w'] * $d['h'] / $volPct, 2) : 0;
     $charge = max($d['weight'], $vol);
     $row = $charge !== $d['weight'] ? ($fee($charge, $d['cat']) ?: $first) : $first;
@@ -208,6 +221,7 @@ function sl_quoteData($core): array
         'minApplied' => $min > 0 && $freight === round($min, 2),
         'local' => $d['rate'] > 0 ? 'GHS ' . number_format($freight * $d['rate'], 2) . ' at USD 1 = GHS ' . number_format($d['rate'], 2) : '',
         'charge' => rtrim(rtrim(number_format($charge, 2), '0'), '.'),
+        'declared' => $d['value'] > 0 ? sl_moneyExact($d['value']) : '',
         'vol' => rtrim(rtrim(number_format($vol, 2), '0'), '.'),
         'band' => $standard ? 'Standard rate' : rtrim(rtrim(number_format((float) $row->initial_range, 2), '0'), '.') . '–' . rtrim(rtrim(number_format((float) $row->final_range, 2), '0'), '.'),
         'fill' => $standard ? 100 : sl_pct($charge, max(1, (float) $row->final_range)),
