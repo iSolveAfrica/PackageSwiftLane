@@ -88,7 +88,24 @@ $acxPresets = [
     'Last year' => [($t->format('Y') - 1) . '-01-01', ($t->format('Y') - 1) . '-12-31'],
 ];
 ?>
-<div class="ac-workspace acx">
+<div class="ac-workspace acx acx-framed">
+<aside class="acx-side" aria-label="Finance menu">
+    <div class="acx-side-top">
+        <button type="button" class="acx-back" data-acx-main aria-controls="sl-navigation"><i class="ic ic-sm i-left" aria-hidden="true"></i><span>Main menu</span></button>
+        <div class="acx-side-h"><span class="acx-side-ic"><i class="ic ic-sm i-dollar" aria-hidden="true"></i></span><div><b>Finance</b><small>&amp; Accounting</small></div></div>
+    </div>
+    <nav class="acx-nav" aria-label="Accounting sections">
+        <?php foreach ($acxGroups as $g => $keys): ?>
+        <div class="acx-nav-g"><span><?= h($g) ?></span><div>
+            <?php foreach ($keys as $key): if (!isset($d['pages'][$key])) continue; ?>
+            <a href="<?= h($acxHref($key)) ?>"<?= $view === $key ? ' aria-current="page" class="on"' : '' ?>><i class="ic ic-sm i-<?= h($acxMeta[$key][0] ?? 'grid') ?>" aria-hidden="true"></i><span><?= h($d['pages'][$key]) ?></span></a>
+            <?php endforeach; ?>
+        </div></div>
+        <?php endforeach; ?>
+        <div class="acx-nav-g"><span>More</span><div><a href="financial_sheet.php"><i class="ic ic-sm i-file" aria-hidden="true"></i><span>Financial sheet</span></a></div></div>
+    </nav>
+</aside>
+<div class="acx-main">
     <header class="acx-hero">
         <span class="acx-hero-ic"><i class="ic i-<?= h($acxMeta[$view][0] ?? 'dollar') ?>" aria-hidden="true"></i></span>
         <div class="acx-hero-t"><p class="acx-eyebrow">Finance &amp; Accounting · GH₵</p><h1><?= h($d['pages'][$view]) ?></h1><p><?= h($acxMeta[$view][1] ?? '') ?></p></div>
@@ -98,15 +115,6 @@ $acxPresets = [
             <?php if ($view !== 'reports'): ?><a class="sl-btn" href="accounting_reports.php"><i class="ic ic-sm i-chart" aria-hidden="true"></i>Reports</a><?php endif; ?>
         </div>
     </header>
-    <nav class="acx-nav" aria-label="Accounting sections">
-        <?php foreach ($acxGroups as $g => $keys): ?>
-        <div class="acx-nav-g"><span><?= h($g) ?></span><div>
-            <?php foreach ($keys as $key): if (!isset($d['pages'][$key])) continue; ?>
-            <a href="<?= h($acxHref($key)) ?>"<?= $view === $key ? ' aria-current="page" class="on"' : '' ?>><i class="ic ic-sm i-<?= h($acxMeta[$key][0] ?? 'grid') ?>" aria-hidden="true"></i><?= h($d['pages'][$key]) ?></a>
-            <?php endforeach; ?>
-        </div></div>
-        <?php endforeach; ?>
-    </nav>
     <?php if($d['pending_sync']): ?><div class="acx-alert info" role="status"><i class="ic i-refresh" aria-hidden="true"></i><span><b><?= (int) $d['pending_sync'] ?> shipment changes</b> are waiting to post to the ledger.</span><a class="sl-btn ghost sm" href="accounting_transactions.php">Review</a></div><?php endif; ?>
     <?php if ($d['error']): ?><div class="acx-alert bad" role="alert"><i class="ic i-alert" aria-hidden="true"></i><span><?= h($d['error']) ?></span></div><?php endif; ?>
     <?php if ($d['notice']): ?><div class="acx-alert ok" role="status"><i class="ic i-check" aria-hidden="true"></i><span><?= h($d['notice']) ?></span></div><?php endif; ?>
@@ -391,3 +399,15 @@ $acxPresets = [
     <section class="ac-panel"><h2>Accounting audit trail</h2><?php acc_table($s->query('SELECT created_at Time,actor Actor,action Action,entity Entity,entity_id Reference,detail Details FROM cdb_acc_audit ORDER BY id DESC LIMIT 100')->fetchAll(PDO::FETCH_ASSOC)); ?></section>
     <?php endif; ?>
 </div>
+</div>
+<script>
+/* Finance has its own menu: the main menu stays folded; this button brings it back (and hides it again) */
+(function () {
+    var b = document.querySelector('[data-acx-main]'), tg = document.getElementById('navtg');
+    if (!b || !tg) return;
+    var mob = matchMedia('(max-width: 900px)');
+    function label() { var open = mob.matches ? tg.checked : !tg.checked; b.querySelector('span').textContent = open ? 'Hide main menu' : 'Main menu'; b.setAttribute('aria-expanded', String(open)); }
+    b.addEventListener('click', function () { tg.checked = !tg.checked; tg.dispatchEvent(new Event('change')); label(); });
+    tg.addEventListener('change', label); label();
+})();
+</script>

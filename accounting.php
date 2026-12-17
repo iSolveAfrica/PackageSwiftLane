@@ -87,4 +87,4 @@ unset($_SESSION['accounting_notice']);
 foreach (['prepare','post','bank','settings'] as $permission) $d['can'][$permission]=acc_allowed($user,'accounting_'.$permission);
 header('Cache-Control: private, no-store');
 sl_render('Accounting', ['id'=>'accounting','title'=>$pages[$view].' · Accounting','board'=>'Accounting',
-    'accounting_view'=>$view,'wide'=>true,'styles'=>['assets/swiftlane/accounting.css'],'scripts'=>['dataJs/sl/accounting.js']],$d);
+    'accounting_view'=>$view,'wide'=>true,'navCollapsed'=>true,'styles'=>['assets/swiftlane/accounting.css'],'scripts'=>['dataJs/sl/accounting.js']],$d);
