@@ -75,6 +75,20 @@ if (mb_strlen($question) > 8000) {
     $reply(['ok' => false, 'error' => 'That message is too long (8,000 characters at most).']);
 }
 
+// Cost and abuse guard: questions per person per hour (AI setting 'hourly_limit', default 60, 0 = no cap).
+$hourCap = (int) cdp_aiSetting('hourly_limit', '60');
+if ($hourCap > 0) {
+    $db = new Conexion;
+    $db->cdp_query("SELECT COUNT(*) AS n FROM cdb_ai_messages m JOIN cdb_ai_conversations c ON c.id = m.conversation_id
+        WHERE c.user_id = :u AND m.role = 'user' AND m.created_at >= :since");
+    $db->bind(':u', $uid);
+    $db->bind(':since', date('Y-m-d H:i:s', time() - 3600));
+    $db->cdp_execute();
+    if ((int) ($db->cdp_registro()->n ?? 0) >= $hourCap) {
+        $reply(['ok' => false, 'error' => 'You have asked ' . cdp_kingName() . ' ' . $hourCap . ' questions in the last hour. Please wait a few minutes and try again.'], 429);
+    }
+}
+
 $convId = (int) ($_POST['conversation_id'] ?? 0);
 $isNew = false;
 if ($convId > 0) {

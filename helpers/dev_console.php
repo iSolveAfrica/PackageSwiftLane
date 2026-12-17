@@ -564,6 +564,16 @@ function sl_devEvaluateAlerts(bool $notify = true): array
     if (function_exists('sl_dinfRepairRuleAlerts')) {
         sl_dinfRepairRuleAlerts(); // rule alerts the built-in checks closed by mistake (helpers/dev_infra.php)
     }
+    // Once per install: warn when the nightly backup stops (helpers/dev_github.php backup). A developer may
+    // later edit or delete the rule; it is not put back.
+    if (function_exists('cdp_devState') && !cdp_devState('rule_seed_backup_stale')) {
+        try {
+            cdp_devX("INSERT IGNORE INTO cdb_dev_alert_rules (rule_key, label, metric, comparator, threshold, window_min, severity, notify, enabled, created_at) VALUES ('backup_stale', 'No database backup in the last 30 hours', 'backup_age_h', '>', 30, 60, 'critical', 'email', 1, :n)", [':n' => cdp_devNow()]);
+            cdp_devStateSet('rule_seed_backup_stale', 1);
+        } catch (Throwable $e) {
+            error_log('dev alerts seed: ' . $e->getMessage());
+        }
+    }
     $db = new Conexion();
     $now = cdp_devNow(); // application clock, as cdp_devEvaluate and the rest of the console (not the database's NOW())
     foreach (sl_rows('SELECT * FROM cdb_dev_alert_rules ORDER BY id') as $r) {

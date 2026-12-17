@@ -50,7 +50,7 @@ $stats = [
 
 <div class="ccv-over">
   <section class="ccv-hero" aria-label="<?= $sea ? 'Container' : 'Aircraft' ?> and load">
-    <figure class="ccv-art<?= $artPick['key'] === 'ship' ? ' blend' : '' ?><?= $artPick['key'] === 'air_ready' ? ' tall' : '' ?>">
+    <figure class="ccv-art<?= $artPick['key'] === 'ship' ? ' blend' : '' ?><?= $artPick['key'] === 'air_ready' ? ' tall' : '' ?><?= !empty($artPick['stopped']) ? ' cargo-stopped' : '' ?>"<?= !empty($artPick['stopped']) ? ' data-stopped="' . h(ucfirst($artPick['stopped'])) . '"' : '' ?>>
       <img src="<?= h(function_exists('cdp_asset') ? cdp_asset($artPick['file']) : $artPick['file']) ?>" alt="<?= h($artPick['alt']) ?>" width="<?= $artPick['key'] === 'air_ready' ? 900 : 2000 ?>" height="<?= $artPick['key'] === 'air_ready' ? 1200 : (in_array($artPick['key'], ['opened', 'loading'], true) ? 1000 : 667) ?>" decoding="async">
       <?php $slDelayed = !$sea && $late && !$arrived && $artPick['key'] !== 'air_ready'; ?>
       <?php if (!empty($d['st']) || $slDelayed): ?><figcaption class="<?= $slDelayed ? 'late' : '' ?>"><span class="ccv-dot" aria-hidden="true"></span><?= h($slDelayed ? 'Delayed' . (!empty($d['st']) ? ' · ' . $d['st'] : '') : $d['st']) ?></figcaption><?php endif; ?>

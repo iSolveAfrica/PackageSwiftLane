@@ -11,6 +11,8 @@ $user = new User();
 $core = new Core();
 require_once 'helpers/sl_view.php';
 sl_gate(['view_role_assignment', 'view_permission_list', 'view_module_permissions']);
+require_once 'helpers/perm_catalogue.php';
+sl_permEnsureCatalogue(); // every permission the menu checks can be granted
 require_once 'views/sl/data/permission_catalogue.php';
 $d = sl_permissionCatalogueData($user, $core);
 sl_render('PermissionCatalogue', ['id' => 'permcat', 'title' => 'Permission catalogue', 'board' => 'PermissionCatalogue', 'wide' => true], $d);

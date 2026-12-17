@@ -3460,6 +3460,43 @@ function cdp_updateStatusConsolidatePackagesMultiple($order_no, $status)
 }
 
 
+/**
+ * A customer's parcels move from some statuses to another in one go (account hold / release, payment release).
+ * Every moved parcel gets its own tracking-history row, so the timeline is right and the status message goes out
+ * (the comms worker reads cdb_courier_track). $only: order ids picked earlier (e.g. inside a transaction); empty = all matching.
+ * Returns the moved order ids.
+ */
+function cdp_senderStatusMove(int $senderId, array $from, int $to, string $comment, int $userId, array $only = [], bool $update = true): array
+{
+    $from = array_values(array_filter(array_map('intval', $from)));
+    if ($senderId <= 0 || !$from) {
+        return [];
+    }
+    $db = new Conexion;
+    $sql = 'SELECT order_id, order_prefix, order_no, origin_off FROM cdb_add_order WHERE sender_id = :u AND is_deleted = 0 AND status_courier IN (' . implode(',', $from) . ')';
+    if ($only) {
+        $sql = 'SELECT order_id, order_prefix, order_no, origin_off FROM cdb_add_order WHERE order_id IN (' . implode(',', array_map('intval', $only)) . ')';
+    }
+    $db->cdp_query($sql);
+    if (!$only) {
+        $db->bind(':u', $senderId);
+    }
+    $rows = $db->cdp_registros() ?: [];
+    $moved = [];
+    foreach ($rows as $r) {
+        if ($update) {
+            $u = new Conexion;
+            $u->cdp_query('UPDATE cdb_add_order SET status_courier = :s WHERE order_id = :id');
+            $u->bind(':s', $to);
+            $u->bind(':id', (int) $r->order_id);
+            $u->cdp_execute();
+        }
+        cdp_updateShipTrackingMultiple(($r->order_prefix ?? '') . $r->order_no, $to, $comment, (int) ($r->origin_off ?? 0), $userId);
+        $moved[] = (int) $r->order_id;
+    }
+    return $moved;
+}
+
 function cdp_updateShipTrackingMultiple($order_track, $status, $comments, $office, $user)
 {
 

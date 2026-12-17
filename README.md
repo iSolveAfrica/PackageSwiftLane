@@ -61,6 +61,8 @@ under Settings and API Connections and stored in the database.
 0 3 * * *    php /path/to/cron/cleanup_tmp_uploads.php
 0 4 * * 0    php /path/to/cron/purge_delivered_videos.php
 */10 * * * * php /path/to/cron/dev_alerts.php            # developer console alerts (if present)
+30 2 * * *   php /path/to/helpers/dev_github.php backup   # nightly database backup to the private folder (keeps the newest 10)
+*/5 * * * *  php /path/to/cron/comms_worker.php          # status messages (WhatsApp, SMS, e-mail, in-app)
 ```
 
 ## Project layout
