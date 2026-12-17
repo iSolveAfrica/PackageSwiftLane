@@ -56,6 +56,7 @@ switch ($view) {
 
     case 'bills':
     case 'expenses':
+        break; /* these pages draw their own stats (partials/accounting_docs.php) */
         $kind = $view === 'bills' ? 'bill' : 'expense';
         $st = array_column($q('SELECT status, COUNT(*) n, COALESCE(SUM(amount),0) amt, COALESCE(SUM(amount-paid),0) open FROM cdb_acc_documents WHERE kind=? GROUP BY status', [$kind]), null, 'status');
         $over = $q("SELECT COUNT(*) n, COALESCE(SUM(amount-paid),0) amt FROM cdb_acc_documents WHERE kind=? AND status='posted' AND amount>paid AND due_date<CURDATE()", [$kind])[0] ?? ['n' => 0, 'amt' => 0];
