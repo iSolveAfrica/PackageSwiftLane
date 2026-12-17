@@ -16,15 +16,15 @@ html body .sl-main.sl-zone{position:relative;border:2px solid var(--zline);paddi
 @media(max-width:900px){html body .sl-main.sl-zone{padding-left:16px;padding-right:16px}}
 
 /* hazard tape across the top */
-.sl-zone-tape{position:relative;margin:0 -24px;display:flex;align-items:center;justify-content:center;min-height:40px;padding:6px 16px;
-  background:repeating-linear-gradient(-45deg,var(--z1) 0 14px,var(--zk) 14px 28px);background-size:200% 100%;
-  border-bottom:2px solid var(--zk);border-radius:calc(var(--r-xl,22px) - 2px) calc(var(--r-xl,22px) - 2px) 0 0;animation:slZoneTape 18s linear infinite}
+.sl-zone-tape{position:relative;margin:0 -24px;display:flex;align-items:center;justify-content:center;min-height:34px;padding:5px 16px;
+  background:repeating-linear-gradient(-45deg,var(--z1) 0 10px,var(--zk) 10px 20px);
+  border-bottom:2px solid var(--zk);border-radius:calc(var(--r-xl,22px) - 2px) calc(var(--r-xl,22px) - 2px) 0 0}
 .sl-zone-chip{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 14px;border-radius:999px;background:var(--zk);color:var(--z1);
   border:1.5px solid var(--z1);box-shadow:0 2px 10px rgba(0,0,0,.35);font-size:13px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden}
 .sl-zone-chip b{font-weight:700}
 .sl-zone-chip small{font-size:12px;letter-spacing:.02em;text-transform:none;color:#FDE68A;opacity:.85;overflow:hidden;text-overflow:ellipsis}
 .sl-zone-chip small::before{content:"·";margin-right:8px;opacity:.6}
-.sl-zone-chip .ic{background:var(--z1);animation:slZoneBlink 1.6s ease-in-out infinite}
+.sl-zone-chip .ic{background:var(--z1)}
 @keyframes slZoneTape{to{background-position:100% 0}}
 @keyframes slZoneBlink{50%{opacity:.35}}
 

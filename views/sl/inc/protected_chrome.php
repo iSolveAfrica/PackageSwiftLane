@@ -6,9 +6,13 @@
 $pzArea = (string) ($GLOBALS['slProtected'] ?? '');
 $pzLabel = sl_protectedAreas()[$pzArea][0] ?? $pzArea;
 $pzWho = '';
-try { $pzU = sl_row('SELECT fname, lname, username, email FROM cdb_users WHERE id = :id', [':id' => (int) $_SESSION['userid']]); $pzWho = $pzU ? trim(trim($pzU->fname . ' ' . $pzU->lname) . ' · ' . ($pzU->username ?: $pzU->email)) : ''; } catch (Throwable $e) {}
-$pzMark = $pzWho . ' · ' . date('d M Y H:i') . ' · ' . ($_SERVER['REMOTE_ADDR'] ?? '');
-$pzSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220"><text x="10" y="120" transform="rotate(-24 210 110)" font-family="sans-serif" font-size="13" fill="#000" fill-opacity="0.055">' . htmlspecialchars($pzMark, ENT_QUOTES | ENT_XML1) . '</text></svg>';
+try { $pzU = sl_row('SELECT fname, lname, username, email, lastlogin FROM cdb_users WHERE id = :id', [':id' => (int) $_SESSION['userid']]); $pzWho = $pzU ? trim(trim($pzU->fname . ' ' . $pzU->lname) . ' · ' . ($pzU->username ?: $pzU->email)) : ''; } catch (Throwable $e) {}
+// Permanent watermark, the same in light and dark: who, signed in when, the time now and from where.
+$pzIn = isset($pzU) && $pzU && !empty($pzU->lastlogin) && strtotime((string) $pzU->lastlogin) ? 'signed in ' . date('d M H:i', strtotime((string) $pzU->lastlogin)) : '';
+$pzLine1 = $pzWho;
+$pzLine2 = implode(' · ', array_filter([$pzIn, 'viewed ' . date('d M Y H:i'), 'IP ' . ($_SERVER['REMOTE_ADDR'] ?? '')]));
+$pzX = fn($t) => htmlspecialchars($t, ENT_QUOTES | ENT_XML1);
+$pzSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="460" height="240"><g transform="rotate(-24 230 120)" font-family="sans-serif" fill="#000"><text x="20" y="114" font-size="14" font-weight="700">' . $pzX($pzLine1) . '</text><text x="20" y="134" font-size="12">' . $pzX($pzLine2) . '</text></g></svg>';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/protected.css')) ?>">
 <?php $pzFirst = isset($pzU) && $pzU ? (trim((string) $pzU->fname) ?: (string) $pzU->username) : ''; $pzMin = (int) (SL_PROT_IDLE / 60); $pzTls = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'); ?>
@@ -24,7 +28,7 @@ $pzSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220"><text
   </ul>
   <button type="button" class="pz-lock-now" data-pz-lock><i class="ic ic-sm i-lock" aria-hidden="true"></i>Lock now</button>
 </section>
-<div class="pz-wm" aria-hidden="true" style="background-image:url('data:image/svg+xml;utf8,<?= rawurlencode($pzSvg) ?>')"></div>
+<div class="pz-wm" aria-hidden="true" style="--pz-wm:url('data:image/svg+xml;utf8,<?= rawurlencode($pzSvg) ?>')"></div>
 <div class="pz-idle" data-pz-idle hidden role="dialog" aria-modal="true" aria-labelledby="pz-ih">
   <form class="pz-card sm" data-pz-form autocomplete="off">
     <span class="pz-shield" aria-hidden="true"><i class="ic i-lock"></i></span>
