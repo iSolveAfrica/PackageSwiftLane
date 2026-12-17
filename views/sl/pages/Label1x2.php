@@ -19,8 +19,9 @@ $pp = $p; $ppTeam = $user->cdp_hasPermission('view_tools'); $ppScope = 'me';
 <div class="sl-page"><div class="lb ls<?= $portrait ? ' pt' : '' ?><?= $p['dark'] ? ' dark' : '' ?><?= $p['border'] ? '' : ' nob' ?>" style="width:<?= $page['w'] ?>mm;height:<?= $page['h'] ?>mm;<?= h(sl_printerStyle($p)) ?>">
   <div class="ls-top"><b class="ls-no"><?= h($l['track']) ?></b><?php if (!empty($s['tag'])): ?><span class="ls-tag"><?= h($l['mode'] . ($l['bay'] !== '' ? ' · B' . $l['bay'] : '')) ?></span><?php endif; ?></div>
   <div class="ls-name"><?= h($l['name']) ?></div>
-  <div class="ls-meta"><span>Locker <b><?= h($l['locker'] ?: '—') ?></b></span><span><?= h($l['weight']) ?> · <?= h($l['piece']) ?></span></div>
-  <?php if (!empty($s['barcode'])): ?><div class="ls-bc"><?= $l['bcSmall'] ?></div><?php endif; ?>
+  <div class="ls-meta"><span><?= h($l['weight']) ?></span><span><?= h($l['piece']) ?></span></div>
+  <?php if (!empty($s['barcode'])): ?><div class="ls-bc"><?= preg_replace('/<svg\b/', '<svg preserveAspectRatio="none"', $l['bcSmall'], 1) ?></div><?php endif; ?>
+  <div class="ls-lock"><span>Locker</span><b><?= h($l['locker'] ?: '—') ?></b></div>
   <?php if ($d['test']): ?><div class="ls-test">TEST · <?= h($page['label']) ?> · <?= h($p['dx']) ?>/<?= h($p['dy']) ?> mm</div><?php endif; ?>
 </div></div>
 <?php endforeach; ?>
@@ -40,7 +41,10 @@ $pp = $p; $ppTeam = $user->cdp_hasPermission('view_tools'); $ppScope = 'me';
 .ls-tag{font-size:7.5px;font-weight:900;border:1.5px solid #000;border-radius:3px;padding:0 3px}
 .ls-name{font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
 .ls-meta{display:flex;justify-content:space-between;gap:4px;font-size:7px;font-weight:600}
-.ls-bc{margin-top:auto}.ls-bc svg{width:100%;height:auto;display:block;shape-rendering:crispEdges}
+.ls>*{flex:none}
+.ls-bc{flex:1 1 0;min-height:0;display:flex;justify-content:center}
+.ls-lock{display:flex;align-items:baseline;justify-content:center;gap:4px;line-height:1}.ls-lock span{font-size:7px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}.ls-lock b{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px;font-weight:900;letter-spacing:.04em}
+.ls.pt .ls-lock{flex-direction:column;align-items:center}.ls-bc svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
 .ls.dark{font-weight:700}.ls.dark .ls-name,.ls.dark .ls-no{font-weight:900}
 .ls.pt{padding:2mm 1.6mm}.ls.pt .ls-no{font-size:12px;word-break:break-all}.ls.pt .ls-meta{flex-direction:column}
 .ls-test{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:6px;background:#fff}
