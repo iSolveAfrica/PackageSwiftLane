@@ -45,7 +45,7 @@ if (!isset($d)) { $d = []; }
   </div>
 
   <?php if (sl_get($d, 'closed')): ?>
-    <button class="ai-fab" data-sl-on="click:open" aria-label="Open <?= h(cdp_kingName()) ?>"><span class="o"><i class="ic i-spark" aria-hidden="true"></i></span>Ask <?= h(cdp_kingName()) ?><em aria-hidden="true"></em></button>
+    <button class="ai-fab" data-sl-on="click:open" aria-label="Open <?= h(cdp_kingName()) ?>"><span class="o"><i class="ic i-ai" aria-hidden="true"></i></span>Ask <?= h(cdp_kingName()) ?><em aria-hidden="true"></em></button>
   <?php endif; ?>
 
   <?php if (sl_get($d, 'isOpen')): ?>
@@ -62,7 +62,7 @@ if (!isset($d)) { $d = []; }
         <span class="ai-day">Today</span>
         <?php foreach ((array) sl_get($d, 'msgs', []) as $__i => $m): ?>
           <?php if (sl_get($m, 'ai')): ?>
-            <div class="ai-row"><span class="ai-av"><i class="ic ic-sm i-spark" aria-hidden="true"></i></span><div><div class="ai-b"><?= sl_v($m, 'text') ?>
+            <div class="ai-row"><span class="ai-av"><i class="ic ic-sm i-ai" aria-hidden="true"></i></span><div><div class="ai-b"><?= sl_v($m, 'text') ?>
               <?php if (sl_get($m, 'card')): ?>
                 <div class="ai-card">
                   <div class="row between"><a class="mono fw5" href="<?= sl_route('ShipmentDetail') ?>">SL-100480</a><span class="sl-pill sorting">At warehouse</span></div>
@@ -78,7 +78,7 @@ if (!isset($d)) { $d = []; }
           <?php endif; ?>
         <?php endforeach; ?>
         <?php if (sl_get($d, 'typing')): ?>
-          <div class="ai-row"><span class="ai-av"><i class="ic ic-sm i-spark" aria-hidden="true"></i></span><div class="ai-b ai-typing" aria-label="<?= h(cdp_kingName()) ?> is typing"><i></i><i></i><i></i></div></div>
+          <div class="ai-row"><span class="ai-av"><i class="ic ic-sm i-ai" aria-hidden="true"></i></span><div class="ai-b ai-typing" aria-label="<?= h(cdp_kingName()) ?> is typing"><i></i><i></i><i></i></div></div>
         <?php endif; ?>
       </div>
       <div class="ai-chips" aria-label="Suggested questions">

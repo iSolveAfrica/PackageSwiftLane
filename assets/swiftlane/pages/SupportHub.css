@@ -43,3 +43,8 @@
 .hb-out{padding:12px 14px;border-radius:12px;background:var(--field);border:1px solid var(--line);font-size:15.5px;white-space:pre-line}
 .hb-mini{display:flex;align-items:flex-end;gap:3px;height:60px}.hb-mini i{flex:1;border-radius:3px 3px 0 0;background:var(--faint)}.hb-mini i.f{background:#E2632A;opacity:.75}
 .hb-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none;background:var(--green)}.hb-dot.w{background:var(--yellow)}.hb-dot.e{background:var(--red)}
+
+/* "Features and where they live": a "Here" link jumps to its section and flashes it */
+.hb-p{scroll-margin-top:90px}
+.hb-p:target{animation:hbHere 1.8s ease-out}
+@keyframes hbHere{0%,30%{box-shadow:0 0 0 3px var(--green)}100%{box-shadow:0 0 0 3px transparent}}

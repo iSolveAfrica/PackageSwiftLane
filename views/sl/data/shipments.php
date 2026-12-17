@@ -178,7 +178,7 @@ function sl_airShipmentsData($user, $core): array
     $unpaid = (int) sl_scalar("SELECT COUNT(*) $base AND a.status_invoice IN (2,23) AND a.status_courier <> 21");
     $consol = (int) sl_scalar("SELECT COUNT(*) $base AND a.is_consolidate = 1");
     $customs = (int) sl_scalar("SELECT COUNT(*) $base AND a.status_courier IN (28,29,30)");
-    $noCarrier = sl_tableExists('cdb_package_tracking_number') ? (int) sl_scalar("SELECT COUNT(*) $base AND a.status_courier NOT IN (8,15,21,12) AND NOT EXISTS (SELECT 1 FROM cdb_package_tracking_number p WHERE p.order_id = a.order_id AND p.tracking_number <> '')") : 0;
+    $noCarrier = sl_tableExists('cdb_package_tracking_number') ? (int) sl_scalar("SELECT COUNT(*) $base AND a.status_courier NOT IN (8,15,21,12) AND COALESCE(NULLIF(TRIM(a.tracking_purchase), '0'), '') = '' AND NOT EXISTS (SELECT 1 FROM cdb_package_tracking_number p WHERE p.order_id = a.order_id AND p.tracking_number <> '')") : 0;
     $d = [
         'month' => $month, 'all' => $all,
         'metrics' => [
@@ -238,7 +238,7 @@ function sl_airShipmentsData($user, $core): array
         case 'consol': $where .= ' AND a.is_consolidate = 1'; break;
         case 'pickup': $where .= ' AND a.is_pickup = 1'; break;
         case 'customs': $where .= ' AND a.status_courier IN (28,29,30)'; break;
-        case 'nocarrier': if (sl_tableExists('cdb_package_tracking_number')) $where .= " AND a.status_courier NOT IN (8,15,21,12) AND NOT EXISTS (SELECT 1 FROM cdb_package_tracking_number p WHERE p.order_id = a.order_id AND p.tracking_number <> '')"; break;
+        case 'nocarrier': if (sl_tableExists('cdb_package_tracking_number')) $where .= " AND a.status_courier NOT IN (8,15,21,12) AND COALESCE(NULLIF(TRIM(a.tracking_purchase), '0'), '') = '' AND NOT EXISTS (SELECT 1 FROM cdb_package_tracking_number p WHERE p.order_id = a.order_id AND p.tracking_number <> '')"; break;
     }
     $count = (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE $where", $binds);
     $rows = sl_rows("SELECT a.order_id, a.order_prefix, a.order_no, a.tracking_purchase, a.order_date, a.order_datetime, a.order_deli_time, a.sender_id, a.receiver_id, a.recipient_type, a.status_courier, a.status_invoice, a.total_order, a.total_weight, a.driver_id, a.is_pickup, a.is_consolidate, a.order_incomplete, a.is_dangerous_good, a.agency, a.order_pay_mode, a.order_payment_method
@@ -246,6 +246,16 @@ function sl_airShipmentsData($user, $core): array
     $senders = sl_usersById(array_map(fn($r) => $r->sender_id, $rows));
     $recips = sl_recipientsFor($rows);
     $carriers = sl_carrierTrackingFor(array_map(fn($r) => $r->order_id, $rows));
+    // Original tracking = the shop/courier numbers the package came in with (FedEx, UPS, Amazon ...): the pre-alert
+    // number (tracking_purchase) plus every number typed on the shipment form (cdb_package_tracking_number), no repeats
+    $origNos = [];
+    foreach ($rows as $r) { $t = trim((string) ($r->tracking_purchase ?? '')); if ($t !== '' && $t !== '0') $origNos[(int) $r->order_id][strtoupper($t)] = $t; }
+    if ($rows && sl_tableExists('cdb_package_tracking_number')) {
+        foreach (sl_rows('SELECT order_id, tracking_number FROM cdb_package_tracking_number WHERE order_id IN (' . implode(',', array_map(fn($r) => (int) $r->order_id, $rows)) . ') AND tracking_number IS NOT NULL ORDER BY id') as $t) {
+            $n = trim((string) $t->tracking_number); if ($n !== '' && $n !== '0') $origNos[(int) $t->order_id][strtoupper($n)] = $n;
+        }
+    }
+    foreach ($carriers as $oid => $c) { $n = trim((string) ($c->tracking_number ?? '')); if ($n !== '' && $n !== '0') $origNos[(int) $oid][strtoupper($n)] = $n; }
     $tracks = [];
     foreach ($rows as $r) $tracks[] = $r->order_prefix . $r->order_no;
     $addr = [];
@@ -274,7 +284,7 @@ function sl_airShipmentsData($user, $core): array
         if ((int) $r->is_dangerous_good) $badges[] = 'Dangerous goods';
         if ((int) $r->order_incomplete === 0 && !(int) $r->is_pickup) $badges[] = $client ? 'Awaiting acceptance' : 'Customer booking';
         $list[] = [
-            'id' => (int) $r->order_id, 'track' => $track, 'carrier' => $carriers[(int) $r->order_id]->tracking_number ?? '', 'orig' => trim((string) ($r->tracking_purchase ?? '')) === '0' ? '' : trim((string) ($r->tracking_purchase ?? '')), 'date' => sl_date($r->order_datetime ?? null) ?: sl_date($r->order_date), 'time' => sl_date($r->order_datetime ?? null, 'g:i A'),
+            'id' => (int) $r->order_id, 'track' => $track, 'carrier' => $carriers[(int) $r->order_id]->tracking_number ?? '', 'orig' => implode(', ', $origNos[(int) $r->order_id] ?? []), 'date' => sl_date($r->order_datetime ?? null) ?: sl_date($r->order_date), 'time' => sl_date($r->order_datetime ?? null, 'g:i A'),
             // ETA is no longer a column; only the CSV export still carries it.
             'eta' => $forExport ? cdp_getEffectiveEta((int) $r->order_id, $r->order_no, $r->order_deli_time ?? null, $r->is_consolidate) : '',
             'sender' => sl_userName($s), 'from' => $s->locker ?? '', 'sender_id' => (int) $r->sender_id,
