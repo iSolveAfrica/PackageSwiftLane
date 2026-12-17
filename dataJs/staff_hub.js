@@ -31,25 +31,34 @@
                 { label: 'Country', render: function (c) { return '<strong>' + esc(c.name) + '</strong> ' + esc(c.iso2 || ''); } }, { key: 'currency', label: 'Currency' }, { key: 'timezone', label: 'Time zone' },
                 { label: '', render: function (c) { return ed ? '<button type="button" class="btn btn-sm btn-secondary co-edit" data-row="' + esc(JSON.stringify(c)) + '">Edit</button>' : ''; } }
             ], r.countries, 'No countries yet.') + '</div></div>';
-            if (ed) {
-                var cOpts = [[0, '—']].concat(r.countries.map(function (c) { return [c.id, c.name]; }));
-                h += '<hr><div class="row"><div class="col-lg-7"><h3 class="card-title" id="br_title">New branch</h3><input type="hidden" id="br_id" value="0"><div class="row">'
-                    + OPS.field('br_code', 'Code', OPS.input('br_code', '', 'maxlength="20" placeholder="ACC-WH1"'), 'col-md-4') + OPS.field('br_name', 'Name', OPS.input('br_name', '', 'maxlength="120"'), 'col-md-4')
-                    + OPS.field('br_type', 'Type', OPS.select('br_type', [['warehouse', 'Warehouse'], ['office', 'Office'], ['hub', 'Hub'], ['agent', 'Agent point']], 'warehouse'), 'col-md-4')
-                    + OPS.field('br_country', 'Country', OPS.select('br_country', cOpts, 0), 'col-md-4') + OPS.field('br_city', 'City', OPS.input('br_city', ''), 'col-md-4') + OPS.field('br_phone', 'Phone', OPS.input('br_phone', ''), 'col-md-4')
-                    + OPS.field('br_address', 'Address', OPS.input('br_address', ''), 'col-md-6') + OPS.field('br_manager', 'Manager (user id)', '<span id="br_manager_box"></span>', 'col-md-6')
-                    + OPS.field('br_office', 'Shipments of office', OPS.select('br_office', [[0, 'Not linked']].concat(r.offices.map(function (o) { return [o.id, o.name]; })), 0), 'col-md-4')
-                    + OPS.field('br_bo', 'Shipments of agency', OPS.select('br_bo', [[0, 'Not linked']].concat(r.branch_offices.map(function (o) { return [o.id, o.name]; })), 0), 'col-md-4')
-                    + OPS.field('br_active', 'Active', OPS.select('br_active', [[1, 'Yes'], [0, 'No']], 1), 'col-md-4')
-                    + '</div><p class="swl-ops-muted">Linking a branch to an existing office or agency is what counts its shipments in branch reports and the Master View.</p><button type="button" class="btn" id="br_save">Save branch</button></div>'
-                    + '<div class="col-lg-5"><h3 class="card-title" id="co_title">New country</h3><input type="hidden" id="co_id" value="0"><div class="row">'
-                    + OPS.field('co_name', 'Country', OPS.input('co_name', '', 'maxlength="100"'), 'col-md-6') + OPS.field('co_iso', 'ISO code', OPS.input('co_iso', '', 'maxlength="2"'), 'col-md-6')
-                    + OPS.field('co_cur', 'Currency', OPS.input('co_cur', '', 'maxlength="8" placeholder="GHS"'), 'col-md-6') + OPS.field('co_tz', 'Time zone', OPS.input('co_tz', '', 'placeholder="Africa/Accra"'), 'col-md-6')
-                    + '</div><button type="button" class="btn" id="co_save">Save country</button></div></div>';
-            }
+            brData = r;
+            if (ed) { h = '<div class="row g8 wrap" style="justify-content:flex-end;margin-bottom:12px"><button type="button" class="sl-btn br-edit" data-row="{}"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New branch</button><button type="button" class="sl-btn ghost co-edit" data-row="{}"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New country</button></div>' + h; }
             body('branches').html(h);
-            staffSelect('#br_manager_box', 'br_manager', 0);
         });
+    }
+    // Editing opens in a pop-up (#sh_dlg in views/sl/pages/StaffHub.php), not under the list
+    var brData = null;
+    function dlg(title, html) { $('#sh_dlg .sl-modal').removeClass('pm-wide'); $('#sh_dlg_h').text(title); $('#sh_dlg_body').html(html); document.getElementById('sh_dlg').hidden = false; }
+    function dlgClose() { document.getElementById('sh_dlg').hidden = true; }
+    function branchForm(b) {
+        var r = brData || { countries: [], offices: [], branch_offices: [] };
+        var cOpts = [[0, '—']].concat(r.countries.map(function (c) { return [c.id, c.name]; }));
+        return '<input type="hidden" id="br_id" value="' + (b.id || 0) + '"><div class="row">'
+            + OPS.field('br_code', 'Code', OPS.input('br_code', b.code || '', 'maxlength="20" placeholder="ACC-WH1"'), 'col-md-4') + OPS.field('br_name', 'Name', OPS.input('br_name', b.name || '', 'maxlength="120"'), 'col-md-4')
+            + OPS.field('br_type', 'Type', OPS.select('br_type', [['warehouse', 'Warehouse'], ['office', 'Office'], ['hub', 'Hub'], ['agent', 'Agent point']], b.type || 'warehouse'), 'col-md-4')
+            + OPS.field('br_country', 'Country', OPS.select('br_country', cOpts, b.country_id || 0), 'col-md-4') + OPS.field('br_city', 'City', OPS.input('br_city', b.city || ''), 'col-md-4') + OPS.field('br_phone', 'Phone', OPS.input('br_phone', b.phone || ''), 'col-md-4')
+            + OPS.field('br_address', 'Address', OPS.input('br_address', b.address || ''), 'col-md-6') + OPS.field('br_manager', 'Manager', '<span id="br_manager_box"></span>', 'col-md-6')
+            + OPS.field('br_office', 'Shipments of office', OPS.select('br_office', [[0, 'Not linked']].concat(r.offices.map(function (o) { return [o.id, o.name]; })), b.office_id || 0), 'col-md-4')
+            + OPS.field('br_bo', 'Shipments of agency', OPS.select('br_bo', [[0, 'Not linked']].concat(r.branch_offices.map(function (o) { return [o.id, o.name]; })), b.branch_office_id || 0), 'col-md-4')
+            + OPS.field('br_active', 'Active', OPS.select('br_active', [[1, 'Yes'], [0, 'No']], b.active === undefined ? 1 : b.active), 'col-md-4')
+            + '</div><p class="swl-ops-muted">Linking a branch to an existing office or agency is what counts its shipments in branch reports and the Master View.</p>'
+            + '<div class="row g8"><button type="button" class="sl-btn" id="br_save">Save branch</button><button type="button" class="sl-btn ghost" data-sl-close>Cancel</button></div>';
+    }
+    function countryForm(c) {
+        return '<input type="hidden" id="co_id" value="' + (c.id || 0) + '"><div class="row">'
+            + OPS.field('co_name', 'Country', OPS.input('co_name', c.name || '', 'maxlength="100"'), 'col-md-6') + OPS.field('co_iso', 'ISO code', OPS.input('co_iso', c.iso2 || '', 'maxlength="2"'), 'col-md-6')
+            + OPS.field('co_cur', 'Currency', OPS.input('co_cur', c.currency || '', 'maxlength="8" placeholder="GHS"'), 'col-md-6') + OPS.field('co_tz', 'Time zone', OPS.input('co_tz', c.timezone || '', 'placeholder="Africa/Accra"'), 'col-md-6')
+            + '</div><div class="row g8"><button type="button" class="sl-btn" id="co_save">Save country</button><button type="button" class="sl-btn ghost" data-sl-close>Cancel</button></div>';
     }
     var staffCache = null;
     function staffSelect(box, id, value) {
@@ -58,23 +67,24 @@
         api('staff').then(function (r) { staffCache = r.rows; draw(); }, function () { staffCache = []; draw(); });
     }
     $(document).on('click', '.br-edit', function () {
-        var b = $(this).data('row');
-        $('#br_title').text('Edit branch'); $('#br_id').val(b.id); $('#br_code').val(b.code); $('#br_name').val(b.name); $('#br_type').val(b.type); $('#br_country').val(b.country_id || 0);
-        $('#br_city').val(b.city); $('#br_phone').val(b.phone); $('#br_address').val(b.address); $('#br_manager').val(b.manager_id || 0); $('#br_office').val(b.office_id || 0); $('#br_bo').val(b.branch_office_id || 0); $('#br_active').val(b.active);
+        var b = $(this).data('row') || {};
+        dlg(b.id ? 'Edit branch · ' + b.name : 'New branch', branchForm(b));
+        staffSelect('#br_manager_box', 'br_manager', b.manager_id || 0);
         document.getElementById('br_code').focus();
     });
     $(document).on('click', '#br_save', function () {
         api('save_branch', { id: $('#br_id').val(), code: $('#br_code').val(), name: $('#br_name').val(), type: $('#br_type').val(), country_id: $('#br_country').val(), city: $('#br_city').val(),
             phone: $('#br_phone').val(), address: $('#br_address').val(), manager_id: $('#br_manager').val(), office_id: $('#br_office').val(), branch_office_id: $('#br_bo').val(), active: $('#br_active').val() }, true)
-            .then(function (r) { if (OPS.result(r, 'Branch saved')) { refreshMeta(); branches(); } });
+            .then(function (r) { if (OPS.result(r, 'Branch saved')) { dlgClose(); refreshMeta(); branches(); } });
     });
     $(document).on('click', '.co-edit', function () {
-        var c = $(this).data('row');
-        $('#co_title').text('Edit country'); $('#co_id').val(c.id); $('#co_name').val(c.name); $('#co_iso').val(c.iso2); $('#co_cur').val(c.currency); $('#co_tz').val(c.timezone);
+        var c = $(this).data('row') || {};
+        dlg(c.id ? 'Edit country · ' + c.name : 'New country', countryForm(c));
+        document.getElementById('co_name').focus();
     });
     $(document).on('click', '#co_save', function () {
         api('save_country', { id: $('#co_id').val(), name: $('#co_name').val(), iso2: $('#co_iso').val(), currency: $('#co_cur').val(), timezone: $('#co_tz').val(), active: 1 }, true)
-            .then(function (r) { if (OPS.result(r, 'Country saved')) { branches(); } });
+            .then(function (r) { if (OPS.result(r, 'Country saved')) { dlgClose(); branches(); } });
     });
 
     // --------------------------------------------------------------- staff
@@ -82,7 +92,7 @@
         if (!M.can['staff.view'] && !M.can['staff.manage']) { body('staff').html('<p class="swl-ops-muted">You do not have access to the staff directory.</p>'); return; }
         if (!$('#sf_rows').length) {
             body('staff').html('<div class="swl-ops-toolbar"><label for="sf_branch" class="sr-only">Branch</label>' + OPS.select('sf_branch', branchOpts('All branches'), 0)
-                + '<label for="sf_q" class="sr-only">Search</label><input id="sf_q" type="search" class="form-control" placeholder="Name, e-mail, employee number"></div><div id="sf_rows"></div><div id="sf_edit"></div>');
+                + '<label for="sf_q" class="sr-only">Search</label><input id="sf_q" type="search" class="form-control" placeholder="Name, e-mail, employee number"></div><div id="sf_rows"></div>');
         }
         api('staff', { branch_id: $('#sf_branch').val(), q: $('#sf_q').val() }).then(function (r) {
             staffCache = r.rows;
@@ -93,7 +103,8 @@
                 { label: 'Branch', render: function (u) { return esc(u.branch_name || '—') + (u.branch_ids.length ? '<div class="swl-ops-small swl-ops-muted">+' + u.branch_ids.length + ' more</div>' : ''); } },
                 { label: 'Status', render: function (u) { return OPS.chip(u.status || (u.active == 1 ? 'active' : 'inactive'), (u.status || 'active') === 'active' && u.active == 1 ? 'ok' : 'warn'); } },
                 { label: 'Last sign-in', render: function (u) { return esc(u.lastlogin || '—'); } },
-                { label: '', render: function (u) { return M.can['staff.manage'] ? '<button type="button" class="btn btn-sm btn-secondary sf-edit" data-row="' + esc(JSON.stringify(u)) + '">Profile</button>' : ''; } }
+                { label: '', render: function (u) { return '<span class="btn-group">' + (M.can['staff.manage'] ? '<button type="button" class="btn btn-sm btn-secondary sf-edit" data-row="' + esc(JSON.stringify(u)) + '">Profile</button>' : '')
+                    + (window.SH_PERM ? '<button type="button" class="btn btn-sm btn-secondary sf-perm" data-id="' + u.id + '">Permissions</button>' : '') + '</span>'; } }
             ], r.rows, 'No staff accounts found.'));
         });
     }
@@ -101,7 +112,7 @@
     $(document).on('input', '#sf_q', OPS.debounce(staff, 400));
     $(document).on('click', '.sf-edit', function () {
         var u = $(this).data('row');
-        var h = '<hr><h3 class="card-title">Profile of ' + esc(u.name) + '</h3><input type="hidden" id="pf_uid" value="' + u.id + '"><div class="row">'
+        var h = '<input type="hidden" id="pf_uid" value="' + u.id + '"><div class="row">'
             + OPS.field('pf_role', 'Job role', OPS.select('pf_role', Object.keys(M.roles).map(function (k) { return [k, M.roles[k]]; }), u.job_role || u.job_role_guess), 'col-md-4')
             + OPS.field('pf_no', 'Employee number', OPS.input('pf_no', u.employee_no || '', 'maxlength="30"'), 'col-md-4')
             + OPS.field('pf_home', 'Home branch', OPS.select('pf_home', branchOpts('None'), u.home_branch_id || 0), 'col-md-4')
@@ -110,14 +121,80 @@
             + OPS.field('pf_limit', 'Approval limit (amount)', OPS.input('pf_limit', u.approval_limit || 0, 'type="number" min="0" step="0.01"'), 'col-md-4')
             + '</div><fieldset><legend>Also works in</legend>' + (M.branches || []).map(function (b) {
                 return '<span class="custom-control"><input type="checkbox" class="custom-control-input pf-br" id="pf_br_' + b.id + '" value="' + b.id + '"' + (u.branch_ids.indexOf(b.id) !== -1 ? ' checked' : '') + '><label class="custom-control-label" for="pf_br_' + b.id + '">' + esc(b.name) + '</label></span>';
-            }).join('') + '</fieldset><button type="button" class="btn" id="pf_save">Save profile</button>';
-        $('#sf_edit').html(h);
+            }).join('') + '</fieldset><div class="row g8"><button type="button" class="sl-btn" id="pf_save">Save profile</button><button type="button" class="sl-btn ghost" data-sl-close>Cancel</button></div>';
+        dlg('Profile of ' + u.name, h);
         document.getElementById('pf_role').focus();
     });
     $(document).on('click', '#pf_save', function () {
         api('save_profile', { user_id: $('#pf_uid').val(), job_role: $('#pf_role').val(), employee_no: $('#pf_no').val(), home_branch_id: $('#pf_home').val(), hire_date: $('#pf_hire').val(),
             status: $('#pf_status').val(), approval_limit: $('#pf_limit').val(), branch_ids: $('.pf-br:checked').map(function () { return this.value; }).get() }, true)
-            .then(function (r) { if (OPS.result(r, 'Profile saved')) { $('#sf_edit').empty(); staff(); } });
+            .then(function (r) { if (OPS.result(r, 'Profile saved')) { dlgClose(); staff(); } });
+    });
+
+    // ------------------------------------------- one person's permissions
+    // Every permission on the site, by name, grouped by area: Role default (what their role gives) / Allow / Deny for this person.
+    // Reads and saves through ajax/sl/staff_permissions_ajax.php (user_get / user_save); personal choices win over the role.
+    var PM = null;
+    function pmAllowed(a) { return a.state === 'allow' || (a.state === 'inherit' && a.base === 1); }
+    function pmSummary() {
+        var n = 0, on = 0, ch = 0;
+        PM.mods.forEach(function (m) { m.acts.forEach(function (a) { n++; if (pmAllowed(a)) on++; if (a.state !== 'inherit') ch++; }); });
+        $('#pm_sum').html('<b>' + on + '</b> of ' + n + ' allowed · <b>' + ch + '</b> personal ' + (ch === 1 ? 'choice' : 'choices'));
+        $('.pm-mod').each(function () { var m = PM.mods[$(this).data('m')], k = m.acts.filter(pmAllowed).length; $(this).find('.pm-mc').text(k + ' / ' + m.acts.length); });
+    }
+    function pmRow(a, mi, ai) {
+        var seg = function (v, t) { return '<button type="button" class="pm-s' + (a.state === v ? ' on' : '') + '" data-v="' + v + '"' + (PM.canEdit ? '' : ' disabled') + '>' + t + '</button>'; };
+        return '<div class="pm-row' + (pmAllowed(a) ? ' ok' : '') + (a.state !== 'inherit' ? ' own' : '') + '" data-m="' + mi + '" data-a="' + ai + '" data-q="' + esc((a.label + ' ' + a.name).toLowerCase()) + '">'
+            + '<span class="pm-dot" aria-hidden="true"></span><span class="pm-t"><b>' + esc(a.label) + '</b><small>' + esc(a.kind) + ' · ' + esc(a.name) + '</small></span>'
+            + '<span class="pm-seg" role="group" aria-label="' + esc(a.label) + '">' + seg('inherit', 'Role (' + (a.base ? 'yes' : 'no') + ')') + seg('allow', 'Allow') + seg('deny', 'Deny') + '</span></div>';
+    }
+    function pmDraw() {
+        var h = '<div class="pm-top"><div><span class="pm-role">' + esc(PM.role) + (PM.wild ? ' · has every permission' : '') + '</span><span id="pm_sum" class="swl-ops-muted"></span></div>'
+            + '<input type="search" id="pm_q" class="form-control" placeholder="Search permissions, e.g. delete, invoice, warehouse" aria-label="Search permissions"></div>'
+            + '<div class="pm-filter" role="group" aria-label="Show">' + [['all', 'All'], ['ok', 'Allowed'], ['no', 'Not allowed'], ['own', 'Personal choices']].map(function (f, i) { return '<button type="button" data-f="' + f[0] + '"' + (i ? '' : ' class="on"') + '>' + f[1] + '</button>'; }).join('') + '</div>'
+            + (PM.self ? '<p class="swl-ops-banner">You cannot change your own permissions.</p>' : (!PM.canEdit ? '<p class="swl-ops-banner">You can see these permissions but not change them.</p>' : ''))
+            + '<div class="pm-list">' + PM.mods.map(function (m, mi) {
+                return '<details class="pm-mod" data-m="' + mi + '"' + (mi < 2 ? ' open' : '') + '><summary><span>' + esc(m.label) + '</span><span class="pm-mc"></span>'
+                    + (PM.canEdit ? '<span class="pm-all"><button type="button" data-all="allow">Allow all</button><button type="button" data-all="deny">Deny all</button><button type="button" data-all="inherit">Role default</button></span>' : '') + '</summary>'
+                    + m.acts.map(function (a, ai) { return pmRow(a, mi, ai); }).join('') + '</details>';
+            }).join('') + '</div>'
+            + (PM.canEdit ? '<div class="row g8 pm-foot"><button type="button" class="sl-btn" id="pm_save">Save permissions</button><button type="button" class="sl-btn ghost" data-sl-close>Cancel</button><span class="swl-ops-muted sm">Personal choices win over the role. Changes take effect on the next page they open.</span></div>' : '');
+        dlg('Permissions · ' + PM.name, h);
+        $('#sh_dlg .sl-modal').addClass('pm-wide');
+        pmSummary();
+    }
+    function pmFilter() {
+        var q = ($('#pm_q').val() || '').toLowerCase().trim(), f = $('.pm-filter .on').data('f');
+        $('.pm-mod').each(function () {
+            var any = false;
+            $(this).find('.pm-row').each(function () {
+                var r = $(this), show = (!q || r.data('q').indexOf(q) !== -1) && (f === 'all' || (f === 'ok' && r.hasClass('ok')) || (f === 'no' && !r.hasClass('ok')) || (f === 'own' && r.hasClass('own')));
+                r.toggle(show); if (show) { any = true; }
+            });
+            $(this).toggle(any); if ((q || f !== 'all') && any) { this.open = true; }
+        });
+    }
+    function pmSet(row, v) { var a = PM.mods[row.data('m')].acts[row.data('a')]; a.state = v; PM.dirty[a.id] = v; row.replaceWith(pmRow(a, row.data('m'), row.data('a'))); }
+    $(document).on('click', '.sf-perm', function () {
+        var id = $(this).data('id');
+        SL.post('ajax/sl/staff_permissions_ajax.php', { op: 'user_get', user_id: id }).then(function (r) {
+            if (!r || !r.success) { SL.toast((r && r.message) || 'Could not load permissions', true); return; }
+            PM = r; PM.id = id; PM.dirty = {}; pmDraw();
+        });
+    });
+    $(document).on('click', '.pm-seg .pm-s', function () { pmSet($(this).closest('.pm-row'), $(this).data('v')); pmSummary(); });
+    $(document).on('click', '.pm-all button', function (ev) {
+        ev.preventDefault(); var v = $(this).data('all');
+        $(this).closest('.pm-mod').find('.pm-row:visible').each(function () { pmSet($(this), v); }); pmSummary();
+    });
+    $(document).on('input', '#pm_q', pmFilter);
+    $(document).on('click', '.pm-filter button', function () { $('.pm-filter button').removeClass('on'); $(this).addClass('on'); pmFilter(); });
+    $(document).on('click', '#pm_save', function () {
+        var b = $(this).prop('disabled', true);
+        SL.post('ajax/sl/staff_permissions_ajax.php', { op: 'user_save', user_id: PM.id, changes: JSON.stringify(PM.dirty) }).then(function (r) {
+            b.prop('disabled', false);
+            if (r && r.success) { SL.toast(r.message || 'Saved'); dlgClose(); } else { SL.toast((r && r.message) || 'Could not save', true); }
+        }, function (e) { b.prop('disabled', false); SL.toast(e.message || 'Could not save', true); });
     });
 
     // ------------------------------------------------------- role access
@@ -520,6 +597,7 @@
             if (!M.can['reports.branch']) { $('[data-tab="performance"]').remove(); }
             if (!M.can['activity.view']) { $('[data-tab="activity"]').remove(); }
             if (!M.can['staff.view'] && !M.can['staff.manage']) { $('[data-tab="staff"]').remove(); }
+            $('.sh-g').each(function () { if (!$(this).find('[data-tab]').length) { $(this).remove(); } });
             OPS.tabs('sh', function (k) { if (!loaded[k] && loaders[k]) { loaded[k] = true; loaders[k](); } });
         });
     });

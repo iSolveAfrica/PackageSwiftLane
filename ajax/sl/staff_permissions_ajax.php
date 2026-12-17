@@ -21,7 +21,35 @@ $roles = cdp_roleFlagsMap();
 $log = function ($summary, $type, $id, $label, $meta = []) {
     cdp_activityLog(['module' => 'access', 'verb' => 'update', 'action' => 'access.permissions', 'action_label' => 'Changed permissions', 'outcome' => 'ok', 'entity_type' => $type, 'entity_id' => $id, 'entity_label' => $label, 'summary' => $summary, 'meta' => $meta]);
 };
+/** A permission key in plain English: delete_package → Delete package, view_shipment_list → View shipment list. */
+function sl_permPlain(string $k): string
+{
+    $k = preg_replace('/^sl_/', 'Swift Lane: ', $k);
+    $t = strtolower(trim(preg_replace('/[_\-.:]+/', ' ', $k)));
+    $t = strtr(' ' . $t . ' ', [' qr ' => ' QR ', ' ai ' => ' AI ', ' api ' => ' API ', ' sms ' => ' SMS ', ' pdf ' => ' PDF ', ' csv ' => ' CSV ', ' hr ' => ' HR ', ' kyc ' => ' KYC ', ' id ' => ' ID ', ' gps ' => ' GPS ', ' pos ' => ' POS ']);
+    return ucfirst(trim($t));
+}
 switch ($op) {
+    case 'user_get': // one person's permissions, every action by name (Staff & Branches "Permissions" pop-up)
+        require_once __DIR__ . '/../../views/sl/data/staff_permissions.php';
+        $uid = (int) ($_POST['user_id'] ?? 0);
+        $target = sl_managedUser($user, $uid);
+        if (!$target) sl_json(['success' => false, 'message' => 'You cannot manage this person\'s permissions'], 403);
+        $rp = cdp_resolveRolePermissions((int) $target->userlevel);
+        $ovr = [];
+        if (sl_tableExists('cdb_user_permission_overrides')) foreach (sl_rows('SELECT module_action_id, permitted FROM cdb_user_permission_overrides WHERE user_id = :u', [':u' => $uid]) as $r) $ovr[(int) $r->module_action_id] = (int) $r->permitted ? 'allow' : 'deny';
+        $mods = [];
+        foreach (sl_pmModules()['mods'] as $m) {
+            $acts = [];
+            foreach ($m['cells'] as $col => $cells) foreach ($cells as $c) {
+                $acts[] = ['id' => $c['id'], 'name' => $c['name'], 'label' => sl_permPlain($c['name']), 'desc' => (string) $c['desc'], 'kind' => $col,
+                    'base' => $rp['is_wildcard'] || in_array($c['name'], $rp['allowed'], true) ? 1 : 0, 'state' => $ovr[$c['id']] ?? 'inherit'];
+            }
+            $mods[] = ['label' => $m['label'], 'acts' => $acts];
+        }
+        $roles = cdp_roleFlagsMap();
+        sl_json(['success' => true, 'name' => trim($target->fname . ' ' . $target->lname) ?: $target->username, 'role' => $roles[(int) $target->userlevel]->role_name ?? ('Role #' . $target->userlevel),
+            'wild' => (bool) $rp['is_wildcard'], 'self' => $uid === (int) $_SESSION['userid'], 'canEdit' => $user->cdp_hasPermission('edit_user') && $uid !== (int) $_SESSION['userid'], 'mods' => $mods]);
     case 'role_save':
         $roleId = (int) ($_POST['role_id'] ?? 0);
         if (!isset($roles[$roleId])) sl_json(['success' => false, 'message' => 'Unknown role'], 404);

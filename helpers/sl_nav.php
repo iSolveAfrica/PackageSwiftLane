@@ -199,6 +199,7 @@ function sl_navStaff(): array
             ['id' => 'staffact', 'label' => 'Staff Activity', 'icon' => 'clock', 'board' => 'StaffActivity', 'perm' => 'view_staff_activity'],
             ['id' => 'staff', 'label' => 'Staff & Roles', 'icon' => 'shield', 'board' => 'StaffRoles', 'perm' => ['view_user_list', 'view_role_assignment']],
             ['id' => 'staffhub', 'label' => 'Staff & Branches', 'icon' => 'warehouse', 'board' => 'StaffHub', 'perm' => 'ops:staff'],
+            ['id' => 'staffperf', 'label' => 'Staff Performance', 'icon' => 'chart', 'board' => 'StaffHub', 'href' => sl_route('StaffHub') . '#performance', 'perm' => 'ops:staff'],
             ['id' => 'workspace', 'label' => 'My Workspace', 'icon' => 'grid', 'board' => 'Workspace', 'perm' => 'ops:member'],
             ['id' => 'agentportal', 'label' => 'Partner Portal', 'icon' => 'users', 'board' => 'AgentPortal', 'perm' => 'ops:agent'],
         ]],
