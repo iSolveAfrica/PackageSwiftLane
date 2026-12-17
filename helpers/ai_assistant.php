@@ -251,6 +251,7 @@ if (!function_exists('cdp_aiSettings')) {
             'voice_name'     => 'gh_man',  // default voice preset (helpers/voice_presets.php): gh_man, gh_woman or a plain OpenAI voice
             'voice_tone'     => 'warm',    // default tone: warm, professional, cheerful, calm, energetic
             'voice_lang'     => 'en-GB',   // language the microphone listens for
+            'voice_effort'   => 'low',     // thinking effort for spoken questions (low | medium | high): low answers fastest
         ];
     }
 
