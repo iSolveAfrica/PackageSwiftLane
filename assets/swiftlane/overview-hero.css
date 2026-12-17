@@ -231,3 +231,14 @@
 .ovh-badge { flex: none; margin-left: auto; display: inline-flex; align-items: center; justify-content: center; padding: 4px; border-radius: 16px; background: color-mix(in srgb, var(--violet, #6b5bff) 8%, transparent); }
 .ovh-badge .sl-role-img { height: 52px; width: auto; display: block; filter: drop-shadow(0 4px 8px rgba(40, 30, 120, .18)); }
 @media (max-width: 560px) { .ovh-badge .sl-role-img { height: 44px; } }
+
+/* Freight card: its own period filter */
+.ovh-ff{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-6px 0 -10px}
+.ovh-ff-p{display:inline-flex;align-items:center;gap:8px;padding:0 6px 0 12px;border:1px solid var(--line);border-radius:999px;background:var(--hover)}
+.ovh-ff-p:focus-within{border-color:var(--ink)}
+.ovh-ff-p select{border:0;background:none;padding:8px 6px;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;outline:0}
+.ovh-ff-d{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ovh-ff-d[hidden]{display:none}
+.ovh-ff-d input{padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;color:var(--ink)}
+.ovh-ff-r{margin-left:auto}
+@media (max-width:640px){.ovh-ff-r{margin-left:0;width:100%}}

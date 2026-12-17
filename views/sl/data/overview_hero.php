@@ -20,7 +20,8 @@ function sl_ovScalar(string $sql, array $binds = [], $default = 0)
 }
 
 /**
- * The view bar: mode (all | air | sea) and period (today | week | month | year | custom from/to).
+ * The view bar: mode (all | air | sea) and period (today | yesterday | week | 7d | month | 30d | lastmonth |
+ * quarter | 90d | year | 12m | lastyear | custom from/to).
  * Returns the current range [from, to) and the previous range of the same length.
  */
 function sl_ovView($user): array
@@ -43,10 +44,19 @@ function sl_ovView($user): array
         if ($f && $t && $f <= $t && $f->diff($t)->days <= 731) { $from = $f; $to = $t->modify('+1 day'); }
         else $period = 'month';
     }
+    $tomorrow = $today->modify('+1 day');
     switch ($period) {
-        case 'today': $from = $today; $to = $today->modify('+1 day'); $label = 'Today'; break;
-        case 'week': $from = $today->modify('monday this week'); $to = $today->modify('+1 day'); $label = 'This week'; break;
-        case 'year': $from = $today->modify('first day of january this year'); $to = $today->modify('+1 day'); $label = 'This year'; break;
+        case 'today': $from = $today; $to = $tomorrow; $label = 'Today'; break;
+        case 'yesterday': $from = $today->modify('-1 day'); $to = $today; $label = 'Yesterday'; break;
+        case 'week': $from = $today->modify('monday this week'); $to = $tomorrow; $label = 'This week'; break;
+        case '7d': $from = $today->modify('-6 days'); $to = $tomorrow; $label = 'Last 7 days'; break;
+        case '30d': $from = $today->modify('-29 days'); $to = $tomorrow; $label = 'Last 30 days'; break;
+        case 'lastmonth': $from = $today->modify('first day of last month'); $to = $today->modify('first day of this month'); $label = $from->format('F Y'); break;
+        case 'quarter': $from = $today->setDate((int) $today->format('Y'), 3 * intdiv((int) $today->format('n') - 1, 3) + 1, 1); $to = $tomorrow; $label = 'This quarter'; break;
+        case '90d': $from = $today->modify('-89 days'); $to = $tomorrow; $label = 'Last 90 days'; break;
+        case 'year': $from = $today->modify('first day of january this year'); $to = $tomorrow; $label = 'This year'; break;
+        case '12m': $from = $today->modify('first day of this month')->modify('-11 months'); $to = $tomorrow; $label = 'Last 12 months'; break;
+        case 'lastyear': $from = $today->modify('first day of january last year'); $to = $today->modify('first day of january this year'); $label = $from->format('Y'); break;
         case 'custom': $label = $from->format('M j') . ' – ' . $to->modify('-1 day')->format('M j, Y'); break;
         default: $period = 'month'; $from = $today->modify('first day of this month'); $to = $today->modify('+1 day'); $label = 'This month';
     }
@@ -56,7 +66,7 @@ function sl_ovView($user): array
         'mode' => $mode, 'period' => $period, 'label' => $label, 'days' => $days, 'canAir' => $canAir, 'canSea' => $canSea,
         'from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'toShow' => $to->modify('-1 day')->format('Y-m-d'),
         'prevFrom' => $prevFrom->format('Y-m-d'), 'prevTo' => $from->format('Y-m-d'),
-        'unit' => $period === 'today' ? 'hour' : ($days > 62 ? 'month' : 'day'),
+        'unit' => $days === 1 ? 'hour' : ($days > 62 ? 'month' : 'day'),
     ];
 }
 
@@ -344,7 +354,7 @@ function sl_ovFreight($user, array $view): array
     // running totals: is this period ahead of or behind the last one at the same point?
     $cumCur = []; $cumPrev = []; $rc = 0; $rp = 0;
     // buckets still in the future (rest of today's hours) are not drawn on the "this period" line
-    $nowIdx = $unit === 'hour' ? (int) date('G') : count($keys) - 1;
+    $nowIdx = $view['period'] === 'today' ? (int) date('G') : count($keys) - 1;
     foreach ($cur as $i => $v) { $rc += $v; $rp += $prev[$i]; $cumCur[] = $i <= $nowIdx ? $rc : null; $cumPrev[] = $rp; }
     $prevSame = $cumPrev[min($nowIdx, count($cumPrev) - 1)] ?? 0;
     $elapsed = array_slice($cur, 0, $nowIdx + 1);
@@ -367,7 +377,7 @@ function sl_ovFreight($user, array $view): array
         'total' => $total, 'prevTotal' => $ptot, 'book' => $book,
         'change' => $ptot > 0 ? round(($total - $ptot) / $ptot * 100, 1) : null,
         'rangeLabel' => $view['period'] === 'custom' ? 'between ' . $view['label'] : strtolower($view['label']),
-        'prevLabel' => $view['period'] === 'today' ? 'yesterday' : 'the previous ' . $view['days'] . ' days',
+        'prevLabel' => $view['period'] === 'today' ? 'yesterday' : ($view['period'] === 'yesterday' ? 'the day before' : 'the previous ' . $view['days'] . ' days'),
         'air' => $tot['air'], 'sea' => $tot['sea'], 'airPct' => sl_pct($tot['air'], max(1, $total)), 'seaPct' => $total ? 100 - sl_pct($tot['air'], $total) : 0,
         'showSplit' => $view['mode'] === 'all',
         'labels' => $labels, 'cur' => $cur, 'prev' => $prev, 'peak' => max(1, max($cur ?: [0]), max($prev ?: [0])), 'unit' => $unit,

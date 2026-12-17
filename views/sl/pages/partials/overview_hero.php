@@ -146,7 +146,31 @@ if (!$adminView) include __DIR__ . '/overview_work.php';
     $endV = $hf['cumCur'][$lastI] ?? 0;
     $pace = $hf['pace'];
 ?>
-<section class="ovh-freight ovh-freight--focus" aria-label="<?= h($hf['title']) ?>">
+<section class="ovh-freight ovh-freight--focus" id="freight" aria-label="<?= h($hf['title']) ?>">
+  <?php
+  $ffPer = ['today' => 'Today', 'yesterday' => 'Yesterday', 'week' => 'This week', '7d' => 'Last 7 days', 'month' => 'This month', '30d' => 'Last 30 days', 'lastmonth' => 'Last month',
+      'quarter' => 'This quarter', '90d' => 'Last 90 days', 'year' => 'This year', '12m' => 'Last 12 months', 'lastyear' => 'Last year', 'custom' => 'Pick dates…'];
+  $ffAct = strtok($_SERVER['REQUEST_URI'] ?? '', '?') . '#freight';
+  ?>
+  <form class="ovh-ff" method="get" action="<?= h($ffAct) ?>" aria-label="Filter air and sea freight">
+    <?php if ($hv['mode'] !== 'all' && $hv['mode'] !== 'none'): ?><input type="hidden" name="v" value="<?= h($hv['mode']) ?>"><?php endif; ?>
+    <label class="ovh-ff-p"><i class="ic ic-sm i-calendar" aria-hidden="true"></i><span class="sl-sr">Period</span>
+      <select name="p" data-ff-p><?php foreach ($ffPer as $pk => $pl): ?><option value="<?= h($pk) ?>"<?= $hv['period'] === $pk ? ' selected' : '' ?>><?= h($pl) ?></option><?php endforeach; ?></select></label>
+    <span class="ovh-ff-d"<?= $hv['period'] === 'custom' ? '' : ' hidden' ?> data-ff-d>
+      <label><span class="sl-sr">From</span><input type="date" name="from" value="<?= h($hv['from']) ?>" max="<?= h(date('Y-m-d')) ?>"></label><span class="mut">to</span>
+      <label><span class="sl-sr">To</span><input type="date" name="to" value="<?= h($hv['toShow']) ?>" max="<?= h(date('Y-m-d')) ?>"></label>
+      <button class="sl-btn sm" type="submit">Show</button>
+    </span>
+    <span class="ovh-ff-r mut sm"><?= h(date('j M Y', strtotime($hv['from']))) ?> – <?= h(date('j M Y', strtotime($hv['toShow']))) ?></span>
+  </form>
+  <script>
+  (function () {
+    var f = document.currentScript.previousElementSibling, sel = f.querySelector('[data-ff-p]'), dd = f.querySelector('[data-ff-d]');
+    function sync() { var c = sel.value === 'custom'; dd.hidden = !c; dd.querySelectorAll('input').forEach(function (i) { i.disabled = !c; }); }
+    sel.addEventListener('change', function () { sync(); if (sel.value !== 'custom') f.submit(); else dd.querySelector('input').focus(); });
+    sync();
+  })();
+  </script>
   <header class="ovh-freight-head">
     <div class="ovh-fl">    <span class="ovh-eyebrow"><i class="ic ic-sm i-layers" aria-hidden="true"></i><?= h($hf['title']) ?></span>
     <div class="ovh-tot"><b class="ovh-huge"><?= sl_num($hf['total']) ?></b><span class="mut">registered</span></div>
