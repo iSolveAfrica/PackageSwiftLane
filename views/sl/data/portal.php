@@ -19,13 +19,15 @@ function sl_trackSteps(int $statusId, bool $air): array
 {
     $steps = [
         ['l' => 'Registered', 'i' => 'i-newdoc'],
-        ['l' => 'At warehouse', 'i' => 'i-warehouse'],
+        ['l' => $air ? 'Approved and packed' : 'Packed in container', 'i' => 'i-warehouse'],
         ['l' => 'In transit', 'i' => $air ? 'i-plane' : 'i-ship'],
-        ['l' => 'Arrival hub', 'i' => 'i-pin'],
+        ['l' => 'In Accra', 'i' => 'i-pin'],
         ['l' => 'Delivered', 'i' => 'i-truck'],
     ];
-    $at = [1 => 0, 11 => 0, 17 => 0, 18 => 0, 2 => 1, 4 => 1, 10 => 1, 13 => 1, 25 => 1, 28 => 1, 29 => 1, 3 => 2, 5 => 3, 6 => 3, 7 => 3, 19 => 3, 23 => 3, 32 => 3, 14 => 3, 16 => 3, 8 => 4, 15 => 4];
-    $idx = $at[$statusId] ?? 0;
+    // Grouped from the 10 summary steps of the shipment page (helpers/air_journey.php), so both agree.
+    require_once CDP_ROOT . '/helpers/air_journey.php';
+    $n = cdp_summaryStep($statusId, (string) (sl_row('SELECT mod_style FROM cdb_styles WHERE id = :i', [':i' => $statusId])->mod_style ?? ''));
+    $idx = $n >= 9 ? 4 : ($n >= 6 ? 3 : ($n === 5 ? 2 : ($n >= 2 ? 1 : 0)));
     foreach ($steps as $i => &$s) {
         $s['cls'] = $i === $idx ? 'now' : '';
         $s['w'] = $i > $idx ? 'w' : '';
@@ -55,7 +57,8 @@ function sl_trackData(string $code, $core): array
     }
     $table = $isPkg ? 'cdb_customers_packages' : 'cdb_add_order';
     $meta = sl_row("SELECT order_item_category, is_consolidate, order_date, total_weight, estimated_eta, tracking_purchase, provider_purchase, status_invoice, receiver_id, recipient_type, sender_id, order_deli_time FROM $table WHERE order_id = :id", [':id' => (int) $t->order_id]);
-    $air = $meta && in_array((int) $meta->order_item_category, cdp_shipCategoryIds('air'), true);
+    // Courier shipments: sea only when marked Ocean/Sea freight (same rule as the staff pages); customer packages keep their category rule.
+    $air = $isPkg ? ($meta && in_array((int) $meta->order_item_category, cdp_shipCategoryIds('air'), true)) : !($meta && cdp_isSeaCategory($meta->order_item_category));
     $eff = cdp_getEffectiveTrackStatus($t->order_no, (int) $t->status_courier, (int) ($meta->is_consolidate ?? 0), $isPkg);
     $statusId = (int) ($eff->status_id ?: $t->status_courier);
     $st = sl_customerStatus($statusId, (string) ($eff->mod_style ?: $t->mod_style));
@@ -270,7 +273,7 @@ function sl_portalShipments(int $uid, int $limit = 6, int $offset = 0, string $q
     $out = [];
     foreach (sl_rows($sql, $bind) as $r) {
         $st = sl_customerStatus((int) $r->status_courier);
-        $isAir = in_array((int) $r->order_item_category, $air, true);
+        $isAir = $r->src === 'air' ? !cdp_isSeaCategory($r->order_item_category) : in_array((int) $r->order_item_category, $air, true);
         $out[] = [
             'id' => $r->trk, 'oid' => (int) $r->id, 'src' => $r->src,
             'href' => $r->src === 'air' ? sl_route('ShipmentDetail', ['id' => (int) $r->id]) : sl_route('PackageDetail', ['id' => (int) $r->id]),

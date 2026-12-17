@@ -187,7 +187,8 @@ if ($track) {
 	$order_item_category = $meta ? (int)$meta->order_item_category : 0;
 	$is_consolidate_flag = $meta ? (int)$meta->is_consolidate : 0;
 
-	$mode = in_array($order_item_category, cdp_shipCategoryIds('air'), true) ? 'air' : 'sea';
+	// Courier shipments are sea only when marked Ocean/Sea freight (same rule as the app); packages keep the category rule.
+	$mode = $is_package_source ? (in_array($order_item_category, cdp_shipCategoryIds('air'), true) ? 'air' : 'sea') : (cdp_isSeaCategory($order_item_category) ? 'sea' : 'air');
 
 	// Effective status: a consolidated package shows its consolidation's status.
 	$eff = cdp_getEffectiveTrackStatus($track->order_no, (int)$track->status_courier, $is_consolidate_flag, $is_package_source);

@@ -3891,6 +3891,25 @@ function cdp_shipCategoryIds($mode)
 }
 
 /**
+ * One rule for every page: a shipment is sea freight only when its category is a sea one
+ * (Ocean / Sea / Maritime freight). Everything else, including no category, is air.
+ */
+function cdp_isSeaCategory($categoryId)
+{
+    static $sea = null;
+    if ($sea === null) {
+        $sea = array(27 => true);
+        $db = new Conexion;
+        $db->cdp_query("SELECT id, name_item FROM cdb_category");
+        $db->cdp_execute();
+        foreach ((array) $db->cdp_registros() as $r) {
+            if (preg_match('/ocean|sea|marit|mar[ií]tim|barco/i', (string) $r->name_item)) $sea[(int) $r->id] = true;
+        }
+    }
+    return isset($sea[(int) $categoryId]);
+}
+
+/**
  * SQL fragment (incl. leading AND) restricting a query to air or sea shipments
  * on cdb_add_order alias $alias. Empty string when $mode isn't air/sea.
  */
