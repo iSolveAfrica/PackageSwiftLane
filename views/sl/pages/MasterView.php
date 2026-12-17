@@ -31,10 +31,18 @@ if (!isset($d)) { $d = []; }
   <ul class="swl-ops-list" id="mv_custom_list"></ul>
   <div class="row g8 mt-2"><button type="button" class="btn" id="mv_custom_save">Save layout</button><button type="button" class="btn btn-secondary" id="mv_custom_reset">Reset</button></div>
 </section>
+<div class="mv-layout<?= !empty($d['isAdmin']) ? ' has-side' : '' ?>">
+<div class="mv-main">
 <div class="swl-ops-widgets" id="mv_widgets"><p class="swl-ops-muted w-full">Loading…</p></div>
 <?php if (!empty($d['isAdmin'])): ?>
-<h2 class="sl-ct">Scheduled reports and settings</h2>
-<div class="swl-ops-widgets"><section class="sl-card w-half" id="mv_schedules"></section><section class="sl-card w-half" id="mv_settings"></section></div>
+<section class="sl-card mt-3" id="mv_schedules" hidden aria-label="Scheduled report form"></section>
+<h2 class="sl-ct mt-3">Targets and thresholds</h2>
+<section class="sl-card" id="mv_settings"></section>
 <?php endif; ?>
+</div>
+<?php if (!empty($d['isAdmin'])): ?>
+<aside class="mv-side" aria-label="Scheduled reports"><section class="sl-card" id="mv_sched_side"><p class="swl-ops-muted">Loading…</p></section></aside>
+<?php endif; ?>
+</div>
 </div>
 <script>window.CDP_MV = { isAdmin: <?= !empty($d['isAdmin']) ? 'true' : 'false' ?>, currency: <?= json_encode((string) ($d['currency'] ?? '')) ?> };</script>
