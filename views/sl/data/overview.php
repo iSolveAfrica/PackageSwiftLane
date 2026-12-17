@@ -56,6 +56,42 @@ function sl_overviewData($user, $core, $userData): array
     if ($user->cdp_hasPermission('view_pickup_aging')) {
         $queues[] = ['href' => sl_route('PickupAging'), 'icon' => 'i-hourglass', 'label' => 'Unclaimed, near auction', 'sub' => 'Over 60 days in bay', 'tone' => $aging ? 'var(--amber-ink)' : 'var(--muted)', 'n' => $aging];
     }
+    // more queues: anything that waits on someone, each behind the permission of the page it opens
+    $pickupsNoRider = (int) sl_ovScalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.is_pickup = 1 AND a.status_courier IN (1,14) AND (a.driver_id IS NULL OR a.driver_id = 0) $agency");
+    if ($user->cdp_hasPermission('view_pickup_list')) {
+        $queues[] = ['href' => sl_route('Pickups'), 'icon' => 'i-truck', 'label' => 'Pickups without a rider', 'sub' => $pickupsNoRider ? 'Assign a rider' : 'Every pickup has a rider', 'tone' => $pickupsNoRider ? 'var(--amber-ink)' : 'var(--muted)', 'n' => $pickupsNoRider];
+    }
+    if ($user->cdp_hasPermission(['warehouse_view', 'view_shipment_list'])) {
+        $arrivingQ = (int) sl_ovScalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier = 3 $agency");
+        $queues[] = ['href' => sl_route('Warehouse'), 'icon' => 'i-plane', 'label' => 'Arriving at the hub', 'sub' => 'In transit to Ghana', 'tone' => 'var(--muted)', 'n' => $arrivingQ];
+    }
+    if ($user->cdp_hasPermission(['view_warehouse_delivery', 'warehouse_deliver_package'])) {
+        $readyQ = (int) sl_ovScalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier IN (6,32) $agency");
+        $queues[] = ['href' => sl_route('HandOut'), 'icon' => 'i-box', 'label' => 'Ready for collection', 'sub' => 'Waiting for the customer', 'tone' => 'var(--muted)', 'n' => $readyQ];
+    }
+    if (sl_columnExists('cdb_add_order', 'estimated_eta') && $user->cdp_hasPermission('view_shipment_list')) {
+        $lateQ = (int) sl_ovScalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.estimated_eta IS NOT NULL AND a.estimated_eta < CURDATE() AND a.status_courier NOT IN (6,32,8,15,21,12) $agency");
+        $queues[] = ['href' => sl_route('LiveTracking', ['f' => 'late']), 'icon' => 'i-clock', 'label' => 'Running late', 'sub' => $lateQ ? 'Past the promised date' : 'Everything on time', 'tone' => $lateQ ? 'var(--red-ink)' : 'var(--muted)', 'n' => $lateQ];
+    }
+    if (sl_tableExists('cdb_cs_tickets') && function_exists('sl_navAllowed') && sl_navAllowed('cs:agent', [])) {
+        $openT = (int) sl_ovScalar("SELECT COUNT(*) FROM cdb_cs_tickets WHERE disposition = 'none' AND merged_into IS NULL AND status NOT IN ('resolved','closed')");
+        $lateT = $openT ? (int) sl_scalar("SELECT COUNT(*) FROM cdb_cs_tickets WHERE disposition = 'none' AND merged_into IS NULL AND status NOT IN ('resolved','closed') AND sla_resolve_due IS NOT NULL AND sla_resolve_due < NOW()") : 0;
+        $queues[] = ['href' => sl_route('CsInbox'), 'icon' => 'i-ticket', 'label' => 'Open support tickets', 'sub' => $lateT ? "$lateT past their deadline" : 'All within their deadline', 'tone' => $lateT ? 'var(--red-ink)' : 'var(--muted)', 'n' => $openT];
+    }
+    if (sl_tableExists('cdb_insurance_claims') && $user->cdp_hasPermission('view_freight')) {
+        $claims = (int) sl_ovScalar("SELECT COUNT(*) FROM cdb_insurance_claims WHERE status IN ('open','review')");
+        $queues[] = ['href' => sl_route('InsuranceClaims'), 'icon' => 'i-shield', 'label' => 'Claims to review', 'sub' => 'Insurance and damage claims', 'tone' => $claims ? 'var(--amber-ink)' : 'var(--muted)', 'n' => $claims];
+    }
+    if (sl_tableExists('cdb_acc_documents') && $user->cdp_hasPermission('accounting_post')) {
+        $accDraft = (int) sl_ovScalar("SELECT COUNT(*) FROM cdb_acc_documents WHERE status = 'draft'");
+        $queues[] = ['href' => 'accounting_expenses.php', 'icon' => 'i-receipt', 'label' => 'Expenses to approve', 'sub' => 'Expenses and bills in draft', 'tone' => $accDraft ? 'var(--amber-ink)' : 'var(--muted)', 'n' => $accDraft];
+    }
+    if (sl_tableExists('cdb_staff_approvals') && sl_userIs('superadmin')) {
+        $appr = (int) sl_ovScalar("SELECT COUNT(*) FROM cdb_staff_approvals WHERE status = 'pending'");
+        $queues[] = ['href' => sl_route('Workspace'), 'icon' => 'i-check', 'label' => 'Approvals waiting', 'sub' => 'Requests from staff', 'tone' => $appr ? 'var(--amber-ink)' : 'var(--muted)', 'n' => $appr];
+    }
+    // things that need someone come first
+    usort($queues, fn($a, $b) => ((int) ($b['n'] > 0)) <=> ((int) ($a['n'] > 0)));
     $d['queues'] = $queues;
     $d['queueTotal'] = array_sum(array_column($queues, 'n'));
     $d['doneToday'] = $doneToday;
