@@ -215,7 +215,7 @@ switch ($action) {
         if (!$tpl) {
             $reply(['ok' => false, 'error' => 'Unknown template.']);
         }
-        $r = cdp_csRuleSave($tpl + ['status' => 'draft', 'template_key' => $_POST['key']], $uid);
+        $r = cdp_csRuleSave(cdp_csTemplateResolve($tpl, $uid) + ['status' => 'draft', 'template_key' => $_POST['key']], $uid);
         $reply($load() + ['saved_id' => $r['id'] ?? 0]);
 
     case 'rule_status':
