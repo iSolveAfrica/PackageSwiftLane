@@ -2963,13 +2963,77 @@ if (!function_exists('cdp_csCustomer360')) {
         }, cdp_csQ("SELECT id, public_ref, subject, status, created_at, csat_score FROM cdb_cs_tickets WHERE customer_id = :c AND id <> :x ORDER BY id DESC LIMIT 8",
             [':c' => (int) $customerId, ':x' => (int) $excludeTicket]));
         $csat = cdp_csOne("SELECT AVG(csat_score) AS a, COUNT(csat_score) AS n FROM cdb_cs_tickets WHERE customer_id = :c AND csat_score IS NOT NULL", [':c' => (int) $customerId]);
+        // Profile extras and lifetime totals for the ticket's customer panel. SELECT * so an older schema without a column still works.
+        $x = cdp_csOne("SELECT * FROM cdb_users WHERE id = :i", [':i' => (int) $customerId]);
+        $field = function ($k) use ($x) { return $x && isset($x->$k) ? trim((string) $x->$k) : ''; };
+        $count = function ($sql) use ($customerId) { $r = cdp_csOne($sql, [':c' => (int) $customerId]); return (int) ($r->n ?? 0); };
+        $totals = [
+            'shipments' => $count("SELECT COUNT(*) AS n FROM cdb_add_order WHERE sender_id = :c AND COALESCE(is_deleted,0) = 0 AND COALESCE(is_pickup,0) = 0"),
+            'packages' => $count("SELECT COUNT(*) AS n FROM cdb_customers_packages WHERE sender_id = :c"),
+            'tickets' => $count("SELECT COUNT(*) AS n FROM cdb_cs_tickets WHERE customer_id = :c"),
+            'chats' => $count("SELECT COUNT(*) AS n FROM cdb_cs_conversations WHERE customer_id = :c"),
+        ];
+        $place = implode(', ', array_filter([$field('address'), $field('city'), $field('postal'), $field('country')], 'strlen'));
         return [
+            'company' => $field('company'), 'address' => $place, 'notes' => $field('notes'), 'active' => $x ? (int) ($x->active ?? 1) === 1 : true,
+            'signup' => $field('signup_source'), 'totals' => $totals,
             'id' => (int) $u->id, 'name' => trim($u->fname . ' ' . $u->lname), 'email' => (string) $u->email, 'phone' => (string) $u->phone,
             'locker' => (string) $u->locker, 'since' => (string) $u->created, 'last_login' => (string) $u->lastlogin,
             'records' => array_slice($records, 0, 10), 'unpaid_count' => (int) ($unpaid->n ?? 0), 'tickets' => $tickets,
             'csat_avg' => $csat && $csat->n ? round((float) $csat->a, 1) : null, 'csat_n' => (int) ($csat->n ?? 0),
             'profile_url' => 'customers_edit.php?user=' . (int) $u->id, 'money_visible' => $money,
         ];
+    }
+}
+
+if (!function_exists('cdp_csCustomerHistory')) {
+
+    /**
+     * Everything an agent may need beside the chat: the customer's shipments, packages and pickups (newest first,
+     * up to $limit each) and one activity feed (their account, their shipments and packages, and what they did).
+     */
+    function cdp_csCustomerHistory($customerId, $viewer, $limit = 100)
+    {
+        $cid = (int) $customerId;
+        $limit = max(1, min(300, (int) $limit));
+        $money = function_exists('cdp_canViewMoney') ? cdp_canViewMoney($viewer, 'customers') : false;
+        $out = ['shipment' => [], 'package' => [], 'pickup' => [], 'activity' => [], 'money' => $money];
+        $ids = ['shipment' => [], 'package' => []];
+        foreach (['shipment', 'package', 'pickup'] as $type) {
+            $m = cdp_csEntityTypes()[$type];
+            foreach (cdp_csQ("SELECT a.{$m['id']} AS id, {$m['ref']} AS ref, st.mod_style AS status_name, st.color AS status_color, a.order_date AS d,
+                    a.status_invoice AS inv, a.total_order AS total, a.total_weight AS kg
+                FROM {$m['table']} a LEFT JOIN cdb_styles st ON st.id = a.status_courier
+                WHERE a.{$m['owner']} = :c AND ({$m['where']}) ORDER BY a.{$m['id']} DESC LIMIT $limit", [':c' => $cid]) as $r) {
+                $row = ['id' => (int) $r->id, 'ref' => (string) $r->ref, 'status' => ucfirst(str_replace('_', ' ', (string) $r->status_name)),
+                    'color' => (string) ($r->status_color ?? ''), 'date' => (string) $r->d, 'kg' => $r->kg === null ? null : (float) $r->kg,
+                    'paid' => $r->inv === null ? null : ((int) $r->inv === 1 || (int) $r->inv === 19 ? 'Paid' : ((int) $r->inv === 3 ? 'To verify' : 'Unpaid')),
+                    'url' => $m['url'] . (int) $r->id];
+                if ($money) {
+                    $row['total'] = (float) $r->total;
+                }
+                $out[$type][] = $row;
+                if (isset($ids[$type === 'pickup' ? 'shipment' : $type])) {
+                    $ids[$type === 'pickup' ? 'shipment' : $type][] = (int) $r->id;
+                }
+            }
+        }
+        if (cdp_opsTableExists('cdb_activity_log')) {
+            $or = ["(entity_type IN ('customer','user') AND entity_id = :c1)", 'user_id = :c2'];
+            foreach (['shipment', 'package'] as $type) {
+                if ($ids[$type]) {
+                    $or[] = "(entity_type = '$type' AND entity_id IN (" . implode(',', array_map('intval', array_slice($ids[$type], 0, 100))) . '))';
+                }
+            }
+            $icons = ['shipment' => 'plane', 'package' => 'box', 'customer' => 'user', 'user' => 'user', 'invoice' => 'card', 'payment' => 'card'];
+            foreach (cdp_csQ('SELECT created_at, actor_name, action_label, summary, entity_type, entity_label, status_name, module, user_id FROM cdb_activity_log WHERE '
+                    . implode(' OR ', $or) . " ORDER BY id DESC LIMIT $limit", [':c1' => $cid, ':c2' => $cid]) as $e) {
+                $out['activity'][] = ['text' => (string) ($e->summary ?: $e->action_label), 'what' => (string) ($e->entity_label ?? ''),
+                    'status' => (string) ($e->status_name ?? ''), 'who' => (int) $e->user_id === $cid ? 'Customer' : (string) ($e->actor_name ?: 'System'),
+                    'at' => (string) $e->created_at, 'icon' => $icons[$e->entity_type] ?? ($e->module === 'payments' ? 'card' : 'clock')];
+            }
+        }
+        return $out;
     }
 }
 

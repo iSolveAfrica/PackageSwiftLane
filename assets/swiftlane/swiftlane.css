@@ -767,3 +767,12 @@ textarea.sl-in{height:96px;padding:10px 12px;resize:vertical}
 .sl-drill-list .cnt{margin-left:auto}
 @keyframes sl-drill-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.sl-drill{animation:none}}
+/* Customer service menu inside the main sidebar (views/sl/inc/cs_nav.php, nav_groups.php): the page takes the full width */
+.cs-frame.cs-flat{display:block}
+.sl-drill-page .cs-nav-sec{display:flex;flex-direction:column;gap:2px}
+.sl-drill-page .cs-nav-extra{margin-top:6px}
+.sl-drill-page .cs-nav-extra .cs-side{position:static;max-height:none;border:0;padding:0;background:none}
+.sl-drill-page .cs-nav-extra .cs-side{flex-direction:column;flex-wrap:nowrap}
+.sl-drill-page .cs-nav-sec a small{display:block}
+.sl-drill-page .cs-nav-extra .cs-sep,.sl-drill-page .cs-nav-extra .cs-side .h{display:flex}
+tr.cs-row[data-href]{cursor:pointer}tr.cs-row[data-href]:hover>td{background:var(--hover)}

@@ -183,6 +183,7 @@ function sl_csTicketData($user, $core, int $id): array
     }
     $lastId = $msgs ? (int) end($msgs)['id'] : 0;
     $customer = $t->customer_id ? cdp_csCustomer360($t->customer_id, $user, $t->id) : null;
+    $d['custHistory'] = $t->customer_id ? cdp_csCustomerHistory($t->customer_id, $user) : null;
     $sla = cdp_csSlaClock($t);
     $first = sl_csLeft($sla['first']);
     if ($sla['first']['state'] === 'met' && $t->human_first_response_at) {

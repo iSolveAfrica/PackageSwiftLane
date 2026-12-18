@@ -232,9 +232,27 @@ function sl_render(string $view, array $page, array $d = []): void
         include CDP_ROOT . '/views/sl/inc/plain_end.php';
         return;
     }
+    // Customer service pages put their own menu (views/sl/inc/cs_nav.php) into the main sidebar, which is printed
+    // before the page: render the page first, then the shell around it, so the page gets the full width.
+    if (in_array((string) $page['board'], sl_csSideBoards(), true)) {
+        $GLOBALS['slCsSide'] = true;
+        ob_start();
+        include $viewFile;
+        $slPageHtml = ob_get_clean();
+        include CDP_ROOT . '/views/sl/inc/shell_start.php';
+        echo $slPageHtml;
+        include CDP_ROOT . '/views/sl/inc/shell_end.php';
+        return;
+    }
     include CDP_ROOT . '/views/sl/inc/shell_start.php';
     include $viewFile;
     include CDP_ROOT . '/views/sl/inc/shell_end.php';
+}
+
+/** Boards whose customer service menu lives in the main sidebar. */
+function sl_csSideBoards(): array
+{
+    return ['CsInbox', 'CsTicket', 'CsRules', 'CsPlaybook', 'CsReports', 'CsAI', 'CsChannels', 'CsCustomer'];
 }
 
 /** One row from a query helper; returns [] on failure. */
