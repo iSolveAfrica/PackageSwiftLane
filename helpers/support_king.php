@@ -1734,10 +1734,34 @@ if (!function_exists('cdp_csCopilotContext')) {
         return ['ticket' => $tk, 'text' => implode("\n", $lines)];
     }
 
+    /** Is one assistant feature switched on? (Mr. GEE page; all default to on.) */
+    function cdp_csAiFeatureOn($key)
+    {
+        return cdp_csSetting($key, '1') === '1';
+    }
+
+    /** The assistant features with their setting key, label and the AI run kind they log. */
+    function cdp_csAiFeatures()
+    {
+        return [
+            'ai_draft'   => ['Reply suggestions', 'draft'],
+            'ai_summary' => ['Ticket summaries', 'summary'],
+            'ai_refine'  => ['Text enhancements', 'refine'],
+            'ai_lang'    => ['Language detection', 'classify'],
+            'ai_tags'    => ['Tag suggestions', 'classify'],
+            'ai_kb'      => ['Help-article drafts', 'kb_draft'],
+        ];
+    }
+
     function cdp_csCopilotRun($kind, $ticketId, $system, $prompt, $maxTokens = 3000)
     {
         if (!cdp_csCopilotOn()) {
             return ['ok' => false, 'error' => 'The copilot is off. An administrator sets Mr. GEE up on Customer Service > Settings, using the AI provider from Tools > Mr. GEE.'];
+        }
+        $gate = ['draft' => ['ai_draft'], 'summary' => ['ai_summary'], 'refine' => ['ai_refine'], 'kb_draft' => ['ai_kb'], 'classify' => ['ai_lang', 'ai_tags']][$kind] ?? [];
+        if ($gate && !array_filter($gate, 'cdp_csAiFeatureOn')) {
+            $names = array_map(function ($k) { return cdp_csAiFeatures()[$k][0]; }, $gate);
+            return ['ok' => false, 'error' => implode(' and ', $names) . ' ' . (count($names) > 1 ? 'are' : 'is') . ' switched off on the ' . cdp_kingName() . ' page.'];
         }
         $t0 = microtime(true);
         $res = cdp_aiComplete($system, $prompt, null, null, null, $maxTokens);
@@ -1870,17 +1894,17 @@ if (!function_exists('cdp_csCopilotContext')) {
         cdp_csEvent('ai.classified', $ticketId, null, 'king', null, $out);
         if ($apply) {
             $ch = [];
-            if ($tk->language_source !== 'manual' && $out['language_confidence'] >= 0.7) {
+            if (cdp_csAiFeatureOn('ai_lang') && $tk->language_source !== 'manual' && $out['language_confidence'] >= 0.7) {
                 $ch['language'] = $out['language'];
                 $ch['language_source'] = 'detected';
             }
-            if ($tk->category === 'general' && $out['category'] !== 'general') {
+            if (cdp_csAiFeatureOn('ai_tags') && $tk->category === 'general' && $out['category'] !== 'general') {
                 $ch['category'] = $out['category'];
             }
             if ($ch) {
                 cdp_csTicketUpdate($ticketId, $ch, 'king', null, null, ['no_rules' => true]);
             }
-            foreach ($out['tags'] as $t) {
+            foreach (cdp_csAiFeatureOn('ai_tags') ? $out['tags'] : [] as $t) {
                 cdp_csTagAdd($ticketId, $t);
             }
         }

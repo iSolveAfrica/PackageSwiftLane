@@ -94,6 +94,7 @@ switch ($action) {
     case 'settings':
         $adminOnly();
         $keys = ['king_mode', 'king_name', 'king_greeting', 'king_instructions', 'king_max_turns', 'king_max_rounds', 'king_daily_budget', 'copilot_enabled', 'languages',
+            'king_always', 'king_reclaim_min', 'ai_draft', 'ai_summary', 'ai_refine', 'ai_lang', 'ai_tags', 'ai_kb',
             'business_hours', 'offline_note', 'ack_enabled', 'notify_channels', 'csat_enabled', 'csat_delay_min', 'sla_pause_pending', 'sla_approved', 'sla_warn_pct',
             'auto_close_days', 'ref_prefix'];
         foreach (['urgent', 'high', 'normal', 'low'] as $p) {
@@ -118,7 +119,13 @@ switch ($action) {
             if ($k === 'notify_channels') {
                 $v = implode(',', array_intersect(array_map('trim', explode(',', $v)), ['email', 'whatsapp', 'sms']));
             }
-            if (preg_match('/^(sla_|king_max|king_daily|csat_delay|auto_close)/', $k) && !in_array($k, ['sla_pause_pending', 'sla_approved'], true)) {
+            if ($k === 'king_always' || strpos($k, 'ai_') === 0) {
+                $v = $v === '1' ? '1' : '0';
+            }
+            if ($k === 'languages') {
+                $v = implode(',', array_intersect(array_map('trim', explode(',', $v)), array_keys(cdp_csLanguages()))) ?: 'en';
+            }
+            if (preg_match('/^(sla_|king_max|king_daily|king_reclaim|csat_delay|auto_close)/', $k) && !in_array($k, ['sla_pause_pending', 'sla_approved'], true)) {
                 $v = (string) max(0, (int) $v);
             }
             if ($k === 'ref_prefix') {

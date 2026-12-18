@@ -1,35 +1,116 @@
 <?php
 /**
- * CsAI - from docs/handover/artifact-source/CsAI.dc.html: the AI for customers (Mr. GEE) and the agent copilot.
- * Data: views/sl/data/support.php (sl_csAiData: cdb_cs_settings king_* / copilot_enabled, cdb_cs_ai_runs).
- * Writes: ajax/support/admin_ajax.php action=settings (administrators). Never shows invented answers:
- * the demo boxes show real recent runs or a "not configured" state.
+ * CsAI - Mr. GEE: the AI for customers and the team assistant, on one page with room to work.
+ * Data: views/sl/data/support.php (sl_csAiData: cdb_cs_settings king_* / copilot_enabled / ai_* feature switches,
+ * cdb_cs_ai_runs, the learning overview). Writes: ajax/support/admin_ajax.php action=settings (administrators),
+ * ajax/support/learn_ajax.php (learning). Tabs: Overview · Settings · Learning · Activity (?tab= or #hash).
+ * Never shows invented answers: every figure is a real run, or a "nothing yet" state.
  */
 if (!isset($d)) { $d = []; }
 $s = $d['settings'];
 $admin = $d['isAdmin'];
 $ready = $d['aiReady'];
-$agentOn = $s['king_mode'] === 'customer';
-$copOn = $s['king_mode'] !== 'off' && $s['copilot_enabled'] === '1';
-$tg = function (string $key, bool $on, string $label) use ($admin) {
-    return '<span class="sl-toggle ' . ($on ? 'on' : '') . '" role="switch" aria-checked="' . ($on ? 'true' : 'false') . '" aria-label="' . h($label) . '" ' . ($admin ? 'data-ai-key="' . h($key) . '"' : 'data-static') . '></span>';
+$K = h($d['king']);
+$mode = $s['king_mode'];
+$copOn = $mode !== 'off' && $s['copilot_enabled'] === '1';
+$wk = $d['week'];
+$L = $d['learn'] ?? ['ready' => false];
+$budget = (int) $s['king_daily_budget'];
+$use = $d['kindUse'];
+$on = fn(string $k): bool => (string) ($s[$k] ?? '1') === '1';
+$tg = function (string $key, bool $isOn, string $label, bool $dim = false) use ($admin) {
+    return '<span class="sl-toggle ' . ($isOn ? 'on' : '') . ($dim ? ' dim' : '') . '" role="switch" tabindex="0" aria-checked="' . ($isOn ? 'true' : 'false') . '" aria-label="' . h($label) . '" ' . ($admin ? 'data-ai-set="' . h($key) . '"' : 'data-static') . '></span>';
 };
+$lastUse = fn(string $kind): string => isset($use[$kind]) ? 'Used ' . $use[$kind]['n'] . '× in 30 days · last ' . $use[$kind]['at'] : 'Not used in the last 30 days';
+$modes = ['off' => ['Off', 'Nothing runs'], 'copilot' => ['Helps the team', 'Staff tools only'], 'customer' => ['Answers customers', 'Chat + staff tools']];
+$tab = preg_replace('/[^a-z]/', '', (string) ($_GET['tab'] ?? 'overview'));
+$tabs = ['overview' => 'Overview'] + ($admin ? ['settings' => 'Settings'] : []) + ['learning' => 'Learning', 'activity' => 'Activity'];
+if (!isset($tabs[$tab])) $tab = 'overview';
+$toLearn = !empty($L['ready']) ? count($L['unanswered']) + count($L['suggested']) : 0;
+$langs = array_filter(array_map('trim', explode(',', (string) $s['languages'])));
+$features = [
+    'ai_draft'   => ['i-reply', 'Reply suggestions', 'Reads the conversation (never the private notes) and drafts a reply your team edits and sends. Nothing is sent on its own.', $lastUse('draft'), [sl_route('CsInbox', ['view' => 'mine']), 'Review suggestions']],
+    'ai_summary' => ['i-file', 'Ticket summaries', 'Long threads become a few lines for the next teammate, saved on the ticket.', ($sum = sl_scalar("SELECT summary FROM cdb_cs_tickets WHERE summary IS NOT NULL AND summary <> '' ORDER BY updated_at DESC", [], '')) ? '“' . mb_substr($sum, 0, 90) . (mb_strlen($sum) > 90 ? '…' : '') . '”' : 'No summaries written yet', [sl_route('CsInbox'), 'Open a ticket']],
+    'ai_refine'  => ['i-wand', 'Text enhancements', 'Rephrase, shorten, soften, fix spelling or translate in the reply box. Preview only.', implode(' · ', array_slice(cdp_csRefineModes(), 0, 4)), [sl_route('CsInbox'), 'Open the composer']],
+    'ai_lang'    => ['i-lang', 'Language detection', 'Spots the customer\'s language on new tickets. A language set by hand is never overwritten.', 'Answers in: ' . implode(', ', array_map(fn($x) => cdp_csLanguages()[$x] ?? $x, $langs)), null],
+    'ai_tags'    => ['i-hash', 'Tag suggestions', 'Proposes tags and a category from the tags you already use, so routing rules fire correctly.', implode(' ', array_map(fn($t) => '#' . $t->tag, sl_rows('SELECT tag FROM cdb_cs_ticket_tags GROUP BY tag ORDER BY COUNT(*) DESC LIMIT 4'))) ?: 'No tags in use yet', [sl_route('CsRules'), 'Manage rules']],
+    'ai_kb'      => ['i-book', 'Help-article drafts', 'Turns a solved case into a draft help article with personal details removed, for a person to review.', sl_num($d['kbPublished']) . ' published help articles', [sl_route('CsPlaybook'), 'Open the playbook']],
+];
+$kLast = array_values(array_filter($d['runs'], fn($r) => $r['kind'] === 'king'));
 ?>
 <?php include CDP_ROOT . '/views/sl/inc/cs_nav.php'; ?>
-<div class="sl-head"><div><h1 class="sl-title"><?= h($d['king']) ?></h1><p class="sl-lede">Let <?= h($d['king']) ?> handle the repeatable parts of support · <?= h($d['king']) ?> uses <?= h($d['providerLabel']) ?><?= $d['model'] ? ' · ' . h($d['model']) : '' ?></p></div><div class="row g8 wrap"><?php if ($admin): ?><button class="sl-btn" type="button" data-ai-all <?= $ready ? '' : 'aria-disabled="true"' ?>><i class="ic ic-sm i-spark" aria-hidden="true"></i>Turn on all</button><?php endif; ?></div></div>
-<?php if (!$ready): ?><div class="sl-banner warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><b class="fw5">AI provider not configured.</b> <?= h($d['king']) ?> and the copilot stay off until a super admin sets the provider, API key and model in the <a href="<?= sl_route('AiCenter') ?>">AI centre</a>. Customers are answered by people meanwhile.</span></div><?php endif; ?>
-<div class="grid cols3">
-<div class="aicard"><div class="row between"><span class="sl-tile"><i class="ic i-cog" aria-hidden="true"></i></span><?= $tg('agent', $agentOn, $d['king'] . ' for customers') ?></div><h3><?= h($d['king']) ?> for customers</h3><p>Answers customers in the web chat from their own records and published help, then hands over to a person when needed, when asked, or when unsure.</p><div class="demo"><?php if ($d['runs'] && ($k = array_values(array_filter($d['runs'], fn($r) => $r['kind'] === 'king')))): ?><b>Last answer</b> <?= h($k[0]['at']) ?> · <?= h($k[0]['outcome']) ?><?= $k[0]['ref'] ? ' · ' . h($k[0]['ref']) : '' ?><?php else: ?>No customer chats answered yet. Mode: <b><?= h(['off' => 'Off', 'copilot' => 'Helps agents only', 'customer' => 'Answers customers'][$s['king_mode']] ?? $s['king_mode']) ?></b>.<?php endif; ?></div><div class="row g8"><a class="sl-btn ghost sm" href="support.php">Try the agent</a><?php if ($admin): ?><button class="sl-btn ghost sm" type="button" data-sl-open="ai-limits">Set limits</button><?php endif; ?></div></div>
-<div class="aicard"><div class="row between"><span class="sl-tile"><i class="ic i-reply" aria-hidden="true"></i></span><?= $tg('copilot', $copOn, 'Reply suggestions') ?></div><h3>Reply suggestions</h3><p>Reads the conversation (never the private notes) and drafts a reply your team edits and sends. Nothing is sent by the AI on its own.</p><div class="demo"><?php foreach (array_slice(cdp_csCanned($d['uid']), 0, 2) as $c): ?><span class="aipill"><?= h($c['title']) ?></span> <?php endforeach; ?><?= $copOn && $ready ? '' : '<span class="mut">Off</span>' ?></div><div class="row g8"><a class="sl-btn ghost sm" href="<?= sl_route('CsInbox', ['view' => 'mine']) ?>">Review suggestions</a></div></div>
-<div class="aicard"><div class="row between"><span class="sl-tile"><i class="ic i-file" aria-hidden="true"></i></span><?= $tg('copilot', $copOn, 'Ticket summary') ?></div><h3>Ticket summary</h3><p>Long threads become a few lines for the next teammate, saved on the ticket.</p><div class="demo"><?php $sum = sl_scalar("SELECT summary FROM cdb_cs_tickets WHERE summary IS NOT NULL AND summary <> '' ORDER BY updated_at DESC", [], ''); ?><?= $sum ? h(mb_substr($sum, 0, 140)) : 'No summaries written yet.' ?></div><div class="row g8"><a class="sl-btn ghost sm" href="<?= sl_route('CsInbox') ?>">Open a ticket</a></div></div>
-<div class="aicard"><div class="row between"><span class="sl-tile"><i class="ic i-wand" aria-hidden="true"></i></span><?= $tg('copilot', $copOn, 'Text enhancements') ?></div><h3>Text enhancements</h3><p>Rephrase, shorten, soften, fix spelling or translate before you hit send. Preview only.</p><div class="demo"><span class="aipop" style="width:100%"><?php foreach (array_slice(cdp_csRefineModes(), 0, 2) as $l): ?><a><i class="ic ic-sm i-wand" aria-hidden="true"></i><?= h($l) ?></a><?php endforeach; ?></span></div><div class="row g8"><a class="sl-btn ghost sm" href="<?= sl_route('CsInbox') ?>">Open in composer</a></div></div>
-<div class="aicard"><div class="row between"><span class="sl-tile"><i class="ic i-lang" aria-hidden="true"></i></span><?= $tg('copilot', $copOn, 'Language detection') ?></div><h3>Language detection</h3><p>Spots the customer's language; a language set by hand is never overwritten.</p><div class="demo">Answers in: <?= h(implode(', ', array_map(fn($x) => cdp_csLanguages()[trim($x)] ?? $x, explode(',', $s['languages'])))) ?></div><div class="row g8"><?php if ($admin): ?><button class="sl-btn ghost sm" type="button" data-sl-open="ai-limits">Choose languages</button><?php endif; ?></div></div>
-<div class="aicard"><div class="row between"><span class="sl-tile"><i class="ic i-hash" aria-hidden="true"></i></span><?= $tg('copilot', $copOn, 'Tag suggestions') ?></div><h3>Tag suggestions</h3><p>Proposes tags and a category so routing rules fire correctly.</p><div class="demo"><?php foreach (sl_rows('SELECT tag FROM cdb_cs_ticket_tags GROUP BY tag ORDER BY COUNT(*) DESC LIMIT 3') as $tgx): ?><span class="tg">#<?= h($tgx->tag) ?></span> <?php endforeach; ?></div><div class="row g8"><a class="sl-btn ghost sm" href="<?= sl_route('CsRules') ?>">Manage rules</a></div></div>
+<div class="gee">
+<div class="sl-head gee-head"><div><h1 class="sl-title"><?= $K ?></h1><p class="sl-lede">Let <?= $K ?> handle the repeatable parts of support · uses <?= h($d['providerLabel']) ?><?= $d['model'] ? ' · ' . h($d['model']) : '' ?></p></div>
+<div class="gee-mode" role="radiogroup" aria-label="<?= $K ?> mode"><?php foreach ($modes as $m => [$ml, $ms]): $dis = $m === 'customer' && !$ready; ?><button type="button" role="radio" aria-checked="<?= $mode === $m ? 'true' : 'false' ?>" class="<?= $mode === $m ? 'on' : '' ?>" <?= $admin && !$dis ? 'data-ai-mode="' . $m . '"' : 'disabled' ?> title="<?= $dis ? 'Needs an AI provider key first' : h($ms) ?>"><b><?= h($ml) ?></b><small><?= h($dis ? 'Needs a provider key' : $ms) ?></small></button><?php endforeach; ?></div></div>
+<?php if (!$ready): ?><div class="sl-banner warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><b class="fw5">AI provider not configured.</b> <?= $K ?> and the team assistant stay off until a super admin sets the provider, API key and model in the <a href="<?= sl_route('AiCenter') ?>">AI centre</a>. Customers are answered by people meanwhile.</span></div><?php endif; ?>
+<div class="gee-stats">
+  <div><span>Answered today</span><b><?= sl_num($d['today']) ?><?= $budget ? '<small> / ' . sl_num($budget) . '</small>' : '' ?></b><?php if ($budget): ?><i class="gee-bar"><i style="width:<?= min(100, (int) round($d['today'] / max(1, $budget) * 100)) ?>%"></i></i><?php else: ?><small>no daily cap</small><?php endif; ?></div>
+  <div><span>Answered · 7 days</span><b><?= sl_num($wk['answered']) ?></b><small><?= sl_num($wk['handover']) ?> handed to a person</small></div>
+  <div><span>Helpful · 30 days</span><b><?= !empty($L['ready']) && $L['votes']['pct'] !== null ? (int) $L['votes']['pct'] . '%' : '—' ?></b><small><?= !empty($L['ready']) ? '👍 ' . (int) $L['votes']['up'] . ' · 👎 ' . (int) $L['votes']['down'] : 'no ratings yet' ?></small></div>
+  <div><span>Waiting to learn</span><b><?= sl_num($toLearn) ?></b><small><?= !empty($L['ready']) ? count($L['approved']) . ' answers taught' : 'learning not set up' ?></small></div>
+  <div><span>AI runs · 7 days</span><b><?= sl_num($wk['runs']) ?></b><small><?= $wk['ms'] !== null ? sl_num($wk['ms']) . ' ms average' : 'none yet' ?><?= $wk['errors'] ? ' · ' . sl_num($wk['errors']) . ' errors' : '' ?></small></div>
 </div>
+<nav class="sl-seg boxed gee-tabs" role="tablist" aria-label="<?= $K ?> sections"><?php foreach ($tabs as $k => $l): ?><a role="tab" href="<?= h(sl_url(['tab' => $k])) ?>" data-gee-tab="<?= $k ?>" aria-selected="<?= $k === $tab ? 'true' : 'false' ?>" class="<?= $k === $tab ? 'on' : '' ?>"><?= h($l) ?><?php if ($k === 'learning' && $toLearn): ?><span class="gee-n"><?= $toLearn ?></span><?php endif; ?></a><?php endforeach; ?></nav>
+
+<section class="gee-panel" data-gee-panel="overview" role="tabpanel" <?= $tab === 'overview' ? '' : 'hidden' ?>>
+<div class="gee-ov">
+  <div class="sl-card gee-king">
+    <div class="gee-ch"><span class="sl-tile"><i class="ic i-ai" aria-hidden="true"></i></span><div><div class="row g8 wrap"><h2 class="sl-ct"><?= $K ?> for customers</h2><span class="sl-pill <?= $mode === 'customer' && $ready ? 'delivered' : 'pending' ?>"><?= $mode === 'customer' && $ready ? 'Answering' : 'Not answering' ?></span></div><span class="mut sm">Web chat, from the customer's own records and published help</span></div></div>
+    <p class="gee-p">Answers customers, then hands over to a person when needed, when asked, or when unsure.</p>
+    <dl class="gee-kv">
+      <div><dt>Opens new chats first</dt><dd><?= $tg('king_always', $on('king_always'), 'Opens new chats first') ?></dd></div>
+      <div><dt>Takes back a waiting chat after</dt><dd><?= (int) $s['king_reclaim_min'] ? (int) $s['king_reclaim_min'] . ' min with no team reply' : 'Never' ?></dd></div>
+      <div><dt>Hands over after</dt><dd><?= (int) $s['king_max_turns'] ?> answers in one chat</dd></div>
+      <div><dt>Lookups per answer</dt><dd><?= (int) $s['king_max_rounds'] ?></dd></div>
+      <div><dt>Daily cap</dt><dd><?= $budget ? sl_num($budget) . ' answers' : 'No cap' ?></dd></div>
+      <div><dt>Languages</dt><dd><?= h(implode(', ', array_map(fn($x) => cdp_csLanguages()[$x] ?? $x, $langs))) ?></dd></div>
+      <div><dt>Last answer</dt><dd><?= $kLast ? h($kLast[0]['at']) . ' · ' . h($kLast[0]['outcome']) . ($kLast[0]['ref'] ? ' · ' . h($kLast[0]['ref']) : '') : 'No customer chats answered yet' ?></dd></div>
+    </dl>
+    <div class="gee-greet"><span class="mut sm">Greeting</span><p><?= h($s['king_greeting']) ?></p></div>
+    <div class="row g8 wrap"><a class="sl-btn ghost sm" href="support.php"><i class="ic ic-sm i-message" aria-hidden="true"></i>Try the chat</a><?php if ($admin): ?><a class="sl-btn ghost sm" href="<?= h(sl_url(['tab' => 'settings'])) ?>" data-gee-tab="settings"><i class="ic ic-sm i-cog" aria-hidden="true"></i>Edit settings</a><?php endif; ?></div>
+  </div>
+  <div class="sl-card gee-team">
+    <div class="row between g8"><div class="gee-ch"><span class="sl-tile"><i class="ic i-users" aria-hidden="true"></i></span><div><h2 class="sl-ct">Team assistant</h2><span class="mut sm">Tools inside tickets. Each one can be switched off on its own.</span></div></div><?= $tg('copilot_enabled', $copOn, 'Team assistant') ?></div>
+    <?php if ($mode === 'off'): ?><p class="gee-note">Mode is <b>Off</b>, so none of these run. Pick “Helps the team” above.</p><?php elseif ($s['copilot_enabled'] !== '1'): ?><p class="gee-note">The team assistant is switched off, so none of these run.</p><?php endif; ?>
+    <ul class="gee-feats<?= $copOn ? '' : ' off' ?>">
+    <?php foreach ($features as $k => [$ic, $t, $desc, $ev, $link]): ?>
+      <li><span class="gee-fi"><i class="ic ic-sm <?= $ic ?>" aria-hidden="true"></i></span><div class="gee-ft"><b><?= h($t) ?></b><span><?= h($desc) ?></span><small><?= h($ev) ?><?php if ($link): ?> · <a href="<?= h($link[0]) ?>"><?= h($link[1]) ?></a><?php endif; ?></small></div><?= $tg($k, $on($k), $t, !$copOn) ?></li>
+    <?php endforeach; ?>
+    </ul>
+  </div>
+</div>
+</section>
+
+<?php if ($admin): ?>
+<section class="gee-panel" data-gee-panel="settings" role="tabpanel" <?= $tab === 'settings' ? '' : 'hidden' ?>>
+<form class="gee-set" data-cs-form="settings" data-cs-url="ajax/support/admin_ajax.php" data-cs-reload>
+  <div class="sl-card gee-sc"><h2 class="sl-ct">Who <?= $K ?> is</h2>
+    <label class="sl-field"><span class="sl-lab">Name</span><input class="sl-in" name="king_name" value="<?= h($s['king_name']) ?>" maxlength="40"></label>
+    <label class="sl-field"><span class="sl-lab">Greeting</span><textarea class="sl-in" name="king_greeting" rows="3"><?= h($s['king_greeting']) ?></textarea><span class="sl-hint">The first message a customer sees in the chat.</span></label>
+    <label class="sl-field"><span class="sl-lab">House rules</span><textarea class="sl-in" name="king_instructions" rows="5" placeholder="e.g. Never promise a delivery date. Always give the tracking number. Refer refund questions to a person."><?= h($s['king_instructions']) ?></textarea><span class="sl-hint">Extra instructions added to every answer. Plain sentences work best.</span></label>
+  </div>
+  <div class="sl-card gee-sc"><h2 class="sl-ct">How it handles chats</h2>
+    <label class="gee-check"><input type="hidden" name="king_always" value="0"><input type="checkbox" name="king_always" value="1" <?= $on('king_always') ? 'checked' : '' ?>><span><b>Open every new chat first</b><small><?= $K ?> greets and answers until a person takes the chat.</small></span></label>
+    <div class="grid cols2" style="gap:10px">
+      <label class="sl-field"><span class="sl-lab">Take back a waiting chat after (minutes)</span><input class="sl-in" type="number" min="0" name="king_reclaim_min" value="<?= h($s['king_reclaim_min']) ?>"><span class="sl-hint">0 = never take a chat back from the team.</span></label>
+      <label class="sl-field"><span class="sl-lab">Hand over after (answers)</span><input class="sl-in" type="number" min="1" name="king_max_turns" value="<?= h($s['king_max_turns']) ?>"></label>
+      <label class="sl-field"><span class="sl-lab">Lookups per answer</span><input class="sl-in" type="number" min="1" name="king_max_rounds" value="<?= h($s['king_max_rounds']) ?>"><span class="sl-hint">Shipments, packages and bills it may check before replying.</span></label>
+      <label class="sl-field"><span class="sl-lab">Answers per day</span><input class="sl-in" type="number" min="0" name="king_daily_budget" value="<?= h($s['king_daily_budget']) ?>"><span class="sl-hint">0 = no cap. Over the cap, people answer.</span></label>
+    </div>
+    <label class="sl-field"><span class="sl-lab">Shown while waiting for a person</span><textarea class="sl-in" name="offline_note" rows="2"><?= h($s['offline_note']) ?></textarea></label>
+  </div>
+  <div class="sl-card gee-sc gee-wide"><h2 class="sl-ct">Languages it answers in</h2>
+    <div class="gee-langs"><?php foreach (cdp_csLanguages() as $code => $name): ?><label class="gee-chip"><input type="checkbox" name="languages[]" value="<?= h($code) ?>" <?= in_array($code, $langs, true) ? 'checked' : '' ?>><span><?= h($name) ?></span></label><?php endforeach; ?></div>
+  </div>
+  <div class="gee-save"><button type="submit" class="sl-btn"><i class="ic ic-sm i-check" aria-hidden="true"></i>Save settings</button><a class="sl-btn ghost" href="<?= h(sl_url(['tab' => 'overview'])) ?>" data-gee-tab="overview">Cancel</a><span class="mut sm">Mode and switches save as soon as you click them.</span></div>
+</form>
+</section>
+<?php endif; ?>
+
+<section class="gee-panel" data-gee-panel="learning" role="tabpanel" <?= $tab === 'learning' ? '' : 'hidden' ?>>
 <?php
 /* What Mr. GEE is learning (helpers/support_learn.php): questions it could not answer, staff replies to approve,
    the answers it uses, and customers' thumbs. Writes: ajax/support/learn_ajax.php (customer service administrators). */
-$L = $d['learn'] ?? ['ready' => false];
 if (!empty($L['ready'])):
   $LU = 'ajax/support/learn_ajax.php';
   $v = $L['votes'];
@@ -82,48 +163,80 @@ if (!empty($L['ready'])):
 .lrn-form{display:flex;flex-direction:column;gap:8px}.lrn-teach summary{list-style:none;display:inline-flex;cursor:pointer}.lrn-teach[open] summary{margin-bottom:8px}
 </style>
 <?php endif; ?>
-<section class="sl-card flush"><div class="row between" style="padding:14px 16px"><h2 class="sl-ct">Recent AI runs</h2><span class="mut sm"><?php foreach ($d['runStats'] as $r): ?><?= h($r['outcome']) ?> <?= (int) $r['n'] ?> · <?php endforeach; ?>last 7 days</span></div><div class="sl-tw"><table class="sl-table"><thead><tr><th>When</th><th>Kind</th><th>Ticket</th><th>Outcome</th><th>Model</th><th class="num">Tokens</th><th class="num">Time</th></tr></thead><tbody><?php foreach ($d['runs'] as $r): ?><tr><td class="mut"><?= h($r['at']) ?></td><td><?= h($r['kind']) ?></td><td><?php if ($r['ticket_id']): ?><a class="mono" href="<?= h(sl_route('CsTicket', ['id' => $r['ticket_id']])) ?>"><?= h($r['ref']) ?></a><?php else: ?>—<?php endif; ?></td><td><span class="sl-pill <?= $r['ok'] ? 'delivered' : 'overdue' ?>"><?= h($r['outcome']) ?></span><?php if ($r['detail']): ?><div class="mut" style="font-size:13.5px"><?= h(mb_substr($r['detail'], 0, 80)) ?></div><?php endif; ?></td><td class="mono sm"><?= h($r['model'] ?: '—') ?></td><td class="num"><?= sl_num($r['tokens']) ?></td><td class="num"><?= $r['ms'] ? sl_num($r['ms']) . ' ms' : '—' ?></td></tr><?php endforeach; ?><?php if (!$d['runs']): ?><tr><td colspan="7"><div class="sl-empty"><span class="sl-tile"><i class="ic i-ai" aria-hidden="true"></i></span>No AI runs yet<?= $ready ? '' : ': the provider is not configured' ?>.</div></td></tr><?php endif; ?></tbody></table></div></section>
-<?php if ($admin): ?>
-<div class="sl-dialog" id="ai-limits" hidden><form class="sl-modal" data-cs-form="settings" data-cs-url="ajax/support/admin_ajax.php" data-cs-reload role="dialog" aria-label="AI limits" style="width:min(680px,100%)"><b class="fw5"><?= h($d['king']) ?> settings</b>
-<div class="grid cols2" style="gap:10px"><label class="sl-field"><span class="sl-lab">Name</span><input class="sl-in" name="king_name" value="<?= h($s['king_name']) ?>" maxlength="40"></label><label class="sl-field"><span class="sl-lab">Mode</span><label class="sl-sel native"><select name="king_mode"><option value="off" <?= $s['king_mode'] === 'off' ? 'selected' : '' ?>>Off</option><option value="copilot" <?= $s['king_mode'] === 'copilot' ? 'selected' : '' ?>>Helps agents only</option><option value="customer" <?= $s['king_mode'] === 'customer' ? 'selected' : '' ?> <?= $ready ? '' : 'disabled' ?>>Answers customers<?= $ready ? '' : ' (needs a provider key)' ?></option></select><i class="ic ic-sm i-down" aria-hidden="true"></i></label></label></div>
-<label class="sl-field"><span class="sl-lab">Greeting</span><textarea class="sl-in" name="king_greeting" rows="2"><?= h($s['king_greeting']) ?></textarea></label>
-<label class="sl-field"><span class="sl-lab">House rules</span><textarea class="sl-in" name="king_instructions" rows="2"><?= h($s['king_instructions']) ?></textarea></label>
-<div class="grid cols3" style="gap:10px"><label class="sl-field"><span class="sl-lab">Turns before handover</span><input class="sl-in" type="number" min="1" name="king_max_turns" value="<?= h($s['king_max_turns']) ?>"></label><label class="sl-field"><span class="sl-lab">Lookups per answer</span><input class="sl-in" type="number" min="1" name="king_max_rounds" value="<?= h($s['king_max_rounds']) ?>"></label><label class="sl-field"><span class="sl-lab">Answers per day (0 = no cap)</span><input class="sl-in" type="number" min="0" name="king_daily_budget" value="<?= h($s['king_daily_budget']) ?>"></label></div>
-<label class="sl-field"><span class="sl-lab">Languages (codes, comma separated)</span><input class="sl-in" name="languages" value="<?= h($s['languages']) ?>"><span class="sl-hint"><?= h(implode(', ', array_map(fn($k, $v) => "$k = $v", array_keys(cdp_csLanguages()), cdp_csLanguages()))) ?></span></label>
-<label class="sl-field"><span class="sl-lab">Shown while waiting for a person</span><textarea class="sl-in" name="offline_note" rows="2"><?= h($s['offline_note']) ?></textarea></label>
-<div class="row g8"><button type="submit" class="sl-btn">Save</button><button type="button" class="sl-btn ghost" data-sl-close>Cancel</button></div></form></div>
+<?php if (empty($L['ready'])): ?><div class="sl-card"><p class="sl-empty">Learning turns on once customer service is set up and <?= $K ?> has an AI provider.</p></div><?php endif; ?>
+</section>
+
+<section class="gee-panel" data-gee-panel="activity" role="tabpanel" <?= $tab === 'activity' ? '' : 'hidden' ?>>
+<section class="sl-card flush"><div class="row between wrap g8" style="padding:14px 16px"><h2 class="sl-ct">AI runs</h2>
+<?php $kinds = array_values(array_unique(array_column($d['runs'], 'kind'))); $kn = ['king' => 'Customer chat', 'draft' => 'Reply suggestion', 'summary' => 'Summary', 'refine' => 'Text enhancement', 'classify' => 'Language and tags', 'kb_draft' => 'Article draft']; ?>
+<div class="sl-seg boxed" data-gee-kinds><button type="button" class="on" data-kind="">All</button><?php foreach ($kinds as $k): ?><button type="button" data-kind="<?= h($k) ?>"><?= h($kn[$k] ?? ucfirst($k)) ?></button><?php endforeach; ?></div>
+<span class="mut sm"><?php foreach ($d['runStats'] as $r): ?><?= h($r['outcome']) ?> <?= (int) $r['n'] ?> · <?php endforeach; ?>last 7 days</span></div>
+<div class="sl-tw"><table class="sl-table"><thead><tr><th>When</th><th>Kind</th><th>Ticket</th><th>Outcome</th><th>Model</th><th class="num">Tokens</th><th class="num">Time</th></tr></thead><tbody><?php foreach ($d['runs'] as $r): ?><tr data-kind="<?= h($r['kind']) ?>"><td class="mut"><?= h($r['at']) ?></td><td><?= h($kn[$r['kind']] ?? $r['kind']) ?></td><td><?php if ($r['ticket_id']): ?><a class="mono" href="<?= h(sl_route('CsTicket', ['id' => $r['ticket_id']])) ?>"><?= h($r['ref']) ?></a><?php else: ?>—<?php endif; ?></td><td><span class="sl-pill <?= $r['ok'] ? 'delivered' : 'overdue' ?>"><?= h($r['outcome']) ?></span><?php if ($r['detail']): ?><div class="mut" style="font-size:13.5px"><?= h(mb_substr($r['detail'], 0, 120)) ?></div><?php endif; ?></td><td class="mono sm"><?= h($r['model'] ?: '—') ?></td><td class="num"><?= sl_num($r['tokens']) ?></td><td class="num"><?= $r['ms'] ? sl_num($r['ms']) . ' ms' : '—' ?></td></tr><?php endforeach; ?><?php if (!$d['runs']): ?><tr><td colspan="7"><div class="sl-empty"><span class="sl-tile"><i class="ic i-ai" aria-hidden="true"></i></span>No AI runs yet<?= $ready ? '' : ': the provider is not configured' ?>.</div></td></tr><?php endif; ?></tbody></table></div></section>
+</section>
+</div>
 <script>
 (function () {
-  // The switch's new state is decided here, from its state BEFORE the click.
-  // This listener runs in the capture phase, so it always sees the switch
-  // before swiftlane.js flips it (that file loads after this page, so a
-  // plain listener here used to read the old state and save it back: the
-  // Mr. GEE switch "would not turn on").
+  /* tabs: no reload, the URL keeps ?tab= so a refresh or a shared link lands on the same tab */
+  var panels = document.querySelectorAll('[data-gee-panel]');
+  function show(t) {
+    if (!document.querySelector('[data-gee-panel="' + t + '"]')) return false;
+    panels.forEach(function (p) { p.hidden = p.getAttribute('data-gee-panel') !== t; });
+    document.querySelectorAll('.gee-tabs [data-gee-tab]').forEach(function (a) { var on = a.getAttribute('data-gee-tab') === t; a.classList.toggle('on', on); a.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    var u = new URL(location.href); u.searchParams.set('tab', t); u.hash = ''; history.replaceState(null, '', u);
+    return true;
+  }
+  document.addEventListener('click', function (e) { var a = e.target.closest('[data-gee-tab]'); if (a && show(a.getAttribute('data-gee-tab'))) { e.preventDefault(); window.scrollTo({ top: 0 }); } });
+  if (location.hash === '#learning') show('learning');
+  /* activity: filter by kind */
+  var kinds = document.querySelector('[data-gee-kinds]');
+  if (kinds) kinds.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    kinds.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    var k = b.getAttribute('data-kind');
+    document.querySelectorAll('tr[data-kind]').forEach(function (tr) { tr.hidden = k !== '' && tr.getAttribute('data-kind') !== k; });
+  });
+})();
+</script>
+<?php if ($admin): ?>
+<script>
+(function () {
+  // Capture phase: this runs before swiftlane.js flips .sl-toggle, so the new state is decided from the state
+  // BEFORE the click; the switch is marked busy so swiftlane.js leaves it alone.
   function setSwitch(sw, on) { sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false'); }
-  function save(data, sw, want) {
-    // Flip it now and mark it busy: swiftlane.js skips busy switches, so it
-    // cannot flip it a second time.
+  function save(data, sw, want, reload) {
     if (sw) { setSwitch(sw, want); sw.setAttribute('aria-busy', 'true'); }
-    CS.post(CS.admin, 'settings', data).then(function (j) {
-      if (!j.success && sw) { setSwitch(sw, !want); sw.removeAttribute('aria-busy'); }
+    return CS.post(CS.admin, 'settings', data).then(function (j) {
+      if (sw) sw.removeAttribute('aria-busy');
+      if (!j.success && sw) setSwitch(sw, !want);
       SL.toast(j.success ? 'Saved' : j.message, !j.success);
-      if (j.success) setTimeout(function () { location.reload(); }, 300);
+      if (j.success && reload) setTimeout(function () { location.reload(); }, 300);
     }).catch(function () {
       if (sw) { setSwitch(sw, !want); sw.removeAttribute('aria-busy'); }
       SL.toast('Network error. Please try again.', true);
     });
   }
+  function flip(sw) {
+    if (sw.getAttribute('aria-busy') === 'true') return;
+    var want = !sw.classList.contains('on'), key = sw.getAttribute('data-ai-set'), d = {};
+    d[key] = want ? 1 : 0;
+    if (key === 'copilot_enabled' && want && <?= json_encode($mode === 'off') ?>) d.king_mode = 'copilot';
+    save(d, sw, want, key === 'copilot_enabled');
+  }
   document.addEventListener('click', function (e) {
-    var sw = e.target.closest('[data-ai-key]');
-    if (sw) {
-      if (sw.getAttribute('aria-busy') === 'true') return;
-      var want = !sw.classList.contains('on'), key = sw.getAttribute('data-ai-key');
-      if (key === 'agent') save({ king_mode: want ? 'customer' : 'copilot' }, sw, want);
-      else save(want ? { copilot_enabled: 1, king_mode: '<?= $s['king_mode'] === 'off' ? 'copilot' : h($s['king_mode']) ?>' } : { copilot_enabled: 0 }, sw, want);
-      return;
+    var sw = e.target.closest('[data-ai-set]');
+    if (sw) { e.stopPropagation(); flip(sw); return; }
+    var m = e.target.closest('[data-ai-mode]');
+    if (m && !m.classList.contains('on')) {
+      var want = m.getAttribute('data-ai-mode');
+      if (want === 'off' && !confirm('Switch <?= $K ?> off? Customers are then answered by people only, and the team tools stop.')) return;
+      document.querySelectorAll('[data-ai-mode]').forEach(function (b) { b.classList.toggle('on', b === m); b.setAttribute('aria-checked', b === m ? 'true' : 'false'); });
+      save(want === 'off' ? { king_mode: 'off' } : { king_mode: want, copilot_enabled: 1 }, null, true, true);
     }
-    if (e.target.closest('[data-ai-all]')) save({ king_mode: 'customer', copilot_enabled: 1 });
   }, true);
+  document.addEventListener('keydown', function (e) {
+    var sw = e.target.closest && e.target.closest('[data-ai-set]');
+    if (sw && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); flip(sw); }
+  });
 })();
 </script>
 <?php endif; ?>
