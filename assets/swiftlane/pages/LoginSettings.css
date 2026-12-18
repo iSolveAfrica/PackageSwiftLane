@@ -37,3 +37,19 @@
 /* Sign-in methods */
 .ls-auth { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
 .sl-ch + .ls-auth { border-top: 0; padding-top: 0; }
+/* Replace a picture (click its thumbnail) and pick the pages it shows on */
+.ls-rep{display:block;position:relative;cursor:pointer;overflow:hidden}
+.ls-rep input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ls-rep span{position:absolute;inset:auto 6px 6px 6px;display:flex;align-items:center;justify-content:center;gap:5px;padding:4px 6px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-size:12.5px;font-weight:600;opacity:0;transition:opacity .15s;pointer-events:none}
+.ls-rep span .ic{background:#fff}
+.ls-rep:hover span,.ls-rep:focus-within span{opacity:1}
+@media (hover:none){.ls-rep span{opacity:1}}
+.ls-pgs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;margin-top:2px}
+.ls-pgc{display:inline-flex;cursor:pointer}
+.ls-pgc input{position:absolute;opacity:0;width:1px;height:1px}
+.ls-pgc span{padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);background:var(--card);transition:all .15s}
+.ls-pgc input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.ls-pgc input:focus-visible+span{outline:2px solid var(--sky-ink);outline-offset:2px}
+.ls-pgc.nopics span{text-decoration:line-through;text-decoration-color:var(--muted)}
+.ls-drop.drag{border-color:var(--ink);background:var(--active,var(--field))}
+.ls-prog{font-size:13.5px;font-weight:600;color:var(--ink)}

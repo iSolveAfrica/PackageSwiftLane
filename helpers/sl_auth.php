@@ -53,10 +53,22 @@ function sl_settingSet(string $key, $value, ?int $by = null): bool
 function sl_loginDefaultSlides(): array
 {
     return [
-        ['cls' => 'bg-plane', 'url' => '', 'title' => 'Air freight, twice a week', 'sub' => 'New York to Accra in 5 to 7 days', 'on' => true],
-        ['cls' => 'bg-ship', 'url' => '', 'title' => 'Sea freight for big loads', 'sub' => 'Monthly containers, Newark to Tema', 'on' => true],
-        ['cls' => 'bg-wh', 'url' => '', 'title' => 'Your own US address', 'sub' => 'Shop online, we receive and ship it', 'on' => true],
+        ['cls' => 'bg-plane', 'url' => '', 'title' => 'Air freight, twice a week', 'sub' => 'New York to Accra in 5 to 7 days', 'on' => true, 'pages' => []],
+        ['cls' => 'bg-ship', 'url' => '', 'title' => 'Sea freight for big loads', 'sub' => 'Monthly containers, Newark to Tema', 'on' => true, 'pages' => []],
+        ['cls' => 'bg-wh', 'url' => '', 'title' => 'Your own US address', 'sub' => 'Shop online, we receive and ship it', 'on' => true, 'pages' => []],
     ];
+}
+
+/** The auth pages a picture can be assigned to. */
+function sl_loginPageKeys(): array
+{
+    return ['login', 'register', 'forgot', 'otp'];
+}
+
+/** Is this slide assigned to $page? (No assignment = every page.) */
+function sl_loginSlideOn(array $s, string $page): bool
+{
+    return !empty($s['on']) && (empty($s['pages']) || in_array($page, $s['pages'], true));
 }
 
 /** Every configured slide (on and off), normalised. */
@@ -81,6 +93,8 @@ function sl_loginSlidesAll(): array
             'title' => mb_substr((string) ($s['title'] ?? ''), 0, 80),
             'sub' => mb_substr((string) ($s['sub'] ?? ''), 0, 120),
             'on' => !empty($s['on']),
+            // Pages this picture is assigned to; empty = every page that shows pictures.
+            'pages' => array_values(array_intersect(sl_loginPageKeys(), (array) ($s['pages'] ?? []))),
         ];
     }
     return $out ?: sl_loginDefaultSlides();
@@ -108,7 +122,7 @@ function sl_loginLook(): array
 function sl_loginPictures(string $page): array
 {
     $look = sl_loginLook();
-    $slides = array_values(array_filter(sl_loginSlidesAll(), fn($s) => $s['on']));
+    $slides = array_values(array_filter(sl_loginSlidesAll(), fn($s) => sl_loginSlideOn($s, $page)));
     $n = max(1, count($slides));
     $style = '--sl-blur:' . round($look['blur'] * 0.16, 1) . 'px;--sl-dim:' . round($look['dim'] / 100, 2) . ';--sl-cycle:' . ($look['interval'] * $n) . 's;';
     return [
@@ -329,7 +343,17 @@ function sl_prefs(int $userId): array
 /** Validate and store an uploaded image under assets/uploads/<subdir>/. Returns ['ok', 'path' (relative to app root) | 'error']. */
 function sl_storeImage(array $file, string $subdir, string $prefix, int $maxBytes = 5242880): array
 {
-    if (empty($file['tmp_name']) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+    $err = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+        return ['ok' => false, 'error' => 'The file is larger than this server accepts (' . ini_get('upload_max_filesize') . '). Use a smaller picture.'];
+    }
+    if ($err === UPLOAD_ERR_PARTIAL) {
+        return ['ok' => false, 'error' => 'The upload was cut off. Try again.'];
+    }
+    if ($err === UPLOAD_ERR_NO_TMP_DIR || $err === UPLOAD_ERR_CANT_WRITE) {
+        return ['ok' => false, 'error' => 'The server could not store the upload (temporary folder). Ask your host to check PHP uploads.'];
+    }
+    if (empty($file['tmp_name']) || $err !== UPLOAD_ERR_OK) {
         return ['ok' => false, 'error' => 'No file was uploaded.'];
     }
     if ((int) $file['size'] > $maxBytes) {
@@ -343,6 +367,9 @@ function sl_storeImage(array $file, string $subdir, string $prefix, int $maxByte
     $dir = CDP_ROOT . '/assets/uploads/' . trim($subdir, '/') . '/';
     if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
         return ['ok' => false, 'error' => 'The upload folder cannot be created.'];
+    }
+    if (!is_writable($dir)) {
+        return ['ok' => false, 'error' => 'The folder assets/uploads/' . trim($subdir, '/') . ' is not writable by PHP. Set it to 755 (owned by the web user) and try again.'];
     }
     $name = preg_replace('/[^a-z0-9_]/', '', strtolower($prefix)) . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '.' . $types[$info[2]];
     if (!@move_uploaded_file($file['tmp_name'], $dir . $name)) {
