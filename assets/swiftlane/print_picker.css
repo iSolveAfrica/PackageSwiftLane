@@ -1,4 +1,4 @@
-/* Customer print centre (views/sl/pages/MyPrint.php) */
+/* Print picker (partials/print_picker.php) and the customer print centre (MyPrint) */
 .mp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
 .mp-kpi{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .mp-kpi b{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;display:block;line-height:1.1}
@@ -41,3 +41,12 @@
   .mp-bar .sl-btn{flex:1 1 auto;justify-content:center}
   .mp-quick>.mut{display:none}
 }
+/* Staff: Print tab on a customer's profile (CustomerProfile) */
+.cp-print .mp-lh{border-top:1px solid var(--line)}
+.cp-pf{display:flex;flex-wrap:wrap;gap:8px;margin:0 16px 12px;align-items:center}
+.cp-pf input,.cp-pf select{height:34px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:0 10px;font:inherit;font-size:14px;min-width:0}
+.cp-pf input{flex:1 1 200px;max-width:320px}
+.cp-print .mp-bar{margin:12px 12px 12px}
+.cp-print .mp-row{grid-template-columns:auto auto minmax(0,1.4fr) minmax(120px,.8fr) minmax(110px,.8fr) auto}
+.cp-print .mp-w{display:none}
+@media (max-width:900px){.cp-print .mp-row{grid-template-columns:auto auto minmax(0,1fr) auto}}

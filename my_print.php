@@ -19,7 +19,7 @@ $q = mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 100);
 $rows = sl_printPickerRows((int) $_SESSION['userid'], $q, $filter, $mode, $pay);
 $preset = sl_printItems($_GET['items'] ?? '');
 $opt = sl_labelOptions();
-sl_render('MyPrint', ['id' => 'myprint', 'title' => 'Print centre', 'board' => 'MyPrint', 'scripts' => ['dataJs/sl/my_print.js']], [
+sl_render('MyPrint', ['id' => 'myprint', 'title' => 'Print centre', 'board' => 'MyPrint'], [
     'rows' => $rows, 'q' => $q, 'filter' => $filter, 'mode' => $mode, 'pay' => $pay,
     'preset' => array_flip(array_map(fn($x) => ($x[0] === 'air' ? 'a' : 'p') . $x[1], $preset['order'])),
     'size' => $opt['big']['size'] === '12' ? '12' : '46', 'max' => SL_PRINT_BATCH_MAX,
