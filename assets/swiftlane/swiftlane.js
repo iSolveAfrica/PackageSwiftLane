@@ -494,7 +494,7 @@
         });
       });
     }
-    var list = document.querySelectorAll(sel);
+    var list = Array.prototype.filter.call(document.querySelectorAll(sel), function (g) { return !g.matches('[data-masonry]:not([data-masonry="off"]),.sl-masonry'); }); /* masonry grids pack themselves */
     if (!list.length) return;
     var pending = false, touched = [];
     function all() {
