@@ -752,3 +752,18 @@ textarea.sl-in{height:96px;padding:10px 12px;resize:vertical}
   .cs-nav-extra .cs-side{flex-direction:row;flex-wrap:wrap}
   .cs-nav-extra .cs-sep,.cs-nav-extra .cs-side .h{display:none}
 }
+/* Big sections (more than 3 links): their own sidebar view with a way back (views/sl/inc/nav_groups.php) */
+.sl-nav a.sl-nav-drill .sl-nav-chev{margin-left:auto;flex:none}
+.sl-nav a.sl-nav-drill .cnt+.sl-nav-chev{margin-left:6px}
+.sl-nav a.sl-nav-drill.has-active{font-weight:500}
+.sl-side.is-drilled>:not(.sl-drill):not(.nav-x):not(.me-card){display:none}
+.sl-drill{display:flex;flex-direction:column;gap:6px;animation:sl-drill-in .18s ease-out}
+.sl-drill[hidden]{display:none}
+.sl-drill-back{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;height:34px;padding:0 10px;border:0;border-radius:var(--r-sm);background:none;color:var(--ink-2);font:inherit;font-size:14px;cursor:pointer}
+.sl-drill-back:hover{background:var(--hover);color:var(--ink)}
+.sl-drill-back:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.sl-drill-hd{display:flex;align-items:center;gap:10px;padding:6px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:4px;font-size:16px}
+.sl-drill-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--hover);flex:none}
+.sl-drill-list .cnt{margin-left:auto}
+@keyframes sl-drill-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.sl-drill{animation:none}}
