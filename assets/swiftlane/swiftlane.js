@@ -373,39 +373,75 @@
     });
   }
   nameTables(); window.addEventListener('resize', nameTables);
-  /* ---------- masonry grids: short cards stack instead of leaving holes ---------- */
+  /* ---------- masonry engine: short cards stack up instead of leaving holes ----------
+     Applies to .sl-masonry, .hb-g, the 12-column widget grids (.swl-ops-widgets, whose cards
+     span full / half / third) and anything marked data-masonry. Each card gets
+     grid-row-end:span <its height> on 1px rows, so the browser's own placement packs them;
+     full-width cards still sit on their own row. Grids and cards added later (AJAX-drawn pages)
+     are picked up automatically, and every change is laid out once per frame.
+     A grid opts out with data-masonry="off"; window.SLMasonry.refresh() forces a pass. */
   (function () {
-    var sel = '.sl-masonry,.hb-g';
+    var sel = '.sl-masonry,.hb-g,.swl-ops-widgets,[data-masonry]';
+    var dirty = new Set(), queued = false, seen = new WeakSet();
+    var ro = window.ResizeObserver ? new ResizeObserver(function (es) {
+      es.forEach(function (e) { var g = e.target.matches(sel) ? e.target : e.target.parentElement; if (g && g.matches(sel)) mark(g); });
+    }) : null;
+    function off(g) { return g.getAttribute('data-masonry') === 'off'; }
+    function reset(g, kids) {
+      g.classList.remove('is-masonry');
+      kids.forEach(function (k) { k.style.gridRowEnd = ''; k.style.minHeight = ''; });
+    }
     function lay(g) {
-      var cs = getComputedStyle(g), cols = cs.gridTemplateColumns.split(' ').length;
-      var gap = parseFloat(cs.columnGap) || 16, kids = Array.prototype.slice.call(g.children);
+      if (!g.isConnected) return;
+      var kids = Array.prototype.filter.call(g.children, function (k) { return k.offsetParent !== null || getComputedStyle(k).position === 'fixed'; });
+      if (off(g) || kids.length < 2) { reset(g, Array.prototype.slice.call(g.children)); return; }
+      var gw = g.getBoundingClientRect().width;
+      /* one column (phone, or every card full width): nothing to pack */
+      if (kids.every(function (k) { return k.getBoundingClientRect().width >= gw - 2; })) { reset(g, kids); return; }
+      var cs = getComputedStyle(g), gap = parseFloat(cs.rowGap) || parseFloat(cs.columnGap) || 16;
       kids.forEach(function (k) { k.style.minHeight = ''; });
-      g.classList.toggle('is-masonry', cols > 1);
-      if (cols < 2) { kids.forEach(function (k) { k.style.gridRowEnd = ''; }); return; }
-      kids.forEach(function (k) { k.style.gridRowEnd = 'span ' + Math.max(1, Math.ceil(k.getBoundingClientRect().height + gap)); });
-      /* close the holes: the last card in each column grows to the grid's bottom edge */
-      var last = {}, bottom = 0;
-      kids.forEach(function (k) {
-        if (k.offsetParent === null) return;
-        var r = k.getBoundingClientRect(); bottom = Math.max(bottom, r.bottom);
-        var key = Math.round(r.left) + ':' + Math.round(r.right);
-        if (!last[key] || r.bottom > last[key].r.bottom) last[key] = { k: k, r: r };
-      });
-      Object.keys(last).forEach(function (key) {
-        var it = last[key], d = bottom - it.r.bottom;
-        if (d > 1) it.k.style.minHeight = Math.round(it.r.height + d) + 'px';
+      var hs = kids.map(function (k) { return k.getBoundingClientRect().height; }); /* read all, then write all */
+      g.classList.add('is-masonry');
+      kids.forEach(function (k, i) { k.style.gridRowEnd = 'span ' + Math.max(1, Math.ceil(hs[i] + gap)); });
+      /* even out the bottom edge: a card with nothing below it in any column it covers grows
+         to the lowest card (a full-width card higher up is never stretched) */
+      var rs = kids.map(function (k) { return k.getBoundingClientRect(); });
+      var bottom = Math.max.apply(null, rs.map(function (r) { return r.bottom; }));
+      rs.forEach(function (r, i) {
+        var below = rs.some(function (q, j) { return j !== i && q.top >= r.bottom - 1 && q.left < r.right - 1 && r.left < q.right - 1; });
+        var d = bottom - r.bottom;
+        if (!below && d > 1 && d < 1200) kids[i].style.minHeight = Math.round(r.height + d) + 'px';
       });
     }
-    var grids = document.querySelectorAll(sel);
-    if (!grids.length) return;
-    var ro = window.ResizeObserver ? new ResizeObserver(function (es) {
-      es.forEach(function (e) { var g = e.target.closest(sel); if (g) lay(g); });
-    }) : null;
-    Array.prototype.forEach.call(grids, function (g) {
-      lay(g);
-      if (ro) { ro.observe(g); Array.prototype.forEach.call(g.children, function (k) { ro.observe(k); }); }
-    });
-    window.addEventListener('load', function () { Array.prototype.forEach.call(grids, lay); });
+    function flush() {
+      queued = false;
+      var gs = Array.from(dirty); dirty.clear();
+      gs.forEach(lay);
+    }
+    function mark(g) { dirty.add(g); if (!queued) { queued = true; requestAnimationFrame(flush); } }
+    function watch(g) {
+      if (!seen.has(g)) { seen.add(g); if (ro) ro.observe(g); }
+      if (ro) Array.prototype.forEach.call(g.children, function (k) { if (!seen.has(k)) { seen.add(k); ro.observe(k); } });
+      mark(g);
+    }
+    function scan(root) {
+      if (root.nodeType !== 1) return;
+      if (root.matches(sel)) watch(root);
+      Array.prototype.forEach.call(root.querySelectorAll(sel), watch);
+    }
+    scan(document.body);
+    if (window.MutationObserver) {
+      new MutationObserver(function (ms) {
+        ms.forEach(function (m) {
+          if (m.type === 'attributes') { if (m.target.matches(sel)) watch(m.target); return; }
+          if (m.target.nodeType === 1 && m.target.matches(sel)) watch(m.target);
+          m.addedNodes.forEach(scan);
+        });
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-masonry'] });
+    }
+    window.addEventListener('load', function () { scan(document.body); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { scan(document.body); });
+    window.SLMasonry = { refresh: function (el) { scan(el || document.body); } };
   })();
   /* ---------- balance side-by-side columns (.split, .fr-split, .mt, .sl-balance, card grids) ----------
      Cards sharing a row end on the same line. A short companion column next to a very long one
