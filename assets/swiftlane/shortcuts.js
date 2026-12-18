@@ -4,7 +4,7 @@
   if (!dock) return;
   document.querySelectorAll('.sl-rail [aria-label]').forEach(function (item) { item.dataset.slTip = item.getAttribute('aria-label'); item.removeAttribute('title'); });
   var lists = [dock.querySelector('.sl-shortcuts-list'), document.querySelector('.sl-mobile-shortcuts .sl-shortcuts-list')].filter(Boolean);
-  var links = Array.from(document.querySelectorAll('.sl-nav-group .sl-nav a[data-shortcut-id]'));
+  var links = Array.from(document.querySelectorAll('.sl-nav-group .sl-nav a[data-shortcut-id], .sl-drill .sl-nav a[data-shortcut-id]'));
   var byId = new Map(links.map(function (link) { return [link.dataset.shortcutId, link]; }));
   var key = 'sl.shortcuts.' + dock.dataset.shortcutsUser;
   var saved = [];
