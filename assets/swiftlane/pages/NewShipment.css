@@ -115,3 +115,21 @@
   .ns-price{position:static}
 }
 .ns-unsaved{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:13px}.ns-unsaved small{flex-basis:100%;color:var(--muted)}
+
+/* Section frames: one calm family of blues and greens so each block is easy to find (shipment number,
+   sender and recipient, tracking and items, pricing, photos). Tinted border, soft wash at the top and
+   an accent edge; colour-mix keeps them right in light and dark themes. */
+.ns-top{--ns-c:#2F7FC8}
+.ns-s1{--ns-c:#16938A}
+.ns-s2{--ns-c:#5466CF}
+.ns-price{--ns-c:#2E9466}
+.ns-s4{--ns-c:#6B7A90}
+.sl-card.ns-top,.sl-card.ns-s1,.sl-card.ns-s2,.sl-card.ns-price,.sl-card.ns-s4{
+  border:1.5px solid color-mix(in srgb,var(--ns-c) 42%,var(--line));
+  background:linear-gradient(180deg,color-mix(in srgb,var(--ns-c) 7%,var(--card)) 0,var(--card) 140px);
+  box-shadow:inset 4px 0 0 var(--ns-c);
+}
+.ns-s1>.row:first-child .sl-ct,.ns-s2>.row:first-child .sl-ct,.ns-price>.row:first-child .sl-ct,.ns-s4>.row:first-child .sl-ct{display:flex;align-items:center;gap:8px}
+.ns-s1>.row:first-child .sl-ct::before,.ns-s2>.row:first-child .sl-ct::before,.ns-price>.row:first-child .sl-ct::before,.ns-s4>.row:first-child .sl-ct::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--ns-c);flex:none}
+.ns-s1>.row:first-child .sl-badge,.ns-s2>.row:first-child .sl-badge,.ns-price>.row:first-child .sl-badge,.ns-s4>.row:first-child .sl-badge{background:color-mix(in srgb,var(--ns-c) 14%,var(--card));color:color-mix(in srgb,var(--ns-c) 78%,var(--ink));border-color:transparent}
+@media (forced-colors:active){.sl-card.ns-top,.sl-card.ns-s1,.sl-card.ns-s2,.sl-card.ns-price,.sl-card.ns-s4{border:2px solid CanvasText;box-shadow:none}}
