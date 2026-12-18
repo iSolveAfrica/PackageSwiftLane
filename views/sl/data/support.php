@@ -59,6 +59,48 @@ function sl_csLeft(array $clock): array
     return [$fmt($diff) . ' left', $st === 'warning' || $diff < 3600 ? 'warn' : 'ok'];
 }
 
+/**
+ * Everything the live SLA monitor on a ticket draws: the first-response and
+ * resolution clocks as start / due / end stamps, and the next-reply clock as
+ * the time the customer has been waiting on us (or that nothing is pending).
+ * Stamps are Unix seconds so the page can keep counting without reloading.
+ */
+function sl_csSlaViz($t, array $sla, int $waitFrom, int $lastCustTs, int $lastAgentTs, string $lastAgentBy, array $gaps): array
+{
+    $created = strtotime($t->created_at) ?: time();
+    $resolved = in_array($t->status, ['resolved', 'closed'], true);
+    $firstDue = strtotime((string) $t->sla_first_due) ?: $created + 4 * 3600;
+    $firstMet = $t->human_first_response_at ? strtotime($t->human_first_response_at) : 0;
+    $resDue = strtotime((string) $t->sla_resolve_due) ?: $created + 48 * 3600;
+    $resEnd = $resolved ? (strtotime((string) $t->resolved_at) ?: (strtotime((string) $t->last_activity_at) ?: time())) : 0;
+    $nextTarget = max(5, (int) cdp_csSetting('sla_next_' . $t->priority, (string) cdp_csSetting('sla_first_' . $t->priority, '240')));
+    // Who has the ball: us (customer waiting), the customer, or nobody.
+    if ($resolved) {
+        $mode = 'done';
+    } elseif ($t->status === 'pending_customer') {
+        $mode = 'customer';
+    } elseif ($waitFrom) {
+        $mode = 'waiting';
+    } elseif (!$lastAgentTs && !$lastCustTs && !$firstMet) {
+        $waitFrom = $created;
+        $mode = 'waiting';
+    } else {
+        $mode = 'idle';
+    }
+    $gaps = array_slice($gaps, -14);
+    $vals = array_column($gaps, 'm');
+    return [
+        'now' => time(),
+        'first' => ['start' => $created, 'due' => $firstDue, 'end' => $firstMet, 'state' => $sla['first']['state'] ?? 'ok', 'target' => max(1, (int) round(($firstDue - $created) / 60))],
+        'next' => ['mode' => $mode, 'since' => $mode === 'waiting' ? $waitFrom : ($mode === 'customer' ? ($lastAgentTs ?: strtotime((string) $t->last_activity_at)) : 0),
+            'target' => $nextTarget, 'lastAgent' => $lastAgentTs, 'lastBy' => $lastAgentBy, 'lastCust' => $lastCustTs, 'gaps' => $gaps,
+            'avg' => $vals ? (int) round(array_sum($vals) / count($vals)) : null, 'worst' => $vals ? max($vals) : null,
+            'met' => $vals ? count(array_filter($vals, fn($v) => $v <= $nextTarget)) : 0],
+        'resolve' => ['start' => $created, 'due' => $resDue, 'end' => $resEnd, 'state' => $sla['resolve']['state'] ?? 'ok', 'paused' => (int) $t->sla_paused_minutes,
+            'isPaused' => ($sla['resolve']['state'] ?? '') === 'paused', 'target' => max(1, (int) round(($resDue - $created) / 60))],
+    ];
+}
+
 function sl_csMinutes($m): string
 {
     if ($m === null) return '—';
@@ -165,6 +207,9 @@ function sl_csTicketData($user, $core, int $id): array
     $thread = [];
     $notes = 0;
     $files = 0;
+    $lastCustTs = $lastAgentTs = $waitFrom = 0;
+    $lastAgentBy = '';
+    $replyGaps = [];
     foreach ($msgs as $m) {
         $when = sl_date($m['created_at'], 'M j · H:i');
         $files += count((array) $m['attachments']);
@@ -177,6 +222,18 @@ function sl_csTicketData($user, $core, int $id): array
         $cls = $isNote ? 'note' : (in_array($m['author_type'], ['staff', 'king'], true) ? 'me' : '');
         $who = $m['author'] ?: ucfirst($m['author_type']);
         $ini = strtoupper(implode('', array_map(fn($w) => mb_substr($w, 0, 1), array_slice(preg_split('/\s+/', trim((string) $who)) ?: [], 0, 2)))) ?: '?';
+        if (!$isNote) {
+            $ts = strtotime($m['created_at']);
+            if ($m['author_type'] === 'customer') {
+                $lastCustTs = $ts;
+                if (!$waitFrom) $waitFrom = $ts;
+            } elseif (in_array($m['author_type'], ['staff', 'king'], true)) {
+                if ($waitFrom) $replyGaps[] = ['m' => max(0, (int) round(($ts - $waitFrom) / 60)), 'by' => $m['author'] ?: ucfirst($m['author_type']), 'at' => sl_date($m['created_at'], 'M j · H:i')];
+                $waitFrom = 0;
+                $lastAgentTs = $ts;
+                $lastAgentBy = $m['author'] ?: ucfirst($m['author_type']);
+            }
+        }
         $thread[] = ['kind' => 'msg', 'cls' => $cls, 'note' => $isNote, 'who' => $who, 'when' => $when, 'body' => $m['body'], 'id' => $m['id'],
             'author_type' => (string) $m['author_type'], 'initials' => $ini, 'time' => sl_date($m['created_at'], 'H:i'), 'day' => sl_date($m['created_at'], 'D j M Y'),
             'files' => array_map(fn($a) => ['name' => $a['name'] ?? 'file', 'href' => 'ajax/support/file.php?t=' . urlencode($a['token'] ?? '')], (array) $m['attachments'])];
@@ -225,6 +282,7 @@ function sl_csTicketData($user, $core, int $id): array
     ];
     $d['thread'] = $thread;
     $d['sla'] = ['first' => $first, 'resolve' => $resolve, 'resolvePct' => $resolvePct, 'resolveHours' => round($resolveTotal / 3600), 'next' => $nextDue, 'policy' => $sla['policy']];
+    $d['slaViz'] = sl_csSlaViz($t, $sla, $waitFrom, $lastCustTs, $lastAgentTs, $lastAgentBy, $replyGaps);
     $d['viewers'] = $viewers;
     $d['customer'] = $customer;
     $d['links'] = $links;

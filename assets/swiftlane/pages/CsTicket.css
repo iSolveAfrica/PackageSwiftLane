@@ -3,7 +3,6 @@
 .tk-sel{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--field);font-size:15px;color:var(--ink)}
 .tk-sel b{font-weight:500}
 .tk-sla{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.tk-sla>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--field);display:flex;flex-direction:column;gap:6px}
 .tk-tabs{display:flex;gap:18px;border-bottom:1px solid var(--line)}
 .tk-tabs a{padding:0 0 10px;font-size:15.5px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent}
 .tk-tabs a.on{color:var(--ink);border-bottom-color:var(--ink)}
@@ -171,3 +170,51 @@
 .tk-ask-form textarea{flex:1;min-height:36px;max-height:140px;resize:none;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14.5px}
 .tk-ask-form textarea:focus{outline:2px solid color-mix(in srgb,#9b6df0 50%,transparent);outline-offset:0}
 .tk-ask-form.busy button{opacity:.6;pointer-events:none}
+
+/* ---- Live SLA monitor (partials/cs_sla.php) -------------------------------------------------- */
+.tk-sla .ov-pill{white-space:nowrap;flex:none}
+.tk-sla .ov-pill.info{background:var(--sky-bg);color:var(--sky-ink)}
+.tk-sl-card{--tone:var(--green-ink);--tone-bg:var(--green-bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card);display:flex;flex-direction:column;gap:10px;min-width:0;position:relative;overflow:hidden}
+.tk-sl-card::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--tone)}
+.tk-sl-card.t-warn{--tone:var(--amber-ink);--tone-bg:var(--amber-bg)}
+.tk-sl-card.t-bad{--tone:var(--red-ink);--tone-bg:var(--red-bg)}
+.tk-sl-card.t-paused,.tk-sl-card.m-customer{--tone:var(--sky-ink);--tone-bg:var(--sky-bg)}
+.tk-sl-card.m-done{--tone:var(--muted);--tone-bg:var(--field)}
+.tk-sl-card.t-bad{background:linear-gradient(180deg,color-mix(in srgb,var(--red-bg) 55%,var(--card)),var(--card) 60%)}
+.tk-sl-card header{display:flex;align-items:center;gap:8px;min-width:0}
+.tk-sl-card header b{font-size:14.5px;white-space:nowrap}
+.tk-sl-card header .sm{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-sl-ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--tone-bg);color:var(--tone);flex:none}
+.tk-sl-body{display:flex;align-items:center;gap:12px;min-width:0}
+.tk-sl-body .col{min-width:0;gap:2px}
+.tk-sl-big{font-size:20px;font-weight:650;letter-spacing:-.01em;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--ink)}
+.tk-sl-big small{font-size:13px;font-weight:500}
+.tk-sl-body small.mut{font-size:12.5px;line-height:1.35}
+.tk-sl-ringw{position:relative;width:58px;height:58px;flex:none}
+.tk-sl-ring{width:58px;height:58px;transform:rotate(-90deg)}
+.tk-sl-ring circle{fill:none;stroke-width:7}
+.tk-sl-ring .bg{stroke:var(--field)}
+.tk-sl-ring .arc{stroke:var(--tone);stroke-linecap:round;transition:stroke-dashoffset .8s ease}
+.tk-sl-ringv{position:absolute;inset:0;display:grid;place-items:center;font-size:12.5px;font-weight:650;color:var(--tone);font-variant-numeric:tabular-nums}
+.tk-sl-rule{position:relative;height:8px;border-radius:99px;background:var(--field);overflow:visible}
+.tk-sl-rule .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--tone);transition:width .8s ease}
+.tk-sl-rule .zone{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--amber-ink) 22%,transparent) 0 4px,transparent 4px 8px)}
+.tk-sl-rule .tgt{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:2px;background:var(--ink)}
+.tk-sl-axis{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tk-sl-axis span:last-child{text-align:right}
+.tk-sl-calm{width:58px;height:58px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--field);color:var(--muted)}
+.tk-sl-calm.c-green{background:var(--green-bg);color:var(--green-ink)}
+.tk-sl-calm.c-sky{background:var(--sky-bg);color:var(--sky-ink)}
+.tk-sl-calm .ic{width:24px;height:24px}
+.tk-sl-pulse{width:10px;height:10px;border-radius:50%;background:var(--tone);box-shadow:0 0 0 0 color-mix(in srgb,var(--tone) 55%,transparent);animation:tkPulse 1.6s infinite}
+@keyframes tkPulse{70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.tk-sl-card.m-waiting .tk-sl-ring .arc{animation:tkBreath 2.4s ease-in-out infinite}
+@keyframes tkBreath{50%{opacity:.55}}
+.tk-sl-bars{display:flex;flex-direction:column;gap:6px;border-top:1px dashed var(--line);padding-top:8px}
+.tk-sl-barsw{position:relative;height:34px;display:flex;align-items:flex-end;gap:3px}
+.tk-sl-barsw .b{flex:1 1 0;max-width:16px;border-radius:3px 3px 1px 1px;background:color-mix(in srgb,var(--green-ink) 70%,transparent)}
+.tk-sl-barsw .b.late{background:color-mix(in srgb,var(--red-ink) 75%,transparent)}
+.tk-sl-barsw .b.live{background:repeating-linear-gradient(-45deg,var(--tone) 0 3px,color-mix(in srgb,var(--tone) 45%,transparent) 3px 6px);animation:tkBreath 2.4s ease-in-out infinite}
+.tk-sl-barsw .tgtl{position:absolute;left:0;right:0;border-top:1.5px dashed var(--ink-2);opacity:.55;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.tk-sl-pulse,.tk-sl-card.m-waiting .tk-sl-ring .arc,.tk-sl-barsw .b.live{animation:none}}
+@media (max-width:1280px) and (min-width:981px){.tk-sl-ringw,.tk-sl-ring,.tk-sl-calm{width:48px;height:48px}.tk-sl-big{font-size:17px}}
