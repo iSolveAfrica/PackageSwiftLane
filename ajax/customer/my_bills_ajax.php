@@ -153,6 +153,16 @@ function mb_bill_packages($cid, $sid, $net)
     return ['rate' => $rate, 'packages' => $out];
 }
 
+/** Online methods a customer can pick, in display order. */
+function mb_gateways()
+{
+    static $on = null;
+    if ($on === null) {
+        $on = array_values(array_filter(['paystack', 'hubtel', 'paypal'], 'cdp_fsGatewayConfigured'));
+    }
+    return $on;
+}
+
 // ---------------------------------------------------------------------------
 switch ($action) {
 
@@ -168,7 +178,8 @@ switch ($action) {
             'bills'        => $bills,
             'total_owed'   => round($owed, 2),
             'can_pay'      => $user->cdp_hasPermission('pay_my_bills'),
-            'gateway_up'   => cdp_fsGatewayConfigured('paystack'),
+            'gateway_up'   => (bool) mb_gateways(),
+            'gateways'     => mb_gateways(),
         ]);
         exit;
     }
@@ -276,9 +287,18 @@ switch ($action) {
         if ($base === '' || strpos($base, 'http') !== 0) {
             $base = rtrim((string) (defined('CDP_APP_URL') ? CDP_APP_URL : ''), '/');
         }
-        $res = cdp_fsCreateIntent($cid, $sid, 'paystack', $amount, $payable, [
+        $mode = strtolower(trim((string) ($_REQUEST['mode'] ?? 'paystack')));
+        if (!in_array($mode, mb_gateways(), true)) {
+            echo json_encode(['ok' => false, 'message' => 'That payment method is not available right now. Pick another one.']);
+            exit;
+        }
+        $res = cdp_fsCreateIntent($cid, $sid, $mode, $amount, $payable, [
             'email'          => $email,
-            'callback_url'   => $base . '/payment_return.php',
+            // Paystack: browser redirect (appends ?reference). Hubtel: server
+            // callback. Hubtel and PayPal send the browser to return_url, built
+            // from return_base with the reference once it exists.
+            'callback_url'   => $mode === 'hubtel' ? $base . '/ajax/gateway/hubtel_callback.php' : $base . '/payment_return.php',
+            'return_base'    => $base . '/payment_return.php',
             'description'    => 'SwiftLane bill ' . ($bill['consol_ref'] ?: $cid),
             'exchange_rate'  => $bill['rate'] ?? (float) $core->exchange_rate,
         ], $sid);
@@ -288,6 +308,7 @@ switch ($action) {
             'url'       => $res['url'] ?? '',
             'reference' => $res['reference'] ?? '',
             'amount'    => $amount,
+            'mode'      => $mode,
             'message'   => $res['message'] ?? '',
         ]);
         exit;

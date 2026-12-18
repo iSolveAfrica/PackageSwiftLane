@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-// Paystack callback landing — where the customer's browser comes back to after
+// Gateway return landing (Paystack, Hubtel, PayPal) — where the customer's browser comes back to after
 // the mobile-money checkout.
 //
 // This page NEVER trusts the query string. Paystack appends ?reference=... and
@@ -37,7 +37,14 @@ if ($reference !== '') {
         $message = 'That payment does not belong to your account.';
     } else {
         $intentRow = $intent;
-        $res = cdp_fsCompleteIntent($reference);
+        if (!empty($_GET['cancelled']) && $intent->status === 'pending') {
+            // The customer backed out on the Hubtel / PayPal page: nothing was taken.
+            // A late gateway callback can still complete a 'failed' intent.
+            cdp_fsMarkIntent($reference, 'failed', 'Cancelled by the customer');
+            $res = ['status' => 'failed', 'message' => 'You cancelled the payment. Nothing was charged.'];
+        } else {
+            $res = cdp_fsCompleteIntent($reference);
+        }
         $state = $res['status'];
         $message = $res['message'];
         if ($state === 'already') {
