@@ -58,11 +58,100 @@ if (!function_exists('cdp_staffWorkspace')) {
             'to_decide' => array_values(array_filter(cdp_staffApprovals('pending'), function ($a) { return !empty($a->can_decide); })),
             'panels' => [],
         ];
+        $out['personal'] = cdp_wsPersonal($uid, $branches);
         $roleFn = 'cdp_ws_' . $role;
         if (function_exists($roleFn)) {
             $out['panels'] = $roleFn($uid, $branches);
         }
         return $out;
+    }
+
+    /**
+     * What every person sees about their own work: the week at a glance, their numbers for the last
+     * 30 days (only the kinds of work they actually do), what they did recently, and who is on shift.
+     * Every figure is counted from a real table; a table that is missing is simply left out.
+     */
+    function cdp_wsPersonal($uid, array $branches)
+    {
+        $t = fn($name) => cdp_opsTableExists($name);
+        $since = date('Y-m-d H:i:s', strtotime('-30 days'));
+        $wk = date('Y-m-d', strtotime('monday this week'));
+        // hours on shift this week (a shift still open counts up to now)
+        $mins = (int) cdp_opsVal("SELECT COALESCE(SUM(TIMESTAMPDIFF(MINUTE, check_in_at, COALESCE(check_out_at, NOW()))), 0) FROM cdb_staff_shifts
+                                  WHERE user_id = :u AND check_in_at IS NOT NULL AND shift_date >= :w", [':u' => $uid, ':w' => $wk]);
+        $planned = (int) cdp_opsVal("SELECT COALESCE(SUM(TIMESTAMPDIFF(MINUTE, CONCAT(shift_date,' ',start_time), CONCAT(shift_date,' ',end_time))), 0) FROM cdb_staff_shifts
+                                     WHERE user_id = :u AND shift_date >= :w AND shift_date < DATE_ADD(:w2, INTERVAL 7 DAY) AND status <> 'cancelled'", [':u' => $uid, ':w' => $wk, ':w2' => $wk]);
+        $late = (int) cdp_opsVal("SELECT COUNT(*) FROM cdb_staff_shifts WHERE user_id = :u AND shift_date >= :s AND check_in_at > TIMESTAMP(shift_date, start_time) + INTERVAL 10 MINUTE", [':u' => $uid, ':s' => substr($since, 0, 10)]);
+        $tasksDone = (int) cdp_opsVal("SELECT COUNT(*) FROM cdb_staff_tasks WHERE assignee_id = :u AND status = 'done' AND completed_at >= :s", [':u' => $uid, ':s' => date('Y-m-d H:i:s', strtotime('-7 days'))]);
+        $overdue = (int) cdp_opsVal("SELECT COUNT(*) FROM cdb_staff_tasks WHERE assignee_id = :u AND status IN ('open','in_progress') AND due_at < NOW()", [':u' => $uid]);
+        $unread = $t('cdb_notifications_users') ? (int) cdp_opsVal("SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND COALESCE(notification_read,0) = 0", [':u' => $uid]) : null;
+        $fmtH = fn($m) => $m >= 60 ? intdiv($m, 60) . 'h ' . str_pad((string) ($m % 60), 2, '0', STR_PAD_LEFT) . 'm' : $m . 'm';
+        $day = [
+            ['label' => 'Hours on shift this week', 'value' => $fmtH($mins), 'sub' => $planned ? 'of ' . $fmtH($planned) . ' planned' : 'no shifts planned'],
+            ['label' => 'Tasks done · 7 days', 'value' => $tasksDone, 'sub' => $overdue ? $overdue . ' overdue' : 'none overdue'],
+            ['label' => 'Late check-ins · 30 days', 'value' => $late, 'sub' => 'more than 10 minutes late'],
+        ];
+        if ($unread !== null) {
+            $day[] = ['label' => 'Unread notifications', 'value' => $unread, 'sub' => $unread ? 'see the bell at the top' : 'all caught up'];
+        }
+
+        // my numbers: [label, SQL counting my rows since :s, link]
+        $q = [];
+        if ($t('cdb_add_order')) {
+            $q[] = ['Shipments I created', "SELECT COUNT(*) FROM cdb_add_order WHERE user_id = :u AND order_datetime >= :s AND status_courier <> 21", 'courier_list.php'];
+            $q[] = ['Deliveries I made', "SELECT COUNT(*) FROM cdb_courier_track t JOIN cdb_add_order o ON CONCAT(COALESCE(o.order_prefix,''), o.order_no) = t.order_track WHERE o.driver_id = :u AND t.status_courier = 8 AND t.t_date >= :s", 'driver_app.php'];
+        }
+        if ($t('cdb_customers_packages')) {
+            $q[] = ['Packages I received', "SELECT COUNT(*) FROM cdb_customers_packages WHERE user_id = :u AND order_datetime >= :s", 'customer_packages_list.php'];
+        }
+        if ($t('cdb_fs_payments')) {
+            $q[] = ['Payments I recorded', "SELECT COUNT(*) FROM cdb_fs_payments WHERE recorded_by = :u AND recorded_at >= :s", 'financial_sheet.php'];
+        }
+        if ($t('cdb_cs_tickets')) {
+            $q[] = ['Support tickets I solved', "SELECT COUNT(*) FROM cdb_cs_tickets WHERE assignee_id = :u AND resolved_at >= :s", 'support_inbox.php?view=resolved'];
+        }
+        if ($t('cdb_comm_messages')) {
+            $q[] = ['WhatsApp replies I sent', "SELECT COUNT(*) FROM cdb_comm_messages WHERE author_id = :u AND direction = 'out' AND created_at >= :s", 'comms_inbox.php'];
+        }
+        $numbers = [];
+        foreach ($q as [$label, $sql, $href]) {
+            try {
+                $n = (int) cdp_opsVal($sql, [':u' => $uid, ':s' => $since]);
+            } catch (Throwable $e) {
+                continue; // an older schema without that column: leave the line out
+            }
+            $numbers[] = ['label' => $label, 'value' => $n, 'href' => $href];
+        }
+        // most useful first: work they did, then the rest
+        usort($numbers, fn($a, $b) => $b['value'] <=> $a['value']);
+
+        $recent = [];
+        if ($t('cdb_activity_log')) {
+            foreach (cdp_opsQ("SELECT created_at, action_label, entity_label, summary, outcome FROM cdb_activity_log
+                               WHERE user_id = :u AND COALESCE(verb,'') NOT IN ('view','login') ORDER BY id DESC LIMIT 60", [':u' => $uid]) as $r) {
+                $what = trim((string) ($r->summary ?: $r->action_label));
+                $last = $recent ? count($recent) - 1 : -1;
+                // the same thing done several times in a row reads as one line with a count
+                if ($last >= 0 && $recent[$last]['what'] === $what && $recent[$last]['on'] === (string) $r->entity_label) {
+                    $recent[$last]['times']++;
+                    continue;
+                }
+                if (count($recent) >= 10) {
+                    break;
+                }
+                $recent[] = ['at' => (string) $r->created_at, 'what' => $what, 'on' => (string) $r->entity_label, 'ok' => $r->outcome !== 'failed', 'times' => 1];
+            }
+        }
+
+        $scope = $branches ? ' AND s.branch_id IN (' . implode(',', array_map('intval', $branches)) . ')' : '';
+        $team = cdp_opsQ("SELECT TRIM(CONCAT(COALESCE(u.fname,''),' ',COALESCE(u.lname,''))) name, b.name branch, s.check_in_at, s.end_time
+                          FROM cdb_staff_shifts s JOIN cdb_users u ON u.id = s.user_id LEFT JOIN cdb_staff_branches b ON b.id = s.branch_id
+                          WHERE s.status = 'checked_in' AND s.user_id <> :u $scope ORDER BY s.check_in_at LIMIT 20", [':u' => $uid]);
+        foreach ($team as $m) {
+            $m->since = substr((string) $m->check_in_at, 11, 5);
+            $m->until = substr((string) $m->end_time, 0, 5);
+        }
+        return ['day' => $day, 'numbers' => $numbers, 'recent' => $recent, 'team' => $team, 'team_scope' => $branches ? 'my branch' : 'everyone'];
     }
 
     /** Office / agency scope SQL on cdb_add_order o for a set of staff branches. */

@@ -27,6 +27,34 @@
         return h + '</section>';
     }
 
+    // The person's own work: this week at a glance, their numbers, what they did lately, who is on shift.
+    function ago(at) {
+        var t = new Date(String(at).replace(' ', 'T')), m = Math.round((Date.now() - t.getTime()) / 60000);
+        if (isNaN(m)) { return esc(at); }
+        if (m < 1) { return 'just now'; }
+        if (m < 60) { return m + ' min ago'; }
+        if (m < 1440) { return Math.round(m / 60) + ' h ago'; }
+        return esc(String(at).slice(0, 10));
+    }
+    function personal(P) {
+        if (!P) { return ''; }
+        var h = '<section class="sl-card w-full"><h2 class="card-title">My week so far</h2>'
+            + OPS.kpis(P.day.map(function (k) { return { label: k.label, value: typeof k.value === 'number' ? OPS.num(k.value) : k.value, sub: k.sub }; })) + '</section>';
+        var nums = P.numbers.filter(function (n) { return n.value > 0; });
+        h += '<section class="sl-card w-half"><h2 class="card-title">My numbers · last 30 days</h2>' + (nums.length
+            ? '<ul class="ws-nums">' + nums.map(function (n) { return '<li><a href="' + esc(n.href) + '"><span>' + esc(n.label) + '</span><b>' + OPS.num(n.value) + '</b></a></li>'; }).join('') + '</ul>'
+            : '<p class="swl-ops-muted">No shipments, packages, payments or tickets recorded under your name in the last 30 days.</p>') + '</section>';
+        h += '<section class="sl-card w-half"><h2 class="card-title">What I did recently</h2>' + (P.recent.length
+            ? '<ul class="ws-feed">' + P.recent.map(function (r) {
+                return '<li><span class="ws-dot' + (r.ok ? '' : ' is-bad') + '"></span><div><div>' + esc(r.what) + (r.on && r.what.indexOf(r.on) < 0 ? ' <span class="swl-ops-muted">· ' + esc(r.on) + '</span>' : '') + '</div><div class="swl-ops-small swl-ops-muted">' + ago(r.at) + (r.times > 1 ? ' · ' + r.times + ' times' : '') + '</div></div></li>';
+            }).join('') + '</ul>'
+            : '<p class="swl-ops-muted">Nothing yet. Things you create, update, print or deliver show up here.</p>') + '</section>';
+        h += '<section class="sl-card w-half"><h2 class="card-title">On shift now · ' + esc(P.team_scope) + '</h2>' + (P.team.length
+            ? '<ul class="ws-team">' + P.team.map(function (m) { return '<li><b>' + esc(m.name || 'Staff') + '</b><span class="swl-ops-muted">' + esc((m.branch ? m.branch + ' · ' : '') + 'since ' + m.since + (m.until ? ' until ' + m.until : '')) + '</span></li>'; }).join('') + '</ul>'
+            : '<p class="swl-ops-muted">Nobody else is checked in right now.</p>') + '</section>';
+        return h;
+    }
+
     function load() {
         OPS.get(URL, { action: 'workspace' }).then(function (r) {
             var d = r.data, s = d.shift, h = '';
@@ -46,6 +74,7 @@
                         + '<button type="button" class="btn btn-sm btn-secondary mt-2 ws-ann" data-id="' + a.id + '" data-ack="' + (Number(a.requires_ack) ? 1 : 0) + '">' + (Number(a.requires_ack) ? 'I have read and understood this' : 'Mark as read') + '</button></div>';
                 }).join('') + '</section>';
             }
+            h += personal(d.personal);
             d.panels.forEach(function (p) { h += panel(p); });
             h += '<section class="sl-card w-half"><h2 class="card-title">My tasks</h2>' + OPS.table([
                 { label: 'Task', render: function (t) { return '<strong>' + esc(t.title) + '</strong><div class="swl-ops-small swl-ops-muted">' + esc((t.entity_ref || '') + (t.branch_name ? ' · ' + t.branch_name : '')) + '</div>'; } },
