@@ -225,3 +225,124 @@
     dlg.showModal();
   });
 })();
+
+/* Mr. GEE quick ask, beside the conversation tabs: a private question to the staff assistant
+   (ajax/ai_assistant/chat_ajax.php, scope=page) with this ticket as context: the header, the latest messages and the
+   customer panel. The answer can be copied or put into the reply box, so the agent never leaves the chat. */
+(function () {
+  'use strict';
+  var box = document.getElementById('tk-ask'), btn = document.querySelector('[data-tk-ask]');
+  if (!box || !btn) return;
+  var ENDPOINT = 'ajax/ai_assistant/chat_ajax.php';
+  var log = box.querySelector('[data-tk-ask-log]'), form = box.querySelector('[data-tk-ask-form]'), input = box.querySelector('[data-tk-ask-in]');
+  var tk = document.getElementById('tk'), king = (tk && tk.getAttribute('data-king')) || 'Mr. GEE';
+  var key = 'tkask:' + ((tk && tk.getAttribute('data-id')) || location.search);
+  var conv = 0, busy = false, libs = null;
+  try { conv = parseInt(sessionStorage.getItem(key) || '0', 10) || 0; } catch (e) { conv = 0; }
+
+  function loadLibs() {
+    if (libs) return libs;
+    var cfg = window.SL_AI || { libs: [] };
+    if (cfg.css && !document.querySelector('link[data-ai-css]')) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = cfg.css; l.setAttribute('data-ai-css', ''); document.head.appendChild(l); }
+    libs = (cfg.libs || []).reduce(function (p, src) {
+      return p.then(function () {
+        if (document.querySelector('script[src="' + src + '"]')) return null;
+        return new Promise(function (ok) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
+      });
+    }, Promise.resolve());
+    return libs;
+  }
+  function text(sel, max, tail) {
+    var el = document.querySelector(sel); if (!el) return '';
+    var t = (el.innerText || '').replace(/\n{3,}/g, '\n\n').trim();
+    if (t.length > max) t = tail ? t.slice(-max) : t.slice(0, max);
+    return t;
+  }
+  function context() {
+    return 'SUPPORT TICKET\n' + text('#tk', 900) +
+      '\n\nLATEST CONVERSATION (oldest first, most recent last)\n' + text('.thread.chat', 5200, true) +
+      '\n\nCUSTOMER AND THEIR RECORDS\n' + text('.tk-cust', 2600);
+  }
+  function open(on) {
+    box.hidden = !on; btn.setAttribute('aria-expanded', String(on)); btn.classList.toggle('on', on);
+    if (on) { loadLibs(); input.focus(); }
+  }
+  function bubble(who, body) {
+    var b = document.createElement('div'); b.className = 'tk-ask-msg ' + who;
+    if (who === 'me') b.textContent = body; else b.appendChild(body);
+    log.appendChild(b); log.scrollTop = log.scrollHeight; return b;
+  }
+  function answer(textAns) {
+    var wrap = document.createElement('div');
+    var inner = document.createElement('div'); inner.className = 'tk-ask-ans';
+    if (window.SL && SL.aiResponse) SL.aiResponse.render(inner, textAns); else inner.textContent = textAns;
+    var act = document.createElement('div'); act.className = 'tk-ask-act';
+    // The answer renderer has its own "Copy answer" and "Listen"; a plain copy is only added when it is not loaded.
+    act.innerHTML = (window.SL && SL.aiResponse ? '' : '<button type="button" class="sl-btn ghost sm" data-a="copy"><i class="ic ic-sm i-copy" aria-hidden="true"></i>Copy</button>') +
+      '<button type="button" class="sl-btn sm" data-a="use"><i class="ic ic-sm i-send" aria-hidden="true"></i>Put in reply</button>';
+    act.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-a]'); if (!a) return;
+      var plain = plainOf(inner) || textAns.trim();
+      if (a.getAttribute('data-a') === 'copy') {
+        var done = function () { a.lastChild.textContent = 'Copied'; setTimeout(function () { a.lastChild.textContent = 'Copy'; }, 1500); };
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(plain).then(done, function () { fallbackCopy(plain); done(); });
+        else { fallbackCopy(plain); done(); }
+      } else {
+        var r = document.getElementById('tk-body'); if (!r) return;
+        r.value = r.value.trim() ? r.value.replace(/\s+$/, '') + '\n\n' + plain : plain;
+        r.dispatchEvent(new Event('input', { bubbles: true }));
+        r.focus(); r.setSelectionRange(r.value.length, r.value.length);
+        r.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    });
+    wrap.appendChild(inner); wrap.appendChild(act);
+    return wrap;
+  }
+  // The answer as plain text for the reply box: no buttons or toolbars from the renderer, list items kept as bullets.
+  function plainOf(el) {
+    var c = el.cloneNode(true);
+    c.querySelectorAll('button,[role=button],.ai-copy,.ai-tools,.ai-response-tools,svg').forEach(function (x) { x.remove(); });
+    c.querySelectorAll('li').forEach(function (li) { li.insertBefore(document.createTextNode('• '), li.firstChild); });
+    c.style.position = 'fixed'; c.style.left = '-9999px'; c.style.width = el.clientWidth + 'px';
+    document.body.appendChild(c);
+    var t = (c.innerText || '').replace(/\n{3,}/g, '\n\n').trim();
+    c.remove();
+    return t;
+  }
+  function fallbackCopy(t) {
+    var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove();
+  }
+  function ask(q) {
+    q = (q || '').trim(); if (!q || busy) return;
+    busy = true; form.classList.add('busy');
+    bubble('me', q);
+    var wait = document.createElement('div'); wait.className = 'tk-ask-wait'; wait.textContent = king + ' is checking…';
+    var w = bubble('bot', wait);
+    var data = { action: 'send', message: q, scope: 'page', page_title: 'Support ticket · ' + document.title, page_url: location.pathname + location.search, page_text: context() };
+    if (conv) data.conversation_id = conv;
+    var post = window.SL && SL.post ? SL.post(ENDPOINT, data)
+      : fetch(ENDPOINT, { method: 'POST', body: new URLSearchParams(data), credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); });
+    Promise.all([post, loadLibs()]).then(function (res) {
+      var j = res[0] || {};
+      if (j.conversation_id) { conv = j.conversation_id; try { sessionStorage.setItem(key, String(conv)); } catch (e) {} }
+      w.remove();
+      if (j.ok) bubble('bot', answer(j.answer || ''));
+      else { var p = document.createElement('div'); p.textContent = j.error || j.message || (king + ' could not answer.'); bubble('bot bad', p); }
+    }).catch(function () {
+      w.remove(); var p = document.createElement('div'); p.textContent = 'Could not reach ' + king + '. Check the connection and try again.'; bubble('bot bad', p);
+    }).then(function () { busy = false; form.classList.remove('busy'); input.focus(); });
+  }
+
+  btn.addEventListener('click', function () { open(box.hidden); });
+  box.querySelector('[data-tk-ask-x]').addEventListener('click', function () { open(false); btn.focus(); });
+  box.querySelector('[data-tk-ask-new]').addEventListener('click', function () { conv = 0; try { sessionStorage.removeItem(key); } catch (e) {} log.innerHTML = ''; input.focus(); });
+  box.addEventListener('click', function (e) { var c = e.target.closest('[data-tk-ask-q]'); if (c) ask(c.getAttribute('data-tk-ask-q')); });
+  form.addEventListener('submit', function (e) { e.preventDefault(); var q = input.value; input.value = ''; input.style.height = ''; ask(q); });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true })); }
+    if (e.key === 'Escape') { open(false); btn.focus(); }
+  });
+  input.addEventListener('input', function () { input.style.height = ''; input.style.height = Math.min(input.scrollHeight, 140) + 'px'; });
+  document.addEventListener('keydown', function (e) { if (e.altKey && (e.key === 'g' || e.key === 'G' || e.code === 'KeyG')) { e.preventDefault(); open(box.hidden); } });
+})();
