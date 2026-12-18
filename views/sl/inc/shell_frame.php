@@ -119,3 +119,4 @@
 <?php if (!empty($_SESSION['sl_flash'])): $slFlash = $_SESSION['sl_flash']; unset($_SESSION['sl_flash']); ?>
         <div class="sl-banner <?= h($slFlash['type'] ?? 'ok') ?>" role="status"><?= h($slFlash['text'] ?? '') ?></div>
 <?php endif; ?>
+<?php if ($slIsClient && ($slPage['board'] ?? '') !== 'ClientDashboard') { require_once CDP_ROOT . '/views/sl/inc/promo.php'; sl_promoRibbon(); } /* a running promo, on every customer page */ ?>

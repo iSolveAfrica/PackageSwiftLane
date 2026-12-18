@@ -212,12 +212,34 @@ function sl_quoteData($core): array
     $freight = round($perUnit * $charge, 2);
     $min = $standard ? 0.0 : (float) ($row->min_charge ?? 0);
     if ($min > $freight) $freight = round($min, 2);
+    // A running promo for this route and service (helpers/promos.php): quote the promo price, keep the usual one to show it crossed out.
+    $promo = null;
+    try {
+        require_once CDP_ROOT . '/helpers/promos.php';
+        $best = cdp_promoBest($d['origin'], $d['destiny'], $d['cat'], $perUnit);
+        if ($best) {
+            $now = round($best['now'] * $charge, 2);
+            if ($min > $now) $now = round($min, 2);
+            if ($now < $freight) {
+                $th = cdp_promoThemes();
+                $t = $th[$best['promo']->theme] ?? $th['sunset'];
+                $promo = ['headline' => (string) ($best['promo']->headline !== '' ? $best['promo']->headline : $best['promo']->title), 'offer' => cdp_promoOffer($best['promo'], rtrim($d['unit'], 's'), (string) (($core->for_symbol ?? '') ?: '$')),
+                    'was' => sl_moneyExact($freight), 'now' => sl_moneyExact($now), 'save' => sl_moneyExact($freight - $now), 'perWas' => sl_moneyExact($perUnit), 'perNow' => sl_moneyExact($best['now']),
+                    'code' => (string) $best['promo']->code, 'ends' => date('j M Y', strtotime((string) $best['promo']->ends_at)), 'from' => $t[1], 'to' => $t[2],
+                    'local' => $d['rate'] > 0 ? 'GHS ' . number_format($now * $d['rate'], 2) : ''];
+                $freightNow = $now;
+            }
+        }
+    } catch (Throwable $e) {
+        $promo = null;
+    }
     $d['result'] = [
         'tariff' => $standard ? 0 : (int) $row->id,
         'standard' => $standard,
         'perUnit' => sl_moneyExact($perUnit),
         'freight' => sl_moneyExact($freight),
-        'total' => sl_moneyExact($freight),
+        'total' => sl_moneyExact($promo ? $freightNow : $freight),
+        'promo' => $promo,
         'minApplied' => $min > 0 && $freight === round($min, 2),
         'local' => $d['rate'] > 0 ? 'GHS ' . number_format($freight * $d['rate'], 2) . ' at USD 1 = GHS ' . number_format($d['rate'], 2) : '',
         'charge' => rtrim(rtrim(number_format($charge, 2), '0'), '.'),

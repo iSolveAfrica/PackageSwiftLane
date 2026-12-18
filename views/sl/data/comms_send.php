@@ -83,6 +83,7 @@ function sl_commsSendData($user, $core): array
         'waCloud' => $ready && cdp_commSetting('wa_provider') === 'cloud',
         'quiet' => $ready ? [cdp_commSetting('quiet_start'), cdp_commSetting('quiet_end')] : ['', ''],
         'ai' => ['ok' => $ai['ok'], 'message' => $ai['message'], 'setup' => $ai['setup_url'], 'name' => $ai['assistant']],
+        'goal' => mb_substr(trim((string) ($_GET['goal'] ?? '')), 0, 600),
         'aiOptions' => (function () { $o = []; foreach (cdp_commAiStyleOptions() as $k => $list) { foreach ($list as $v => $row) { $o[$k][] = [$v, $row[0]]; } } return $o + ['emoji' => true, 'cta' => true]; })(),
         'campaigns' => $ready && $canCampaign ? cdp_cmpList() : [],
         'statuses' => cdp_cmpStatuses(),

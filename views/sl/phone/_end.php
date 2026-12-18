@@ -1,6 +1,19 @@
 <?php
 /** Phone frame, bottom: wraps the template in .mx with its classes, adds the tab bar, the install prompt and scripts. */
 $slPhoneBody = ob_get_clean();
+// A running promo for customers: the big card on the home screen, the ribbon on every other screen,
+// at the top of the screen's content (views/sl/inc/promo.php).
+if (function_exists('sl_userIs') && sl_userIs('client')) {
+    require_once CDP_ROOT . '/views/sl/inc/promo.php';
+    ob_start();
+    if (($slPhoneView ?? '') === 'ClientDashboard') sl_promoHero(['ship' => !empty($GLOBALS['user']) && $GLOBALS['user']->cdp_hasPermission('courier_add_client') ? 'courier_add_client.php' : '']);
+    else sl_promoRibbon();
+    $slPromo = ob_get_clean();
+    if ($slPromo !== '') {
+        $slPromo = '<div class="pr-mx">' . $slPromo . '</div>';
+        $slPhoneBody = preg_match('/<main\b[^>]*\bmx-body\b[^>]*>/', $slPhoneBody) ? preg_replace('/(<main\b[^>]*\bmx-body\b[^>]*>)/', '$1' . str_replace(['\\', '$'], ['\\\\', '\\$'], $slPromo), $slPhoneBody, 1) : $slPromo . $slPhoneBody;
+    }
+}
 $slNav = $slPhone['nav'] !== '' ? $slPhone['nav'] : sl_phoneNavFor();
 $slCls = trim('mx ' . $slPhone['cls'] . ($slNav === 'dev' ? ' dk' : '') . ($slNav === 'rider' && strpos($slPhone['cls'], 'rs-r') === false ? ' rs-r' : ''));
 ?>

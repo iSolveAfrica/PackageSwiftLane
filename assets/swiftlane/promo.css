@@ -1,0 +1,49 @@
+/* Promotions on customer pages (helpers/promos.php): the ribbon on every page, the dashboard card and the
+   rate calculator's promo price. Colours come from the promo's theme (--pr-a, --pr-b, --pr-ink). */
+.pr-ribbon{--pr-a:#F26B3A;--pr-b:#E2457B;--pr-ink:#fff;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;margin-bottom:16px;border-radius:14px;
+  background:linear-gradient(100deg,var(--pr-a),var(--pr-b));color:var(--pr-ink);box-shadow:0 6px 18px color-mix(in srgb,var(--pr-b) 28%,transparent);font-size:14.5px;position:relative;overflow:hidden}
+.pr-ribbon::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.22) 45%,transparent 60%);transform:translateX(-100%);animation:pr-shine 4.5s ease-in-out infinite;pointer-events:none}
+.pr-ribbon b{font-weight:700}
+.pr-tag{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.22);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;flex:none}
+.pr-ribbon .pr-offer{padding:3px 10px;border-radius:8px;background:var(--pr-ink);color:var(--pr-b);font-weight:700;flex:none}
+.pr-ribbon .pr-clock{font-variant-numeric:tabular-nums;opacity:.95}
+.pr-ribbon .grow{flex:1 1 200px;min-width:0}
+.pr-ribbon a.pr-go{color:var(--pr-ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;flex:none}
+.pr-ribbon button.pr-x{border:0;background:rgba(255,255,255,.18);color:var(--pr-ink);width:28px;height:28px;border-radius:50%;cursor:pointer;display:grid;place-items:center;flex:none;font-size:16px;line-height:1}
+.pr-ribbon button.pr-x:hover{background:rgba(255,255,255,.3)}
+.pr-ribbon :focus-visible,.pr-hero :focus-visible{outline:2px solid var(--pr-ink);outline-offset:2px}
+
+.pr-hero{--pr-a:#F26B3A;--pr-b:#E2457B;--pr-ink:#fff;position:relative;overflow:hidden;border-radius:22px;padding:26px 28px;margin-bottom:20px;color:var(--pr-ink);
+  background:radial-gradient(120% 140% at 100% 0,rgba(255,255,255,.22),transparent 55%),linear-gradient(125deg,var(--pr-a),var(--pr-b));box-shadow:0 14px 34px color-mix(in srgb,var(--pr-b) 32%,transparent);
+  display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr);gap:20px;align-items:center}
+.pr-hero::before{content:"%";position:absolute;right:-18px;bottom:-60px;font-size:240px;font-weight:800;opacity:.09;line-height:1;pointer-events:none}
+.pr-hero h2{font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-.01em;margin:8px 0 6px}
+.pr-hero p{margin:0;opacity:.95;font-size:15px;line-height:1.5}
+.pr-hero .pr-big{font-size:46px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.pr-hero .pr-was{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:15px}
+.pr-hero .pr-was s{opacity:.75}
+.pr-hero .pr-was b{font-size:20px}
+.pr-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pr-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.18);font-size:13px}
+.pr-code{font-family:ui-monospace,Menlo,monospace;font-weight:700;letter-spacing:.06em;border:1.5px dashed rgba(255,255,255,.7);padding:4px 10px;border-radius:8px}
+.pr-side{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+.pr-count{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pr-count span{display:flex;flex-direction:column;align-items:center;padding:10px 4px;border-radius:12px;background:rgba(0,0,0,.16);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.pr-count b{font-size:26px;font-weight:700;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+.pr-cta{display:flex;gap:8px;flex-wrap:wrap}
+.pr-cta a{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;border-radius:12px;font-weight:600;text-decoration:none}
+.pr-cta a.pr-main{background:var(--pr-ink);color:var(--pr-b)}
+.pr-cta a.pr-alt{background:rgba(255,255,255,.18);color:var(--pr-ink)}
+.pr-ends{font-size:12.5px;opacity:.9;text-align:center}
+
+/* rate calculator: promo price beside the usual price */
+.pr-quote{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:14px;background:linear-gradient(125deg,color-mix(in srgb,var(--pr-a,#F26B3A) 14%,var(--card)),color-mix(in srgb,var(--pr-b,#E2457B) 10%,var(--card)));border:1.5px solid color-mix(in srgb,var(--pr-b,#E2457B) 45%,var(--line))}
+.pr-quote .pr-tag{background:linear-gradient(100deg,var(--pr-a,#F26B3A),var(--pr-b,#E2457B));color:#fff;align-self:flex-start}
+.pr-quote s{color:var(--muted)}
+.pr-save{display:inline-flex;padding:2px 8px;border-radius:999px;background:var(--green-bg);color:var(--green-ink);font-weight:600;font-size:13px}
+
+@keyframes pr-shine{0%,60%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+@media (max-width:760px){.pr-hero{grid-template-columns:1fr;padding:20px}.pr-hero h2{font-size:24px}.pr-hero .pr-big{font-size:38px}}
+@media (prefers-reduced-motion:reduce){.pr-ribbon::after{animation:none;display:none}}
+@media (forced-colors:active){.pr-ribbon,.pr-hero,.pr-quote{border:2px solid CanvasText}}
+.pr-mx{padding:12px 16px 0}.pr-mx .pr-ribbon,.pr-mx .pr-hero{margin-bottom:4px}

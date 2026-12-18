@@ -9,6 +9,7 @@ if (!isset($d)) { $d = []; }
 $latest = sl_get($d, 'latest');
 $steps = sl_get($d, 'latestSteps');
 ?>
+        <?php require_once CDP_ROOT . '/views/sl/inc/promo.php'; sl_promoHero(['ship' => !empty($d['canShip']) ? 'courier_add_client.php' : '']); /* a running promo, highlighted */ ?>
         <?php /* Mr. GEE is the icon at the bottom right (views/sl/inc/shell_end.php), not a panel on the dashboard */ ?>
         <?php include __DIR__ . '/partials/mobile_dashboard.php'; ?>
         <div class="sl-dashboard-detail"><?php include __DIR__ . (!empty($d['cc']) ? '/partials/client_overview.php' : '/partials/client_hero.php'); ?></div>
