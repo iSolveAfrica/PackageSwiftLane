@@ -254,3 +254,9 @@ html.ce-lock{overflow:hidden}
   .cp{--cp-w:280px}
   .cp-sc{height:540px}
 }
+
+/* AI panel: more options (purpose, mood, length, emoji, call to action) */
+.ce-k-more { border: 1px solid var(--line, #E1E5EA); border-radius: 10px; padding: 8px 12px; }
+.ce-k-more > summary { cursor: pointer; font-size: 13px; font-weight: 500; }
+.ce-k-more[open] > summary { margin-bottom: 8px; }
+.ce-k-og { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 8px; }

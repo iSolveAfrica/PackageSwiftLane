@@ -68,6 +68,7 @@ unset($boot['canvas']);
 <div class="snd-chs" role="group" aria-label="Channels"><?php foreach ($chs as $k => [$l, $ic]): $hh = $d['health'][$k] ?? ['ok' => true, 'state' => '']; ?>
 <button type="button" class="snd-ch" data-ch="<?= $k ?>" aria-pressed="false" title="<?= h($l . ' · ' . $hh['state']) ?>"><span class="snd-tick" aria-hidden="true"></span><i class="ic ic-sm <?= $ic ?>" aria-hidden="true"></i><span><?= h($l) ?></span><?php if (!$hh['ok']): ?><em class="snd-warn" title="<?= h($hh['state']) ?>">!</em><?php endif; ?></button><?php endforeach; ?></div>
 <label class="sl-field"><span class="sl-lab">What is it about? <span class="mut">(helps <?= h($d['ai']['name']) ?> write; customers do not see it)</span></span><input class="sl-in" id="snd-goal" maxlength="600" placeholder="e.g. 15% off sea freight booked before 20 December"></label>
+<div class="row g8 wrap snd-studio"><button type="button" class="sl-btn ghost sm" id="snd-nlbtn"><span aria-hidden="true">&#10022;</span>Turn into a newsletter</button><button type="button" class="sl-btn ghost sm" id="snd-pvbtn"><i class="ic ic-sm i-eye" aria-hidden="true"></i>Preview everywhere</button><span class="mut sm">Write the WhatsApp or SMS text once, then let <?= h($d['ai']['name']) ?> turn it into a designed e-mail.</span></div>
 <div id="snd-editor" class="snd-editor"></div>
 <div class="snd-inapp sl-card col g10" id="snd-inapp" hidden>
 <div class="row between wrap g8"><b class="fw5 row g6"><i class="ic ic-sm i-bell" aria-hidden="true"></i>In-app notification</b><span class="mut sm">Shown in the customer's bell when they open the app or website. Up to 350 characters.</span></div>
@@ -78,7 +79,7 @@ unset($boot['canvas']);
 
 <section class="sl-card snd-step" id="snd-when" aria-labelledby="snd-when-h">
 <div class="snd-sh"><span class="snd-n" aria-hidden="true">3</span><div class="col"><h2 class="sl-ct" id="snd-when-h">When and send</h2><span class="mut sm" id="snd-when-sub">Check who is skipped, then send now or later.</span></div></div>
-<div class="row g12 wrap snd-whenrow"><span class="sl-seg boxed" id="snd-whenseg" role="group" aria-label="When"><button type="button" class="on" data-v="now">Now</button><button type="button" data-v="later">Later</button></span><input type="datetime-local" class="sl-in snd-at" id="snd-at" hidden aria-label="Send at"></div>
+<div class="row g12 wrap snd-whenrow"><span class="sl-seg boxed" id="snd-whenseg" role="group" aria-label="When"><button type="button" class="on" data-v="now">Now</button><button type="button" data-v="later">Later</button></span><input type="datetime-local" class="sl-in snd-at" id="snd-at" hidden aria-label="Send at"><?php if ($d['canCampaign']): ?><label class="row g6 sm snd-thr" id="snd-thr-f" hidden><span>Pace</span><input type="number" class="sl-in snd-thr-in" id="snd-thr" min="0" max="100000" step="10" placeholder="No limit" aria-describedby="snd-thr-h"><span class="mut" id="snd-thr-h">messages a minute (empty: as fast as the channels allow)</span></label><?php endif; ?></div>
 <div class="snd-notes col g8" id="snd-notes"></div>
 <div class="snd-result" id="snd-result" role="status" aria-live="polite" hidden></div>
 <div class="row g8 wrap snd-actions"><button type="button" class="sl-btn ghost" id="snd-test"><i class="ic ic-sm i-send" aria-hidden="true"></i><span>Send a test to me</span></button><?php if ($d['canCampaign']): ?><button type="button" class="sl-btn ghost" id="snd-draft" hidden><i class="ic ic-sm i-file" aria-hidden="true"></i>Save draft</button><button type="button" class="sl-btn ghost" id="snd-new" hidden><i class="ic ic-sm i-plus" aria-hidden="true"></i>New campaign</button><?php endif; ?><span class="grow"></span><button type="submit" class="sl-btn" id="snd-go"><i class="ic ic-sm i-send" aria-hidden="true"></i><span>Send</span></button></div>
@@ -100,9 +101,9 @@ unset($boot['canvas']);
 
 <?php if ($d['canCampaign']): ?>
 <section class="sl-card col g12 snd-camps" id="campaigns" aria-labelledby="snd-camps-h">
-<div class="row between wrap g8"><div class="col"><h2 class="sl-ct" id="snd-camps-h">Campaigns</h2><span class="mut sm">Drafts, waiting for approval, scheduled, sending and sent. Open a report for deliveries, opens and clicks.</span></div>
-<span class="sl-seg boxed sm" id="snd-cf" role="group" aria-label="Filter campaigns"><button type="button" class="on" data-v="">All</button><button type="button" data-v="draft">Drafts</button><button type="button" data-v="pending">Waiting</button><button type="button" data-v="scheduled">Scheduled</button><button type="button" data-v="sending">Sending</button><button type="button" data-v="sent">Sent</button></span></div>
-<div class="sl-tw"><table class="sl-table snd-ctab"><thead><tr><th>Campaign</th><th>Status</th><th>Channels</th><th class="num">Queued</th><th class="num">Sent</th><th class="num">Failed</th><th class="num">Opened</th><th class="num">Clicked</th><th></th></tr></thead><tbody id="snd-clist"></tbody></table></div>
+<div class="row between wrap g8"><div class="col"><h2 class="sl-ct" id="snd-camps-h">Campaigns</h2><span class="mut sm">Drafts, waiting for approval, scheduled, sending and sent. Open one to watch it live: who received it, who has seen it and who clicked.</span></div>
+<span class="sl-seg boxed sm" id="snd-cf" role="group" aria-label="Filter campaigns"><button type="button" class="on" data-v="">All</button><button type="button" data-v="draft">Drafts</button><button type="button" data-v="pending">Waiting</button><button type="button" data-v="scheduled">Scheduled</button><button type="button" data-v="sending">Sending</button><button type="button" data-v="paused">Paused</button><button type="button" data-v="sent">Sent</button></span></div>
+<div class="sl-tw"><table class="sl-table snd-ctab"><thead><tr><th>Campaign</th><th>Status</th><th>Channels</th><th class="num">Queued</th><th class="num">Sent</th><th class="num">Delivered</th><th class="num">Seen</th><th class="num">Failed</th><th class="num">Clicked</th><th></th></tr></thead><tbody id="snd-clist"></tbody></table></div>
 <div class="sl-empty" id="snd-cempty" hidden>No campaigns yet. Choose Campaign above to write the first one.</div>
 </section>
 <?php endif; ?>
@@ -112,6 +113,15 @@ unset($boot['canvas']);
 <div class="snd-search"><i class="ic ic-sm i-search" aria-hidden="true"></i><input class="sl-in" id="snd-dq" placeholder="Find someone in the list" aria-label="Find someone in the list"></div>
 <div class="col g4 snd-dlist" id="snd-dlist"></div>
 <div class="row between g8"><span class="mut sm" id="snd-dcount"></span><button type="button" class="sl-btn ghost sm" id="snd-dmore" hidden>Show more</button></div>
+</div></div>
+
+<div class="sl-dialog" id="snd-nl" hidden><div class="sl-modal cst-modal col g12" aria-labelledby="snd-nl-h">
+<div class="row between g8"><div class="col"><h2 class="sl-ct" id="snd-nl-h">Turn into a newsletter</h2><span class="mut sm"><?= h($d['ai']['name']) ?> writes a full newsletter from your text on the template you choose.</span></div><button type="button" class="sl-ib" data-sl-close aria-label="Close"><i class="ic ic-sm i-x" aria-hidden="true"></i></button></div>
+<div data-cst-body></div>
+</div></div>
+<div class="sl-dialog" id="snd-pva" hidden><div class="sl-modal cst-modal col g12" aria-labelledby="snd-pva-h">
+<div class="row between g8"><div class="col"><h2 class="sl-ct" id="snd-pva-h">Preview everywhere</h2><span class="mut sm">Every channel that is on, as the customer gets it.</span></div><button type="button" class="sl-ib" data-sl-close aria-label="Close"><i class="ic ic-sm i-x" aria-hidden="true"></i></button></div>
+<div data-cst-body></div>
 </div></div>
 
 <script type="application/json" id="snd-boot"><?= json_encode($boot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>

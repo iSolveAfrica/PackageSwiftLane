@@ -25,6 +25,6 @@ sl_render('CommsSend', [
     'title' => 'Send a message',
     'board' => 'CommsSend',
     'wide' => true,
-    'styles' => ['assets/swiftlane/comms_editor.css'],
-    'scripts' => ['dataJs/newsletter_templates.js', 'dataJs/sl/email_builder.js', 'dataJs/sl/comms_editor.js', 'dataJs/sl/comms_send.js'],
+    'styles' => ['assets/swiftlane/comms_editor.css', 'assets/swiftlane/comms_studio.css'],
+    'scripts' => ['dataJs/newsletter_templates.js', 'dataJs/sl/email_builder.js', 'dataJs/sl/comms_editor.js', 'dataJs/sl/comms_studio.js', 'dataJs/sl/comms_send.js'],
 ], sl_commsSendData($user, $core));

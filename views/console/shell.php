@@ -1,7 +1,7 @@
 <?php
 /**
  * The shared operations-console shell (Security Center, Developer Console).
- * Ported from the Raptors build: a dark console frame with grouped sidebar
+ * A dark console frame with grouped sidebar
  * navigation, a hash router, "Jump to a section" search and a light/dark
  * switch. Everything inside <main> is drawn by dataJs/ops_console.js from
  * the JSON the page's endpoint returns. The caller sets $cs:
