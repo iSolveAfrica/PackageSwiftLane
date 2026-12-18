@@ -120,17 +120,17 @@ function sl_navStaff(): array
             ['id' => 'pay', 'label' => 'Payment Gateways', 'icon' => 'card', 'board' => 'Payments', 'perm' => 'view_global_payments', 'finance' => true],
             ['id' => 'loyalty', 'label' => 'Loyalty & Referrals', 'icon' => 'star', 'board' => 'LoyaltyRewards', 'perm' => 'manage_loyalty'],
             ['id' => 'supporthub', 'label' => 'Customer Care', 'icon' => 'ticket', 'board' => 'SupportHub', 'perm' => 'cs:agent'],
-            // One Notifications area: the item opens a sub-menu of every messaging page (sl_navCommsChildren).
-            // The badge is the WhatsApp conversations waiting for a person (shown while the sub-menu is closed).
-            ['id' => 'commshub', 'label' => 'Notifications & Messages', 'icon' => 'message', 'board' => 'CommsHub',
-                'perm' => ['ops:staff', 'push_notifications', 'manage_newsletter', 'view_message_logs'],
-                'count' => fn() => sl_navCommsWaiting(), 'children' => sl_navCommsChildren()],
             ['id' => 'monitor', 'label' => 'Activity monitor', 'icon' => 'eye', 'board' => 'Monitor', 'perm' => 'view_system_logs',
                 'count' => fn() => function_exists('sl_tableExists') && sl_tableExists('cdb_hm_sessions') ? sl_navCount("SELECT COUNT(*) FROM cdb_hm_sessions WHERE ended_at IS NULL AND last_seen_at >= UTC_TIMESTAMP() - INTERVAL 45 SECOND") : 0],
             ['id' => 'accountsec', 'label' => 'My Account Security', 'icon' => 'lock', 'board' => 'AccountSecurity', 'perm' => 'customers_profile_edit'],
         ]],
         // Dev & Sec: one module (the module bar on each page repeats these menus: helpers/secops.php).
         // The group label is the protected area's menu group (helpers/protected_area.php).
+        // Notifications & Messages: a section of its own, every messaging page listed (sl_navCommsChildren).
+        // Most of these pages report the page id 'commshub', so each link is matched by its address ('self').
+        ['label' => 'Notifications & Messages', 'items' => array_map(function ($c) {
+            return $c + ['self' => true, 'gate' => 'commshub'] + ($c['id'] === 'commssend' ? ['also' => ['campaigns.php']] : []);
+        }, sl_navCommsChildren())],
         ['label' => 'Dev & Sec', 'items' => [
             ['id' => 'devov', 'label' => 'Overview', 'icon' => 'grid', 'board' => 'DevOverview', 'perm' => 'view_developer'],
             ['id' => 'so_observe', 'label' => 'Observe', 'icon' => 'activity', 'board' => 'DevServices', 'perm' => 'view_developer', 'children' => [
@@ -404,6 +404,7 @@ function sl_navResolve(string $activeId): array
     }
     $finance = cdp_financeEnabled();
     $out = [];
+    $selfHit = [];
     foreach ($groups as $g) {
         if (!empty($g['finance']) && !$finance) {
             continue;
@@ -419,8 +420,15 @@ function sl_navResolve(string $activeId): array
             if (!sl_navAllowed($it['perm'], $it)) {
                 continue;
             }
-            if (function_exists('sl_navItemEnabled') && !sl_navItemEnabled($it['id'])) {
+            if (function_exists('sl_navItemEnabled') && (!sl_navItemEnabled($it['id']) || (!empty($it['gate']) && !sl_navItemEnabled($it['gate'])))) {
                 continue;
+            }
+            // 'self': also the current page when its own address is open (pages that share one page id)
+            if (!empty($it['self']) && $it['id'] !== $activeId) {
+                $mine = strtok($it['href'] ?? sl_route($it['board']), '?#');
+                if ($mine === sl_self() || in_array(sl_self(), $it['also'] ?? [], true)) {
+                    $selfHit[$g['label']] = $selfHit[$g['label']] ?? $it['id'];
+                }
             }
             // A parent with children (sub-menu) shows only when at least one child may be opened.
             $kids = [];
@@ -447,14 +455,14 @@ function sl_navResolve(string $activeId): array
                 'href' => $kids && empty($it['hub']) ? $kids[0]['href'] : ($it['href'] ?? sl_route($it['board'])),
                 'label' => $it['label'],
                 'icon' => 'i-' . $it['icon'],
-                'cls' => (!$kids || !empty($it['hub'])) && $it['id'] === $activeId ? 'is-active' : '',
+                'cls' => (!$kids || !empty($it['hub'])) && ($it['id'] === $activeId || ($selfHit[$g['label']] ?? '') === $it['id']) ? 'is-active' : '',
                 'ok' => !empty($it['ok']) ? 'ok' : '',
                 'c1' => $c1,
                 'c2' => $c2,
                 'children' => $kids,
                 // the sub-menu starts open on its own pages
                 'open' => $kids && ($kidActive || $it['id'] === $activeId),
-                'act' => $it['id'] === $activeId || $kidActive,
+                'act' => $it['id'] === $activeId || $kidActive || ($selfHit[$g['label']] ?? '') === $it['id'],
             ];
         }
         if ($items) {
