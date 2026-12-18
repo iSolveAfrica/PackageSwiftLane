@@ -133,3 +133,9 @@
 .ns-s1>.row:first-child .sl-ct::before,.ns-s2>.row:first-child .sl-ct::before,.ns-price>.row:first-child .sl-ct::before,.ns-s4>.row:first-child .sl-ct::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--ns-c);flex:none}
 .ns-s1>.row:first-child .sl-badge,.ns-s2>.row:first-child .sl-badge,.ns-price>.row:first-child .sl-badge,.ns-s4>.row:first-child .sl-badge{background:color-mix(in srgb,var(--ns-c) 14%,var(--card));color:color-mix(in srgb,var(--ns-c) 78%,var(--ink));border-color:transparent}
 @media (forced-colors:active){.sl-card.ns-top,.sl-card.ns-s1,.sl-card.ns-s2,.sl-card.ns-price,.sl-card.ns-s4{border:2px solid CanvasText;box-shadow:none}}
+/* a running promo in the pricing card */
+.ns-promo{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;font-size:13.5px;line-height:1.45;background:linear-gradient(120deg,color-mix(in srgb,#F26B3A 14%,var(--card)),color-mix(in srgb,#E2457B 10%,var(--card)));border:1.5px solid color-mix(in srgb,#E2457B 40%,var(--line))}
+.ns-promo.alt{background:color-mix(in srgb,#F5B323 12%,var(--card));border-color:color-mix(in srgb,#E9822F 40%,var(--line))}
+.ns-promo-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:linear-gradient(100deg,#F26B3A,#E2457B);color:#fff;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;flex:none}
+.ns-promo.alt .ns-promo-tag{background:linear-gradient(100deg,#F5B323,#E9822F);color:#2A1A00}
+.ns-promo s{color:var(--muted)}

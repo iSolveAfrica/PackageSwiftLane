@@ -960,6 +960,28 @@ function sl_newShipmentData($user, $core, bool $client): array
     $pending = $client ? [] : sl_rows('SELECT p.pre_alert_id, p.tracking, p.provider_shop, p.customer_id, p.courier_com, p.package_description, p.purchase_price, u.fname, u.lname, u.locker FROM cdb_pre_alert p LEFT JOIN cdb_users u ON u.id = p.customer_id WHERE p.is_package = 0 ORDER BY p.pre_alert_id DESC LIMIT 30');
     $d['prealerts'] = array_map(fn($p) => ['id' => (int) $p->pre_alert_id, 'label' => $p->tracking . ' · ' . trim($p->fname . ' ' . $p->lname), 'tracking' => $p->tracking, 'customer_id' => (int) $p->customer_id, 'customer' => trim($p->fname . ' ' . $p->lname), 'locker' => $p->locker, 'courier_id' => (int) $p->courier_com, 'desc' => $p->package_description, 'price' => (float) $p->purchase_price], $pending);
     $d['prefs'] = json_decode((string) sl_slSetting('new_shipment_defaults_' . $uid, ''), true) ?: [];
+    // A running promo (helpers/promos.php): one for every route, or for this service, sets the starting price per
+    // weight unit; promos for one route only are listed for staff to apply by hand when the route matches.
+    $d['promo'] = null;
+    $d['promoRoutes'] = [];
+    try {
+        require_once CDP_ROOT . '/helpers/promos.php';
+        $usual = (float) $d['rates']['price_lb'];
+        $sym = (string) (($core->for_symbol ?? '') ?: '$');
+        $best = $usual > 0 ? cdp_promoBest(-1, -1, (int) $d['defaults']['order_item_category'], $usual) : null;
+        if ($best) {
+            $d['rates']['price_lb'] = $best['now'];
+            $d['promo'] = ['headline' => (string) ($best['promo']->headline !== '' ? $best['promo']->headline : $best['promo']->title), 'offer' => cdp_promoOffer($best['promo'], 'lb', $sym),
+                'was' => $usual, 'now' => $best['now'], 'ends' => date('j M Y', strtotime((string) $best['promo']->ends_at)), 'code' => (string) $best['promo']->code];
+        }
+        foreach (cdp_promoLive() as $p) {
+            if ((int) $p->origin_id || (int) $p->destiny_id) {
+                $d['promoRoutes'][] = ($p->headline !== '' ? $p->headline : $p->title) . ' — ' . cdp_promoOffer($p, 'lb', $sym) . ' (' . cdp_promoScope($p) . ')';
+            }
+        }
+    } catch (Throwable $e) {
+        $d['promo'] = null;
+    }
     return $d;
 }
 

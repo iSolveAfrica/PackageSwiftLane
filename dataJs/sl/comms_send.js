@@ -544,6 +544,7 @@
 
         /* ---------------- first paint ---------------- */
         drawOne(); drawChips(); setMode(S.mode);
+        if (B.goal && !B.edit) $('snd-goal').value = B.goal;   // e.g. "Tell customers" on a promotion
         if (B.edit) openCampaign(B.edit);
         if (location.hash === '#campaigns' && $('campaigns')) setTimeout(function () { $('campaigns').scrollIntoView({ block: 'start' }); }, 50);
     }

@@ -207,6 +207,12 @@ $unit = h($d['rates']['weight']);
     <aside class="b col g16" aria-label="Pricing and insurance">
       <section class="sl-card col g12 ns-price">
         <div class="row between"><h2 class="sl-ct">Pricing and insurance</h2><span class="sl-badge">Step 3 of 4</span></div>
+        <?php if (!empty($d['promo'])): $pm = $d['promo']; ?>
+        <div class="ns-promo" role="note"><span class="ns-promo-tag"><span aria-hidden="true">&#127881;</span>Promo</span><span><b><?= h($pm['headline']) ?></b> · <?= h($pm['offer']) ?>. Price per <?= $unit ?> is <b><?= h(sl_money($pm['now'])) ?></b> instead of <s><?= h(sl_money($pm['was'])) ?></s> until <?= h($pm['ends']) ?>.<?= $pm['code'] !== '' ? ' Code <b class="mono">' . h($pm['code']) . '</b>.' : '' ?></span></div>
+        <?php endif; ?>
+        <?php if (!empty($d['promoRoutes']) && !$client): ?>
+        <div class="ns-promo alt" role="note"><span class="ns-promo-tag"><span aria-hidden="true">&#127881;</span>Route promo</span><span>Running for some routes only. If this shipment is on the route, change the price per <?= $unit ?> to match: <?= h(implode('; ', $d['promoRoutes'])) ?>.</span></div>
+        <?php endif; ?>
         <div class="sl-kv">
           <div><span>Chargeable weight</span><span data-q="w">0</span></div>
           <div><span>Price per <?= $unit ?></span><span data-q="rate"><?= h(sl_money($d['rates']['price_lb'])) ?></span></div>

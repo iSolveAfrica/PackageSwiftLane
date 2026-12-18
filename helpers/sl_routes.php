@@ -154,6 +154,7 @@ function sl_routes(): array
         'RiderSettings'               => 'rider_settings.php',
         'SendPrices'                  => 'send_prices.php',
         'Tariffs'                     => 'shipping_tariffs.php',
+        'Promos'                      => 'promos.php',
         'RateEditor'                  => 'shipping_tariffs.php?edit=1',
 
         // Insights
