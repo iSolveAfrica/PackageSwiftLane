@@ -18,7 +18,7 @@ $edit = fn(string $group, string $label) => '<a class="sl-btn ghost sm" href="' 
           <div><h1 class="sl-title">Rates &amp; tariffs</h1><p class="sl-lede">What shipments and deliveries are charged. Every figure here is the one the forms and invoices use.</p></div>
           <div class="row g8 wrap"><?php if ($d['canSend']): ?><a class="sl-btn ghost" href="<?= h(sl_route('SendPrices')) ?>"><i class="ic ic-sm i-send" aria-hidden="true"></i>Send prices</a><?php endif; ?><?php if ($user->cdp_hasPermission('view_tools')): ?><a class="sl-btn ghost" href="<?= h(sl_route('SettingsHub')) ?>"><i class="ic ic-sm i-left" aria-hidden="true"></i>Settings</a><?php endif; ?></div>
         </div>
-        <div class="tf-grid">
+        <div class="tf-grid" data-masonry>
           <section class="sl-card col g12">
             <div class="sl-ch" style="margin:0"><div><h2 class="sl-ct">Freight</h2><span class="mut sm">Base price of every shipment</span></div><?= $can['taxes'] ? $edit('taxes', 'Edit') : '' ?></div>
             <?= $rows($d['freight']) ?>

@@ -1,7 +1,7 @@
 <?php if (!empty($d['charts'])): ?>
 <section class="col g12" id="analytics" aria-label="Report analytics">
   <div class="sl-ch" style="margin:0"><div><h2 class="sl-ct" style="font-size:20px">Explore the data</h2><p class="mut sm">Selected dates: <?= h(sl_date($d['from'])) ?> – <?= h(sl_date($d['to'])) ?>. Hover to inspect, or click for details and CSV download.</p></div></div>
-  <div class="rp-analytics-grid">
+  <div class="rp-analytics-grid" data-masonry>
   <?php foreach ($d['charts'] as $chart):
       $peak = max(1, ...array_merge(...array_column($chart['series'], 'values')));
       $total = array_sum(array_map(fn($s) => array_sum($s['values']), $chart['series']));

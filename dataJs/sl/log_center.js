@@ -192,7 +192,7 @@
   // ── overview ──────────────────────────────────────────────────────────────
   function renderOverview() {
     if (C.ai) body.appendChild(aiAskCard('all', 'Ask anything about your logs', 'e.g. "Who deleted packages this week and was any of it unusual?" or "Why are WhatsApp messages failing?"'));
-    var grid = el('div', { class: 'lc-ov-grid' });
+    var grid = el('div', { class: 'lc-ov-grid', 'data-masonry': '' });
     body.appendChild(grid);
     var alertsCard = card('lc-ov-alerts');
     busy(grid, 'Reading every log…');
