@@ -143,3 +143,31 @@
 .tk-pop.is-loading .tk-pop-load::after{content:"";width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);animation:tk-spin .8s linear infinite}
 @keyframes tk-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.tk-pop.is-loading .tk-pop-load::after{animation-duration:2s}}
+/* Mr. GEE quick ask beside the conversation tabs (dataJs/sl/cs_ticket.js) */
+.tk-tabs{align-items:center}
+.tk-ask-btn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb,#9b6df0 40%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,#e2558f 10%,var(--card)),color-mix(in srgb,#9b6df0 14%,var(--card)));color:var(--ink);font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.tk-ask-btn:hover,.tk-ask-btn.on{border-color:#9b6df0;box-shadow:0 0 0 3px color-mix(in srgb,#9b6df0 18%,transparent)}
+.tk-ask-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tk-ask{display:flex;flex-direction:column;gap:10px;margin:12px 0;padding:12px;border-radius:14px;border:1.5px solid color-mix(in srgb,#9b6df0 38%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,#9b6df0 7%,var(--card)),var(--card) 140px)}
+.tk-ask[hidden]{display:none}
+.tk-ask-hd{display:flex;align-items:center;gap:10px}
+.tk-ask-hd small{font-size:12.5px;line-height:1.3}
+.tk-ask-ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,#e2558f,#9b6df0)}
+.tk-ask-ic .ic{background:#fff}
+.tk-ask-chips{display:flex;flex-wrap:wrap;gap:6px}
+.tk-ask-chips button{height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:13px;color:var(--ink-2);cursor:pointer}
+.tk-ask-chips button:hover{background:var(--hover);color:var(--ink)}
+.tk-ask-log{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;scrollbar-width:thin}
+.tk-ask-log:empty{display:none}
+.tk-ask-msg{max-width:92%;padding:8px 11px;border-radius:12px;font-size:14.5px;line-height:1.45}
+.tk-ask-msg.me{align-self:flex-end;background:var(--ink);color:var(--inverse,#fff);white-space:pre-wrap}
+.tk-ask-msg.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line)}
+.tk-ask-msg.bad{border-color:color-mix(in srgb,var(--red-ink,#b42318) 40%,var(--line));color:var(--red-ink,#b42318)}
+.tk-ask-ans{overflow-wrap:anywhere}
+.tk-ask-ans>:first-child{margin-top:0}.tk-ask-ans>:last-child{margin-bottom:0}
+.tk-ask-act{display:flex;gap:6px;margin-top:8px}
+.tk-ask-wait{color:var(--muted);font-style:italic}
+.tk-ask-form{display:flex;gap:8px;align-items:flex-end}
+.tk-ask-form textarea{flex:1;min-height:36px;max-height:140px;resize:none;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14.5px}
+.tk-ask-form textarea:focus{outline:2px solid color-mix(in srgb,#9b6df0 50%,transparent);outline-offset:0}
+.tk-ask-form.busy button{opacity:.6;pointer-events:none}
