@@ -33,6 +33,7 @@ function sl_routes(): array
         'ExecDashboard'        => 'exec_dashboard.php',
         'ClientDashboard'      => 'index.php',
         'MyParcels' => 'my_parcels.php',
+        'MyPrint' => 'my_print.php',
         'UserHome'             => 'customers_profile_edit.php',
         'AccountSecurity'      => 'account_security.php',
         'ProfileSecurity'      => 'customers_profile_edit.php?edit=1#account-security',

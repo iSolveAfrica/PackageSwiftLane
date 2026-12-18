@@ -18,7 +18,7 @@ $pp = $p; $ppTeam = $user->cdp_hasPermission('view_tools'); $ppScope = 'me';
 ?>
 <?php if (empty($_GET['embed'])): ?><div class="sl-noprint lb-bar">
   <button type="button" class="sl-btn" data-sl-print><i class="ic ic-sm i-print" aria-hidden="true"></i><?= $d['test'] ? 'Print test label' : 'Print ' . count($d['labels']) . ' label' . (count($d['labels']) === 1 ? '' : 's') ?></button>
-  <?php if (!$d['test']): ?><a class="sl-btn ghost" href="<?= h(sl_url(['size' => '12'])) ?>">Small label</a><a class="sl-btn ghost" href="<?= sl_route('LabelStudio', ['id' => $d['labels'][0]['id'] ?? null]) ?>">Label options</a><?php endif; ?>
+  <?php if (!$d['test']): ?><a class="sl-btn ghost" href="<?= h(sl_url(['size' => '12'])) ?>">Small label</a><?php if (!sl_userIs('client')): ?><a class="sl-btn ghost" href="<?= sl_route('LabelStudio', ['id' => $d['labels'][0]['id'] ?? null]) ?>">Label options</a><?php endif; ?><?php endif; ?>
   <details class="lb-pp"><summary class="sl-btn ghost"><i class="ic ic-sm i-sliders" aria-hidden="true"></i>Printer: <?= h($p['name']) ?> · <?= h($page['label']) ?></summary><div class="lb-pp-in"><?php include __DIR__ . '/partials/printer_panel.php'; ?></div></details>
 </div><?php endif; ?>
 <?php foreach ($d['labels'] as $l): for ($cp = 0; $cp < (int) ($p['copies'] ?? 1); $cp++): ?>

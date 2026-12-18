@@ -10,7 +10,7 @@ $paid = !empty($r['paidState']);
 $embed = !empty($_GET['embed']);
 $mode = $r['mode'] === 'SEA' ? 'Sea freight' : 'Air freight';
 ?>
-<?php if (!$embed): ?><div class="sl-noprint" style="display:flex;gap:8px;justify-content:center;padding:12px"><button type="button" class="sl-btn" data-sl-print>Print receipt</button><?php if (!$paid && !empty($canPay)): ?><a class="sl-btn ghost" href="<?= h($r['payUrl']) ?>">Pay now</a><?php endif; ?><?php if (!empty($d['canStudio'])): ?><a class="sl-btn ghost" href="<?= h(sl_route('ReceiptStudio', ['id' => $r['id'], 'type' => $r['type']])) ?>">Receipt layout</a><?php endif; ?></div><?php endif; ?>
+<?php if (!$embed && empty($slBatch)): ?><div class="sl-noprint" style="display:flex;gap:8px;justify-content:center;padding:12px"><button type="button" class="sl-btn" data-sl-print>Print receipt</button><?php if (!$paid && !empty($canPay)): ?><a class="sl-btn ghost" href="<?= h($r['payUrl']) ?>">Pay now</a><?php endif; ?><?php if (!empty($d['canStudio'])): ?><a class="sl-btn ghost" href="<?= h(sl_route('ReceiptStudio', ['id' => $r['id'], 'type' => $r['type']])) ?>">Receipt layout</a><?php endif; ?></div><?php endif; ?>
 <div class="rx">
 <?php foreach ($ro['order'] as $blk):
     if (!empty($ro['hide'][$blk])) continue;
