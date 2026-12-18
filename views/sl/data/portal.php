@@ -322,6 +322,7 @@ function sl_portalShipments(int $uid, int $limit = 6, int $offset = 0, string $q
             'date' => sl_date($r->order_date),
             'paid' => function_exists('sl_shipPaid') ? sl_shipPaid($r->status_invoice) : in_array((int) $r->status_invoice, [1, 19], true),
             'key' => ($r->src === 'air' ? 'a' : 'p') . (int) $r->id,
+            'day' => $r->order_date ? date('Y-m-d', strtotime((string) $r->order_date)) : '',
         ];
     }
     return $out;
