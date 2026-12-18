@@ -523,10 +523,23 @@ function sl_csAiData($user, $core): array
     if ($d['ready']) {
         foreach (sl_rows("SELECT outcome, COUNT(*) AS n, AVG(latency_ms) AS ms FROM cdb_cs_ai_runs WHERE created_at >= NOW() - INTERVAL 7 DAY GROUP BY outcome ORDER BY n DESC") as $r) $d['runStats'][] = ['outcome' => $r->outcome, 'n' => (int) $r->n, 'ms' => $r->ms === null ? '—' : round((float) $r->ms) . ' ms'];
         $d['runs'] = array_map(fn($r) => ['kind' => $r->kind, 'outcome' => $r->outcome, 'ref' => $r->public_ref, 'ticket_id' => (int) $r->ticket_id, 'model' => $r->model, 'ms' => $r->latency_ms, 'tokens' => (int) $r->tokens_in + (int) $r->tokens_out, 'detail' => $r->detail, 'at' => sl_ago($r->created_at), 'ok' => in_array($r->outcome, ['answered', 'ok', 'drafted', 'done', 'summary', 'classified'], true) || strpos($r->outcome, 'error') === false && strpos($r->outcome, 'fail') === false && strpos($r->outcome, 'discard') === false],
-            sl_rows('SELECT r.*, t.public_ref FROM cdb_cs_ai_runs r LEFT JOIN cdb_cs_tickets t ON t.id = r.ticket_id ORDER BY r.id DESC LIMIT 12'));
+            sl_rows('SELECT r.*, t.public_ref FROM cdb_cs_ai_runs r LEFT JOIN cdb_cs_tickets t ON t.id = r.ticket_id ORDER BY r.id DESC LIMIT 60'));
         $d['kbPublished'] = (int) sl_scalar("SELECT COUNT(*) FROM cdb_cs_kb WHERE status = 'published'");
-        $d['today'] = (int) sl_scalar("SELECT COUNT(*) FROM cdb_cs_ai_runs WHERE kind = 'king' AND DATE(created_at) = CURDATE()");
+        $d['today'] = (int) sl_scalar("SELECT COUNT(*) FROM cdb_cs_ai_runs WHERE kind = 'king' AND outcome IN ('answered','handover') AND DATE(created_at) = CURDATE()");
+        $wk = sl_row("SELECT SUM(kind = 'king' AND outcome = 'answered') AS answered, SUM(kind = 'king' AND outcome = 'handover') AS handover,
+                             SUM(outcome = 'error') AS errors, COUNT(*) AS runs, AVG(latency_ms) AS ms, SUM(COALESCE(tokens_in,0) + COALESCE(tokens_out,0)) AS tokens
+                      FROM cdb_cs_ai_runs WHERE created_at >= NOW() - INTERVAL 7 DAY");
+        $d['week'] = ['answered' => (int) ($wk->answered ?? 0), 'handover' => (int) ($wk->handover ?? 0), 'errors' => (int) ($wk->errors ?? 0),
+            'runs' => (int) ($wk->runs ?? 0), 'ms' => $wk && $wk->ms !== null ? (int) round((float) $wk->ms) : null, 'tokens' => (int) ($wk->tokens ?? 0)];
+        // the last time each assistant feature actually ran, for the feature list
+        foreach (sl_rows("SELECT kind, MAX(created_at) AS at, COUNT(*) AS n FROM cdb_cs_ai_runs WHERE created_at >= NOW() - INTERVAL 30 DAY GROUP BY kind") as $r) {
+            $d['kindUse'][$r->kind] = ['at' => sl_ago($r->at), 'n' => (int) $r->n];
+        }
     }
+    $d['kindUse'] = $d['kindUse'] ?? [];
+    $d['week'] = $d['week'] ?? ['answered' => 0, 'handover' => 0, 'errors' => 0, 'runs' => 0, 'ms' => null, 'tokens' => 0];
+    $d['today'] = $d['today'] ?? 0;
+    $d['kbPublished'] = $d['kbPublished'] ?? 0;
     // What Mr. GEE is learning from the team and from customers' thumbs (helpers/support_learn.php)
     require_once CDP_ROOT . '/helpers/support_learn.php';
     $d['learn'] = $d['ready'] ? cdp_csLearnOverview() : ['ready' => false];

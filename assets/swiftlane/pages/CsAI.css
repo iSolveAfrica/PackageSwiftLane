@@ -1,0 +1,74 @@
+/* Mr. GEE page (views/sl/pages/CsAI.php): mode switch, stat strip, tabs, overview, inline settings. */
+.gee{display:flex;flex-direction:column;gap:16px;min-width:0}
+.gee-head{align-items:flex-start;gap:16px;flex-wrap:wrap}
+
+/* mode: three big choices instead of a hidden select */
+.gee-mode{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--active);flex-wrap:wrap}
+.gee-mode button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 14px;border:0;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer;text-align:left;min-width:132px}
+.gee-mode button b{font-weight:600;font-size:14.5px;color:var(--ink-2,var(--ink))}
+.gee-mode button small{font-size:12px}
+.gee-mode button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.08),0 0 0 1px var(--line)}
+.gee-mode button.on b{color:var(--ink)}
+.gee-mode button[data-ai-mode="customer"].on b::before,.gee-mode button[data-ai-mode="copilot"].on b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green-ink,#15803d);margin-right:6px;vertical-align:middle}
+.gee-mode button:disabled{cursor:not-allowed;opacity:.6}
+.gee-mode button:not(:disabled):not(.on):hover{background:color-mix(in srgb,var(--card) 60%,transparent)}
+
+/* stat strip */
+.gee-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.gee-stats>div{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);min-width:0}
+.gee-stats span{font-size:12.5px;color:var(--muted)}
+.gee-stats b{font-size:24px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.gee-stats b small{font-size:14px;color:var(--muted);font-weight:500}
+.gee-stats>div>small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gee-bar{display:block;height:5px;border-radius:9px;background:var(--active);overflow:hidden;margin-top:6px}
+.gee-bar i{display:block;height:100%;background:var(--ink);border-radius:9px}
+
+/* tabs */
+.gee-tabs{align-self:flex-start;max-width:100%;overflow-x:auto}
+.gee-tabs a{text-decoration:none}
+.gee-n{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red-ink,#b91c1c);color:#fff;font-size:11.5px;font-weight:600}
+.gee-panel[hidden]{display:none}
+
+/* overview */
+.gee-ov{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+.gee-king,.gee-team{display:flex;flex-direction:column;gap:14px}
+.gee-p{margin:0;color:var(--ink-2,var(--ink));font-size:14.5px}
+.gee-kv{margin:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.gee-kv>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 12px;border-top:1px solid var(--line);font-size:14px}
+.gee-kv>div:first-child{border-top:0}
+.gee-kv dt{color:var(--muted)}
+.gee-kv dd{margin:0;text-align:right;font-weight:500;min-width:0;overflow-wrap:anywhere}
+.gee-greet{padding:10px 12px;border-radius:12px;background:var(--field);border:1px dashed var(--line)}
+.gee-greet p{margin:4px 0 0;font-size:14px}
+.gee-note{margin:0;padding:8px 12px;border-radius:10px;background:var(--amber-bg,#fef3c7);color:var(--amber-ink,#92400e);font-size:13.5px}
+.gee-feats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.gee-feats li{display:flex;gap:12px;align-items:flex-start;padding:12px 2px;border-top:1px solid var(--line)}
+.gee-feats li:first-child{border-top:0;padding-top:2px}
+.gee-fi{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--active)}
+.gee-ft{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.gee-ft b{font-weight:600;font-size:14.5px}
+.gee-ft span{font-size:13.5px;color:var(--ink-2,var(--ink))}
+.gee-ft small{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.gee-feats li>.sl-toggle{flex:none;margin-top:4px}
+.gee-feats.off .gee-ft,.gee-feats.off .gee-fi{opacity:.55}
+.sl-toggle.dim{opacity:.55}
+
+/* settings */
+.gee-set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.gee-sc{display:flex;flex-direction:column;gap:12px}
+.gee-wide,.gee-save{grid-column:1/-1}
+.gee-check{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.gee-check input[type=checkbox]{margin-top:3px;width:16px;height:16px;accent-color:var(--ink)}
+.gee-check span{display:flex;flex-direction:column;gap:2px}
+.gee-check small{color:var(--muted);font-size:13px}
+.gee-langs{display:flex;flex-wrap:wrap;gap:8px}
+.gee-chip{position:relative;cursor:pointer}
+.gee-chip input{position:absolute;opacity:0;pointer-events:none}
+.gee-chip span{display:inline-flex;align-items:center;height:34px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:14px}
+.gee-chip input:checked+span{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.gee-chip input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+.gee-save{position:sticky;bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(6px);z-index:2}
+
+@media (max-width:1180px){.gee-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.gee-ov{grid-template-columns:1fr}}
+@media (max-width:760px){.gee-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.gee-set{grid-template-columns:1fr}.gee-mode{width:100%}.gee-mode button{flex:1;min-width:0}}
+.gee-ch{display:flex;gap:10px;align-items:flex-start;min-width:0}.gee-ch .sl-ct{margin:0}

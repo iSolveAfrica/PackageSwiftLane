@@ -379,6 +379,14 @@ if (!function_exists('cdp_csSettings')) {
             'king_max_rounds'   => '6',          // tool lookups per answer
             'king_daily_budget' => '0',          // AI answers per day across all customers; 0 = no cap
             'copilot_enabled'   => '1',
+            // Each assistant feature can be switched off on its own (Mr. GEE page). Off = the button
+            // or automation answers "switched off" instead of calling the AI.
+            'ai_draft'          => '1',          // reply suggestions
+            'ai_summary'        => '1',          // ticket summaries
+            'ai_refine'         => '1',          // text enhancements in the composer
+            'ai_lang'           => '1',          // language detection (applied by the classifier)
+            'ai_tags'           => '1',          // tag and category suggestions
+            'ai_kb'             => '1',          // help-article drafts from solved cases
             'languages'         => 'en',         // languages Mr. GEE answers in (comma list)
             'business_hours'    => '',           // shown to customers when queued; nothing is shown when empty
             'offline_note'      => 'A member of our team will reply here as soon as they are available. You do not need to stay on this page: we will notify you.',
