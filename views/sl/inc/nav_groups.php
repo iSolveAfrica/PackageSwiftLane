@@ -43,7 +43,14 @@ $slDrill = [];
     </nav>
   </section>
 <?php endforeach; ?>
-<?php if ($slDrill): ?>
+<?php $slTake = $GLOBALS['slSideTakeover'] ?? null; if ($slTake): /* a page's own menu (customer service: views/sl/inc/cs_nav.php) takes over the sidebar */ ?>
+  <section class="sl-drill sl-drill-page" data-drill="<?= h($slTake['id']) ?>" aria-label="<?= h($slTake['label']) ?>">
+    <button type="button" class="sl-drill-back" data-drill-back><i class="ic ic-sm i-left" aria-hidden="true"></i><span>All menus</span></button>
+    <div class="sl-drill-hd"><span class="cs-nav-ic"><i class="ic ic-sm i-ai" aria-hidden="true"></i></span><span class="col"><b><?= h($slTake['label']) ?></b><small class="mut" style="font-size:12px"><?= h($slTake['hint'] ?? '') ?></small></span></div>
+    <?= $slTake['html'] ?>
+  </section>
+<?php endif; ?>
+<?php if ($slDrill || $slTake): ?>
 <script>/* big sections: open the section view at once on click; "All menus" goes back to the full menu */
 (function(){var side=document.getElementById('sl-navigation');if(!side||side.__slDrill)return;side.__slDrill=1;
   function show(id){side.querySelectorAll('.sl-drill').forEach(function(p){p.hidden=p.getAttribute('data-drill')!==id;});side.classList.toggle('is-drilled',!!id);side.scrollTop=0;}

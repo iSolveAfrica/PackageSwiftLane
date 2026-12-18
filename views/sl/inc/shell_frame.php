@@ -9,7 +9,7 @@
   $slWideIds = ['livetrack', 'shiptrack', 'airtrack', 'seatrack', 'dtrack', 'warehouse', 'intake', 'whpick', 'handout'];
   $slWide = in_array((string) ($slPage['id'] ?? ''), $slWideIds, true)
       || (($slPage['id'] ?? '') === 'sea' && ($_GET['panel'] ?? '') === 'tracking')
-      || in_array((string) ($slPage['board'] ?? ''), ['CsInbox', 'CsTicket', 'CsRules', 'CsPlaybook', 'CsReports', 'CsAI', 'CsChannels'], true); // customer service has its own side menu (views/sl/inc/cs_nav.php)
+      ;
   $slNavCollapsed = (bool) ($slPage['navCollapsed'] ?? $slWide);
   ?>
   <input type="checkbox" id="navtg" class="nav-tg" aria-hidden="true" tabindex="-1"<?= $slNavCollapsed ? ' checked' : '' ?>>

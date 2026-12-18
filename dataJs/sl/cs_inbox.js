@@ -11,6 +11,13 @@
     if (c) { c.classList.toggle('on'); refresh(); return; }
     var all = e.target.closest('#cs-all');
     if (all) { var on = !all.classList.contains('on'); all.classList.toggle('on', on); document.querySelectorAll('.cs-row-chk').forEach(function (x) { x.classList.toggle('on', on); }); refresh(); return; }
+    // The whole ticket row opens the ticket (the checkbox, links and buttons keep their own job).
+    var row = e.target.closest('tr.cs-row[data-href]');
+    if (row && !e.target.closest('a,button,input,select,label,.sl-chk') && !String(window.getSelection() || '')) {
+      var href = row.getAttribute('data-href');
+      if (e.metaKey || e.ctrlKey) window.open(href, '_blank'); else location.href = href;
+      return;
+    }
     var b = e.target.closest('[data-cs-bulk]');
     if (b) {
       e.preventDefault();
