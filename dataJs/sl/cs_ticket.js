@@ -162,3 +162,66 @@
     }).catch(function () {});
   }, 10000);
 })();
+
+/* Records in the customer panel (shipments, packages, pickups, earlier tickets, linked records) open in a pop-up over
+   the chat, so the agent never leaves the conversation. The page inside is shown without the app frame (?sl_embed=1).
+   Ctrl/Cmd-click or "Open full page" still opens it normally. */
+(function () {
+  'use strict';
+  var dlg = null, frame, title, full;
+  function embedUrl(href) {
+    var u = new URL(href, location.href);
+    u.searchParams.set('sl_embed', '1');
+    return u.toString();
+  }
+  function plainUrl(href) {
+    var u = new URL(href, location.href);
+    u.searchParams.delete('sl_embed');
+    return u.toString();
+  }
+  function build() {
+    dlg = document.createElement('dialog');
+    dlg.className = 'tk-pop';
+    dlg.setAttribute('aria-label', 'Record');
+    dlg.innerHTML = '<div class="tk-pop-hd"><b class="tk-pop-t mono"></b><span class="grow"></span>' +
+      '<a class="sl-btn ghost sm tk-pop-full" target="_blank" rel="noopener">Open full page <i class="ic ic-sm i-right" aria-hidden="true"></i></a>' +
+      '<button type="button" class="sl-ib" data-tk-pop-x aria-label="Close"><i class="ic ic-sm i-x" aria-hidden="true"></i></button></div>' +
+      '<div class="tk-pop-bd"><div class="tk-pop-load" aria-hidden="true"></div><iframe title="Record" loading="eager"></iframe></div>';
+    document.body.appendChild(dlg);
+    frame = dlg.querySelector('iframe');
+    title = dlg.querySelector('.tk-pop-t');
+    full = dlg.querySelector('.tk-pop-full');
+    dlg.addEventListener('click', function (e) {
+      if (e.target === dlg || e.target.closest('[data-tk-pop-x]')) dlg.close();
+    });
+    dlg.addEventListener('close', function () { frame.src = 'about:blank'; });
+    frame.addEventListener('load', function () {
+      dlg.classList.remove('is-loading');
+      try {
+        var loc = frame.contentWindow.location;
+        if (loc.href === 'about:blank') return;
+        // A link followed inside the pop-up: keep it framed, and keep the header in step.
+        if (!new URL(loc.href).searchParams.get('sl_embed')) { frame.src = embedUrl(loc.href); return; }
+        full.href = plainUrl(loc.href);
+        // Esc closes the pop-up even while the keyboard is inside the page shown in it.
+        frame.contentDocument.addEventListener('keydown', function (k) { if (k.key === 'Escape') dlg.close(); });
+        var t = frame.contentDocument.title || '';
+        if (t) title.textContent = t.split('|')[0].trim();
+      } catch (x) { /* another site: leave it */ }
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[data-tk-pop]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    var href = a.getAttribute('href');
+    if (!href || href === '#') return;
+    e.preventDefault();
+    if (!dlg) build();
+    var ref = a.querySelector('.mono');
+    title.textContent = (ref ? ref.textContent : a.textContent).trim().slice(0, 80);
+    full.href = plainUrl(href);
+    dlg.classList.add('is-loading');
+    frame.src = embedUrl(href);
+    dlg.showModal();
+  });
+})();

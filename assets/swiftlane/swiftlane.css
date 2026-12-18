@@ -776,3 +776,9 @@ textarea.sl-in{height:96px;padding:10px 12px;resize:vertical}
 .sl-drill-page .cs-nav-sec a small{display:block}
 .sl-drill-page .cs-nav-extra .cs-sep,.sl-drill-page .cs-nav-extra .cs-side .h{display:flex}
 tr.cs-row[data-href]{cursor:pointer}tr.cs-row[data-href]:hover>td{background:var(--hover)}
+/* Embedded view (?sl_embed=1): a page shown inside a pop-up on another page, e.g. a shipment opened from a support
+   ticket's customer panel (views/sl/inc/cs_ticket_customer.php). Only the page content, no header, menus or tools. */
+.sl-embed .sl-skip,.sl-embed .sl-top,.sl-embed .sl-rail,.sl-embed .sl-side,.sl-embed .sl-app-tools,.sl-embed .nav-tg,.sl-embed .pr-ribbon{display:none!important}
+.sl-embed .sl-app{min-height:0}
+.sl-embed .sl-body{display:block}
+.sl-embed .sl-main{margin:0!important;max-width:none;width:100%;min-height:0;border-radius:0;padding:16px 18px 28px}

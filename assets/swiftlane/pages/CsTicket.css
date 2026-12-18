@@ -130,3 +130,16 @@
 .tk-act{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;border-bottom:1px solid var(--line)}
 .tk-act:last-child{border-bottom:0}
 .tk-dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--dot,var(--muted))}
+/* Record pop-up over the chat (dataJs/sl/cs_ticket.js) */
+.tk-pop{width:min(1120px,94vw);height:min(860px,90vh);max-width:none;max-height:none;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 24px 64px rgba(0,0,0,.28);overflow:hidden}
+.tk-pop[open]{display:flex;flex-direction:column}
+.tk-pop::backdrop{background:rgba(15,18,25,.45)}
+.tk-pop-hd{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line);flex:none}
+.tk-pop-t{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.tk-pop-bd{position:relative;flex:1;min-height:0;background:var(--main,var(--bg))}
+.tk-pop-bd iframe{width:100%;height:100%;border:0;display:block;background:transparent}
+.tk-pop-load{position:absolute;inset:0;display:none;place-items:center}
+.tk-pop.is-loading .tk-pop-load{display:grid}
+.tk-pop.is-loading .tk-pop-load::after{content:"";width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);animation:tk-spin .8s linear infinite}
+@keyframes tk-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.tk-pop.is-loading .tk-pop-load::after{animation-duration:2s}}
