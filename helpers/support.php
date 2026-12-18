@@ -2986,6 +2986,8 @@ if (!function_exists('cdp_csCustomer360')) {
     }
 }
 
+require_once __DIR__ . '/ops_db.php'; // cdp_opsTableExists for the customer history below
+
 if (!function_exists('cdp_csCustomerHistory')) {
 
     /**
