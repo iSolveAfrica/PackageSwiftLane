@@ -571,7 +571,9 @@ function sl_billsData($user, $core, $userData): array
     $d['gateway'] = false;
     if (is_file(CDP_ROOT . '/helpers/fs_payments.php')) {
         require_once CDP_ROOT . '/helpers/fs_payments.php';
-        $d['gateway'] = function_exists('cdp_fsGatewayConfigured') && cdp_fsGatewayConfigured('paystack');
+        $d['gateways'] = function_exists('cdp_fsGatewayConfigured')
+            ? array_values(array_filter(['paystack', 'hubtel', 'paypal'], 'cdp_fsGatewayConfigured')) : [];
+        $d['gateway'] = (bool) $d['gateways'];
     }
     require_once CDP_ROOT . '/helpers/customer_bill_records.php';
     $bills = sl_customerBillRecords($uid, $core);

@@ -58,6 +58,10 @@ if (!function_exists('cdp_fsGatewayConfigured')) {
                 return $r && (int) $r->is_active === 1
                     && cdp_fsKeyOk($r->public_key ?? '') && cdp_fsKeyOk($r->secret_key ?? '')
                     && cdp_fsKeyOk($r->paypal_client_id ?? '');
+            case 'paypal':
+                $r = cdp_fsGatewayRow(2);
+                return $r && (int) $r->is_active === 1
+                    && cdp_fsKeyOk($r->paypal_client_id ?? '') && cdp_fsKeyOk($r->secret_key ?? '');
             default:
                 return false;
         }
@@ -85,6 +89,8 @@ if (!function_exists('cdp_fsGatewayInit')) {
                 return cdp_fsInitPaystack($amountGhs, $reference, $ctx);
             case 'hubtel':
                 return cdp_fsInitHubtel($amountGhs, $reference, $ctx);
+            case 'paypal':
+                return cdp_fsInitPaypal($amountGhs, $reference, $ctx);
             default:
                 return ['ok' => false, 'status' => 'unknown', 'url' => '', 'reference' => $reference,
                         'message' => 'This mode has no online checkout.'];
@@ -186,8 +192,7 @@ if (!function_exists('cdp_fsVerifyPayment')) {
             case 'hubtel':
                 return cdp_fsVerifyHubtel($reference, $expectedGhs);
             case 'paypal':
-                return ['ok' => false, 'status' => 'unconfigured', 'payload' => null, 'amount' => null,
-                        'message' => 'PayPal is not wired yet. Record as Cash for now.'];
+                return cdp_fsVerifyPaypal($reference, $expectedGhs);
             default:
                 return ['ok' => false, 'status' => 'unknown', 'payload' => null, 'amount' => null,
                         'message' => 'Unknown payment mode.'];
@@ -425,6 +430,196 @@ if (!function_exists('cdp_fsPaystackRefunds')) {
         }
         return ['ok' => true, 'refunded' => round($refunded, 2), 'pending' => $pending,
                 'n' => count($j->data), 'unreachable' => false, 'message' => ''];
+    }
+}
+
+// ----------------------------------------------------------------------------
+// PAYPAL (USD) — for customers paying from the US. The bill is in GHS; PayPal
+// is charged in USD at the bill's own exchange rate (GHS per 1 USD), which is
+// stored on the intent so verification converts back with the same figure.
+// Row cdb_met_payment id 2: paypal_client_id = Client ID, secret_key = Secret,
+// public_key = 'sandbox' to use PayPal's sandbox (anything else = live).
+// The PayPal order id is never stored separately: it is the token= in the
+// approve link saved as the intent's checkout_url.
+// ----------------------------------------------------------------------------
+if (!function_exists('cdp_fsPaypalBase')) {
+    function cdp_fsPaypalBase()
+    {
+        $r = cdp_fsGatewayRow(2);
+        $mode = $r ? strtolower(trim((string) $r->public_key)) : '';
+        return $mode === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
+    }
+}
+
+if (!function_exists('cdp_fsPaypalToken')) {
+    /** OAuth access token, or ['error' => msg, 'unreachable' => bool]. */
+    function cdp_fsPaypalToken()
+    {
+        $r = cdp_fsGatewayRow(2);
+        $id = $r ? trim((string) $r->paypal_client_id) : '';
+        $secret = $r ? trim((string) $r->secret_key) : '';
+        if (!cdp_fsKeyOk($id) || !cdp_fsKeyOk($secret)) {
+            return ['error' => 'PayPal is not configured yet. Add its Client ID and Secret in API connections.', 'unconfigured' => true];
+        }
+        $res = cdp_fsHttpJson('POST', cdp_fsPaypalBase() . '/v1/oauth2/token',
+            ['Authorization: Basic ' . base64_encode($id . ':' . $secret),
+             'Content-Type: application/x-www-form-urlencoded', 'Accept: application/json'],
+            'grant_type=client_credentials');
+        if (!$res['ok']) {
+            return ['error' => 'PayPal could not be reached: ' . $res['error'], 'unreachable' => true];
+        }
+        $j = json_decode($res['body']);
+        if (!empty($j->access_token)) {
+            return ['token' => (string) $j->access_token];
+        }
+        return ['error' => 'PayPal refused the API keys. Check the Client ID, Secret and live/sandbox setting.', 'unconfigured' => true];
+    }
+}
+
+if (!function_exists('cdp_fsGhsToUsd')) {
+    /** GHS -> USD at a GHS-per-USD rate; null when no usable rate. */
+    function cdp_fsGhsToUsd($ghs, $rate)
+    {
+        $rate = (float) $rate;
+        return $rate > 0 ? round((float) $ghs / $rate, 2) : null;
+    }
+}
+
+if (!function_exists('cdp_fsInitPaypal')) {
+    function cdp_fsInitPaypal($amountGhs, $reference, array $ctx = [])
+    {
+        $fail = fn($st, $msg) => ['ok' => false, 'status' => $st, 'url' => '', 'reference' => $reference, 'message' => $msg];
+        $usd = cdp_fsGhsToUsd($amountGhs, $ctx['exchange_rate'] ?? 0);
+        if ($usd === null || $usd < 0.01) {
+            return $fail('invalid', 'There is no dollar exchange rate on this bill, so it cannot be paid by PayPal. Please use mobile money.');
+        }
+        $tok = cdp_fsPaypalToken();
+        if (empty($tok['token'])) {
+            return $fail(!empty($tok['unreachable']) ? 'failed' : 'unconfigured', $tok['error']);
+        }
+        $body = [
+            'intent' => 'CAPTURE',
+            'purchase_units' => [[
+                'reference_id' => substr($reference, 0, 256),
+                'custom_id'    => substr($reference, 0, 127),
+                'invoice_id'   => substr($reference, 0, 127),
+                'description'  => substr((string) ($ctx['description'] ?? ('Payment ' . $reference)), 0, 127),
+                'amount'       => ['currency_code' => 'USD', 'value' => number_format($usd, 2, '.', '')],
+            ]],
+            'payment_source' => ['paypal' => ['experience_context' => array_filter([
+                'brand_name'          => 'Swift Lane',
+                'shipping_preference' => 'NO_SHIPPING',
+                'user_action'         => 'PAY_NOW',
+                'return_url'          => $ctx['return_url'] ?? null,
+                'cancel_url'          => $ctx['cancel_url'] ?? ($ctx['return_url'] ?? null),
+            ])]],
+        ];
+        $res = cdp_fsHttpJson('POST', cdp_fsPaypalBase() . '/v2/checkout/orders',
+            ['Authorization: Bearer ' . $tok['token'], 'Content-Type: application/json',
+             'PayPal-Request-Id: ' . $reference], json_encode($body));
+        if (!$res['ok']) {
+            return $fail('failed', 'PayPal could not be reached: ' . $res['error']);
+        }
+        $j = json_decode($res['body']);
+        foreach ((array) ($j->links ?? []) as $l) {
+            if (in_array($l->rel ?? '', ['payer-action', 'approve'], true) && !empty($l->href)) {
+                return ['ok' => true, 'status' => 'initialized', 'url' => (string) $l->href,
+                        'reference' => $reference, 'message' => '', 'usd' => $usd];
+            }
+        }
+        $why = $j->details[0]->description ?? ($j->message ?? 'PayPal could not start the checkout.');
+        return $fail('failed', (string) $why);
+    }
+}
+
+if (!function_exists('cdp_fsVerifyPaypal')) {
+    /**
+     * Look the order up, capture it if the payer approved, and only report
+     * success for a COMPLETED USD capture of at least the quoted dollars whose
+     * custom_id is this reference. Returns the GHS equivalent as 'amount'.
+     */
+    function cdp_fsVerifyPaypal($reference, $expectedGhs = null)
+    {
+        $out = fn($ok, $st, $msg, $payload = null, $amt = null, $extra = []) =>
+            array_merge(['ok' => $ok, 'status' => $st, 'payload' => $payload, 'amount' => $amt, 'message' => $msg], $extra);
+        $intent = function_exists('cdp_fsIntentByRef') ? cdp_fsIntentByRef($reference) : null;
+        if (!$intent || strtolower((string) $intent->mode) !== 'paypal') {
+            // Counter-recorded PayPal rows have no checkout to look up: say so
+            // without a verdict, so a re-check never flips them to failed.
+            return $out(false, 'unknown', 'There is no online PayPal checkout with this reference to check against.', null, null, ['unreachable' => true]);
+        }
+        $q = [];
+        parse_str((string) parse_url((string) $intent->checkout_url, PHP_URL_QUERY), $q);
+        $orderId = preg_replace('/[^A-Z0-9]/i', '', (string) ($q['token'] ?? ''));
+        if ($orderId === '') {
+            return $out(false, 'failed', 'The PayPal checkout never opened for this payment.');
+        }
+        $rate = (float) $intent->exchange_rate;
+        $expectedGhs = $expectedGhs !== null ? (float) $expectedGhs : (float) $intent->amount_ghs;
+        $expectedUsd = cdp_fsGhsToUsd($expectedGhs, $rate);
+        if ($expectedUsd === null) {
+            return $out(false, 'failed', 'This payment has no exchange rate to check the dollars against.');
+        }
+        $tok = cdp_fsPaypalToken();
+        if (empty($tok['token'])) {
+            // "Cannot ask" must never read as "not paid".
+            return $out(false, 'unconfigured', $tok['error'], null, null, ['unreachable' => true]);
+        }
+        $h = ['Authorization: Bearer ' . $tok['token'], 'Content-Type: application/json'];
+        $res = cdp_fsHttpJson('GET', cdp_fsPaypalBase() . '/v2/checkout/orders/' . $orderId, $h);
+        if (!$res['ok'] || $res['code'] >= 500) {
+            return $out(false, 'pending', 'PayPal could not be reached. We will check again.', null, null, ['unreachable' => true]);
+        }
+        $order = json_decode($res['body']);
+        $status = strtoupper((string) ($order->status ?? ''));
+        if ($status === 'APPROVED') {
+            $cap = cdp_fsHttpJson('POST', cdp_fsPaypalBase() . '/v2/checkout/orders/' . $orderId . '/capture',
+                array_merge($h, ['PayPal-Request-Id: cap-' . $reference]), '{}');
+            if (!$cap['ok'] || $cap['code'] >= 500) {
+                return $out(false, 'pending', 'PayPal could not be reached to take the payment. We will check again.', null, null, ['unreachable' => true]);
+            }
+            $order = json_decode($cap['body']);
+            $status = strtoupper((string) ($order->status ?? ''));
+        }
+        $payload = mb_substr((string) json_encode($order), 0, 4000);
+        if (in_array($status, ['CREATED', 'SAVED', 'PAYER_ACTION_REQUIRED', 'APPROVED'], true)) {
+            return $out(false, 'pending', 'The payment has not been approved in PayPal yet.', $payload);
+        }
+        if ($status !== 'COMPLETED') {
+            $why = $order->details[0]->description ?? ($status !== '' ? 'PayPal reports this order as ' . strtolower($status) . '.' : 'PayPal did not confirm this payment.');
+            return $out(false, 'failed', (string) $why, $payload);
+        }
+        $unit = $order->purchase_units[0] ?? null;
+        $capture = $unit->payments->captures[0] ?? null;
+        $custom = (string) ($capture->custom_id ?? ($unit->custom_id ?? ''));
+        if ($custom !== '' && $custom !== $reference) {
+            return $out(false, 'failed', 'This PayPal payment belongs to another checkout.', $payload);
+        }
+        $capStatus = strtoupper((string) ($capture->status ?? ''));
+        if ($capStatus === 'REFUNDED') {
+            return $out(false, 'reversed', 'PayPal refunded this payment.', $payload);
+        }
+        if ($capStatus === 'PARTIALLY_REFUNDED') {
+            $capStatus = 'COMPLETED'; // we still hold the rest; staff see the refund in PayPal
+        }
+        if ($capStatus === 'PENDING') {
+            return $out(false, 'pending', 'PayPal is still clearing this payment (' . strtolower((string) ($capture->status_details->reason ?? 'pending')) . ').', $payload);
+        }
+        $cur = strtoupper((string) ($capture->amount->currency_code ?? ''));
+        $usd = round((float) ($capture->amount->value ?? 0), 2);
+        if ($capStatus !== 'COMPLETED') {
+            return $out(false, 'failed', 'PayPal reports this payment as ' . strtolower($capStatus ?: 'not completed') . '.', $payload);
+        }
+        if ($cur !== 'USD') {
+            return $out(false, 'wrong_currency', 'PayPal settled this in ' . ($cur ?: 'another currency') . ', not USD.', $payload);
+        }
+        if ($usd + 0.009 < $expectedUsd) {
+            return $out(false, 'amount_mismatch', 'PayPal received USD ' . number_format($usd, 2) . ' but USD ' . number_format($expectedUsd, 2) . ' was due.', $payload);
+        }
+        // Paid in full at the quoted rate: credit exactly the GHS quoted, so a
+        // cent of conversion rounding never leaves the bill a few pesewas open.
+        $ghs = $usd <= $expectedUsd + 0.009 ? round($expectedGhs, 2) : round($usd * $rate, 2);
+        return $out(true, 'success', '', $payload, $ghs, ['usd' => $usd, 'gateway_id' => (string) ($capture->id ?? '')]);
     }
 }
 

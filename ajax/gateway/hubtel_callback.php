@@ -42,6 +42,13 @@ if ($ref !== '' && function_exists('cdp_fsRecheckPayment')) {
         foreach ((array) $db->cdp_registros() as $p) {
             cdp_fsRecheckPayment((int) $p->id, null, 'hubtel_callback');
         }
+        // Customer self-checkout (pay_checkout.php): the intent completes
+        // through the same idempotent, authoritatively verified path as the
+        // browser return, so a lost return page still settles the bill.
+        $intent = function_exists('cdp_fsIntentByRef') ? cdp_fsIntentByRef($ref) : null;
+        if ($intent && $intent->mode === 'hubtel' && in_array($intent->status, ['pending', 'failed'], true)) {
+            cdp_fsCompleteIntent($ref, ['source' => 'hubtel_callback']);
+        }
     } catch (Throwable $e) {
         // swallow — always 200
     }

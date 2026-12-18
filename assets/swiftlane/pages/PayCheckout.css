@@ -72,3 +72,14 @@
 .st-rng{width:100%;accent-color:var(--ink)}
 .st-tool{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
 .st-tool.on{border-color:var(--ink);background:var(--active)}
+/* payment method picker */
+.np-opt{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.np-opt.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.np-opt .col{min-width:0}
+label.np-opt.pc-m{cursor:pointer;position:relative}
+label.np-opt.pc-m:hover{border-color:var(--mut)}
+label.np-opt.pc-m input{position:absolute;opacity:0;pointer-events:none}
+label.np-opt.pc-m:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+.pc-cur{font-size:11px;font-weight:600;letter-spacing:.04em;padding:2px 6px;border-radius:6px;background:var(--line);color:var(--ink);margin-left:auto;align-self:flex-start}
+.np-opt.off{opacity:.6}
+#pc-usd{font-size:13px}

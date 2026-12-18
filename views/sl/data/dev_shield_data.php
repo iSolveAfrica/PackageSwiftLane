@@ -123,8 +123,8 @@ function sl_dsGateways(): array
         // what each method is on Swift Lane (the vendor's own description text is not shown)
         $desc = ['cash' => 'Cash taken at the office, recorded by staff on the financial sheet', 'wire' => 'Bank transfer, recorded by staff when the money arrives',
             'paystack' => 'Card and mobile money checkout (Ghana), used by the financial sheet and customer bills', 'hubtel' => 'Mobile money and card checkout (Ghana), used by the financial sheet and customer bills',
-            'stripe' => 'International card payments: listed in Payment methods, not connected to the platform checkout', 'paypal' => 'PayPal payments: listed in Payment methods, not connected to the platform checkout'][$key] ?? 'Payment method set up in Settings';
-        $wired = $manual || in_array($key, ['paystack', 'hubtel'], true);
+            'stripe' => 'International card payments: listed in Payment methods, not connected to the platform checkout', 'paypal' => 'PayPal checkout in US dollars for customers paying from the US, used by customer bills'][$key] ?? 'Payment method set up in Settings';
+        $wired = $manual || in_array($key, ['paystack', 'hubtel', 'paypal'], true);
         $st = !$active ? 'off' : ($manual ? 'ok' : (!$wired ? 'warn' : ($keys ? ($int && (int) $int->n > 0 && (int) $int->bad / max(1, (int) $int->n) > 0.5 ? 'warn' : 'ok') : 'bad')));
         $out[] = ['id' => (int) $g->id, 'key' => $key, 'n' => ucwords(str_replace('_', ' ', (string) $g->name_pay)), 'kind' => $manual ? 'Recorded by staff' : 'Online checkout',
             'active' => $active, 'keys' => $keys, 'checkout' => $checkout, 'st' => $st,

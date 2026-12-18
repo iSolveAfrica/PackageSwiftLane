@@ -341,7 +341,7 @@ if (!function_exists('cdp_fsCreateIntent')) {
         if ($amountGhs <= 0) {
             return ['ok' => false, 'reference' => '', 'url' => '', 'message' => 'There is nothing to pay.'];
         }
-        if (!in_array($mode, ['paystack', 'hubtel'], true)) {
+        if (!in_array($mode, ['paystack', 'hubtel', 'paypal'], true)) {
             return ['ok' => false, 'reference' => '', 'url' => '',
                     'message' => 'Choose an online payment method.'];
         }
@@ -352,6 +352,16 @@ if (!function_exists('cdp_fsCreateIntent')) {
 
         $reference = 'SL-' . $cid . '-' . $sid . '-' . strtoupper(bin2hex(random_bytes(5)));
         $rate      = isset($ctx['exchange_rate']) ? (float) $ctx['exchange_rate'] : null;
+        if ($mode === 'paypal' && !($rate > 0)) {
+            return ['ok' => false, 'reference' => '', 'url' => '',
+                    'message' => 'This bill has no dollar exchange rate, so it cannot be paid by PayPal. Please use mobile money.'];
+        }
+        // Browser return pages need the reference: Hubtel and PayPal do not append it.
+        if (!empty($ctx['return_base'])) {
+            $rb = (string) $ctx['return_base'];
+            $ctx['return_url'] = $rb . (strpos($rb, '?') === false ? '?' : '&') . 'reference=' . rawurlencode($reference);
+            $ctx['cancel_url'] = $ctx['return_url'] . '&cancelled=1';
+        }
 
         // Persist BEFORE contacting the gateway. If we crash between the two,
         // a stranded pending row is harmless; a paid transaction with no
