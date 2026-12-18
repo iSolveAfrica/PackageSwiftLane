@@ -42,7 +42,7 @@
             contact: { name: (B.sample && B.sample.name) || 'Customer' }, sender: { sms: B.senderSms || 'SWIFTLANE' },
             media: B.media ? { uploadUrl: B.media, field: 'media' } : undefined,
             canvas: { tagSyntax: 'brace', saved: !!cv.ajax, ajax: cv.ajax || null, uploadUrl: cv.ajax || null, start: 'template', cfg: cv },
-            king: { url: AJAX, params: { action: 'ai' }, name: B.ai.name, enabled: !!B.ai.ok, message: B.ai.message, setupUrl: B.ai.setup,
+            king: { url: AJAX, params: { action: 'ai' }, name: B.ai.name, enabled: !!B.ai.ok, message: B.ai.message, setupUrl: B.ai.setup, options: B.aiOptions || null,
                 payload: function () { return { name: S.mode === 'campaign' ? ($('snd-name') || {}).value || '' : '', goal: $('snd-goal').value, mode: S.mode, audience_label: audienceLabel() }; } },
             extra: { whatsapp: waExtra, email: mailExtra }
         });
@@ -99,6 +99,30 @@
         inT.addEventListener('input', inPv); inPv();
         SLCommsEditor.tagChips($('snd-inapp-tags'), tags, { syntax: 'brace', target: function () { return inT; } });
 
+        /* ---------------- studio: text to newsletter, preview everywhere ---------------- */
+        if (window.SLStudio) {
+            $('snd-nlbtn').addEventListener('click', function () {
+                var v = editor.getValues(), text = (v.whatsapp && v.whatsapp.body || '').trim();
+                if (!text || /^Hi \{first_name\},?$/.test(text)) text = (v.sms && v.sms.body || '').trim();
+                if (/^Hi \{first_name\},?$/.test(text)) text = '';
+                if (!text && S.channels.inapp) text = inT.value.trim();
+                SLStudio.newsletter({ dlg: $('snd-nl'), editor: editor, post: post, sample: B.sample || {}, aiName: B.ai.name, aiOk: !!B.ai.ok, aiMessage: B.ai.message, options: B.aiOptions,
+                    getSource: function () { return { text: text, goal: $('snd-goal').value, name: ($('snd-name') || {}).value || '' }; },
+                    onUse: function (r) {
+                        setChannel('email', true);
+                        editor.show('email');
+                        editor.setValue('email', { subject: r.subject, preheader: r.preheader, design: r.design });
+                        wideMail();
+                        toast('Newsletter added as the e-mail (' + r.template + '). Check it, then send.');
+                        $('snd-msg').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    } });
+            });
+            $('snd-pvbtn').addEventListener('click', function () {
+                SLStudio.previewAll({ dlg: $('snd-pva'), editor: editor, post: post, sample: B.sample || {}, senderSms: B.senderSms, labels: { whatsapp: 'WhatsApp', sms: 'SMS', email: 'E-mail', inapp: 'In-app' },
+                    channels: chosen, inapp: function () { return inT.value; } });
+            });
+        }
+
         /* ---------------- mode ---------------- */
         function setMode(m) {
             if (m === 'campaign' && !B.canCampaign) m = 'several';
@@ -106,6 +130,7 @@
             $$('.snd-mode [data-mode]').forEach(function (b) { var on = b.getAttribute('data-mode') === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
             $$('.snd-pane').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== m; });
             var camp = m === 'campaign';
+            if ($('snd-thr-f')) $('snd-thr-f').hidden = !camp;
             if ($('snd-draft')) { $('snd-draft').hidden = !camp; $('snd-new').hidden = !camp || (!S.campaignId && !S.locked); }
             $('snd-go').disabled = camp && !!S.locked;   // a started campaign stays locked until New campaign
             $('snd-test').hidden = false;
@@ -344,6 +369,7 @@
             if (S.channels.inapp) b.inapp = { body: inT.value };
             b._meta = { goal: $('snd-goal').value };
             var d = { channels: chs.join(','), bodies: JSON.stringify(b), when: S.when, at: $('snd-at').value, wa_template: S.wa.template, wa_lang: S.wa.lang, wa_params: S.wa.params };
+            if ($('snd-thr') && S.mode === 'campaign') d.throttle = Math.max(0, parseInt($('snd-thr').value, 10) || 0);
             return d;
         }
         function result(html, kind) { var r = $('snd-result'); r.hidden = !html; r.className = 'snd-result ' + (kind || ''); r.innerHTML = html || ''; }
@@ -430,8 +456,10 @@
             var tb = $('snd-clist'); if (!tb) return;
             $('snd-cempty').hidden = rows.length > 0;
             tb.innerHTML = rows.map(function (c) {
-                var acts = [], started = ['sending', 'sent', 'cancelled'].indexOf(c.status) >= 0 || c.queued > 0;
-                if (started || c.status === 'sent') acts.push('<a class="sl-btn ghost sm" href="' + esc(B.reportUrl) + '?batch=' + encodeURIComponent(c.batch) + '">Report</a>');
+                var acts = [], started = ['sending', 'launching', 'paused', 'sent', 'cancelled'].indexOf(c.status) >= 0 || c.queued > 0;
+                if (started && c.monitor) acts.push('<a class="sl-btn sm" href="' + esc(c.monitor) + '"><i class="ic ic-sm i-activity" aria-hidden="true"></i>Monitor</a>');
+                if ((B.isAdmin || c.created_by === B.uid) && (c.status === 'sending' || c.status === 'launching')) acts.push('<button type="button" class="sl-btn ghost sm" data-cact="campaign_pause" data-id="' + c.id + '">Pause</button>');
+                if ((B.isAdmin || c.created_by === B.uid) && c.status === 'paused') acts.push('<button type="button" class="sl-btn ghost sm" data-cact="campaign_resume" data-id="' + c.id + '">Resume</button>');
                 if (['draft', 'pending', 'scheduled'].indexOf(c.status) >= 0 && !c.queued) acts.push('<button type="button" class="sl-btn ghost sm" data-cact="edit" data-id="' + c.id + '">' + (c.status === 'draft' ? 'Edit' : 'Open') + '</button>');
                 if (c.status === 'pending' && B.isAdmin && (c.created_by !== B.uid || B.rank >= 4)) acts.push('<button type="button" class="sl-btn sm" data-cact="campaign_approve" data-id="' + c.id + '">Approve</button>');
                 if ((c.status === 'pending' || c.status === 'scheduled') && !c.queued) acts.push('<button type="button" class="sl-btn ghost sm" data-cact="campaign_unschedule" data-id="' + c.id + '">Back to draft</button>');
@@ -442,7 +470,7 @@
                 return '<tr><td class="snd-cn"><b class="fw5">' + esc(c.name) + '</b><span class="sub snd-ell" title="' + esc(c.audience) + '">' + esc(c.audience || '') + '</span><span class="sub">' + esc(when) + (c.created_by_name ? ' · by ' + esc(c.created_by_name) : '') + (c.approved_by_name && c.status !== 'draft' ? ' · approved by ' + esc(c.approved_by_name) : '') + '</span></td>' +
                     '<td><span class="sl-pill ' + esc(c.pill) + '">' + esc(c.status_label) + '</span></td>' +
                     '<td><span class="row g4">' + c.channels.map(function (ch) { return CH[ch] ? '<i class="ic ic-sm ' + CH[ch][1] + '" title="' + CH[ch][0] + '" aria-label="' + CH[ch][0] + '"></i>' : ''; }).join('') + '</span></td>' +
-                    '<td class="num">' + num(c.queued) + (c.excluded ? '<span class="sub" title="Skipped: no consent, no address or opted out">' + num(c.excluded) + ' skipped</span>' : '') + '</td><td class="num">' + num(c.sent) + (c.waiting ? '<span class="sub">' + num(c.waiting) + ' waiting</span>' : '') + '</td><td class="num">' + num(c.failed) + '</td><td class="num">' + (c.channels.indexOf('email') >= 0 ? num(c.opens) : '—') + '</td><td class="num">' + (c.channels.indexOf('email') >= 0 ? num(c.clicks) : '—') + '</td>' +
+                    '<td class="num">' + num(c.queued) + (c.excluded ? '<span class="sub" title="Skipped: no consent, no address or opted out">' + num(c.excluded) + ' skipped</span>' : '') + '</td><td class="num">' + num(c.sent) + (c.waiting ? '<span class="sub">' + num(c.waiting) + ' waiting</span>' : '') + (c.held ? '<span class="sub">' + num(c.held) + ' on hold</span>' : '') + '</td><td class="num">' + num(c.delivered) + '</td><td class="num">' + num(c.seen != null ? c.seen : c.opens) + '</td><td class="num">' + num(c.failed) + '</td><td class="num">' + num(c.clicked != null ? c.clicked : c.clicks) + '</td>' +
                     '<td><span class="row g6 snd-cacts">' + acts.join('') + '</span></td></tr>';
             }).join('');
         }
@@ -453,7 +481,7 @@
                 var b = e.target.closest('[data-cact]'); if (!b) return;
                 var act = b.getAttribute('data-cact'), id = b.getAttribute('data-id');
                 if (act === 'edit') { openCampaign(+id); return; }
-                var ask = { campaign_cancel: 'Cancel this campaign? Messages not yet sent will not go out.', campaign_delete: 'Delete this draft?', campaign_approve: 'Approve this campaign? It goes out at its time (now when none is set).' }[act];
+                var ask = { campaign_pause: 'Pause this campaign? Messages not yet sent wait until you resume.', campaign_cancel: 'Cancel this campaign? Messages not yet sent will not go out.', campaign_delete: 'Delete this draft?', campaign_approve: 'Approve this campaign? It goes out at its time (now when none is set).' }[act];
                 if (ask && !confirm(ask)) return;
                 busy(b, true);
                 post({ action: act, id: id }).then(function (j) {
@@ -475,6 +503,7 @@
                 S.campaignId = c.id; S.campaignStatus = c.status;
                 setMode('campaign');
                 $('snd-name').value = c.name; $('snd-goal').value = c.goal || '';
+                if ($('snd-thr')) $('snd-thr').value = c.throttle > 0 ? c.throttle : '';
                 S.audience = Object.assign({ base: 'all', consolidation: '', match: 'all', rules: [], customers: true, contacts: { on: false, source: '' } }, c.audience || {});
                 $('snd-base').value = S.audience.base; if (S.audience.consolidation) $('snd-cons').value = S.audience.consolidation;
                 $('snd-cons-f').hidden = S.audience.base !== 'consolidation';

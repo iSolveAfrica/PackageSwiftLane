@@ -132,3 +132,8 @@
   .snd-mode button{font-size:14px;gap:4px;padding:0 4px}.snd-mode button .ic{display:none}
   .sl-head>.row .sl-btn{flex:1 1 auto;justify-content:center}
 }
+
+/* studio buttons and campaign pace */
+.snd-studio{align-items:center}
+.snd-thr{align-items:center;flex-wrap:wrap}
+.snd-thr-in{width:110px}

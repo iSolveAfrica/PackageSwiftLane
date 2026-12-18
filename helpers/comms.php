@@ -1139,7 +1139,7 @@ if (!function_exists('cdp_commSendNow')) {
             return cdp_commWaCloudSend($to, $text, $open ? null : $template);
         }
         $r = sendNotificationWhatsApp_v2($u, $text, null, ['allow_sms' => false]);
-        return ['success' => !empty($r['success']), 'message' => (string) ($r['message'] ?? '')];
+        return ['success' => !empty($r['success']), 'message' => (string) ($r['message'] ?? ''), 'provider_id' => (string) ($r['provider_id'] ?? '')];
     }
 
     /** Has this number written to us in the last 24 hours? */
@@ -1288,6 +1288,10 @@ if (!function_exists('cdp_commSendNow')) {
         }
         if (!empty($res['success'])) {
             cdp_opsX("UPDATE cdb_comm_outbox SET status = 'sent', sent_at = :n, last_error = NULL WHERE id = :id", [':n' => cdp_opsNow(), ':id' => (int) $row->id]);
+            if (!empty($res['provider_id']) && function_exists('cdp_cmpiEnsure') && cdp_cmpiEnsure()) {
+                // The provider's message id: delivery and read receipts are matched on it (webhooks/whatsapp.php).
+                cdp_opsX("UPDATE cdb_comm_outbox SET provider_id = :p WHERE id = :id", [':p' => mb_substr((string) $res['provider_id'], 0, 120), ':id' => (int) $row->id]);
+            }
             if ($row->channel === 'whatsapp' && !empty($u->phone)) {
                 cdp_commThreadLogOutbound((string) $u->phone, (int) $row->user_id, (string) $row->body, 'system', null, $res['provider_id'] ?? null);
             }

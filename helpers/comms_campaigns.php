@@ -39,6 +39,7 @@
 
 require_once __DIR__ . '/ops_db.php';
 require_once __DIR__ . '/comms.php';
+require_once __DIR__ . '/comms_campaign_insights.php';
 
 if (!function_exists('cdp_cmpPresets')) {
 
@@ -961,7 +962,7 @@ if (!function_exists('cdp_cmpPresets')) {
     }
 
     /** The customer's in-app bell (cdb_notifications), filled per customer. */
-    function cdp_cmpInApp($userId, $text, array $vars = [])
+    function cdp_cmpInApp($userId, $text, array $vars = [], $campaignId = 0)
     {
         $u = cdp_commUser((int) $userId);
         if (!$u) {
@@ -975,6 +976,9 @@ if (!function_exists('cdp_cmpPresets')) {
             [':u' => (int) $userId, ':d' => mb_substr(trim(strip_tags($t)), 0, 350), ':n' => cdp_opsNow()]);   // plain text: the views escape it
         if ($r['ok'] && $r['id']) {
             cdp_opsX("INSERT INTO cdb_notifications_users (user_id, notification_id) VALUES (:u, :n)", [':u' => (int) $userId, ':n' => (int) $r['id']]);
+            if ($campaignId > 0) {
+                cdp_cmpiInAppSent((int) $campaignId, (int) $userId, (int) $r['id']);   // "seen" on the campaign page
+            }
             return true;
         }
         return false;
@@ -1238,13 +1242,13 @@ if (!function_exists('cdp_cmpPresets')) {
     function cdp_cmpCancel($id)
     {
         // A sent campaign whose messages still wait in the outbox (quiet hours) can be stopped too.
-        $r = cdp_opsX("UPDATE cdb_comm_campaigns SET status = 'cancelled', updated_at = :t WHERE id = :id AND (status IN ('draft','pending','scheduled','sending','launching')
+        $r = cdp_opsX("UPDATE cdb_comm_campaigns SET status = 'cancelled', updated_at = :t WHERE id = :id AND (status IN ('draft','pending','scheduled','sending','launching','paused')
                          OR (status = 'sent' AND EXISTS (SELECT 1 FROM cdb_comm_outbox o WHERE o.campaign_id = :id2 AND o.status = 'queued')))",
             [':t' => cdp_opsNow(), ':id' => (int) $id, ':id2' => (int) $id]);
         if ($r['rows'] !== 1) {
             return ['ok' => false, 'error' => 'This campaign cannot be cancelled now.'];
         }
-        $x = cdp_opsX("UPDATE cdb_comm_outbox SET status = 'cancelled', last_error = 'Campaign cancelled' WHERE campaign_id = :id AND status = 'queued'", [':id' => (int) $id]);
+        $x = cdp_opsX("UPDATE cdb_comm_outbox SET status = 'cancelled', last_error = 'Campaign cancelled' WHERE campaign_id = :id AND status IN ('queued','held')", [':id' => (int) $id]);
         return ['ok' => true, 'cancelled_messages' => (int) $x['rows']];
     }
 
@@ -1311,6 +1315,8 @@ if (!function_exists('cdp_cmpPresets')) {
         $o = cdp_cmpQueueOptions($c['bodies'], $channels) + ['kind' => 'marketing', 'campaign_id' => (int) $id, 'entity_type' => 'campaign',
             'entity_ref' => 'campaign-' . (int) $id, 'send_after' => cdp_commQuietUntil()];
         $cursor = (int) $row->launch_cursor;
+        $row = cdp_opsOne("SELECT * FROM cdb_comm_campaigns WHERE id = :id", [':id' => (int) $id]) ?: $row;   // launched_at just set
+        $slot = cdp_cmpiSlotter($row);   // per-minute limit (throttle_per_min), quiet hours
         $unsubOk = cdp_opsTableExists('cdb_newsletter_unsubscribes');
 
         if ($cursor >= 0 && !empty($a['customers'])) {
@@ -1342,7 +1348,7 @@ if (!function_exists('cdp_cmpPresets')) {
             }
             foreach ($batch as $br) {
                 $uid = (int) $br->id;
-                $oo = $o + ['dedupe' => 'cmp' . (int) $id . ':' . $uid];
+                $oo = ['dedupe' => 'cmp' . (int) $id . ':' . $uid, 'send_after' => $slot()] + $o;
                 if (in_array('email', $oo['channels'], true) && isset($unsub[strtolower(trim((string) $br->email))])) {
                     $oo['channels'] = array_values(array_diff($oo['channels'], ['email']));
                     $res['excluded']++;
@@ -1354,7 +1360,7 @@ if (!function_exists('cdp_cmpPresets')) {
                 }
                 if (in_array('inapp', $channels, true)) {
                     $p = cdp_commPrefs($uid);
-                    if (empty($p['opted_out_all']) && cdp_cmpInApp($uid, (string) ($c['bodies']['inapp']['body'] ?? ''))) {
+                    if (empty($p['opted_out_all']) && cdp_cmpInApp($uid, (string) ($c['bodies']['inapp']['body'] ?? ''), [], (int) $id)) {
                         $res['queued']++;
                     } else {
                         $res['excluded']++;
@@ -1397,8 +1403,8 @@ if (!function_exists('cdp_cmpPresets')) {
                     $to = $ch === 'email' ? $r['email'] : $r['phone'];
                     // The owner chose that saved WhatsApp contacts may receive campaigns (consent);
                     // a matching customer account's own choices still apply inside cdp_commQueueRaw.
-                    $q = cdp_commQueueRaw($to, $ch, [], $o + ['event' => 'campaign', 'consent' => true, 'name' => $r['name'],
-                        'dedupe' => 'cmp' . (int) $id . ':c' . (int) $r['cid']]);
+                    $q = cdp_commQueueRaw($to, $ch, [], ['event' => 'campaign', 'consent' => true, 'name' => $r['name'],
+                        'dedupe' => 'cmp' . (int) $id . ':c' . (int) $r['cid'], 'send_after' => $slot()] + $o);
                     $part['queued'] += $q['queued'];
                     $part['excluded'] += count($q['skipped']);
                 }
@@ -1411,6 +1417,9 @@ if (!function_exists('cdp_cmpPresets')) {
             }
         }
         cdp_opsX("UPDATE cdb_comm_campaigns SET status = 'sent', updated_at = :n WHERE id = :id AND status = 'sending'", [':n' => cdp_opsNow(), ':id' => (int) $id]);
+        if (cdp_cmpiEnsure()) {
+            cdp_opsX("UPDATE cdb_comm_campaigns SET finished_at = COALESCE(finished_at, :n) WHERE id = :id", [':n' => cdp_opsNow(), ':id' => (int) $id]);
+        }
         $res['finished'] = true;
         return $res;
     }
@@ -1427,7 +1436,7 @@ if (!function_exists('cdp_cmpPresets')) {
     function cdp_cmpStatuses()
     {
         return ['draft' => ['Draft', ''], 'pending' => ['Waiting for approval', 'onway'], 'scheduled' => ['Scheduled', 'transit'], 'launching' => ['Starting', 'transit'],
-            'sending' => ['Sending', 'sorting'], 'sent' => ['Sent', 'delivered'], 'cancelled' => ['Cancelled', 'pending']];
+            'sending' => ['Sending', 'sorting'], 'paused' => ['Paused', 'onway'], 'sent' => ['Sent', 'delivered'], 'cancelled' => ['Cancelled', 'pending']];
     }
 
     /**
@@ -1469,10 +1478,12 @@ if (!function_exists('cdp_cmpPresets')) {
                 $names[(int) $u->id] = trim($u->fname . ' ' . $u->lname) ?: (string) $u->username;
             }
         }
+        $rcpt = cdp_cmpiListStats($ids);   // delivered / seen / clicked (helpers/comms_campaign_insights.php)
         $out = [];
         $st = cdp_cmpStatuses();
         foreach ($rows as $r) {
             $s = $stats[(int) $r->id] ?? null;
+            $rc = $rcpt[(int) $r->id] ?? ['delivered' => 0, 'seen' => 0, 'clicked' => 0, 'held' => 0];
             $e = $ev['campaign-' . (int) $r->id] ?? null;
             $aud = cdp_opsDecode($r->audience ?? '', []);
             $label = $st[$r->status][0] ?? ucfirst((string) $r->status);
@@ -1489,7 +1500,8 @@ if (!function_exists('cdp_cmpPresets')) {
                 'created_by' => (int) $r->created_by, 'created_by_name' => $names[(int) $r->created_by] ?? '', 'approved_by_name' => $names[(int) $r->approved_by] ?? '',
                 'recipients' => (int) $r->recipients_total, 'queued' => (int) $r->queued_count, 'excluded' => (int) $r->excluded_count,
                 'sent' => $s ? (int) $s->sent : 0, 'failed' => $s ? (int) $s->failed : 0, 'waiting' => $s ? (int) $s->waiting : 0,
-                'opens' => $e ? (int) $e->o : 0, 'clicks' => $e ? (int) $e->c : 0, 'batch' => 'campaign-' . (int) $r->id];
+                'opens' => $e ? (int) $e->o : 0, 'clicks' => $e ? (int) $e->c : 0, 'batch' => 'campaign-' . (int) $r->id,
+                'delivered' => $rc['delivered'], 'seen' => $rc['seen'], 'clicked' => $rc['clicked'], 'held' => $rc['held'], 'monitor' => 'campaigns.php?id=' . (int) $r->id];
         }
         return $out;
     }

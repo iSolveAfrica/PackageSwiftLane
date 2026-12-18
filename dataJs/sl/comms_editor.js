@@ -296,6 +296,14 @@
     // =====================================================================
     // Write with Mr. GEE
     // =====================================================================
+    /* Optional "More options" for the AI panel: options = {purpose: [[key, label]...], mood: [...], length: [...], emoji: true, cta: true}.
+       Each chosen value is posted under its own name (purpose, mood, length, emoji, cta). */
+    function optsHtml(op) {
+        if (!op) return '';
+        var sel = function (k, lab, list) { return list && list.length ? '<label class="sl-field"><span class="sl-lab">' + lab + '</span><select class="sl-in sm" data-kopt="' + k + '"><option value="">Any</option>' + list.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }).join('') + '</select></label>' : ''; };
+        return '<details class="ce-k-more"><summary>More options</summary><div class="ce-k-og">' + sel('purpose', 'Purpose', op.purpose) + sel('mood', 'Mood', op.mood) + sel('length', 'Length', op.length) + '</div>' +
+            '<div class="row g12 wrap">' + (op.emoji ? '<label class="row g6 sm"><input type="checkbox" data-kopt="emoji"> A few emoji</label>' : '') + (op.cta ? '<label class="row g6 sm"><input type="checkbox" data-kopt="cta"> End with a clear call to action</label>' : '') + '</div></details>';
+    }
     function king(container, o) {
         o = o || {};
         if (typeof container === 'string') container = document.querySelector(container);
@@ -306,6 +314,7 @@
             '<p class="ce-k-intro mut sm">Tell ' + esc(name) + ' what to change, pick a tone, and review the proposal before it goes into the editor. Nothing is saved until you save.</p>' +
             '<label class="sl-field"><span class="sl-lab">Instruction <span class="mut">(optional)</span></span><textarea class="ce-ta ce-k-ins" rows="2" maxlength="400" placeholder="e.g. Mention our opening hours and keep it under two sentences"></textarea></label>' +
             '<div class="ce-k-tones" role="radiogroup" aria-label="Tone">' + tones.map(function (t, i) { return '<button type="button" role="radio" class="ce-tone' + (i === 0 ? ' on' : '') + '" aria-checked="' + (i === 0) + '" data-tone="' + esc(t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') + '</div>' +
+            optsHtml(o.options) +
             '<div class="row g8 wrap"><button type="button" class="sl-btn ce-k-go"><span class="ce-k-spark" aria-hidden="true">&#10022;</span><span>Write with ' + esc(name) + '</span></button><button type="button" class="sl-btn ghost sm ce-k-stop" hidden>Stop</button></div>' +
             '<div class="ce-k-msg" role="status" aria-live="polite" hidden></div>' +
             '<div class="ce-k-prop" hidden><div class="ce-k-ph"><b>' + esc(name) + '\'s proposal</b><span class="mut sm ce-k-meta"></span></div><div class="ce-k-pv"></div><ul class="ce-k-warn" hidden></ul>' +
@@ -343,6 +352,7 @@
             var ch = channel(), cur = typeof o.getCurrent === 'function' ? (o.getCurrent(ch) || {}) : {};
             var data = Object.assign({}, o.params || {}, { key: o.key || '', channel: ch, tone: tone(), instruction: q('.ce-k-ins').value.trim() });
             ['subject', 'body', 'preheader', 'design_json', 'blocks', 'text'].forEach(function (k) { if (cur[k] != null) data[k] = typeof cur[k] === 'object' ? JSON.stringify(cur[k]) : cur[k]; });
+            $$('[data-kopt]', container).forEach(function (x) { var k = x.getAttribute('data-kopt'); if (x.type === 'checkbox') { if (x.checked) data[k] = '1'; } else if (x.value) data[k] = x.value; });
             if (typeof o.payload === 'function') Object.assign(data, o.payload(ch, cur) || {});
             busy = true; go.disabled = true; go.classList.add('loading'); q('.ce-k-stop').hidden = false; prop.hidden = true;
             say(name + ' is writing…', 'busy');

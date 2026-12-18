@@ -89,6 +89,19 @@ if ($messages) {
     });
 }
 
+// Delivery and read receipts of campaign and service messages (Meta "statuses",
+// UltraMsg "message_ack"): the campaign page shows who received and who read it.
+if (is_array($j)) {
+    cdp_afterResponse(function () use ($j) {
+        try {
+            require_once dirname(__DIR__) . '/helpers/comms_campaign_insights.php';
+            cdp_cmpiWebhookReceipts($j);
+        } catch (Throwable $e) {
+            error_log('[comms webhook receipts] ' . $e->getMessage());
+        }
+    });
+}
+
 // The WhatsApp screen (whatsapp_web.php) keeps its own copy of every chat:
 // UltraMsg events (received, sent from the phone, ticks) are stored there too,
 // and a STOP / START also applies to contacts saved from WhatsApp (helpers/ultramsg.php).

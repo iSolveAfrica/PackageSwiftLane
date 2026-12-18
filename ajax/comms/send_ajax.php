@@ -49,7 +49,7 @@ $log = function ($verb, $summary, $id = 0, $label = '') {
     }
 };
 $campaignActions = ['campaigns', 'campaign_get', 'campaign_save', 'campaign_submit', 'campaign_approve', 'campaign_unschedule', 'campaign_cancel',
-    'campaign_duplicate', 'campaign_delete', 'contacts_sources'];
+    'campaign_duplicate', 'campaign_delete', 'contacts_sources', 'campaign_pause', 'campaign_resume'];
 if (in_array($action, $campaignActions, true) && !$canCampaign) {
     $out(['ok' => false, 'message' => 'Campaigns need the Push notifications or Newsletter permission.'], 403);
 }
@@ -57,7 +57,7 @@ if (in_array($action, ['campaign_approve', 'campaign_cancel'], true) && $rank < 
     $out(['ok' => false, 'message' => 'Only an administrator can do that.'], 403);
 }
 // Agency-restricted staff only reach their agency's campaigns.
-if (in_array($action, ['campaign_get', 'campaign_approve', 'campaign_unschedule', 'campaign_cancel', 'campaign_duplicate', 'campaign_delete'], true)
+if (in_array($action, ['campaign_get', 'campaign_approve', 'campaign_unschedule', 'campaign_cancel', 'campaign_duplicate', 'campaign_delete', 'campaign_pause', 'campaign_resume'], true)
     || (in_array($action, ['campaign_save', 'campaign_submit'], true) && (int) ($_POST['id'] ?? 0) > 0)) {
     if (!cdp_cmpInScope((int) ($_POST['id'] ?? 0))) {
         $out(['ok' => false, 'message' => 'Campaign not found.'], 404);
@@ -286,7 +286,7 @@ switch ($action) {
         $out(['ok' => true, 'campaign' => ['id' => (int) $c['row']->id, 'name' => (string) $c['row']->name, 'status' => (string) $c['row']->status,
             'scheduled_at' => $c['row']->scheduled_at ? substr((string) $c['row']->scheduled_at, 0, 16) : '', 'channels' => $c['channels'], 'audience' => $c['audience'],
             'bodies' => $b, 'goal' => (string) ($b['_meta']['goal'] ?? ''), 'wa_template' => (string) ($b['_wa_template'] ?? ''), 'wa_lang' => (string) ($b['_wa_lang'] ?? 'en'),
-            'wa_params' => (string) ($b['_wa_params'] ?? ''), 'editable' => in_array($c['row']->status, ['draft', 'pending', 'scheduled'], true) && (int) $c['row']->launch_cursor === 0]]);
+            'wa_params' => (string) ($b['_wa_params'] ?? ''), 'throttle' => (int) ($c['row']->throttle_per_min ?? 0), 'monitor' => 'campaigns.php?id=' . (int) $c['row']->id, 'editable' => in_array($c['row']->status, ['draft', 'pending', 'scheduled'], true) && (int) $c['row']->launch_cursor === 0]]);
 
     case 'campaign_save':
     case 'campaign_submit':
@@ -328,6 +328,7 @@ switch ($action) {
         if (!$s['ok']) {
             $out(['ok' => false, 'message' => $s['error']], 422);
         }
+        cdp_cmpiSetThrottle($s['id'], (int) $P('throttle', 0));   // per-minute limit (0 = no limit)
         if ($action === 'campaign_save') {
             $log('update', 'Campaign draft saved: ' . $d['name'], $s['id'], $d['name']);
             $out(['ok' => true, 'id' => $s['id'], 'message' => 'Draft saved.']);
@@ -363,6 +364,26 @@ switch ($action) {
         }
         $out($r + ['message' => $r['ok'] ? 'Approved. It goes out ' . (($row->scheduled_at ?? null) && strtotime($row->scheduled_at) > time() ? 'at ' . substr($row->scheduled_at, 0, 16) : 'now') . '.' : $r['error']]);
 
+    case 'campaign_pause':
+    case 'campaign_resume':
+        $id = (int) $P('id');
+        $row = cdp_opsOne("SELECT name, created_by FROM cdb_comm_campaigns WHERE id = :id", [':id' => $id]);
+        if (!$row) {
+            $out(['ok' => false, 'message' => 'Campaign not found.'], 404);
+        }
+        if ((int) $row->created_by !== $uid && $rank < 3) {
+            $out(['ok' => false, 'message' => 'Only the person who wrote it, or an administrator, can do that.'], 403);
+        }
+        $r = $action === 'campaign_pause' ? cdp_cmpiPause($id) : cdp_cmpiResume($id);
+        if ($r['ok']) {
+            $log('update', ($action === 'campaign_pause' ? 'Campaign paused' : 'Campaign resumed') . ': ' . $row->name, $id, (string) $row->name);
+            if ($action === 'campaign_resume') {
+                require_once(__DIR__ . '/../../helpers/after_response.php');
+                cdp_afterResponse(function () use ($id) { cdp_cmpRunBatch($id); cdp_commDeliverDue(40); });
+            }
+        }
+        $out($r + ['message' => $r['ok'] ? ($action === 'campaign_pause' ? 'Paused' . (!empty($r['held']) ? ': ' . $r['held'] . ' waiting messages are held.' : '.') : 'Resumed: sending continues.') : $r['error']]);
+
     case 'campaign_unschedule':
     case 'campaign_cancel':
     case 'campaign_duplicate':
@@ -397,7 +418,9 @@ switch ($action) {
         $ctx = ['name' => (string) $P('name'), 'goal' => (string) $P('goal'), 'tone' => (string) $P('tone', 'keep'),
             'audience' => (string) $P('audience_label') !== '' ? (string) $P('audience_label') : ((string) $P('mode') === 'campaign' ? 'customers who agreed to receive offers' : 'one or a few customers, a personal service message'),
             'current' => ['subject' => (string) $P('subject'), 'body' => $ch === 'email' ? '' : (string) $P('body'), 'blocks' => is_array($blocks) ? $blocks : []]];
-        $r = cdp_commAiDraft('campaign', $ctx, $ch, (string) $P('instruction'));
+        require_once(__DIR__ . '/../../helpers/comms_ai_campaign.php');
+        $style = cdp_commAiStyleInstruction(['purpose' => $P('purpose'), 'mood' => $P('mood'), 'length' => $P('length'), 'emoji' => $P('emoji'), 'cta' => $P('cta')], $ch);
+        $r = cdp_commAiDraft('campaign', $ctx, $ch, trim((string) $P('instruction') . ($style !== '' ? ' ' . $style : '')));
         if (empty($r['ok'])) {
             $out(['ok' => false, 'code' => $r['code'] ?? 'error', 'setup_url' => $r['setup_url'] ?? '', 'assistant' => $r['assistant'] ?? '', 'message' => $r['error'] ?: 'Not written.']);
         }
@@ -422,6 +445,41 @@ switch ($action) {
             $out(['ok' => false, 'code' => $r['code'] ?? 'error', 'setup_url' => $r['setup_url'] ?? '', 'message' => $r['error'] ?: 'No subject lines came back.']);
         }
         $out(['ok' => true, 'subjects' => $r['subjects'] ?? [$r['subject']], 'warnings' => $r['warnings']]);
+
+    // ---- Turn a message into a newsletter --------------------------------
+
+    case 'newsletter_pick':
+        require_once(__DIR__ . '/../../helpers/comms_ai_campaign.php');
+        $r = cdp_commAiPickTemplate(['text' => (string) $P('text'), 'goal' => (string) $P('goal'), 'catalog' => $J('catalog')]);
+        $out($r + ['message' => $r['ok'] ? '' : ($r['error'] ?? 'No template was chosen.')]);
+
+    case 'newsletter_write':
+        require_once(__DIR__ . '/../../helpers/comms_ai_campaign.php');
+        if (function_exists('cdp_aiRateLimit') && !cdp_aiRateLimit('comms-newsletter:' . $uid, 10)) {
+            $out(['ok' => false, 'message' => 'Please wait a moment before writing another newsletter.'], 429);
+        }
+        $r = cdp_commAiNewsletter(['text' => (string) $P('text'), 'goal' => (string) $P('goal'), 'name' => (string) $P('name'),
+            'template' => ['id' => (string) $P('template_id'), 'name' => (string) $P('template_name')], 'slots' => $J('slots'), 'blocks' => $J('blocks'),
+            'subject' => (string) $P('subject'), 'instruction' => (string) $P('instruction'),
+            'style' => ['purpose' => $P('purpose'), 'mood' => $P('mood'), 'length' => $P('length'), 'emoji' => $P('emoji'), 'cta' => $P('cta')]]);
+        if (empty($r['ok'])) {
+            $out(['ok' => false, 'code' => $r['code'] ?? 'error', 'setup_url' => $r['setup_url'] ?? '', 'message' => $r['error'] ?? 'Not written.']);
+        }
+        $log('create', 'Newsletter written from a message' . ((string) $P('template_name') !== '' ? ' on ' . $P('template_name') : ''));
+        $out($r);
+
+    case 'preview_person':
+        // Preview as a real customer: the values their message would be filled with.
+        $pid = (int) $P('id');
+        $roles = implode(',', array_map('intval', cdp_commClientRoles()));
+        $ag = cdp_cmpAgencyScope();
+        $u = cdp_opsOne("SELECT * FROM cdb_users WHERE id = :id AND userlevel IN ($roles)" . ($ag ? ' AND agency_id = ' . (int) $ag : ''), [':id' => $pid]);
+        if (!$u) {
+            $out(['ok' => false, 'message' => 'Customer not found.'], 404);
+        }
+        $vars = cdp_commBaseVars($u);
+        $vars['prefs_url'] = cdp_opsSiteUrl() . '/comms_preferences.php?t=…';
+        $out(['ok' => true, 'sample' => $vars, 'person' => ['id' => (int) $u->id, 'name' => trim($u->fname . ' ' . $u->lname) ?: 'Customer', 'phone' => (string) $u->phone, 'email' => (string) $u->email]]);
 
     default:
         $out(['ok' => false, 'message' => 'Unknown action.'], 400);

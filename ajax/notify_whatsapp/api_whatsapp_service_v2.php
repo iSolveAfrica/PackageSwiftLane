@@ -201,6 +201,7 @@ function sendNotificationWhatsApp_v2($sender, $template_whatsapp_body, $countryH
     return $finish([
         'success' => true,
         'message' => "WhatsApp notification sent successfully",
+        'provider_id' => $ids ? (string) end($ids) : '',
     ]);
 }
 
