@@ -1763,7 +1763,7 @@ if (!function_exists('cdp_csRuleTriggers')) {
                 'actions' => [['type' => 'ai_classify', 'value' => '']]],
             'no_reply_reminder' => ['name' => 'One reminder after 48h without a reply', 'trigger_event' => 'schedule.no_reply', 'match_mode' => 'all',
                 'conditions' => [['field' => 'status', 'op' => 'is', 'value' => 'pending_customer'], ['field' => 'hours_since_customer', 'op' => 'gt', 'value' => '48']],
-                'actions' => [['type' => 'reply_canned', 'value' => '']]],
+                'actions' => [['type' => 'reply_canned', 'value' => '/still-there']]],
             'sla_escalate' => ['name' => 'SLA nearly missed: tell the leads', 'trigger_event' => 'sla.warning', 'match_mode' => 'all', 'conditions' => [],
                 'actions' => [['type' => 'notify_leads', 'value' => 'SLA deadline is near'], ['type' => 'add_tag', 'value' => 'sla-risk']]],
             'poor_csat' => ['name' => 'Poor rating: supervisor follow-up', 'trigger_event' => 'csat.poor', 'match_mode' => 'all', 'conditions' => [],
@@ -1785,7 +1785,7 @@ if (!function_exists('cdp_csRuleTriggers')) {
                 'actions' => [['type' => 'set_category', 'value' => 'shipment'], ['type' => 'add_tag', 'value' => 'customs']]],
             'mailbox_address' => ['name' => 'US / UK mailbox address help', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
                 'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'mailbox'], ['field' => 'message', 'op' => 'contains', 'value' => 'shipping address'], ['field' => 'message', 'op' => 'contains', 'value' => 'locker']],
-                'actions' => [['type' => 'set_category', 'value' => 'account'], ['type' => 'add_tag', 'value' => 'mailbox'], ['type' => 'reply_canned', 'value' => '']]],
+                'actions' => [['type' => 'set_category', 'value' => 'account'], ['type' => 'add_tag', 'value' => 'mailbox'], ['type' => 'reply_canned', 'value' => '/mailbox']]],
             'login_problem' => ['name' => 'Login, OTP or password trouble', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
                 'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'password'], ['field' => 'message', 'op' => 'contains', 'value' => 'otp'], ['field' => 'message', 'op' => 'contains', 'value' => 'cannot log']],
                 'actions' => [['type' => 'set_category', 'value' => 'technical'], ['type' => 'add_tag', 'value' => 'login']]],
@@ -1794,7 +1794,7 @@ if (!function_exists('cdp_csRuleTriggers')) {
                 'actions' => [['type' => 'set_category', 'value' => 'business'], ['type' => 'set_priority', 'value' => 'high'], ['type' => 'notify_leads', 'value' => 'New business / bulk enquiry']]],
             'after_hours' => ['name' => 'Weekend message: set expectations', 'trigger_event' => 'ticket.created', 'match_mode' => 'all',
                 'conditions' => [['field' => 'business_hours', 'op' => 'is', 'value' => 'no'], ['field' => 'channel', 'op' => 'any_of', 'value' => 'web,portal,whatsapp,email']],
-                'actions' => [['type' => 'reply_canned', 'value' => ''], ['type' => 'add_tag', 'value' => 'after-hours']]],
+                'actions' => [['type' => 'reply_canned', 'value' => '/after-hours'], ['type' => 'add_tag', 'value' => 'after-hours']]],
             'reopened_escalate' => ['name' => 'Reopened twice: escalate to leads', 'trigger_event' => 'ticket.reopened', 'match_mode' => 'all',
                 'conditions' => [['field' => 'reopen_count', 'op' => 'gt', 'value' => '1']],
                 'actions' => [['type' => 'set_priority', 'value' => 'high'], ['type' => 'notify_leads', 'value' => 'Ticket reopened more than once'], ['type' => 'ai_summarize', 'value' => '']]],
@@ -1803,7 +1803,168 @@ if (!function_exists('cdp_csRuleTriggers')) {
             'auto_close_stale' => ['name' => 'Close after 7 days without a reply', 'trigger_event' => 'schedule.no_reply', 'match_mode' => 'all',
                 'conditions' => [['field' => 'status', 'op' => 'is', 'value' => 'pending_customer'], ['field' => 'hours_since_customer', 'op' => 'gt', 'value' => '168']],
                 'actions' => [['type' => 'add_note', 'value' => 'Closed automatically: no customer reply for 7 days.'], ['type' => 'set_status', 'value' => 'resolved']]],
+            // ---- Customer-message pack (2026-12-18): routes plus a saved reply for the common questions.
+            // Reply actions name a saved reply by shortcut; cdp_csTemplateResolve() swaps in its id.
+            'reopened_assign' => ['name' => 'Reopened with nobody on it: assign', 'trigger_event' => 'ticket.reopened', 'match_mode' => 'all',
+                'conditions' => [['field' => 'assignee', 'op' => 'is', 'value' => 'none']],
+                'actions' => [['type' => 'auto_assign', 'value' => 'least_loaded'], ['type' => 'add_tag', 'value' => 'reopened']]],
+            'need_tracking' => ['name' => 'Shipment question without a tracking number: ask for it', 'trigger_event' => 'ticket.created', 'match_mode' => 'all',
+                'conditions' => [['field' => 'category', 'op' => 'is', 'value' => 'shipment'], ['field' => 'has_link', 'op' => 'is', 'value' => 'none']],
+                'actions' => [['type' => 'reply_canned', 'value' => '/need-tracking'], ['type' => 'add_tag', 'value' => 'needs-tracking']]],
+            'tracking_reply' => ['name' => 'Where is my parcel: tell them we are checking', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'where is my'], ['field' => 'message', 'op' => 'contains', 'value' => 'tracking'], ['field' => 'message', 'op' => 'contains', 'value' => 'not moved'], ['field' => 'message', 'op' => 'contains', 'value' => 'no update']],
+                'actions' => [['type' => 'reply_canned', 'value' => '/where-is-it']]],
+            'store_delivered' => ['name' => 'Store says delivered, not in the account', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'says delivered'], ['field' => 'message', 'op' => 'contains', 'value' => 'shows delivered'], ['field' => 'message', 'op' => 'contains', 'value' => 'marked delivered'], ['field' => 'message', 'op' => 'contains', 'value' => 'amazon delivered']],
+                'actions' => [['type' => 'set_category', 'value' => 'warehouse'], ['type' => 'set_priority', 'value' => 'high'], ['type' => 'add_tag', 'value' => 'warehouse-check'], ['type' => 'reply_canned', 'value' => '/delivered-not-received'], ['type' => 'create_task', 'value' => 'Match the store tracking number against warehouse receipts | 24']]],
+            'customs_reply' => ['name' => 'Customs and duty: send the explainer', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'customs'], ['field' => 'message', 'op' => 'contains', 'value' => 'duty'], ['field' => 'message', 'op' => 'contains', 'value' => 'clearance']],
+                'actions' => [['type' => 'reply_canned', 'value' => '/customs']]],
+            'pickup_reply' => ['name' => 'Pickup request: confirm we have it', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'pickup request'], ['field' => 'message', 'op' => 'contains', 'value' => 'request a pickup'], ['field' => 'message', 'op' => 'contains', 'value' => 'book a pickup'], ['field' => 'message', 'op' => 'contains', 'value' => 'pick up my'], ['field' => 'message', 'op' => 'contains', 'value' => 'come and collect']],
+                'actions' => [['type' => 'reply_canned', 'value' => '/pickup']]],
+            'address_change_reply' => ['name' => 'Address change: hold and ask for details', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'wrong address'], ['field' => 'message', 'op' => 'contains', 'value' => 'change address'], ['field' => 'message', 'op' => 'contains', 'value' => 'change my address'], ['field' => 'message', 'op' => 'contains', 'value' => 'new address']],
+                'actions' => [['type' => 'reply_canned', 'value' => '/address-change'], ['type' => 'create_task', 'value' => 'Hold the delivery until the new address is confirmed | 2']]],
+            'how_to_pay' => ['name' => 'How do I pay: send the payment options', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'how to pay'], ['field' => 'message', 'op' => 'contains', 'value' => 'how do i pay'], ['field' => 'message', 'op' => 'contains', 'value' => 'pay with momo'], ['field' => 'message', 'op' => 'contains', 'value' => 'mobile money'], ['field' => 'message', 'op' => 'contains', 'value' => 'paypal'], ['field' => 'message', 'op' => 'contains', 'value' => 'pay online']],
+                'actions' => [['type' => 'set_category', 'value' => 'billing'], ['type' => 'add_tag', 'value' => 'payment-help'], ['type' => 'reply_canned', 'value' => '/how-to-pay']]],
+            'payment_missing' => ['name' => 'Paid but still owing: check the payment', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'paid but'], ['field' => 'message', 'op' => 'contains', 'value' => 'payment not showing'], ['field' => 'message', 'op' => 'contains', 'value' => 'not reflecting'], ['field' => 'message', 'op' => 'contains', 'value' => 'still owing'], ['field' => 'message', 'op' => 'contains', 'value' => 'already paid']],
+                'actions' => [['type' => 'set_category', 'value' => 'billing'], ['type' => 'set_priority', 'value' => 'high'], ['type' => 'add_tag', 'value' => 'payment-check'], ['type' => 'reply_canned', 'value' => '/payment-check'], ['type' => 'create_task', 'value' => 'Match the payment to the bill in the Financial Sheet | 4']]],
+            'refund_request' => ['name' => 'Refund request: billing and leads', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'refund'], ['field' => 'message', 'op' => 'contains', 'value' => 'money back'], ['field' => 'message', 'op' => 'contains', 'value' => 'reimburse']],
+                'actions' => [['type' => 'set_category', 'value' => 'billing'], ['type' => 'add_tag', 'value' => 'refund'], ['type' => 'reply_canned', 'value' => '/refund'], ['type' => 'notify_leads', 'value' => 'Refund requested']]],
+            'damage_reply' => ['name' => 'Lost or damaged: ask for photos and receipt', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'damaged'], ['field' => 'message', 'op' => 'contains', 'value' => 'broken'], ['field' => 'message', 'op' => 'contains', 'value' => 'missing item'], ['field' => 'message', 'op' => 'contains', 'value' => 'lost my'], ['field' => 'message', 'op' => 'contains', 'value' => 'arrived open']],
+                'actions' => [['type' => 'set_category', 'value' => 'claim'], ['type' => 'reply_canned', 'value' => '/damage'], ['type' => 'create_task', 'value' => 'Open a claim once photos and receipt arrive | 24']]],
+            'restricted_items' => ['name' => 'Can I ship this item?', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'can i ship'], ['field' => 'message', 'op' => 'contains', 'value' => 'can you ship'], ['field' => 'message', 'op' => 'contains', 'value' => 'allowed to ship'], ['field' => 'message', 'op' => 'contains', 'value' => 'battery'], ['field' => 'message', 'op' => 'contains', 'value' => 'batteries'], ['field' => 'message', 'op' => 'contains', 'value' => 'perfume'], ['field' => 'message', 'op' => 'contains', 'value' => 'lithium'], ['field' => 'message', 'op' => 'contains', 'value' => 'liquid']],
+                'actions' => [['type' => 'add_tag', 'value' => 'item-check'], ['type' => 'reply_canned', 'value' => '/cannot-ship']]],
+            'rates_quote' => ['name' => 'Price questions: ask for details to quote', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'how much'], ['field' => 'message', 'op' => 'contains', 'value' => 'price'], ['field' => 'message', 'op' => 'contains', 'value' => 'quote'], ['field' => 'message', 'op' => 'contains', 'value' => 'shipping cost'], ['field' => 'message', 'op' => 'contains', 'value' => 'cost to ship'], ['field' => 'message', 'op' => 'contains', 'value' => 'per kg'], ['field' => 'message', 'op' => 'contains', 'value' => 'per pound']],
+                'actions' => [['type' => 'add_tag', 'value' => 'pricing'], ['type' => 'reply_canned', 'value' => '/rates']]],
+            'air_or_sea' => ['name' => 'Air or sea, how long: explain the choice', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'air or sea'], ['field' => 'message', 'op' => 'contains', 'value' => 'sea or air'], ['field' => 'message', 'op' => 'contains', 'value' => 'sea freight'], ['field' => 'message', 'op' => 'contains', 'value' => 'air freight'], ['field' => 'message', 'op' => 'contains', 'value' => 'how long does'], ['field' => 'message', 'op' => 'contains', 'value' => 'how many days']],
+                'actions' => [['type' => 'add_tag', 'value' => 'transit-time'], ['type' => 'reply_canned', 'value' => '/air-or-sea']]],
+            'combine_packages' => ['name' => 'Combine packages into one shipment', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'combine'], ['field' => 'message', 'op' => 'contains', 'value' => 'consolidate'], ['field' => 'message', 'op' => 'contains', 'value' => 'ship together'], ['field' => 'message', 'op' => 'contains', 'value' => 'in one box']],
+                'actions' => [['type' => 'set_category', 'value' => 'warehouse'], ['type' => 'add_tag', 'value' => 'consolidation'], ['type' => 'reply_canned', 'value' => '/combine'], ['type' => 'create_task', 'value' => 'Hold the listed packages for consolidation | 24']]],
+            'collect_info' => ['name' => 'Collecting a package: what to bring', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'ready for pickup'], ['field' => 'message', 'op' => 'contains', 'value' => 'ready for collection'], ['field' => 'message', 'op' => 'contains', 'value' => 'collect my'], ['field' => 'message', 'op' => 'contains', 'value' => 'where is your office'], ['field' => 'message', 'op' => 'contains', 'value' => 'opening hours']],
+                'actions' => [['type' => 'set_category', 'value' => 'delivery'], ['type' => 'reply_canned', 'value' => '/collect']]],
+            'home_delivery' => ['name' => 'Delivery to my door', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'deliver to my'], ['field' => 'message', 'op' => 'contains', 'value' => 'home delivery'], ['field' => 'message', 'op' => 'contains', 'value' => 'doorstep'], ['field' => 'message', 'op' => 'contains', 'value' => 'deliver it to']],
+                'actions' => [['type' => 'set_category', 'value' => 'delivery'], ['type' => 'add_tag', 'value' => 'delivery-request'], ['type' => 'reply_canned', 'value' => '/home-delivery']]],
+            'login_reply' => ['name' => 'Login or code trouble: send the steps', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'password'], ['field' => 'message', 'op' => 'contains', 'value' => 'otp'], ['field' => 'message', 'op' => 'contains', 'value' => 'cannot log'], ['field' => 'message', 'op' => 'contains', 'value' => 'can\'t log'], ['field' => 'message', 'op' => 'contains', 'value' => 'verification code']],
+                'actions' => [['type' => 'reply_canned', 'value' => '/login']]],
+            'account_update' => ['name' => 'Change my phone, e-mail or name', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'change my phone'], ['field' => 'message', 'op' => 'contains', 'value' => 'change my number'], ['field' => 'message', 'op' => 'contains', 'value' => 'update my email'], ['field' => 'message', 'op' => 'contains', 'value' => 'change my email'], ['field' => 'message', 'op' => 'contains', 'value' => 'change my name'], ['field' => 'message', 'op' => 'contains', 'value' => 'update my details']],
+                'actions' => [['type' => 'set_category', 'value' => 'account'], ['type' => 'add_tag', 'value' => 'account-update'], ['type' => 'reply_canned', 'value' => '/account-update']]],
+            'business_reply' => ['name' => 'Business enquiry: thank them and hand to sales', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'category', 'op' => 'is', 'value' => 'business'], ['field' => 'message', 'op' => 'contains', 'value' => 'bulk'], ['field' => 'message', 'op' => 'contains', 'value' => 'wholesale'], ['field' => 'message', 'op' => 'contains', 'value' => 'my business'], ['field' => 'message', 'op' => 'contains', 'value' => 'for my shop'], ['field' => 'message', 'op' => 'contains', 'value' => 'container']],
+                'actions' => [['type' => 'reply_canned', 'value' => '/business'], ['type' => 'create_task', 'value' => 'Call the business customer about volumes and rates | 24']]],
+            'complaint' => ['name' => 'Complaint: apologise and escalate', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'category', 'op' => 'is', 'value' => 'complaint'], ['field' => 'message', 'op' => 'contains', 'value' => 'complain'], ['field' => 'message', 'op' => 'contains', 'value' => 'terrible'], ['field' => 'message', 'op' => 'contains', 'value' => 'worst'], ['field' => 'message', 'op' => 'contains', 'value' => 'disappointed'], ['field' => 'message', 'op' => 'contains', 'value' => 'unacceptable'], ['field' => 'message', 'op' => 'contains', 'value' => 'very bad service']],
+                'actions' => [['type' => 'set_category', 'value' => 'complaint'], ['type' => 'set_priority', 'value' => 'high'], ['type' => 'add_tag', 'value' => 'complaint'], ['type' => 'reply_canned', 'value' => '/sorry'], ['type' => 'notify_leads', 'value' => 'Customer complaint'], ['type' => 'ai_summarize', 'value' => '']]],
+            'legal_threat' => ['name' => 'Legal or police mention: urgent for leads', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'lawyer'], ['field' => 'message', 'op' => 'contains', 'value' => 'take you to court'], ['field' => 'message', 'op' => 'contains', 'value' => 'legal action'], ['field' => 'message', 'op' => 'contains', 'value' => 'police']],
+                'actions' => [['type' => 'set_priority', 'value' => 'urgent'], ['type' => 'add_tag', 'value' => 'legal'], ['type' => 'notify_leads', 'value' => 'Customer mentions legal action or police'], ['type' => 'ai_summarize', 'value' => '']]],
+            'invoice_copy' => ['name' => 'Invoice or receipt copy', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'invoice copy'], ['field' => 'message', 'op' => 'contains', 'value' => 'copy of my invoice'], ['field' => 'message', 'op' => 'contains', 'value' => 'receipt'], ['field' => 'message', 'op' => 'contains', 'value' => 'send me the invoice']],
+                'actions' => [['type' => 'set_category', 'value' => 'billing'], ['type' => 'reply_canned', 'value' => '/invoice']]],
+            'on_hold' => ['name' => 'Package on hold or storage question', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'on hold'], ['field' => 'message', 'op' => 'contains', 'value' => 'storage fee'], ['field' => 'message', 'op' => 'contains', 'value' => 'storage charge'], ['field' => 'message', 'op' => 'contains', 'value' => 'why is my package held']],
+                'actions' => [['type' => 'set_category', 'value' => 'warehouse'], ['type' => 'add_tag', 'value' => 'on-hold'], ['type' => 'reply_canned', 'value' => '/on-hold']]],
+            'delay_update' => ['name' => 'Delay complaint: apologise and check', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+                'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'delayed'], ['field' => 'message', 'op' => 'contains', 'value' => 'is late'], ['field' => 'message', 'op' => 'contains', 'value' => 'taking long'], ['field' => 'message', 'op' => 'contains', 'value' => 'still waiting'], ['field' => 'message', 'op' => 'contains', 'value' => 'too long']],
+                'actions' => [['type' => 'set_category', 'value' => 'shipment'], ['type' => 'add_tag', 'value' => 'delay'], ['type' => 'reply_canned', 'value' => '/delay']]],
+            'weekend_handover' => ['name' => 'Weekend handover: say when a person replies', 'trigger_event' => 'handover.requested', 'match_mode' => 'all',
+                'conditions' => [['field' => 'business_hours', 'op' => 'is', 'value' => 'no']],
+                'actions' => [['type' => 'reply_canned', 'value' => '/after-hours']]],
+            'handover_reply' => ['name' => 'Handover on a weekday: tell them a person is on it', 'trigger_event' => 'handover.requested', 'match_mode' => 'all',
+                'conditions' => [['field' => 'business_hours', 'op' => 'is', 'value' => 'yes']],
+                'actions' => [['type' => 'reply_canned', 'value' => '/person']]],
+            'high_waiting' => ['name' => 'High priority waiting 4 hours on us: tell the leads', 'trigger_event' => 'schedule.no_reply', 'match_mode' => 'all',
+                'conditions' => [['field' => 'priority', 'op' => 'any_of', 'value' => 'high,urgent'], ['field' => 'status', 'op' => 'any_of', 'value' => 'new,open,pending_internal'], ['field' => 'hours_since_customer', 'op' => 'gt', 'value' => '4']],
+                'actions' => [['type' => 'notify_leads', 'value' => 'High-priority customer waiting more than 4 hours'], ['type' => 'add_tag', 'value' => 'waiting-on-us']]],
+            'unassigned_2h' => ['name' => 'Nobody on it after 2 hours: assign', 'trigger_event' => 'schedule.no_reply', 'match_mode' => 'all',
+                'conditions' => [['field' => 'assignee', 'op' => 'is', 'value' => 'none'], ['field' => 'status', 'op' => 'any_of', 'value' => 'new,open'], ['field' => 'hours_open', 'op' => 'gt', 'value' => '2']],
+                'actions' => [['type' => 'auto_assign', 'value' => 'least_loaded'], ['type' => 'notify_team', 'value' => 'New ticket had no owner for 2 hours']]],
+            'unknown_whatsapp' => ['name' => 'WhatsApp from an unknown number: verify first', 'trigger_event' => 'ticket.created', 'match_mode' => 'all',
+                'conditions' => [['field' => 'channel', 'op' => 'is', 'value' => 'whatsapp'], ['field' => 'customer', 'op' => 'is', 'value' => 'unknown']],
+                'actions' => [['type' => 'add_tag', 'value' => 'verify-identity'], ['type' => 'add_note', 'value' => 'Number not linked to an account. Confirm who this is (name, locker number or tracking number) before sharing shipment or payment details.']]],
         ];
+    }
+
+    /**
+     * Saved replies shipped with the module, keyed by shortcut. Rule templates point at them as
+     * "/shortcut"; cdp_csTemplateResolve() turns that into the saved reply's id, adding the reply
+     * if it is missing. Variables: {first_name} {customer_name} {ticket_ref} {agent_name} {site_name}.
+     */
+    function cdp_csSavedReplyTemplates()
+    {
+        return [
+            '/received'        => ['We have your message', "Hi {first_name}, thanks for contacting {site_name}. We have your message ({ticket_ref}) and a member of the team will reply here shortly. You do not need to send it again."],
+            '/after-hours'     => ['Weekend: we will reply on Monday', "Hi {first_name}, thanks for your message ({ticket_ref}). Our support team is away for the weekend and will reply on the next business day. If it is about a shipment, keep your tracking number handy so we can help you quickly."],
+            '/still-there'     => ['Are you still there?', "Hi {first_name}, we are following up on {ticket_ref}. We are waiting for your reply to continue. Just answer this message and we will pick it up from here."],
+            '/closing'         => ['Closing this request', "Hi {first_name}, we have not heard back about {ticket_ref}, so we are closing it for now. If you still need help, reply to this message and it will reopen with all the details."],
+            '/need-tracking'   => ['Please send your tracking number', "Hi {first_name}, to check this for you we need the tracking number. You will find it on your receipt, under Track my parcels in your account, and in the message we sent when the package was received."],
+            '/where-is-it'     => ['Checking where your parcel is', "Hi {first_name}, thanks. We are checking the latest scan for your parcel now and will update you here. You can also follow it any time under Track my parcels in your account."],
+            '/delivered-not-received' => ['Store says delivered, not in your account yet', "Hi {first_name}, sorry about the worry. Please send us the store's carrier tracking number (UPS, FedEx, USPS, DHL or Amazon) and a screenshot of the order showing the shipping address. We will check it against what our US warehouse received and get back to you."],
+            '/mailbox'         => ['Your shipping address abroad', "Hi {first_name}, your overseas shipping addresses are on your Dashboard when you sign in, each with your locker number. Always copy the address exactly as shown, including the locker number, so the warehouse can match the package to you."],
+            '/customs'         => ['Customs and duty', "Hi {first_name}, customs duty is set by the Ghana Revenue Authority from the item type and declared value, not by us. We clear the shipment for you and show any duty on your bill before you pay, so there are no surprises at collection."],
+            '/pickup'          => ['Pickup request received', "Hi {first_name}, we have your pickup request. Our dispatch team will confirm a time with you shortly. Please have the items packed and labelled with your name and phone number."],
+            '/address-change'  => ['Address change on hold', "Hi {first_name}, we have put the delivery on hold while we confirm the new address. Please reply with the full address, a landmark and a phone number the rider can call. We will confirm before anything leaves."],
+            '/how-to-pay'      => ['How to pay your bill', "Hi {first_name}, you can pay online from My bills: mobile money through Paystack or Hubtel in cedis, or PayPal in US dollars if you are paying from the US. You can also pay by cash, MoMo or card at our office. Your packages are released as soon as the payment is confirmed."],
+            '/payment-check'   => ['Checking your payment', "Hi {first_name}, thanks for paying. We are matching your payment to your bill now. To speed this up, please send the transaction ID or a screenshot of the payment confirmation."],
+            '/refund'          => ['Refund request received', "Hi {first_name}, we have your refund request ({ticket_ref}). Our billing team is checking the payment and will confirm the amount and timing here. Refunds go back to the method you paid with."],
+            '/damage'          => ['Lost or damaged: what we need', "Hi {first_name}, we are sorry to hear this. Please send photos of the item and the packaging (all sides and the label), the purchase receipt or invoice, and a short description of what happened. We will open a claim as soon as we have them."],
+            '/cannot-ship'     => ['Items we cannot ship', "Hi {first_name}, some items cannot go by air or need special handling, for example loose lithium batteries, perfume, aerosols, flammable liquids and some foods and medicines. Tell us exactly what the item is and we will confirm whether it can ship and how."],
+            '/rates'           => ['Rates and quotes', "Hi {first_name}, happy to quote. Reply with what the item is, its weight and size (or the store link), and whether you prefer air or sea, and we will send you the price."],
+            '/air-or-sea'      => ['Air or sea?', "Hi {first_name}, air freight is the fastest and suits small or urgent items. Sea freight takes longer but is much cheaper for heavy or bulky items. Each shipment shows its expected arrival in your account once it is on the way."],
+            '/combine'         => ['Combining packages', "Hi {first_name}, yes, we can combine your packages into one shipment to save on cost. Tell us which tracking numbers to combine and we will hold them at the warehouse until they have all arrived."],
+            '/collect'         => ['Collecting your package', "Hi {first_name}, when your package is ready for collection you will get a message. Please bring your tracking number and a valid ID, and make sure the bill is paid so we can release it straight away."],
+            '/home-delivery'   => ['Delivery to your door', "Hi {first_name}, we can deliver to your address. Once your package is ready, use Request delivery in your account or reply here with the address and a phone number, and we will send you the delivery fee and a time."],
+            '/login'           => ['Login and code help', "Hi {first_name}, please use Forgot password on the sign-in page to set a new password. If the code does not arrive, check that your phone number and e-mail are correct and wait a minute before asking again. Reply here if it still does not work."],
+            '/account-update'  => ['Updating your account', "Hi {first_name}, you can change most details under My account > Profile. For a new name or phone number on shipments already on the way, reply here with the tracking numbers and the new details and we will update them."],
+            '/business'        => ['Business and bulk shipping', "Hi {first_name}, thanks for your interest in shipping with us as a business. A member of our business team will contact you to understand your volumes and offer the right rates. Feel free to share your usual weights, routes and how often you ship."],
+            '/sorry'           => ['We are sorry', "Hi {first_name}, we are sorry about your experience. Your message ({ticket_ref}) has gone straight to a team lead, who will look into it and reply to you personally."],
+            '/invoice'         => ['Invoice or receipt copy', "Hi {first_name}, you can download your invoices and receipts from My bills in your account. If you need one with company details on it, reply with the name and address to show and we will send it."],
+            '/on-hold'         => ['Package on hold or in storage', "Hi {first_name}, we are checking why your package is on hold and will tell you here what is needed to release it. Packages left after they are ready may attract storage charges, so we will let you know straight away."],
+            '/delay'           => ['Update on a delay', "Hi {first_name}, sorry for the wait. We are checking the latest status of your shipment with the team and will update you here as soon as we know more."],
+            '/person'          => ['A person is on it', "Hi {first_name}, a member of our team is taking over your conversation now and will reply here. Thanks for your patience."],
+        ];
+    }
+
+    /**
+     * A rule template with every "/shortcut" saved-reply reference turned into that reply's id.
+     * Missing replies are added from cdp_csSavedReplyTemplates(), shared with the team.
+     */
+    function cdp_csTemplateResolve(array $tpl, $userId = null)
+    {
+        $lib = cdp_csSavedReplyTemplates();
+        foreach ((array) ($tpl['actions'] ?? []) as $i => $a) {
+            $v = (string) ($a['value'] ?? '');
+            if (($a['type'] ?? '') !== 'reply_canned' || $v === '' || $v[0] !== '/') {
+                continue;
+            }
+            $id = cdp_csCannedIdByShortcut($v);
+            if (!$id && isset($lib[$v])) {
+                cdp_csX("INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_by, created_at, updated_at) VALUES (:t, :b, :s, 1, :u, :n, :n2)",
+                    [':t' => $lib[$v][0], ':b' => $lib[$v][1], ':s' => $v, ':u' => $userId ? (int) $userId : null, ':n' => cdp_csNow(), ':n2' => cdp_csNow()]);
+                $id = cdp_csCannedIdByShortcut($v);
+            }
+            $tpl['actions'][$i]['value'] = $id ? (string) $id : '';
+        }
+        return $tpl;
+    }
+
+    function cdp_csCannedIdByShortcut($shortcut)
+    {
+        $r = cdp_csOne("SELECT id FROM cdb_cs_canned WHERE shortcut = :s ORDER BY shared DESC, id LIMIT 1", [':s' => (string) $shortcut]);
+        return $r ? (int) $r->id : 0;
     }
 
     /** Everything a condition can look at for one ticket. */
@@ -2026,7 +2187,9 @@ if (!function_exists('cdp_csRuleTriggers')) {
                     }
                     return $say(true, 'Tag: ' . cdp_csTag($v));
                 case 'reply_canned':
-                    $c = cdp_csOne("SELECT * FROM cdb_cs_canned WHERE id = :i", [':i' => (int) $v]);
+                    $c = ($v !== '' && $v[0] === '/')
+                        ? cdp_csOne("SELECT * FROM cdb_cs_canned WHERE shortcut = :s ORDER BY shared DESC, id LIMIT 1", [':s' => $v])
+                        : cdp_csOne("SELECT * FROM cdb_cs_canned WHERE id = :i", [':i' => (int) $v]);
                     if (!$c) {
                         return $say(false, 'Choose a saved reply.');
                     }

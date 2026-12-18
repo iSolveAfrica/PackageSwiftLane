@@ -331,6 +331,7 @@ function sl_csRulesData($user, $core): array
             if ($f && ($f['type'] ?? '') === 'team') $v = $teams[(int) $v] ?? $v;
             $condText[] = ($f['label'] ?? $c['field']) . ' ' . ($ops[$c['op']] ?? $c['op']) . ($v !== '' ? ' "' . $v . '"' : '');
         }
+        $cannedTitles ??= array_column(array_map(fn($c) => (array) $c, sl_rows('SELECT id, title FROM cdb_cs_canned')), 'title', 'id');
         $actText = [];
         foreach ($r['actions'] as $a) {
             $m = $actions[$a['type']] ?? null;
@@ -338,6 +339,7 @@ function sl_csRulesData($user, $core): array
             if ($m && $m['value'] === 'enum') $v = $m['options'][$v] ?? $v;
             if ($m && $m['value'] === 'team') $v = $teams[(int) $v] ?? $v;
             if ($m && $m['value'] === 'agent') $v = $agents[(int) $v] ?? $v;
+            if ($m && $m['value'] === 'canned') $v = $v === '' ? '(none chosen)' : '"' . ($cannedTitles[(int) $v] ?? $v) . '"';
             $actText[] = ($m['label'] ?? $a['type']) . ($v !== '' && ($m['value'] ?? '') !== 'none' ? ' → ' . mb_substr($v, 0, 40) : '');
         }
         $d['rules'][] = $r + [

@@ -132,3 +132,15 @@ html:not(.sl-dark) .sl-app:not(.dk) :is(.term,.code,.tail){background:#fff}
 .sl-app .code .k,.sl-app .tail .k{color:var(--sky-ink)}
 .sl-app .code .s,.sl-app .tail .ok{color:var(--green-ink)}
 .sl-app .code .n,.sl-app .tail .w{color:var(--amber-ink)}
+
+/* Ticket rules page: many rules */
+.rl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.rl-grid .rulecard[hidden]{display:none}
+.rl-tools .sl-search{width:220px}
+.rl-tpls{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 14px}
+.rl-tpls summary{display:flex;align-items:center;gap:8px;padding:12px 0;cursor:pointer;color:var(--muted);font-size:14.5px;list-style:none}
+.rl-tpls summary::-webkit-details-marker{display:none}
+.rl-tpls[open] summary{border-bottom:1px solid var(--line);margin-bottom:12px}
+.rl-tpls .tpl-grid{padding-bottom:14px}
+.rl-grid .rulecard{min-height:0;padding:14px 16px;gap:8px}
+.rl-grid .rulecard p{font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
