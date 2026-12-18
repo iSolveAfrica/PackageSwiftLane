@@ -20,6 +20,8 @@ if (!$client && !sl_tcKinds($user, $source)) {
 }
 $q = mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 100);
 $filter = (string) ($_GET['f'] ?? 'all');
-$tc = sl_trackConsoleData($user, $core, $source, 60, ['q' => $q, 'filter' => $filter]);
-$d = ['tc' => $tc, 'client' => $client, 'q' => $q, 'filter' => $tc['filter']];
+// 60 at a time; "Load more" asks for the next 60 (up to 1,200 on screen)
+$limit = max(60, min(1200, (int) ($_GET['n'] ?? 60)));
+$tc = sl_trackConsoleData($user, $core, $source, $limit, ['q' => $q, 'filter' => $filter]);
+$d = ['tc' => $tc, 'client' => $client, 'q' => $q, 'filter' => $tc['filter'], 'limit' => $limit];
 sl_render('LiveTracking', ['id' => 'livetrack', 'title' => $client ? 'Track my parcels' : 'Live tracking', 'board' => 'LiveTracking', 'wide' => true], $d);
