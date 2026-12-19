@@ -14,6 +14,9 @@ $core = new Core();
 require_once 'helpers/sl_view.php';
 require_once 'views/sl/data/dev_console.php';
 sl_dvxGate($user, 'overview');
+// The Shield holds every Dev & Sec page: the same password confirmation, audit and idle lock as they have
+require_once 'helpers/protected_area.php';
+sl_protectedGuard('developer', 'Swift Lane Shield');
 header('Cache-Control: no-store');
 header('X-Frame-Options: SAMEORIGIN');
 
@@ -22,7 +25,12 @@ $sl_dcCompany = trim((string) ($core->site_name ?? '')) ?: 'Swift Lane';
 $sl_dcBrand = 'Swift Lane Shield';
 $sl_dcEnv = (string) (sl_dvxOverride('env_name') ?? ((defined('CDP_DISPLAY_ERRORS') && CDP_DISPLAY_ERRORS) ? 'Development' : 'Production'));
 $sl_dcCsrf = function_exists('cdp_csrf_token') ? cdp_csrf_token() : '';
-$sl_dcTools = sl_dcTools($user);
+require_once 'helpers/secops.php';
+$sl_dcPages = sl_shieldPages($user); // every Dev & Sec page, shown inside the Shield
+$sl_dcInShield = [];
+foreach ($sl_dcPages as [$g, $rows]) foreach ($rows as $r) $sl_dcInShield[$r[3]] = true;
+// pages not yet part of the Shield stay as links
+$sl_dcTools = array_values(array_filter(sl_dcTools($user), fn($t) => empty($sl_dcInShield[$t['href']])));
 $sl_dcLive = sl_dcLive($user);
 $sl_dcLive['me'] = $sl_dcMe;
 $sl_dcLive['env'] = $sl_dcEnv;

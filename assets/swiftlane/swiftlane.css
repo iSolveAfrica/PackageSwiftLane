@@ -822,3 +822,5 @@ tr.cs-row[data-href]{cursor:pointer}tr.cs-row[data-href]:hover>td{background:var
 .sl-side .sl-drill-list a.is-active{font-weight:600}
 .sl-side .sl-drill-list .sl-nav-drill .sl-nav-chev{margin-left:auto;color:var(--muted)}
 .sl-side .sl-drill-list .sl-nav-drill .cnt+.sl-nav-chev{margin-left:6px}
+/* Inside Swift Lane Shield (helpers/sl_view.php sets the same sl-embed class): also no zone tape or phone tab bar */
+.sl-embed .sl-zone-tape,.sl-embed .sl-mnav,.sl-embed .sl-mobile-nav,.sl-embed .sl-app-install{display:none!important}

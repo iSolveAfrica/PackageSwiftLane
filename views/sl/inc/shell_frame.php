@@ -107,12 +107,13 @@
     require_once CDP_ROOT . '/helpers/secops.php';
     $slIsSecops = in_array((string) ($slPage['board'] ?? ''), sl_secopsBoards(), true);
     if ($slIsSecops) $slZone = $slZoneMap['Dev & Sec'];
+    if (!empty($GLOBALS['slEmbed'])) $slZone = null; // inside the Shield: the Shield is the frame
 ?>
     <main class="sl-main<?= !empty($slPage['mainClass']) ? ' ' . h($slPage['mainClass']) : '' ?><?= $slZone ? ' sl-zone zone-' . h($slZone[0]) : '' ?>" id="sl-main" tabindex="-1">
       <?php if ($slZone): ?><div class="sl-zone-tape" role="note"><span class="sl-zone-chip"><i class="ic ic-sm i-alert" aria-hidden="true"></i><b><?= h($slZone[1]) ?></b><small><?= h($slZone[2]) ?></small></span></div><?php endif; ?>
       <div class="sl-wrap<?= !empty($slPage['wide']) ? ' wide' : '' ?>">
 <?php if (!empty($GLOBALS['slProtected']) && function_exists('sl_protectedChrome')) sl_protectedChrome(); /* Developer / Finance: protection strip, watermark, idle lock */ ?>
-<?php if (empty($slPage['plain']) && $slIsSecops) include CDP_ROOT . '/views/sl/inc/secops_bar.php'; /* Dev & Sec module bar */ ?>
+<?php if (empty($slPage['plain']) && $slIsSecops && empty($GLOBALS['slEmbed'])) include CDP_ROOT . '/views/sl/inc/secops_bar.php'; /* Dev & Sec module bar */ ?>
 <?php if (!empty($_SESSION['imp_original_username'])): ?>
         <div class="sl-banner warn"><i class="ic ic-sm i-eye" aria-hidden="true"></i>You are viewing the app as <b><?= h($slName) ?></b>. <a href="view_as.php?stop=1" class="fw5">Exit view mode</a></div>
 <?php endif; ?>

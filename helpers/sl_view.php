@@ -204,6 +204,24 @@ function sl_render(string $view, array $page, array $d = []): void
         $page['scripts'][] = 'dataJs/sl/dev_workspace.js';
     }
     $slPage = $page;
+    // Swift Lane Shield: a Dev & Sec page shown inside the Shield renders without the app menu and top bar;
+    // opened on its own by someone who may open the Shield, it is sent to the Shield on its view.
+    require_once CDP_ROOT . '/helpers/secops.php';
+    $GLOBALS['slEmbed'] = false;
+    if ($page['board'] !== '' && !$page['plain'] && in_array($page['board'], sl_shieldBoards(), true)) {
+        $slDest = (string) ($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '');
+        if (($_GET['embed'] ?? '') === 'shield' || $slDest === 'iframe') {
+            $GLOBALS['slEmbed'] = true;
+            $page['wide'] = true;
+            $slPage = $page;
+        } elseif (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && $slDest !== 'iframe' && $page['board'] !== 'AiCenter' && empty($_GET['noshield'])
+            && is_object($user) && sl_shieldOpenable($user) && ($slView = sl_shieldViewOf($page['board'])) !== '') {
+            $slUri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+            $slSrc = basename((string) parse_url($slUri, PHP_URL_PATH)) . ((string) parse_url($slUri, PHP_URL_QUERY) !== '' ? '?' . parse_url($slUri, PHP_URL_QUERY) : '');
+            header('Location: dev_console.php' . (str_contains($slSrc, '?') ? '?src=' . rawurlencode($slSrc) : '') . '#' . $slView);
+            exit;
+        }
+    }
     // Developer and Finance pages: password confirmation, audit, no caching (helpers/protected_area.php)
     require_once CDP_ROOT . '/helpers/protected_area.php';
     if (($slProtArea = sl_protectedAreaOf((string) $page['board'])) !== '') sl_protectedGuard($slProtArea, (string) $page['title']);

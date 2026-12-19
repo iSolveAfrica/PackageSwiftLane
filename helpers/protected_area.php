@@ -51,6 +51,14 @@ function sl_protectedMap(): array
     } catch (Throwable $e) {
         // menu not available (CLI, tests): nothing is protected by this layer
     }
+    // Dev & Sec pages: the menu group is now one link to Swift Lane Shield, so its pages are listed here
+    // (the same pages the group used to hold); they stay protected inside the Shield and on their own.
+    foreach (['DevOverview', 'DevServices', 'DevLogs', 'DevMetrics', 'DevTraces', 'DevAlerts', 'DevIssues', 'DevDeployments', 'DevInfrastructure',
+        'DevDatabase', 'DevIntegrations', 'DevEngineering', 'SecurityCenter', 'DevSecurity', 'DevConsole', 'DevAccess'] as $b) {
+        $map['boards'][$b] ??= 'developer';
+        $u = function_exists('sl_route') ? (string) sl_route($b) : '';
+        if ($u !== '') $map['scripts'][strtok(basename($u), '?')] ??= 'developer';
+    }
     // pages of these areas that are not in the menu
     foreach (['dev_access.php' => 'developer', 'dev_console.php' => 'developer', 'accounting_reports.php' => 'finance', 'accounting.php' => 'finance'] as $s => $a) $map['scripts'][$s] ??= $a;
     unset($map['scripts']['index.php'], $map['scripts'][''], $map['scripts']['#']);
@@ -94,7 +102,9 @@ function sl_protectedGuard(string $area, string $title = ''): void
     if (!headers_sent()) {
         header('Cache-Control: no-store, no-cache, must-revalidate, private');
         header('Pragma: no-cache');
-        header('X-Frame-Options: DENY');
+        // a page shown inside Swift Lane Shield is framed by the Shield (same site); otherwise no framing at all
+        $framed = ($_GET['embed'] ?? '') === 'shield' || ($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '') === 'iframe';
+        header('X-Frame-Options: ' . ($framed ? 'SAMEORIGIN' : 'DENY'));
         header('X-Robots-Tag: noindex, nofollow');
         header("Referrer-Policy: same-origin");
     }

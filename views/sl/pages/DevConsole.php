@@ -51,6 +51,15 @@ foreach ($nav as $items) {
         $views[$id] = $label;
     }
 }
+// Every Dev & Sec page, as a view of the Shield (helpers/secops.php sl_shieldPages): the page itself is
+// loaded into the view, without the app's menu, the first time the view is opened.
+$pages = [];
+foreach (($sl_dcPages ?? []) as [$group, $rows]) {
+    foreach ($rows as [$id, $label, $board, $href, $ic, $hint]) {
+        $views[$id] = $label;
+        $pages[$id] = ['href' => $href, 'hint' => $hint];
+    }
+}
 ?><!doctype html>
 <html lang="en" data-rf-theme="dark">
 <head>
@@ -98,8 +107,14 @@ foreach ($nav as $items) {
     <button class="nav-item" data-go="<?= h($id) ?>"><i class="ph <?= h($ic) ?>"></i><?= h($label) ?><span class="tag n" data-tag="<?= h($id) ?>" hidden></span></button>
 <?php endforeach; ?>
 <?php endforeach; ?>
+<?php foreach (($sl_dcPages ?? []) as [$group, $rows]): ?>
+    <div class="nav-label"><?= h($group) ?> · pages</div>
+<?php foreach ($rows as [$id, $label, $board, $href, $ic, $hint]): ?>
+    <button class="nav-item" data-go="<?= h($id) ?>" title="<?= h($hint) ?>"><i class="ph <?= h($ic) ?>"></i><?= h($label) ?></button>
+<?php endforeach; ?>
+<?php endforeach; ?>
 <?php if ($sl_dcTools): ?>
-    <div class="nav-label">Swift Lane DevOps</div>
+    <div class="nav-label">More</div>
 <?php foreach ($sl_dcTools as $t): ?>
     <a class="nav-item sl-tool" href="<?= h($t['href']) ?>"><i class="ph <?= h($t['icon']) ?>"></i><?= h($t['label']) ?><i class="ph ph-arrow-right sl-out"></i></a>
 <?php endforeach; ?>
@@ -116,7 +131,11 @@ foreach ($nav as $items) {
 
 <main id="main">
 <?php foreach ($views as $id => $label): ?>
+<?php if (isset($pages[$id])): ?>
+  <section class="view is-page" id="v-<?= h($id) ?>"><div class="vbody" data-body="<?= h($id) ?>" data-src="<?= h($pages[$id]['href']) ?>"></div></section>
+<?php else: ?>
   <section class="view" id="v-<?= h($id) ?>"><div class="vbody" data-body="<?= h($id) ?>"></div></section>
+<?php endif; ?>
 <?php endforeach; ?>
 </main>
 

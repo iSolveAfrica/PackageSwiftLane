@@ -373,6 +373,31 @@
     });
   }
   nameTables(); window.addEventListener('resize', nameTables);
+  /* ---------- inside Swift Lane Shield (body.sl-embed): links tell the Shield where to go ----------
+     A link to another page of the Shield switches the Shield's view; any other page of the app opens in
+     the whole window, not inside the frame. GET forms keep the embedded mode. */
+  (function () {
+    if (!document.body.classList.contains('sl-embed') || window.parent === window) return;
+    var post = function (m) { try { window.parent.postMessage(m, location.origin); } catch (e) {} };
+    var qs = location.search.replace(/([?&])embed=shield(&|$)/, function (m, a, z) { return z ? a : ''; }).replace(/^&/, '?');
+    post({ shield: 'page', href: location.pathname.split('/').pop() + qs, title: document.title });
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank' || a.hasAttribute('download')) return;
+      var raw = a.getAttribute('href') || '';
+      if (raw.charAt(0) === '#' || /^(javascript|mailto|tel):/i.test(raw)) return;
+      var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
+      if (u.origin !== location.origin) return;
+      var file = u.pathname.split('/').pop();
+      if (file === location.pathname.split('/').pop()) return; // same page: let it load in the frame
+      e.preventDefault();
+      post({ shield: 'go', href: file + u.search + u.hash });
+    }, true);
+    document.querySelectorAll('form').forEach(function (f) {
+      if ((f.getAttribute('method') || 'get').toLowerCase() !== 'get' || f.querySelector('input[name=embed]')) return;
+      var i = document.createElement('input'); i.type = 'hidden'; i.name = 'embed'; i.value = 'shield'; f.appendChild(i);
+    });
+  })();
   /* ---------- masonry engine: short cards stack up instead of leaving holes ----------
      Applies to .sl-masonry, .hb-g, the 12-column widget grids (.swl-ops-widgets, whose cards
      span full / half / third) and anything marked data-masonry. Each card gets
@@ -522,7 +547,7 @@
 // Keep native details keyboard behavior while animating sidebar groups both ways.
 // The sidebar is an accordion: opening a group closes every other one.
 (function () {
-  var groups = Array.prototype.slice.call(document.querySelectorAll('.sl-nav-group'));
+  var groups = Array.prototype.slice.call(document.querySelectorAll('details.sl-nav-group'));
   var closers = new Map();
   function closeOthers(keep) { groups.forEach(function (g) { if (g !== keep && g.open) { var c = closers.get(g); c ? c() : (g.open = false); } }); }
   document.addEventListener('toggle', function (e) {

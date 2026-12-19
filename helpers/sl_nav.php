@@ -124,41 +124,17 @@ function sl_navStaff(): array
                 'count' => fn() => function_exists('sl_tableExists') && sl_tableExists('cdb_hm_sessions') ? sl_navCount("SELECT COUNT(*) FROM cdb_hm_sessions WHERE ended_at IS NULL AND last_seen_at >= UTC_TIMESTAMP() - INTERVAL 45 SECOND") : 0],
             ['id' => 'accountsec', 'label' => 'My Account Security', 'icon' => 'lock', 'board' => 'AccountSecurity', 'perm' => 'customers_profile_edit'],
         ]],
-        // Dev & Sec: one module (the module bar on each page repeats these menus: helpers/secops.php).
-        // The group label is the protected area's menu group (helpers/protected_area.php).
         // Notifications & Messages: a section of its own, every messaging page listed (sl_navCommsChildren).
         // Most of these pages report the page id 'commshub', so each link is matched by its address ('self').
         ['label' => 'Notifications & Messages', 'items' => array_map(function ($c) {
             return $c + ['self' => true, 'gate' => 'commshub'] + ($c['id'] === 'commssend' ? ['also' => ['campaigns.php']] : []);
         }, sl_navCommsChildren())],
-        ['label' => 'Dev & Sec', 'items' => [
-            ['id' => 'devov', 'label' => 'Overview', 'icon' => 'grid', 'board' => 'DevOverview', 'perm' => 'view_developer'],
-            ['id' => 'so_observe', 'label' => 'Observe', 'icon' => 'activity', 'board' => 'DevServices', 'perm' => 'view_developer', 'children' => [
-                ['id' => 'devsvc', 'label' => 'Services', 'icon' => 'server', 'board' => 'DevServices', 'perm' => 'view_developer'],
-                ['id' => 'devlogs', 'label' => 'Logs', 'icon' => 'terminal', 'board' => 'DevLogs', 'perm' => 'view_developer'],
-                ['id' => 'devmet', 'label' => 'Metrics', 'icon' => 'cpu', 'board' => 'DevMetrics', 'perm' => 'view_developer'],
-                ['id' => 'devtrace', 'label' => 'Traces', 'icon' => 'route', 'board' => 'DevTraces', 'perm' => 'view_developer'],
-            ]],
-            ['id' => 'so_respond', 'label' => 'Respond', 'icon' => 'bell', 'board' => 'DevAlerts', 'perm' => 'view_developer',
-                'count' => fn() => sl_tableExists('cdb_dev_alerts') ? sl_navCount("SELECT COUNT(*) FROM cdb_dev_alerts WHERE status = 'active'") : 0, 'children' => [
-                ['id' => 'devalert', 'label' => 'Alerts', 'icon' => 'alert', 'board' => 'DevAlerts', 'perm' => 'view_developer',
-                    'count' => fn() => sl_tableExists('cdb_dev_alerts') ? sl_navCount("SELECT COUNT(*) FROM cdb_dev_alerts WHERE status = 'active'") : 0],
-                ['id' => 'devissues', 'label' => 'Issues & Change Log', 'icon' => 'bug', 'board' => 'DevIssues', 'perm' => 'view_developer',
-                    'count' => fn() => sl_tableExists('cdb_dev_issues') ? sl_navCount("SELECT COUNT(*) FROM cdb_dev_issues WHERE status IN ('open','in_progress')") : 0],
-            ]],
-            ['id' => 'so_ship', 'label' => 'Ship', 'icon' => 'rocket', 'board' => 'DevDeployments', 'perm' => 'view_developer', 'children' => [
-                ['id' => 'devdep', 'label' => 'Deployments', 'icon' => 'rocket', 'board' => 'DevDeployments', 'perm' => 'view_developer'],
-                ['id' => 'devinfra', 'label' => 'Infrastructure', 'icon' => 'cloud', 'board' => 'DevInfrastructure', 'perm' => 'view_developer'],
-                ['id' => 'devdb', 'label' => 'Database & migrations', 'icon' => 'database', 'board' => 'DevDatabase', 'perm' => 'view_developer'],
-                ['id' => 'devint', 'label' => 'Integrations', 'icon' => 'puzzle', 'board' => 'DevIntegrations', 'perm' => 'view_developer'],
-                ['id' => 'deveng', 'label' => 'Engineering Health', 'icon' => 'chart', 'board' => 'DevEngineering', 'perm' => 'view_developer'],
-            ]],
-            ['id' => 'so_secure', 'label' => 'Secure', 'icon' => 'shield', 'board' => 'SecurityCenter', 'perm' => ['view_developer', 'view_system_logs'], 'children' => [
-                ['id' => 'security', 'label' => 'Security Center', 'icon' => 'shield', 'board' => 'SecurityCenter', 'perm' => 'view_system_logs'],
-                ['id' => 'devsec', 'label' => 'ISO 27001 Security', 'icon' => 'lock', 'board' => 'DevSecurity', 'perm' => 'view_developer'],
-                ['id' => 'devconsole', 'label' => 'Shield Console', 'icon' => 'shield', 'board' => 'DevConsole', 'perm' => 'view_developer'],
-                ['id' => 'devaccess', 'label' => 'Developer Access', 'icon' => 'lock', 'board' => 'DevAccess', 'perm' => 'view_developer'],
-            ]],
+        // Dev & Sec: one link to Swift Lane Shield, which holds every developer and security page
+        // (helpers/secops.php sl_shieldPages). People who may not open the Shield but may read the logs
+        // keep their direct link to the Security Center.
+        ['label' => 'Dev & Sec', 'direct' => true, 'items' => [
+            ['id' => 'devconsole', 'label' => 'Swift Lane Shield', 'icon' => 'shield', 'board' => 'DevConsole', 'perm' => 'view_developer', 'shield' => 'only'],
+            ['id' => 'security', 'label' => 'Security Center', 'icon' => 'shield', 'board' => 'SecurityCenter', 'perm' => 'view_system_logs', 'shield' => 'without'],
         ]],
         ['label' => 'Support', 'items' => [
             ['id' => 'tickets', 'label' => 'Support Desk', 'icon' => 'ticket', 'board' => 'CsInbox', 'perm' => 'cs:agent',
@@ -422,6 +398,10 @@ function sl_navResolve(string $activeId): array
             if (!sl_navAllowed($it['perm'], $it)) {
                 continue;
             }
+            if (isset($it['shield'])) { // Swift Lane Shield: its link for those who may open it, the plain pages for the rest
+                require_once CDP_ROOT . '/helpers/secops.php';
+                if (($it['shield'] === 'only') !== sl_shieldOpenable($user)) continue;
+            }
             if (function_exists('sl_navItemEnabled') && (!sl_navItemEnabled($it['id']) || (!empty($it['gate']) && !sl_navItemEnabled($it['gate'])))) {
                 continue;
             }
@@ -468,7 +448,9 @@ function sl_navResolve(string $activeId): array
             ];
         }
         if ($items) {
-            $out[] = ['label' => $g['label'], 'items' => $items, 'open' => in_array(true, array_column($items, 'act'), true)];
+            $out[] = ['label' => $g['label'], 'items' => $items, 'open' => in_array(true, array_column($items, 'act'), true),
+                // a group holding a single link is that link (Dev & Sec: straight to the Shield)
+                'direct' => !empty($g['direct']) && count($items) === 1 && empty($items[0]['children']) ? $items[0] : null];
         }
     }
     // one group open at a time: the first that holds the current page, or the first group

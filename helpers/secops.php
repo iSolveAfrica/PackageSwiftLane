@@ -27,8 +27,9 @@ function sl_secopsDevAllowed($user, string $section): bool
 /** [group label, [[key, label, board, icon, allowed, hint], …]] */
 function sl_secopsMenu($user): array
 {
-    $dev = fn(string $s) => sl_secopsDevAllowed($user, $s);
-    $p = fn($perm) => is_object($user) && $user->cdp_hasPermission($perm);
+    $all = $user === true; // sl_secopsMenu(true): every entry, unfiltered (used to map boards to Shield views)
+    $dev = fn(string $s) => $all || sl_secopsDevAllowed($user, $s);
+    $p = fn($perm) => $all || (is_object($user) && $user->cdp_hasPermission($perm));
     $g = [
         ['Observe', [
             ['overview', 'Overview', 'DevOverview', 'i-grid', $dev('overview'), 'Uptime, response time, errors, architecture, live logs'],
@@ -168,4 +169,58 @@ function sl_secopsPosture($user): ?array
         }
     }
     return $o;
+}
+
+/* ----------------------------------------------------------------------------------------------
+ * Swift Lane Shield (dev_console.php) holds every Dev & Sec page as one of its views. A page opened
+ * inside the Shield renders without the app's menu and top bar ("embedded"); the same page opened on
+ * its own address, by someone who may open the Shield, is sent to the Shield on that view. The menu
+ * group "Dev & Sec" then becomes one link to the Shield (helpers/sl_nav.php).
+ * -------------------------------------------------------------------------------------------- */
+
+/** Can this person open the Shield (gated like the DevOps overview)? */
+function sl_shieldOpenable($user): bool
+{
+    static $memo = [];
+    $k = is_object($user) ? spl_object_id($user) : 0;
+    return $memo[$k] ??= sl_secopsDevAllowed($user, 'overview');
+}
+
+/** Boards that live inside the Shield (every page of the Dev & Sec module but the Shield itself). */
+function sl_shieldBoards(): array
+{
+    $b = [];
+    foreach (sl_secopsMenu(true) as [$group, $items]) foreach ($items as $it) if ($it[2] !== 'DevConsole') $b[] = $it[2];
+    return $b;
+}
+
+/** The Shield view id of a board ('p-' + its menu key), or '' when the board is not in the Shield. */
+function sl_shieldViewOf(string $board): string
+{
+    static $map = null;
+    if ($map === null) {
+        $map = [];
+        foreach (sl_secopsMenu(true) as [$group, $items]) foreach ($items as $it) if ($it[2] !== 'DevConsole') $map[$it[2]] = 'p-' . $it[0];
+    }
+    return $map[$board] ?? '';
+}
+
+/** Pages of the Shield this person may open, grouped: [group, [[id, label, board, href, icon, hint], …]]. */
+function sl_shieldPages($user): array
+{
+    $ph = ['i-grid' => 'ph-squares-four', 'i-server' => 'ph-hard-drives', 'i-terminal' => 'ph-terminal-window', 'i-activity' => 'ph-pulse', 'i-route' => 'ph-path',
+        'i-link' => 'ph-plugs-connected', 'i-bell' => 'ph-bell-ringing', 'i-bug' => 'ph-wrench', 'i-eye' => 'ph-eye', 'i-file' => 'ph-file-text', 'i-rocket' => 'ph-arrow-circle-up',
+        'i-cloud' => 'ph-cloud', 'i-database' => 'ph-database', 'i-puzzle' => 'ph-plugs-connected', 'i-chart' => 'ph-heartbeat', 'i-shield' => 'ph-shield-check',
+        'i-lock' => 'ph-certificate', 'i-users' => 'ph-lock-key', 'i-sliders' => 'ph-gear', 'i-ai' => 'ph-sparkle'];
+    if (!function_exists('sl_route')) require_once CDP_ROOT . '/helpers/sl_routes.php';
+    $out = [];
+    foreach (sl_secopsMenu($user) as [$group, $items]) {
+        $rows = [];
+        foreach ($items as [$key, $label, $board, $icon, $ok, $hint]) {
+            if ($board === 'DevConsole') continue;
+            $rows[] = ['p-' . $key, $label, $board, sl_route($board), $ph[$icon] ?? 'ph-squares-four', $hint];
+        }
+        if ($rows) $out[] = [$group, $rows];
+    }
+    return $out;
 }

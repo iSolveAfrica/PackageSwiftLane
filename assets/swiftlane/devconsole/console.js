@@ -127,18 +127,54 @@ async function post(url, data) {
 const BUILD = {};
 let cur = '';
 function body(v) { return $(`[data-body="${v}"]`); }
-function go(v) {
+function go(v, href) {
   if (!VIEWS[v]) v = 'overview';
   cur = v;
   $$('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
   $$('.nav-item[data-go]').forEach(x => x.classList.toggle('active', x.dataset.go === v));
   $('#pageTitle').textContent = VIEWS[v];
-  render(v);
+  render(v, href);
   document.body.classList.remove('navopen');
   try { history.replaceState(null, '', '#' + v); } catch (e) {}
   scrollTo({ top: 0 });
 }
-function render(v) {
+/* ---------- Dev & Sec pages inside the Shield: the real page in a frame, loaded on first open ---------- */
+const withEmbed = href => href + (href.includes('?') ? '&' : '?') + 'embed=shield';
+const fileOf = href => String(href || '').split(/[?#]/)[0].split('/').pop();
+function pageFrame(v, href) {
+  const b = body(v); if (!b || !b.dataset.src) return false;
+  let f = b.querySelector('iframe');
+  const want = href || b.dataset.cur || b.dataset.src;
+  if (!f) {
+    b.innerHTML = '<div class="pg-load faint"><i class="ph ph-circle-notch"></i> Opening ' + h(VIEWS[v]) + '…</div><iframe class="pg-frame" title="' + h(VIEWS[v]) + '"></iframe>';
+    f = b.querySelector('iframe');
+    f.addEventListener('load', () => b.classList.add('ready'));
+  }
+  if (href || !f.getAttribute('src')) { b.classList.remove('ready'); f.src = withEmbed(want); b.dataset.cur = want; }
+  return true;
+}
+function pageView(href) {
+  const file = fileOf(href);
+  const hit = $$('[data-src]').find(b => fileOf(b.dataset.src) === file);
+  return hit ? hit.dataset.body : '';
+}
+addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || !e.data.shield) return;
+  const m = e.data;
+  if (m.shield === 'page') {
+    const v = pageView(m.href); const b = v && body(v); if (b) b.dataset.cur = m.href;
+    if (v && v === cur) { try { history.replaceState(null, '', (m.href !== b.dataset.src ? '?src=' + encodeURIComponent(m.href) : location.pathname) + '#' + v); } catch (x) {} }
+    return;
+  }
+  if (m.shield === 'go') {
+    if (fileOf(m.href) === 'dev_console.php') { const v = (m.href.split('#')[1] || '').trim(); if (VIEWS[v]) go(v); return; }
+    const v = pageView(m.href);
+    if (v) { go(v, m.href); return; }
+    location.href = m.href; // any other page of the app opens in the whole window
+  }
+});
+function render(v, href) {
+  if (pageFrame(v, href)) return;
   const b = body(v); if (!b || !BUILD[v]) return;
   Object.keys(CHARTS).forEach(k => { if (!document.getElementById(k) || b.contains(document.getElementById(k))) delete CHARTS[k]; });
   try { BUILD[v](b); } catch (e) { console.error('view ' + v, e); b.innerHTML = head(VIEWS[v], '') + `<div class="card">${emptyBox('This view could not be drawn: ' + h(e.message))}</div>`; }
@@ -812,5 +848,10 @@ setInterval(async () => {
 }, 5000);
 
 chrome();
-go((location.hash || '').slice(1) || 'overview');
+(function () {
+  const v0 = (location.hash || '').slice(1) || 'overview';
+  let src = ''; try { src = new URLSearchParams(location.search).get('src') || ''; } catch (x) {}
+  // opened from a page's own address (dev_logs.php?q=... becomes dev_console.php?src=...#p-logs): keep its filters
+  go(v0, src && pageView(src) === v0 ? src : undefined);
+})();
 })();
