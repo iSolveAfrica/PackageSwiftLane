@@ -1667,6 +1667,262 @@ if (!function_exists('sl_ghCan')) {
         return ['plan' => $plan, 'tables' => $tables, 'skip' => $skip, 'noKey' => $noKey, 'ownerOnly' => array_values(array_filter($tables, 'sl_dbOwnerOnlyTable'))];
     }
 
+    /* --------------------------------------------- "add what is missing": compare row by row, never mix records */
+
+    /**
+     * The columns that say WHICH record a row is, for tables where an ID alone can mean different things on two
+     * databases (rows created on temp after it was copied from main reuse the same IDs as new rows on main).
+     * A dump row whose ID is already here is the same record only when these agree; otherwise it is a different
+     * record ("conflict") and neither side is touched. Tables not listed fall back to "no value contradicts".
+     */
+    function sl_dbIdentityCols(): array
+    {
+        return [
+            'cdb_add_order' => ['order_prefix', 'order_no'],
+            'cdb_customers_packages' => ['order_prefix', 'order_no'],
+            'cdb_consolidate' => ['c_prefix', 'c_no'],
+            'cdb_consolidate_packages' => ['c_prefix', 'c_no'],
+            'cdb_pre_alert' => ['tracking'],
+            'cdb_users' => ['username'],
+            'cdb_cs_tickets' => ['public_ref'],
+            'cdb_cs_conversations' => ['public_ref'],
+            'cdb_package_tracking_number' => ['order_id', 'tracking_number'],
+            'cdb_courier_track' => ['order_id', 'order_track'],
+        ];
+    }
+
+    /**
+     * Parent table => [child table, column holding the parent's ID]. A dump row that hangs off a parent row which
+     * was not imported (a conflict, or itself held back) is held back too, so a carrier number from main is never
+     * attached to a different shipment that happens to have the same ID here.
+     */
+    function sl_dbRelations(): array
+    {
+        return [
+            'cdb_users' => [['cdb_add_order', 'sender_id'], ['cdb_customers_packages', 'sender_id'], ['cdb_consolidate', 'sender_id'],
+                ['cdb_pre_alert', 'customer_id'], ['cdb_senders_addresses', 'user_id'], ['cdb_users_multiple_addresses', 'user_id'],
+                ['cdb_cs_tickets', 'customer_id'], ['cdb_cs_conversations', 'customer_id']],
+            'cdb_add_order' => [['cdb_add_order_item', 'order_id'], ['cdb_courier_track', 'order_id'], ['cdb_package_tracking_number', 'order_id'],
+                ['cdb_order_files', 'order_id'], ['cdb_charges_order', 'order_id'], ['cdb_order_user_history', 'order_id'], ['cdb_consolidate_detail', 'order_id']],
+            'cdb_customers_packages' => [['cdb_customers_packages_detail', 'order_id'], ['cdb_customer_package_files', 'order_id'], ['cdb_consolidate_packages_detail', 'order_id']],
+            'cdb_cs_conversations' => [['cdb_cs_messages', 'conversation_id'], ['cdb_cs_tickets', 'conversation_id']],
+            'cdb_cs_tickets' => [['cdb_cs_messages', 'ticket_id'], ['cdb_cs_events', 'ticket_id']],
+        ];
+    }
+
+    /** Staging table name for a table (MySQL limit 64 chars). */
+    function sl_dbStageName(string $t): string
+    {
+        return mb_substr('_slm_' . $t, 0, 64);
+    }
+
+    /**
+     * Load the dump's rows into staging tables next to the real ones and decide, row by row, what "add what is
+     * missing" will do. Nothing in the real tables changes here. Each staging row gets a state:
+     *   new       its ID is not here: it will be added
+     *   same      the same record is here: kept, only its blank fields are filled from the dump
+     *   differs   same ID, no identity columns known, and some value here differs: kept exactly as it is
+     *   conflict  same ID but a different record here (identity columns differ): neither is changed
+     *   dupkey    a new row whose other unique key (e.g. a username) is already used here: not added
+     *   held      hangs off a parent row that is not being imported (conflict / dupkey / held): not added
+     * $fixes: the plan's fixes, when they have not run yet (a dry run): staging tables then get the missing
+     * columns, and tables only in the dump are staged from their checked definition.
+     * Returns [report per table, staging names]. The staging tables stay until sl_dbMergeDrop().
+     */
+    function sl_dbMergeAnalyze(PDO $pdo, string $path, array $plan, array $tables, array $fixes = []): array
+    {
+        require_once CDP_ROOT . '/helpers/database_import.php';
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $q = fn($v) => '`' . str_replace('`', '', $v) . '`';
+        $exists = function ($t) use ($pdo) {
+            return (int) $pdo->query('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ' . $pdo->quote($t))->fetchColumn() > 0;
+        };
+        $staged = [];
+        $temporary = true;
+        $create = function (string $sql) use ($pdo, &$temporary) {
+            // TEMPORARY when the account may (vanishes with the connection); otherwise a plain table, dropped after.
+            if ($temporary) {
+                try { $pdo->exec(preg_replace('/^CREATE TABLE/i', 'CREATE TEMPORARY TABLE', $sql)); return; } catch (Throwable $e) { $temporary = false; }
+            }
+            $pdo->exec($sql);
+        };
+        $report = [];
+        $fixCols = [];
+        $fixTables = [];
+        foreach ($fixes as $fx) {
+            if ($fx['kind'] === 'table') $fixTables[$fx['table']] = $fx['sql'];
+            else $fixCols[$fx['table']][] = $fx['sql'];
+        }
+        foreach ($tables as $t) {
+            $s = sl_dbStageName($t);
+            $pdo->exec('DROP TEMPORARY TABLE IF EXISTS ' . $q($s));
+            $pdo->exec('DROP TABLE IF EXISTS ' . $q($s));
+            $real = $exists($t);
+            if ($real) {
+                $create('CREATE TABLE ' . $q($s) . ' LIKE ' . $q($t));
+                foreach ($fixCols[$t] ?? [] as $sql) {
+                    $pdo->exec(preg_replace('/^ALTER TABLE `[^`]+`/i', 'ALTER TABLE ' . $q($s), $sql));
+                }
+            } elseif (isset($fixTables[$t])) {
+                $create(preg_replace('/^CREATE TABLE(?: IF NOT EXISTS)? `?[A-Za-z0-9_]+`?/i', 'CREATE TABLE ' . $q($s), $fixTables[$t]));
+            } else {
+                throw new RuntimeException("$t is not in this database.");
+            }
+            // only the primary key may refuse a row while loading; other unique keys are checked afterwards
+            foreach ($pdo->query('SHOW INDEX FROM ' . $q($s))->fetchAll(PDO::FETCH_ASSOC) as $ix) {
+                if ($ix['Key_name'] !== 'PRIMARY' && (int) $ix['Non_unique'] === 0 && (int) $ix['Seq_in_index'] === 1) {
+                    $pdo->exec('ALTER TABLE ' . $q($s) . ' DROP INDEX ' . $q($ix['Key_name']));
+                }
+            }
+            $pdo->exec('ALTER TABLE ' . $q($s) . " ADD COLUMN `_slst` VARCHAR(8) NOT NULL DEFAULT 'new', ADD INDEX `_slst_ix` (`_slst`)");
+            $staged[$t] = ['stage' => $s, 'real' => $real, 'temporary' => $temporary, 'cols' => null];
+            $report[$t] = ['rows' => 0, 'new' => 0, 'same' => 0, 'fill' => 0, 'differs' => 0, 'conflict' => 0, 'dupkey' => 0, 'held' => 0, 'samples' => [], 'created' => !$real];
+        }
+        // load the dump into the staging tables (only statements that pass the strict INSERT check)
+        cdp_import_statements($path, function ($sql) use ($pdo, $plan, &$staged, $q) {
+            if (!preg_match('/^INSERT\b/i', $sql)) return;
+            [$t, $cols, $tuples] = sl_dbStrictInsert($sql);
+            if (!isset($staged[$t])) return;
+            if ($cols === null) $cols = $plan['source'][$t];
+            $staged[$t]['cols'] = $cols;
+            $sql = preg_replace('/^INSERT\s+INTO\s+`?[A-Za-z0-9_]+`?\s*(?:\([^)]*\))?\s*VALUES/i',
+                'INSERT INTO ' . $q($staged[$t]['stage']) . ' (' . implode(', ', array_map($q, $cols)) . ') VALUES', $sql, 1);
+            $pdo->exec($sql);
+        });
+        $ident = sl_dbIdentityCols();
+        $blank = function ($col, $type) {
+            return in_array($type, ['char', 'varchar', 'text', 'tinytext', 'mediumtext', 'longtext'], true) ? "($col IS NULL OR $col = '')" : "$col IS NULL";
+        };
+        foreach ($staged as $t => &$st) {
+            $s = $q($st['stage']);
+            $report[$t]['rows'] = (int) $pdo->query("SELECT COUNT(*) FROM $s")->fetchColumn();
+            if (!$st['real'] || !$st['cols']) continue; // a table only in the dump: every row is new
+            $pk = array_map(fn($r) => $r['Column_name'], array_filter($pdo->query('SHOW INDEX FROM ' . $q($t))->fetchAll(PDO::FETCH_ASSOC), fn($r) => $r['Key_name'] === 'PRIMARY'));
+            $types = [];
+            foreach ($pdo->query('SELECT COLUMN_NAME, DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ' . $pdo->quote($t))->fetchAll(PDO::FETCH_NUM) as [$c, $ty]) $types[$c] = strtolower($ty);
+            $st['pk'] = $pk;
+            $st['types'] = $types;
+            if (!$pk) continue; // no key to compare by: only an empty table gets here (sl_dbPrecheck), all rows new
+            $on = implode(' AND ', array_map(fn($c) => "s.{$q($c)} = r.{$q($c)}", $pk));
+            $cmp = array_values(array_filter($st['cols'], fn($c) => !in_array($c, $pk, true) && isset($types[$c])));
+            $idc = array_values(array_filter($ident[$t] ?? [], fn($c) => in_array($c, $st['cols'], true) && isset($types[$c])));
+            if ($idc) {
+                $sameIf = implode(' AND ', array_map(fn($c) => "s.{$q($c)} <=> r.{$q($c)}", $idc));
+                $pdo->exec("UPDATE $s s JOIN {$q($t)} r ON $on SET s._slst = IF($sameIf, 'same', 'conflict')");
+            } else {
+                $contra = $cmp ? implode(' OR ', array_map(fn($c) => '(NOT ' . $blank("s.{$q($c)}", $types[$c]) . ' AND NOT ' . $blank("r.{$q($c)}", $types[$c]) . " AND NOT (s.{$q($c)} <=> r.{$q($c)}))", $cmp)) : '0';
+                $pdo->exec("UPDATE $s s JOIN {$q($t)} r ON $on SET s._slst = IF($contra, 'differs', 'same')");
+            }
+            // other unique keys (a username, a tracking number...) already used here by another row
+            $uks = [];
+            foreach ($pdo->query('SHOW INDEX FROM ' . $q($t))->fetchAll(PDO::FETCH_ASSOC) as $ix) {
+                if ($ix['Key_name'] !== 'PRIMARY' && (int) $ix['Non_unique'] === 0) $uks[$ix['Key_name']][] = $ix['Column_name'];
+            }
+            foreach ($uks as $cols) {
+                if (array_diff($cols, $st['cols'])) continue;
+                $m = implode(' AND ', array_map(fn($c) => "s.{$q($c)} = r.{$q($c)}", $cols));
+                $pdo->exec("UPDATE $s s JOIN {$q($t)} r ON $m SET s._slst = 'dupkey' WHERE s._slst = 'new'");
+            }
+        }
+        unset($st);
+        // rows hanging off a parent that is not imported are held back (twice, so it reaches grandchildren)
+        for ($pass = 0; $pass < 2; $pass++) {
+            foreach (sl_dbRelations() as $parent => $children) {
+                if (!isset($staged[$parent]) || empty($staged[$parent]['pk']) || count($staged[$parent]['pk']) !== 1) continue;
+                $ppk = $q($staged[$parent]['pk'][0]);
+                foreach ($children as [$child, $col]) {
+                    if (!isset($staged[$child]) || !$staged[$child]['cols'] || !in_array($col, $staged[$child]['cols'], true)) continue;
+                    $pdo->exec("UPDATE {$q($staged[$child]['stage'])} c JOIN {$q($staged[$parent]['stage'])} p ON c.{$q($col)} = p.$ppk
+                        SET c._slst = 'held' WHERE p._slst IN ('conflict', 'dupkey', 'held') AND c._slst <> 'held'");
+                }
+            }
+        }
+        foreach ($staged as $t => $st) {
+            $s = $q($st['stage']);
+            foreach ($pdo->query("SELECT _slst, COUNT(*) FROM $s GROUP BY _slst")->fetchAll(PDO::FETCH_NUM) as [$k, $n]) $report[$t][$k] = (int) $n;
+            if (!empty($st['pk']) && $st['cols']) {
+                $on = implode(' AND ', array_map(fn($c) => "s.{$q($c)} = r.{$q($c)}", $st['pk']));
+                $fillCols = array_values(array_filter($st['cols'], fn($c) => !in_array($c, $st['pk'], true)));
+                $conds = [];
+                foreach ($fillCols as $c) {
+                    $conds[] = isset($st['types'][$c]) ? '(' . $blank("r.{$q($c)}", $st['types'][$c]) . ' AND NOT ' . $blank("s.{$q($c)}", $st['types'][$c]) . ')' : "s.{$q($c)} IS NOT NULL";
+                }
+                if ($conds) $report[$t]['fill'] = (int) $pdo->query("SELECT COUNT(*) FROM $s s JOIN {$q($t)} r ON $on WHERE s._slst = 'same' AND (" . implode(' OR ', $conds) . ')')->fetchColumn();
+                // a few examples of what is not imported, so it can be checked by hand
+                $idc = array_values(array_filter(sl_dbIdentityCols()[$t] ?? [], fn($c) => in_array($c, $st['cols'], true)));
+                $label = fn($a) => $idc ? 'CONCAT_WS(\' \', ' . implode(', ', array_map(fn($c) => "$a.{$q($c)}", $idc)) . ')' : "''";
+                $pkSel = 'CONCAT_WS(\'/\', ' . implode(', ', array_map(fn($c) => "s.{$q($c)}", $st['pk'])) . ')';
+                foreach ($pdo->query("SELECT s._slst, $pkSel, {$label('s')}, " . ($idc ? $label('r') : "''") . " FROM $s s LEFT JOIN {$q($t)} r ON $on WHERE s._slst IN ('conflict','held','dupkey','differs') ORDER BY s._slst LIMIT 12")->fetchAll(PDO::FETCH_NUM) as [$k, $id, $main, $here]) {
+                    $report[$t]['samples'][] = ['state' => $k, 'id' => (string) $id, 'main' => (string) $main, 'here' => (string) $here];
+                }
+            }
+        }
+        return [$report, $staged];
+    }
+
+    /** Write what sl_dbMergeAnalyze() decided: add the new rows, fill blank fields of the same records. In the caller's transaction. */
+    function sl_dbMergeCommit(PDO $pdo, array $staged): array
+    {
+        $q = fn($v) => '`' . str_replace('`', '', $v) . '`';
+        $out = ['added' => 0, 'filled' => 0];
+        foreach ($staged as $t => $st) {
+            if (!$st['cols']) continue;
+            $cols = implode(', ', array_map($q, $st['cols']));
+            $out['added'] += (int) $pdo->exec("INSERT INTO {$q($t)} ($cols) SELECT $cols FROM {$q($st['stage'])} WHERE _slst = 'new'");
+            if (empty($st['pk'])) continue;
+            $types = $st['types'] ?? [];
+            $set = [];
+            foreach ($st['cols'] as $c) {
+                if (in_array($c, $st['pk'], true) || !isset($types[$c])) continue;
+                $r = "r.{$q($c)}";
+                $blank = in_array($types[$c], ['char', 'varchar', 'text', 'tinytext', 'mediumtext', 'longtext'], true) ? "($r IS NULL OR $r = '')" : "$r IS NULL";
+                $set[] = "$r = IF($blank, s.{$q($c)}, $r)";
+            }
+            if (!$set) continue;
+            $on = implode(' AND ', array_map(fn($c) => "s.{$q($c)} = r.{$q($c)}", $st['pk']));
+            $out['filled'] += (int) $pdo->exec("UPDATE {$q($t)} r JOIN {$q($st['stage'])} s ON $on SET " . implode(', ', $set) . " WHERE s._slst = 'same'");
+        }
+        return $out;
+    }
+
+    function sl_dbMergeDrop(PDO $pdo, array $staged): void
+    {
+        foreach ($staged as $st) {
+            try { $pdo->exec(($st['temporary'] ? 'DROP TEMPORARY TABLE IF EXISTS `' : 'DROP TABLE IF EXISTS `') . str_replace('`', '', $st['stage']) . '`'); } catch (Throwable $e) { /* best effort */ }
+        }
+    }
+
+    /** One line per table for the job log and the plan. */
+    function sl_dbMergeSummary(string $t, array $r): string
+    {
+        $bits = [];
+        foreach (['new' => 'to add', 'fill' => 'blanks to fill', 'same' => 'already here', 'differs' => 'changed here, kept', 'conflict' => 'same ID, different record: not imported', 'dupkey' => 'unique value already used: not added', 'held' => 'belong to a record not imported: held back'] as $k => $l) {
+            if (!empty($r[$k])) $bits[] = number_format($r[$k]) . ' ' . $l;
+        }
+        return $t . ': ' . ($bits ? implode(', ', $bits) : 'no rows');
+    }
+
+    /**
+     * Dry run of "add what is missing" for the plan screen: what each table would get, with a few examples
+     * of the rows that would not be imported. Real tables are not touched (temporary staging only).
+     * Returns null when the dump cannot be merged as it is (the plan's issues say why).
+     */
+    function sl_dbMergePreview(string $path): ?array
+    {
+        try {
+            $pdo = sl_dbPdo();
+            $pre = sl_dbPrecheck($path, 'merge', $pdo);
+            [$report, $staged] = sl_dbMergeAnalyze($pdo, $path, $pre['plan'], $pre['tables'], array_values(array_filter($pre['plan']['fixes'] ?? [], fn($fx) => !in_array($fx['table'], $pre['skip'], true))));
+            sl_dbMergeDrop($pdo, $staged);
+            foreach ($report as &$r) {
+                $r['samples'] = array_slice($r['samples'] ?? [], 0, 6);
+            }
+            return ['tables' => $report, 'kept' => array_values($pre['skip'])];
+        } catch (Throwable $e) {
+            return ['error' => $e->getMessage()];
+        }
+    }
+
     /**
      * Apply a staged dump after sl_dbPrecheck(). 'merge': add the dump's rows that are not here yet; a row
      * whose primary or unique key is already in the table is kept exactly as it is (nothing is deleted or
@@ -1693,6 +1949,41 @@ if (!function_exists('sl_ghCan')) {
             if (in_array($fx['table'], $skip, true)) continue;
             $pdo->exec($fx['sql']);
             sl_dbJobLog($jobId, 'Schema: ' . $fx['what']);
+        }
+        if ($mode === 'merge') {
+            // Row by row (sl_dbMergeAnalyze): the same record gets only its blank fields filled, a different
+            // record that happens to have the same ID here is left alone on both sides, and whatever hangs off a
+            // record that is not imported is held back. Staging first, then one transaction for the writes.
+            [$report, $staged] = sl_dbMergeAnalyze($pdo, $path, $plan, $tables);
+            $sum = ['added' => 0, 'filled' => 0, 'kept' => 0, 'conflict' => 0, 'held' => 0, 'dupkey' => 0];
+            try {
+                foreach ($report as $t => $r) {
+                    sl_dbJobLog($jobId, sl_dbMergeSummary($t, $r));
+                    foreach ($r['samples'] as $smp) {
+                        sl_dbJobLog($jobId, "  · $t #{$smp['id']} {$smp['state']}" . ($smp['main'] !== '' ? ": dump {$smp['main']}" : '') . ($smp['here'] !== '' ? ", here {$smp['here']}" : ''));
+                    }
+                    $sum['kept'] += $r['same'] - $r['fill'] + $r['differs'];
+                    $sum['conflict'] += $r['conflict'];
+                    $sum['held'] += $r['held'];
+                    $sum['dupkey'] += $r['dupkey'];
+                }
+                $pdo->beginTransaction();
+                $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
+                $w = sl_dbMergeCommit($pdo, $staged);
+                $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
+                $pdo->commit();
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
+                sl_dbMergeDrop($pdo, $staged);
+                sl_dbJobLog($jobId, 'Rolled back: ' . $e->getMessage());
+                throw $e;
+            }
+            sl_dbMergeDrop($pdo, $staged);
+            sl_dbJobLog($jobId, 'Added ' . number_format($w['added']) . ' rows; filled blank fields in ' . number_format($w['filled']) . ' rows; '
+                . number_format($sum['conflict'] + $sum['held'] + $sum['dupkey']) . ' rows not imported (listed above)');
+            return ['tables' => count($tables), 'skipped' => $skip, 'rows' => $w['added'], 'filled' => $w['filled'], 'kept' => $sum['kept'],
+                'conflict' => $sum['conflict'], 'held' => $sum['held'], 'dupkey' => $sum['dupkey'], 'fixes' => count($plan['fixes'] ?? []), 'report' => $report];
         }
         $inserted = 0;
         $kept = [];

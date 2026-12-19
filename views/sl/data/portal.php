@@ -137,7 +137,7 @@ function sl_trackData(string $code, $core): array
         'registered' => sl_date($t->order_date ?? ($meta->order_date ?? ''), 'M j, Y'),
         'contents' => $items ? (string) $items[0]->n . (count($items) > 1 ? ' and ' . (count($items) - 1) . ' more' : '') : '—',
         'store' => (string) ($meta->provider_purchase ?? '') ?: '—',
-        'carrierNo' => (string) ($meta->tracking_purchase ?? ''),
+        'carrierNo' => $isPkg ? trim((string) ($meta->tracking_purchase ?? '')) : sl_shipmentCarrierNo((int) $t->order_id, (string) ($meta->tracking_purchase ?? '')),
         'weight' => $wt > 0 ? number_format($wt, 1) . ' ' . ($core->weight_p ?? 'kg') : '—',
         'dims' => $dims ?: '—',
         'pieces' => count($items) ? array_sum(array_map(fn($i) => max(1, (int) $i->q), $items)) . ' piece(s)' : '—',
@@ -294,7 +294,8 @@ function sl_portalShipments(int $uid, int $limit = 6, int $offset = 0, string $q
     $bind = [':u' => $uid, ':u2' => $uid];
     $w1 = $w2 = '';
     if ($q !== '') {
-        $w1 = " AND (CONCAT(a.order_prefix,a.order_no) LIKE :q OR a.provider_purchase LIKE :q OR a.tracking_purchase LIKE :q)";
+        $w1 = " AND (CONCAT(a.order_prefix,a.order_no) LIKE :q OR a.provider_purchase LIKE :q OR a.tracking_purchase LIKE :q OR " . sl_shipmentCarrierLikeSql('a', 'qc') . ")";
+        $bind[':qc'] = '%' . $q . '%';
         $w2 = " AND (CONCAT(p.order_prefix,p.order_no) LIKE :q2 OR p.provider_purchase LIKE :q2 OR p.tracking_purchase LIKE :q2)";
         $bind[':q'] = '%' . $q . '%';
         $bind[':q2'] = '%' . $q . '%';
@@ -330,12 +331,13 @@ function sl_portalCount(int $uid, string $q = '', string $filter = 'all'): int
     $b = [':u' => $uid];
     $w1 = $w2 = '';
     if ($q !== '') {
-        $w1 = " AND (CONCAT(order_prefix,order_no) LIKE :q OR provider_purchase LIKE :q OR tracking_purchase LIKE :q)";
-        $w2 = $w1;
+        $w2 = " AND (CONCAT(order_prefix,order_no) LIKE :q OR provider_purchase LIKE :q OR tracking_purchase LIKE :q)";
+        $w1 = " AND (CONCAT(a.order_prefix,a.order_no) LIKE :q OR a.provider_purchase LIKE :q OR a.tracking_purchase LIKE :q OR " . sl_shipmentCarrierLikeSql('a', 'qc') . ")";
         $b[':q'] = '%' . $q . '%';
+        $bq = $b + [':qc' => '%' . $q . '%'];
     }
     $w1 .= sl_portalFilterSql($filter); $w2 .= sl_portalFilterSql($filter);
-    return (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order WHERE sender_id = :u AND is_deleted = 0 $w1", $b)
+    return (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.sender_id = :u AND a.is_deleted = 0 $w1", $bq ?? $b)
         + (int) sl_scalar("SELECT COUNT(*) FROM cdb_customers_packages WHERE sender_id = :u $w2", $b);
 }
 

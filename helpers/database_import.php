@@ -226,7 +226,7 @@ function cdp_import_plan($path, PDO $pdo, $allowFixes = false)
             $issues[] = "$table: missing target columns " . implode(', ', $missing);
         }
         foreach ($columns as $name) {
-            if (isset($sourceTypes[$table][$name], $target[$table][$name]) && cdp_import_normalize_type($sourceTypes[$table][$name]) !== cdp_import_normalize_type($target[$table][$name]['COLUMN_TYPE'])) {
+            if (isset($sourceTypes[$table][$name], $target[$table][$name]) && !cdp_import_type_fits($sourceTypes[$table][$name], $target[$table][$name]['COLUMN_TYPE'])) {
                 $issues[] = "$table.$name: source type " . $sourceTypes[$table][$name] . ' differs from temp type ' . $target[$table][$name]['COLUMN_TYPE'];
             }
         }
@@ -369,6 +369,48 @@ function cdp_import_safe_create($table, $createSql)
         return null;
     }
     return 'CREATE TABLE IF NOT EXISTS `' . $table . "` (\n  " . implode(",\n  ", $lines) . "\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+}
+
+/**
+ * Can every value of a source column type be stored in the target column type without loss?
+ * Same type, or the target is wider in the same family (varchar(100) into varchar(300) or text, int into
+ * bigint, decimal(10,2) into decimal(12,2), date into datetime...). A narrower or different kind of target
+ * is a real mismatch and still blocks the import.
+ */
+function cdp_import_type_fits($source, $target)
+{
+    $s = cdp_import_normalize_type(trim($source));
+    $t = cdp_import_normalize_type(trim($target));
+    if ($s === $t) return true;
+    $parse = function ($ty) {
+        preg_match('/^([a-z]+)(?:\(([^)]*)\))?\s*(unsigned)?/', $ty, $m);
+        return [$m[1] ?? $ty, isset($m[2]) ? array_map('trim', explode(',', $m[2])) : [], !empty($m[3])];
+    };
+    [$sb, $sa, $su] = $parse($s);
+    [$tb, $ta, $tu] = $parse($t);
+    $ints = ['tinyint' => 1, 'smallint' => 2, 'mediumint' => 3, 'int' => 4, 'integer' => 4, 'bigint' => 5];
+    if (isset($ints[$sb], $ints[$tb])) {
+        if ($sb === 'tinyint' && ($sa[0] ?? '') === '1' && $tb !== 'tinyint') return true; // boolean flag
+        if ($su === $tu) return $ints[$tb] >= $ints[$sb];
+        return !$su && $tu ? false : $ints[$tb] > $ints[$sb];       // unsigned into a strictly wider signed type
+    }
+    $texts = ['char' => 0, 'varchar' => 0, 'tinytext' => 255, 'text' => 65535, 'mediumtext' => 16777215, 'longtext' => 4294967295];
+    if (isset($texts[$sb], $texts[$tb])) {
+        $len = function ($b, $a) use ($texts) { return in_array($b, ['char', 'varchar'], true) ? (int) ($a[0] ?? 255) : $texts[$b]; };
+        return $len($tb, $ta) >= $len($sb, $sa);
+    }
+    if ($sb === 'decimal' && $tb === 'decimal') {
+        $sp = (int) ($sa[0] ?? 10); $ss = (int) ($sa[1] ?? 0); $tp = (int) ($ta[0] ?? 10); $ts = (int) ($ta[1] ?? 0);
+        return $ts >= $ss && ($tp - $ts) >= ($sp - $ss);
+    }
+    if (isset($ints[$sb]) && $tb === 'decimal') return ((int) ($ta[0] ?? 10) - (int) ($ta[1] ?? 0)) >= [1 => 3, 2 => 5, 3 => 8, 4 => 10, 5 => 20][$ints[$sb]];
+    if (in_array($sb, ['float', 'decimal'], true) && $tb === 'double') return true;
+    if ($sb === 'date' && in_array($tb, ['datetime', 'timestamp'], true)) return true;
+    if (in_array($sb, ['datetime', 'timestamp'], true) && in_array($tb, ['datetime', 'timestamp'], true)) return true;
+    if (in_array($sb, ['enum', 'set'], true) && $sb === $tb) return !array_diff($sa, $ta);   // every source option exists here
+    if (in_array($sb, ['enum', 'set'], true) && isset($texts[$tb])) return true;
+    if (in_array($sb, ['blob', 'tinyblob'], true) && in_array($tb, ['blob', 'mediumblob', 'longblob'], true)) return true;
+    return false;
 }
 
 function cdp_import_normalize_type($type)

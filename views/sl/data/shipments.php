@@ -216,9 +216,9 @@ function sl_airShipmentsData($user, $core): array
         $where .= " AND (CONCAT(a.order_prefix, a.order_no) LIKE :q1 OR a.order_no LIKE :q2"
             . " OR a.sender_id IN (SELECT id FROM cdb_users WHERE CONCAT(fname,' ',lname) LIKE :q3 OR locker LIKE :q4 OR email LIKE :q5)"
             . " OR a.receiver_id IN (SELECT id FROM cdb_recipients WHERE CONCAT(fname,' ',lname) LIKE :q6) OR a.tracking_purchase LIKE :q8"
-            . (sl_tableExists('cdb_package_tracking_number') ? " OR EXISTS (SELECT 1 FROM cdb_package_tracking_number p WHERE p.order_id = a.order_id AND p.tracking_number LIKE :q7)" : '') . ')';
+            . " OR " . sl_shipmentCarrierLikeSql('a', 'q7') . ')';
         foreach ([1, 2, 3, 4, 5, 6, 8] as $i) $binds[":q$i"] = $like;
-        if (sl_tableExists('cdb_package_tracking_number')) $binds[':q7'] = $like;
+        if (sl_tableExists('cdb_package_tracking_number') || sl_columnExists('cdb_add_order', 'tracking_num')) $binds[':q7'] = $like;
     }
     if ($status > 0) {
         $where .= ' AND ' . cdp_effectiveStatusSql('a') . ' = ' . $status;

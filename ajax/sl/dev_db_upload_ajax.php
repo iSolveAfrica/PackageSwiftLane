@@ -154,6 +154,14 @@ switch ($op) {
         $planOut = ['job' => $job, 'name' => $name, 'bytes' => $size, 'sha256' => $sha, 'issues' => array_slice($plan['issues'], 0, 50),
             'fixes' => array_slice(array_column($plan['fixes'] ?? [], 'what'), 0, 200),
             'tables' => array_map(fn($t) => ['name' => $t, 'existing' => $existing[$t], 'protected' => sl_dbProtected($t), 'ownerOnly' => sl_dbOwnerOnlyTable($t)], $tables)];
+        // dry run of "add what is missing": per table, what would be added, filled, kept or held back
+        if (!$plan['issues']) {
+            @set_time_limit(1800);
+            $planOut['merge'] = sl_dbMergePreview($path);
+            if (!empty($planOut['merge']['tables'])) {
+                foreach ($planOut['merge']['tables'] as $mt => $mr) sl_dbJobLog($job, 'Preview: ' . sl_dbMergeSummary($mt, $mr));
+            }
+        }
         $_SESSION['sl_dev_db_stage'] = ['job' => $job, 'path' => $path, 'hash' => $sha, 'time' => time(), 'name' => $name, 'plan' => $planOut];
         sl_dbJobLog($job, count($tables) . ' tables with data, ' . count($plan['issues']) . ' issues' . (!empty($plan['fixes']) ? ', ' . count($plan['fixes']) . ' tables / columns to add first' : ''));
         $audit('stage', 'Uploaded a database dump', 'Dump staged as job #' . $job . ' (' . sl_dbBytes($size) . '): ' . count($tables) . ' tables', 'success', ['job' => $job, 'sha256' => $sha]);
@@ -246,7 +254,8 @@ switch ($op) {
         sl_json(['success' => true, 'message' => "Imported {$r['tables']} tables (" . number_format((int) ($r['rows'] ?? 0)) . ' rows added'
             . (!empty($r['filled']) ? ', ' . number_format((int) $r['filled']) . ' already here with blank fields filled in' : '')
             . (!empty($r['kept']) ? ', ' . number_format((int) $r['kept']) . ' already here and kept unchanged' : '')
-            . (!empty($r['fixes']) ? ', ' . (int) $r['fixes'] . ' missing tables / columns added' : '') . '). Backup taken first (job #' . $job . ').', 'reload' => true]);
+            . (!empty($r['fixes']) ? ', ' . (int) $r['fixes'] . ' missing tables / columns added' : '')
+            . (!empty($r['conflict']) || !empty($r['dupkey']) || !empty($r['held']) ? ', ' . number_format((int) ($r['conflict'] ?? 0) + (int) ($r['dupkey'] ?? 0) + (int) ($r['held'] ?? 0)) . ' not imported because the same ID or key is a different record here; listed in the job log' : '') . '). Backup taken first (job #' . $job . ').', 'reload' => true]);
         break;
 
     case 'backup_now':

@@ -59,7 +59,7 @@ function sl_conAvailable(array $M, string $q = '', int $limit = 60, int $dg = -1
         $w .= " AND (CONCAT(a.order_prefix, a.order_no) LIKE :q OR a.sender_id IN (SELECT id FROM cdb_users WHERE CONCAT(fname,' ',lname) LIKE :q OR locker LIKE :q))";
         $b[':q'] = '%' . $q . '%';
     }
-    $postal = $M['sea'] ? 'a.tracking_purchase' : "(SELECT t.tracking_number FROM cdb_package_tracking_number t WHERE t.order_id = a.order_id ORDER BY t.id DESC LIMIT 1)";
+    $postal = $M['sea'] ? 'a.tracking_purchase' : "COALESCE((SELECT t.tracking_number FROM cdb_package_tracking_number t WHERE t.order_id = a.order_id AND TRIM(t.tracking_number) NOT IN ('', '0') ORDER BY t.id DESC LIMIT 1)" . (sl_columnExists('cdb_add_order', 'tracking_num') ? ", NULLIF(TRIM(a.tracking_num), '')" : '') . ")";
     $dgCol = !$M['sea'] && sl_columnExists('cdb_add_order', 'is_dangerous_good') ? 'a.is_dangerous_good' : '0';
     $rows = sl_rows("SELECT a.order_id, a.order_prefix, a.order_no, a.sender_id, a.total_weight, a.status_courier, $dgCol AS dg, $postal AS postal,
             (SELECT GROUP_CONCAT(i.order_item_description SEPARATOR ', ') FROM {$M['items']} i WHERE i.order_id = a.order_id) AS what,
@@ -84,7 +84,7 @@ function sl_consolidationDetailData($user, $core, int $id, string $type): ?array
     if (!$c || !sl_opsInScope($c)) return null;
     $code = $c->c_prefix . $c->c_no;
     $o = $M['orders'];
-    $postal = $M['sea'] ? 'a.tracking_purchase' : "(SELECT t.tracking_number FROM cdb_package_tracking_number t WHERE t.order_id = a.order_id ORDER BY t.id DESC LIMIT 1)";
+    $postal = $M['sea'] ? 'a.tracking_purchase' : "COALESCE((SELECT t.tracking_number FROM cdb_package_tracking_number t WHERE t.order_id = a.order_id AND TRIM(t.tracking_number) NOT IN ('', '0') ORDER BY t.id DESC LIMIT 1)" . (sl_columnExists('cdb_add_order', 'tracking_num') ? ", NULLIF(TRIM(a.tracking_num), '')" : '') . ")";
     $lq = trim((string) ($_GET['lq'] ?? ''));
     $rows = sl_rows("SELECT d.detail_id, d.order_id, d.order_prefix, d.order_no, d.weight, d.weight_vol, a.sender_id, a.status_courier, $postal AS postal,
             (SELECT GROUP_CONCAT(i.order_item_description SEPARATOR ', ') FROM {$M['items']} i WHERE i.order_id = a.order_id) AS what,
@@ -338,7 +338,7 @@ function sl_packingListData($user, $core, int $id, string $type): ?array
     if (!$c || !sl_opsInScope($c)) return null;
     $o = $M['orders'];
     $dgCol = sl_columnExists($o, 'is_dangerous_good') ? 'a.is_dangerous_good' : '0';
-    $postal = $M['sea'] ? 'a.tracking_purchase' : "(SELECT t.tracking_number FROM cdb_package_tracking_number t WHERE t.order_id = a.order_id ORDER BY t.id DESC LIMIT 1)";
+    $postal = $M['sea'] ? 'a.tracking_purchase' : "COALESCE((SELECT t.tracking_number FROM cdb_package_tracking_number t WHERE t.order_id = a.order_id AND TRIM(t.tracking_number) NOT IN ('', '0') ORDER BY t.id DESC LIMIT 1)" . (sl_columnExists('cdb_add_order', 'tracking_num') ? ", NULLIF(TRIM(a.tracking_num), '')" : '') . ")";
     $pk = sl_rows("SELECT d.order_id, d.order_prefix, d.order_no, d.weight, a.sender_id, a.total_weight, $dgCol AS dg, $postal AS postal
         FROM {$M['detail']} d LEFT JOIN $o a ON a.order_id = d.order_id WHERE d.consolidate_id = :id ORDER BY d.detail_id", [':id' => $id]);
     $items = [];
