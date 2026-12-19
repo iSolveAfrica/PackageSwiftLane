@@ -294,6 +294,35 @@ function sl_tableExists(string $table): bool
     return $cache[$table];
 }
 
+/**
+ * The courier's own (postal) tracking number of a courier shipment or pickup (cdb_add_order), as the main
+ * system stores it: the newest number in cdb_package_tracking_number, else the legacy cdb_add_order.tracking_num,
+ * else the purchase tracking number. Not the SAS / Swift Lane number. '' when none is recorded.
+ */
+function sl_shipmentCarrierNo(int $orderId, string $fallback = ''): string
+{
+    if ($orderId <= 0) return trim($fallback);
+    if (sl_tableExists('cdb_package_tracking_number')) {
+        $n = trim((string) sl_scalar("SELECT tracking_number FROM cdb_package_tracking_number WHERE order_id = :id AND tracking_number IS NOT NULL AND TRIM(tracking_number) NOT IN ('', '0') ORDER BY id DESC LIMIT 1", [':id' => $orderId], ''));
+        if ($n !== '' && $n !== '0') return $n;
+    }
+    if (sl_columnExists('cdb_add_order', 'tracking_num')) {
+        $n = trim((string) sl_scalar('SELECT tracking_num FROM cdb_add_order WHERE order_id = :id', [':id' => $orderId], ''));
+        if ($n !== '' && $n !== '0') return $n;
+    }
+    $f = trim($fallback);
+    return $f === '0' ? '' : $f;
+}
+
+/** SQL (for alias $a of cdb_add_order) true when the shipment has a postal tracking number LIKE the bound :$ph. */
+function sl_shipmentCarrierLikeSql(string $a, string $ph): string
+{
+    $or = [];
+    if (sl_tableExists('cdb_package_tracking_number')) $or[] = "EXISTS (SELECT 1 FROM cdb_package_tracking_number ptn WHERE ptn.order_id = $a.order_id AND ptn.tracking_number LIKE :$ph)";
+    if (sl_columnExists('cdb_add_order', 'tracking_num')) $or[] = "$a.tracking_num LIKE :$ph";
+    return $or ? '(' . implode(' OR ', $or) . ')' : '0';
+}
+
 function sl_columnExists(string $table, string $column): bool
 {
     static $cache = [];
