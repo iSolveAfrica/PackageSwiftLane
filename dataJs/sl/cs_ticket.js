@@ -346,3 +346,64 @@
   input.addEventListener('input', function () { input.style.height = ''; input.style.height = Math.min(input.scrollHeight, 140) + 'px'; });
   document.addEventListener('keydown', function (e) { if (e.altKey && (e.key === 'g' || e.key === 'G' || e.code === 'KeyG')) { e.preventDefault(); open(box.hidden); } });
 })();
+
+/* Live SLA monitor (partials/cs_sla.php): keeps the three clocks moving without a reload.
+   slaClock() mirrors sl_csClockView() in the partial. */
+(function () {
+  'use strict';
+  var box = document.querySelector('[data-sla]');
+  if (!box) return;
+  var skew = (+box.getAttribute('data-now') || 0) - Date.now() / 1000;
+  var C = 2 * Math.PI * 26;
+  function now() { return Math.floor(Date.now() / 1000 + skew); }
+  function dur(s) {
+    s = Math.abs(s);
+    if (s < 60) return 'under 1 min';
+    if (s < 3600) return Math.floor(s / 60) + ' min';
+    var m = Math.floor((s % 3600) / 60), hh = Math.floor((s % 86400) / 3600);
+    if (s < 86400) return Math.floor(s / 3600) + 'h' + (m ? ' ' + String(m).padStart(2, '0') + 'm' : '');
+    return Math.floor(s / 86400) + 'd' + (hh ? ' ' + hh + 'h' : '');
+  }
+  function hm(ts) { var d = new Date(ts * 1000); return d.toLocaleDateString(undefined, { weekday: 'short' }) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function setTone(el, tone) { el.className = el.className.replace(/\bt-\w+/, 't-' + tone); }
+  function pill(el, txt, cls) { var p = el.querySelector('[data-sla-pill]'); if (p) { p.textContent = txt; p.className = 'ov-pill ' + cls; } }
+  function ring(el, pct) {
+    var a = el.querySelector('[data-sla-arc]'), v = el.querySelector('[data-sla-pct]');
+    if (a) a.setAttribute('stroke-dashoffset', (C * (1 - pct / 100)).toFixed(2));
+    if (v) v.textContent = pct + '%';
+  }
+  function txt(el, sel, s) { var n = el.querySelector(sel); if (n) n.textContent = s; }
+  function slaClock(el, n) {
+    var start = +el.dataset.start, due = +el.dataset.due, end = +el.dataset.end, kind = el.dataset.slaClock;
+    if (end) return; // finished clocks never change
+    var paused = el.dataset.paused === '1', span = Math.max(60, due - start), used = (n - start) / span;
+    var scale = Math.max(span, n - start), tone, big, sub, p;
+    if (paused) { tone = 'paused'; big = 'Paused'; sub = 'Clock stopped while we wait on the customer · ' + dur(due - n) + ' left'; p = ['Paused', 'info']; }
+    else if (n > due) { tone = 'bad'; big = dur(n - due) + ' over'; sub = 'Was due ' + hm(due) + ' · open ' + dur(n - start); p = ['Breached', 'bad']; }
+    else { tone = used >= .75 ? 'warn' : 'ok'; big = dur(due - n) + ' left'; sub = (kind === 'first' ? 'Waiting ' : 'Open ') + dur(n - start) + ' · due ' + hm(due); p = used >= .75 ? ['At risk', 'warn'] : ['On track', 'ok']; }
+    setTone(el, tone); pill(el, p[0], p[1]); ring(el, Math.round(Math.min(1, used) * 100));
+    txt(el, '[data-sla-big]', big); txt(el, '[data-sla-sub]', sub);
+    var f = el.querySelector('[data-sla-fill]'), t = el.querySelector('[data-sla-tgt]'), z = el.querySelector('[data-sla-zone]');
+    var tg = span / scale * 100;
+    if (f) f.style.width = Math.min(100, (n - start) / scale * 100).toFixed(2) + '%';
+    if (t) t.style.left = tg.toFixed(2) + '%';
+    if (z) { z.style.left = (tg * .75).toFixed(2) + '%'; z.style.width = (tg * .25).toFixed(2) + '%'; }
+  }
+  function slaNext(el, n) {
+    if (el.dataset.mode !== 'waiting') return;
+    var waited = n - +el.dataset.since, target = +el.dataset.target * 60, over = waited > target;
+    var tone = over ? 'bad' : (waited >= target * .75 ? 'warn' : 'ok');
+    setTone(el, tone);
+    pill(el, over ? 'Overdue' : 'Customer waiting', over ? 'bad' : (tone === 'warn' ? 'warn' : 'warn'));
+    ring(el, Math.round(Math.min(1, waited / target) * 100));
+    txt(el, '[data-sla-count]', dur(waited));
+    txt(el, '[data-sla-sub]', over ? dur(waited - target) + ' past the reply target' : dur(target - waited) + ' left to reply · since ' + hm(+el.dataset.since).split(' ')[1]);
+  }
+  function tick() {
+    var n = now();
+    box.querySelectorAll('[data-sla-clock]').forEach(function (el) { slaClock(el, n); });
+    box.querySelectorAll('[data-sla-next]').forEach(function (el) { slaNext(el, n); });
+  }
+  setInterval(tick, 15000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+})();

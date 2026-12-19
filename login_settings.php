@@ -10,7 +10,7 @@ require_once 'helpers/sl_auth.php';
 $look = sl_loginLook();
 $slides = sl_loginSlidesAll();
 $pv = in_array($_GET['pv'] ?? '', ['login', 'register', 'forgot', 'otp'], true) ? $_GET['pv'] : 'login';
-$on = array_values(array_filter($slides, fn($s) => $s['on']));
+$on = array_values(array_filter($slides, fn($s) => sl_loginSlideOn($s, $pv)));
 $cur = max(0, min(count($on) - 1, (int) ($_GET['n'] ?? 0)));
 sl_render('LoginSettings', ['id' => 'loginpg', 'title' => 'Login page', 'board' => 'LoginSettings'], [
     'slides' => $slides,

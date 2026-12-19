@@ -68,7 +68,7 @@ switch ($op) {
                 $errs[] = $f['name'] . ': use JPG, PNG or WEBP';
                 continue;
             }
-            $slides[] = ['cls' => '', 'url' => $r['path'], 'title' => '', 'sub' => '', 'on' => true];
+            $slides[] = ['cls' => '', 'url' => $r['path'], 'title' => '', 'sub' => '', 'on' => true, 'pages' => array_values(array_intersect(sl_loginPageKeys(), (array) ($_POST['pages'] ?? [])))];
             $added++;
             if ($r['w'] < 1280) {
                 $errs[] = $f['name'] . ' is small (' . $r['w'] . ' px wide); 1920 px looks best';
@@ -79,6 +79,49 @@ switch ($op) {
             $log("Uploaded $added login picture(s)");
         }
         sl_json(['success' => $added > 0, 'message' => $added ? "$added picture(s) added" . ($errs ? '. ' . implode('; ', $errs) : '') : implode('; ', $errs), 'reload' => $added > 0], $added ? 200 : 422);
+        break;
+    case 'replace':
+        // Swap the picture of one slide, keeping its captions, pages and place in the order.
+        if (!isset($slides[$idx])) {
+            sl_json(['success' => false, 'message' => 'Picture not found'], 404);
+        }
+        $f = $_FILES['picture'] ?? null;
+        if (!$f || empty($f['name'])) {
+            sl_json(['success' => false, 'message' => 'Choose a picture to upload'], 422);
+        }
+        $r = sl_storeImage($f, 'login', 'login', 8 * 1048576);
+        if (empty($r['ok'])) {
+            sl_json(['success' => false, 'message' => $r['error']], 422);
+        }
+        if (!in_array(pathinfo($r['path'], PATHINFO_EXTENSION), ['jpg', 'png', 'webp'], true)) {
+            @unlink(CDP_ROOT . '/' . $r['path']);
+            sl_json(['success' => false, 'message' => 'Use JPG, PNG or WEBP'], 422);
+        }
+        $old = $slides[$idx]['url'];
+        $slides[$idx]['url'] = $r['path'];
+        $slides[$idx]['cls'] = '';
+        $saveSlides($slides);
+        if ($old !== '' && preg_match('#^assets/uploads/login/[A-Za-z0-9_.-]+$#', $old) && is_file(CDP_ROOT . '/' . $old)) {
+            @unlink(CDP_ROOT . '/' . $old);
+        }
+        $log('Replaced login picture ' . ($idx + 1));
+        sl_json(['success' => true, 'message' => 'Picture ' . ($idx + 1) . ' replaced' . ($r['w'] < 1280 ? ' (it is small: ' . $r['w'] . ' px wide; 1920 px looks best)' : ''), 'reload' => true]);
+        break;
+    case 'slidepages':
+        // Which pages one picture shows on: any of login, register, forgot, otp (none ticked = all pages).
+        if (!isset($slides[$idx])) {
+            sl_json(['success' => false, 'message' => 'Picture not found'], 404);
+        }
+        $want = array_values(array_intersect(sl_loginPageKeys(), (array) ($_POST['pages'] ?? [])));
+        $slides[$idx]['pages'] = count($want) === count(sl_loginPageKeys()) ? [] : $want;
+        if (!$want) {
+            sl_json(['success' => false, 'message' => 'Pick at least one page, or hide the picture with its switch'], 422);
+        }
+        $saveSlides($slides);
+        $names = ['login' => 'Log in', 'register' => 'Register', 'forgot' => 'Forgot password', 'otp' => 'Code check'];
+        $label = $slides[$idx]['pages'] ? implode(', ', array_map(fn($k) => $names[$k], $want)) : 'every page';
+        $log('Picture ' . ($idx + 1) . ' assigned to ' . $label);
+        sl_json(['success' => true, 'message' => 'Picture ' . ($idx + 1) . ' shows on ' . $label, 'pages' => $slides[$idx]['pages']]);
         break;
     case 'toggle':
         if (!isset($slides[$idx])) {

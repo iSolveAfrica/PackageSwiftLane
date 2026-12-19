@@ -37,7 +37,17 @@ function sl_customerProfileData($user, $core, int $id): ?array
     $due = (float) sl_scalar('SELECT COALESCE(SUM(total_order),0) FROM cdb_add_order WHERE sender_id = :u AND is_deleted = 0 AND status_invoice = 23 AND status_courier <> 21', [':u' => $id]) + (float) sl_scalar('SELECT COALESCE(SUM(total_order),0) FROM cdb_customers_packages WHERE sender_id = :u AND status_invoice = 23 AND status_courier <> 21', [':u' => $id]);
     $waiting = (int) sl_scalar('SELECT COUNT(*) FROM cdb_customers_packages WHERE sender_id = :u AND status_courier IN (4,6,32)', [':u' => $id]);
     $tab = (string) ($_GET['tab'] ?? 'all');
-    if (!in_array($tab, ['all', 'ship', 'pkg', 'pay', 'msg', 'recip'], true)) $tab = 'all';
+    $canPrint = $user->cdp_hasPermission('print_package') || $user->cdp_hasPermission('print_label');
+    if (!in_array($tab, ['all', 'ship', 'pkg', 'pay', 'msg', 'recip', 'print'], true) || ($tab === 'print' && !$canPrint)) $tab = 'all';
+    $printRows = [];
+    if ($tab === 'print') {
+        // Same picker as the customer's own print centre (partials/print_picker.php)
+        require_once __DIR__ . '/portal.php';
+        require_once __DIR__ . '/print_batch.php';
+        $pMode = in_array($_GET['pmode'] ?? '', ['air', 'sea'], true) ? $_GET['pmode'] : 'all';
+        $pPay = in_array($_GET['ppay'] ?? '', ['paid', 'due'], true) ? $_GET['ppay'] : 'all';
+        $printRows = sl_printPickerRows($id, mb_substr(trim((string) ($_GET['pq'] ?? '')), 0, 100), 'all', $pMode, $pPay);
+    }
     $page = max(1, (int) ($_GET['page'] ?? 1)); $per = 15; $off = ($page - 1) * $per;
     $rows = []; $count = 0;
     $timeline = null;
@@ -93,7 +103,7 @@ function sl_customerProfileData($user, $core, int $id): ?array
         'blocked' => $blocked, 'block' => $block ? ['reason' => $block->reason, 'by' => trim((string) $block->by_name) ?: 'staff', 'at' => sl_ago($block->blocked_at)] : null,
         'st' => $blocked ? ['Blocked', 'overdue'] : (!$approve ? ['Awaiting approval', 'pending'] : ['Active', 'delivered']),
         'nShip' => $nShip, 'nPkg' => $nPkg, 'spend' => $finance ? sl_money($spend) : '—', 'due' => $finance ? sl_money($due) : '—', 'dueN' => $due, 'waiting' => $waiting, 'finance' => $finance,
-        'tab' => $tab, 'rows' => $rows, 'count' => $count, 'page' => $page, 'per' => $per, 'act' => $act, 'addresses' => sl_cpAddresses($id), 'hist' => array_map(fn($h) => ['by' => trim((string) $h->by_name), 'at' => sl_date($h->datetime), 'why' => $h->remarks], $hist),
+        'tab' => $tab, 'canPrint' => $canPrint, 'printRows' => $printRows, 'rows' => $rows, 'count' => $count, 'page' => $page, 'per' => $per, 'act' => $act, 'addresses' => sl_cpAddresses($id), 'hist' => array_map(fn($h) => ['by' => trim((string) $h->by_name), 'at' => sl_date($h->datetime), 'why' => $h->remarks], $hist),
         'countries' => sl_rows('SELECT id, name FROM cdb_countries WHERE is_active = 1 ORDER BY name LIMIT 300'),
         'timeline' => $timeline, 'moving' => sl_u360InMotion($id), 'heat' => sl_u360Heatmap($id),
         'tabCounts' => ['ship' => $nShip, 'pkg' => $nPkg, 'pay' => null, 'msg' => $nMsg, 'recip' => $nRecip],

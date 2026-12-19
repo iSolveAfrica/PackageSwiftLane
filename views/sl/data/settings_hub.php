@@ -4,9 +4,10 @@ require_once CDP_ROOT . '/helpers/sl_view.php';
 require_once CDP_ROOT . '/helpers/querys.php';
 require_once CDP_ROOT . '/helpers/sl_nav.php';
 
-function sl_settingsIndex($user): array
+/** Every settings page outside this hub, grouped (also the source of the settings search). */
+function sl_settingsCatalog($user): array
 {
-    $g = [
+    return [
         ['label' => 'Company and system', 'icon' => 'i-cog', 'items' => [
             ['Company and system', 'Name, address, sign-up rules, lockers', 'settings_form.php?f=system', 'view_tools'], ['Language, currency and rate', 'Language, time zone, money format, USD rate', 'tools.php#language', 'view_tools'],
             ['Logo and images', 'Logo, web logo, favicon', 'settings_form.php?f=logo', 'view_tools'], ['Search and sharing (SEO)', 'Meta description, keywords, share card', 'settings_form.php?f=seo', 'view_tools'], ['Maps & addresses', 'Google Maps or OpenStreetMap, API keys, map look, address search', 'maps_settings.php', 'view_tools'], ['Taxes and fees', 'Tax, insurance, declared value, weight units', 'taxesadnfees.php', 'view_tools'],
@@ -33,6 +34,11 @@ function sl_settingsIndex($user): array
             ['Other message templates', 'Sign-up, pickup code, payments and the other triggers', 'comms_automations.php?tab=other', 'ops:staff'],
             ['E-mail builder', 'Drag-and-drop e-mails and campaigns', 'comms_send.php?mode=campaign&channel=email', 'manage_newsletter']]],
     ];
+}
+
+function sl_settingsIndex($user): array
+{
+    $g = sl_settingsCatalog($user);
     $q = trim((string) ($_GET['sq'] ?? ''));
     $grp = (string) ($_GET['grp'] ?? '');
     $out = [];
@@ -53,6 +59,45 @@ function sl_settingsIndex($user): array
     return ['sets' => $out, 'grps' => $chips, 'allN' => $all, 'sq' => $q, 'noSets' => !$out];
 }
 
+/**
+ * Search index for the Settings search box (views/sl/pages/SettingsHub.php, dataJs/sl/settings_search.js):
+ * the Settings menu pages, other settings pages people look for, and the settings catalogue.
+ * Fields on the hub page itself are indexed in the browser. Only what this user may open.
+ */
+function sl_settingsSearchIndex($user): array
+{
+    // Extra words people type for each Settings menu page.
+    $kw = [
+        'general' => 'company name address phone email language currency exchange rate time zone units appearance theme otp security insurance',
+        'apis' => 'integrations api keys connections webhooks providers', 'apitraffic' => 'api logs requests calls monitor',
+        'costs' => 'server sms whatsapp email cost price budget', 'maps' => 'google maps openstreetmap geocoding address autocomplete',
+        'addr' => 'warehouse us uk china dubai address customers ship to', 'loginpg' => 'login register forgot password otp pictures background images branding sign in',
+        'tariffs' => 'rates prices per kg pound cbm freight charges fees taxes tariff', 'promos' => 'promotion discount promo code offer ribbon',
+        'statuspics' => 'status images pictures icons', 'screens' => 'mobile app phone screens pwa',
+        'devmod' => 'modules switch on off features enable disable', 'perm' => 'roles permissions access staff who can',
+        'permcat' => 'permission list catalogue every action', 'lblstudio' => 'label print printer 4x6 barcode qr',
+        'rcptstudio' => 'receipt invoice layout print', 'auto' => 'workflow automation rules triggers',
+        'rfees' => 'rider driver fees delivery pay', 'cschan' => 'support channels customer service sla tickets',
+    ];
+    $out = [];
+    foreach (sl_navStaff() as $g) {
+        foreach ($g['items'] as $it) {
+            $isSettings = $g['label'] === 'Settings' || isset($kw[$it['id']]);
+            if (!$isSettings || $it['id'] === 'general' || !sl_navAllowed($it['perm'] ?? null, $it)) continue;
+            if (function_exists('sl_navItemEnabled') && !sl_navItemEnabled($it['id'])) continue;
+            $out[] = ['t' => $it['label'], 'd' => $g['label'] === 'Settings' ? 'Settings page' : $g['label'], 'href' => $it['href'] ?? sl_route($it['board']),
+                'g' => 'Pages', 'icon' => 'i-' . $it['icon'], 'kw' => $kw[$it['id']] ?? ''];
+        }
+    }
+    foreach (sl_settingsCatalog($user) as $x) {
+        foreach ($x['items'] as $i) {
+            if (!(strpos($i[3], ':') !== false ? sl_navAllowed($i[3], []) : $user->cdp_hasPermission($i[3]))) continue;
+            $out[] = ['t' => $i[0], 'd' => $i[1], 'href' => $i[2], 'g' => $x['label'], 'icon' => $x['icon'], 'kw' => ''];
+        }
+    }
+    return $out;
+}
+
 function sl_settingsHubData($user, $core): array
 {
     $s = cdp_getSettingsCourier();
@@ -66,5 +111,6 @@ function sl_settingsHubData($user, $core): array
         sl_rows("SELECT l.*, CONCAT(u.fname, ' ', u.lname) who FROM cdb_exchange_rate_log l LEFT JOIN cdb_users u ON u.id = l.changed_by ORDER BY l.id DESC LIMIT 5")) : [];
     $d['canComms'] = sl_navAllowed('ops:admin', []);
     $d['canEdit'] = $user->cdp_hasPermission('view_tools');
+    $d['searchIndex'] = sl_settingsSearchIndex($user);
     return $d;
 }
