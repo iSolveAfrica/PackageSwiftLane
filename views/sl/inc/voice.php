@@ -6,10 +6,11 @@
  */
 if (!empty($GLOBALS['slVoiceDone']) || empty($_SESSION['userid'])) return;
 $GLOBALS['slVoiceDone'] = true;
-$slvTts = 'browser'; $slvStt = 'browser'; $slvEngine = ''; $slvLex = []; $slvLang = 'en-GB'; $slvPreset = 'gh_man'; $slvTone = 'warm';
+$slvTts = 'browser'; $slvStt = 'browser'; $slvEngine = ''; $slvEngines = []; $slvLex = []; $slvLang = 'en-GB'; $slvPreset = 'gh_man'; $slvTone = 'warm';
 try {
     require_once CDP_ROOT . '/helpers/voice_engine.php'; // which service speaks and listens (AI centre › Settings & voice)
     $slvEngine = sl_voiceTtsEngine();
+    $slvEngines = sl_voiceTtsEngines(); // with both keys saved, each person can switch between them in Voice & tone
     $slvTts = $slvEngine !== '' ? 'server' : 'browser';
     $slvStt = sl_voiceSttMode();
     $slvLex = sl_voiceLexicon();
@@ -23,7 +24,7 @@ require_once CDP_ROOT . '/helpers/voice_presets.php';
 if (!isset(sl_voicePresets()[$slvPreset])) $slvPreset = 'gh_man';
 if (!isset(sl_voiceTones()[$slvTone])) $slvTone = 'warm';
 $slvRoot = function_exists('sl_pwa_root') ? sl_pwa_root() : '';
-$slvCfg = ['url' => $slvRoot . 'ajax/sl/voice_ajax.php', 'stt' => $slvStt, 'tts' => $slvTts, 'engine' => $slvEngine, 'lexicon' => $slvLex, 'lang' => $slvLang,
+$slvCfg = ['url' => $slvRoot . 'ajax/sl/voice_ajax.php', 'stt' => $slvStt, 'tts' => $slvTts, 'engine' => $slvEngine, 'engines' => $slvEngines, 'lexicon' => $slvLex, 'lang' => $slvLang,
     'name' => function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE',
     'mark' => cdp_asset($slvRoot . 'assets/swiftlane/brand/swift-mark.png'), // the Swift S in voice mode
     'defaults' => ['voice' => $slvPreset, 'tone' => $slvTone, 'speed' => 'normal'], 'user' => (int) ($_SESSION['userid'] ?? 0)] + sl_voiceClientConfig();

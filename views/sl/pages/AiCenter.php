@@ -93,6 +93,14 @@ $aiElKey = cdp_aiMaskKey((string) ($s['key_elevenlabs'] ?? ''));
 </div>
 <datalist id="aic-el-voices"></datalist>
 <div class="row g8 wrap"><button class="sl-btn ghost sm" type="button" id="aic-el-load">Load my ElevenLabs voices</button><span class="sm mut" id="aic-el-out">To get a Ghanaian or other African accent, add a voice to your ElevenLabs account from its Voice Library, then load your voices here and pick it.</span></div>
+<h3 class="aic-sub">Compare voices</h3>
+<div class="aic-cmp" id="aic-cmp">
+  <label class="sl-field aic-cmp-text"><span class="sl-lab">Words to read</span><input class="sl-in" id="aic-cmp-text" value="Akwaaba! Your parcel from Guangzhou has landed at Kotoka. It cleared customs this morning, and you can collect it in Accra from nine tomorrow. There is a balance of forty cedis to pay first." maxlength="600"></label>
+  <label class="sl-field"><span class="sl-lab">Voice</span><label class="sl-sel native"><select id="aic-cmp-voice"><option value="gh_woman">Woman</option><option value="gh_man" selected>Man</option></select><i class="ic ic-sm i-down" aria-hidden="true"></i></label></label>
+  <div class="aic-cmp-row" data-cmp="elevenlabs"><button class="sl-btn ghost" type="button" data-cmp-play="elevenlabs"><i class="ic ic-sm i-play" aria-hidden="true"></i><span>Hear ElevenLabs</span></button><span class="sm mut" data-cmp-out>Uses the ElevenLabs key, model and voices above.</span></div>
+  <div class="aic-cmp-row" data-cmp="openai"><button class="sl-btn ghost" type="button" data-cmp-play="openai"><i class="ic ic-sm i-play" aria-hidden="true"></i><span>Hear OpenAI</span></button><span class="sm mut" data-cmp-out>Uses the OpenAI key and speaking model above, with the default tone.</span></div>
+  <p class="sm mut aic-cmp-note">Tried with what is in the form now, before saving. With both keys saved, everyone can also switch between the two in any chat (Voice &amp; tone › Voice service), to compare them in real conversations.</p>
+</div>
 <h3 class="aic-sub">Listening</h3>
 <div class="grid cols3" style="gap:12px">
 <label class="sl-field"><span class="sl-lab">How it hears people</span><?= $aiSel('voice_stt', ['auto' => 'Fastest · browser first', 'always' => 'Most accurate · service hears all', 'browser' => 'Browser only · free'], $s['voice_stt'] ?? 'auto') ?><span class="sl-hint">Most accurate is best for Ghanaian accents and names; it adds about a second.</span></label>

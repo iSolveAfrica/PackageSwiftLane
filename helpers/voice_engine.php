@@ -27,6 +27,12 @@ if (!function_exists('sl_voiceTtsEngine')) {
         return trim((string) cdp_aiSetting($engine === 'elevenlabs' ? 'key_elevenlabs' : 'key_openai', ''));
     }
 
+    /** ElevenLabs API address (CDP_AI_ELEVENLABS_URL overrides it, as for the chat providers). */
+    function sl_voiceElevenBase(): string
+    {
+        return rtrim(defined('CDP_AI_ELEVENLABS_URL') ? (string) constant('CDP_AI_ELEVENLABS_URL') : 'https://api.elevenlabs.io/v1', '/');
+    }
+
     /** 'openai' | 'elevenlabs' | '' (the browser speaks) */
     function sl_voiceTtsEngine(): string
     {
@@ -35,6 +41,19 @@ if (!function_exists('sl_voiceTtsEngine')) {
         if ($t === 'openai') return sl_voiceKey('openai') !== '' ? 'openai' : (sl_voiceKey('elevenlabs') !== '' ? 'elevenlabs' : '');
         // auto and elevenlabs: ElevenLabs is the house voice; OpenAI stands in until its key is saved
         return sl_voiceKey('elevenlabs') !== '' ? 'elevenlabs' : (sl_voiceKey('openai') !== '' ? 'openai' : '');
+    }
+
+    /** Every speaking service with a key saved (each person may choose between them in Voice & tone). */
+    function sl_voiceTtsEngines(): array
+    {
+        if ((string) cdp_aiSetting('voice_tts', 'auto') === 'browser') return [];
+        return array_values(array_filter(['elevenlabs', 'openai'], fn($e) => sl_voiceKey($e) !== ''));
+    }
+
+    /** The service for one request: the person's choice when it is available, else the site's. */
+    function sl_voiceTtsPick(string $asked): string
+    {
+        return in_array($asked, sl_voiceTtsEngines(), true) ? $asked : sl_voiceTtsEngine();
     }
 
     /** 'openai' | 'elevenlabs' | '' (only the browser can listen) */
@@ -87,23 +106,27 @@ if (!function_exists('sl_voiceTtsEngine')) {
     /**
      * Speaks $text and streams the sound to the browser as it is made: raw 24 kHz 16-bit mono (pcm) or mp3.
      * Sends nothing and returns an error when the service fails before the first sound.
+     * $over (the AI centre's Compare voices, before saving): key, model, el_woman, el_man
      * @return string '' when the sound was sent, else the error
      */
-    function sl_voiceStreamSpeech(string $engine, string $text, string $preset, string $tone, string $speed, string $format): string
+    function sl_voiceStreamSpeech(string $engine, string $text, string $preset, string $tone, string $speed, string $format, array $over = []): string
     {
-        $key = sl_voiceKey($engine);
+        $key = trim((string) ($over['key'] ?? '')) ?: sl_voiceKey($engine);
         if ($key === '') return 'No speech provider is set up.';
         $pcm = $format === 'pcm';
         if ($engine === 'elevenlabs') {
-            $model = preg_replace('/[^A-Za-z0-9_.-]/', '', (string) cdp_aiSetting('voice_el_model', 'eleven_flash_v2_5')) ?: 'eleven_flash_v2_5';
-            $url = 'https://api.elevenlabs.io/v1/text-to-speech/' . rawurlencode(sl_voiceElevenId($preset)) . '/stream?output_format=' . ($pcm ? 'pcm_24000' : 'mp3_44100_128');
+            $model = preg_replace('/[^A-Za-z0-9_.-]/', '', (string) ($over['model'] ?? cdp_aiSetting('voice_el_model', 'eleven_flash_v2_5'))) ?: 'eleven_flash_v2_5';
+            $vid = sl_voiceElevenId($preset);
+            $ov = trim((string) ($over[(sl_voicePresets()[$preset]['gender'] ?? 'm') === 'f' ? 'el_woman' : 'el_man'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9]{10,40}$/', $ov)) $vid = $ov;
+            $url = sl_voiceElevenBase() . '/text-to-speech/' . rawurlencode($vid) . '/stream?output_format=' . ($pcm ? 'pcm_24000' : 'mp3_44100_128');
             $headers = ['xi-api-key: ' . $key, 'Content-Type: application/json', 'Accept: ' . ($pcm ? 'audio/pcm' : 'audio/mpeg')];
             $body = ['text' => $text, 'model_id' => $model, 'voice_settings' => sl_voiceElevenSettings($tone, $speed)];
             $lang = strtolower(substr((string) cdp_aiSetting('voice_lang', 'en-GB'), 0, 2));
             if (preg_match('/flash_v2_5|turbo_v2_5/', $model) && in_array($lang, ['en', 'fr'], true)) $body['language_code'] = $lang;
         } else {
             $base = rtrim(function_exists('cdp_aiBaseUrl') ? cdp_aiBaseUrl('openai') : 'https://api.openai.com/v1', '/');
-            $model = preg_replace('/[^A-Za-z0-9_.-]/', '', (string) cdp_aiSetting('voice_tts_model', 'gpt-4o-mini-tts')) ?: 'gpt-4o-mini-tts';
+            $model = preg_replace('/[^A-Za-z0-9_.-]/', '', (string) ($over['model'] ?? cdp_aiSetting('voice_tts_model', 'gpt-4o-mini-tts'))) ?: 'gpt-4o-mini-tts';
             $presets = sl_voicePresets();
             $url = $base . '/audio/speech';
             $headers = ['Authorization: Bearer ' . $key, 'Content-Type: application/json'];
@@ -162,7 +185,7 @@ if (!function_exists('sl_voiceTtsEngine')) {
         $key = sl_voiceKey($engine);
         if ($key === '') return ['ok' => false, 'error' => 'No speech provider is set up.'];
         if ($engine === 'elevenlabs') {
-            $url = 'https://api.elevenlabs.io/v1/speech-to-text';
+            $url = sl_voiceElevenBase() . '/speech-to-text';
             $headers = ['xi-api-key: ' . $key];
             $fields = ['model_id' => 'scribe_v1', 'file' => new CURLFile($file, $mime, 'speech.' . $ext), 'tag_audio_events' => 'false'];
             if ($lang !== '') $fields['language_code'] = $lang;

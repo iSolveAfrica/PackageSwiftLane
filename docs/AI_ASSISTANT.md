@@ -74,6 +74,10 @@ Every AI chat has a microphone, a full-screen voice mode and a Listen button (`d
   ids for Woman and Man in `voice_el_woman` / `voice_el_man`, picked with *Load my ElevenLabs voices*),
   OpenAI (`voice_tts_model`, gpt-4o-mini-tts follows the accent and tone instructions), or the browser.
   *Automatic* (the default) uses ElevenLabs as soon as its key is saved, else OpenAI, else the browser.
+- **Both side by side**: with both keys saved, ElevenLabs and OpenAI are both available. *Compare voices*
+  on the settings form reads the same words with each (using the form's choices before saving) and shows
+  how long each took to the first sound. In any chat, each person can switch between them in
+  Voice & tone › Voice service (kept on their device; sent as `engine` with each speak request).
 - **One seamless take**: the whole answer is sent to the voice service once and its sound is streamed back
   as raw 24 kHz audio (`format=pcm`), relayed by PHP as it arrives and queued sample-exact in Web Audio.
   The answer is spoken with natural flow, with no breaks between sentences, and starts after about 0.2 s
