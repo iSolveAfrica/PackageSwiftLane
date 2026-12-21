@@ -13,5 +13,5 @@ require_once 'helpers/dev_github.php';
 sl_ghPageGate($user, 'database');
 sl_ghPageGate($user, 'deployments');
 require_once 'views/sl/data/dev_deploy.php';
-sl_render('DevPostal', ['id' => 'devpostal', 'title' => 'Postal recovery', 'board' => 'DevPostal', 'theme' => 'dk dvx', 'styles' => sl_dplStyles(), 'scripts' => ['dataJs/sl/dev_deploy.js']],
+sl_render('DevPostal', ['id' => 'devpostal', 'title' => 'Postal recovery', 'board' => 'DevPostal', 'theme' => 'dk dvx', 'styles' => array_merge(sl_dplStyles(), ['assets/swiftlane/pages/DevDeployments.css']), 'scripts' => ['dataJs/sl/dev_deploy.js']],
     sl_dplPostalData() + ['demo' => defined('CDP_APP_MODE_DEMO') && CDP_APP_MODE_DEMO === true]);
