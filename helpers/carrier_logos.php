@@ -5,8 +5,10 @@
  *
  * Carriers are the rows of cdb_courier_com ("Shipping Companies" in Settings). Each one shows a logo
  * from assets/swiftlane/carriers/<slug>.png:
+ *   - an uploaded logo (cdb_courier_com.logo_file, uploaded and fitted in Settings → Carrier logos,
+ *     carrier_logo_settings.php): that image, stored in assets/uploads/carriers/;
  *   - cdb_courier_com.logo set to a slug: that logo (chosen in Settings → Shipping Companies);
- *   - logo 'none': no logo, the name's initials instead;
+ *   - logo 'none': no logo, the name's initials instead (also hides an uploaded one);
  *   - logo empty or the column missing: matched from the name (cdp_carrierLogoGuess).
  *
  * cdp_carrierPicker() draws the picker every carrier form uses: logo tiles over a visually hidden
@@ -35,7 +37,7 @@ function cdp_carrierLogos(): array
 /** Options for the Settings → Shipping Companies "Logo" field. */
 function cdp_carrierLogoOptions(): array
 {
-    return ['' => 'Auto (match the name)', 'none' => 'No logo'] + cdp_carrierLogos();
+    return ['' => 'Auto (uploaded logo, else match the name)', 'none' => 'No logo'] + cdp_carrierLogos();
 }
 
 /** The logo a carrier name points to, or '' when none matches. */
@@ -83,30 +85,77 @@ function cdp_carrierLogoColumn(): bool
     return $has;
 }
 
-/** Logo set per carrier in Settings: id => logo value ('' auto, 'none', or a slug). */
-function cdp_carrierLogoChoices(): array
+/** Whether cdb_courier_com has the uploaded-logo columns (logo_file, logo_edit). */
+function cdp_carrierUploadColumn(): bool
+{
+    static $has = null;
+    if ($has === null) {
+        $has = false;
+        if (cdp_carrierLogoColumn()) {
+            try {
+                $db = new Conexion();
+                $db->cdp_query("SELECT COUNT(*) AS n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_courier_com' AND COLUMN_NAME = 'logo_file'");
+                $db->cdp_execute();
+                $r = $db->cdp_registro();
+                $has = $r && (int) $r->n > 0;
+            } catch (Throwable $e) {
+                $has = false;
+            }
+        }
+    }
+    return $has;
+}
+
+/** Folder of uploaded carrier logos (full path) and the web path of one file in it. */
+function cdp_carrierUploadDir(): string
+{
+    return (defined('CDP_ROOT') ? CDP_ROOT : dirname(__DIR__)) . '/assets/uploads/carriers';
+}
+
+function cdp_carrierUploadRel(string $file): string
+{
+    return 'assets/uploads/carriers/' . basename($file);
+}
+
+/** Logo settings per carrier, one query per request: id => ['logo' => '' | 'none' | slug, 'file' => uploaded file or '']. */
+function cdp_carrierLogoRows(bool $fresh = false): array
 {
     static $map = null;
-    if ($map === null) {
+    if ($map === null || $fresh) {
         $map = [];
         if (cdp_carrierLogoColumn()) {
+            $up = cdp_carrierUploadColumn();
             $db = new Conexion();
-            $db->cdp_query('SELECT id, logo FROM cdb_courier_com');
+            $db->cdp_query('SELECT id, logo' . ($up ? ', logo_file' : '') . ' FROM cdb_courier_com');
             $db->cdp_execute();
             foreach ((array) $db->cdp_registros() as $r) {
-                $map[(int) $r->id] = trim((string) $r->logo);
+                $map[(int) $r->id] = ['logo' => trim((string) $r->logo), 'file' => $up ? basename(trim((string) $r->logo_file)) : ''];
             }
         }
     }
     return $map;
 }
 
-/** The logo slug for a carrier, or '' for none. */
+/** Logo set per carrier in Settings: id => logo value ('' auto, 'none', or a slug). */
+function cdp_carrierLogoChoices(): array
+{
+    return array_map(fn($r) => $r['logo'], cdp_carrierLogoRows());
+}
+
+/**
+ * The logo for a carrier: 'upload:<file>' for an uploaded logo, a pack slug, or '' for none.
+ * cdp_carrierLogoUrl() turns either kind into an image URL.
+ */
 function cdp_carrierLogoKey(int $id, string $name): string
 {
-    $set = $id > 0 ? (cdp_carrierLogoChoices()[$id] ?? '') : '';
+    $row = $id > 0 ? (cdp_carrierLogoRows()[$id] ?? null) : null;
+    $set = $row['logo'] ?? '';
     if ($set === 'none') {
         return '';
+    }
+    $file = $row['file'] ?? '';
+    if ($file !== '' && is_file(cdp_carrierUploadDir() . '/' . $file)) {
+        return 'upload:' . $file;
     }
     if ($set !== '' && isset(cdp_carrierLogos()[$set])) {
         return $set;
@@ -116,7 +165,7 @@ function cdp_carrierLogoKey(int $id, string $name): string
 
 function cdp_carrierLogoUrl(string $slug): string
 {
-    $rel = 'assets/swiftlane/carriers/' . $slug . '.png';
+    $rel = strpos($slug, 'upload:') === 0 ? cdp_carrierUploadRel(substr($slug, 7)) : 'assets/swiftlane/carriers/' . $slug . '.png';
     return function_exists('cdp_asset') ? cdp_asset($rel) : $rel;
 }
 
@@ -183,7 +232,7 @@ function cdp_carrierPicker(string $field, iterable $carriers, $selected, array $
     $order = array_flip(array_keys(cdp_carrierLogos()));
     foreach ($rows as $i => $r) {
         $rows[$i]['slug'] = cdp_carrierLogoKey($r['id'], $r['name']);
-        $rows[$i]['rank'] = $rows[$i]['slug'] !== '' ? $order[$rows[$i]['slug']] : 100;
+        $rows[$i]['rank'] = $rows[$i]['slug'] === '' ? 100 : ($order[$rows[$i]['slug']] ?? 50); // uploaded logos after the pack's
     }
     usort($rows, fn($a, $b) => [$a['rank'], strtolower($a['name'])] <=> [$b['rank'], strtolower($b['name'])]);
     $search = $o['search'] ?? count($rows) >= 9;

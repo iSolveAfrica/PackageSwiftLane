@@ -1,0 +1,47 @@
+/* Carrier logos (views/sl/pages/CarrierLogos.php). Logo plates stay light in both themes: the logos
+   are made for a light background (helpers/carrier_logos.php). */
+.cl-stats{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 14px;color:var(--muted);font-size:14px}
+.cl-stats b{color:var(--ink);font-weight:600}
+.cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.cl-card{display:flex;flex-direction:column;gap:10px;padding:12px}
+.cl-plate{display:grid;place-items:center;aspect-ratio:2/1;border-radius:10px;background:var(--carrier-plate);border:1px solid var(--line);padding:10px 14px;overflow:hidden}
+.cl-plate img{width:100%;height:100%;object-fit:contain}
+.cl-ini{font:600 22px/1 var(--font);letter-spacing:.04em;color:var(--muted)}
+.cl-meta{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cl-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.cl-meta .sl-badge{align-self:flex-start}
+.cl-acts{display:flex;align-items:center;gap:4px;margin-top:auto}
+.cl-acts .sl-btn{margin-right:auto}
+
+.cl-modal{width:min(860px,94vw);max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.cl-drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px 16px;border:1.5px dashed var(--line-2);border-radius:12px;background:var(--field);text-align:center;cursor:pointer;color:var(--ink-2)}
+.cl-drop:hover,.cl-drop.over{border-color:var(--ink);background:var(--hover)}
+.cl-drop:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.cl-drop small{color:var(--muted)}
+.cl-drop.compact{display:none}
+.cl-file{position:absolute;inset:0;opacity:0;cursor:pointer}
+.cl-work{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(220px,1fr);gap:16px;align-items:start}
+.cl-stage-wrap{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line-2);
+  background-color:var(--carrier-plate);background-image:linear-gradient(45deg,var(--carrier-check) 25%,transparent 25%),linear-gradient(-45deg,var(--carrier-check) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,var(--carrier-check) 75%),linear-gradient(-45deg,transparent 75%,var(--carrier-check) 75%);
+  background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
+.cl-stage{display:block;width:100%;height:auto;aspect-ratio:2/1;cursor:grab;touch-action:none}
+.cl-stage:active{cursor:grabbing}
+.cl-stage:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.cl-guide{position:absolute;inset:0;border:1px dashed color-mix(in srgb,var(--ink) 35%,transparent);border-radius:6px;pointer-events:none}
+.cl-controls{display:flex;flex-direction:column;gap:12px;min-width:0}
+.cl-seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:3px;border-radius:10px;background:var(--field);border:1px solid var(--line)}
+.cl-seg button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--ink-2);font:inherit;font-size:13.5px;cursor:pointer}
+.cl-seg button:hover{background:var(--hover)}
+.cl-seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line-2)}
+.cl-seg button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.cl-range{display:grid;grid-template-columns:96px minmax(0,1fr) 46px;align-items:center;gap:8px;font-size:13.5px;color:var(--ink-2)}
+.cl-range output{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.cl-range input{width:100%;accent-color:var(--ink)}
+.cl-check{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink-2)}
+.cl-other{align-self:flex-start}
+.cl-previews{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:flex-end;gap:22px;padding:12px 14px;border-radius:12px;background:var(--field);border:1px solid var(--line)}
+.cl-previews>div{display:flex;flex-direction:column;gap:6px}
+.cl-previews small{color:var(--muted);font-size:12px}
+.cl-prev-tile{width:96px;cursor:default}
+.cl-foot{align-items:center}
+@media (max-width:720px){.cl-work{grid-template-columns:1fr}.cl-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}

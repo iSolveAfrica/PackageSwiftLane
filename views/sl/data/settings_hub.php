@@ -21,7 +21,7 @@ function sl_settingsCatalog($user): array
             ['Automations', 'Everything that sends a message, per channel', 'comms_automations.php', 'ops:staff'],
             ['SMS (legacy Nexmo / Twilio)', 'Older SMS gateways', 'config_sms.php', 'view_tools'], ['Twilio', 'Twilio account', 'config_twilio.php', 'view_tools']]],
         ['label' => 'Logistics lists', 'icon' => 'i-truck', 'items' => [
-            ['Offices', 'Offices and hubs', 'offices_list.php', 'view_tools'], ['Branch offices', 'Agencies and branches', 'branchoffices_list.php', 'view_tools'], ['Courier companies', 'Carriers you work with', 'courier_company_list.php', 'view_tools'],
+            ['Offices', 'Offices and hubs', 'offices_list.php', 'view_tools'], ['Branch offices', 'Agencies and branches', 'branchoffices_list.php', 'view_tools'], ['Courier companies', 'Carriers you work with', 'courier_company_list.php', 'view_tools'], ['Carrier logos', 'Upload and fit each carrier\'s logo', 'carrier_logo_settings.php', 'view_courier_companies'],
             ['Packaging', 'Box and bag types', 'packaging_list.php', 'view_tools'], ['Shipping modes', 'Air, sea, express…', 'shipping_mode_list.php', 'view_tools'], ['Delivery times', 'Service levels', 'delivery_time_list.php', 'view_tools'],
             ['Shipment statuses', 'Names and colours of statuses', 'status_courier_list.php', 'view_tools'], ['Item categories', 'What customers ship', 'category_list.php', 'view_tools'], ['Incoterms', 'Trade terms', 'incoterms_list.php', 'view_tools'],
             ['Shipping lines', 'Sea carriers', 'shipline_list.php', 'view_tools'], ['Shipping addresses', 'Warehouse addresses customers ship to', 'shipping_addresses.php', 'view_tools']]],

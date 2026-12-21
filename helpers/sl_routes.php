@@ -217,6 +217,7 @@ function sl_routes(): array
         // Settings and admin
         'SettingsHub'       => 'tools.php',
         'Catalog'           => 'catalog.php',
+        'CarrierLogos'      => 'carrier_logo_settings.php',
         'ShippingAddresses' => 'shipping_addresses.php',
         'LoginSettings'     => 'login_settings.php',
         'ModuleController'  => 'module_controller.php',

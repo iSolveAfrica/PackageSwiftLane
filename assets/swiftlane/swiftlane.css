@@ -1,7 +1,7 @@
 /* Swift Lane design system — "Warm Ledger"
    Derived from the reference dashboard: warm paper surfaces, hairline borders,
    dotted tick meters, one dark action, green/amber/red signal colours. */
-:root{
+:root{--carrier-plate:#fff;--carrier-check:#eceae6;
   --bg:#F3F2EF; --main:#F0EFEB; --panel:#FAF9F7; --card:#FBFAF8; --field:#FFFEFC;
   --hover:#F2F0EC; --active:#ECEAE5; --line:#E7E5DF; --line-2:#D9D7D0;
   --ink:#161615; --ink-2:#44433F; --muted:#6B6A65; --faint:#A9A8A2; --inverse:#FAF9F7;
@@ -835,7 +835,7 @@ tr.cs-row[data-href]{cursor:pointer}tr.cs-row[data-href]:hover>td{background:var
 
 /* Carrier logos and picker (helpers/carrier_logos.php). Logos are transparent 2:1 PNGs made for a
    light background, so the logo tile stays white in both themes. */
-.sl-carlogo{--cl-w:64px;display:inline-grid;place-items:center;flex:none;width:var(--cl-w);aspect-ratio:2/1;padding:3px 5px;border-radius:8px;background:#fff;border:1px solid var(--line);box-sizing:border-box;overflow:hidden}
+.sl-carlogo{--cl-w:64px;display:inline-grid;place-items:center;flex:none;width:var(--cl-w);aspect-ratio:2/1;padding:3px 5px;border-radius:8px;background:var(--carrier-plate);border:1px solid var(--line);box-sizing:border-box;overflow:hidden}
 .sl-carlogo img{display:block;width:100%;height:100%;object-fit:contain}
 .sl-carlogo.xs{--cl-w:40px;border-radius:6px;padding:2px 3px}
 .sl-carlogo.sm{--cl-w:56px}
@@ -849,29 +849,29 @@ tr.cs-row[data-href]{cursor:pointer}tr.cs-row[data-href]:hover>td{background:var
 .sl-carpick-sel{position:absolute;left:12px;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
 .sl-carpick-q{position:relative;display:flex;align-items:center}
 .sl-carpick-q .ic{position:absolute;left:12px;color:var(--muted)}
-.sl-carpick-q input{width:100%;height:38px;padding:0 12px 0 36px;border-radius:10px;border:1px solid var(--line-2);background:var(--field);color:var(--ink);font:inherit;font-size:14.5px}
+.sl-carpick-q input{width:100%;height:34px;padding:0 12px 0 36px;border-radius:10px;border:1px solid var(--line-2);background:var(--field);color:var(--ink);font:inherit;font-size:14.5px}
 .sl-carpick-q input:focus{outline:2px solid var(--ink);outline-offset:-1px}
-.sl-carpick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
-.sl-carpick-opt{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:8px 6px 7px;border-radius:12px;border:1px solid var(--line-2);background:var(--card);color:var(--ink-2);font:500 12.5px/1.25 var(--font);cursor:pointer;text-align:center;transition:border-color .12s,box-shadow .12s,background .12s}
-.sl-carpick-opt .sl-carlogo{--cl-w:100%;max-width:96px;border-color:transparent}
-.sl-carpick-opt .sl-carlogo.ini{font-size:15px}
+.sl-carpick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.sl-carpick-opt{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;min-height:56px;padding:6px 4px 5px;border-radius:10px;border:1px solid var(--line-2);background:var(--card);color:var(--ink-2);font:500 11.5px/1.2 var(--font);cursor:pointer;text-align:center;transition:border-color .12s,box-shadow .12s,background .12s}
+.sl-carpick-opt .sl-carlogo{--cl-w:100%;max-width:60px;padding:2px 3px;border-radius:6px;border-color:transparent}
+.sl-carpick-opt .sl-carlogo.ini{font-size:12px}
 .sl-carpick-nm{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sl-carpick-opt:hover{border-color:var(--ink-2);background:var(--hover)}
 .sl-carpick-opt:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .sl-carpick-opt.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink);color:var(--ink);background:var(--card)}
-.sl-carpick-tick{position:absolute;top:5px;right:5px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--ink);opacity:0;transform:scale(.6);transition:opacity .12s,transform .12s}
-.sl-carpick-tick .ic{width:11px;height:11px;background:var(--inverse)}
+.sl-carpick-tick{position:absolute;top:3px;right:3px;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--ink);opacity:0;transform:scale(.6);transition:opacity .12s,transform .12s}
+.sl-carpick-tick .ic{width:9px;height:9px;background:var(--inverse)}
 .sl-carpick-opt.on .sl-carpick-tick{opacity:1;transform:none}
 .sl-carpick-opt:disabled{cursor:default;opacity:.55}
 .sl-carpick-opt:disabled.on{opacity:1}
 .sl-carpick-opt[hidden]{display:none}
 .sl-carpick-none{margin:0;color:var(--muted);font-size:13.5px}
-.sl-carpick.lg .sl-carpick-grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
-.sl-carpick.lg .sl-carpick-opt{padding:10px 8px 9px;font-size:13.5px}
-.sl-carpick.lg .sl-carpick-opt .sl-carlogo{max-width:112px}
-.sl-carpick.sm .sl-carpick-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
-.sl-carpick.sm .sl-carpick-opt{padding:6px 4px;font-size:12px;border-radius:10px}
-.sl-carpick.sm .sl-carpick-opt .sl-carlogo{max-width:76px}
+.sl-carpick.lg .sl-carpick-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.sl-carpick.lg .sl-carpick-opt{padding:7px 5px 6px;font-size:12px}
+.sl-carpick.lg .sl-carpick-opt .sl-carlogo{max-width:68px}
+.sl-carpick.sm .sl-carpick-grid{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:5px}
+.sl-carpick.sm .sl-carpick-opt{padding:5px 3px 4px;font-size:11px;border-radius:9px;min-height:52px}
+.sl-carpick.sm .sl-carpick-opt .sl-carlogo{max-width:52px}
 .sl-carpick.is-invalid .sl-carpick-grid{outline:2px solid var(--red,#d33);outline-offset:4px;border-radius:12px}
-@media (max-width:520px){.sl-carpick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.sl-carpick-opt .sl-carlogo{max-width:none}}
+@media (max-width:520px){.sl-carpick-grid,.sl-carpick.sm .sl-carpick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (forced-colors:active){.sl-carpick-opt.on{outline:3px solid Highlight}}
