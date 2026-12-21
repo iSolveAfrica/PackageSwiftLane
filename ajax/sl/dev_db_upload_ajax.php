@@ -160,6 +160,8 @@ switch ($op) {
             $planOut['merge'] = sl_dbMergePreview($path);
             if (!empty($planOut['merge']['tables'])) {
                 foreach ($planOut['merge']['tables'] as $mt => $mr) sl_dbJobLog($job, 'Preview: ' . sl_dbMergeSummary($mt, $mr));
+                $pp = $planOut['merge']['postal'] ?? null;
+                if ($pp) sl_dbJobLog($job, 'Preview: postal numbers by Swift tracking number: ' . number_format($pp['matched']) . ' shipments matched, ' . number_format($pp['postal']) . ' postal numbers to add, ' . number_format($pp['fields']) . ' blank fields to fill');
             }
         }
         $_SESSION['sl_dev_db_stage'] = ['job' => $job, 'path' => $path, 'hash' => $sha, 'time' => time(), 'name' => $name, 'plan' => $planOut];
@@ -255,6 +257,7 @@ switch ($op) {
             . (!empty($r['filled']) ? ', ' . number_format((int) $r['filled']) . ' already here with blank fields filled in' : '')
             . (!empty($r['kept']) ? ', ' . number_format((int) $r['kept']) . ' already here and kept unchanged' : '')
             . (!empty($r['fixes']) ? ', ' . (int) $r['fixes'] . ' missing tables / columns added' : '')
+            . (!empty($r['postal']['postal']) || !empty($r['postal']['fields']) ? ', postal numbers recovered by Swift tracking number: ' . number_format((int) $r['postal']['postal']) . ' added, ' . number_format((int) $r['postal']['fields']) . ' blank fields filled' : '')
             . (!empty($r['conflict']) || !empty($r['dupkey']) || !empty($r['held']) ? ', ' . number_format((int) ($r['conflict'] ?? 0) + (int) ($r['dupkey'] ?? 0) + (int) ($r['held'] ?? 0)) . ' not imported because the same ID or key is a different record here; listed in the job log' : '') . '). Backup taken first (job #' . $job . ').', 'reload' => true]);
         break;
 

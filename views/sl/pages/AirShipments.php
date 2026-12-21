@@ -51,7 +51,7 @@ $client = !empty($d['client']);
                     <td class="nowrap"><?= h($r['date']) ?><span class="sub"><?= h($r['time'] ?: 'Time not recorded') ?></span></td>
                     <?php if (!$client): ?><td class="as-snd"><div><a href="<?= sl_route('CustomerProfile', ['id' => $r['sender_id']]) ?>" style="color:inherit"><?= h($r['sender']) ?></a><span class="sub"><?= h($r['from']) ?></span></div></td><?php endif; ?>
                     <td class="num"><?= h($r['kg']) ?></td>
-                    <td><span class="col g4"><span class="sl-pill <?= h($r['payCls']) ?>"><?= h($r['pay']) ?></span><span class="mut mono" style="font-size:13.5px"><?= h($r['total']) ?></span></span></td>
+                    <td class="as-pay"><?= sl_payIcon($r['pay'], $r['payCls'], (string) $r['total']) ?></td>
                     <td class="as-st"><span class="col g4"><span class="sl-pill <?= h($r['stCls']) ?>"><?= h($r['st']) ?></span><?php foreach ($r['badges'] as $b): ?><span class="mut" style="font-size:13.5px"><?= h($b) ?></span><?php endforeach; ?></span></td>
                     <td class="as-dots"><button type="button" class="as-more" aria-label="More actions for <?= h($r['track']) ?>" aria-expanded="false" data-as-toggle><i class="ic i-more" aria-hidden="true"></i></button></td>
                   </tr>
