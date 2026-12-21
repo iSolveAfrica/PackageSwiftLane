@@ -70,10 +70,16 @@
 .sdx-track{margin:0;font-size:36px;font-weight:600;letter-spacing:.04em;line-height:1.05;color:var(--ink)}
 .sdx-hero{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:0;border:1px solid var(--line);border-radius:22px;background:var(--card);overflow:hidden}
 .sdx-hero-main{display:flex;flex-direction:column;gap:22px;padding:24px 26px;background:linear-gradient(135deg,color-mix(in srgb,var(--ch-2) 8%,var(--card)),var(--card) 60%)}
-.sdx-route{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px}
+.sdx-route{display:grid;grid-template-columns:minmax(0,auto) minmax(48px,1fr) minmax(0,auto);align-items:center;gap:16px}
 .sdx-route small{display:block;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .sdx-route b{font-size:21px;font-weight:600;letter-spacing:-.01em}
-.sdx-arrow{position:relative;width:min(220px,26vw);height:2px;background:repeating-linear-gradient(90deg,var(--line-2) 0 6px,transparent 6px 11px)}
+.sdx-place{display:flex;align-items:center;gap:12px;margin-top:4px;min-width:0}
+.sdx-route .tr .sdx-place{flex-direction:row-reverse;text-align:right}
+.sdx-pt{display:flex;flex-direction:column;min-width:0}
+.sdx-pt b{overflow-wrap:anywhere}
+.sdx-cn{font-size:12.5px;color:var(--muted)}
+.sdx-flag{flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--line)}
+.sdx-arrow{position:relative;width:100%;max-width:240px;justify-self:center;height:2px;background:repeating-linear-gradient(90deg,var(--line-2) 0 6px,transparent 6px 11px)}
 .sdx-arrow::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:var(--ch-2)}
 .sdx-arrow .ic{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:20px;height:20px;background:#fff;z-index:1}
 .sdx-steps{--p:0;--n:10;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));position:relative}
@@ -128,4 +134,4 @@
 :is(html.sl-dark,.sl-app.dk) .s3,:is(html.sl-dark,.sl-app.dk) .sdx-legend i.s3,:is(html.sl-dark,.sl-app.dk) .sdx-stack i.c0,:is(html.sl-dark,.sl-app.dk) .sdx-cmp-bar i.me{background:color-mix(in srgb,var(--ch-2) 70%,#fff)}
 @media (max-width:1100px){.sdx-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.sdx-charts{grid-template-columns:1fr}}
 @media (max-width:860px){.sdx-hero{grid-template-columns:1fr}.sdx-scan{border-left:0;border-top:1px dashed var(--line-2);flex-direction:row;flex-wrap:wrap}}
-@media (max-width:640px){.sdx-track{font-size:26px}.sdx-kpis{grid-template-columns:1fr 1fr}.sdx-route b{font-size:16px}.sdx-arrow{width:60px}.sdx-steps b{font-size:11px}.sdx-steps small{display:none}.sdx-steps{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:14px}.sdx-steps::before,.sdx-steps::after{display:none}.sdx-hero-main{padding:18px}}
+@media (max-width:640px){.sdx-track{font-size:26px}.sdx-kpis{grid-template-columns:1fr 1fr}.sdx-route b{font-size:16px}.sdx-flag{width:30px;height:30px}.sdx-place{gap:8px}.sdx-arrow{width:60px}.sdx-steps b{font-size:11px}.sdx-steps small{display:none}.sdx-steps{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:14px}.sdx-steps::before,.sdx-steps::after{display:none}.sdx-hero-main{padding:18px}}
