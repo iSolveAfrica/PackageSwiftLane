@@ -4,7 +4,7 @@ require_once __DIR__ . '/msg_common.php';
 
 function sl_messageTemplatesData($user, $core, string $tab): array
 {
-    $tabs = ['sms' => ['SMS', 'i-phone', 'templates_sms.php'], 'whatsapp' => ['WhatsApp', 'i-message', 'templates_whatsapp.php'], 'email' => ['E-mail', 'i-mail', 'templates_email.php'], 'default' => ['Default templates', 'i-sliders', 'templates_default.php']];
+    $tabs = ['sms' => ['SMS', 'i-sms', 'templates_sms.php'], 'whatsapp' => ['WhatsApp', 'i-message', 'templates_whatsapp.php'], 'email' => ['E-mail', 'i-mail', 'templates_email.php'], 'default' => ['Default templates', 'i-sliders', 'templates_default.php']];
     $lists = ['sms' => sl_msgTemplates('sms'), 'whatsapp' => sl_msgTemplates('whatsapp'), 'email' => sl_msgTemplates('email')];
     $d = ['tab' => $tab, 'tabs' => [], 'q' => trim((string) ($_GET['q'] ?? ''))];
     foreach ($tabs as $k => $t) {

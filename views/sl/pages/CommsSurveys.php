@@ -15,7 +15,7 @@ $ai = $d['ai'] ?? ['ok' => false, 'name' => 'Mr. GEE', 'message' => '', 'setup_u
 $res = $d['results'] ?? null;
 $k = $res['kpi'] ?? [];
 $tab = $d['tab'] ?? 'results';
-$chIcons = ['inapp' => 'i-bell', 'whatsapp' => 'i-wa', 'sms' => 'i-message', 'email' => 'i-mail'];
+$chIcons = ['inapp' => 'i-bell', 'whatsapp' => 'i-wa', 'sms' => 'i-sms', 'email' => 'i-mail'];
 $fmt = function ($v, $suffix = '') { return $v === null ? '—' : rtrim(rtrim(number_format((float) $v, 2), '0'), '.') . $suffix; };
 $when = function ($s) { return $s ? date('M j, Y H:i', strtotime($s)) : ''; };
 // Every link names the page: in the phone staff app (<base href="apps/staff/app.php/">) a bare "?..." would open Overview.

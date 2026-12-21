@@ -16,7 +16,7 @@ $msg = fn(string $text, string $wa, string $sms) => $wa !== '' ? $wa . '?text=' 
 <?php foreach ($d['dispatch'] as $c): ?>
 <section class="rd-cj" aria-label="<?= h($c['label']) ?>">
   <div class="rd-cjh"><span class="mx-li"><i class="ic i-truck" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($c['label']) ?></b><small><?= h($c['phone']) ?></small></span><a class="rd-call" href="<?= h($c['tel']) ?>" aria-label="Call <?= h($c['label']) ?>"><i class="ic i-phone" aria-hidden="true"></i></a></div>
-  <div class="mx-two"><a class="mx-btn sec" href="<?= h($c['tel']) ?>"><i class="ic ic-sm i-phone" aria-hidden="true"></i>Call</a><?php if ($c['wa'] !== ''): ?><a class="mx-btn sec" href="<?= h($c['wa']) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-message" aria-hidden="true"></i>WhatsApp</a><?php else: ?><a class="mx-btn sec" href="sms:<?= h(preg_replace('/[^0-9+]/', '', $c['phone'])) ?>"><i class="ic ic-sm i-message" aria-hidden="true"></i>Text</a><?php endif; ?></div>
+  <div class="mx-two"><a class="mx-btn sec" href="<?= h($c['tel']) ?>"><i class="ic ic-sm i-phone" aria-hidden="true"></i>Call</a><?php if ($c['wa'] !== ''): ?><a class="mx-btn sec" href="<?= h($c['wa']) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-message" aria-hidden="true"></i>WhatsApp</a><?php else: ?><a class="mx-btn sec" href="sms:<?= h(preg_replace('/[^0-9+]/', '', $c['phone'])) ?>"><i class="ic ic-sm i-sms" aria-hidden="true"></i>Text</a><?php endif; ?></div>
 </section>
 <?php endforeach; ?>
 <?php if ($d['email'] !== ''): ?><section class="mx-card mx-list"><?= sl_mxRow('mail', 'Email the office', $d['email'], '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>', 'mailto:' . $d['email']) ?></section><?php endif; ?>

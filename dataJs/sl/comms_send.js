@@ -4,7 +4,7 @@
 (function () {
     'use strict';
     var AJAX = 'ajax/comms/send_ajax.php';
-    var CH = { whatsapp: ['WhatsApp', 'i-wa'], sms: ['SMS', 'i-message'], email: ['E-mail', 'i-mail'], inapp: ['In-app', 'i-bell'] };
+    var CH = { whatsapp: ['WhatsApp', 'i-wa'], sms: ['SMS', 'i-sms'], email: ['E-mail', 'i-mail'], inapp: ['In-app', 'i-bell'] };
     var SHORT = { ok: 'Gets it', no_address: 'No address', opted_out: 'Opted out', no_consent: 'No consent', channel_off: 'Channel off', unsubscribed: 'Unsubscribed',
         contact_opted_out: 'Replied STOP', customer_contact: 'Reached as customer', not_found: 'Not found' };
 

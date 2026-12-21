@@ -50,7 +50,7 @@ function sl_sendPricesData($user, $core): array
     $d['chans'] = [
         ['k' => 'whatsapp', 'label' => 'WhatsApp', 'icon' => 'i-message', 'cost' => isset($cost['whatsapp']) ? '₵' . number_format($cost['whatsapp'], 3) . ' per message' : 'Uses the push notification template', 'on' => true],
         ['k' => 'email', 'label' => 'E-mail', 'icon' => 'i-mail', 'cost' => isset($cost['email']) ? '₵' . number_format($cost['email'], 3) . ' per message' : 'Free', 'on' => true],
-        ['k' => 'sms', 'label' => 'SMS', 'icon' => 'i-phone', 'cost' => isset($cost['sms']) ? '₵' . number_format($cost['sms'], 3) . ' per message' : 'Through the SMS provider', 'on' => false],
+        ['k' => 'sms', 'label' => 'SMS', 'icon' => 'i-sms', 'cost' => isset($cost['sms']) ? '₵' . number_format($cost['sms'], 3) . ' per message' : 'Through the SMS provider', 'on' => false],
     ];
     $d['recent'] = sl_tableExists('cdb_message_log') ? (int) sl_scalar("SELECT COUNT(*) FROM cdb_message_log WHERE source = 'send_prices' AND created_at >= CURDATE() - INTERVAL 7 DAY") : 0;
     return $d;

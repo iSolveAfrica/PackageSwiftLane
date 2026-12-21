@@ -7,7 +7,7 @@
     var API = 'ajax/comms/campaign_monitor_ajax.php', SEND = 'ajax/comms/send_ajax.php';
     // Series colours, validated together (fixed order, light and dark): sent, delivered, clicked, seen.
     var SERIES = [['sent', 'Sent', '#2F7FC8'], ['delivered', 'Delivered', '#0EAD78'], ['clicked', 'Clicked', '#E2632A'], ['seen', 'Seen', '#6C4BDD']];
-    var CH = { whatsapp: ['WhatsApp', 'i-wa'], sms: ['SMS', 'i-message'], email: ['E-mail', 'i-mail'], inapp: ['In-app', 'i-bell'] };
+    var CH = { whatsapp: ['WhatsApp', 'i-wa'], sms: ['SMS', 'i-sms'], email: ['E-mail', 'i-mail'], inapp: ['In-app', 'i-bell'] };
     var STATES = { waiting: ['Waiting', 'onway'], held: ['Paused', 'pending'], sent: ['Sent', 'transit'], delivered: ['Delivered', 'delivered'], seen: ['Seen', 'delivered'],
         clicked: ['Clicked', 'delivered'], failed: ['Failed', 'overdue'], cancelled: ['Cancelled', 'skipped'] };
     var PILL = { draft: '', pending: 'onway', scheduled: 'transit', launching: 'transit', sending: 'sorting', paused: 'onway', sent: 'delivered', cancelled: 'pending' };

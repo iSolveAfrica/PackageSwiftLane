@@ -99,7 +99,7 @@ $pre = $d['pre'];
         </div>
 <?php endif; ?>
 <?php if (!$pkg && !$multi): ?>
-        <div class="row between wrap g12"><label class="row g8" style="cursor:pointer"><span class="sl-toggle <?= $v['is_dangerous_good'] ? 'on' : '' ?>" role="switch" aria-checked="<?= $v['is_dangerous_good'] ? 'true' : 'false' ?>" aria-label="Contains dangerous goods" data-sf-dg></span><input type="hidden" name="is_dangerous_good" value="<?= (int) $v['is_dangerous_good'] ?>">Contains dangerous goods</label><span class="sl-hint">Batteries, liquids and aerosols need an approved declaration.</span></div>
+        <?= cdp_dgPicker((bool) $v['is_dangerous_good'], $v['dg_tags'] ?? '') ?>
 <?php endif; ?>
       </section>
 

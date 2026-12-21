@@ -374,6 +374,7 @@ if (empty($errors)) {
         : cdp_getRecipientCourier(intval($_POST["recipient_id"]));
 
     $shipment_id =  cdp_sanitize(intval($_POST["order_id"]));
+    if ($updateShip) { require_once __DIR__ . '/../../helpers/dg_tags.php'; cdp_dgSave((int) $shipment_id, $_POST, true); }
 
     if ($updateShip) {
 

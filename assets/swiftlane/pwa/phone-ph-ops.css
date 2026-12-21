@@ -55,8 +55,7 @@
 .mx .mx-nsitems tr{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 0;border-bottom:1px dashed var(--line-2)}
 .mx .mx-nsitems td{display:block;padding:0;border:0;min-width:0}
 .mx .mx-nsitems td.mx-nsdesc{grid-column:1/-1}
-.mx .mx-nsitems td.mx-nsrm{display:flex;align-items:flex-end;justify-content:flex-end}
-.mx .mx-nsdanger.on{border-radius:12px;background:var(--amber-bg);padding:0 10px}
+.mx .mx-nsitems td.mx-nsrm{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:flex-end}
 .mx .mx-fld input[type=file]{padding:10px 14px;font-size:14px}
 .mx .mx-kv .mx-nsnum{width:90px;min-height:36px;border-radius:10px;background:var(--field);border:1px solid var(--line-2);padding:0 8px;font:16px var(--font);text-align:right;color:var(--ink)}
 .mx .mx-kv .mx-nsnum[readonly]{background:transparent;border-color:transparent}

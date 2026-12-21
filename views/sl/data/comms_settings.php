@@ -124,7 +124,7 @@ function sl_commsChannelStatus(): array
             $prov[] = $l;
         }
     }
-    $out['sms'] = ['label' => 'SMS', 'icon' => 'i-message', 'provider' => $prov ? implode(' + ', $prov) : 'Hubtel / mNotify',
+    $out['sms'] = ['label' => 'SMS', 'icon' => 'i-sms', 'provider' => $prov ? implode(' + ', $prov) : 'Hubtel / mNotify',
         'state' => !$prov ? 'Not set up' : ($smsOn && $smsReady ? 'On' : 'Switched off'), 'ok' => $prov && $smsOn && $smsReady, 'warn' => $prov && !($smsOn && $smsReady)];
     // E-mail
     $mailer = strtoupper((string) ($cs->mailer ?? ''));

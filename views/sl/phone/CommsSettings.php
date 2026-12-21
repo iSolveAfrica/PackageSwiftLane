@@ -40,12 +40,12 @@ $money = fn($v) => trim(($co['currency'] ?? '') . ' ' . number_format((float) $v
 <?php if (!$r['enabled']): ?><div class="mx-ban warn"><i class="ic ic-sm i-pause" aria-hidden="true"></i><span>Automatic messages are paused. Switch them on under Sending rules.</span></div><?php endif; ?>
 <section class="mx-k c2" aria-label="Channels">
 <?= sl_mxKpi('wa', 'WhatsApp', $st['whatsapp']['state'], $st['whatsapp']['provider'], $st['whatsapp']['ok'] ? 'up' : ($st['whatsapp']['warn'] ? 'down' : '')) ?>
-<?= sl_mxKpi('message', 'SMS', $st['sms']['state'], $st['sms']['provider'], $st['sms']['ok'] ? 'up' : ($st['sms']['warn'] ? 'down' : '')) ?>
+<?= sl_mxKpi('sms', 'SMS', $st['sms']['state'], $st['sms']['provider'], $st['sms']['ok'] ? 'up' : ($st['sms']['warn'] ? 'down' : '')) ?>
 <?= sl_mxKpi('mail', 'E-mail', $st['email']['state'], $st['email']['provider'] . ($em['from'] !== '' ? ' · ' . $em['from'] : ''), $st['email']['ok'] ? 'up' : '') ?>
 <?= sl_mxKpi('dollar', 'Spent this month', $co['currency'] !== '' || $co['total'] > 0 ? $money($co['total']) : '—', $co['currency'] === '' ? 'no rates entered yet' : 'WhatsApp ' . number_format((float) $co['spent']['whatsapp'], 2) . ' · SMS ' . number_format((float) $co['spent']['sms'], 2)) ?>
 </section>
 <div class="na-chips">
-<a href="#s-wa"><i class="ic ic-sm i-wa" aria-hidden="true"></i>WhatsApp</a><a href="#s-sms"><i class="ic ic-sm i-message" aria-hidden="true"></i>SMS</a><a href="#s-mail"><i class="ic ic-sm i-mail" aria-hidden="true"></i>E-mail</a><a href="#s-rules"><i class="ic ic-sm i-bolt" aria-hidden="true"></i>Sending rules</a><a href="#s-consent"><i class="ic ic-sm i-shield" aria-hidden="true"></i>Consent and opt-out</a><a href="#king"><i class="ic ic-sm i-ai" aria-hidden="true"></i><?= h($kg['name']) ?> (WhatsApp bot)</a><a href="<?= h($co['url']) ?>"><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Costs</a><a href="#s-test"><i class="ic ic-sm i-send" aria-hidden="true"></i>Test send</a>
+<a href="#s-wa"><i class="ic ic-sm i-wa" aria-hidden="true"></i>WhatsApp</a><a href="#s-sms"><i class="ic ic-sm i-sms" aria-hidden="true"></i>SMS</a><a href="#s-mail"><i class="ic ic-sm i-mail" aria-hidden="true"></i>E-mail</a><a href="#s-rules"><i class="ic ic-sm i-bolt" aria-hidden="true"></i>Sending rules</a><a href="#s-consent"><i class="ic ic-sm i-shield" aria-hidden="true"></i>Consent and opt-out</a><a href="#king"><i class="ic ic-sm i-ai" aria-hidden="true"></i><?= h($kg['name']) ?> (WhatsApp bot)</a><a href="<?= h($co['url']) ?>"><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Costs</a><a href="#s-test"><i class="ic ic-sm i-send" aria-hidden="true"></i>Test send</a>
 </div>
 
 <div class="mx-sec" id="s-wa"><h2>WhatsApp</h2><small><?= h($st['whatsapp']['provider']) ?></small></div>

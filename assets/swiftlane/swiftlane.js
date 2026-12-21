@@ -676,4 +676,27 @@
       pending = requestAnimationFrame(function () { pending = 0; document.querySelectorAll('[data-carpick]').forEach(function (r) { if (!r.__carpick) bind(r); }); });
     }).observe(document.documentElement, { childList: true, subtree: true });
   })();
+  // ---- dangerous goods switch and its optional tags (helpers/dg_tags.php) ----
+  (function () {
+    function addTyped(inp) {
+      var v = inp.value.replace(/[,<>]+/g, ' ').replace(/\s+/g, ' ').trim(); inp.value = '';
+      if (!v) return;
+      var list = inp.closest('[data-dg-list]'), boxes = list.querySelectorAll('.sl-dgt input');
+      for (var i = 0; i < boxes.length; i++) if (boxes[i].value.toLowerCase() === v.toLowerCase()) { boxes[i].checked = true; return; }
+      var chip = list.querySelector('.sl-dgt').cloneNode(true), cb = chip.querySelector('input'), sp = chip.querySelector('span');
+      cb.setAttribute('value', v); cb.checked = true;
+      sp.querySelector('.ic').className = 'ic ic-sm i-dg-tag'; sp.lastChild.textContent = v;
+      list.insertBefore(chip, inp.parentNode);
+    }
+    document.addEventListener('change', function (e) {
+      var t = e.target; if (!t.matches) return;
+      if (t.matches('[data-dg-flag]')) {
+        var root = t.closest('[data-dg]'), tags = root.querySelector('[data-dg-tags]');
+        root.classList.toggle('on', t.checked); if (tags) tags.hidden = !t.checked;
+      } else if (t.matches('[data-dg-new]')) addTyped(t);
+    });
+    document.addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' || e.key === ',') && e.target.matches && e.target.matches('[data-dg-new]')) { e.preventDefault(); addTyped(e.target); }
+    });
+  })();
 })();

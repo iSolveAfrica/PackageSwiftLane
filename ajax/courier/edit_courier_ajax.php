@@ -434,6 +434,7 @@ if (empty($errors)) {
     );
 
     $updateShip = cdp_updateCourierShipment($dataShipment);
+    if ($updateShip) { require_once __DIR__ . '/../../helpers/dg_tags.php'; cdp_dgSave((int) $shipment_id, $_POST); }
     if (cdp_pickupCodeGatedStatus(intval($_POST['status_courier'] ?? 0))) {
         cdp_pickupCodeConsume('air', [(int) $shipment_id], (int) ($_SESSION['userid'] ?? 0));
     }

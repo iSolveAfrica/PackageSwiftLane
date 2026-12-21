@@ -35,7 +35,7 @@ $sw = function (string $name, string $label, bool $on, string $icon, string $sub
 <div class="mx-sec"><h2>Shipment updates by</h2></div>
 <section class="mx-card mx-tgs">
 <?= $sw('whatsapp', 'WhatsApp', !empty($p['whatsapp']), 'message', (string) ($d['phone'] ?? '')) ?>
-<?= $sw('sms', 'SMS', !empty($p['sms']), 'phone', (string) ($d['phone'] ?? '')) ?>
+<?= $sw('sms', 'SMS', !empty($p['sms']), 'sms', (string) ($d['phone'] ?? '')) ?>
 <?= $sw('email', 'E-mail', !empty($p['email']), 'mail', (string) ($d['email'] ?? '')) ?>
 </section>
 <div class="mx-sec"><h2>Which updates</h2><small class="b4-sm"><span data-pf-count><?= $onN ?></span> of <?= count($events) ?> on</small></div>

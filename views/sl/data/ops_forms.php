@@ -241,6 +241,7 @@ function sl_shipFormData($user, $core, string $mode, int $id = 0): array
                 $v[$k] = (int) $o->$k;
             }
         }
+        $v['dg_tags'] = (string) ($o->dg_tags ?? '');
         $v['order_date'] = substr((string) ($o->order_datetime ?? date('Y-m-d')), 0, 10);
         $v['price_lb'] = (float) ($o->value_weight ?? 0) > 0 ? (float) $o->value_weight : $v['price_lb'];
         $v['insured_value'] = (float) ($o->total_insured_value ?? 0);

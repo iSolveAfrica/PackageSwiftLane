@@ -112,10 +112,6 @@
   $('[data-pns-track-add]').addEventListener('click', function () { flushTrack(); tInput.focus(); });
   renderTracks(); if (tracks.length) detectPrealert();
 
-  // ---- dangerous goods ----
-  var dBox = $('[data-pns-danger-box]'), dCb = $('[data-pns-danger]');
-  dCb.addEventListener('change', function () { dBox.classList.toggle('on', dCb.checked); });
-
   // ---- items ----
   var items = [], rowsBox = $('[data-pns-rows]');
   var iv = function (k) { return $('[data-pns-i="' + k + '"]'); };

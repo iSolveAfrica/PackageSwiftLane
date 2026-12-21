@@ -45,6 +45,7 @@ h1,h2,h3,h4,p{margin:0}
 .i-chart{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M3 3v18h18'/><path d='m7 15 4-4 3 3 5-6'/></svg>")}
 .i-clock{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></svg>")}
 .i-message{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M21 12a8 8 0 0 1-11.7 7L3 21l2-5.500A8 8 0 1 1 21 12z'/></svg>")}
+.i-sms{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='5.500' y='2.500' width='13' height='19' rx='3'/><path d='M9 7.500h6M9 10.500h6M9 13.500h3.500M11 18.300h2'/></svg>")}
 .i-sliders{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0'/><circle cx='15' cy='6' r='2'/><circle cx='9' cy='12' r='2'/><circle cx='17' cy='18' r='2'/></svg>")}
 .i-tag{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z'/><circle cx='8' cy='8' r='1.5'/></svg>")}
 .i-bell{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.300 21a2 2 0 0 0 3.400 0'/></svg>")}
@@ -875,3 +876,52 @@ tr.cs-row[data-href]{cursor:pointer}tr.cs-row[data-href]:hover>td{background:var
 .sl-carpick.is-invalid .sl-carpick-grid{outline:2px solid var(--red,#d33);outline-offset:4px;border-radius:12px}
 @media (max-width:520px){.sl-carpick-grid,.sl-carpick.sm .sl-carpick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (forced-colors:active){.sl-carpick-opt.on{outline:3px solid Highlight}}
+.i-dg-perfume{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='5' y='10' width='14' height='11' rx='3'/><path d='M9.500 10V7h5v3M10.500 7V4h3v3M17 4.500h.01M19.500 3h.01M19.500 6h.01M9 15.500h6'/></svg>")}
+.i-dg-spray{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='7' y='10' width='9' height='11.500' rx='2'/><path d='M8.500 10a3 3 0 0 1 6 0M10 7V4h3v3M7 14.500h9M17 4h.01M20 2.800h.01M20 5.600h.01'/></svg>")}
+.i-dg-battery{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='2.500' y='7.500' width='16' height='9' rx='2.500'/><path d='M21.500 10.500v3M6.500 10.500v3M10 10.500v3M13.500 10.500v3'/></svg>")}
+.i-dg-power{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='6' y='2.500' width='12' height='19' rx='3'/><path d='M12.800 7.500 10 12.200h4l-2.800 4.700'/></svg>")}
+.i-dg-polish{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M10 10.500 10.600 3h2.800l.6 7.500'/><path d='M8 10.500h8a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-6.500a2 2 0 0 1 2-2zM6 15.500h12'/></svg>")}
+.i-dg-bottle{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M10 2.500h4M10.500 2.500v5.300C8.800 8.800 8 10.200 8 12v7.500a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V12c0-1.800-.8-3.200-2.500-4.200V2.500M8 13h8M8 17.500h8'/></svg>")}
+.i-dg-paint{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4.500 8.500h15l-1 11a2 2 0 0 1-2 1.800h-9a2 2 0 0 1-2-1.800z'/><path d='M5.500 8.500a6.500 5.500 0 0 1 13 0M9 8.500v4.300a1.300 1.300 0 0 0 2.600 0V11a1.300 1.300 0 0 1 2.600 0'/></svg>")}
+.i-dg-flame{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2.500c.6 3.500 5.500 5.700 5.500 11.200a5.500 5.500 0 0 1-11 0c0-2.200 1-3.700 2.200-4.900.3 1.500 1 2.300 1.900 2.700C10.200 8 10.700 5 12 2.500z'/></svg>")}
+.i-dg-gas{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M7 11a5 5 0 0 1 10 0v8a2.500 2.500 0 0 1-2.500 2.500h-5A2.500 2.500 0 0 1 7 19zM10.500 6.200V4h3v2.200M8.500 4h7M7 14.500h10'/></svg>")}
+.i-dg-flask{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M9 2.500h6M10 2.500v6.200L4.800 18a2.300 2.300 0 0 0 2 3.500h10.400a2.300 2.300 0 0 0 2-3.500L14 8.700V2.500M7.500 14.500h9'/></svg>")}
+.i-dg-magnet{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4.500 4h4.500v8a3 3 0 0 0 6 0V4h4.500v8a7.500 7.500 0 0 1-15 0zM4.500 8H9M15 8h4.500'/></svg>")}
+.i-dg-vape{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='2.500' y='14' width='19' height='5.500' rx='2'/><path d='M8 14v5.500M17.500 16.800h.01M13 10.500c0-2 3-1.800 3-3.800s-2-1.700-2-3.700M18.500 10.500c0-1.500 1.500-1.600 1.500-3.200'/></svg>")}
+.i-dg-tag{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M3.500 11.500v-6a2 2 0 0 1 2-2h6l9 9a2 2 0 0 1 0 2.800l-5.200 5.200a2 2 0 0 1-2.800 0zM8 8h.01'/></svg>")}
+
+/* Dangerous goods (helpers/dg_tags.php): amber so it is noticed, red once it is switched on, then optional tags. */
+.sl-dg{--dg:var(--amber-ink);border:1.5px solid color-mix(in srgb,var(--dg) 45%,var(--line));border-radius:16px;background:var(--amber-bg);overflow:hidden;transition:border-color .15s,background .15s}
+.sl-dg.on{--dg:var(--red-ink);background:var(--red-bg);border-color:var(--dg)}
+.sl-dg-main{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}
+.sl-dg-ic{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;flex:none;color:var(--dg);background:color-mix(in srgb,var(--dg) 14%,var(--card))}
+.sl-dg.on .sl-dg-ic{background:var(--dg);color:var(--inverse)}
+.sl-dg-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;color:var(--ink)}
+.sl-dg-tx b{font-weight:600;font-size:15.5px;color:var(--dg)}
+.sl-dg-tx small{font-size:13.5px;line-height:1.35;color:var(--muted)}
+.sl-dg-main>input{position:absolute;opacity:0;width:1px;height:1px;margin:0;right:30px}
+.sl-dg-sw{position:relative;flex:none;width:44px;height:26px;border-radius:999px;background:color-mix(in srgb,var(--dg) 30%,var(--card));transition:background .15s}
+.sl-dg-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.sl-dg-main>input:checked+.sl-dg-sw{background:var(--dg)}
+.sl-dg-main>input:checked+.sl-dg-sw::after{transform:translateX(18px)}
+.sl-dg-main>input:focus-visible+.sl-dg-sw{outline:2px solid var(--ink);outline-offset:2px}
+.sl-dg-tags{display:flex;flex-direction:column;gap:8px;padding:0 14px 14px}
+.sl-dg-tags[hidden]{display:none}
+.sl-dg-q{font-size:14px;font-weight:500;color:var(--ink)}
+.sl-dg-q span{font-weight:400;color:var(--muted);margin-left:4px}
+.sl-dg-list{display:flex;flex-wrap:wrap;gap:7px}
+.sl-dgt{position:relative;display:inline-flex;cursor:pointer}
+.sl-dgt>input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.sl-dgt>span,.sl-dg-new{display:inline-flex;line-height:1;align-items:center;gap:6px;height:34px;padding:0 13px 0 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dg) 28%,var(--line));background:var(--card);color:var(--ink);font-size:14px;white-space:nowrap;transition:background .12s,color .12s}
+.sl-dgt>span .ic{color:var(--dg)}
+.sl-dgt:hover>span{border-color:var(--dg)}
+.sl-dgt>input:checked+span{background:var(--dg);border-color:var(--dg);color:var(--inverse)}
+.sl-dgt>input:checked+span .ic{color:inherit}
+.sl-dgt>input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+.sl-dg-new{border-style:dashed;color:var(--muted);padding-right:8px}
+.sl-dg-new:focus-within{border-color:var(--dg);border-style:solid}
+.sl-dg .sl-dg-new input{width:116px;min-width:0;height:30px;min-height:0;padding:0;border:0;background:none;box-shadow:none;outline:0;color:var(--ink);font:inherit}
+.sl-dgbs{display:flex;flex-wrap:wrap;gap:6px}
+.sl-dgb{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px 0 8px;border-radius:999px;background:var(--red-bg);color:var(--red-ink);font-size:13.5px;white-space:nowrap}
+@media (pointer:coarse){.sl-dgt>span,.sl-dg-new{height:40px;padding-left:12px;padding-right:15px}.sl-dg .sl-dg-new input{height:36px;font-size:16px}}
+@media (forced-colors:active){.sl-dgt>input:checked+span{outline:2px solid Highlight}.sl-dg.on{border-width:3px}}

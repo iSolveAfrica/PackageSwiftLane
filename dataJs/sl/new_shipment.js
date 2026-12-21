@@ -246,17 +246,11 @@
   $('[data-ns-track-box]').addEventListener('click', function (e) { if (e.target === this) trackInput.focus(); });
   if (tracks.length) detectPrealert();
 
-  // ---- dangerous goods ----
-  var dangerBox = $('[data-ns-danger-box]'), dangerCb = $('[data-ns-danger]');
-  var paintDanger = function () { dangerBox.classList.toggle('on', dangerCb.checked); };
-  dangerCb.addEventListener('change', paintDanger);
-  paintDanger();
-
   // ---- items ----
   var tb = $('[data-ns-items]');
   var tpl = tb.querySelector('[data-ns-item]').cloneNode(true);
   $('[data-ns-add]').addEventListener('click', function () { var r = tpl.cloneNode(true); r.querySelectorAll('input').forEach(function (i) { i.value = i.getAttribute('data-k') === 'qty' ? '1' : ''; }); tb.appendChild(r); r.querySelector('[data-k="description"]').focus(); quote(); });
-  tb.addEventListener('click', function (e) { var b = e.target.closest('[data-ns-rm]'); if (!b) return; if (tb.children.length > 1) b.closest('tr').remove(); else b.closest('tr').querySelectorAll('input').forEach(function (i) { i.value = i.getAttribute('data-k') === 'qty' ? '1' : ''; }); quote(); });
+  tb.addEventListener('click', function (e) { var b = e.target.closest('[data-ns-rm]'); if (!b) return; if (tb.children.length > 1) b.closest('[data-ns-item]').remove(); else b.closest('[data-ns-item]').querySelectorAll('input').forEach(function (i) { i.value = i.getAttribute('data-k') === 'qty' ? '1' : ''; }); quote(); });
   function items() {
     return Array.prototype.map.call(tb.querySelectorAll('[data-ns-item]'), function (tr) {
       var v = function (k) { var i = tr.querySelector('[data-k="' + k + '"]'); return i ? i.value : ''; };

@@ -20,7 +20,7 @@
         var cfg; try { cfg = JSON.parse(cfgEl.textContent); } catch (e) { return; }
         var AJAX = cfg.ajax, AI = cfg.ai || {}, KING = AI.name || 'Mr. GEE', CAN = !!cfg.canEdit;
         var TYPES = cfg.types || {}, CHS = cfg.channels || {}, INV = cfg.invite || {};
-        var CHI = { inapp: 'i-bell', whatsapp: 'i-wa', sms: 'i-message', email: 'i-mail' };
+        var CHI = { inapp: 'i-bell', whatsapp: 'i-wa', sms: 'i-sms', email: 'i-mail' };
         window.SL_KING_NAME = KING;
         var FLASH = 'sv-flash';
 

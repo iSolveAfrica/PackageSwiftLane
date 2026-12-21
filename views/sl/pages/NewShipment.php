@@ -85,11 +85,11 @@ $unit = h($d['rates']['weight']);
           <div class="ns-notify" role="group" aria-label="Notifications">
             <span class="ns-nt-grp"><small>Sender</small>
               <label class="nt-ch <?= $d['notify']['whatsapp'] ? 'on' : '' ?>" title="WhatsApp to the sender"><input type="checkbox" class="ns-vh" name="notify_whatsapp_sender" value="1" <?= $d['notify']['whatsapp'] && ($d['prefs']['notify_whatsapp_sender'] ?? 1) ? 'checked' : '' ?> data-ns-chip><i class="ic ic-sm i-whatsapp" aria-hidden="true"></i><span class="ns-vh">WhatsApp sender</span></label>
-              <span class="nt-ch on fixed" title="SMS to the sender (always sent)"><i class="ic ic-sm i-message" aria-hidden="true"></i><span class="ns-vh">SMS sender, always sent</span></span>
+              <span class="nt-ch on fixed" title="SMS to the sender (always sent)"><i class="ic ic-sm i-sms" aria-hidden="true"></i><span class="ns-vh">SMS sender, always sent</span></span>
               <span class="nt-ch on fixed" title="Email to the sender (always sent)"><i class="ic ic-sm i-mail" aria-hidden="true"></i><span class="ns-vh">Email sender, always sent</span></span>
             </span>
             <span class="ns-nt-grp"><small>Recipient</small>
-              <label class="nt-ch <?= !empty($d['prefs']['notify_sms_receiver']) ? 'on' : '' ?>" title="SMS to the recipient"><input type="checkbox" class="ns-vh" name="notify_sms_receiver" value="1" <?= !empty($d['prefs']['notify_sms_receiver']) ? 'checked' : '' ?> data-ns-chip><i class="ic ic-sm i-message" aria-hidden="true"></i><span class="ns-vh">SMS recipient</span></label>
+              <label class="nt-ch <?= !empty($d['prefs']['notify_sms_receiver']) ? 'on' : '' ?>" title="SMS to the recipient"><input type="checkbox" class="ns-vh" name="notify_sms_receiver" value="1" <?= !empty($d['prefs']['notify_sms_receiver']) ? 'checked' : '' ?> data-ns-chip><i class="ic ic-sm i-sms" aria-hidden="true"></i><span class="ns-vh">SMS recipient</span></label>
             </span>
           </div>
         </div>
@@ -106,7 +106,7 @@ $unit = h($d['rates']['weight']);
 
       <!-- Step 1 -->
       <section class="sl-card col g16 ns-s1">
-        <div class="row between"><h2 class="sl-ct">Sender and recipient</h2><span class="sl-badge">Step 1 of 4</span></div>
+        <div class="row between"><h2 class="sl-ct">Sender and recipient</h2><span class="sl-badge">Step 1 of 5</span></div>
         <?php if ($client): ?>
         <div class="col g12 ns-party ns-sender">
           <input type="hidden" name="sender_id" value="<?= (int) $d['me']['id'] ?>">
@@ -152,7 +152,7 @@ $unit = h($d['rates']['weight']);
 
       <!-- Step 2 -->
       <section class="sl-card col g16 ns-s2">
-        <div class="row between"><h2 class="sl-ct">Tracking and items</h2><span class="sl-badge">Step 2 of 4</span></div>
+        <div class="row between"><h2 class="sl-ct">Carrier and tracking</h2><span class="sl-badge">Step 2 of 5</span></div>
         <input type="hidden" name="order_item_category" value="<?= (int) $df['order_item_category'] ?>">
         <input type="hidden" name="agency" value="<?= (int) $df['agency'] ?>"><input type="hidden" name="origin_off" value="<?= (int) $df['origin_off'] ?>"><input type="hidden" name="order_package" value="<?= (int) $df['order_package'] ?>"><input type="hidden" name="order_payment_method" value="<?= (int) $df['order_payment_method'] ?>"><input type="hidden" name="order_deli_time" value="<?= (int) $df['order_deli_time'] ?>"><input type="hidden" name="order_service_options" value="<?= (int) $df['order_service_options'] ?>"><input type="hidden" name="order_date" value="<?= h($d['today']) ?>"><input type="hidden" name="estimated_eta" value="">
         <input type="hidden" name="driver_id" value="0">
@@ -175,32 +175,33 @@ $unit = h($d['rates']['weight']);
           <textarea name="tracking_number" data-ns-track-value hidden><?= h($pa['tracking'] ?? '') ?></textarea>
         </div>
 
-        <div class="ns-danger" data-ns-danger-box>
-          <input type="hidden" name="is_dangerous_good" value="0">
-          <label class="ns-danger-main">
-            <input type="checkbox" name="is_dangerous_good" value="1" data-ns-danger class="ns-check">
-            <span class="ns-danger-text"><b>Contains dangerous goods</b><span class="sm">Tick this if the parcel holds batteries, liquids, aerosols, or anything flammable or magnetic. It needs an approved declaration before it can fly.</span></span>
-          </label>
-        </div>
+        <?= cdp_dgPicker() ?>
+      </section>
 
+      <!-- Step 3: what is inside -->
+      <section class="sl-card col g16 ns-s3" aria-labelledby="ns-items-t">
+        <div class="row between"><h2 class="sl-ct" id="ns-items-t">Items in the parcel</h2><span class="sl-badge">Step 3 of 5</span></div>
+        <div class="ns-items" data-ns-items>
+          <div class="ns-item" data-ns-item>
+            <label class="sl-field ns-i-desc"><span class="sl-lab">Description</span><input class="sl-in" data-k="description" placeholder="What is inside, e.g. 2 pairs of shoes" value="<?= h($pa['desc'] ?? '') ?>"></label>
+            <label class="sl-field"><span class="sl-lab">Qty</span><input class="sl-in mono" data-k="qty" value="1" inputmode="numeric"></label>
+            <label class="sl-field"><span class="sl-lab">Weight (<?= $unit ?>)</span><input class="sl-in mono" data-k="weight" inputmode="decimal" placeholder="0.0"></label>
+            <?php if (!$client): ?><label class="sl-field"><span class="sl-lab">Custom price</span><input class="sl-in mono" data-k="custom_price" inputmode="decimal" placeholder="—" title="Price this item by a fixed amount instead of by weight"></label><?php endif; ?>
+            <label class="sl-field"><span class="sl-lab">Declared value</span><input class="sl-in mono" data-k="declared_value" inputmode="decimal" placeholder="0.00" value="<?= $pa && $pa['price'] > 0 ? h(number_format($pa['price'], 2, '.', '')) : '' ?>"></label>
+            <button type="button" class="sl-ib sm ns-i-rm" aria-label="Remove item" title="Remove item" data-ns-rm><i class="ic i-trash" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <button type="button" class="ns-additem" data-ns-add><i class="ic ic-sm i-plus" aria-hidden="true"></i>Add another item</button>
         <div class="ns-total">
           <label class="sl-field ns-ow"><span class="sl-lab">Original total weight (<?= $unit ?>)</span><input class="sl-in mono" name="package_total_weight" inputmode="decimal" placeholder="Auto from items" aria-label="Original total weight" data-ns-calc></label>
           <div class="ns-wsum" data-ns-wsum>0 <?= $unit ?> · 0 pieces</div>
         </div>
-
-        <div class="row between wrap g8"><h3 class="sl-ct">Items</h3><button type="button" class="sl-btn ghost sm" data-ns-add>Add item</button></div>
-        <div class="sl-tw"><table class="sl-table ns-items">
-          <thead><tr><th style="width:72px">Qty</th><th>Description</th><th class="num" style="width:110px">Weight (<?= $unit ?>)</th><?php if (!$client): ?><th class="num" style="width:120px">Custom price</th><?php endif; ?><th class="num" style="width:130px">Declared value</th><th style="width:48px"></th></tr></thead>
-          <tbody data-ns-items>
-            <tr data-ns-item><td><input class="sl-in mono" data-k="qty" value="1" inputmode="numeric" aria-label="Quantity"></td><td><input class="sl-in" data-k="description" placeholder="What is inside" aria-label="Description" value="<?= h($pa['desc'] ?? '') ?>"></td><td class="num"><input class="sl-in mono" data-k="weight" inputmode="decimal" placeholder="0.0" aria-label="Weight"></td><?php if (!$client): ?><td class="num"><input class="sl-in mono" data-k="custom_price" inputmode="decimal" placeholder="—" aria-label="Custom price" title="Price this item by a fixed amount instead of by weight"></td><?php endif; ?><td class="num"><input class="sl-in mono" data-k="declared_value" inputmode="decimal" placeholder="0.00" aria-label="Declared value" value="<?= $pa && $pa['price'] > 0 ? h(number_format($pa['price'], 2, '.', '')) : '' ?>"></td><td><button type="button" class="sl-ib sm" aria-label="Remove item" data-ns-rm><i class="ic i-trash" aria-hidden="true"></i></button></td></tr>
-          </tbody>
-        </table></div>
         <input type="hidden" name="packages" value="[]" data-ns-packages>
       </section>
 
-      <!-- Step 4 (photos and notes) -->
+      <!-- Step 5 (photos and notes) -->
       <section class="sl-card col g16 ns-s4">
-        <div class="row between"><h2 class="sl-ct">Photos and notes</h2><span class="sl-badge">Step 4 of 4</span></div>
+        <div class="row between"><h2 class="sl-ct">Photos and notes</h2><span class="sl-badge">Step 5 of 5</span></div>
         <div class="ns-drops">
           <label class="sl-drop" style="cursor:pointer"><i class="ic ic-lg i-upload" aria-hidden="true"></i><span class="fw5" style="color: var(--ink)">Drop files or browse</span><span class="sm" data-ns-fname>Invoices, receipts, up to 10 MB each</span><input type="file" name="filesMultiple[]" multiple accept="image/*,application/pdf" hidden data-ns-files></label>
           <label class="sl-drop" style="cursor:pointer"><i class="ic ic-lg i-image" aria-hidden="true"></i><span class="fw5" style="color: var(--ink)">Take a photo</span><span class="sm">Capture the parcel with your camera</span><input type="file" name="filesMultiple[]" accept="image/*" capture="environment" hidden data-ns-files></label>
@@ -210,10 +211,10 @@ $unit = h($d['rates']['weight']);
       </section>
     </div>
 
-    <!-- Step 3: pricing and insurance -->
+    <!-- Step 4: pricing and insurance -->
     <aside class="b col g16" aria-label="Pricing and insurance">
       <section class="sl-card col g12 ns-price">
-        <div class="row between"><h2 class="sl-ct">Pricing and insurance</h2><span class="sl-badge">Step 3 of 4</span></div>
+        <div class="row between"><h2 class="sl-ct">Pricing and insurance</h2><span class="sl-badge">Step 4 of 5</span></div>
         <?php if (!empty($d['promo'])): $pm = $d['promo']; ?>
         <div class="ns-promo" role="note"><span class="ns-promo-tag"><span aria-hidden="true">&#127881;</span>Promo</span><span><b><?= h($pm['headline']) ?></b> · <?= h($pm['offer']) ?>. Price per <?= $unit ?> is <b><?= h(sl_money($pm['now'])) ?></b> instead of <s><?= h(sl_money($pm['was'])) ?></s> until <?= h($pm['ends']) ?>.<?= $pm['code'] !== '' ? ' Code <b class="mono">' . h($pm['code']) . '</b>.' : '' ?></span></div>
         <?php endif; ?>

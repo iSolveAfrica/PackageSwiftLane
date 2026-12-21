@@ -11,7 +11,7 @@ if (!isset($d)) { $d = []; }
 $commsTab = 'commsoutbox';
 include __DIR__ . '/partials/comms_tabs.php';
 $f = $d['f'];
-$chIcon = ['whatsapp' => 'i-wa', 'sms' => 'i-message', 'email' => 'i-mail', '' => 'i-send'];
+$chIcon = ['whatsapp' => 'i-wa', 'sms' => 'i-sms', 'email' => 'i-mail', '' => 'i-send'];
 $st = $d['stats'];
 $tiles = [
     ['k' => '', 'label' => 'Everything', 'n' => $st['total'], 'cls' => ''],

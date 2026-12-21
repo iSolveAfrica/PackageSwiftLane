@@ -95,8 +95,6 @@
   }
 
   // ---- toggles ----
-  var dg = $('[data-sf-dg]');
-  if (dg) dg.addEventListener('click', function () { var on = !dg.classList.contains('on'); dg.classList.toggle('on', on); dg.setAttribute('aria-checked', on ? 'true' : 'false'); $('[name="is_dangerous_good"]').value = on ? 1 : 0; });
   var dtype = $('[data-sf-dtype]');
   dtype.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; dtype.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); $('[name="discount_type"]').value = b.getAttribute('data-v'); quote(); });
 

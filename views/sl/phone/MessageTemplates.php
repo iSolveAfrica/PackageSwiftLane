@@ -10,7 +10,7 @@ $tab = $d['tab'];
 $t = $d['cur'] ?? null;
 $editing = !empty($d['isEdit']) && $t && (isset($_GET['id']) || !empty($d['new']));
 $tabs = array_values(array_filter($d['tabs'], fn($x) => $x['k'] !== 'default' || $user->cdp_hasPermission(['manage_whatsapp_templates', 'view_tools'])));
-$icon = ['whatsapp' => 'message', 'sms' => 'phone', 'email' => 'mail'][$tab] ?? 'file';
+$icon = ['whatsapp' => 'message', 'sms' => 'sms', 'email' => 'mail'][$tab] ?? 'file';
 $title = ['whatsapp' => 'SMS & WhatsApp', 'sms' => 'SMS & WhatsApp', 'email' => 'Email templates', 'default' => 'Default templates'][$tab] ?? 'Templates';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-msg.css')) ?>">

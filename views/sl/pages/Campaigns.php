@@ -4,7 +4,7 @@
  * Data: views/sl/data/campaigns.php. Prices per channel are set in Message Costs (Developer).
  */
 if (!isset($d)) { $d = []; }
-$chL = ['email' => ['E-mail', 'i-mail'], 'sms' => ['SMS', 'i-message'], 'whatsapp' => ['WhatsApp', 'i-phone']];
+$chL = ['email' => ['E-mail', 'i-mail'], 'sms' => ['SMS', 'i-sms'], 'whatsapp' => ['WhatsApp', 'i-phone']];
 $dt = $d['detail'] ?? null;
 ?>
 <div class="sl-head"><div><h1 class="sl-title row g8"><i class="ic i-send" aria-hidden="true"></i>Campaigns</h1><p class="sl-lede">Every e-mail, SMS and WhatsApp campaign on the platform: who got it, who opened and clicked, what failed and what it cost.</p></div>

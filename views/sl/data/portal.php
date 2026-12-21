@@ -663,7 +663,7 @@ function sl_notifPrefsData($user, $core, $userData): array
     $paused = ($prefs['notif_paused'] ?? '0') === '1';
     $chMeta = [
         'whatsapp' => ['WhatsApp', 'i-message', (string) ($userData->phone ?? ''), 2],
-        'sms' => ['SMS', 'i-phone', (string) ($userData->phone ?? ''), 3],
+        'sms' => ['SMS', 'i-sms', (string) ($userData->phone ?? ''), 3],
         'email' => ['E-mail', 'i-mail', (string) ($userData->email ?? ''), 4],
     ];
     $chans = [];
@@ -686,7 +686,7 @@ function sl_notifPrefsData($user, $core, $userData): array
     $recent = [];
     if (sl_tableExists('cdb_message_log')) {
         foreach (sl_rows('SELECT channel, subject, body, created_at FROM cdb_message_log WHERE recipient_user_id = :u ORDER BY created_at DESC LIMIT 4', [':u' => $uid]) as $r) {
-            $icon = ['whatsapp' => 'i-message', 'sms' => 'i-phone', 'email' => 'i-mail'][strtolower((string) $r->channel)] ?? 'i-bell';
+            $icon = ['whatsapp' => 'i-message', 'sms' => 'i-sms', 'email' => 'i-mail'][strtolower((string) $r->channel)] ?? 'i-bell';
             $recent[] = ['icon' => $icon, 't' => mb_strimwidth(trim((string) ($r->subject ?: strip_tags((string) $r->body))), 0, 70, '…'), 'w' => sl_ago($r->created_at)];
         }
     }

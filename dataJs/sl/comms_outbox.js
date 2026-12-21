@@ -17,7 +17,7 @@
     function $(id) { return document.getElementById(id); }
     function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function toast(m, bad) { if (window.SL && SL.toast) SL.toast(m, bad); }
-    var CH_ICON = { whatsapp: 'i-wa', sms: 'i-message', email: 'i-mail' };
+    var CH_ICON = { whatsapp: 'i-wa', sms: 'i-sms', email: 'i-mail' };
     function pad(n) { return (n < 10 ? '0' : '') + n; }
     /* local calendar date, never toISOString (UTC) */
     function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }

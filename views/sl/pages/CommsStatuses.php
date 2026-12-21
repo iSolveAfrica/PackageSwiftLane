@@ -16,7 +16,7 @@ $canEdit = !empty($d['canEdit']);
 $isAdmin = !empty($d['isAdmin']);
 $ai = $d['ai'] ?? ['ok' => false, 'name' => 'Mr. GEE', 'message' => '', 'setup_url' => '', 'tones' => [], 'code' => ''];
 $king = (string) $ai['name'];
-$chs = ['whatsapp' => ['WhatsApp', 'i-wa'], 'sms' => ['SMS', 'i-message'], 'email' => ['E-mail', 'i-mail'], 'inapp' => ['In-app', 'i-bell']];
+$chs = ['whatsapp' => ['WhatsApp', 'i-wa'], 'sms' => ['SMS', 'i-sms'], 'email' => ['E-mail', 'i-mail'], 'inapp' => ['In-app', 'i-bell']];
 $stateLabel = ['drafted' => 'Drafted', 'shared' => 'Shared', 'custom' => 'Custom', 'off' => 'Off'];
 $ajax = 'ajax/comms/automation_ajax.php';
 $rows = (array) ($d['rows'] ?? []);

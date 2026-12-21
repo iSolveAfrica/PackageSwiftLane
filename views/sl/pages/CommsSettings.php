@@ -31,7 +31,7 @@ $secretPh = fn(bool $set) => $set ? '•••••••• saved - leave blan
 /** "Remove" next to a saved secret: clears it on the next save (clear_secrets). */
 $clearBtn = fn(string $name, bool $set) => $sec && $set ? '<button type="button" class="sl-btn ghost sm cs-clr" data-cs-clear="' . h($name) . '" aria-pressed="false">Remove saved</button>' : '';
 $sections = [
-    'cs-whatsapp' => ['WhatsApp', 'i-wa'], 'cs-sms' => ['SMS', 'i-message'], 'cs-email' => ['E-mail', 'i-mail'], 'cs-rules' => ['Sending rules', 'i-bolt'],
+    'cs-whatsapp' => ['WhatsApp', 'i-wa'], 'cs-sms' => ['SMS', 'i-sms'], 'cs-email' => ['E-mail', 'i-mail'], 'cs-rules' => ['Sending rules', 'i-bolt'],
     'cs-consent' => ['Consent and opt-out', 'i-shield'], 'cs-king' => [$kg['name'] . ' (WhatsApp bot)', 'i-ai'], 'cs-costs' => ['Costs', 'i-dollar'], 'cs-test' => ['Test send', 'i-send'],
 ];
 $cur = $cost['currency'];

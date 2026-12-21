@@ -12,7 +12,7 @@ $commsTab = 'commscustomers';
 include __DIR__ . '/partials/comms_tabs.php';
 $c = $d['customer'];
 $p = $d['prefs'];
-$chIcon = ['whatsapp' => 'i-wa', 'sms' => 'i-message', 'email' => 'i-mail', 'survey' => 'i-star', 'preferences' => 'i-sliders', '' => 'i-send'];
+$chIcon = ['whatsapp' => 'i-wa', 'sms' => 'i-sms', 'email' => 'i-mail', 'survey' => 'i-star', 'preferences' => 'i-sliders', '' => 'i-send'];
 $boot = ['ajax' => $d['ajax'], 'open' => preg_match('/^(log|queue|cs|dlv|in)-\d+$/', (string) ($_GET['open'] ?? '')) ? (string) $_GET['open'] : '',
     'ai' => ['ok' => !empty($d['ai']['ok']), 'code' => (string) ($d['ai']['code'] ?? ''), 'message' => (string) ($d['ai']['message'] ?? ''),
         'setup_url' => (string) ($d['ai']['setup_url'] ?? ''), 'name' => (string) ($d['ai']['assistant'] ?? 'Mr. GEE')],

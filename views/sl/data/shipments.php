@@ -507,7 +507,7 @@ function sl_shipmentDetailData($user, $core, int $id): array
         'payRef' => $s['gateway']->payment_transaction ?? ($s['charge']->number_reference ?? '—'), 'paidOn' => $o->payment_date ? sl_date($o->payment_date) : ($s['charge'] ? sl_date($s['charge']->charge_date) : '—'), 'due' => $o->due_date ? sl_date($o->due_date) : '—',
         'events' => $events, 'eventCount' => count($events),
         'driver' => $s['driver'] ? ['name' => sl_userName($s['driver']), 'ini' => sl_initials(sl_userName($s['driver'])), 'veh' => trim(($s['driver']->vehiclecode ?? '') . ' ' . ($s['driver']->enrollment ?? '')) ?: 'No vehicle on file', 'phone' => $s['driver']->phone ?? '', 'id' => (int) $s['driver']->id] : null,
-        'notes' => (string) ($o->notes ?: ($o->courier_notes ?? '')), 'dangerous' => (int) ($o->is_dangerous_good ?? 0) === 1,
+        'notes' => (string) ($o->notes ?: ($o->courier_notes ?? '')), 'dangerous' => (int) ($o->is_dangerous_good ?? 0) === 1, 'dgTags' => (int) ($o->is_dangerous_good ?? 0) === 1 ? (string) ($o->dg_tags ?? '') : '',
         'consol' => $s['eff']->in_consolidation ? ['code' => $s['eff']->consolidate_code, 'id' => $s['eff']->consolidate_id] : null,
         'pickupCode' => sl_pickupCodeInfo('air', [$id]),
         'client' => $client,
@@ -783,7 +783,7 @@ function sl_shipmentTrackingData($user, $core, int $id, string $q = ''): array
     if (in_array((int) $o->status_invoice, [2, 23], true) && !$delivered) $alerts[] = ['lvl' => 'warn', 'icon' => 'i-dollar', 't' => 'Payment outstanding', 'd' => sl_money($o->total_order) . ' due' . ($o->due_date ? ' by ' . sl_date($o->due_date) : '')];
     if (empty($s['carrier']->tracking_number)) $alerts[] = ['lvl' => 'warn', 'icon' => 'i-tag', 't' => 'No carrier tracking number', 'd' => 'Add it from the detail page so carrier scans can be matched'];
     if (in_array((int) $o->status_courier, [28, 29], true)) $alerts[] = ['lvl' => 'bad', 'icon' => 'i-ban', 't' => 'On hold', 'd' => (int) $o->status_courier === 29 ? 'Customer account on hold' : 'Held at the warehouse'];
-    if ((int) ($o->is_dangerous_good ?? 0) === 1) $alerts[] = ['lvl' => 'warn', 'icon' => 'i-alert', 't' => 'Dangerous goods', 'd' => 'Needs an approved declaration before the flight'];
+    if ((int) ($o->is_dangerous_good ?? 0) === 1) $alerts[] = ['lvl' => 'warn', 'icon' => 'i-alert', 't' => 'Dangerous goods' . (($o->dg_tags ?? '') !== '' ? ': ' . $o->dg_tags : ''), 'd' => 'Needs an approved declaration before the flight'];
     $disputes = sl_tableExists('cdb_tracking_disputes') ? sl_rows('SELECT reason, raised_at FROM cdb_tracking_disputes WHERE order_id = :id AND resolved_at IS NULL ORDER BY id DESC', [':id' => $id]) : [];
     foreach ($disputes as $x) $alerts[] = ['lvl' => 'warn', 'icon' => 'i-message', 't' => 'Disputed: ' . $x->reason, 'd' => 'Raised ' . sl_ago($x->raised_at)];
     if (!$alerts) $alerts[] = ['lvl' => 'ok', 'icon' => 'i-check', 't' => 'No exceptions', 'd' => 'Nothing needs attention on this shipment'];

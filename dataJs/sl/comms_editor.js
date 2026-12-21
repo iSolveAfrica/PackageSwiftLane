@@ -74,7 +74,7 @@
     function errText(r, d) { return (r && r.errors && r.errors.length && r.errors.join) ? r.errors.join(' ') : (r && r.message) || d || 'Something went wrong.'; }
     var CH = {
         whatsapp: { label: 'WhatsApp', icon: 'i-wa' },
-        sms: { label: 'SMS', icon: 'i-message' },
+        sms: { label: 'SMS', icon: 'i-sms' },
         email: { label: 'E-mail', icon: 'i-mail' }
     };
     var KING = function (o) { return (o && o.name) || window.SL_KING_NAME || 'Mr. GEE'; };

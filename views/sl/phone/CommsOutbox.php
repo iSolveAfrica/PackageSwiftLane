@@ -13,7 +13,7 @@ $st = $d['stats'];
 $cur = (string) ($st['currency'] ?? '');
 $money = fn($v) => trim($cur . ' ' . number_format((float) $v, 2));
 $ajax = $d['ajax'];
-$chIcon = ['whatsapp' => 'i-wa', 'sms' => 'i-message', 'email' => 'i-mail', 'inapp' => 'i-bell'];
+$chIcon = ['whatsapp' => 'i-wa', 'sms' => 'i-sms', 'email' => 'i-mail', 'inapp' => 'i-bell'];
 $segs = ['' => 'Everything', 'sent' => 'Sent', 'failed' => 'Failed', 'skipped' => 'Not sent', 'waiting' => 'Waiting', 'cancelled' => 'Cancelled', 'received' => 'Received'];
 $segN = ['failed' => (int) $st['failed'], 'waiting' => (int) $st['waiting']];
 $detail = null;

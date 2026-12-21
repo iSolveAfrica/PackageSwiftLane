@@ -448,6 +448,7 @@ if (empty($errors)) {
 
     $shipment_id = $uid_claim['ok'] ? cdp_insertCourierShipment($dataShipment) : null;
     if ($shipment_id !== null) { require_once __DIR__ . '/../../helpers/pickup_code.php'; cdp_pickupCodeAssignOnCreate('air', (int) $shipment_id); }
+    if ($shipment_id !== null) { require_once __DIR__ . '/../../helpers/dg_tags.php'; cdp_dgSave((int) $shipment_id, $_POST); }
 
     if ($shipment_id !== null) {
         $uid_verify = cdp_uidVerifySaved('order_no', $shipment_id, $_POST['order_no']);

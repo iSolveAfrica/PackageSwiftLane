@@ -9,7 +9,7 @@ $cur = $d['cur'];
 $ch = $d['channel'];
 $ai = $d['ai'];
 $king = $ai['name'];
-$chIcon = ['email' => 'i-mail', 'sms' => 'i-phone', 'whatsapp' => 'i-message', 'inapp' => 'i-bell'];
+$chIcon = ['email' => 'i-mail', 'sms' => 'i-sms', 'whatsapp' => 'i-message', 'inapp' => 'i-bell'];
 $stateLabel = ['draft' => 'Drafted', 'builtin' => 'Built-in', 'custom' => 'Custom', 'off' => 'Off', 'on' => 'On', 'na' => 'Not sent'];
 $stateTitle = ['draft' => 'Drafted for this status (sent)', 'builtin' => 'Old shared / built-in message', 'custom' => 'Custom (your saved message)', 'off' => 'Switched off', 'on' => 'On', 'na' => 'Not sent'];
 $ed = $cur ? $d['editor'][$ch] : null;

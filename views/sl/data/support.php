@@ -41,7 +41,7 @@ function sl_csPrioCls(string $p): string
 
 function sl_csChan(string $c): array
 {
-    $m = ['web' => ['g', 'message'], 'portal' => ['y', 'globe'], 'staff' => ['n', 'user'], 'email' => ['v', 'at'], 'whatsapp' => ['g', 'message'], 'sms' => ['b', 'phone'], 'phone' => ['b', 'phone']];
+    $m = ['web' => ['g', 'message'], 'portal' => ['y', 'globe'], 'staff' => ['n', 'user'], 'email' => ['v', 'at'], 'whatsapp' => ['g', 'message'], 'sms' => ['b', 'sms'], 'phone' => ['b', 'phone']];
     return $m[$c] ?? ['n', 'message'];
 }
 
@@ -424,7 +424,7 @@ function sl_csChannelHealth(): array
         ['label' => 'Support request form', 'icon' => 'inbox', 'cls' => 'y', 'state' => 'ON', 'pill' => 'delivered', 'detail' => 'Help & Support › New request'],
         ['label' => 'E-mail · outgoing updates', 'icon' => 'at', 'cls' => 'v', 'state' => $emailOk ? 'ON' : 'SETUP', 'pill' => $emailOk ? 'delivered' : 'pending', 'detail' => $emailOk ? 'Uses Settings › Email' : 'Set up the mail server first'],
         ['label' => 'WhatsApp · outgoing updates', 'icon' => 'message', 'cls' => 'g', 'state' => in_array('whatsapp', explode(',', cdp_csSetting('notify_channels', 'email')), true) ? 'ON' : 'OFF', 'pill' => in_array('whatsapp', explode(',', cdp_csSetting('notify_channels', 'email')), true) ? 'delivered' : 'pending', 'detail' => 'Settings › WhatsApp provider'],
-        ['label' => 'SMS · outgoing updates', 'icon' => 'phone', 'cls' => 'b', 'state' => in_array('sms', explode(',', cdp_csSetting('notify_channels', 'email')), true) ? 'ON' : 'OFF', 'pill' => in_array('sms', explode(',', cdp_csSetting('notify_channels', 'email')), true) ? 'delivered' : 'pending', 'detail' => 'Settings › SMS provider'],
+        ['label' => 'SMS · outgoing updates', 'icon' => 'sms', 'cls' => 'b', 'state' => in_array('sms', explode(',', cdp_csSetting('notify_channels', 'email')), true) ? 'ON' : 'OFF', 'pill' => in_array('sms', explode(',', cdp_csSetting('notify_channels', 'email')), true) ? 'delivered' : 'pending', 'detail' => 'Settings › SMS provider'],
         ['label' => 'Incoming e-mail / WhatsApp into tickets', 'icon' => 'link', 'cls' => 'n', 'state' => 'SOON', 'pill' => 'onway', 'detail' => 'Needs a provider webhook'],
     ];
 }

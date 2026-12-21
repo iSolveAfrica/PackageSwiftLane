@@ -10,7 +10,7 @@
 if (!isset($d)) { $d = []; }
 $commsTab = 'commssend';
 include __DIR__ . '/partials/comms_tabs.php';
-$chs = ['whatsapp' => ['WhatsApp', 'i-wa'], 'sms' => ['SMS', 'i-message'], 'email' => ['E-mail', 'i-mail'], 'inapp' => ['In-app', 'i-bell']];
+$chs = ['whatsapp' => ['WhatsApp', 'i-wa'], 'sms' => ['SMS', 'i-sms'], 'email' => ['E-mail', 'i-mail'], 'inapp' => ['In-app', 'i-bell']];
 $boot = $d;
 unset($boot['canvas']);
 ?>

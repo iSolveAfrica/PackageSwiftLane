@@ -71,6 +71,12 @@ $opts = function (array $rows, string $labelKey, $cur, string $empty = ''): stri
 <div class="mx-fld"><span id="ns-track-label">Tracking from store</span>
 <div class="ns-chips mx-nschips" data-ns-track-box role="group" aria-labelledby="ns-track-label"><span class="ns-chip-list" data-ns-track-chips role="list" aria-live="polite"></span><input class="ns-chip-input mono" data-ns-track-input placeholder="Scan or type, then Enter" autocomplete="off" autocapitalize="characters" enterkeyhint="enter" aria-label="Add a tracking number"></div>
 <textarea name="tracking_number" data-ns-track-value hidden><?= h($pa['tracking'] ?? '') ?></textarea></div>
+<?= cdp_dgPicker() ?>
+
+</section>
+
+<div class="mx-sec" id="ns-items"><h2>Items in the parcel</h2></div>
+<section class="mx-card mx-form ns-itemcard">
 <div class="mx-nsitems"><table><tbody data-ns-items>
 <tr data-ns-item><td class="mx-nsdesc"><label class="mx-fld"><span>Description</span><input data-k="description" placeholder="What is inside" value="<?= h($pa['desc'] ?? '') ?>"></label></td><td><label class="mx-fld"><span>Pieces</span><input class="mono" data-k="qty" value="1" inputmode="numeric"></label></td><td><label class="mx-fld"><span>Weight (<?= h($unit) ?>)</span><input class="mono" data-k="weight" inputmode="decimal" placeholder="0.0"></label></td><td><label class="mx-fld"><span>Declared value</span><input class="mono" data-k="declared_value" inputmode="decimal" placeholder="0.00" value="<?= $pa && $pa['price'] > 0 ? h(number_format($pa['price'], 2, '.', '')) : '' ?>"></label></td><td><label class="mx-fld"><span>Custom price</span><input class="mono" data-k="custom_price" inputmode="decimal" placeholder="—" title="Price this item by a fixed amount instead of by weight"></label></td><td class="mx-nsrm"><button type="button" class="mx-chipbtn" data-ns-rm aria-label="Remove item"><i class="ic ic-sm i-trash" aria-hidden="true"></i></button></td></tr>
 </tbody></table></div>
@@ -78,7 +84,10 @@ $opts = function (array $rows, string $labelKey, $cur, string $empty = ''): stri
 <input type="hidden" name="packages" value="[]" data-ns-packages>
 <label class="mx-fld"><span>Original total weight (<?= h($unit) ?>)</span><input class="mono" name="package_total_weight" inputmode="decimal" placeholder="Auto from items" data-ns-calc></label>
 <p class="mx-note" data-ns-wsum>0 <?= h($unit) ?> · 0 pieces</p>
-<div class="mx-nsdanger" data-ns-danger-box><input type="hidden" name="is_dangerous_good" value="0"><label class="mx-chk"><input type="checkbox" name="is_dangerous_good" value="1" data-ns-danger> Contains dangerous goods (batteries, liquids, aerosols)</label></div>
+</section>
+
+<div class="mx-sec"><h2>Photos and notes</h2></div>
+<section class="mx-card mx-form">
 <label class="mx-fld"><span>Photo</span><input type="file" name="filesMultiple[]" accept="image/*" capture="environment" data-ns-files></label>
 <label class="mx-fld"><span>Invoices or receipts</span><input type="file" name="filesMultiple[]" multiple accept="image/*,application/pdf" data-ns-files></label>
 <input type="file" name="filesVideo[]" accept="video/*" hidden data-ns-files><span data-ns-fname hidden></span>

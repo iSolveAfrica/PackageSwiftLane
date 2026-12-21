@@ -59,17 +59,10 @@
 .ns-tchip-x{width:24px;height:24px;border-radius:999px;border:0;background:transparent;color:var(--muted);font-size:17px;line-height:1;cursor:pointer}
 .ns-tchip-x:hover{background:var(--hover);color:var(--ink)}
 .ns-chip-input{flex:1 1 220px;min-width:180px;height:34px;border:0;background:transparent;font-size:16px;color:var(--ink);outline:none}
-.ns-danger{border:1px solid var(--line-2);border-radius:14px;padding:14px 16px;background:var(--card)}
-.ns-danger-main{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
-.ns-danger-text{display:flex;flex-direction:column;gap:3px}
-.ns-check{width:22px;height:22px;margin-top:1px;accent-color:var(--red-ink,#b42318);flex:0 0 auto}
-.ns-danger.on{border-color:var(--red-ink,#b42318);background:var(--red-bg,var(--card))}
-.ns-danger.on .ns-danger-text b{color:var(--red-ink,#b42318)}
 .ns-total{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:var(--active)}
 .ns-ow{min-width:220px;max-width:340px;flex:1 1 220px}
 .ns-ow .sl-in{max-width:200px}
 .ns-wsum{font-weight:600;font-variant-numeric:tabular-nums}
-.ns-items td{vertical-align:middle}
 .ns-drops{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .ns-price{position:sticky;top:12px}
 .ns-notify{display:flex;flex-wrap:wrap;gap:6px}
@@ -107,11 +100,11 @@
 .ns-notify .nt-ch:focus-within{outline:2px solid var(--ink);outline-offset:2px}
 .ns-chips:focus-within{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 12%,transparent)}
 .ns-tchip-x:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
-/* One column below desktop: keep the steps in order 1, 2, 3 (pricing), 4. */
+/* One column below desktop: keep the steps in order 1, 2, 3 (items), 4 (pricing), 5. */
 @media (max-width:1180px){
   .ns-form .split>.a{display:contents}
   .ns-form .split>.a>section,.ns-form .split>.b{flex:1 1 100%}
-  .ns-form .ns-s1{order:1}.ns-form .ns-s2{order:2}.ns-form .split>.b{order:3}.ns-form .ns-s4{order:4}
+  .ns-form .ns-s1{order:1}.ns-form .ns-s2{order:2}.ns-form .ns-s3{order:3}.ns-form .split>.b{order:4}.ns-form .ns-s4{order:5}
   .ns-price{position:static}
 }
 .ns-unsaved{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:13px}.ns-unsaved small{flex-basis:100%;color:var(--muted)}
@@ -122,17 +115,18 @@
 .ns-top{--ns-c:#2F7FC8}
 .ns-s1{--ns-c:#16938A}
 .ns-s2{--ns-c:#5466CF}
+.ns-s3{--ns-c:#1F8FA8}
 .ns-price{--ns-c:#2E9466}
 .ns-s4{--ns-c:#6B7A90}
-.sl-card.ns-top,.sl-card.ns-s1,.sl-card.ns-s2,.sl-card.ns-price,.sl-card.ns-s4{
+.sl-card.ns-top,.sl-card.ns-s1,.sl-card.ns-s2,.sl-card.ns-s3,.sl-card.ns-price,.sl-card.ns-s4{
   border:2px solid color-mix(in srgb,var(--ns-c) 72%,var(--line));
   background:linear-gradient(180deg,color-mix(in srgb,var(--ns-c) 7%,var(--card)) 0,var(--card) 140px);
   box-shadow:0 0 0 3px color-mix(in srgb,var(--ns-c) 10%,transparent);
 }
-.ns-s1>.row:first-child .sl-ct,.ns-s2>.row:first-child .sl-ct,.ns-price>.row:first-child .sl-ct,.ns-s4>.row:first-child .sl-ct{display:flex;align-items:center;gap:8px}
-.ns-s1>.row:first-child .sl-ct::before,.ns-s2>.row:first-child .sl-ct::before,.ns-price>.row:first-child .sl-ct::before,.ns-s4>.row:first-child .sl-ct::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--ns-c);flex:none}
-.ns-s1>.row:first-child .sl-badge,.ns-s2>.row:first-child .sl-badge,.ns-price>.row:first-child .sl-badge,.ns-s4>.row:first-child .sl-badge{background:color-mix(in srgb,var(--ns-c) 14%,var(--card));color:color-mix(in srgb,var(--ns-c) 78%,var(--ink));border-color:transparent}
-@media (forced-colors:active){.sl-card.ns-top,.sl-card.ns-s1,.sl-card.ns-s2,.sl-card.ns-price,.sl-card.ns-s4{border:2px solid CanvasText;box-shadow:none}}
+.ns-s1>.row:first-child .sl-ct,.ns-s2>.row:first-child .sl-ct,.ns-s3>.row:first-child .sl-ct,.ns-price>.row:first-child .sl-ct,.ns-s4>.row:first-child .sl-ct{display:flex;align-items:center;gap:8px}
+.ns-s1>.row:first-child .sl-ct::before,.ns-s2>.row:first-child .sl-ct::before,.ns-s3>.row:first-child .sl-ct::before,.ns-price>.row:first-child .sl-ct::before,.ns-s4>.row:first-child .sl-ct::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--ns-c);flex:none}
+.ns-s1>.row:first-child .sl-badge,.ns-s2>.row:first-child .sl-badge,.ns-s3>.row:first-child .sl-badge,.ns-price>.row:first-child .sl-badge,.ns-s4>.row:first-child .sl-badge{background:color-mix(in srgb,var(--ns-c) 14%,var(--card));color:color-mix(in srgb,var(--ns-c) 78%,var(--ink));border-color:transparent}
+@media (forced-colors:active){.sl-card.ns-top,.sl-card.ns-s1,.sl-card.ns-s2,.sl-card.ns-s3,.sl-card.ns-price,.sl-card.ns-s4{border:2px solid CanvasText;box-shadow:none}}
 /* a running promo in the pricing card */
 .ns-promo{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;font-size:13.5px;line-height:1.45;background:linear-gradient(120deg,color-mix(in srgb,#F26B3A 14%,var(--card)),color-mix(in srgb,#E2457B 10%,var(--card)));border:1.5px solid color-mix(in srgb,#E2457B 40%,var(--line))}
 .ns-promo.alt{background:color-mix(in srgb,#F5B323 12%,var(--card));border-color:color-mix(in srgb,#E9822F 40%,var(--line))}
@@ -167,3 +161,15 @@
 .ns-quick .ns-notify .nt-ch{width:32px;height:32px;padding:0;justify-content:center;position:relative}
 .ns-quick .ns-notify .nt-ch.fixed{opacity:.7}
 .ns-num .ns-number-edit{flex:none;margin-top:0}
+
+/* Items stand in their own block: a small card per item, the description on its own line. */
+.ns-items{display:flex;flex-direction:column;gap:10px}
+.ns-item{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;padding:14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--ns-c) 28%,var(--line));background:color-mix(in srgb,var(--ns-c) 6%,var(--card))}
+.ns-item .sl-field{flex:1 1 96px;min-width:0}
+.ns-item .sl-in{width:100%;min-width:0}
+.ns-item .ns-i-desc{flex:1 0 100%}
+.ns-item .ns-i-desc+.sl-field{flex:0 1 72px}
+.ns-i-rm{flex:none;margin:0 0 4px auto}
+.ns-additem{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;border-radius:12px;border:1.5px dashed color-mix(in srgb,var(--ns-c) 55%,var(--line));background:transparent;color:color-mix(in srgb,var(--ns-c) 78%,var(--ink));font-size:15.5px;font-weight:500;cursor:pointer}
+.ns-additem:hover{background:color-mix(in srgb,var(--ns-c) 8%,var(--card))}
+.ns-additem:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
