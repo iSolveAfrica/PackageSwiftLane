@@ -44,7 +44,7 @@ $can = $d['can'];
                   <td class="mono sm"><?php if ($r['boxId']): ?><a href="<?= sl_route('ConsolidationDetail', ['id' => $r['boxId'], 'type' => 'sea']) ?>"><?= h($r['box']) ?></a><?php else: ?>—<?php endif; ?></td>
                   <td><?= (int) $r['items'] ?><span class="sub" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block"><?= h($r['what']) ?></span></td>
                   <td class="num"><?= h($r['w']) ?></td><td class="num"><?= h($r['amt']) ?></td>
-                  <td><span class="sl-pill <?= h($r['payCls']) ?>"><?= h($r['pay']) ?></span></td>
+                  <td><?= sl_payIcon($r['pay'], $r['payCls']) ?></td>
                   <td><span class="col"><span class="sl-pill <?= h($r['stCls']) ?>"><?= h($r['st']) ?></span><?php if ($r['inCon']): ?><span class="mut" style="font-size:13.5px">in consolidation</span><?php elseif ($r['driver'] !== '—'): ?><span class="mut" style="font-size:13.5px">Rider <?= h($r['driver']) ?></span><?php endif; ?></span></td>
                   <td><details class="sl-menu" data-sl-pop><summary class="sl-ib sm" aria-label="Actions for <?= h($r['trk']) ?>"><i class="ic i-more" aria-hidden="true"></i></summary><div class="pop" role="menu">
                     <?php if ($can['view'] || $d['isClient']): ?><a role="menuitem" href="<?= sl_route('PackageDetail', ['id' => $r['id']]) ?>">View details</a><?php endif; ?>

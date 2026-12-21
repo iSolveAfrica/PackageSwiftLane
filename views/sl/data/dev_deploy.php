@@ -163,6 +163,23 @@ function sl_dplDatabaseData(): array
     $d['backupsBytes'] = array_sum(array_column($d['backups'], 'bytes'));
     $last = $d['backups'][0] ?? null;
     $d['lastBackup'] = $last;
+    return sl_dplPostalData() + $d;
+}
+
+/** Data of the "Postal tracking numbers from main" card (views/sl/pages/partials/dev_postal_card.php). */
+function sl_dplPostalData(): array
+{
+    require_once CDP_ROOT . '/helpers/postal_sync.php';
+    require_once CDP_ROOT . '/helpers/database_import.php';
+    try {
+        $d['postal'] = sl_psPageData(sl_dbPdo(), (int) ($_SESSION['userid'] ?? 0));
+    } catch (Throwable $e) {
+        $d['postal'] = ['error' => $e->getMessage(), 'staged' => null, 'runs' => []];
+    }
+    $d['postalQuery'] = sl_psExportQuery();
+    $d['postalHost'] = preg_replace('/:\d+$/', '', (string) CDP_DB_HOST);
+    $d['dbName'] = CDP_DB_NAME;
+    $d['limit'] = sl_dbUploadLimit();
     return $d;
 }
 

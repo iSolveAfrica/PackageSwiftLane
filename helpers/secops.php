@@ -49,6 +49,7 @@ function sl_secopsMenu($user): array
             ['deployments', 'Deployments', 'DevDeployments', 'i-rocket', $dev('deployments'), 'Releases, pipeline and rollbacks'],
             ['infrastructure', 'Infrastructure', 'DevInfrastructure', 'i-cloud', $dev('infrastructure'), 'Server, database, disk, cron and queues'],
             ['database', 'Database', 'DevDatabase', 'i-database', $dev('database'), 'Tables, migrations and backups'],
+            ['postal', 'Postal recovery', 'DevPostal', 'i-database', $dev('database') && $dev('deployments'), 'Postal tracking numbers from main'],
             ['integrations', 'Integrations', 'DevIntegrations', 'i-puzzle', $dev('integrations'), 'GitHub, gateways and partner APIs'],
             ['engineering', 'Engineering health', 'DevEngineering', 'i-chart', $dev('overview'), 'Code, tests and quality signals'],
         ]],
@@ -75,7 +76,7 @@ function sl_secopsMenu($user): array
 function sl_secopsBoards(): array
 {
     return ['DevOverview', 'DevServices', 'DevLogs', 'DevMetrics', 'DevTraces', 'ApiMonitor', 'DevAlerts', 'DevIssues', 'Monitor', 'SystemLogs',
-        'DevDeployments', 'DevInfrastructure', 'DevDatabase', 'DevIntegrations', 'DevEngineering', 'SecurityCenter', 'DevSecurity', 'DevAccess',
+        'DevDeployments', 'DevInfrastructure', 'DevDatabase', 'DevPostal', 'DevIntegrations', 'DevEngineering', 'SecurityCenter', 'DevSecurity', 'DevAccess',
         'ModuleController'];   // Message costs lives under Notifications & Messages, not here
 }
 

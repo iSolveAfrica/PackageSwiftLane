@@ -313,6 +313,22 @@ function sl_tableExists(string $table): bool
 }
 
 /**
+ * Compact payment state for busy lists: a coloured round icon instead of a text pill.
+ * Green tick = paid, yellow clock = pending or payment to verify, red cross = unpaid.
+ * $label / $cls come from sl_shipPayPill() / sl_payPill(); the label stays as tooltip and screen-reader text.
+ */
+function sl_payIcon(string $label, string $cls, string $amount = ''): string
+{
+    $l = strtolower($label);
+    if ($cls === 'paid') { $tone = 'g'; $icon = 'i-check'; }
+    elseif ($cls === 'onway' || $l === 'pending' || str_contains($l, 'verify') || str_contains($l, 'partial')) { $tone = 'y'; $icon = 'i-clock'; }
+    else { $tone = 'r'; $icon = 'i-x'; }
+    $text = 'Payment: ' . $label . ($amount !== '' ? ' · ' . $amount : '');
+    return '<span class="sl-payi" title="' . h($text) . '"><span class="sl-payd pd-' . $tone . '" role="img" aria-label="' . h($text) . '"><i class="ic ' . $icon . '" aria-hidden="true"></i></span>'
+        . ($amount !== '' ? '<span class="mono">' . h($amount) . '</span>' : '') . '</span>';
+}
+
+/**
  * The courier's own (postal) tracking number of a courier shipment or pickup (cdb_add_order), as the main
  * system stores it: the newest number in cdb_package_tracking_number, else the legacy cdb_add_order.tracking_num,
  * else the purchase tracking number. Not the SAS / Swift Lane number. '' when none is recorded.
