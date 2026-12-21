@@ -86,7 +86,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'POST') {
 }
 
 $action = (string) ($_POST['action'] ?? '');
-$needManage = in_array($action, ['save', 'test', 'models', 'el_voices'], true);
+$needManage = in_array($action, ['save', 'test', 'models', 'el_voices', 'voice_test'], true);
 if ($needManage && !$canManage) {
     $reply(['ok' => false, 'error' => 'Only a super admin can change the AI provider and keys.'], 403);
 }
@@ -211,6 +211,24 @@ switch ($action) {
             $reply(['ok' => false, 'error' => 'Unknown provider.']);
         }
         $reply(cdp_aiListModels($provider, $postedKey($provider)));
+
+    case 'voice_test': // Compare voices: the same words from ElevenLabs or OpenAI, with the form's choices before saving
+        require_once __DIR__ . '/../../helpers/voice_engine.php';
+        $engine = ($_POST['engine'] ?? '') === 'elevenlabs' ? 'elevenlabs' : 'openai';
+        $k = trim((string) ($_POST['key_' . $engine] ?? ''));
+        if ($k === '' || strpos($k, '…') !== false || strpos($k, '•') !== false) $k = sl_voiceKey($engine);
+        if ($k === '') $reply(['ok' => false, 'error' => 'Enter the ' . ($engine === 'elevenlabs' ? 'ElevenLabs' : 'OpenAI') . ' API key first.']);
+        $text = mb_substr(trim((string) ($_POST['text'] ?? '')), 0, 600) ?: 'Akwaaba! Your parcel from Guangzhou has landed at Kotoka and is ready for pickup in Accra.';
+        $preset = isset(sl_voicePresets()[$_POST['voice_name'] ?? '']) ? $_POST['voice_name'] : 'gh_man';
+        $tone = isset(sl_voiceTones()[$_POST['voice_tone'] ?? '']) ? $_POST['voice_tone'] : 'warm';
+        $over = ['key' => $k, 'model' => (string) ($_POST[$engine === 'elevenlabs' ? 'voice_el_model' : 'voice_tts_model'] ?? ''),
+            'el_woman' => (string) ($_POST['voice_el_woman'] ?? ''), 'el_man' => (string) ($_POST['voice_el_man'] ?? '')];
+        if ($over['model'] === '') unset($over['model']);
+        foreach (sl_voiceLexicon() as $lx) $text = preg_replace('/(?<![\p{L}\p{N}])' . preg_quote($lx[0], '/') . '(?![\p{L}\p{N}])/iu', $lx[1], $text);
+        session_write_close();
+        $err = sl_voiceStreamSpeech($engine, $text, $preset, $tone, 'normal', 'mp3', $over);
+        if ($err !== '') $reply(['ok' => false, 'error' => $err], 502);
+        exit;
 
     case 'el_voices': // the voices in the admin's ElevenLabs account (premade ones and those added from the Voice Library)
         $k = trim((string) ($_POST['key_elevenlabs'] ?? ''));

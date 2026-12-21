@@ -98,3 +98,11 @@
 .aic-lex{grid-column:span 2}
 .aic-lex textarea{min-height:96px;resize:vertical;font-family:var(--mono,ui-monospace,monospace);font-size:13px;line-height:1.5}
 @media (max-width:760px){.aic-route{grid-template-columns:1fr}.aic-lex{grid-column:auto}}
+/* Compare voices */
+.aic-cmp{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:10px 12px;align-items:end}
+.aic-cmp-row{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.aic-cmp-row .sl-btn{min-width:170px}
+.aic-cmp-row.playing .sl-btn{border-color:var(--ch-2,currentColor)}
+.aic-cmp-row [data-cmp-out].ok{color:var(--green-ink)}.aic-cmp-row [data-cmp-out].bad{color:var(--red-ink)}
+.aic-cmp-note{grid-column:1/-1;margin:0}
+@media (max-width:760px){.aic-cmp{grid-template-columns:1fr}}

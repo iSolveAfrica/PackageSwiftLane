@@ -130,6 +130,34 @@
       routeSync(row, false);
     });
     f.addEventListener('input', function (e) { if (e.target.name && e.target.name.indexOf('key_') === 0) document.querySelectorAll('[data-route]').forEach(function (r) { routeSync(r, false); }); });
+    /* Compare voices: the same words from ElevenLabs and from OpenAI, timed, with the form's choices before saving */
+    var cmpAudio = null, cmpCtl = null;
+    function cmpStop() { if (cmpCtl) try { cmpCtl.abort(); } catch (e) {} cmpCtl = null; if (cmpAudio) { cmpAudio.pause(); cmpAudio = null; } document.querySelectorAll('.aic-cmp-row').forEach(function (r) { r.classList.remove('playing'); r.querySelector('[data-cmp-play] span').textContent = 'Hear ' + (r.getAttribute('data-cmp') === 'elevenlabs' ? 'ElevenLabs' : 'OpenAI'); }); }
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-cmp-play]'); if (!b) return;
+      var row = b.closest('.aic-cmp-row'), eng = b.getAttribute('data-cmp-play'), out = row.querySelector('[data-cmp-out]');
+      if (row.classList.contains('playing')) { cmpStop(); return; }
+      cmpStop(); row.classList.add('playing'); b.querySelector('span').textContent = 'Stop';
+      cmpAudio = new Audio(); cmpAudio.play().catch(function () {}); // allowed to play: started in this tap
+      var fd = new FormData(f); fd.set('action', 'voice_test'); fd.set('engine', eng); fd.set('text', document.getElementById('aic-cmp-text').value); fd.set('voice_name', document.getElementById('aic-cmp-voice').value);
+      var tok = document.querySelector('meta[name="csrf-token"]'); if (tok) fd.set('csrf_token', tok.content);
+      var t0 = performance.now(), first = 0, parts = [], a = cmpAudio; cmpCtl = new AbortController();
+      out.className = 'sm mut'; out.textContent = 'Asking ' + (eng === 'elevenlabs' ? 'ElevenLabs' : 'OpenAI') + '…';
+      fetch(url, { method: 'POST', body: fd, credentials: 'same-origin', signal: cmpCtl.signal, headers: { 'X-CSRF-Token': tok ? tok.content : '', 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) {
+        if (!/audio/.test(r.headers.get('Content-Type') || '')) return r.json().then(function (j) { throw new Error(j.error || 'The voice service did not answer.'); });
+        var rd = r.body.getReader();
+        return (function pump() { return rd.read().then(function (x) { if (x.done) return; if (!first) first = performance.now(); parts.push(x.value); return pump(); }); })();
+      }).then(function () {
+        if (a !== cmpAudio) return;
+        var all = performance.now();
+        a.src = URL.createObjectURL(new Blob(parts, { type: 'audio/mpeg' }));
+        a.onended = function () { if (a === cmpAudio) cmpStop(); };
+        return a.play().then(function () {
+          out.className = 'sm ok';
+          out.textContent = 'First sound after ' + ((first - t0) / 1000).toFixed(1) + ' s (what people wait for in a conversation) · whole answer ready after ' + ((all - t0) / 1000).toFixed(1) + ' s · ' + Math.round(a.duration || 0) + ' s long.';
+        });
+      }).catch(function (err) { if (err && err.name === 'AbortError') return; out.className = 'sm bad'; out.textContent = (err && err.message) || 'Could not play it.'; cmpStop(); });
+    });
     /* ElevenLabs: list the voices in the account, so a voice can be picked by name */
     var elBtn = document.getElementById('aic-el-load'), elOut = document.getElementById('aic-el-out'), elList = document.getElementById('aic-el-voices');
     if (elBtn) elBtn.addEventListener('click', function () {

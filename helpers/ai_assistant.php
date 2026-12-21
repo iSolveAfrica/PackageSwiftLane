@@ -247,7 +247,7 @@ if (!function_exists('cdp_aiSettings')) {
             'max_rounds'     => '12',      // tool rounds per question (an agent plans and follows up: room for chained lookups)
             'instructions'   => '',        // extra house rules for the assistant
             'suggest_pages'  => '1',       // let the assistant file page ideas
-            'voice_tts'      => 'auto',    // auto: the OpenAI voice when key_openai is set, else the browser's | browser
+            'voice_tts'      => 'auto',    // auto: ElevenLabs when key_elevenlabs is set, else OpenAI, else the browser | elevenlabs | openai | browser
             'voice_name'     => 'gh_man',  // default voice preset (helpers/voice_presets.php): gh_man, gh_woman or a plain OpenAI voice
             'voice_tone'     => 'warm',    // default tone: warm, professional, cheerful, calm, energetic
             'voice_lang'     => 'en-GB',   // language the microphone listens for

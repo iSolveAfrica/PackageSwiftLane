@@ -4,7 +4,7 @@
  *   POST action=transcribe  audio (file)   → {ok, text}     speech to text
  *   POST action=speak       text [voice tone speed format=pcm|mp3] → the sound, streamed as it is made
  *        pcm: raw 24 kHz 16-bit mono (played without gaps by voice.js); mp3 for older browsers.
- *        voice / tone / speed are the person's own choice (helpers/voice_presets.php), else the site default.
+ *        voice / tone / speed / engine are the person's own choice (helpers/voice_presets.php), else the site default.
  * Which service speaks and listens (OpenAI or ElevenLabs) is set in the AI centre (helpers/voice_engine.php).
  * Limited to 900 requests an hour per session.
  */
@@ -49,7 +49,7 @@ if ($action === 'transcribe') {
 }
 
 if ($action === 'speak') {
-    $engine = sl_voiceTtsEngine();
+    $engine = sl_voiceTtsPick((string) ($_POST['engine'] ?? '')); // ElevenLabs or OpenAI, as the person chose in Voice & tone
     if ($engine === '') $fail('No speech provider is set up on this site. Your browser does the speaking instead.', 501);
     $text = trim((string) ($_POST['text'] ?? ''));
     if ($text === '') $fail('Nothing to read.');

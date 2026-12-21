@@ -51,14 +51,17 @@
 
   /* ---------- the person's choice of voice, tone and speed (this browser) ---------- */
   var PKEY = 'slv.prefs.' + (C.user || 0);
+  // The speaking services this site has (ElevenLabs, OpenAI): with both, each person can choose, to compare them
+  var ENGINES = C.tts === 'server' ? (C.engines || []) : [], ENGINE_NAME = { elevenlabs: 'ElevenLabs', openai: 'OpenAI' };
+  function engineOf(p) { return (p && p.engine) || C.engine || ENGINES[0] || ''; }
   function prefs() {
     var p = {}; try { p = JSON.parse(localStorage.getItem(PKEY) || '{}') || {}; } catch (e) {}
     var ok = function (list, id) { return list.some(function (x) { return x.id === id; }); };
     return { voice: ok(PRESETS, p.voice) ? p.voice : (ok(PRESETS, DEF.voice) ? DEF.voice : PRESETS[0].id),
              tone: ok(TONES, p.tone) ? p.tone : (ok(TONES, DEF.tone) ? DEF.tone : TONES[0].id),
-             speed: ok(SPEEDS, p.speed) ? p.speed : 'normal', own: !!p.voice };
+             speed: ok(SPEEDS, p.speed) ? p.speed : 'normal', engine: ENGINES.indexOf(p.engine) >= 0 ? p.engine : '', own: !!p.voice };
   }
-  function savePrefs(p) { try { localStorage.setItem(PKEY, JSON.stringify({ voice: p.voice, tone: p.tone, speed: p.speed })); } catch (e) {} voice = pickVoice(); }
+  function savePrefs(p) { try { localStorage.setItem(PKEY, JSON.stringify({ voice: p.voice, tone: p.tone, speed: p.speed, engine: p.engine || '' })); } catch (e) {} voice = pickVoice(); }
   function find(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return list[0]; }
 
   /* ---------- speaking (text to speech) ---------- */
@@ -213,7 +216,7 @@
       requestAnimationFrame(tick);
     })();
     var fd = new URLSearchParams(), tok = document.querySelector('meta[name="csrf-token"]');
-    fd.append('action', 'speak'); fd.append('format', 'pcm'); fd.append('text', text); fd.append('voice', p.voice); fd.append('tone', p.tone); fd.append('speed', p.speed);
+    fd.append('action', 'speak'); fd.append('format', 'pcm'); fd.append('engine', engineOf(p)); fd.append('text', text); fd.append('voice', p.voice); fd.append('tone', p.tone); fd.append('speed', p.speed);
     if (tok) fd.append('csrf_token', tok.content);
     fetch(C.url, { method: 'POST', body: fd, signal: ctl.signal, credentials: 'same-origin', headers: { 'X-CSRF-Token': tok ? tok.content : '', 'X-Requested-With': 'XMLHttpRequest' } })
       .then(function (r) {
@@ -247,7 +250,7 @@
     function get(i) {
       var g = segs[i]; if (!g) return null;
       if (!g.url) {
-        var fd = new URLSearchParams(); fd.append('action', 'speak'); fd.append('text', g.text); fd.append('voice', p.voice); fd.append('tone', p.tone); fd.append('speed', p.speed); fd.append('format', 'mp3');
+        var fd = new URLSearchParams(); fd.append('action', 'speak'); fd.append('text', g.text); fd.append('voice', p.voice); fd.append('tone', p.tone); fd.append('speed', p.speed); fd.append('format', 'mp3'); fd.append('engine', engineOf(p));
         if (tok) fd.append('csrf_token', tok.content);
         g.url = fetch(C.url, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-CSRF-Token': tok ? tok.content : '', 'X-Requested-With': 'XMLHttpRequest' } })
           .then(function (r) { if (!r.ok || !/audio/.test(r.headers.get('Content-Type') || '')) throw 0; return r.blob(); })
@@ -462,6 +465,7 @@
       + '<h3>Voice</h3><div class="slv-grid gh" role="radiogroup" aria-label="Voices">' + gh.map(function (p) { return card(p, true); }).join('') + '</div>'
       + '<details class="slv-more"><summary>More voices</summary><div class="slv-grid" role="radiogroup" aria-label="More voices">' + other.map(function (p) { return card(p, false); }).join('') + '</div></details>'
       + '<h3>Tone</h3><div class="slv-seg tones" role="radiogroup" aria-label="Tone">' + TONES.map(function (t) { return '<button type="button" role="radio" data-t="' + t.id + '" title="' + esc(t.hint) + '"><b>' + esc(t.label) + '</b><small>' + esc(t.hint) + '</small></button>'; }).join('') + '</div>'
+      + (ENGINES.length > 1 ? '<h3>Voice service</h3><div class="slv-seg engines" role="radiogroup" aria-label="Voice service">' + ENGINES.map(function (e) { return '<button type="button" role="radio" data-e="' + e + '"><b>' + ENGINE_NAME[e] + '</b><small>' + (e === 'elevenlabs' ? 'Most human' : 'Follows accent and tone') + (e === (C.engine || ENGINES[0]) ? ' · site default' : '') + '</small></button>'; }).join('') + '</div>' : '')
       + '<h3>Speed</h3><div class="slv-seg speeds" role="radiogroup" aria-label="Speed">' + SPEEDS.map(function (s) { return '<button type="button" role="radio" data-s="' + s.id + '"><b>' + esc(s.label) + '</b></button>'; }).join('') + '</div>'
       + '<p class="slv-src" data-src></p>'
       + '</div>'
@@ -469,7 +473,7 @@
       + '</section>';
     document.body.appendChild(setEl);
     setEl.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-try],[data-v],[data-t],[data-s],[data-close],[data-reset],[data-hear]'); if (!t) return;
+      var t = e.target.closest('[data-try],[data-v],[data-t],[data-s],[data-e],[data-close],[data-reset],[data-hear]'); if (!t) return;
       var p = prefs();
       if (t.hasAttribute('data-close')) { closeSettings(); return; }
       if (t.hasAttribute('data-reset')) { try { localStorage.removeItem(PKEY); } catch (er) {} voice = pickVoice(); paintSettings(); sample(); return; }
@@ -478,8 +482,9 @@
       if (t.hasAttribute('data-v')) p.voice = t.getAttribute('data-v');
       if (t.hasAttribute('data-t')) p.tone = t.getAttribute('data-t');
       if (t.hasAttribute('data-s')) p.speed = t.getAttribute('data-s');
+      if (t.hasAttribute('data-e')) p.engine = t.getAttribute('data-e');
       savePrefs(p); paintSettings();
-      if (t.hasAttribute('data-v')) sample();
+      if (t.hasAttribute('data-v') || t.hasAttribute('data-e')) sample();
     });
     setEl.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { e.stopPropagation(); closeSettings(); }
@@ -490,10 +495,11 @@
     var p = prefs();
     setEl.querySelectorAll('[data-v]').forEach(function (o) { var on = o.getAttribute('data-v') === p.voice; o.classList.toggle('on', on); o.setAttribute('aria-checked', on ? 'true' : 'false'); });
     setEl.querySelectorAll('[data-t]').forEach(function (o) { var on = o.getAttribute('data-t') === p.tone; o.classList.toggle('on', on); o.setAttribute('aria-checked', on ? 'true' : 'false'); });
+    setEl.querySelectorAll('[data-e]').forEach(function (o) { var on = o.getAttribute('data-e') === engineOf(p); o.classList.toggle('on', on); o.setAttribute('aria-checked', on ? 'true' : 'false'); });
     setEl.querySelectorAll('[data-s]').forEach(function (o) { var on = o.getAttribute('data-s') === p.speed; o.classList.toggle('on', on); o.setAttribute('aria-checked', on ? 'true' : 'false'); });
     var more = setEl.querySelector('.slv-more'); if (find(PRESETS, p.voice).accent !== 'gh') more.open = true;
     if (!voice) voice = pickVoice();
-    setEl.querySelector('[data-src]').textContent = C.tts === 'server' ? 'Natural voice. Your choice is kept on this device.' : (voiceNote || 'This browser has no voices for speaking.') + ' Your choice is kept on this device.';
+    setEl.querySelector('[data-src]').textContent = C.tts === 'server' ? 'Natural voice by ' + (ENGINE_NAME[engineOf(p)] || 'the site') + '. Your choice is kept on this device.' : (voiceNote || 'This browser has no voices for speaking.') + ' Your choice is kept on this device.';
   }
   function sample(btn) {
     var p = find(PRESETS, prefs().voice), t = find(TONES, prefs().tone);
@@ -520,7 +526,7 @@
       + '<div class="slv-tx-list" data-tx aria-live="polite"><p class="slv-tx-empty">Start talking. Your words and ' + esc(NAME) + '\'s answers appear here as they are spoken.</p></div></aside></div>';
     document.body.appendChild(el); document.documentElement.classList.add('slv-live-open');
     live = { on: true, el: el, chat: chat, muted: false };
-    var who = function () { var p = find(PRESETS, prefs().voice), t = find(TONES, prefs().tone); el.querySelector('[data-who]').textContent = p.label + ' · ' + t.label; };
+    var who = function () { var p = find(PRESETS, prefs().voice), t = find(TONES, prefs().tone); el.querySelector('[data-who]').textContent = p.label + ' · ' + t.label + (ENGINES.length > 1 ? ' · ' + ENGINE_NAME[engineOf(prefs())] : ''); };
     who();
     el.querySelector('[data-set]').addEventListener('click', function () { settings(el.querySelector('[data-set]')); var iv = setInterval(function () { if (!setEl || setEl.hidden) { clearInterval(iv); who(); } }, 300); });
     el.querySelector('[data-end]').addEventListener('click', function () { chat.endTalk(); });
