@@ -49,16 +49,15 @@ $unit = h($d['rates']['weight']);
     <div class="ns-num">
       <span class="sl-lab">Shipment number</span>
       <strong class="ns-number-value"><span data-ns-prefix><?= h($d['prefix']) ?></span><span data-ns-number><?= h($d['nextNo']) ?></span></strong>
-      <?php if ($client): ?><span class="sl-hint">Reserved when you save. The next free number is used if this one is taken.</span>
-      <?php else: ?><span class="sl-hint">Issued to you. Nobody else can use it, and the shipment is saved with exactly this number or not at all.</span>
-      <div class="row g8 wrap"><button type="button" class="sl-btn ghost sm" data-ns-newnum><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Get a new number</button></div>
-      <?php if (!empty($d['unsavedNos'])): ?><div class="ns-unsaved" role="note"><b>Not saved yet:</b> <?php foreach ($d['unsavedNos'] as $u): ?><span class="sl-pill warn"><?= h($d['prefix'] . $u->value) ?></span> <?php endforeach; ?><small>Numbers issued to you that no shipment uses. Do not put them on a box.</small></div><?php endif; ?>
-      <?php endif; ?>
-      <?php if (!$client): ?>
-      <div class="row g8 wrap ns-country-row">
-        <button type="button" class="sl-btn ghost sm" data-ns-number-change aria-expanded="false"><i class="ic ic-sm i-pin" aria-hidden="true"></i>Change country</button>
+      <?php if ($client): ?><span class="sl-hint">Reserved when you save.</span>
+      <?php else: ?>
+      <div class="ns-num-acts">
+        <button type="button" class="ns-chipbtn" data-ns-newnum title="Get a new number. This one stays listed as not saved."><i class="ic ic-sm i-refresh" aria-hidden="true"></i>New number</button>
+        <button type="button" class="ns-chipbtn" data-ns-number-change aria-expanded="false" title="Change the number's country"><i class="ic ic-sm i-globe" aria-hidden="true"></i>Country</button>
         <span class="ns-country-tag" data-ns-country-tag hidden></span>
       </div>
+      <span class="sl-hint">Reserved for you only. Saved with exactly this number.</span>
+      <?php if (!empty($d['unsavedNos'])): ?><div class="ns-unsaved" role="note"><b>Not saved yet:</b> <?php foreach ($d['unsavedNos'] as $u): ?><span class="sl-pill warn"><?= h($d['prefix'] . $u->value) ?></span> <?php endforeach; ?><small>Numbers issued to you that no shipment uses. Do not put them on a box.</small></div><?php endif; ?>
       <div class="ns-number-edit" hidden>
         <label class="sl-field"><span class="sl-lab">Number country</span><span class="sl-sel native"><select name="number_country" data-ns-country><option value="">Default</option><?php foreach ($d['numberCountries'] as $country): ?><option value="<?= h($country->iso2) ?>"><?= h($country->name) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
       </div>
@@ -69,12 +68,12 @@ $unit = h($d['rates']['weight']);
 
     <?php if (!$client): ?>
     <div class="ns-quick">
-      <div class="row between wrap g8">
-        <span class="fw5"><i class="ic ic-sm i-bolt" aria-hidden="true"></i> Quick load</span>
-        <div class="row g8 wrap">
-          <button type="button" class="sl-btn ghost sm" data-ns-edit>Edit defaults</button>
-          <button type="button" class="sl-btn ghost sm" data-ns-savedef>Save as defaults</button>
-        </div>
+      <div class="ns-quick-head">
+        <span class="ns-quick-t"><i class="ic ic-sm i-bolt" aria-hidden="true"></i>Quick load</span>
+        <span class="ns-quick-acts">
+          <button type="button" class="sl-ib" data-ns-edit aria-label="Edit defaults" title="Edit defaults"><i class="ic ic-sm i-edit" aria-hidden="true"></i></button>
+          <button type="button" class="sl-ib" data-ns-savedef aria-label="Save as defaults" title="Save as defaults for the next shipment"><i class="ic ic-sm i-save" aria-hidden="true"></i></button>
+        </span>
       </div>
       <input type="hidden" name="tariff_mode" value="1">
       <div class="ns-quick-grid">
@@ -82,16 +81,19 @@ $unit = h($d['rates']['weight']);
         <label class="sl-field"><span class="sl-lab">Price per <?= $unit ?></span>
           <span class="row g6"><input class="sl-in mono" name="price_lb" value="<?= h(number_format($d['rates']['price_lb'], 2, '.', '')) ?>" inputmode="decimal" aria-label="Price per weight unit" data-ns-calc readonly><button type="button" class="sl-ib" data-ns-edit-rate aria-label="Edit price per weight unit" title="Edit price"><i class="ic ic-sm i-edit" aria-hidden="true"></i></button></span>
         </label>
-        <div class="sl-field"><span class="sl-lab">Notify</span>
+        <div class="sl-field"><span class="sl-lab">Notify<?php if ($user->cdp_hasPermission('view_tools')): ?> <a class="ns-more-link" href="<?= sl_route('NotificationCenter') ?>" title="All notification settings" aria-label="All notification settings"><i class="ic ic-sm i-cog" aria-hidden="true"></i></a><?php endif; ?></span>
           <div class="ns-notify" role="group" aria-label="Notifications">
-            <label class="nt-ch <?= $d['notify']['whatsapp'] ? 'on' : '' ?>" title="Send a WhatsApp message to the sender"><input type="checkbox" class="ns-vh" name="notify_whatsapp_sender" value="1" <?= $d['notify']['whatsapp'] && ($d['prefs']['notify_whatsapp_sender'] ?? 1) ? 'checked' : '' ?> data-ns-chip><i class="ic ic-sm i-message" aria-hidden="true"></i>WhatsApp sender</label>
-            <span class="nt-ch on fixed" title="Always sent: text message to the sender"><i class="ic ic-sm i-phone" aria-hidden="true"></i>SMS sender</span>
-            <span class="nt-ch on fixed" title="Always sent: e-mail to the sender"><i class="ic ic-sm i-mail" aria-hidden="true"></i>Email sender</span>
-            <label class="nt-ch <?= !empty($d['prefs']['notify_sms_receiver']) ? 'on' : '' ?>" title="Text message to the recipient"><input type="checkbox" class="ns-vh" name="notify_sms_receiver" value="1" <?= !empty($d['prefs']['notify_sms_receiver']) ? 'checked' : '' ?> data-ns-chip><i class="ic ic-sm i-user" aria-hidden="true"></i>SMS recipient</label>
+            <span class="ns-nt-grp"><small>Sender</small>
+              <label class="nt-ch <?= $d['notify']['whatsapp'] ? 'on' : '' ?>" title="WhatsApp to the sender"><input type="checkbox" class="ns-vh" name="notify_whatsapp_sender" value="1" <?= $d['notify']['whatsapp'] && ($d['prefs']['notify_whatsapp_sender'] ?? 1) ? 'checked' : '' ?> data-ns-chip><i class="ic ic-sm i-whatsapp" aria-hidden="true"></i><span class="ns-vh">WhatsApp sender</span></label>
+              <span class="nt-ch on fixed" title="SMS to the sender (always sent)"><i class="ic ic-sm i-message" aria-hidden="true"></i><span class="ns-vh">SMS sender, always sent</span></span>
+              <span class="nt-ch on fixed" title="Email to the sender (always sent)"><i class="ic ic-sm i-mail" aria-hidden="true"></i><span class="ns-vh">Email sender, always sent</span></span>
+            </span>
+            <span class="ns-nt-grp"><small>Recipient</small>
+              <label class="nt-ch <?= !empty($d['prefs']['notify_sms_receiver']) ? 'on' : '' ?>" title="SMS to the recipient"><input type="checkbox" class="ns-vh" name="notify_sms_receiver" value="1" <?= !empty($d['prefs']['notify_sms_receiver']) ? 'checked' : '' ?> data-ns-chip><i class="ic ic-sm i-message" aria-hidden="true"></i><span class="ns-vh">SMS recipient</span></label>
+            </span>
           </div>
         </div>
       </div>
-      <?php if ($user->cdp_hasPermission('view_tools')): ?><a class="sm fw5 ns-more-link" href="<?= sl_route('NotificationCenter') ?>">All notification settings →</a><?php endif; ?>
       <div class="sm nd-done" style="display:none" data-ns-saved><i class="ic ic-sm i-check" aria-hidden="true"></i>Saved as your defaults for the next shipment.</div>
     </div>
     <?php else: ?>

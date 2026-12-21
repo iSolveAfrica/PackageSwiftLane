@@ -117,17 +117,17 @@
 .ns-unsaved{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:13px}.ns-unsaved small{flex-basis:100%;color:var(--muted)}
 
 /* Section frames: one calm family of blues and greens so each block is easy to find (shipment number,
-   sender and recipient, tracking and items, pricing, photos). Tinted border, soft wash at the top and
-   an accent edge; colour-mix keeps them right in light and dark themes. */
+   sender and recipient, tracking and items, pricing, photos). A full rounded border in the section
+   colour and a soft wash at the top; colour-mix keeps them right in light and dark themes. */
 .ns-top{--ns-c:#2F7FC8}
 .ns-s1{--ns-c:#16938A}
 .ns-s2{--ns-c:#5466CF}
 .ns-price{--ns-c:#2E9466}
 .ns-s4{--ns-c:#6B7A90}
 .sl-card.ns-top,.sl-card.ns-s1,.sl-card.ns-s2,.sl-card.ns-price,.sl-card.ns-s4{
-  border:1.5px solid color-mix(in srgb,var(--ns-c) 42%,var(--line));
+  border:2px solid color-mix(in srgb,var(--ns-c) 72%,var(--line));
   background:linear-gradient(180deg,color-mix(in srgb,var(--ns-c) 7%,var(--card)) 0,var(--card) 140px);
-  box-shadow:inset 4px 0 0 var(--ns-c);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--ns-c) 10%,transparent);
 }
 .ns-s1>.row:first-child .sl-ct,.ns-s2>.row:first-child .sl-ct,.ns-price>.row:first-child .sl-ct,.ns-s4>.row:first-child .sl-ct{display:flex;align-items:center;gap:8px}
 .ns-s1>.row:first-child .sl-ct::before,.ns-s2>.row:first-child .sl-ct::before,.ns-price>.row:first-child .sl-ct::before,.ns-s4>.row:first-child .sl-ct::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--ns-c);flex:none}
@@ -139,3 +139,31 @@
 .ns-promo-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:linear-gradient(100deg,#F26B3A,#E2457B);color:#fff;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;flex:none}
 .ns-promo.alt .ns-promo-tag{background:linear-gradient(100deg,#F5B323,#E9822F);color:#2A1A00}
 .ns-promo s{color:var(--muted)}
+/* Top strip, simplified: number with two small icon chips, icon-only defaults buttons and
+   icon toggles for notifications grouped by who receives them. */
+.i-whatsapp{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M3.500 20.500l1.300-4.200A8.500 8.500 0 1 1 8 19.400z'/><path d='M9 8.300c.1 3.600 3 6.500 6.700 6.700l1-1.700-2.100-1-1 .9a5 5 0 0 1-2.800-2.800l.9-1-1-2.100z'/></svg>")}
+.i-save{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z'/><path d='M8 4v5h7V4'/><path d='M8 20v-6h8v6'/></svg>")}
+.ns-num{gap:8px}
+.ns-num .sl-hint{font-size:12.5px}
+.ns-num-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ns-chipbtn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2);background:var(--card);color:var(--ink-2);font:inherit;font-size:13.5px;cursor:pointer}
+.ns-chipbtn:hover{background:var(--hover);color:var(--ink)}
+.ns-chipbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ns-chipbtn[aria-expanded="true"]{background:var(--active);color:var(--ink)}
+.ns-chipbtn:disabled{opacity:.6;cursor:progress}
+.ns-country-tag{height:30px;font-weight:500}
+.ns-quick-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ns-quick-t{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.ns-quick-acts{display:inline-flex;gap:2px}
+.ns-quick-acts .sl-ib{width:34px;height:34px;border:1px solid var(--line);background:var(--card)}
+.ns-quick-acts .sl-ib:hover{background:var(--hover)}
+.ns-quick .sl-lab{display:inline-flex;align-items:center;gap:6px}
+.ns-more-link{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;color:var(--muted)}
+.ns-more-link:hover{background:var(--hover);color:var(--ink)}
+.ns-quick .ns-notify{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 10px;min-height:44px}
+.ns-nt-grp{display:inline-flex;align-items:center;gap:6px}
+.ns-nt-grp+.ns-nt-grp{padding-left:14px;border-left:1px solid var(--line)}
+.ns-nt-grp small{font-size:12px;color:var(--muted);margin-right:2px}
+.ns-quick .ns-notify .nt-ch{width:32px;height:32px;padding:0;justify-content:center;position:relative}
+.ns-quick .ns-notify .nt-ch.fixed{opacity:.7}
+.ns-num .ns-number-edit{flex:none;margin-top:0}
