@@ -176,8 +176,11 @@ if (isset($_POST["total_item"])) {
         }
     }
 
+    // Items are rewritten on save: pause the recycle bin for this rewrite (helpers/recycle_bin.php).
+    if (function_exists('rb_pause')) rb_pause();
     $db->cdp_query("DELETE FROM  cdb_consolidate_packages_detail WHERE consolidate_id='" . $order_id . "'");
     $db->cdp_execute();
+    if (function_exists('rb_resume')) rb_resume();
 
     for ($count = 0; $count < $_POST["total_item"]; $count++) {
 

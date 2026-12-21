@@ -361,6 +361,12 @@ function cdp_activityLog(array $o)
         if (empty($o['auto'])) {
             $GLOBALS['cdp_activity_logged'] = true;
         }
+
+        // Deletions and cancellations also go to the append-only deletion log
+        // (helpers/recycle_bin.php), tied to this request's recycle-bin batch.
+        if (function_exists('rb_fromActivity')) {
+            rb_fromActivity($o);
+        }
     } catch (Throwable $e) {
         // Auditing must never take the app down. Leave a breadcrumb only.
         error_log('ACTIVITY_LOG_FAIL ' . $e->getMessage());

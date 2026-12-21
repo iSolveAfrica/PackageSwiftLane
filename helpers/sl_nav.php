@@ -203,6 +203,9 @@ function sl_navStaff(): array
             ['id' => 'forensics', 'label' => 'Forensics', 'icon' => 'shield', 'board' => 'Forensics', 'perm' => 'view_forensics'],
             // Admins only (package_forensics.php also checks the admin role): SAS numbers handed out but never saved.
             ['id' => 'pkgforensics', 'label' => 'Package Number Audit', 'icon' => 'search', 'board' => 'PackageForensics', 'perm' => 'view_activity_logs'],
+            // Everything deleted lands here first; restoring needs restore_recycle_bin, deleting for good needs admin rank (helpers/recycle_bin.php).
+            ['id' => 'recyclebin', 'label' => 'Recycle Bin', 'icon' => 'trash', 'board' => 'RecycleBin', 'perm' => 'view_recycle_bin',
+                'count' => fn() => sl_tableExists('cdb_recycle_bin') ? sl_navCount("SELECT COUNT(DISTINCT batch_id) FROM cdb_recycle_bin WHERE status = 'binned'") : 0],
             // Message logs live in Notifications & Messages > Outbox (one messaging area, no second entry here).
         ]],
         ['label' => 'Settings', 'items' => [

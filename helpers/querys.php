@@ -7027,7 +7027,15 @@ function cdp_deleteCourierAddress($id)
     $db->cdp_query('DELETE  FROM cdb_address_shipments WHERE order_track=:id');
     $db->bind(':id', $id);
 
-    return $db->cdp_execute();
+    // Rewritten on save (the new list is inserted next): not a deletion for the recycle bin.
+    if (function_exists('rb_pause')) {
+        rb_pause();
+    }
+    $ok = $db->cdp_execute();
+    if (function_exists('rb_resume')) {
+        rb_resume();
+    }
+    return $ok;
 }
 
 function cdp_deleteCourierPackages($id)
@@ -7037,7 +7045,15 @@ function cdp_deleteCourierPackages($id)
     $db->cdp_query('DELETE  FROM cdb_add_order_item WHERE order_id=:id');
     $db->bind(':id', $id);
 
-    return $db->cdp_execute();
+    // Rewritten on save (the new list is inserted next): not a deletion for the recycle bin.
+    if (function_exists('rb_pause')) {
+        rb_pause();
+    }
+    $ok = $db->cdp_execute();
+    if (function_exists('rb_resume')) {
+        rb_resume();
+    }
+    return $ok;
 }
 
 function cdp_insertCourierShipment($datos)
@@ -8336,7 +8352,15 @@ function cdp_deleteCustomersPackagesItems($id)
     $db->cdp_query('DELETE  FROM cdb_customers_packages_detail WHERE order_id=:id');
     $db->bind(':id', $id);
 
-    return $db->cdp_execute();
+    // Rewritten on save (the new list is inserted next): not a deletion for the recycle bin.
+    if (function_exists('rb_pause')) {
+        rb_pause();
+    }
+    $ok = $db->cdp_execute();
+    if (function_exists('rb_resume')) {
+        rb_resume();
+    }
+    return $ok;
 }
 
 

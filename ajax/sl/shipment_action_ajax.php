@@ -70,6 +70,8 @@ switch ($op) {
                 $db->cdp_query('UPDATE cdb_add_order SET is_deleted = 1 WHERE order_id = :id');
                 $db->bind(':id', $id);
                 $db->cdp_execute();
+                // Into the recycle bin: restorable (to its status before) or purged by an admin.
+                rb_softDelete('cdb_add_order', $id, $track, ['status_courier' => (int) $row->status_courier], trim((string) ($_POST['reason'] ?? '')));
             }
             cdp_insertCourierShipmentTrack(['user_id' => $actor, 'order_id' => $id, 'order_track' => $track, 't_date' => date('Y-m-d H:i:s'), 'status_courier' => 21, 'comments' => $op === 'delete' ? 'Deleted' : 'Cancelled', 'office' => (int) $row->origin_off]);
             cdp_activityLog(['module' => 'shipments', 'verb' => $op === 'delete' ? 'delete' : 'update', 'action' => 'shipment.' . $op, 'entity_type' => 'shipment', 'entity_id' => $id, 'entity_label' => $track, 'summary' => ucfirst($op === 'delete' ? 'deleted' : 'cancelled') . " shipment $track"]);
