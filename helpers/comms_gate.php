@@ -24,7 +24,10 @@
  *     consolidation_update, shipment_updated): the Automation Center sends it;
  *   - rules['legacy:<source>'][$channel] === 0: the administrator switched that
  *     old message off on the Automations page.
- * It never blocks the Automation Center itself (sources comms_*), one-time
+ * While staging mirrors live (live_mirror.hold, helpers/live_mirror.php) every message to a non-staff
+ * recipient is held, one-time codes excepted (cdp_commHeld, also asked by the transports that bypass
+ * this gate; it fails closed).
+ * Otherwise it never blocks the Automation Center itself (sources comms_*), one-time
  * codes (otp), campaigns, push, or a message to a member of staff. It fails
  * open: any error means "allowed".
  *
@@ -143,6 +146,13 @@ if (!function_exists('cdp_commLegacyAllowed')) {
                 $u = cdp_opsOne("SELECT userlevel FROM cdb_users WHERE id = :id", [':id' => (int) $recipientUserId]);
             } elseif (filter_var((string) $to, FILTER_VALIDATE_EMAIL)) {
                 $u = cdp_opsOne("SELECT userlevel FROM cdb_users WHERE email = :e LIMIT 1", [':e' => (string) $to]);
+            } elseif (strlen($d = preg_replace('/\D+/', '', (string) $to)) >= 9) {
+                // a phone number: match on its last 9 digits (local or international form), staff only
+                require_once __DIR__ . '/rbac.php';
+                foreach (cdp_opsQ("SELECT userlevel FROM cdb_users WHERE REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '(', ''), ')', ''), '.', '') LIKE :p LIMIT 5", [':p' => '%' . substr($d, -9)]) ?: [] as $r) {
+                    if (function_exists('cdp_roleRankById') && cdp_roleRankById((int) $r->userlevel) >= 2) return true;
+                }
+                return false;
             }
             if (!$u) {
                 return false;
@@ -152,6 +162,91 @@ if (!function_exists('cdp_commLegacyAllowed')) {
         } catch (Throwable $e) {
             return false;
         }
+    }
+
+    /**
+     * Places of the flag file kept with the hold setting (read first, so the hold holds even when the database
+     * cannot be read): the private folder outside the web root (shared by cron and the web server), then temp.
+     */
+    function cdp_commHoldFiles()
+    {
+        $root = dirname(__DIR__);
+        $name = 'live_mirror_hold_' . substr(md5($root), 0, 12);
+        $dirs = [];
+        if (defined('CDP_PRIVATE_DIR') && CDP_PRIVATE_DIR) $dirs[] = rtrim((string) CDP_PRIVATE_DIR, '/\\');
+        $dirs[] = dirname($root) . '/swiftlane_private';
+        $dirs[] = dirname($root) . '/private_html/swiftlane_private';
+        $dirs[] = rtrim(sys_get_temp_dir(), '/');
+        return array_map(fn($d) => $d . '/' . $name, $dirs);
+    }
+
+    /** This app's address as the live mirror stores it (host and path, lower case). */
+    function cdp_commAppAddr()
+    {
+        $u = defined('CDP_APP_URL') ? (string) CDP_APP_URL : '';
+        if ($u === '') {
+            try { $u = (string) (cdp_opsOne('SELECT site_url FROM cdb_settings LIMIT 1')->site_url ?? ''); } catch (Throwable $e) { $u = ''; }
+        }
+        return strtolower(rtrim(preg_replace('#^https?://#i', '', trim($u)), '/'));
+    }
+
+    /**
+     * Is the live-mirror message hold on? The setting holds the address the mirror was switched on at
+     * ('1' = any address): once this database runs at another address (it became the live site) the hold
+     * no longer applies. If the setting cannot be read, the flag file decides (fail closed).
+     */
+    function cdp_commMirrorHold()
+    {
+        $v = null;
+        foreach (cdp_commHoldFiles() as $f) {
+            if (is_file($f)) { $v = trim((string) @file_get_contents($f)); break; }   // written with the setting; read even when the database is not
+        }
+        if ($v === null) {
+            try {
+                require_once __DIR__ . '/ops_db.php';
+                $v = (string) cdp_opsSetting('live_mirror', 'hold', '0');
+            } catch (Throwable $e) {
+                $v = '0';
+            }
+        }
+        if ($v === '0') {
+            $held = false;
+        } elseif ($v === '' || $v === '1') {
+            $held = true;
+        } else {
+            $here = cdp_commAppAddr();
+            $held = $here === '' || $here === $v;
+        }
+        return $held;
+    }
+
+    /**
+     * Held by the live mirror? True (and a 'skipped' log row unless $who['no_log']) when the hold is on and
+     * the recipient is not staff and it is not a one-time code. Every transport asks this before sending.
+     * $who: ['id', 'to', 'name', 'body', 'subject', 'no_log']. Fails closed while the hold is on.
+     */
+    function cdp_commHeld($channel, array $who = [])
+    {
+        if (!cdp_commMirrorHold()) {
+            return false;
+        }
+        try {
+            require_once __DIR__ . '/comms_triggers.php';
+            if (preg_match('/otp/i', (string) cdp_commGateSource())) {
+                return false;
+            }
+            if (cdp_commGateIsStaff((int) ($who['id'] ?? 0), (string) ($who['to'] ?? ''))) {
+                return false;
+            }
+            if (empty($who['no_log']) && function_exists('cdp_msgLog')) {
+                cdp_msgLog(['channel' => (string) $channel, 'status' => 'skipped', 'status_detail' => 'Held: this staging copy mirrors live, so customers are not messaged from it',
+                    'recipient_user_id' => (int) ($who['id'] ?? 0), 'recipient_name' => (string) ($who['name'] ?? ''),
+                    'recipient_to' => (string) ($who['to'] ?? ''), 'body' => (string) ($who['body'] ?? ''), 'subject' => (string) ($who['subject'] ?? '')]);
+            }
+        } catch (Throwable $e) {
+            error_log('comms hold: ' . $e->getMessage());
+        }
+        return true;
     }
 
     /**
@@ -165,6 +260,11 @@ if (!function_exists('cdp_commLegacyAllowed')) {
     {
         try {
             require_once __DIR__ . '/ops_db.php';
+            // Staging mirroring live (helpers/live_mirror.php): no message to a customer leaves this copy.
+            // One-time codes and messages to staff still go out, so staff can sign in and test.
+            if (cdp_commHeld((string) $channel, $who)) {
+                return false;
+            }
             $settings = cdp_opsSettings('comms');
             $owner = ($settings['status_owner'] ?? 'legacy') === 'comms' ? 'comms' : 'legacy';
             $rules = json_decode((string) ($settings['rules'] ?? '{}'), true);

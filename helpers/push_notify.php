@@ -119,9 +119,10 @@ function cdp_pushNotifyUser($user, $subject, $message, $settings, array $ctx = [
                 $header = "MIME-Version: 1.0\r\n";
                 $header .= "Content-type: text/html; charset=UTF-8\r\n";
                 $header .= "From: {$from}\r\n";
-                $ok = @mail($to, $subject, $newbody, $header);
-                cdp_msgLogPhpMail($ok, $to, $subject, $newbody);
-                $out['email'] = $ok ? ['status' => 'sent', 'detail' => ''] : ['status' => 'failed', 'detail' => 'PHP mail() returned false'];
+                require_once __DIR__ . '/comms_gate.php';
+                $ok = cdp_commHeld('email', ['to' => $to, 'subject' => $subject, 'body' => $newbody]) ? null : @mail($to, $subject, $newbody, $header);
+                if ($ok !== null) cdp_msgLogPhpMail($ok, $to, $subject, $newbody);
+                $out['email'] = $ok === null ? ['status' => 'skipped', 'detail' => 'Held: this staging copy mirrors live.'] : ($ok ? ['status' => 'sent', 'detail' => ''] : ['status' => 'failed', 'detail' => 'PHP mail() returned false']);
             } else {
                 // PHPMailer logs itself (helpers/message_log.php hooks).
                 $mail = new PHPMailer(true);

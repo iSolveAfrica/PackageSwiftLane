@@ -57,6 +57,8 @@ function sl_sendMail(string $to, string $subject, string $html): bool
     global $core;
     if (!$core) $core = new Core();
     if (!filter_var($to, FILTER_VALIDATE_EMAIL)) return false;
+    require_once CDP_ROOT . '/helpers/comms_gate.php';
+    if (cdp_commHeld('email', ['to' => $to, 'subject' => $subject, 'body' => $html])) return false;
     $from = $core->email_address ?: $core->site_email;
     if (($core->mailer ?? 'PHP') === 'SMTP' && !empty($core->smtp_host)) {
         foreach (['Exception', 'PHPMailer', 'SMTP'] as $c) require_once CDP_ROOT . '/helpers/phpmailer/PHPMailer/src/' . $c . '.php';

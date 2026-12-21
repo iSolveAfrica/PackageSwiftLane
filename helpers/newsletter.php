@@ -570,9 +570,11 @@ function cdp_nlSendOne(array $r, $subject, $html, $settings, array $ctx = [])
             $header .= "Content-type: text/html; charset=UTF-8\r\n";
             $header .= "From: " . ($fromNm !== '' ? '"' . addcslashes($fromNm, '"\\') . '" ' : '') . "<{$from}>\r\n";
             $header .= "List-Unsubscribe: <{$unsub}>\r\n";
-            $ok = @mail($to, $encSubj, $body, $header);
-            cdp_msgLogPhpMail($ok, $to, $subj, $body, ['source' => 'newsletter']);
-            $res = $ok ? ['status' => 'sent', 'detail' => ''] : ['status' => 'failed', 'detail' => 'PHP mail() returned false'];
+            require_once __DIR__ . '/comms_gate.php';
+            $held = cdp_commHeld('email', ['id' => (int) ($r['user_id'] ?? 0), 'to' => $to, 'subject' => $subj, 'body' => $body]);
+            $ok = $held ? false : @mail($to, $encSubj, $body, $header);
+            if (!$held) cdp_msgLogPhpMail($ok, $to, $subj, $body, ['source' => 'newsletter']);
+            $res = $held ? ['status' => 'skipped', 'detail' => 'Held: this staging copy mirrors live.'] : ($ok ? ['status' => 'sent', 'detail' => ''] : ['status' => 'failed', 'detail' => 'PHP mail() returned false']);
         } else {
             // PHPMailer writes its own message-log row (helpers/message_log.php hooks).
             $mail = new PHPMailer(true);
