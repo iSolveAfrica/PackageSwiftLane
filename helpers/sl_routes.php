@@ -257,6 +257,7 @@ function sl_routes(): array
         'DevInfrastructure' => 'dev_infrastructure.php',
         'DevDeployments'    => 'dev_deployments.php',
         'DevDatabase'       => 'dev_database.php',
+        'DevPostal'         => 'dev_postal.php',
         'DevAlerts'         => 'dev_alerts.php',
         'DevIssues'         => 'dev_issues.php',
         'DevIntegrations'   => 'dev_integrations.php',

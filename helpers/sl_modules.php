@@ -197,7 +197,7 @@ function sl_moduleDevPages(): array
         'dev_overview.php' => 'overview', 'dev_services.php' => 'services', 'dev_logs.php' => 'logs', 'dev_metrics.php' => 'metrics',
         'dev_infrastructure.php' => 'infrastructure', 'dev_overrides.php' => 'overrides', 'dev_alerts.php' => 'alerts',
         'dev_deployments.php' => 'deployments', 'dev_github.php' => 'github', 'dev_integrations.php' => 'github',
-        'dev_database.php' => 'database', 'dev_issues.php' => 'issues', 'dev_changelog.php' => 'issues', 'module_controller.php' => 'modules',
+        'dev_database.php' => 'database', 'dev_postal.php' => 'database', 'dev_issues.php' => 'issues', 'dev_changelog.php' => 'issues', 'module_controller.php' => 'modules',
         // legacy pages that belong to the developer side
         'backup.php' => 'database', 'message_costs.php' => 'logs',
         // Dev & Sec pages outside the dev_* family: developer tag + Security section, not just a permission

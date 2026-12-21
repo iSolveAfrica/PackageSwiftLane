@@ -16,7 +16,7 @@ $lastRun = null; foreach ($files as $f) if (!empty($f['rec']['applied_at']) && (
 <div class="dvx-page dmg">
 <header class="dvx-head">
   <div class="col g4"><h1 class="dvx-title">Database &amp; migrations</h1><p class="dvx-lede">Run new SQL migrations with a click. Database <span class="mono"><?= h($d['db']) ?></span> · <?= count($files) ?> migration files · <?= $pending ? '<span class="dvx-warn">' . $pending . ' pending</span>' : '<span class="dvx-ok">nothing pending</span>' ?></p></div>
-  <div class="row g8 wrap"><a class="dvx-btn" href="<?= h(sl_route('DevDeployments')) ?>#database"><i class="ic ic-sm i-upload" aria-hidden="true"></i>Database import &amp; backups</a><a class="dvx-btn" href="dev_database.php"><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Refresh</a></div>
+  <div class="row g8 wrap"><a class="dvx-btn" href="<?= h(sl_route('DevPostal')) ?>"><i class="ic ic-sm i-database" aria-hidden="true"></i>Postal numbers from main</a><a class="dvx-btn" href="<?= h(sl_route('DevDeployments')) ?>?tab=database"><i class="ic ic-sm i-upload" aria-hidden="true"></i>Database import &amp; backups</a><a class="dvx-btn" href="dev_database.php"><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Refresh</a></div>
 </header>
 <?php if ($d['flash']): ?><div class="dmg-flash <?= $d['flash']['ok'] ? 'ok' : 'bad' ?>" role="status"><i class="ic i-<?= $d['flash']['ok'] ? 'check' : 'alert' ?>" aria-hidden="true"></i><span><?= h($d['flash']['message']) ?></span></div><?php endif; ?>
 <section class="dmg-lock<?= $unlocked ? ' on' : '' ?>" aria-label="Database tools access">
