@@ -86,7 +86,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'POST') {
 }
 
 $action = (string) ($_POST['action'] ?? '');
-$needManage = in_array($action, ['save', 'test', 'models'], true);
+$needManage = in_array($action, ['save', 'test', 'models', 'el_voices'], true);
 if ($needManage && !$canManage) {
     $reply(['ok' => false, 'error' => 'Only a super admin can change the AI provider and keys.'], 403);
 }
@@ -131,6 +131,40 @@ switch ($action) {
             'voice_tone'    => isset(sl_voiceTones()[$_POST['voice_tone'] ?? '']) ? $_POST['voice_tone'] : 'warm',
             'voice_lang'    => preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', (string) ($_POST['voice_lang'] ?? '')) ? $_POST['voice_lang'] : 'en-GB',
         ];
+        // Voice engines (helpers/voice_engine.php). Only when the form carries them (older forms keep what is saved).
+        if (isset($_POST['voice_stt'])) {
+            $pick = fn($k, array $ok, $def) => in_array((string) ($_POST[$k] ?? ''), $ok, true) ? (string) $_POST[$k] : $def;
+            $name = fn($k, $def) => preg_match('#^[A-Za-z0-9._-]{2,80}$#', trim((string) ($_POST[$k] ?? ''))) ? trim((string) $_POST[$k]) : $def;
+            $new['voice_tts'] = $pick('voice_tts', ['auto', 'openai', 'elevenlabs', 'browser'], 'auto');
+            $new['voice_tts_model'] = $name('voice_tts_model', 'gpt-4o-mini-tts');
+            $new['voice_stt'] = $pick('voice_stt', ['auto', 'always', 'browser'], 'auto');
+            $new['voice_stt_engine'] = $pick('voice_stt_engine', ['openai', 'elevenlabs'], 'openai');
+            $new['voice_stt_model'] = $name('voice_stt_model', 'gpt-4o-mini-transcribe');
+            $new['voice_el_model'] = $name('voice_el_model', 'eleven_flash_v2_5');
+            foreach (['voice_el_woman', 'voice_el_man'] as $vk) {
+                $v = trim((string) ($_POST[$vk] ?? ''));
+                $new[$vk] = preg_match('/^[A-Za-z0-9]{10,40}$/', $v) ? $v : '';
+            }
+            $new['voice_effort'] = $pick('voice_effort', ['low', 'medium', 'high'], 'low');
+            $new['voice_lexicon'] = mb_substr(trim(str_replace("\r", '', (string) ($_POST['voice_lexicon'] ?? ''))), 0, 6000);
+            if (!empty($_POST['clear_key_elevenlabs'])) {
+                $new['key_elevenlabs'] = '';
+            } else {
+                $k = trim((string) ($_POST['key_elevenlabs'] ?? ''));
+                if ($k !== '' && strpos($k, '…') === false && strpos($k, '•') === false) $new['key_elevenlabs'] = $k;
+            }
+        }
+        // A model for each job (cdp_aiRoute): empty = the main provider and model.
+        foreach (array_keys(cdp_aiFunctions()) as $fn) {
+            if (!isset($_POST['route_' . $fn . '_provider'])) continue;
+            $rp = (string) $_POST['route_' . $fn . '_provider'];
+            $rm = trim((string) ($_POST['route_' . $fn . '_model'] ?? ''));
+            if ($rp === '' || !isset($providers[$rp])) { $rp = ''; $rm = ''; }
+            elseif ($rm === '') $rm = (string) $providers[$rp]['default'];
+            elseif (!preg_match('#^[A-Za-z0-9._:/@-]{2,120}$#', $rm)) $reply(['ok' => false, 'error' => 'Enter a valid model name for ' . cdp_aiFunctions()[$fn]['label'] . '.']);
+            $new['route_' . $fn . '_provider'] = $rp;
+            $new['route_' . $fn . '_model'] = $rm;
+        }
         foreach (array_keys($providers) as $p) {
             if (!empty($_POST['clear_key_' . $p])) {
                 $new['key_' . $p] = '';
@@ -149,7 +183,7 @@ switch ($action) {
             if ((string) ($before[$k] ?? '') !== (string) $v) {
                 cdp_aiSettingSet($k, $v, $uid);
                 // Never write a key into the audit trail.
-                $changes[$k] = strpos($k, 'key_') === 0 ? ['from' => $before[$k] !== '' ? 'set' : 'empty', 'to' => $v !== '' ? 'set' : 'empty']
+                $changes[$k] = strpos($k, 'key_') === 0 ? ['from' => ($before[$k] ?? '') !== '' ? 'set' : 'empty', 'to' => $v !== '' ? 'set' : 'empty']
                                                        : ['from' => $before[$k] ?? null, 'to' => $v];
             }
         }
@@ -177,6 +211,24 @@ switch ($action) {
             $reply(['ok' => false, 'error' => 'Unknown provider.']);
         }
         $reply(cdp_aiListModels($provider, $postedKey($provider)));
+
+    case 'el_voices': // the voices in the admin's ElevenLabs account (premade ones and those added from the Voice Library)
+        $k = trim((string) ($_POST['key_elevenlabs'] ?? ''));
+        if ($k === '' || strpos($k, '…') !== false || strpos($k, '•') !== false) $k = trim((string) cdp_aiSetting('key_elevenlabs', ''));
+        if ($k === '') $reply(['ok' => false, 'error' => 'Enter the ElevenLabs API key first.']);
+        require_once __DIR__ . '/../../helpers/ai_assistant_llm.php';
+        $r = cdp_aiHttp('GET', 'https://api.elevenlabs.io/v1/voices', ['xi-api-key' => $k, 'Accept' => 'application/json'], null, 20);
+        $j = json_decode($r['body'], true);
+        if ($r['status'] !== 200 || !isset($j['voices'])) $reply(['ok' => false, 'error' => 'ElevenLabs did not answer (' . ($j['detail']['message'] ?? ('HTTP ' . $r['status'])) . ').']);
+        $voices = [];
+        foreach ($j['voices'] as $v) {
+            $l = (array) ($v['labels'] ?? []);
+            $voices[] = ['id' => (string) $v['voice_id'], 'name' => (string) $v['name'], 'gender' => (string) ($l['gender'] ?? ''),
+                'accent' => (string) ($l['accent'] ?? ''), 'about' => trim(implode(', ', array_filter([(string) ($l['description'] ?? ''), (string) ($l['use_case'] ?? $l['use case'] ?? '')])))];
+        }
+        usort($voices, fn($a, $b) => [stripos($b['accent'], 'afric') !== false || stripos($b['accent'], 'nigeria') !== false || stripos($b['accent'], 'ghana') !== false, $a['name']]
+            <=> [stripos($a['accent'], 'afric') !== false || stripos($a['accent'], 'nigeria') !== false || stripos($a['accent'], 'ghana') !== false, $b['name']]);
+        $reply(['ok' => true, 'voices' => $voices]);
 
     case 'knowledge_add':
         $note = trim((string) ($_POST['note'] ?? ''));

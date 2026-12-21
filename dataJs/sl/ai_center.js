@@ -101,7 +101,7 @@
         fillModels(loaded[p] || presets[p] || Object.keys(btnPresets).map(function (id) { return { id: id, name: btnPresets[id] }; }), remembered[p]);
         hint.textContent = 'Choose a model, or load the full list from your provider.'; out.textContent = '';
         document.querySelectorAll('[data-prov]').forEach(function (x) { x.classList.toggle('on', x === b); });
-        document.querySelectorAll('[data-key-for]').forEach(function (x) { x.style.display = x.getAttribute('data-key-for') !== p ? 'none' : ''; });
+        document.querySelectorAll('[data-key-for]').forEach(function (x) { var l = x.querySelector('.sl-lab'); if (l) l.textContent = l.textContent.replace(/ · main$/, '') + (x.getAttribute('data-key-for') === p ? ' · main' : ''); });
         if (!loaded[p] && hasKey(p)) loadModels(true);
       });
     });
@@ -113,6 +113,34 @@
     document.getElementById('aic-models-btn').addEventListener('click', function () { loaded[f.provider.value] = null; loadModels(false); });
     fillModels(presets[f.provider.value] || [], model.value);
     if (hasKey(f.provider.value)) loadModels(true);
+    /* Models for each job: the model box is used only when the job has its own provider */
+    var provNames = {}; document.querySelectorAll('[data-prov]').forEach(function (b) { provNames[b.getAttribute('data-prov')] = b.textContent.trim(); });
+    var provDefault = {}; Object.keys(presets).forEach(function (p) { provDefault[p] = (presets[p][0] || {}).id || ''; });
+    function routeSync(row, changed) {
+      var sel = row.querySelector('[data-route-prov]'), inp = row.querySelector('input'), hint = row.querySelector('[data-route-hint]'), p = sel.value;
+      inp.disabled = !p;
+      if (changed) inp.value = p ? (provDefault[p] || '') : '';
+      inp.placeholder = p ? (provDefault[p] || 'model name') : model.value;
+      var noKey = p && !hasKey(p);
+      hint.classList.toggle('warn', !!noKey);
+      hint.textContent = !p ? 'Uses the main model (' + model.value + ').' : noKey ? 'No ' + (provNames[p] || p) + ' key saved above: using the main model until it is added.' : 'Type a model name or pick one.';
+    }
+    document.querySelectorAll('[data-route]').forEach(function (row) {
+      row.querySelector('[data-route-prov]').addEventListener('change', function () { routeSync(row, true); });
+      routeSync(row, false);
+    });
+    f.addEventListener('input', function (e) { if (e.target.name && e.target.name.indexOf('key_') === 0) document.querySelectorAll('[data-route]').forEach(function (r) { routeSync(r, false); }); });
+    /* ElevenLabs: list the voices in the account, so a voice can be picked by name */
+    var elBtn = document.getElementById('aic-el-load'), elOut = document.getElementById('aic-el-out'), elList = document.getElementById('aic-el-voices');
+    if (elBtn) elBtn.addEventListener('click', function () {
+      elBtn.disabled = true; elOut.textContent = 'Loading your voices…';
+      post({ action: 'el_voices', key_elevenlabs: (f.elements.namedItem('key_elevenlabs') || {}).value || '' }).then(function (j) {
+        if (!j.success) { elOut.textContent = j.message; return; }
+        elList.replaceChildren();
+        j.voices.forEach(function (v) { var o = document.createElement('option'); o.value = v.id; o.textContent = v.name + (v.gender ? ' · ' + v.gender : '') + (v.accent ? ' · ' + v.accent : '') + (v.about ? ' · ' + v.about : ''); elList.appendChild(o); });
+        elOut.textContent = j.voices.length + ' voices loaded. Click a voice box above to pick one by name' + (j.voices.some(function (v) { return /afric|ghana|nigeria/i.test(v.accent); }) ? ' (African accents are listed first).' : '. None has an African accent yet: add one from the ElevenLabs Voice Library.');
+      }).finally(function () { elBtn.disabled = false; });
+    });
   }
   document.addEventListener('submit', function (e) {
     var k = e.target.closest('[data-aic-form]'); if (!k) return;

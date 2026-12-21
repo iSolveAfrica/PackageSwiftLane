@@ -130,6 +130,7 @@ session_write_close(); // a long answer must not lock the user's other tabs
 $userData = $user->cdp_getUserData();
 $ctx = cdp_aiContext($user, $userData);
 $ctx['voice'] = !empty($_POST['voice']); // asked by voice (dataJs/sl/voice.js): the answer is read aloud
+$ctx['fn'] = ($_POST['scope'] ?? '') === 'page' ? 'page' : 'chat'; // which job's model answers (cdp_aiRoute)
 // Asked from a pop-up. 'page' (views/sl/inc/ai_page.php) sends what is on screen;
 // named scopes (e.g. air_shipments) add a context line (cdp_aiScopedQuestion).
 // The history keeps the question as typed.
@@ -162,7 +163,7 @@ if ($text === '') {
 }
 cdp_aiMessageAdd($convId, 'assistant', $text, [
     'tools'      => $res['tools'] ?? [],
-    'provider'   => cdp_aiSetting('provider'),
+    'provider'   => cdp_aiRoute($ctx['voice'] ? 'voice' : $ctx['fn'])['provider'], // the job's own model (cdp_aiRoute)
     'model'      => $res['model'] ?? cdp_aiSetting('model'),
     'tokens_in'  => $res['tokens_in'] ?? null,
     'tokens_out' => $res['tokens_out'] ?? null,

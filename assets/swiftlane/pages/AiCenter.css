@@ -86,3 +86,15 @@
 .aic-voice legend{display:inline-flex;align-items:center;gap:6px;padding:0 6px;font-weight:600;font-size:14px}.aic-voice legend .ic{background:var(--ink-2)}
 @media (max-width:1100px){.aic-quick{grid-template-columns:1fr 1fr}.aic-two{grid-template-columns:1fr}}
 @media (max-width:640px){.aic-quick{grid-template-columns:1fr}}
+/* Models for each job, and the voice sub-sections */
+.aic-sub{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--ink-2)}
+.aic-route-list{display:flex;flex-direction:column;gap:10px}
+.aic-route{display:grid;grid-template-columns:minmax(180px,1.1fr) minmax(200px,1fr) minmax(200px,1fr);gap:12px;align-items:start;padding-top:10px;border-top:1px solid var(--line)}
+.aic-route:first-child{border-top:0;padding-top:0}
+.aic-route-t{display:flex;flex-direction:column;gap:2px;padding-top:4px}
+.aic-route-t small{font-size:12px;line-height:1.35}
+.aic-route .sl-hint.warn,.aic-voice .sl-hint.warn{color:var(--amber-ink)}
+.aic-route input:disabled{opacity:.55}
+.aic-lex{grid-column:span 2}
+.aic-lex textarea{min-height:96px;resize:vertical;font-family:var(--mono,ui-monospace,monospace);font-size:13px;line-height:1.5}
+@media (max-width:760px){.aic-route{grid-template-columns:1fr}.aic-lex{grid-column:auto}}

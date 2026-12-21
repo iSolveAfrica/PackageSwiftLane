@@ -22,12 +22,14 @@
   if (!/^[a-z]{2}-/i.test(LANG)) LANG = LANG === 'en' ? 'en-GB' : LANG;
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
-  var canSTT = !!SR || (canRec && C.stt === 'server');
+  var siteSTT = C.stt === 'server' || C.stt === 'always'; // the site can write down what is said (AI centre › Settings & voice)
+  var canSTT = !!SR || (canRec && siteSTT);
   var UA = navigator.userAgent || '', IOS = /iP(hone|ad|od)/.test(UA) || (/Mac/.test(UA) && navigator.maxTouchPoints > 1), ANDROID = /Android/i.test(UA), MOBILE = IOS || ANDROID;
   var AC = window.AudioContext || window.webkitAudioContext;
   var MIC = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }; // hears the person, not the room or its own voice
-  // iPhone's own recognition is unreliable: with a speech provider the recording is written down by the site instead
-  var useRec = canRec && C.stt === 'server' && (!SR || IOS);
+  // The site writes it down: always when set so (most accurate with accents), else where the browser listens badly (iPhone)
+  var useRec = canRec && (C.stt === 'always' || (C.stt === 'server' && (!SR || IOS)));
+  var canStream = !!(AC && window.fetch && window.ReadableStream && window.AbortController && window.Float32Array);
   var synth = window.speechSynthesis;
   var PRESETS = C.presets || [{ id: 'gh_man', label: 'Man', hint: 'Friendly and clear', gender: 'm', accent: 'gh' }, { id: 'gh_woman', label: 'Woman', hint: 'Warm and friendly', gender: 'f', accent: 'gh' }];
   var TONES = C.tones || [{ id: 'warm', label: 'Warm', hint: 'Kind and caring', rate: 1, pitch: 1 }];
@@ -60,14 +62,20 @@
   function find(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return list[0]; }
 
   /* ---------- speaking (text to speech) ---------- */
+  var LEX = (C.lexicon || []).filter(function (x) { return x && x[0] && x[1]; }).map(function (x) {
+    return [new RegExp('(^|[^\\p{L}\\p{N}])' + x[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[^\\p{L}\\p{N}])', 'giu'), x[1]];
+  });
   function plain(md) {
     var t = String(md || '');
+    var cut = t.search(/^\s*(?:\*\*|#+\s*)?details on screen:?/im); // the list after it is for the eyes, not to be read out
+    if (cut > 0) t = t.slice(0, cut) + '\nThe details are on your screen.';
     t = t.replace(/```[\s\S]*?```/g, ' (code shown on screen) ')
       .replace(/^\s*\|.*\|\s*$/gm, function (row) { return /^\s*\|?\s*:?-{2,}/.test(row) ? '' : row.replace(/\|/g, ', ').replace(/\s+,/g, ',').trim() + '.'; })
       .replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
       .replace(/[*_`#>]+/g, '').replace(/^\s*[-•]\s+/gm, '').replace(/https?:\/\/\S+/g, 'the link on screen')
       .replace(/\bGHS\b/g, 'cedis').replace(/\bkg\b/g, 'kilograms').replace(/\blbs\b/g, 'pounds').replace(/\bMr\. GEE\b/g, 'Mister Gee')
       .replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim();
+    LEX.forEach(function (x) { t = t.replace(x[0], function (m, pre) { return pre + x[1]; }); }); // pronunciations taught in the AI centre
     return t;
   }
   function chunks(t) { // the browser voices stop on very long text: sentence by sentence
@@ -149,8 +157,87 @@
     var finish = function (ok) { if (speaking !== job) return; speaking = null; if (job.drop) job.drop(); if (job.btn) setBtn(job.btn, false); if (job.done) job.done(ok); };
     var list = chunks(text); if (onCaption) onCaption(-1, list);
     if (!(C.tts === 'server' && C.url)) { browserSpeak(list, 0, finish, p, job); return; }
-    /* The site's natural voice, sentence by sentence: the first sentence is asked for alone so the voice starts
-       within a moment, and the rest is fetched while it plays (two requests ahead), then played back to back. */
+    if (canStream) { streamSpeak(text, list, p, job, finish); return; }
+    segmentSpeak(text, list, p, job, finish);
+  }
+  /* The natural voice as one continuous recording, streamed: the whole answer is spoken in a single take (natural
+     flow, no breaks between sentences) and starts playing as soon as the first fraction of a second arrives.
+     Raw 24 kHz audio is queued sample-exact in Web Audio, so there is no gap anywhere. */
+  function streamSpeak(text, list, p, job, finish) {
+    var RATE = 24000;
+    try { actx = actx || new AC(); if (actx.state === 'suspended') actx.resume(); } catch (e) { segmentSpeak(text, list, p, job, finish); return; }
+    var ctl = new AbortController(), out = actx.createGain(), an = actx.createAnalyser(), buf = new Uint8Array(256);
+    an.fftSize = 512; out.connect(an); an.connect(actx.destination);
+    var srcs = [], live = 0, next = 0, startedAt = 0, gap = 0, queued = 0, ended = false, pend = [], pendLen = 0, carry = -1, at = -1;
+    var bounds = [], total = 0; list.forEach(function (x) { total += x.length + 1; bounds.push(total); });
+    if (IOS && navigator.audioSession) try { navigator.audioSession.type = 'playback'; } catch (e) {} // heard even with the ringer switch off
+    job.drop = function () {
+      try { ctl.abort(); } catch (e) {}
+      srcs.forEach(function (s) { s.onended = null; try { s.stop(); } catch (e) {} });
+      srcs = []; try { out.disconnect(); an.disconnect(); } catch (e) {}
+      if (IOS && navigator.audioSession) try { navigator.audioSession.type = 'auto'; } catch (e) {}
+    };
+    function played() { return startedAt ? Math.max(0, Math.min(queued, actx.currentTime - startedAt - gap)) : 0; }
+    function check() { if (speaking === job && ended && !live && !pendLen) finish(true); }
+    function flush(force) {
+      // the first sound waits for 0.2 s of audio (a cushion against a slow network), then every 0.25 s is queued
+      if (!pendLen || (!force && pendLen < RATE * (startedAt ? 0.25 : 0.2))) return;
+      var f = new Float32Array(pendLen), o = 0; pend.forEach(function (a) { f.set(a, o); o += a.length; }); pend = []; pendLen = 0;
+      var b = actx.createBuffer(1, f.length, RATE); b.getChannelData(0).set(f);
+      var s = actx.createBufferSource(); s.buffer = b; s.connect(out);
+      var now = actx.currentTime;
+      if (!startedAt) { next = now + 0.05; startedAt = next; setTimeout(function () { if (speaking === job && onSpeakStart) onSpeakStart(); }, 60); }
+      else if (next < now + 0.02) { gap += now + 0.05 - next; next = now + 0.05; } // the network fell behind: carry on without a click
+      s.start(next); next += b.duration; queued += b.duration; live++; srcs.push(s);
+      s.onended = function () { live--; var i = srcs.indexOf(s); if (i >= 0) srcs.splice(i, 1); check(); };
+    }
+    function feed(u8) {
+      if (carry >= 0) { var t = new Uint8Array(u8.length + 1); t[0] = carry; t.set(u8, 1); u8 = t; carry = -1; }
+      if (u8.length % 2) { carry = u8[u8.length - 1]; u8 = u8.subarray(0, u8.length - 1); }
+      var n = u8.length / 2; if (!n) return;
+      var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), f = new Float32Array(n);
+      for (var i = 0; i < n; i++) f[i] = dv.getInt16(i * 2, true) / 32768;
+      pend.push(f); pendLen += n; flush(false);
+    }
+    (function tick() { // the S follows the voice; the transcript follows the words being said
+      if (speaking !== job) return;
+      if (startedAt && actx.currentTime >= startedAt) {
+        an.getByteTimeDomainData(buf); var pk = 0; for (var i = 0; i < buf.length; i++) pk = Math.max(pk, Math.abs(buf[i] - 128));
+        if (onSpeakLevel) onSpeakLevel(Math.min(1, pk / 64));
+        if (onCaption) {
+          var cps = ended && queued ? total / queued : 15 * (find(SPEEDS, p.speed).rate || 1), pos = played() * cps, k = 0;
+          while (k < bounds.length - 1 && bounds[k] < pos) k++;
+          if (k !== at) { at = k; onCaption(k, list); }
+        }
+      }
+      requestAnimationFrame(tick);
+    })();
+    var fd = new URLSearchParams(), tok = document.querySelector('meta[name="csrf-token"]');
+    fd.append('action', 'speak'); fd.append('format', 'pcm'); fd.append('text', text); fd.append('voice', p.voice); fd.append('tone', p.tone); fd.append('speed', p.speed);
+    if (tok) fd.append('csrf_token', tok.content);
+    fetch(C.url, { method: 'POST', body: fd, signal: ctl.signal, credentials: 'same-origin', headers: { 'X-CSRF-Token': tok ? tok.content : '', 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) {
+        if (r.status >= 500) throw 'service';
+        if (!r.ok || !/audio\/pcm/.test(r.headers.get('Content-Type') || '') || !r.body) throw 'format';
+        var rd = r.body.getReader();
+        return (function pump() {
+          return rd.read().then(function (x) {
+            if (speaking !== job) { try { rd.cancel(); } catch (e) {} return; }
+            if (x.done) { ended = true; flush(true); if (!startedAt) throw 'empty'; check(); return; }
+            feed(x.value); return pump();
+          });
+        })();
+      })
+      .catch(function (why) {
+        if (speaking !== job) return;
+        var from = startedAt ? Math.min(list.length - 1, Math.max(0, at) + (live ? 0 : 1)) : 0;
+        job.drop(); job.drop = null;
+        if (!startedAt && why === 'format') { segmentSpeak(text, list, p, job, finish); return; } // an older server: sentence by sentence
+        browserSpeak(list, from, finish, p, job); // the voice service failed: the browser's voice reads on
+      });
+  }
+  /* Older browsers: the natural voice sentence by sentence as mp3 (the first alone so it starts at once), played back to back. */
+  function segmentSpeak(text, list, p, job, finish) {
     var segs = [], cur = null;
     list.forEach(function (x, k) {
       var n = segs.length - 1, cap = n <= 0 ? 90 : n === 1 ? 200 : 340;
@@ -160,7 +247,7 @@
     function get(i) {
       var g = segs[i]; if (!g) return null;
       if (!g.url) {
-        var fd = new URLSearchParams(); fd.append('action', 'speak'); fd.append('text', g.text); fd.append('voice', p.voice); fd.append('tone', p.tone); fd.append('speed', p.speed);
+        var fd = new URLSearchParams(); fd.append('action', 'speak'); fd.append('text', g.text); fd.append('voice', p.voice); fd.append('tone', p.tone); fd.append('speed', p.speed); fd.append('format', 'mp3');
         if (tok) fd.append('csrf_token', tok.content);
         g.url = fetch(C.url, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-CSRF-Token': tok ? tok.content : '', 'X-Requested-With': 'XMLHttpRequest' } })
           .then(function (r) { if (!r.ok || !/audio/.test(r.headers.get('Content-Type') || '')) throw 0; return r.blob(); })
@@ -294,7 +381,7 @@
         }
         return;
       }
-      if (canRec && C.stt === 'server') {
+      if (canRec && siteSTT) {
         navigator.mediaDevices.getUserMedia(MIC).then(function (s) {
           if (stopped) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
           stream = s; var parts = [], type = '';

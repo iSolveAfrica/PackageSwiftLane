@@ -252,6 +252,20 @@ if (!function_exists('cdp_aiSettings')) {
             'voice_tone'     => 'warm',    // default tone: warm, professional, cheerful, calm, energetic
             'voice_lang'     => 'en-GB',   // language the microphone listens for
             'voice_effort'   => 'low',     // thinking effort for spoken questions (low | medium | high): low answers fastest
+            // A model for each job (cdp_aiRoute): empty = the main provider and model above.
+            'route_voice_provider' => '', 'route_voice_model' => '',   // spoken conversations
+            'route_page_provider'  => '', 'route_page_model'  => '',   // the AI pop-up on any page
+            'route_tasks_provider' => '', 'route_tasks_model' => '',   // writing and background jobs (cdp_aiComplete)
+            // Voice engines (helpers/voice_engine.php)
+            'voice_tts_model'  => 'gpt-4o-mini-tts',   // OpenAI speaking model
+            'voice_stt'        => 'auto',              // auto | always (the site writes down every word) | browser
+            'voice_stt_engine' => 'openai',            // openai | elevenlabs: who writes down what is said
+            'voice_stt_model'  => 'gpt-4o-mini-transcribe',
+            'key_elevenlabs'   => '',
+            'voice_el_model'   => 'eleven_flash_v2_5', // ElevenLabs speaking model
+            'voice_el_woman'   => '',                  // ElevenLabs voice id for the Woman voice
+            'voice_el_man'     => '',                  // ElevenLabs voice id for the Man voice
+            'voice_lexicon'    => '',                  // pronunciations: one "word = say it like this" a line
         ];
     }
 
@@ -330,6 +344,37 @@ if (!function_exists('cdp_aiSettings')) {
     }
 
     /** Enabled and has a key for the chosen provider. */
+    /** The jobs that can have their own model (AI centre › Models for each job). 'chat' is the main setting. */
+    function cdp_aiFunctions()
+    {
+        return [
+            'voice' => ['label' => 'Voice conversations', 'hint' => 'Questions spoken to it. Pick a fast model: it is waited for while the person listens.'],
+            'page'  => ['label' => 'Page pop-up',         'hint' => 'Questions asked from the AI button on any page.'],
+            'tasks' => ['label' => 'Writing and background jobs', 'hint' => 'Drafts, summaries, replies, SMS and email text, analysis and reports.'],
+        ];
+    }
+
+    /**
+     * Provider, model and key for a job. A job with no model of its own, or whose provider has no key,
+     * uses the main provider and model.
+     * @return array{provider:string, model:string, key:string, own:bool}
+     */
+    function cdp_aiRoute($fn = 'chat')
+    {
+        $s = cdp_aiSettings();
+        $main = ['provider' => (string) $s['provider'], 'model' => trim((string) $s['model']), 'key' => cdp_aiApiKey($s['provider']), 'own' => false];
+        if ($fn === 'chat' || !isset(cdp_aiFunctions()[$fn])) {
+            return $main;
+        }
+        $p = trim((string) ($s['route_' . $fn . '_provider'] ?? ''));
+        $m = trim((string) ($s['route_' . $fn . '_model'] ?? ''));
+        if ($p === '' || $m === '' || !isset(cdp_aiProviders()[$p])) {
+            return $main;
+        }
+        $k = cdp_aiApiKey($p);
+        return $k === '' ? $main : ['provider' => $p, 'model' => $m, 'key' => $k, 'own' => true];
+    }
+
     function cdp_aiConfigured()
     {
         return cdp_aiSetting('enabled') === '1' && cdp_aiApiKey() !== '' && trim((string) cdp_aiSetting('model')) !== '';

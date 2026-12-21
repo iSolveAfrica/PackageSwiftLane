@@ -356,6 +356,9 @@ if (!function_exists('cdp_aiHttp')) {
                 'input'             => $input,
                 'max_output_tokens' => 16000,
             ];
+            if (preg_match('/^(gpt-5|o\d)/', (string) $opt['model'])) { // reasoning models: the thinking effort setting
+                $body['reasoning'] = ['effort' => in_array($opt['effort'], ['low', 'medium', 'high'], true) ? $opt['effort'] : 'high'];
+            }
             if ($prev !== null) {
                 $body['previous_response_id'] = $prev;
             }
@@ -531,11 +534,13 @@ if (!function_exists('cdp_aiHttp')) {
     function cdp_aiAsk($ctx, array $history, $question)
     {
         $s = cdp_aiSettings();
-        $provider = $s['provider'];
+        // Each job can have its own model (AI centre › Models for each job): spoken, page pop-up or typed chat.
+        $route = cdp_aiRoute(!empty($ctx['voice']) ? 'voice' : (string) ($ctx['fn'] ?? 'chat'));
+        $provider = $route['provider'];
         $opt = [
             'provider'   => $provider,
-            'model'      => trim((string) $s['model']),
-            'key'        => cdp_aiApiKey($provider),
+            'model'      => $route['model'],
+            'key'        => $route['key'],
             'effort'     => in_array($s['effort'], ['low', 'medium', 'high', 'xhigh', 'max'], true) ? $s['effort'] : 'medium',
             'max_rounds' => max(2, min(15, (int) $s['max_rounds'])),
             'voice'      => !empty($ctx['voice']),
@@ -563,9 +568,13 @@ if (!function_exists('cdp_aiHttp')) {
     /** One plain prompt, no tools (connection test, question analysis). */
     function cdp_aiComplete($system, $prompt, $provider = null, $model = null, $key = null, $maxTokens = 8000)
     {
-        $s = cdp_aiSettings();
-        $provider = $provider ?: $s['provider'];
-        $model = $model ?: trim((string) $s['model']);
+        if (!$provider) { // writing and background jobs can have their own model
+            $route = cdp_aiRoute('tasks');
+            $provider = $route['provider'];
+            $model = $model ?: $route['model'];
+            $key = $key ?: $route['key'];
+        }
+        $model = $model ?: trim((string) cdp_aiSetting('model'));
         $key = $key ?: cdp_aiApiKey($provider);
         if ($key === '') {
             return ['ok' => false, 'error' => 'No API key for ' . cdp_aiProviderLabel($provider) . '.'];
