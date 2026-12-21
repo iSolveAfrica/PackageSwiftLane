@@ -49,7 +49,7 @@ $mPeak = max(1, max($ch['months']));
               <li class="<?= $cls ?>"><span class="sdx-dot"><?php if ($cls === 'done'): ?><i class="ic ic-sm i-check" aria-hidden="true"></i><?php else: ?><?= $n ?><?php endif; ?></span><b><?= h($sn) ?></b><small><?= h($n <= $d['step'] && isset($ch['reached'][$n]) ? $ch['reached'][$n] : ($cls === 'now' ? 'now' : '—')) ?></small></li>
               <?php endforeach; ?>
             </ol>
-            <div class="sdx-meta"><span><i class="ic ic-sm i-clock" aria-hidden="true"></i><?= $ch['done'] ? 'Delivered in <b>' . h($ch['days']) . ' days</b>' : '<b>' . h($ch['days']) . ' days</b> on the way' ?></span><span><i class="ic ic-sm i-calendar" aria-hidden="true"></i>Estimated delivery <b><?= h($d['eta']) ?></b></span><span><i class="ic ic-sm i-truck" aria-hidden="true"></i><?= h($d['carrier'] ?: 'No carrier') ?> <b class="mono"><?= h($d['carrierNo'] ?: '—') ?></b></span></div>
+            <div class="sdx-meta"><span><i class="ic ic-sm i-clock" aria-hidden="true"></i><?= $ch['done'] ? 'Delivered in <b>' . h($ch['days']) . ' days</b>' : '<b>' . h($ch['days']) . ' days</b> on the way' ?></span><span><i class="ic ic-sm i-calendar" aria-hidden="true"></i>Estimated delivery <b><?= h($d['eta']) ?></b></span><span><?php if ($d['carrier'] !== ''): ?><?= cdp_carrierMark((int) ($d['carrierId'] ?? 0), $d['carrier'], 'sm', true) ?><?php else: ?><i class="ic ic-sm i-truck" aria-hidden="true"></i>No carrier<?php endif; ?> <b class="mono"><?= h($d['carrierNo'] ?: '—') ?></b></span></div>
           </div>
           <div class="sdx-scan">
             <div class="sdx-bc"><?= $ch['bc'] ?><span class="mono"><?= h($d['track']) ?></span></div>

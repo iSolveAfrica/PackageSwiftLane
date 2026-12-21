@@ -610,9 +610,13 @@
         Object.defineProperty(sel, 'value', { configurable: true, get: function () { return valueDesc.get.call(this); }, set: function (v) { valueDesc.set.call(this, v); sync(root); } });
         Object.defineProperty(sel, 'selectedIndex', { configurable: true, get: function () { return indexDesc.get.call(this); }, set: function (i) { indexDesc.set.call(this, i); sync(root); } });
       } catch (e) { /* the change listener below still keeps the tiles right */ }
-      sel.addEventListener('invalid', function () {
+      sel.addEventListener('invalid', function (e) {
+        // The select is hidden: show the error on the tiles and put focus there, not on the select.
+        e.preventDefault();
         root.classList.add('is-invalid');
-        var t = root.querySelector('[data-carpick-v]:not([hidden])'); if (t) { root.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.focus({ preventScroll: true }); }
+        var t = root.querySelector('[data-carpick-v]:not([hidden]):not(:disabled)');
+        if (t) { root.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { t.focus({ preventScroll: true }); }, 0); }
+        if (SL.toast) SL.toast('Choose the carrier', true);
       });
       sync(root);
     }
@@ -629,15 +633,33 @@
     function scan(el) { (el || document).querySelectorAll('[data-carpick]').forEach(bind); }
     document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-carpick-v]'); if (b) { e.preventDefault(); pick(b); b.focus(); } });
     document.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('[data-carpick] > select')) sync(e.target.closest('[data-carpick]')); });
+    function visible(root) { return opts(root).filter(function (x) { return !x.hidden && !x.disabled; }); }
+    // Tiles per row, from their positions on screen (the grid reflows with the width).
+    function perRow(list) { var top = list[0].offsetTop, n = 0; while (n < list.length && list[n].offsetTop === top) n++; return Math.max(1, n); }
     document.addEventListener('keydown', function (e) {
+      // Enter in "Find a carrier" picks the match instead of submitting the form with the old carrier.
+      if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-carpick-q]')) {
+        e.preventDefault();
+        var root = e.target.closest('[data-carpick]'), q = e.target.value.trim().toLowerCase();
+        var hits = visible(root).filter(function (x) { return q === '' || x.getAttribute('data-name').indexOf(q) >= 0; });
+        if (hits.length) { pick(hits[0]); hits[0].focus(); }
+        return;
+      }
       var b = e.target.closest && e.target.closest('[data-carpick-v]'); if (!b) return;
-      var keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
       if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pick(b); return; }
-      if (!keys[e.key] && e.key !== 'Home' && e.key !== 'End') return;
+      var list = visible(b.closest('[data-carpick]')), i = list.indexOf(b), n = list.length;
+      if (!n || i < 0) return;
+      var cols = perRow(list), next;
+      switch (e.key) {
+        case 'ArrowRight': next = list[(i + 1) % n]; break;
+        case 'ArrowLeft': next = list[(i - 1 + n) % n]; break;
+        case 'ArrowDown': next = list[Math.min(n - 1, i + cols)]; break;
+        case 'ArrowUp': next = list[Math.max(0, i - cols)]; break;
+        case 'Home': next = list[0]; break;
+        case 'End': next = list[n - 1]; break;
+        default: return;
+      }
       e.preventDefault();
-      var list = opts(b.closest('[data-carpick]')).filter(function (x) { return !x.hidden && !x.disabled; });
-      var i = list.indexOf(b), n = list.length; if (!n) return;
-      var next = e.key === 'Home' ? list[0] : e.key === 'End' ? list[n - 1] : list[(i + keys[e.key] + n) % n];
       pick(next); next.focus();
     });
     document.addEventListener('input', function (e) {
@@ -647,9 +669,11 @@
     });
     SL.carpick = { scan: scan, sync: function (el) { sync(el && el.closest ? el.closest('[data-carpick]') || el : el); } };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { scan(); }); else scan();
-    // Pickers added later (dialogs, AJAX-loaded forms).
-    new MutationObserver(function (muts) {
-      muts.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { if (n.matches('[data-carpick]')) bind(n); else if (n.querySelector('[data-carpick]')) scan(n); } }); });
+    // Pickers added later (dialogs, AJAX-loaded forms): at most one look per frame, however much the page changes.
+    var pending = 0;
+    new MutationObserver(function () {
+      if (pending) return;
+      pending = requestAnimationFrame(function () { pending = 0; document.querySelectorAll('[data-carpick]').forEach(function (r) { if (!r.__carpick) bind(r); }); });
     }).observe(document.documentElement, { childList: true, subtree: true });
   })();
 })();

@@ -56,6 +56,7 @@ $opts = function (array $rows, string $labelKey, $cur, string $empty = ''): stri
 </div>
 <input type="hidden" name="prealert_id" value="<?= (int) ($pa['id'] ?? 0) ?>">
 <p class="mx-note" data-ns-prealert-note hidden></p>
+<div class="ns-selected" data-ns-pa hidden></div>
 <label class="mx-fld"><span>Number country</span><select name="number_country" data-ns-country><option value="">Default</option><?php foreach ($d['numberCountries'] as $country): ?><option value="<?= h($country->iso2) ?>"><?= h($country->name) ?></option><?php endforeach; ?></select></label>
 <button type="button" hidden data-ns-number-change aria-expanded="false"></button><span data-ns-country-tag hidden></span><div class="ns-number-edit" hidden></div>
 </section>
@@ -65,7 +66,8 @@ $opts = function (array $rows, string $labelKey, $cur, string $empty = ''): stri
 <input type="hidden" name="order_item_category" value="<?= (int) $df['order_item_category'] ?>">
 <input type="hidden" name="agency" value="<?= (int) $df['agency'] ?>"><input type="hidden" name="origin_off" value="<?= (int) $df['origin_off'] ?>"><input type="hidden" name="order_package" value="<?= (int) $df['order_package'] ?>"><input type="hidden" name="order_payment_method" value="<?= (int) $df['order_payment_method'] ?>"><input type="hidden" name="order_deli_time" value="<?= (int) $df['order_deli_time'] ?>"><input type="hidden" name="order_service_options" value="<?= (int) $df['order_service_options'] ?>"><input type="hidden" name="order_date" value="<?= h($d['today']) ?>"><input type="hidden" name="estimated_eta" value="">
 <input type="hidden" name="driver_id" value="0">
-<label class="mx-fld"><span>Courier company</span><select name="order_courier"><?= $opts($d['couriers'], 'label', $pa['courier_id'] ?? $df['order_courier']) ?></select></label>
+<div class="mx-f"><small>Carrier</small>
+<?= cdp_carrierPicker('order_courier', $d['couriers'], $pa['courier_id'] ?? $df['order_courier'], ['size' => 'sm', 'label' => 'Carrier']) ?></div>
 <div class="mx-fld"><span id="ns-track-label">Tracking from store</span>
 <div class="ns-chips mx-nschips" data-ns-track-box role="group" aria-labelledby="ns-track-label"><span class="ns-chip-list" data-ns-track-chips role="list" aria-live="polite"></span><input class="ns-chip-input mono" data-ns-track-input placeholder="Scan or type, then Enter" autocomplete="off" autocapitalize="characters" enterkeyhint="enter" aria-label="Add a tracking number"></div>
 <textarea name="tracking_number" data-ns-track-value hidden><?= h($pa['tracking'] ?? '') ?></textarea></div>

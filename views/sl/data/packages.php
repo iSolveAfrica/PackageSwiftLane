@@ -201,6 +201,7 @@ function sl_packageDetailData($user, $core, int $id): ?array
     $d['supplier'] = $p->provider_purchase ?: '—'; $d['postal'] = $p->tracking_purchase ?: '—'; $d['price'] = sl_money($p->price_purchase);
     $courier = sl_row('SELECT name_com FROM cdb_courier_com WHERE id = :id', [':id' => (int) $p->order_courier]);
     $d['courier'] = $courier->name_com ?? '—';
+    $d['courierId'] = $courier ? (int) $p->order_courier : 0;
     [$d['pay'], $d['payCls']] = sl_payPill($p->status_invoice);
     $d['total'] = sl_money($p->total_order);
     $pm = sl_row('SELECT name_pay FROM cdb_met_payment WHERE id = :id', [':id' => (int) $p->order_pay_mode]);

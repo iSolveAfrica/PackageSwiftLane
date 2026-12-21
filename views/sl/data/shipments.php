@@ -492,7 +492,7 @@ function sl_shipmentDetailData($user, $core, int $id): array
     [$payLabel, $payCls] = sl_shipPayPill($o->status_invoice);
     $d = [
         'id' => $id, 'track' => $s['track'], 'status' => $statusName, 'stCls' => sl_statusClass($s['eff']->status_id), 'stColor' => $s['eff']->color,
-        'mode' => cdp_isSeaCategory($o->order_item_category) ? 'Sea' : 'Air', 'carrier' => $s['courier']->name_com ?? '', 'carrierNo' => $s['carrier']->tracking_number ?? '',
+        'mode' => cdp_isSeaCategory($o->order_item_category) ? 'Sea' : 'Air', 'carrier' => $s['courier']->name_com ?? '', 'carrierId' => $s['courier'] ? (int) $o->order_courier : 0, 'carrierNo' => $s['carrier']->tracking_number ?? '',
         'recipient' => $s['recip'] ? trim($s['recip']->fname . ' ' . $s['recip']->lname) : '—', 'from' => $from ?: '—', 'to' => $to ?: '—', 'route' => $route,
         'eta' => $s['eta'] !== 'N/A' && $s['eta'] !== '' ? (strtotime($s['eta']) ? sl_date($s['eta']) : $s['eta']) : 'Not set',
         'step' => $step, 'steps' => array_column(cdp_summarySteps(cdp_isSeaCategory($o->order_item_category) ? 'sea' : 'air'), 0),

@@ -73,7 +73,7 @@ $cols = $d['isClient'] ? 6 : 7;
                 <tr class="pa-row" tabindex="0" data-pa-open="<?= (int) $r['id'] ?>" aria-label="Open pre-alert <?= h($r['trk']) ?>">
                   <td><span class="mono fw5"><?= h($r['trk']) ?></span><span class="sub">sent <?= h($r['sent']) ?></span><?php if ($r['matches']): ?><span class="pa-hit"><i class="ic ic-sm i-box" aria-hidden="true"></i>In the system: <?= h($r['matches'][0]['ref']) ?></span><?php endif; ?></td>
                   <?php if (!$d['isClient']): ?><td><div class="sl-cell"><span class="sl-av sm"><?= h($r['ini']) ?></span><span><span class="fw5"><?= h($r['name']) ?></span><span class="sub mono"><?= h($r['locker']) ?></span></span></div></td><?php endif; ?>
-                  <td><span class="pa-cut" title="<?= h($r['sup']) ?>"><?= h($r['supS'] ?: '—') ?></span><span class="sub pa-cut" title="<?= h($r['carrier']) ?>"><?= h($r['carrierS']) ?></span></td>
+                  <td><span class="pa-cut" title="<?= h($r['sup']) ?>"><?= h($r['supS'] ?: '—') ?></span><span class="sub pa-cut sl-carmark" title="<?= h($r['carrier']) ?>"><?php if ($r['carrier'] !== '—'): ?><?= cdp_carrierMark((int) $r['edit']['courier'], $r['carrier'], 'xs') ?><?php endif; ?><?= h($r['carrierS']) ?></span></td>
                   <td><span class="pa-cut" title="<?= h($r['what']) ?>"><?= h($r['whatS']) ?></span><span class="sub mono">value <?= h($r['price']) ?></span></td>
                   <td><?= h($r['eta']) ?><?php if ($r['lateBy']): ?><span class="sub" style="color:var(--red-ink)"><?= (int) $r['lateBy'] ?> d late</span><?php endif; ?></td>
                   <td><span class="sl-pill <?= h($r['cls']) ?>"><?= h($r['st']) ?></span><?php if ($r['edit']['ref']): ?><span class="sub mono"><?= h($r['edit']['ref']) ?></span><?php endif; ?></td>
@@ -99,10 +99,9 @@ $cols = $d['isClient'] ? 6 : 7;
     <p class="mut sm" style="margin-top:-6px">Tell us about a parcel on its way to the US warehouse, so we can match it the moment it arrives.</p>
     <input type="hidden" name="op" value="create">
     <?php if (!$d['isClient']): ?><label class="sl-field"><span class="sl-lab">Customer</span><span class="sl-sel native"><select name="customer_id" required><option value="">Select customer</option><?php foreach ($d['customers'] as $c): ?><option value="<?= (int) $c->id ?>"><?= h(trim($c->fname . ' ' . $c->lname)) ?><?= $c->locker ? ' · ' . h($c->locker) : '' ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label><?php endif; ?>
-    <div class="pa-two">
-      <label class="sl-field"><span class="sl-lab">Carrier tracking number</span><input name="tracking" class="sl-in mono" placeholder="1Z999AA1…" required></label>
-      <label class="sl-field"><span class="sl-lab">Carrier</span><span class="sl-sel native"><select name="courier" required><?php foreach ($d['couriers'] as $c): ?><option value="<?= (int) $c->id ?>"><?= h($c->name_com) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
-    </div>
+    <label class="sl-field"><span class="sl-lab">Carrier tracking number</span><input name="tracking" class="sl-in mono" placeholder="1Z999AA1…" required></label>
+    <?php // Logo tiles over the courier select; starts on the first carrier by name, as the plain select did. ?>
+    <div class="sl-field"><span class="sl-lab">Carrier bringing it</span><?= cdp_carrierPicker('courier', $d['couriers'], $d['couriers'][0]->id ?? 0, ['label' => 'Carrier bringing it', 'required' => true]) ?></div>
     <label class="sl-field"><span class="sl-lab">What is in it</span><input name="description" class="sl-in" placeholder="2 pairs of shoes" required></label>
     <div class="pa-two"><label class="sl-field"><span class="sl-lab">Purchase price</span><input name="price" type="number" step="0.01" min="0.01" class="sl-in mono" required></label><label class="sl-field"><span class="sl-lab">Expected at the warehouse</span><input name="date" type="date" class="sl-in" value="<?= h(date('Y-m-d', strtotime('+5 days'))) ?>" required></label></div>
     <label class="sl-drop" style="padding: 16px;cursor:pointer"><i class="ic i-upload" aria-hidden="true"></i><span class="sm" id="pa-file-note">Attach invoice<?= $d['isClient'] ? '' : ' (optional)' ?></span><input type="file" name="file_invoice" accept=".pdf,image/*" hidden onchange="document.getElementById('pa-file-note').textContent=this.files.length?this.files[0].name:'Attach invoice'"></label>

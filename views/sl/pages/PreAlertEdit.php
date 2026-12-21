@@ -13,7 +13,8 @@ $r = $d['row'] ?? null; $back = sl_route('PreAlerts');
       <?= sl_mxSec('Details') ?>
       <section class="mx-card mx-form">
         <label class="mx-f"><small>Carrier tracking number</small><input class="mx-in mx-inp mono" name="tracking" required value="<?= h($d['tracking']) ?>"<?= $d['canEdit'] ? '' : ' readonly' ?>></label>
-        <div class="mx-two"><label class="mx-f"><small>Carrier</small><select class="mx-in mx-inp" name="courier" required<?= $d['canEdit'] ? '' : ' disabled' ?>><?php foreach ((array) $d['couriers'] as $c): ?><option value="<?= (int) $c->id ?>"<?= (int) $c->id === $d['courier'] ? ' selected' : '' ?>><?= h($c->name_com) ?></option><?php endforeach; ?></select></label><label class="mx-f"><small>Shop</small><input class="mx-in mx-inp" name="provider" value="<?= h($d['provider']) ?>"<?= $d['canEdit'] ? '' : ' readonly' ?>></label></div>
+        <div class="mx-f"><small>Carrier bringing it</small><?= cdp_carrierPicker('courier', (array) $d['couriers'], $d['courier'], ['label' => 'Carrier bringing it', 'required' => true, 'disabled' => !$d['canEdit']]) ?></div>
+        <label class="mx-f"><small>Shop</small><input class="mx-in mx-inp" name="provider" value="<?= h($d['provider']) ?>"<?= $d['canEdit'] ? '' : ' readonly' ?>></label>
         <label class="mx-f"><small>What is in it?</small><input class="mx-in mx-inp" name="description" required value="<?= h($d['description']) ?>"<?= $d['canEdit'] ? '' : ' readonly' ?>></label>
         <div class="mx-two"><label class="mx-f"><small>Purchase price</small><input class="mx-in mx-inp" name="price" type="number" step="0.01" min="0" value="<?= h($d['price'] > 0 ? number_format($d['price'], 2, '.', '') : '') ?>"<?= $d['canEdit'] ? '' : ' readonly' ?>></label><label class="mx-f"><small>Expected at warehouse</small><input class="mx-in mx-inp" name="date" type="date" required value="<?= h($d['date']) ?>"<?= $d['canEdit'] ? '' : ' readonly' ?>></label></div>
       </section>

@@ -21,7 +21,7 @@ $deliveryLink = function_exists('dl_parcelLink') ? dl_parcelLink('sea', (int) $d
 <div><span>Boxes</span><b><?= h($d['boxN'] . ' · ' . $d['weight'] . ' · ' . $d['vol'] . ' vol') ?></b></div>
 <div><span>Container</span><b><?php if ($d['con']): ?><a href="<?= h(sl_route('ConsolidationDetail', ['id' => $d['con']['id'], 'type' => 'sea'])) ?>"><?= h($d['con']['code'] . ' · ' . $d['con']['st']) ?></a><?php else: ?>Not in a container yet<?php endif; ?></b></div>
 <div><span>Store</span><b><?= h($d['supplier'] . ($d['postal'] !== '—' ? ' · ' . $d['postal'] : '')) ?></b></div>
-<div><span>Courier</span><b><?= h($d['courier']) ?></b></div>
+<div><span>Courier</span><?php if ($d['courier'] !== '—'): ?><b class="sl-carmark"><?= cdp_carrierMark((int) ($d['courierId'] ?? 0), $d['courier'], 'xs') . h($d['courier']) ?></b><?php else: ?><b>—</b><?php endif; ?></div>
 <div><span>Charges</span><b><?= h($d['total'] . ' · ' . strtolower($d['pay'])) ?></b></div>
 <?php if ($d['method'] !== '—'): ?><div><span>Payment</span><b><?= h($d['method'] . ($d['paidOn'] !== '—' ? ' · ' . $d['paidOn'] : '')) ?></b></div><?php endif; ?>
 <div><span>Deliver to</span><b><?= h($d['deliverTo']) ?></b></div>

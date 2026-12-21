@@ -297,10 +297,10 @@ function sl_overviewData($user, $core, $userData): array
     $wB = sl_row("SELECT COALESCE(SUM(total_weight),0) w, COUNT(*) n FROM cdb_customers_packages WHERE order_date >= CURDATE() - INTERVAL 13 DAY");
     $wN = (int) ($wA->n ?? 0) + (int) ($wB->n ?? 0);
     $d['ciTotals'] = ['collected' => array_sum($collected), 'input' => array_sum($input), 'weight' => $wN ? ((float) ($wA->w ?? 0) + (float) ($wB->w ?? 0)) / $wN : 0];
-    $carriers = sl_rows("SELECT c.name_com AS name, COUNT(*) AS n FROM (SELECT order_courier FROM cdb_add_order WHERE is_deleted = 0 AND is_pickup = 0 AND order_date >= CURDATE() - INTERVAL 30 DAY UNION ALL SELECT order_courier FROM cdb_customers_packages WHERE order_date >= CURDATE() - INTERVAL 30 DAY) a JOIN cdb_courier_com c ON c.id = a.order_courier GROUP BY c.id, c.name_com ORDER BY n DESC LIMIT 5");
+    $carriers = sl_rows("SELECT c.id, c.name_com AS name, COUNT(*) AS n FROM (SELECT order_courier FROM cdb_add_order WHERE is_deleted = 0 AND is_pickup = 0 AND order_date >= CURDATE() - INTERVAL 30 DAY UNION ALL SELECT order_courier FROM cdb_customers_packages WHERE order_date >= CURDATE() - INTERVAL 30 DAY) a JOIN cdb_courier_com c ON c.id = a.order_courier GROUP BY c.id, c.name_com ORDER BY n DESC LIMIT 5");
     $ctot = array_sum(array_map(fn($r) => (int) $r->n, $carriers)) ?: 1;
     $cmax = $carriers ? (int) $carriers[0]->n : 1;
-    $d['carriers'] = array_map(fn($r) => ['name' => $r->name, 'pct' => sl_pct($r->n, $ctot), 'w' => sl_pct($r->n, $cmax)], $carriers);
+    $d['carriers'] = array_map(fn($r) => ['id' => (int) $r->id, 'name' => $r->name, 'pct' => sl_pct($r->n, $ctot), 'w' => sl_pct($r->n, $cmax)], $carriers);
     $deps = [];
     foreach (['cdb_consolidate' => 'i-plane', 'cdb_consolidate_packages' => 'i-ship'] as $tbl => $icon) {
         $etaCol = sl_columnExists($tbl, 'estimated_eta') ? 'estimated_eta' : 'c_date';

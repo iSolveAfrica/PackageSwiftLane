@@ -45,7 +45,7 @@
   go.addEventListener('click', function () { if (check(step)) show(step + 1); });
   if (back) back.addEventListener('click', function (e) { if (step > 1) { e.preventDefault(); e.stopImmediatePropagation(); show(step - 1); } }, true);
 
-  // ---- radio cards (service, courier) write a hidden field ----
+  // ---- radio cards (service) write a hidden field ----
   $$('[data-pns-radio]').forEach(function (g) {
     var input = $('[name="' + g.getAttribute('data-pns-radio') + '"]');
     g.addEventListener('click', function (e) {
@@ -74,6 +74,8 @@
     });
   });
   saSel.addEventListener('change', summary); raSel.addEventListener('change', summary);
+  // carrier logo picker (helpers/carrier_logos.php): the order_courier select fires change on a tile tap
+  var crPick = $('select[name="order_courier"]'); if (crPick) crPick.addEventListener('change', summary);
 
   // ---- tracking numbers ----
   var tInput = $('[data-pns-track-input]'), tValue = $('[data-pns-track-value]'), chips = $('[data-pns-chips]');
@@ -101,7 +103,7 @@
       var ids = alerts.map(function (p) { return String(p.id); }).filter(function (v, i, a) { return a.indexOf(v) === i; });
       if (ids.length !== 1) { $('[name="prealert_id"]').value = ''; if (ids.length > 1) SL.toast('Several pre-alerts match: create one shipment per pre-alert.', true); return; }
       var p = alerts[0]; $('[name="prealert_id"]').value = p.id;
-      if (p.courier_id) { var b = f.querySelector('[data-pns-radio="order_courier"] button[data-v="' + p.courier_id + '"]'); if (b) b.click(); else $('[name="order_courier"]').value = p.courier_id; }
+      if (p.courier_id) { $('[name="order_courier"]').value = String(p.courier_id); summary(); }
       SL.toast('Pre-alert linked: ' + p.tracking);
     });
   }
@@ -156,7 +158,7 @@
     var city = function (s) { var p = String(s).split(',').map(trim).filter(Boolean); return p.length > 1 ? p[p.length - 2] + ', ' + p[p.length - 1] : (s || '—'); };
     $('[data-pns-route]').innerHTML = esc(city(from)) + ' <i class="ic ic-sm i-arrow" aria-hidden="true"></i> ' + esc(city(to));
     var svc = f.querySelector('[data-pns-radio="order_service_options"] .on b'); $('[data-pns-svc]').textContent = svc ? svc.textContent : 'Air';
-    var cr = f.querySelector('[data-pns-radio="order_courier"] .on b'); $('[data-pns-sum-courier]').textContent = cr ? cr.textContent : '—';
+    var crSel = $('select[name="order_courier"]'), cr = crSel && crSel.selectedIndex >= 0 ? crSel.options[crSel.selectedIndex] : null; $('[data-pns-sum-courier]').textContent = cr && cr.value ? cr.textContent : '—';
     $('[data-pns-sum-recip]').textContent = who ? who.split(/[·|(]/)[0].trim() : '—';
     var q = items.reduce(function (a, i) { return a + i.qty; }, 0); $('[data-pns-sum-items]').textContent = q + (tracks.length ? ' · ' + tracks.length + ' box' + (tracks.length === 1 ? '' : 'es') : '');
   }

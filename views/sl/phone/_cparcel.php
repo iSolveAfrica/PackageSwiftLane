@@ -4,7 +4,7 @@
  * shipment). Each sets $p (normalised from its own $d) and includes this file. Only data the web page shows
  * the customer is printed.
  * $p: scene (sl_parcelScene(), the status picture), back, trk, st, stCls, mode, from, to, pct, steps[], step (0-based), events[{t,s}] newest first, tags[[label,cls]],
- *     acts[[label,icon,href,cls]], items[{qty,desc,w,val}], kv[[label,value]], files[{name,url,img}],
+ *     acts[[label,icon,href,cls]], items[{qty,desc,w,val}], kv[[label,value,lead?]] (lead: trusted HTML before the value, e.g. the carrier logo), files[{name,url,img}],
  *     pay[[label,value]], payLink, code ('ready'|'verified'|'done'|''), driver{name,ini,phone}|null, publicUrl, deliver(bool)
  */
 $slPhone['nav'] = 'none';
@@ -41,7 +41,7 @@ $sum = ['qty' => 0];
 <div class="b1-tr tot" style="grid-template-columns:34px 1fr 62px 76px"><span><?= h((string) array_sum(array_map(fn($x) => (float) $x['qty'], (array) $p['items']))) ?></span><span>Total</span><span class="r"><?= h($p['weight']) ?></span><span class="r"></span></div></section>
 <?php endif; ?>
 <?= sl_mxSec('Sender and recipient') ?>
-<section class="mx-card mx-kv"><?php foreach ((array) $p['kv'] as $kv): if ((string) $kv[1] === '') continue; ?><div><span><?= h($kv[0]) ?></span><b><?= h($kv[1]) ?></b></div><?php endforeach; ?></section>
+<section class="mx-card mx-kv"><?php foreach ((array) $p['kv'] as $kv): if ((string) $kv[1] === '') continue; ?><div><span><?= h($kv[0]) ?></span><?php if (!empty($kv[2])): ?><b class="sl-carmark"><?= $kv[2] . h($kv[1]) ?></b><?php else: ?><b><?= h($kv[1]) ?></b><?php endif; ?></div><?php endforeach; ?></section>
 <?php if (!empty($p['deliverHref'])): ?>
 <?= sl_mxSec('Delivery location') ?>
 <section class="mx-card b1-dlv"><div class="b1-dlv-r"><span class="mx-li"><i class="ic i-pin" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h(($p['deliverTo'] ?? '') !== '' && ($p['deliverTo'] ?? '') !== '—' ? $p['deliverTo'] : 'No delivery address set yet') ?></b><small>Want it brought to your door? Drop a pin on Google Maps so the rider finds you exactly.</small></span></div>

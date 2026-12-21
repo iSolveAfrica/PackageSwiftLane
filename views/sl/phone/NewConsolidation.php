@@ -29,7 +29,7 @@ $sel = function (string $name, string $options, bool $req = false) { return '<sp
 <label class="mx-f"><small>From</small><?= $sel('origin_off', $opt($L['offices'], $def['office']), true) ?></label>
 <div class="mx-f"><small>To</small><div class="mx-in"><span><?= h($d['dest']) ?></span></div></div>
 </div>
-<label class="mx-f"><small><?= $sea ? 'Shipping line' : 'Airline / carrier' ?></small><?= $sel('order_courier', $opt($L['couriers'], $def['courier'])) ?></label>
+<div class="mx-f"><small><?= $sea ? 'Shipping line' : 'Airline / carrier' ?></small><?= cdp_carrierPicker('order_courier', $L['couriers'], $def['courier'], ['size' => 'sm', 'label' => $sea ? 'Shipping line' : 'Airline / carrier']) ?></div>
 <label class="mx-f"><small><?= $sea ? 'Bill of lading' : 'AWB no.' ?></small><input class="mx-in mono" name="awb_no" maxlength="40" autocomplete="off" autocapitalize="characters"<?= $d['awbReady'] ? '' : ' disabled' ?>></label>
 <?php if ($sea): ?>
 <label class="mx-f"><small>Seals</small><input class="mx-in mono" name="seals" maxlength="300" autocomplete="off"></label>

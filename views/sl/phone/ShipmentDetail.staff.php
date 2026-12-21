@@ -33,6 +33,7 @@ $deliveryLink = function_exists('dl_parcelLink') ? dl_parcelLink('air', (int) $d
 <div><span>Customer</span><b><a href="<?= h(sl_route('CustomerProfile', ['id' => $d['sender']['id']])) ?>"><?= h($d['sender']['name'] . ($d['sender']['locker'] !== '' ? ' · ' . $d['sender']['locker'] : '')) ?></a></b></div>
 <div><span>Recipient</span><b><?= h($d['recip']['name'] . ($d['recip']['addr'] !== '—' && $d['recip']['addr'] !== '' ? ', ' . $d['recip']['addr'] : '')) ?></b></div>
 <?php if ($d['recip']['phone'] !== '—' && $d['recip']['phone'] !== ''): ?><div><span>Phone</span><b><a href="tel:<?= h($d['recip']['phone']) ?>"><?= h($d['recip']['phone']) ?></a></b></div><?php endif; ?>
+<?php if ($d['carrier'] !== ''): ?><div><span>Carrier</span><b class="sl-carmark"><?= cdp_carrierMark((int) ($d['carrierId'] ?? 0), $d['carrier'], 'xs') . h($d['carrier']) ?><?php if ($d['carrierNo'] !== ''): ?> <span class="mono"><?= h($d['carrierNo']) ?></span><?php endif; ?></b></div><?php endif; ?>
 <div><span>Weight</span><b><?= h($d['kg']) ?></b></div>
 <?php if ($items !== ''): ?><div><span>Contents</span><b><?= h($items) ?></b></div><?php endif; ?>
 <?php if ($declared > 0): ?><div><span>Declared value</span><b><?= h(sl_money($declared)) ?></b></div><?php endif; ?>

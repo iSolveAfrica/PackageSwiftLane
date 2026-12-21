@@ -74,13 +74,13 @@ $pre = $d['pre'];
       <section class="sl-card col g16">
         <div class="row between"><h2 class="sl-ct"><?= $pkg ? 'Package details' : 'Shipment details' ?></h2><span class="sl-badge">Step <?= ++$step ?> of <?= $steps ?></span></div>
         <input type="hidden" name="order_item_category" value="<?= (int) $v['order_item_category'] ?>">
+        <div class="sl-field"><span class="sl-lab">Carrier</span><?= cdp_carrierPicker('order_courier', $d['couriers'], $v['order_courier'], ['label' => 'Carrier']) ?></div>
         <div class="grid cols3">
           <?php if ($d['agencyLocked']): ?><input type="hidden" name="agency" value="<?= (int) $v['agency'] ?>"><?php else: ?><label class="sl-field"><span class="sl-lab">Agency</span><?= $sel('agency', $d['agencies'], 'label', $v['agency']) ?></label><?php endif; ?>
           <label class="sl-field"><span class="sl-lab">Branch / office</span><?= $sel('origin_off', $d['offices'], 'label', $v['origin_off']) ?></label>
           <?php if (!empty($d['numberEditable'])): ?><label class="sl-field"><span class="sl-lab">Package number</span><input class="sl-in mono" name="order_no" value="<?= h($d['hidden']['order_no'] ?? '') ?>" required></label><?php endif; ?>
           <?php if ($d['mode'] !== 'prealert'): ?><label class="sl-field"><span class="sl-lab">Status</span><?= $sel('status_courier', $d['statuses'], 'mod_style', $v['status_courier']) ?></label><?php endif; ?>
           <label class="sl-field"><span class="sl-lab">Packaging</span><?= $sel('order_package', $d['packaging'], 'label', $v['order_package']) ?></label>
-          <label class="sl-field"><span class="sl-lab">Courier company</span><?= $sel('order_courier', $d['couriers'], 'label', $v['order_courier']) ?></label>
           <label class="sl-field"><span class="sl-lab">Service</span><?= $sel('order_service_options', $d['services'], 'label', $v['order_service_options']) ?></label>
           <label class="sl-field"><span class="sl-lab">Delivery time</span><?= $sel('order_deli_time', $d['delitimes'], 'label', $v['order_deli_time']) ?></label>
           <?php if (!$pkg): ?><label class="sl-field"><span class="sl-lab">Payment terms</span><?= $sel('order_payment_method', $d['payTerms'], 'label', $v['order_payment_method']) ?></label><?php endif; ?>

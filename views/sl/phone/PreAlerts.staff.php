@@ -43,7 +43,7 @@ $canIntake = $user->cdp_hasPermission(['package_intake', 'add_package']);
 <input type="hidden" name="op" value="create">
 <label class="mx-fld"><span>Customer</span><select name="customer_id" required><option value="">Select customer</option><?php foreach ($d['customers'] as $c): ?><option value="<?= (int) $c->id ?>"><?= h(trim($c->fname . ' ' . $c->lname)) ?><?= $c->locker ? ' · ' . h($c->locker) : '' ?></option><?php endforeach; ?></select></label>
 <label class="mx-fld"><span>Carrier tracking number</span><input name="tracking" class="mono" required autocomplete="off" autocapitalize="characters"></label>
-<label class="mx-fld"><span>Carrier</span><select name="courier" required><?php foreach ($d['couriers'] as $c): ?><option value="<?= (int) $c->id ?>"><?= h($c->name_com) ?></option><?php endforeach; ?></select></label>
+<div class="mx-nsgrp"><span class="mx-fldl">Carrier bringing it</span><?= cdp_carrierPicker('courier', $d['couriers'], $d['couriers'][0]->id ?? 0, ['size' => 'sm', 'label' => 'Carrier bringing it', 'required' => true]) ?></div>
 <label class="mx-fld"><span>What is in it</span><input name="description" required></label>
 <label class="mx-fld"><span>Purchase price</span><input name="price" type="number" step="0.01" min="0.01" inputmode="decimal" class="mono" required></label>
 <label class="mx-fld"><span>Expected at the warehouse</span><input name="date" type="date" value="<?= h(date('Y-m-d', strtotime('+5 days'))) ?>" required></label>

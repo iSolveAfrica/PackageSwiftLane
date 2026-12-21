@@ -22,7 +22,8 @@ $copy = $a ? trim(implode("\n", array_filter([$a['recipient'] ?? '', $a['address
 <div class="mx-sec"><h2>Parcel</h2></div>
 <section class="mx-card mx-form">
 <label class="mx-f"><small>Carrier tracking number</small><input class="mx-in mx-inp mono" name="tracking" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="1Z999AA1…" data-pa-trk><small class="mx-fh">From the shop’s shipping e-mail</small></label>
-<label class="mx-f"><small>Carrier</small><select class="mx-in mx-inp" name="courier" required data-pa-car><?php foreach ((array) ($d['couriers'] ?? []) as $c): ?><option value="<?= (int) $c->id ?>"><?= h($c->name_com) ?></option><?php endforeach; ?></select></label>
+<?php $paCars = (array) ($d['couriers'] ?? []); ?>
+<div class="mx-f"><small>Carrier bringing it</small><?= cdp_carrierPicker('courier', $paCars, $paCars[0]->id ?? 0, ['size' => 'sm', 'label' => 'Carrier bringing it', 'required' => true, 'attrs' => 'data-pa-car']) ?><small class="mx-fh">The one named in the shop’s shipping e-mail</small></div>
 <label class="mx-f"><small>What is in it?</small><input class="mx-in mx-inp" name="description" required autocomplete="off" placeholder="e.g. 2 pairs of shoes"></label>
 <div class="mx-two"><label class="mx-f"><small>Purchase price</small><input class="mx-in mx-inp" name="price" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0.00"></label><label class="mx-f"><small>Expected at warehouse</small><input class="mx-in mx-inp" name="date" type="date" required value="<?= h($d['eta'] ?? '') ?>" data-pa-eta><small class="mx-fh">Today + 5 days</small></label></div>
 </section>

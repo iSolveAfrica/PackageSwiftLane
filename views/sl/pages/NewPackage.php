@@ -26,13 +26,14 @@ $opt = function (array $rows, $selected, string $labelKey = 'label') { $o = ''; 
             </section>
             <section class="sl-card col g16">
               <h2 class="sl-ct">Package details</h2>
+              <?php /* the carrier that brought it, picked from logo tiles (helpers/carrier_logos.php); a pre-alert's carrier comes preselected */ ?>
+              <div class="sl-field"><span class="sl-lab">Carrier</span><?= cdp_carrierPicker('order_courier', $d['couriers'], $pa['courier'] ?? $def['courier'], ['label' => 'Carrier that brought it', 'required' => true]) ?></div>
               <div class="grid cols3">
                 <label class="sl-field"><span class="sl-lab">Container</span><span class="sl-sel native"><select name="consolidate_id"><option value="0">Not in a container yet</option><?php foreach ($d['containers'] as $c): ?><option value="<?= (int) $c->consolidate_id ?>"><?= h($c->c_prefix . $c->c_no) ?> · <?= h(sl_date($c->c_date)) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
                 <label class="sl-field"><span class="sl-lab">Package type</span><span class="sl-sel native"><select name="order_item_category"><?= $opt($d['categories'], $def['category']) ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
                 <label class="sl-field"><span class="sl-lab">Warehouse</span><span class="sl-sel native"><select name="origin_off" required><?= $opt($d['offices'], $def['office']) ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
                 <label class="sl-field"><span class="sl-lab">Supplier tracking</span><input name="tracking_purchase" id="np-postal" class="sl-in mono" value="<?= h($pa['tracking'] ?? '') ?>" placeholder="1Z999AA1…" required></label>
                 <label class="sl-field"><span class="sl-lab">Packaging</span><span class="sl-sel native"><select name="order_package" required><?= $opt($d['packaging'], $def['packaging']) ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
-                <label class="sl-field"><span class="sl-lab">Carrier</span><span class="sl-sel native"><select name="order_courier" required><?= $opt($d['couriers'], $pa['courier'] ?? $def['courier']) ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
                 <label class="sl-field"><span class="sl-lab">Supplier</span><input name="provider_purchase" class="sl-in" value="<?= h($pa['shop'] ?? '') ?>" placeholder="Amazon" required></label>
                 <label class="sl-field"><span class="sl-lab">Purchase price</span><input name="price_purchase" class="sl-in mono" type="number" step="0.01" min="0" value="<?= h($pa ? number_format($pa['price'], 2, '.', '') : '') ?>" required></label>
                 <label class="sl-field"><span class="sl-lab">Agency</span><span class="sl-sel native"><select name="agency" required><?= $opt($d['agencies'], $def['agency']) ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>

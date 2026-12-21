@@ -22,7 +22,6 @@ $opts = function (array $rows, $cur): string {
     }
     return $o;
 };
-$abbr = fn(string $s) => strtoupper(mb_substr(preg_replace('/[^A-Za-z0-9]/', '', $s) ?: '?', 0, 4));
 $courierCur = (int) ($pa['courier_id'] ?? ($df['order_courier'] ?? 0));
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-cust.css')) ?>">
@@ -82,15 +81,12 @@ $courierCur = (int) ($pa['courier_id'] ?? ($df['order_courier'] ?? 0));
 <!-- Step 2 · items (M-CShip2) -->
 <div class="pc-step" data-pns-step="2" hidden>
 <?php if (!empty($d['couriers'])): ?>
-<div class="b1-shd"><h2>Select courier</h2><a href="support.php">Not listed?</a></div>
-<div class="b1-svc" role="radiogroup" aria-label="Courier company" data-pns-radio="order_courier">
-<?php foreach ($d['couriers'] as $c): $on = (int) $c->id === $courierCur; ?>
-<button type="button" class="b1-sc cr<?= $on ? ' on' : '' ?>" role="radio" aria-checked="<?= $on ? 'true' : 'false' ?>" data-v="<?= (int) $c->id ?>"><i class="b1-rd" aria-hidden="true"></i><span class="b1-scb"><?= h($abbr((string) $c->label)) ?></span><b><?= h(str_replace('_', ' ', (string) $c->label)) ?></b></button>
-<?php endforeach; ?>
-</div>
+<div class="b1-shd"><h2>Carrier</h2><a href="support.php">Not listed?</a></div>
+<?= cdp_carrierPicker('order_courier', $d['couriers'], $courierCur, ['size' => 'sm', 'label' => 'Carrier']) ?>
 <p class="mx-note">The company bringing your parcel to our warehouse.</p>
-<?php endif; ?>
+<?php else: ?>
 <input type="hidden" name="order_courier" value="<?= $courierCur ?>">
+<?php endif; ?>
 <section class="b1-card">
 <div class="b1-dd"><small id="pns-track-l">Tracking numbers · one per box</small><div class="b1-chipin" style="padding:8px 8px 8px 10px;min-height:56px" data-pns-chips role="group" aria-labelledby="pns-track-l"><input data-pns-track-input class="mono" placeholder="Enter or scan" autocomplete="off" autocapitalize="characters" enterkeyhint="enter" aria-label="Add a tracking number"><button type="button" class="pc-chipadd" data-pns-track-add aria-label="Add this tracking number"><i class="ic ic-sm i-plus" aria-hidden="true"></i></button></div></div>
 <label class="b1-dd"><small>Payment method</small><div><select name="order_pay_mode"><?= !empty($d['payModes']) ? $opts((array) $d['payModes'], $df['order_pay_mode'] ?? 0) : '<option value="">No payment method is open yet</option>' ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></div></label>

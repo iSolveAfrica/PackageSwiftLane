@@ -66,7 +66,7 @@ $icFor = function (string $t): string {
 <div><span><i class="ic ic-sm i-truck" aria-hidden="true"></i>Deliver to</span><b><?= h(trim(($o['name'] ?? '') . (($d['deliverTo'] ?? '—') !== '—' ? ' · ' . $d['deliverTo'] : ($hub !== '' && $hub !== '—' ? ' · ' . $hub : '')))) ?></b></div>
 <?php if (($d['supplier'] ?? '—') !== '—'): ?><div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Supplier</span><b><?= h($d['supplier']) ?></b></div><?php endif; ?>
 <?php if (($d['postal'] ?? '—') !== '—'): ?><div><span><i class="ic ic-sm i-track" aria-hidden="true"></i>Supplier tracking</span><b class="mono"><?= h($d['postal']) ?></b></div><?php endif; ?>
-<?php if (($d['courier'] ?? '—') !== '—'): ?><div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Carrier</span><b><?= h($d['courier']) ?> · sea freight</b></div><?php endif; ?>
+<?php if (($d['courier'] ?? '—') !== '—'): ?><div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Carrier</span><b class="sl-carmark"><?= cdp_carrierMark((int) ($d['courierId'] ?? 0), $d['courier'], 'xs') . h($d['courier']) ?> · sea freight</b></div><?php endif; ?>
 <?php if ((float) preg_replace('/[^0-9.]/', '', (string) ($d['price'] ?? '')) > 0): ?><div><span><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Purchase price</span><b><?= h($d['price']) ?></b></div><?php endif; ?>
 <div><span><i class="ic ic-sm i-calendar" aria-hidden="true"></i>Registered</span><b><?= h($d['registered'] ?? '') ?></b></div>
 </section>

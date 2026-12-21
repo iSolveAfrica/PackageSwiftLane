@@ -146,6 +146,8 @@ $unit = h($d['rates']['weight']);
         </div>
         <input type="hidden" name="prealert_id" value="<?= (int) ($pa['id'] ?? 0) ?>">
         <p class="sm mut" data-ns-prealert-note hidden></p>
+        <!-- pre-alert matched by a scanned tracking number; new_shipment.js fills it -->
+        <div class="ns-selected g8" data-ns-pa hidden></div>
       </section>
 
       <!-- Step 2 -->
@@ -155,10 +157,13 @@ $unit = h($d['rates']['weight']);
         <input type="hidden" name="agency" value="<?= (int) $df['agency'] ?>"><input type="hidden" name="origin_off" value="<?= (int) $df['origin_off'] ?>"><input type="hidden" name="order_package" value="<?= (int) $df['order_package'] ?>"><input type="hidden" name="order_payment_method" value="<?= (int) $df['order_payment_method'] ?>"><input type="hidden" name="order_deli_time" value="<?= (int) $df['order_deli_time'] ?>"><input type="hidden" name="order_service_options" value="<?= (int) $df['order_service_options'] ?>"><input type="hidden" name="order_date" value="<?= h($d['today']) ?>"><input type="hidden" name="estimated_eta" value="">
         <input type="hidden" name="driver_id" value="0">
 
-        <div class="ns-row2">
-          <label class="sl-field"><span class="sl-lab">Courier company</span><?= $sel('order_courier', $d['couriers'], 'label', $pa['courier_id'] ?? $df['order_courier']) ?></label>
-          <?php if ($client): ?><label class="sl-field"><span class="sl-lab">Payment method</span><?= $sel('order_pay_mode', $d['payModes'], 'label', $df['order_pay_mode']) ?></label><?php endif; ?>
+        <div class="sl-field">
+          <span class="sl-lab">Carrier</span>
+          <?= cdp_carrierPicker('order_courier', $d['couriers'], $pa['courier_id'] ?? $df['order_courier'], ['label' => 'Carrier']) ?>
         </div>
+        <?php if ($client): ?><div class="ns-row2">
+          <label class="sl-field"><span class="sl-lab">Payment method</span><?= $sel('order_pay_mode', $d['payModes'], 'label', $df['order_pay_mode']) ?></label>
+        </div><?php endif; ?>
 
         <div class="sl-field">
           <span class="sl-lab" id="ns-track-label">Tracking numbers</span>

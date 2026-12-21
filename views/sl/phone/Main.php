@@ -178,7 +178,7 @@ $wh = $d['warehouse'] ?? [];
 <?php if (!empty($d['departures']) || !empty($d['carriers'])): ?>
 <section class="mx-card ph-dep">
 <?php foreach ($d['departures'] ?? [] as $dep): ?><div class="ph-dep-r"><span class="mx-li"><i class="ic ic-sm <?= h($dep['icon']) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($dep['title']) ?></b><small><?= h($dep['sub']) ?></small></span><span class="ph-cnt"><?= (int) $dep['n'] ?> pkgs</span></div><?php endforeach; ?>
-<?php if (!empty($d['carriers'])): ?><div class="ph-car"><small>Collected by carrier · 30 days</small><?php foreach (array_slice($d['carriers'], 0, 4) as $c): ?><div><span><?= h($c['name']) ?></span><span class="ph-car-b"><i style="width:<?= (int) $c['w'] ?>%"></i></span><b><?= (int) $c['pct'] ?>%</b></div><?php endforeach; ?></div><?php endif; ?>
+<?php if (!empty($d['carriers'])): ?><div class="ph-car"><small>Collected by carrier · 30 days</small><?php foreach (array_slice($d['carriers'], 0, 4) as $c): ?><div><?= cdp_carrierMark((int) ($c['id'] ?? 0), (string) $c['name'], 'xs', true) ?><span class="ph-car-b"><i style="width:<?= (int) $c['w'] ?>%"></i></span><b><?= (int) $c['pct'] ?>%</b></div><?php endforeach; ?></div><?php endif; ?>
 </section>
 <?php endif; ?>
 <?php endif; ?>

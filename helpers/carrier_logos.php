@@ -234,8 +234,13 @@ function cdp_carrierPicker(string $field, iterable $carriers, $selected, array $
         $rows[$i]['slug'] = cdp_carrierLogoKey($r['id'], $r['name']);
         $rows[$i]['rank'] = $rows[$i]['slug'] === '' ? 100 : ($order[$rows[$i]['slug']] ?? 50); // uploaded logos after the pack's
     }
-    usort($rows, fn($a, $b) => [$a['rank'], strtolower($a['name'])] <=> [$b['rank'], strtolower($b['name'])]);
+    usort($rows, fn($a, $b) => [$a['rank'], mb_strtolower($a['name'])] <=> [$b['rank'], mb_strtolower($b['name'])]);
     $search = $o['search'] ?? count($rows) >= 9;
+    // A saved carrier that no longer exists: show "Not set" rather than quietly falling back to the
+    // first carrier, which a save would then write over the record.
+    if ((int) $selected > 0 && !in_array((int) $selected, array_column($rows, 'id'), true) && $o['empty'] === '') {
+        $o['empty'] = 'Not set';
+    }
 
     $opts = $o['empty'] !== '' ? '<option value="">' . $e($o['empty']) . '</option>' : '';
     $tiles = '';
@@ -247,7 +252,7 @@ function cdp_carrierPicker(string $field, iterable $carriers, $selected, array $
             ? '<span class="sl-carlogo"><img src="' . $e(cdp_carrierLogoUrl($r['slug'])) . '" alt="" loading="lazy" decoding="async"></span>'
             : '<span class="sl-carlogo ini" aria-hidden="true">' . $e(cdp_carrierInitials($r['name'])) . '</span>';
         $tiles .= '<button type="button" role="radio" class="sl-carpick-opt' . ($on ? ' on' : '') . '" aria-checked="' . ($on ? 'true' : 'false') . '" tabindex="' . ($on ? '0' : '-1') . '"'
-            . ' data-carpick-v="' . $e($v) . '" data-name="' . $e(strtolower($r['name'])) . '"' . ($o['disabled'] ? ' disabled' : '') . '>'
+            . ' data-carpick-v="' . $e($v) . '" data-name="' . $e(mb_strtolower($r['name'])) . '"' . ($o['disabled'] ? ' disabled' : '') . '>'
             . $logo . '<span class="sl-carpick-nm">' . $e($r['name']) . '</span><span class="sl-carpick-tick" aria-hidden="true"><i class="ic i-check"></i></span></button>';
     }
     if (!$rows) {
@@ -256,7 +261,7 @@ function cdp_carrierPicker(string $field, iterable $carriers, $selected, array $
     $selAttrs = ' name="' . $e($field) . '"' . ($o['id'] !== '' ? ' id="' . $e($o['id']) . '"' : '') . ($o['required'] ? ' required' : '') . ($o['disabled'] ? ' disabled' : '') . ($o['attrs'] !== '' ? ' ' . $o['attrs'] : '');
     return '<div class="sl-carpick ' . $e($o['size']) . ($o['class'] !== '' ? ' ' . $e($o['class']) : '') . '" data-carpick>'
         . '<select class="sl-carpick-sel" tabindex="-1" aria-hidden="true"' . $selAttrs . '>' . $opts . '</select>'
-        . ($search && $rows ? '<label class="sl-carpick-q"><i class="ic ic-sm i-search" aria-hidden="true"></i><input type="search" placeholder="Find a carrier" aria-label="Find a carrier" data-carpick-q autocomplete="off"></label>' : '')
+        . ($search && $rows ? '<label class="sl-carpick-q"><i class="ic ic-sm i-search" aria-hidden="true"></i><input type="search" placeholder="Find a carrier" aria-label="Find a carrier" data-carpick-q autocomplete="off" enterkeyhint="done"' . ($o['disabled'] ? ' disabled' : '') . '></label>' : '')
         . '<div class="sl-carpick-grid" role="radiogroup" aria-label="' . $e($o['label']) . '"' . ($o['required'] ? ' aria-required="true"' : '') . '>' . $tiles . '</div>'
         . '</div>';
 }

@@ -20,10 +20,8 @@ foreach ($d['rows'] as $r) $paMap[$r['id']] = $r['edit'];
     <form class="col g12" id="pa-ed-form" data-sl-form action="ajax/sl/prealert_ajax.php" method="post" enctype="multipart/form-data">
       <input type="hidden" name="op" value="update"><input type="hidden" name="id" value="">
       <?php if ($d['canStaffEdit']): ?><label class="sl-field"><span class="sl-lab">Customer</span><span class="sl-sel native"><select name="customer_id"><?php foreach ($d['customers'] as $c): ?><option value="<?= (int) $c->id ?>"><?= h(trim($c->fname . ' ' . $c->lname)) ?><?= $c->locker ? ' · ' . h($c->locker) : '' ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label><?php endif; ?>
-      <div class="pa-two">
-        <label class="sl-field"><span class="sl-lab">Carrier tracking number</span><input name="tracking" class="sl-in mono" required></label>
-        <label class="sl-field"><span class="sl-lab">Carrier</span><span class="sl-sel native"><select name="courier" required><?php foreach ($d['couriers'] as $c): ?><option value="<?= (int) $c->id ?>"><?= h($c->name_com) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
-      </div>
+      <label class="sl-field"><span class="sl-lab">Carrier tracking number</span><input name="tracking" class="sl-in mono" required></label>
+      <div class="sl-field"><span class="sl-lab">Carrier bringing it</span><?= cdp_carrierPicker('courier', $d['couriers'], 0, ['label' => 'Carrier bringing it', 'required' => true]) ?></div>
       <label class="sl-field"><span class="sl-lab">Shop</span><input name="provider" class="sl-in" placeholder="Amazon, Shein, eBay…"></label>
       <label class="sl-field"><span class="sl-lab">What is in it</span><textarea name="description" class="sl-in" rows="3" required></textarea></label>
       <div class="pa-two"><label class="sl-field"><span class="sl-lab">Purchase price</span><input name="price" type="number" step="0.01" min="0" class="sl-in mono"></label><label class="sl-field"><span class="sl-lab">Expected at the warehouse</span><input name="date" type="date" class="sl-in" required></label></div>
@@ -68,6 +66,8 @@ foreach ($d['rows'] as $r) $paMap[$r['id']] = $r['edit'];
     f.elements.price.value = p.price ? p.price.toFixed(2) : ''; f.elements.date.value = p.date; f.elements.courier.value = p.courier;
     if (f.elements.customer_id) f.elements.customer_id.value = p.customer_id;
     Array.prototype.forEach.call(f.elements, function (el) { if (el.name && el.type !== 'hidden') el.disabled = !p.canEdit; });
+    // The carrier logo tiles have no name: lock them with the select.
+    f.querySelectorAll('[data-carpick-v], [data-carpick-q]').forEach(function (b) { b.disabled = !p.canEdit; });
     show($('saveRow'), p.canEdit); f.querySelector('label.sl-btn').hidden = !p.canEdit; $('fileNote').textContent = 'Replace invoice';
     var inv = $('invoice'); show(inv, !!p.invoice); if (p.invoice) inv.href = p.invoice;
     var conv = $('convert');
