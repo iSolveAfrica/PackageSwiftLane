@@ -24,8 +24,7 @@ $sel = function (string $name, array $rows, $cur) {
 <div class="ix-main">
   <section class="sl-card col g12">
     <div class="row between wrap g8"><h2 class="sl-ct">1 · Carrier and tracking number</h2><span class="ix-ai"><i class="ic ic-sm i-spark" aria-hidden="true"></i><?= $d['ai'] ? 'AI lookup' : 'Pre-alert lookup' ?></span></div>
-    <input type="hidden" name="order_courier" value="<?= (int) $df['order_courier'] ?>">
-    <div class="ix-carriers" role="radiogroup" aria-label="Carrier"><?php foreach ($d['carriers'] as $c): ?><button type="button" role="radio" aria-checked="<?= $c['id'] === $df['order_courier'] ? 'true' : 'false' ?>" class="<?= $c['id'] === $df['order_courier'] ? 'on' : '' ?>" data-ix-carrier="<?= (int) $c['id'] ?>" data-label="<?= h($c['label']) ?>"><?= h($c['label']) ?></button><?php endforeach; ?></div>
+    <?= cdp_carrierPicker('order_courier', $d['carriers'], $df['order_courier'], ['size' => 'lg', 'label' => 'Carrier that brought it', 'required' => true, 'class' => 'ix-carpick']) ?>
     <div class="ix-find">
       <label class="ix-track"><i class="ic i-search mut" aria-hidden="true"></i><input name="tracking_purchase" aria-label="Carrier tracking number" placeholder="Tracking number, e.g. 1Z999AA10123456784" autocomplete="off" data-ix-track autofocus></label>
       <button type="button" class="sl-btn" style="height:52px;padding:0 22px" data-ix-lookup><i class="ic ic-sm i-spark" aria-hidden="true"></i>Look up package</button>

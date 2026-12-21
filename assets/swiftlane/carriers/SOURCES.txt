@@ -1,0 +1,14 @@
+Carrier images: 512 x 256 px, transparent PNG. Show on a light background; keep the 2:1 ratio.
+Used by helpers/carrier_logos.php to show which carrier brought a package.
+
+Allied Air Cargo: https://alliedairng.com/wp-content/themes/alliedairngnew/assets/img/logo-mark.png
+Amazon: https://commons.wikimedia.org/wiki/File:Amazon_2024.svg
+DHL: https://commons.wikimedia.org/wiki/File:DHL_Logo.svg
+FedEx Express: https://commons.wikimedia.org/wiki/File:FedEx_Express.svg
+FedEx Ground: https://commons.wikimedia.org/wiki/File:FedEx_Ground_-_2016_Logo.svg
+Lufthansa Cargo: https://en.wikipedia.org/wiki/File:Lufthansa_Cargo_logo.svg
+UPS: https://commons.wikimedia.org/wiki/File:United_Parcel_Service_logo_2014.svg
+USPS: https://commons.wikimedia.org/wiki/File:USPS_-_Color_Logo.svg (viewBox expanded to include the full lettering)
+Brand marks belong to their respective owners.
+Freight carriers and Walk in: truck and walking icons from Font Awesome Free 5 by Fonticons, Inc., recoloured
+navy and resized. https://fontawesome.com/ (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/)

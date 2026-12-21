@@ -10,6 +10,7 @@
  */
 function sl_catalogs(): array
 {
+    require_once __DIR__ . '/carrier_logos.php';
     static $c = null;
     if ($c !== null) {
         return $c;
@@ -25,7 +26,7 @@ function sl_catalogs(): array
             'refs' => [['cdb_add_order', 'agency'], ['cdb_customers_packages', 'agency'], ['cdb_users', 'agency_id']]],
         'courier_company' => ['title' => 'Shipping Companies', 'noun' => 'company', 'table' => 'cdb_courier_com', 'order' => 'name_com', 'group' => 'Logistics',
             'perm' => ['view' => 'view_courier_companies', 'create' => 'create_courier_company', 'edit' => 'edit_courier_company'],
-            'fields' => ['name_com' => ['Name', 'text', true], 'address_cou' => ['Address', 'text'], 'phone_cou' => ['Phone', 'text'], 'country_cou' => ['Country', 'text'], 'city_cou' => ['City', 'text'], 'postal_cou' => ['Postal code', 'text']],
+            'fields' => ['name_com' => ['Name', 'text', true]] + (cdp_carrierLogoColumn() ? ['logo' => ['Logo', 'select', false, cdp_carrierLogoOptions()]] : []) + ['address_cou' => ['Address', 'text'], 'phone_cou' => ['Phone', 'text'], 'country_cou' => ['Country', 'text'], 'city_cou' => ['City', 'text'], 'postal_cou' => ['Postal code', 'text']],
             'refs' => [['cdb_add_order', 'order_courier'], ['cdb_customers_packages', 'order_courier'], ['cdb_pre_alert', 'courier_com']]],
         'packaging' => ['title' => 'Type of Packages', 'noun' => 'package type', 'table' => 'cdb_packaging', 'order' => 'name_pack', 'group' => 'Logistics',
             'perm' => ['view' => 'view_packaging', 'create' => 'create_packaging', 'edit' => 'edit_packaging'],

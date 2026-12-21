@@ -7,6 +7,7 @@ require_once __DIR__ . '/sl_chart_interactions.php';
 require_once __DIR__ . '/asset.php';
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/sl_stats_fold.php';
+require_once __DIR__ . '/carrier_logos.php';
 
 if (!function_exists('h')) {
     function h($value)

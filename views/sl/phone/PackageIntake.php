@@ -26,8 +26,8 @@ $opts = function (array $rows, $cur): string {
 <input type="hidden" name="order_service_options" value="<?= (int) $df['order_service_options'] ?>"><input type="hidden" name="order_item_category" value="27"><input type="hidden" name="notify_whatsapp" value="1">
 <label class="mx-scan" for="ix-track" aria-label="Tracking number"><div class="mx-vf" aria-hidden="true"><i></i><i></i><i></i><i></i><em></em></div><b>Scan the store barcode</b><small>A barcode scanner types into the box below, or type the number</small></label>
 <section class="mx-card mx-form">
-<input type="hidden" name="order_courier" value="<?= (int) $df['order_courier'] ?>">
-<div class="ix-carriers mx-chips" role="radiogroup" aria-label="Carrier"><?php foreach ($d['carriers'] as $c): $on = $c['id'] === $df['order_courier']; ?><button type="button" role="radio" aria-checked="<?= $on ? 'true' : 'false' ?>" class="<?= $on ? 'on' : '' ?>" data-ix-carrier="<?= (int) $c['id'] ?>" data-label="<?= h($c['label']) ?>"><?= h($c['label']) ?></button><?php endforeach; ?></div>
+<div class="mx-f"><small>Carrier that brought it</small>
+<?= cdp_carrierPicker('order_courier', $d['carriers'], $df['order_courier'], ['size' => 'sm', 'label' => 'Carrier that brought it', 'required' => true, 'class' => 'ix-carpick']) ?></div>
 <div class="ix-find mx-nsfind"><input id="ix-track" class="mono" name="tracking_purchase" aria-label="Carrier tracking number" placeholder="Tracking number" autocomplete="off" autocapitalize="characters" enterkeyhint="search" value="<?= h($pre) ?>" data-ix-track><button type="button" class="mx-chipbtn on" data-ix-lookup>Look up</button></div>
 <p class="mx-note" aria-live="polite" hidden data-ix-loading>Looking for a pre-alert<?= $d['ai'] ? ' and reading the items' : '' ?>…</p>
 <p class="mx-note" hidden data-ix-msg></p>

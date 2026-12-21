@@ -11,12 +11,15 @@
   var esc = function (s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
   var custs = {};
 
-  // carriers
-  f.querySelector('.ix-carriers').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-ix-carrier]'); if (!b) return; pickCarrier(b);
-  });
-  function pickCarrier(b) { f.querySelectorAll('[data-ix-carrier]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); $('[name="order_courier"]').value = b.getAttribute('data-ix-carrier'); }
-  function carrierByName(n) { if (!n) return; n = n.toLowerCase(); f.querySelectorAll('[data-ix-carrier]').forEach(function (x) { if (x.getAttribute('data-label').toLowerCase().indexOf(n) >= 0) pickCarrier(x); }); }
+  // carriers: a logo picker over the order_courier select (helpers/carrier_logos.php); setting the
+  // select's value moves the logo tiles (assets/swiftlane/swiftlane.js).
+  var courierSel = $('[name="order_courier"]');
+  function setCarrier(id) { if (id && courierSel && courierSel.querySelector('option[value="' + String(id).replace(/"/g, '') + '"]')) courierSel.value = String(id); }
+  function carrierByName(n) {
+    if (!n || !courierSel) return; n = String(n).toLowerCase();
+    var hit = Array.prototype.filter.call(courierSel.options, function (o) { return o.value && o.textContent.toLowerCase().indexOf(n) >= 0; })[0];
+    if (hit) courierSel.value = hit.value;
+  }
 
   // items
   var box = $('[data-ix-items]');
@@ -58,7 +61,7 @@
     $('[name="prealert_id"]').value = link ? p.id : '';
     $('[data-ix-shop]').value = p.shop || ''; $('[data-ix-price]').value = p.price ? p.price.toFixed(2) : '';
     if (p.eta && p.eta !== '0000-00-00') $('[data-ix-eta]').value = p.eta;
-    if (p.courier_id && f.querySelector('[data-ix-carrier="' + p.courier_id + '"]')) pickCarrier(f.querySelector('[data-ix-carrier="' + p.courier_id + '"]'));
+    setCarrier(p.courier_id);
     if (j.customer) { setCustomers([j.customer], j.customer.id); $('[data-ix-cq]').value = j.customer.locker || j.customer.name; }
     box.innerHTML = ''; (j.items && j.items.length ? j.items : [null]).forEach(addItem);
     $('[data-ix-conf]').textContent = (link ? 'Pre-alert approved' : 'Copied from pre-alert') + ' · check and edit';
@@ -106,7 +109,7 @@
         $('[name="prealert_id"]').value = p.used ? '' : p.id;
         $('[data-ix-shop]').value = p.shop || ''; $('[data-ix-price]').value = p.price ? p.price.toFixed(2) : '';
         if (p.eta && p.eta !== '0000-00-00') $('[data-ix-eta]').value = p.eta;
-        if (p.courier_id && f.querySelector('[data-ix-carrier="' + p.courier_id + '"]')) pickCarrier(f.querySelector('[data-ix-carrier="' + p.courier_id + '"]'));
+        setCarrier(p.courier_id);
         if (j.customer) { setCustomers([j.customer], j.customer.id); $('[data-ix-cq]').value = j.customer.locker || j.customer.name; }
         $('[data-ix-conf]').textContent = j.conf + ' · check and edit';
         if (!j.duplicate) say('Matched pre-alert from <b>' + esc(p.shop) + '</b>' + (j.customer ? ' for <b>' + esc(j.customer.name) + '</b>' : '') + (p.used ? ' (already converted once)' : '') + '.' + (j.note ? ' ' + esc(j.note) : ''));

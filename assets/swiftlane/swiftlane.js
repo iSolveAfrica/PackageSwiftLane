@@ -584,4 +584,72 @@
       };
     });
   });
+  /* Carrier picker (helpers/carrier_logos.php cdp_carrierPicker): logo tiles over a visually hidden
+     <select> that stays the form field. Clicking a tile sets the select and fires change/input; any
+     script that sets select.value (or selectedIndex) moves the tiles too, so existing code just works. */
+  (function () {
+    var valueDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    var indexDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'selectedIndex');
+    function opts(root) { return Array.prototype.slice.call(root.querySelectorAll('[data-carpick-v]')); }
+    function sync(root) {
+      if (!root) return;
+      var sel = root.querySelector('select'); if (!sel) return;
+      var v = valueDesc.get.call(sel), any = false;
+      opts(root).forEach(function (b) {
+        var on = b.getAttribute('data-carpick-v') === v;
+        if (on) any = true;
+        b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
+      });
+      if (!any) { var first = opts(root).filter(function (b) { return !b.hidden; })[0]; if (first) first.tabIndex = 0; }
+      if (v) root.classList.remove('is-invalid');
+    }
+    function bind(root) {
+      if (root.__carpick) return; root.__carpick = true;
+      var sel = root.querySelector('select'); if (!sel) return;
+      try {
+        Object.defineProperty(sel, 'value', { configurable: true, get: function () { return valueDesc.get.call(this); }, set: function (v) { valueDesc.set.call(this, v); sync(root); } });
+        Object.defineProperty(sel, 'selectedIndex', { configurable: true, get: function () { return indexDesc.get.call(this); }, set: function (i) { indexDesc.set.call(this, i); sync(root); } });
+      } catch (e) { /* the change listener below still keeps the tiles right */ }
+      sel.addEventListener('invalid', function () {
+        root.classList.add('is-invalid');
+        var t = root.querySelector('[data-carpick-v]:not([hidden])'); if (t) { root.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.focus({ preventScroll: true }); }
+      });
+      sync(root);
+    }
+    function pick(b) {
+      var root = b.closest('[data-carpick]'), sel = root && root.querySelector('select');
+      if (!sel || b.disabled || sel.disabled) return;
+      var v = b.getAttribute('data-carpick-v');
+      if (valueDesc.get.call(sel) !== v) {
+        valueDesc.set.call(sel, v); sync(root);
+        sel.dispatchEvent(new Event('input', { bubbles: true }));
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      } else sync(root);
+    }
+    function scan(el) { (el || document).querySelectorAll('[data-carpick]').forEach(bind); }
+    document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-carpick-v]'); if (b) { e.preventDefault(); pick(b); b.focus(); } });
+    document.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('[data-carpick] > select')) sync(e.target.closest('[data-carpick]')); });
+    document.addEventListener('keydown', function (e) {
+      var b = e.target.closest && e.target.closest('[data-carpick-v]'); if (!b) return;
+      var keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pick(b); return; }
+      if (!keys[e.key] && e.key !== 'Home' && e.key !== 'End') return;
+      e.preventDefault();
+      var list = opts(b.closest('[data-carpick]')).filter(function (x) { return !x.hidden && !x.disabled; });
+      var i = list.indexOf(b), n = list.length; if (!n) return;
+      var next = e.key === 'Home' ? list[0] : e.key === 'End' ? list[n - 1] : list[(i + keys[e.key] + n) % n];
+      pick(next); next.focus();
+    });
+    document.addEventListener('input', function (e) {
+      if (!e.target.matches || !e.target.matches('[data-carpick-q]')) return;
+      var root = e.target.closest('[data-carpick]'), q = e.target.value.trim().toLowerCase();
+      opts(root).forEach(function (b) { b.hidden = q !== '' && b.getAttribute('data-name').indexOf(q) < 0 && !b.classList.contains('on'); });
+    });
+    SL.carpick = { scan: scan, sync: function (el) { sync(el && el.closest ? el.closest('[data-carpick]') || el : el); } };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { scan(); }); else scan();
+    // Pickers added later (dialogs, AJAX-loaded forms).
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { if (n.matches('[data-carpick]')) bind(n); else if (n.querySelector('[data-carpick]')) scan(n); } }); });
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  })();
 })();
