@@ -154,7 +154,7 @@ if (!function_exists('sl_lmState')) {
     function sl_lmKeepReason(string $t): string
     {
         $rules = [
-            'developer, security and audit data' => '/^(cdb_dev_|cdb_shield_|cdb_hm_|cdb_postal_sync_|cdb_live_mirror_|cdb_auth_|cdb_unlock|cdb_secops_|cdb_iso_|cdb_soc_)|^(cdb_schema_migrations|cdb_cron_runs|cdb_activity_log|cdb_api_request_log|cdb_passkeys|cdb_password_reset_sessions|cdb_login_attempts|cdb_api_tokens|cdb_api_user_tokens)$/',
+            'developer, security and audit data' => '/^(cdb_dev_|cdb_shield_|cdb_hm_|cdb_postal_sync_|cdb_live_mirror_|cdb_auth_|cdb_unlock|cdb_secops_|cdb_iso_|cdb_soc_|cdb_recycle_bin|cdb_deletion_log)|^(cdb_schema_migrations|cdb_cron_runs|cdb_activity_log|cdb_api_request_log|cdb_passkeys|cdb_password_reset_sessions|cdb_login_attempts|cdb_api_tokens|cdb_api_user_tokens)$/',
             'settings, addresses and keys of this site' => '/_settings$|^(cdb_settings|cdb_sl_settings|cdb_met_payment|cdb_payments_gateway|cdb_cors_origins|cdb_styles|cdb_meta_seo|cdb_news|cdb_api_connections|cdb_delivery_config|cdb_info_ship_default|cdb_package_status_webhooks|cdb_exchange_rate_log|cdb_ops_settings)$/',
             'message templates and rules' => '/template|^cdb_notification_rules$/',
             'roles, permissions and staff' => '/^(cdb_user_roles|cdb_user_role_permissions|cdb_user_permission_overrides|cdb_user_preferences|cdb_user_notification_prefs)$|^(cdb_user_module_|cdb_department|cdb_staff_)/',
@@ -604,6 +604,8 @@ if (!function_exists('sl_lmState')) {
             $mode = (string) $live->query('SELECT @@SESSION.sql_mode')->fetchColumn();
             $mode = implode(',', array_filter(explode(',', $mode), fn($m) => !in_array(strtoupper(trim($m)), ['', 'NO_BACKSLASH_ESCAPES', 'ANSI_QUOTES', 'ANSI'], true)));
             $here->exec('SET SESSION sql_mode = ' . $here->quote($mode));
+            // rows removed to follow live are not deletions anyone made: keep them out of the recycle bin (helpers/recycle_bin.php)
+            $here->exec('SET @sl_rb_off = 1');
             try { $live->exec('SET SESSION MAX_EXECUTION_TIME = 600000'); } catch (Throwable $e) { /* MariaDB / older MySQL */ }
             $plan = sl_lmPlan($here, $live, $s);
             if (!empty($s['needBackup'])) {
@@ -647,10 +649,11 @@ if (!function_exists('sl_lmState')) {
             $status = 'failed';
             $msg = mb_substr(preg_replace('/\s+/', ' ', $e->getMessage()), 0, 480);
         }
-        try { $here->exec('SET FOREIGN_KEY_CHECKS = 1'); } catch (Throwable $e) { /* best effort */ }
+        try { $here->exec('SET FOREIGN_KEY_CHECKS = 1, @sl_rb_off = 1'); } catch (Throwable $e) { /* best effort */ }
         $here->prepare('UPDATE cdb_live_mirror_runs SET finished_at = NOW(), status = ?, tables_n = ?, inserted = ?, updated = ?, deleted = ?, kept = ?, errors = ?, message = ?, detail = ? WHERE id = ?')
             ->execute([$status, $sum['tables'], $sum['ins'], $sum['upd'], $sum['del'], $sum['kept'], $sum['errors'] + ($status === 'failed' ? 1 : 0), mb_substr($msg, 0, 500), json_encode($detail, JSON_INVALID_UTF8_SUBSTITUTE), $run]);
         try { $here->exec('DELETE FROM cdb_live_mirror_runs WHERE id <= ' . ($run - 300)); } catch (Throwable $e) { /* best effort */ }
+        try { $here->exec('SET @sl_rb_off = 0'); } catch (Throwable $e) { /* best effort */ }
         $s = sl_lmState();
         $s['last'] = ['run' => $run, 'at' => date('Y-m-d H:i:s'), 'status' => $status, 'message' => $msg];
         sl_lmSave($s);

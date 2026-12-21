@@ -61,6 +61,8 @@ if (!defined('RB_LOADED')) {
         '~^cdb_rp_load$~', '~^cdb_hr_run_inputs$~', '~^cdb_dev_metrics$~', '~^cdb_dev_section_grants$~', '~^cdb_staff_branch_access$~',
         // Postal-number sync staging (helpers/postal_sync.php): cleared after every run.
         '~^cdb_postal_sync_(rows|runs)$~',
+        // Live mirror run history (helpers/live_mirror.php): the oldest runs are trimmed after every run.
+        '~^cdb_live_mirror_runs$~',
     ]);
 }
 
