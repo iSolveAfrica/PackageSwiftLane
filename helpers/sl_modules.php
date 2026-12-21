@@ -61,7 +61,7 @@ function sl_modules(): array
         'partners'      => ['label' => 'Partner portal', 'group' => 'people', 'desc' => 'The portal for agents and partners', 'nav' => ['agentportal'], 'customer' => false, 'api' => [], 'jobs' => []],
         'printstudio'   => ['label' => 'Label and receipt designer', 'group' => 'centers', 'desc' => 'Label Printing and Receipt Layout designers (printing keeps the last saved layout)', 'nav' => ['lblstudio', 'rcptstudio'], 'customer' => false, 'api' => [], 'jobs' => []],
         // Insights and developer
-        'audit'         => ['label' => 'Activity and audit pages', 'group' => 'insights', 'desc' => 'Activity monitor, Activity Logs, Log Center, Forensics, Package Number Audit and Staff Activity. Switching off hides the pages; the audit trail keeps recording', 'nav' => ['monitor', 'activity', 'logcenter', 'forensics', 'pkgforensics', 'staffact'], 'customer' => false, 'api' => [], 'jobs' => []],
+        'audit'         => ['label' => 'Activity and audit pages', 'group' => 'insights', 'desc' => 'Activity monitor, Activity Logs, Log Center, Forensics, Package Number Audit and Staff Activity. Switching off hides the pages; the audit trail keeps recording', 'nav' => ['monitor', 'activity', 'logcenter', 'forensics', 'pkgforensics', 'staffact', 'recyclebin'], 'customer' => false, 'api' => [], 'jobs' => []],
         'reports'       => ['label' => 'Reports', 'group' => 'insights', 'desc' => 'The Reports page and every report list, print and Excel export (activity logs and the Security Center are not part of it)', 'nav' => ['reports'], 'customer' => false, 'api' => [], 'jobs' => []],
         'api'           => ['label' => 'REST API', 'group' => 'insights', 'desc' => 'Partner API keys, monitoring and live traffic', 'nav' => ['apis', 'apitraffic'], 'customer' => true, 'api' => ['*'], 'jobs' => []],
         'developer'     => ['label' => 'Developer console', 'group' => 'insights', 'desc' => 'Switched off only by the locked shutdown on Developer access (needs an unlock code to return)', 'nav' => [], 'customer' => false, 'api' => [], 'jobs' => [], 'core' => true],
@@ -177,7 +177,7 @@ function sl_moduleRouteMap(): array
         ['~^agent_portal\.php~', ['partners']],
         ['~^(label_studio|receipt_studio)\.php~', ['printstudio']],
         ['~^ajax/sl/receipt_options_ajax~', ['printstudio']],
-        ['~^(monitor|activity_logs|log_center|forensics|package_forensics|staff_activity)\.php~', ['audit']],
+        ['~^(monitor|activity_logs|log_center|forensics|package_forensics|staff_activity|recycle_bin)\.php~', ['audit']],
         ['~^ajax/sl/log_center_ajax~', ['audit']],
         ['~^my_rewards\.php~', ['loyalty']],
         // Customer portal

@@ -41,6 +41,17 @@ mysql -u USER -p DBNAME < migrations/2026_12_01_hrm_people_ops.sql
 
 Rollback: `database/rollback_2026_12_01_hrm_people_ops.sql` (part 2 only) or `database/rollback_2026_11_30_hrm_payroll.sql` (both parts; drops only the `cdb_hr_*` tables and the HRM_PAYROLL permission rows; export HR data first). Details: `docs/handover/HRM_PAYROLL.md`.
 
+## Recycle Bin (2026-12-21)
+
+Not yet in the two package files. Apply it on its own (additive, re-runnable), then install the capture triggers:
+
+```bash
+mysql -u USER -p DBNAME < migrations/2026_12_21_recycle_bin.sql
+php cron/recycle_bin.php
+```
+
+Schedule `cron/recycle_bin.php` daily. Details, and what to do without the TRIGGER privilege: `docs/RECYCLE_BIN.md`.
+
 ## Fresh installation
 
 ```bash

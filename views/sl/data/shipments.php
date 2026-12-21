@@ -370,6 +370,96 @@ function sl_shipmentStepNow(int $statusId, string $statusName, array $events): i
     return 1;
 }
 
+/**
+ * A country, stored as a cdb_countries id, a 2/3-letter code or a name, as
+ * ['iso' => 'gh', 'name' => 'Ghana'], or null when it can't be resolved.
+ */
+function sl_countryInfo($value): ?array
+{
+    static $cache = [];
+    $v = trim((string) $value);
+    if ($v === '' || $v === '0') {
+        return null;
+    }
+    $key = strtolower($v);
+    if (array_key_exists($key, $cache)) {
+        return $cache[$key];
+    }
+    $alias = ['usa' => 'US', 'u.s.' => 'US', 'u.s.a.' => 'US', 'united states of america' => 'US', 'america' => 'US', 'uk' => 'GB', 'great britain' => 'GB', 'england' => 'GB'];
+    $row = null;
+    if (ctype_digit($v)) {
+        $row = sl_row('SELECT name, iso2, iso3 FROM cdb_countries WHERE id = :v', [':v' => (int) $v]);
+    } elseif (isset($alias[$key])) {
+        $v = $alias[$key];
+        $row = sl_row('SELECT name, iso2, iso3 FROM cdb_countries WHERE iso2 = :v', [':v' => $v]);
+    } elseif (strlen($v) === 2) {
+        $row = sl_row('SELECT name, iso2, iso3 FROM cdb_countries WHERE iso2 = :v', [':v' => strtoupper($v)]);
+    } elseif (strlen($v) === 3) {
+        $row = sl_row('SELECT name, iso2, iso3 FROM cdb_countries WHERE iso3 = :v', [':v' => strtoupper($v)]);
+    }
+    if (!$row) {
+        $row = sl_row('SELECT name, iso2, iso3 FROM cdb_countries WHERE name = :v', [':v' => $v]);
+    }
+    if (!$row && strlen($v) === 2) {
+        // iso2 is often empty in cdb_countries: find the row through its iso3.
+        require_once CDP_ROOT . '/helpers/country_iso.php';
+        foreach (sl_rows('SELECT name, iso2, iso3 FROM cdb_countries WHERE iso3 IS NOT NULL') as $r) {
+            if (cdp_iso3to2((string) $r->iso3) === strtoupper($v)) { $row = $r; break; }
+        }
+    }
+    $iso = '';
+    if ($row) {
+        $iso = strtolower((string) $row->iso2);
+        if ($iso === '' && (string) $row->iso3 !== '') {
+            require_once CDP_ROOT . '/helpers/country_iso.php';
+            $iso = strtolower(cdp_iso3to2((string) $row->iso3));
+        }
+    } elseif (isset($alias[$key])) {
+        $iso = strtolower($alias[$key]);
+    }
+    $name = $row ? (string) $row->name : ($iso === 'us' ? 'United States' : '');
+    return $cache[$key] = preg_match('/^[a-z]{2}$/', $iso) ? ['iso' => $iso, 'name' => $name] : null;
+}
+
+/** The country of an office: the branch set up for it (Staff ops → Branches), else a US "ST 12345" city. */
+function sl_officeCountry(int $officeId, string $city = ''): ?array
+{
+    if ($officeId > 0) {
+        $b = sl_row('SELECT c.iso2, c.name FROM cdb_staff_branches b JOIN cdb_staff_countries c ON c.id = b.country_id WHERE b.office_id = :o AND b.active = 1 ORDER BY b.id', [':o' => $officeId]);
+        if ($b && ($c = sl_countryInfo($b->iso2 ?: $b->name))) {
+            return $c;
+        }
+    }
+    if (preg_match('/\b[A-Z]{2}\s+\d{5}(-\d{4})?\b/', $city)) {
+        return sl_countryInfo('US');
+    }
+    return null;
+}
+
+/**
+ * Origin and destination countries for the route header. Origin: the sender's
+ * address, the origin office's branch, else the company country. Destination: the
+ * recipient's address, their saved address, else CDP_DEFAULT_DEST_COUNTRY (Ghana).
+ */
+function sl_shipmentRouteCountries(array $s): array
+{
+    $o = $s['o'];
+    $toUser = $s['rtype'] === 'user';
+    $from = $s['addr'] ? sl_countryInfo($s['addr']->sender_country) : null;
+    $from = $from ?: sl_officeCountry((int) $o->origin_off, (string) ($s['office']->city ?? ''));
+    $from = $from ?: sl_countryInfo(sl_scalar('SELECT c_country FROM cdb_settings', [], ''));
+    $to = $s['addr'] ? sl_countryInfo($toUser ? $s['addr']->sender_country : $s['addr']->recipient_country) : null;
+    if (!$to && !$toUser && (int) $o->receiver_address_id > 0) {
+        $to = sl_countryInfo(sl_scalar('SELECT country FROM cdb_recipients_addresses WHERE id_addresses = :id', [':id' => (int) $o->receiver_address_id], ''));
+    }
+    $assumed = false;
+    if (!$to) {
+        $to = sl_countryInfo(defined('CDP_DEFAULT_DEST_COUNTRY') ? CDP_DEFAULT_DEST_COUNTRY : 'GH');
+        $assumed = (bool) $to;
+    }
+    return ['from' => $from, 'to' => $to, 'toAssumed' => $assumed];
+}
+
 function sl_shipmentDetailData($user, $core, int $id): array
 {
     $s = sl_shipmentLoad($id);
@@ -382,6 +472,12 @@ function sl_shipmentDetailData($user, $core, int $id): array
     $step = sl_shipmentStepNow((int) $s['eff']->status_id, $statusName, $s['events']);
     $from = $s['addr'] ? trim($s['addr']->sender_city . ', ' . $s['addr']->sender_country, ', ') : ($s['office']->city ?? '');
     $to = $s['addr'] ? trim(($s['rtype'] === 'user' ? $s['addr']->sender_city : $s['addr']->recipient_city) . ', ' . ($s['rtype'] === 'user' ? $s['addr']->sender_country : $s['addr']->recipient_country), ', ') : '';
+    // Countries saved as a cdb_countries id read as their name.
+    $route = sl_shipmentRouteCountries($s);
+    $from = preg_replace('/(^|,\s*)\d+$/', '$1' . addcslashes($route['from']['name'] ?? '', '\\$'), $from);
+    $to = preg_replace('/(^|,\s*)\d+$/', '$1' . addcslashes($route['to']['name'] ?? '', '\\$'), $to);
+    $from = trim($from, ', ');
+    $to = trim($to, ', ');
     $items = [];
     $kg = 0;
     foreach ($s['items'] as $it) {
@@ -397,7 +493,7 @@ function sl_shipmentDetailData($user, $core, int $id): array
     $d = [
         'id' => $id, 'track' => $s['track'], 'status' => $statusName, 'stCls' => sl_statusClass($s['eff']->status_id), 'stColor' => $s['eff']->color,
         'mode' => cdp_isSeaCategory($o->order_item_category) ? 'Sea' : 'Air', 'carrier' => $s['courier']->name_com ?? '', 'carrierNo' => $s['carrier']->tracking_number ?? '',
-        'recipient' => $s['recip'] ? trim($s['recip']->fname . ' ' . $s['recip']->lname) : '—', 'from' => $from ?: '—', 'to' => $to ?: '—',
+        'recipient' => $s['recip'] ? trim($s['recip']->fname . ' ' . $s['recip']->lname) : '—', 'from' => $from ?: '—', 'to' => $to ?: '—', 'route' => $route,
         'eta' => $s['eta'] !== 'N/A' && $s['eta'] !== '' ? (strtotime($s['eta']) ? sl_date($s['eta']) : $s['eta']) : 'Not set',
         'step' => $step, 'steps' => array_column(cdp_summarySteps(cdp_isSeaCategory($o->order_item_category) ? 'sea' : 'air'), 0),
         'items' => $items, 'kg' => (float) $o->total_weight > 0 ? sl_weight($o->total_weight) : sl_weight($kg),
@@ -928,7 +1024,7 @@ function sl_newShipmentData($user, $core, bool $client): array
         'client' => $client, 'mode' => $mode,
         'prefix' => (string) ($settings->prefix ?? 'SL-'), 'nextNo' => (string) ($client ? cdp_uidNext('order_no') : cdp_uidHold('order_no', $uid)),   // staff: the number is issued to them (helpers/unique_ids.php)
         'unsavedNos' => $client ? [] : array_slice(cdp_uidUnsavedFor('order_no', $uid), 1, 5),
-        'numberCountries' => sl_rows('SELECT name, iso2 FROM cdb_countries WHERE is_active = 1 AND iso2 <> "" ORDER BY name'),
+        'numberCountries' => sl_rows('SELECT name, iso2, iso3 FROM cdb_countries WHERE is_active = 1 AND iso2 <> "" ORDER BY name'),
         'agencies' => $look['agencies'], 'offices' => $look['offices'], 'couriers' => $look['couriers'], 'packaging' => $look['packaging'], 'delitimes' => $look['delitimes'], 'services' => $look['services'],
         'statuses' => $core->cdp_getStatusByType(1) ?: $look['statuses'], 'payTerms' => sl_rows('SELECT id, label, days FROM cdb_payment_methods ORDER BY id'), 'payModes' => $look['payments'],
         'drivers' => $client ? [] : $look['drivers'], 'categories' => $core->cdp_getCategoriesById(27) ?: $look['categories'],

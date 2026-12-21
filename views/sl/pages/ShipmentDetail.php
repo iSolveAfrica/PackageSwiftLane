@@ -30,7 +30,19 @@ $mPeak = max(1, max($ch['months']));
 
         <section class="sdx-hero" aria-label="Journey">
           <div class="sdx-hero-main">
-            <div class="sdx-route"><div><small>From</small><b><?= h($d['from']) ?></b></div><span class="sdx-arrow" aria-hidden="true"><i class="ic <?= $d['mode'] === 'Air' ? 'i-plane' : 'i-ship' ?>"></i></span><div class="tr"><small>To</small><b><?= h($d['to']) ?></b></div></div>
+            <?php
+            // Round country flags (bundled square SVGs) beside each end of the route.
+            $sdxPlace = function (string $place, ?array $c, bool $assumed = false): string {
+                $flag = $c && is_file(CDP_ROOT . '/assets/vendor/fonts/flags/1x1/' . $c['iso'] . '.svg')
+                    ? '<img class="sdx-flag" src="' . h(cdp_asset('assets/vendor/fonts/flags/1x1/' . $c['iso'] . '.svg')) . '" alt="" width="40" height="40">'
+                    : '';
+                $main = $place !== '—' ? $place : ($c['name'] ?? '—');
+                $sub = $c && $place !== '—' && $c['name'] !== '' && stripos($place, $c['name']) === false ? '<span class="sdx-cn">' . h($c['name']) . '</span>' : ($assumed ? '<span class="sdx-cn">Usual destination</span>' : '');
+                return '<span class="sdx-place">' . $flag . '<span class="sdx-pt"><b>' . h($main) . '</b>' . $sub . '</span></span>';
+            };
+            $rt = $d['route'] ?? ['from' => null, 'to' => null, 'toAssumed' => false];
+            ?>
+            <div class="sdx-route"><div><small>From</small><?= $sdxPlace((string) $d['from'], $rt['from']) ?></div><span class="sdx-arrow" aria-hidden="true"><i class="ic <?= $d['mode'] === 'Air' ? 'i-plane' : 'i-ship' ?>"></i></span><div class="tr"><small>To</small><?= $sdxPlace((string) $d['to'], $rt['to'], (bool) $rt['toAssumed']) ?></div></div>
             <?php $sc = $d['scene'] ?? null; $scDone = $ch['done'] ?? false; include __DIR__ . '/partials/parcel_scene.php'; ?>
             <ol class="sdx-steps" aria-label="Step <?= (int) $d['step'] ?> of <?= $stageLast ?>: <?= h($stageNames[$d['step'] - 1] ?? '') ?>" style="--n:<?= $stageLast ?>;--p:<?= round(($d['step'] - 1) / max(1, $stageLast - 1), 3) ?>">
               <?php foreach ($stageNames as $i => $sn): $n = $i + 1; $cls = $n < $d['step'] || ($n === $d['step'] && $ch['done']) ? 'done' : ($n === $d['step'] ? 'now' : ''); ?>

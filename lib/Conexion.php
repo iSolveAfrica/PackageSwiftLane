@@ -21,6 +21,10 @@
 // *************************************************************************
 
 
+// Recycle bin: who is acting (MySQL session variables read by the capture
+// triggers) and the copy-before-delete fallback (helpers/recycle_bin.php).
+require_once __DIR__ . '/../helpers/recycle_bin.php';
+
 class Conexion
 {
     private $db_host = CDP_DB_HOST;
@@ -39,6 +43,10 @@ class Conexion
     // the app; each one used to open (or re-take) the persistent connection and
     // send SET NAMES again.
     private static $sharedDbh = null;
+    // The SQL and values of the current statement, kept so a DELETE can be
+    // copied to the recycle bin with exactly the same WHERE before it runs.
+    private $sql = '';
+    private $binds = [];
 
     public function __construct()
     {
@@ -65,6 +73,9 @@ class Conexion
             // utf8mb4 so 4-byte characters (emoji in WhatsApp templates) round-trip intact.
             $this->dbh->exec('SET NAMES utf8mb4');
             self::$sharedDbh = $this->dbh;
+            if (function_exists('rb_sessionContext')) {
+                rb_sessionContext($this->dbh, true);
+            }
         } catch (PDOException $e) {
             $this->error = $e->getMessage();
             // Log the details; never print them (they can include the host, user and DSN).
@@ -81,6 +92,8 @@ class Conexion
     {
         $this->stmt = $this->dbh->prepare($sql);
         $this->executed = false;
+        $this->sql = (string) $sql;
+        $this->binds = [];
     }
 
     // Vincula un valor a un parámetro
@@ -103,16 +116,35 @@ class Conexion
             }
         }
         $this->stmt->bindValue($param, $value, $type);
+        $this->binds[] = [$param, $value, $type];
     }
 
     // Ejecuta la consulta
     public function cdp_execute()
     {
+        // Nothing is deleted without a copy in the recycle bin. Tables with a
+        // capture trigger copy themselves; for the rest the rows are copied
+        // here first, and the DELETE is refused if that copy fails.
+        // The copy and the DELETE commit together: a DELETE that fails leaves no
+        // copy behind ($rbGuard, see rb_captureDelete).
+        $rbGuard = null;
+        if ($this->sql !== '' && function_exists('rb_isDelete') && rb_isDelete($this->sql)) {
+            rb_sessionContext($this->dbh, false);
+            if (!rb_captureDelete($this->dbh, $this->sql, $this->binds, $rbGuard)) {
+                return false;
+            }
+        }
         try {
             $ok = $this->stmt->execute();
             $this->executed = (bool) $ok;
+            if ($rbGuard !== null) {
+                rb_endGuard($this->dbh, $rbGuard, (bool) $ok);
+            }
             return $ok;
         } catch (PDOException $e) {
+            if ($rbGuard !== null) {
+                rb_endGuard($this->dbh, $rbGuard, false);
+            }
             error_log('Database statement failed: ' . $e->getMessage());
             return false;
         }

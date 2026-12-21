@@ -62,6 +62,14 @@ if (empty($errors)) {
     $insert = cdp_deleteCourier($data);
 
     if ($insert) {
+        // Deleted shipments go to the recycle bin (helpers/recycle_bin.php): hidden from the lists,
+        // restorable to the status they had, and only removed for good by an admin from the bin.
+        $cdpBinDb = new Conexion;
+        $cdpBinDb->cdp_query('UPDATE cdb_add_order SET is_deleted = 1 WHERE order_id = :id');
+        $cdpBinDb->bind(':id', $cdpDeleteId);
+        $cdpBinDb->cdp_execute();
+        rb_softDelete('cdb_add_order', $cdpDeleteId, $cdp_gone_track, ['status_courier' => (int) $cdp_gone->status_courier]);
+
         cdp_activityLog([
             'module'       => 'shipments',
             'verb'         => 'delete',
