@@ -163,6 +163,15 @@ function sl_dplDatabaseData(): array
     $d['backupsBytes'] = array_sum(array_column($d['backups'], 'bytes'));
     $last = $d['backups'][0] ?? null;
     $d['lastBackup'] = $last;
+    // postal tracking numbers from main, matched by Swift number (helpers/postal_sync.php)
+    require_once CDP_ROOT . '/helpers/postal_sync.php';
+    try {
+        $d['postal'] = sl_psPageData(sl_dbPdo(), (int) ($_SESSION['userid'] ?? 0));
+    } catch (Throwable $e) {
+        $d['postal'] = ['error' => $e->getMessage(), 'staged' => null, 'runs' => []];
+    }
+    $d['postalQuery'] = sl_psExportQuery();
+    $d['postalHost'] = preg_replace('/:\d+$/', '', (string) CDP_DB_HOST);
     return $d;
 }
 

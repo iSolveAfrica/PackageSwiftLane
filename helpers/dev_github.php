@@ -1889,8 +1889,8 @@ if (!function_exists('sl_ghCan')) {
      * Postal (courier) tracking numbers matched by the Swift tracking number, not by ID.
      * Once main and temp have both created shipments, the same ID can belong to different shipments on each
      * side, so the row-by-row merge holds back main's postal rows (and fills nothing on those shipments).
-     * Here every shipment in the dump is matched to the shipment here with the same prefix + number (only
-     * when exactly one matches), then:
+     * Here every shipment in the dump is matched to the shipment here with the same prefix + number AND the
+     * same order date (only when exactly one shipment on each side has that number), then:
      *   - each postal number main has for it (cdb_package_tracking_number) is added here if this shipment
      *     does not have that number yet;
      *   - blank tracking_num / tracking_purchase here are filled from main (orders and customer packages).
@@ -1898,6 +1898,7 @@ if (!function_exists('sl_ghCan')) {
      */
     function sl_dbMergePostal(PDO $pdo, array $staged, bool $dryRun = false): array
     {
+        require_once CDP_ROOT . '/helpers/postal_sync.php';
         $q = fn($v) => '`' . str_replace('`', '', $v) . '`';
         $out = ['matched' => 0, 'postal' => 0, 'fields' => 0, 'shipments' => 0];
         $realCols = function (string $t) use ($pdo): array {
@@ -1907,40 +1908,47 @@ if (!function_exists('sl_ghCan')) {
         };
         $blank = fn($e) => "COALESCE(TRIM($e), '') IN ('', '0')";
         $maps = [];
+        $work = function (string $name, string $body) use ($pdo, $q, &$maps): string {
+            $pdo->exec('DROP TEMPORARY TABLE IF EXISTS ' . $q($name));
+            $pdo->exec('DROP TABLE IF EXISTS ' . $q($name));
+            $ddl = 'CREATE TABLE ' . $q($name) . " ($body) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci";
+            $tmp = true;
+            try { $pdo->exec(str_replace('CREATE TABLE', 'CREATE TEMPORARY TABLE', $ddl)); } catch (Throwable $e) { $tmp = false; $pdo->exec($ddl); }
+            $maps[] = [$name, $tmp];
+            return $name;
+        };
         try {
             foreach (['cdb_add_order' => 'order_id', 'cdb_customers_packages' => 'order_id'] as $t => $pkc) {
                 $st = $staged[$t] ?? null;
                 if (!$st || !$st['real'] || !$st['cols'] || array_diff(['order_prefix', 'order_no', $pkc], $st['cols'])) continue;
-                $map = mb_substr('_slm_map_' . $t, 0, 64);
-                $pdo->exec('DROP TEMPORARY TABLE IF EXISTS ' . $q($map));
-                $pdo->exec('DROP TABLE IF EXISTS ' . $q($map));
-                $ddl = 'CREATE TABLE ' . $q($map) . ' (src_id BIGINT NOT NULL PRIMARY KEY, dst_id BIGINT NOT NULL, KEY (dst_id))';
-                $tmp = true;
-                try { $pdo->exec(str_replace('CREATE TABLE', 'CREATE TEMPORARY TABLE', $ddl)); } catch (Throwable $e) { $tmp = false; $pdo->exec($ddl); }
-                $maps[] = [$map, $tmp];
-                // one shipment here per Swift number; skip a number used twice here (cannot tell which one is meant).
-                // An indexed key list first: order_no is often not indexed, and a plain join would scan n x n.
-                $keys = mb_substr('_slm_key_' . $t, 0, 64);
-                $pdo->exec('DROP TEMPORARY TABLE IF EXISTS ' . $q($keys));
-                $pdo->exec('DROP TABLE IF EXISTS ' . $q($keys));
-                $kddl = 'CREATE TABLE ' . $q($keys) . " (swift VARCHAR(160) NOT NULL, id BIGINT NOT NULL, KEY (swift))
-                    SELECT CONCAT(COALESCE(order_prefix, ''), order_no) AS swift, {$q($pkc)} AS id FROM {$q($t)} WHERE COALESCE(TRIM(order_no), '') <> ''";
-                $ktmp = $tmp;
-                if ($ktmp) { try { $pdo->exec(str_replace('CREATE TABLE', 'CREATE TEMPORARY TABLE', $kddl)); } catch (Throwable $e) { $ktmp = false; } }
-                if (!$ktmp) $pdo->exec($kddl);
-                $maps[] = [$keys, $ktmp];
-                $pdo->exec('INSERT INTO ' . $q($map) . " (src_id, dst_id)
-                    SELECT s.{$q($pkc)}, MIN(k.id) FROM {$q($st['stage'])} s
-                    JOIN {$q($keys)} k ON k.swift = CONCAT(COALESCE(s.order_prefix, ''), s.order_no)
-                    WHERE COALESCE(TRIM(s.order_no), '') <> ''
-                    GROUP BY s.{$q($pkc)} HAVING COUNT(DISTINCT k.id) = 1");
-                if ($t === 'cdb_add_order') $out['matched'] = (int) $pdo->query('SELECT COUNT(*) FROM ' . $q($map))->fetchColumn();
-                // blank legacy postal fields on the shipment here, filled from main's copy
                 $rc = $realCols($t);
+                // same Swift number AND same order date = the same shipment; a number used twice on either side is skipped
+                $byDate = isset($rc['order_date']) && in_array('order_date', $st['cols'], true);
+                $sk = fn($a) => sl_psKeySql("$a.order_prefix", "$a.order_no");
+                $sd = fn($a) => $byDate ? sl_psDateSql("$a.order_date") : 'NULL';
+                $map = $work(mb_substr('_slm_map_' . $t, 0, 64), 'src_id BIGINT NOT NULL PRIMARY KEY, dst_id BIGINT NOT NULL, KEY (dst_id)');
+                $keys = $work(mb_substr('_slm_key_' . $t, 0, 64), 'swift VARCHAR(160) NOT NULL, id BIGINT NOT NULL, odate DATE NULL, KEY (swift)');
+                $one = $work(mb_substr('_slm_one_' . $t, 0, 64), 'swift VARCHAR(160) NOT NULL PRIMARY KEY, id BIGINT NOT NULL, odate DATE NULL');
+                $sdup = $work(mb_substr('_slm_sdup_' . $t, 0, 64), 'swift VARCHAR(160) NOT NULL PRIMARY KEY');
+                $pdo->exec("INSERT INTO {$q($keys)} (swift, id, odate) SELECT {$sk('r')}, r.{$q($pkc)}, {$sd('r')} FROM {$q($t)} r WHERE " . sl_psKeyOkSql('r.order_prefix', 'r.order_no'));
+                $pdo->exec("INSERT INTO {$q($one)} (swift, id, odate) SELECT swift, MIN(id), MIN(odate) FROM {$q($keys)} GROUP BY swift HAVING COUNT(*) = 1");
+                $pdo->exec("INSERT INTO {$q($sdup)} (swift) SELECT {$sk('s')} FROM {$q($st['stage'])} s WHERE " . sl_psKeyOkSql('s.order_prefix', 's.order_no') . ' GROUP BY 1 HAVING COUNT(*) > 1');
+                $pdo->exec("INSERT IGNORE INTO {$q($map)} (src_id, dst_id)
+                    SELECT s.{$q($pkc)}, o.id FROM {$q($st['stage'])} s JOIN {$q($one)} o ON o.swift = {$sk('s')} AND o.odate <=> {$sd('s')}
+                    WHERE " . sl_psKeyOkSql('s.order_prefix', 's.order_no') . " AND NOT EXISTS (SELECT 1 FROM {$q($sdup)} d WHERE d.swift = o.swift)");
+                if ($t === 'cdb_add_order') $out['matched'] = (int) $pdo->query('SELECT COUNT(*) FROM ' . $q($map))->fetchColumn();
+                // blank postal fields on the shipment here, filled from main's copy (never longer than the column here)
                 foreach (['tracking_num', 'tracking_purchase'] as $c) {
-                    if (!isset($rc[$c]) || !in_array($c, $st['cols'], true)) continue;
+                    if (!in_array($c, $st['cols'], true)) continue;
+                    if (!isset($rc[$c])) {
+                        // the plan adds this column here before the merge (sl_dbApply), with main's type, so every
+                        // matched shipment's value fits and its field here starts blank; only the preview gets here
+                        if ($dryRun) $out['fields'] += (int) $pdo->query("SELECT COUNT(*) FROM {$q($map)} m JOIN {$q($st['stage'])} s ON s.{$q($pkc)} = m.src_id WHERE NOT " . $blank("s.{$q($c)}"))->fetchColumn();
+                        continue;
+                    }
+                    $len = sl_psMaxLen($pdo, $t, $c) ?: 100;
                     $from = "{$q($t)} r JOIN {$q($map)} m ON m.dst_id = r.{$q($pkc)} JOIN {$q($st['stage'])} s ON s.{$q($pkc)} = m.src_id";
-                    $where = $blank("r.{$q($c)}") . ' AND NOT ' . $blank("s.{$q($c)}");
+                    $where = $blank("r.{$q($c)}") . ' AND NOT ' . $blank("s.{$q($c)}") . " AND CHAR_LENGTH(TRIM(s.{$q($c)})) <= $len";
                     $out['fields'] += $dryRun
                         ? (int) $pdo->query("SELECT COUNT(*) FROM $from WHERE $where")->fetchColumn()
                         : (int) $pdo->exec("UPDATE $from SET r.{$q($c)} = TRIM(s.{$q($c)}) WHERE $where");
@@ -1951,22 +1959,19 @@ if (!function_exists('sl_ghCan')) {
                 if (!$pt || !$pt['cols'] || array_diff(['order_id', 'tracking_number'], $pt['cols'])) continue;
                 $prc = $realCols('cdb_package_tracking_number');
                 if (!isset($prc['order_id'], $prc['tracking_number'])) continue;
+                $len = sl_psMaxLen($pdo, 'cdb_package_tracking_number', 'tracking_number') ?: 120;
                 $extra = array_values(array_filter(['user_id', 'estimated_eta'], fn($c) => isset($prc[$c]) && in_array($c, $pt['cols'], true)));
-                $norm = fn($e) => "UPPER(TRIM($e))";
-                $sel = "SELECT m.dst_id AS order_id, MAX(TRIM(p.tracking_number)) AS tracking_number"
+                $sel = "SELECT m.dst_id AS order_id, MIN(TRIM(p.tracking_number)) AS tracking_number"
                     . implode('', array_map(fn($c) => ", MAX(p.{$q($c)}) AS {$q($c)}", $extra))
                     . " FROM {$q($pt['stage'])} p JOIN {$q($map)} m ON m.src_id = p.order_id
-                    WHERE NOT " . $blank('p.tracking_number') . "
-                    AND NOT EXISTS (SELECT 1 FROM cdb_package_tracking_number x WHERE x.order_id = m.dst_id AND {$norm('x.tracking_number')} = {$norm('p.tracking_number')})
-                    GROUP BY m.dst_id, {$norm('p.tracking_number')}";
-                if ($dryRun) {
-                    $out['postal'] = (int) $pdo->query("SELECT COUNT(*) FROM ($sel) z")->fetchColumn();
-                    $out['shipments'] = (int) $pdo->query("SELECT COUNT(DISTINCT order_id) FROM ($sel) z")->fetchColumn();
-                } else {
-                    $out['shipments'] = (int) $pdo->query("SELECT COUNT(DISTINCT order_id) FROM ($sel) z")->fetchColumn();
-                    $out['postal'] = (int) $pdo->exec('INSERT INTO cdb_package_tracking_number (order_id, tracking_number'
-                        . implode('', array_map(fn($c) => ', ' . $q($c), $extra)) . ") $sel");
-                }
+                    WHERE NOT " . $blank('p.tracking_number') . " AND CHAR_LENGTH(TRIM(p.tracking_number)) <= $len
+                    AND NOT EXISTS (SELECT 1 FROM cdb_package_tracking_number x WHERE x.order_id = m.dst_id AND " . sl_psNkeySql('x.tracking_number') . ' = ' . sl_psNkeySql('p.tracking_number') . ")
+                    GROUP BY m.dst_id, " . sl_psNkeySql('p.tracking_number');
+                $ins = 'INSERT INTO cdb_package_tracking_number (order_id, tracking_number' . implode('', array_map(fn($c) => ', ' . $q($c), $extra)) . ") $sel";
+                // counted before writing
+                $ids = $pdo->query("SELECT order_id FROM ($sel) z")->fetchAll(PDO::FETCH_COLUMN);
+                $out['shipments'] = count(array_unique($ids));
+                $out['postal'] = $dryRun ? count($ids) : (int) $pdo->exec($ins);
             }
         } finally {
             foreach ($maps as [$map, $tmp]) {

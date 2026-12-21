@@ -191,3 +191,16 @@ a.dp-li:hover{color:#fff}a.dp-li:hover .clip{text-decoration:underline}
 .dp-tag{display:inline-block;padding:0 6px;border-radius:6px;background:var(--amber-bg,rgba(245,158,11,.14));color:var(--amber-ink);font-family:inherit;font-size:11px}
 .sl-table td:has(> .dp-fx){white-space:normal;min-width:240px}
 .dp-fx > span{white-space:normal}
+
+/* postal tracking numbers from main (#dp-postal) */
+.dp-psgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.dp-ps{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);min-width:0}
+.dp-ps span{font-size:12.5px;color:var(--ink-2)}.dp-ps b{font-size:20px;font-weight:600;color:var(--ink)}.dp-ps small{font-size:12.5px;color:var(--ink-3,var(--ink-2))}
+.dp-ps.good{border-color:rgba(63,208,143,.45)}.dp-ps.warn{border-color:rgba(235,180,60,.5)}
+.dp-pssrc{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.dp-pssrc>summary{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;cursor:pointer;list-style:none}
+.dp-pssrc>summary::-webkit-details-marker{display:none}
+.dp-pssrc[open]>summary{margin-bottom:10px}
+.dp-steps{margin:0 0 10px;padding-left:20px;color:var(--ink-2);line-height:1.55}
+.dp-undo>summary{list-style:none;cursor:pointer}.dp-undo>summary::-webkit-details-marker{display:none}
+.dp-undo[open]{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
