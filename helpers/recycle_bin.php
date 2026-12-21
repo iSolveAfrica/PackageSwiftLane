@@ -59,6 +59,8 @@ if (!defined('RB_LOADED')) {
         '~^cdb_notifications_users$~', '~^cdb_user_details_update_check$~', '~^cdb_profile_phone_verified$~',
         '~_prefs$~', '~^cdb_user_preferences$~', '~^cdb_acc_source_state$~', '~^cdb_acc_kv$~', '~^cdb_shield_meta$~', '~^cdb_rp_activity$~',
         '~^cdb_rp_load$~', '~^cdb_hr_run_inputs$~', '~^cdb_dev_metrics$~', '~^cdb_dev_section_grants$~', '~^cdb_staff_branch_access$~',
+        // Postal-number sync staging (helpers/postal_sync.php): cleared after every run.
+        '~^cdb_postal_sync_(rows|runs)$~',
     ]);
 }
 
