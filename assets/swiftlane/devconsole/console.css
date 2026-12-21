@@ -70,7 +70,7 @@ tr.click:hover td{background:color-mix(in srgb,var(--rf-accent) 7%,transparent)}
 /* Dev & Sec pages inside the Shield (views/sl/pages/DevConsole.php .view.is-page): the page fills the view */
 .view.is-page{margin:-22px -22px -40px}
 .view.is-page .vbody{position:relative}
-.view.is-page .pg-frame{display:block;width:100%;height:calc(100vh - 64px);border:0;background:#fff;opacity:0;transition:opacity .2s}
+.view.is-page .pg-frame{display:block;width:100%;height:calc(100vh - 64px);border:0;background:var(--rf-bg);opacity:0;transition:opacity .2s}
 .view.is-page .ready .pg-frame{opacity:1}
 .view.is-page .pg-load{position:absolute;top:40px;left:0;right:0;text-align:center;font-size:14px}
 .view.is-page .ready .pg-load{display:none}

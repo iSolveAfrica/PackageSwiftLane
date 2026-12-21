@@ -224,3 +224,14 @@ function sl_shieldPages($user): array
     }
     return $out;
 }
+
+/** The menu icon (app icon class, e.g. 'i-shield') of a board in the Shield, or '' (the Shield watermark, views/sl/inc/shell_frame.php). */
+function sl_shieldIconOf(string $board): string
+{
+    static $map = null;
+    if ($map === null) {
+        $map = [];
+        foreach (sl_secopsMenu(true) as [$group, $items]) foreach ($items as $it) $map[$it[2]] = (string) $it[3];
+    }
+    return $map[$board] ?? '';
+}

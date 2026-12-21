@@ -51,3 +51,37 @@ $slBoardCss = $slPage['board'] ? 'assets/swiftlane/pages/' . $slPage['board'] . 
 <script defer src="<?= h(cdp_asset('dataJs/sl/appframe.js')) ?>"></script>
 <?php endif; ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/shortcuts.css')) ?>">
+<?php if (!empty($GLOBALS['slEmbed'])): /* Swift Lane Shield: a Dev & Sec page shown inside the Shield wears its design (assets/swiftlane/shield-skin.css) */ ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/devconsole/shield-fonts.css')) ?>">
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/shield-skin.css')) ?>">
+<script>
+/* Follow the Shield's light / dark switch (dark unless the Shield is set to light), live, and give the cards the
+   Shield's spotlight under the pointer. */
+(function () {
+  var d = document.documentElement;
+  function mode() {
+    var t = '';
+    try { if (window.parent !== window) t = window.parent.document.documentElement.getAttribute('data-rf-theme') || ''; } catch (e) {}
+    if (!t) { try { t = localStorage.getItem('sl-dc-theme') || ''; } catch (e) {} }
+    return t === 'light' ? 'light' : 'dark';
+  }
+  function apply() {
+    var dark = mode() === 'dark', app = document.getElementById('sl-app');
+    d.classList.add('sl-shield');
+    d.classList.toggle('sh-light', !dark);
+    d.classList.toggle('sl-dark', dark);
+    if (app) { app.setAttribute('data-force-dark', ''); app.classList.toggle('dk', dark); }
+  }
+  apply();
+  document.addEventListener('DOMContentLoaded', apply);
+  addEventListener('load', apply);
+  addEventListener('storage', function (e) { if (e.key === 'sl-dc-theme' || e.key === 'sl.theme') apply(); });
+  try { new MutationObserver(apply).observe(window.parent.document.documentElement, { attributes: true, attributeFilter: ['data-rf-theme'] }); } catch (e) {}
+  document.addEventListener('pointermove', function (e) {
+    var c = e.target.closest && e.target.closest('.sl-card,.dvx-card'); if (!c) return;
+    var r = c.getBoundingClientRect();
+    c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  }, { passive: true });
+})();
+</script>
+<?php endif; ?>

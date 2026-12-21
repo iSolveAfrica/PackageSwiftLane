@@ -2,7 +2,7 @@
 /** Shell frame: header, rail, sidebar and the opening of <main>. Variables come from shell_start.php (or the legacy bridge). */
 ?>
 <a class="sl-skip" href="#sl-main">Skip to main content</a>
-<div class="<?= h($slTheme) ?>" id="sl-app" data-page="<?= h($slPage['id'] ?? '') ?>">
+<div class="<?= h($slTheme) ?>" id="sl-app" data-page="<?= h($slPage['id'] ?? '') ?>"<?= !empty($GLOBALS['slEmbed']) ? ' data-force-dark' : '' /* inside the Shield the Shield switch sets the theme */ ?>>
   <?php
   /* The menu stays open on every page. Only the tracking and warehouse pages start wide
      (menu folded); a page can still pass navCollapsed => true or false to choose. */
@@ -112,6 +112,7 @@
     <main class="sl-main<?= !empty($slPage['mainClass']) ? ' ' . h($slPage['mainClass']) : '' ?><?= $slZone ? ' sl-zone zone-' . h($slZone[0]) : '' ?>" id="sl-main" tabindex="-1">
       <?php if ($slZone): ?><div class="sl-zone-tape" role="note"><span class="sl-zone-chip"><i class="ic ic-sm i-alert" aria-hidden="true"></i><b><?= h($slZone[1]) ?></b><small><?= h($slZone[2]) ?></small></span></div><?php endif; ?>
       <div class="sl-wrap<?= !empty($slPage['wide']) ? ' wide' : '' ?>">
+<?php if (!empty($GLOBALS['slEmbed']) && ($slWmIcon = sl_shieldIconOf((string) ($slPage['board'] ?? ''))) !== ''): /* Shield watermark: the page's icon, large and faint */ ?><i class="ic sh-wm <?= h($slWmIcon) ?>" aria-hidden="true"></i><?php endif; ?>
 <?php if (!empty($GLOBALS['slProtected']) && function_exists('sl_protectedChrome')) sl_protectedChrome(); /* Developer / Finance: protection strip, watermark, idle lock */ ?>
 <?php if (empty($slPage['plain']) && $slIsSecops && empty($GLOBALS['slEmbed'])) include CDP_ROOT . '/views/sl/inc/secops_bar.php'; /* Dev & Sec module bar */ ?>
 <?php if (!empty($_SESSION['imp_original_username'])): ?>

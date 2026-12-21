@@ -1,0 +1,162 @@
+/* Swift Lane Shield skin: every Dev & Sec page shown inside the Shield (dev_console.php) wears the Shield's design.
+   Loaded by helpers/sl_view.php when a page renders embedded (?embed=shield or framed); html gets .sl-shield, and
+   .sh-light when the Shield is in light mode (views/sl/inc/head.php follows the Shield's switch, dark by default).
+   The app and the old DevOps ("dvx") tokens are mapped onto the Shield palette (assets/swiftlane/devconsole/shield.css
+   design tokens), so every page and its own stylesheet follow. Then the Shield's look: page glow, Sora headings,
+   surfaces with a coloured corner glow and a spotlight under the pointer, accent buttons and tabs, Shield tables,
+   and a large faint watermark icon of the page behind the header. The protected-area watermark (name, time, IP)
+   stays on top of everything. Sections: 1 tokens  2 page  3 type  4 surfaces  5 controls  6 tables & status
+   7 dvx parts  8 watermark  9 small screens */
+
+/* ---------- 1. tokens ---------- */
+html.sl-shield{
+  --rf-bg:#161826; --rf-surface:#232532; --rf-surface-2:#1c1e2b; --rf-text:#e9e9ed;
+  --rf-divider:color-mix(in srgb,#e9e9ed 16%,transparent);
+  --rf-line:color-mix(in srgb,#e9e9ed 11%,transparent);
+  --rf-muted:color-mix(in srgb,#e9e9ed 56%,transparent);
+  --rf-faint:color-mix(in srgb,#e9e9ed 34%,transparent);
+  --rf-page:radial-gradient(1300px 780px at 88% -220px,color-mix(in srgb,#2b2741 62%,transparent),transparent 60%),#161826;
+  --rf-accent:#9184d9; --rf-a300:#d2cefd; --rf-a400:#b5abfc; --rf-a500:#968ae0; --rf-a600:#796cbf;
+  --rf-section:#262a60;
+  --rf-ok:oklch(0.74 0.115 162); --rf-warn:oklch(0.80 0.125 82); --rf-bad:oklch(0.68 0.150 24); --rf-info:oklch(0.73 0.110 236);
+  --rf-c-teal:#6fc9a8; --rf-c-peri:#7f8fe8; --rf-c-sky:#3fa9dd; --rf-c-rose:#e0a3a3; --rf-c-amber:#e08a3e;
+  --rf-shadow-sm:0 0 0 1px color-mix(in srgb,#e9e9ed 9%,transparent);
+  --rf-shadow-md:0 0 0 1px color-mix(in srgb,#e9e9ed 12%,transparent),0 6px 18px rgba(0,0,0,.55);
+  --rf-shadow-lg:0 0 0 1px color-mix(in srgb,#e9e9ed 16%,transparent),0 16px 40px rgba(0,0,0,.65);
+  --rf-font-heading:"Sora",system-ui,sans-serif; --rf-font-body:"Mulish",system-ui,sans-serif;
+  --sh-glow:16%; --sh-wm:.045;
+  color-scheme:dark;
+}
+html.sl-shield.sh-light{
+  --rf-bg:#eef0fa; --rf-surface:#fbfcff; --rf-surface-2:#f3f4fb; --rf-text:#232532;
+  --rf-divider:color-mix(in srgb,#232532 20%,transparent);
+  --rf-line:color-mix(in srgb,#232532 13%,transparent);
+  --rf-muted:color-mix(in srgb,#232532 64%,transparent);
+  --rf-faint:color-mix(in srgb,#232532 46%,transparent);
+  --rf-page:radial-gradient(1300px 780px at 88% -220px,color-mix(in srgb,#b5abfc 26%,transparent),transparent 62%),#eef0fa;
+  --rf-accent:#796cbf; --rf-a300:#5d5294; --rf-a400:#796cbf; --rf-a500:#968ae0; --rf-a600:#b5abfc;
+  --rf-section:#dedcf7;
+  --rf-ok:oklch(0.55 0.115 162); --rf-warn:oklch(0.58 0.115 82); --rf-bad:oklch(0.53 0.170 24); --rf-info:oklch(0.54 0.120 236);
+  --rf-c-teal:#2f8f6d; --rf-c-peri:#5a6bd0; --rf-c-sky:#1d7fae; --rf-c-rose:#b26a6a; --rf-c-amber:#a8622a;
+  --rf-shadow-sm:0 1px 2px rgba(35,37,50,.06),0 0 0 1px color-mix(in srgb,#232532 8%,transparent);
+  --rf-shadow-md:0 4px 14px rgba(35,37,50,.10),0 0 0 1px color-mix(in srgb,#232532 10%,transparent);
+  --rf-shadow-lg:0 16px 40px rgba(35,37,50,.16),0 0 0 1px color-mix(in srgb,#232532 12%,transparent);
+  --sh-glow:12%; --sh-wm:.06;
+  color-scheme:light;
+}
+/* app + DevOps tokens -> Shield (an id beats .dk, .sl-app.dvx and page-level token blocks) */
+html.sl-shield #sl-app,html.sl-shield #sl-app.dk,html.sl-shield #sl-app.dvx{
+  --bg:var(--rf-bg); --main:transparent; --panel:var(--rf-surface-2); --card:var(--rf-surface); --field:var(--rf-surface-2);
+  --hover:color-mix(in srgb,var(--rf-accent) 7%,transparent); --active:color-mix(in srgb,var(--rf-text) 9%,transparent);
+  --line:var(--rf-line); --line-2:var(--rf-divider);
+  --ink:var(--rf-text); --ink-2:color-mix(in srgb,var(--rf-text) 82%,transparent); --muted:var(--rf-muted); --faint:var(--rf-faint); --inverse:var(--rf-bg);
+  --green:var(--rf-ok); --green-ink:var(--rf-ok); --green-bg:color-mix(in srgb,var(--rf-ok) 14%,transparent);
+  --yellow:var(--rf-warn); --amber-ink:var(--rf-warn); --amber-bg:color-mix(in srgb,var(--rf-warn) 14%,transparent);
+  --red:var(--rf-bad); --red-ink:var(--rf-bad); --red-bg:color-mix(in srgb,var(--rf-bad) 15%,transparent);
+  --sky:var(--rf-info); --sky-ink:var(--rf-info); --sky-bg:color-mix(in srgb,var(--rf-info) 14%,transparent);
+  --violet:var(--rf-accent); --violet-ink:var(--rf-a300); --violet-bg:color-mix(in srgb,var(--rf-accent) 16%,transparent);
+  --orange:var(--rf-c-amber); --cyan:var(--rf-c-sky); --gray-dot:var(--rf-faint);
+  --heat-0:color-mix(in srgb,var(--rf-text) 8%,transparent); --heat-1:color-mix(in srgb,var(--rf-accent) 30%,transparent);
+  --heat-2:color-mix(in srgb,var(--rf-accent) 60%,transparent); --heat-3:var(--rf-accent);
+  --ch-grid:var(--rf-line); --ch-muted:var(--rf-divider);
+  --sh-1:var(--rf-shadow-sm); --sh-2:var(--rf-shadow-md); --sh-3:var(--rf-shadow-lg);
+  --dvx-glow:0 0 0 1px color-mix(in srgb,var(--rf-accent) 40%,transparent),0 8px 24px -10px color-mix(in srgb,var(--rf-accent) 45%,transparent);
+  --r-lg:14px; --r-xl:14px; --r-md:12px; --r-sm:9px;
+  --font:var(--rf-font-body); --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:var(--rf-text); background:transparent; color-scheme:inherit;
+}
+
+/* ---------- 2. page: the Shield's background glow, edge to edge ---------- */
+html.sl-shield,html.sl-shield body,html.sl-shield:has(.sl-app.dvx) body{background:var(--rf-page) fixed!important;color:var(--rf-text)}
+html.sl-shield body{font-family:var(--rf-font-body);-webkit-font-smoothing:antialiased}
+html.sl-shield #sl-app .sl-main,html.sl-shield #sl-app.dvx .sl-main,html.sl-shield #sl-app.dk .sl-main{background:transparent;border:0;border-radius:0;padding:22px 26px 44px}
+html.sl-shield #sl-app .sl-wrap{position:relative;gap:16px}
+html.sl-shield ::selection{background:color-mix(in srgb,var(--rf-accent) 30%,transparent)}
+html.sl-shield ::-webkit-scrollbar{width:9px;height:9px}
+html.sl-shield ::-webkit-scrollbar-thumb{background:var(--rf-line);border-radius:9px}
+html.sl-shield ::-webkit-scrollbar-track{background:transparent}
+html.sl-shield :focus-visible{outline:2px solid var(--rf-accent);outline-offset:2px}
+html.sl-shield #sl-app a:not([class]){color:var(--rf-a300)}
+
+/* ---------- 3. type: Sora headings and figures, like the Shield ---------- */
+html.sl-shield #sl-app :is(h1,h2,h3,.sl-title,.dvx-title,.sl-ct,.dvx-ct,.sl-mv,.dvx-big,.dvx-num){font-family:var(--rf-font-heading);letter-spacing:-.015em}
+html.sl-shield #sl-app .sl-head .sl-title,html.sl-shield #sl-app .dvx-head .dvx-title,html.sl-shield #sl-app .sl-head h1{font-size:22px!important;font-weight:600}
+html.sl-shield #sl-app :is(.sl-lede,.dvx-lede){color:var(--rf-muted);font-size:13.5px}
+html.sl-shield #sl-app :is(.sl-ct,.dvx-ct){font-size:14.5px;font-weight:600}
+html.sl-shield #sl-app :is(.sl-lab,.dvx-cs,.sl-gl,.sl-kicker){color:var(--rf-faint)}
+html.sl-shield #sl-app .sl-mv{font-weight:600;letter-spacing:-.03em}
+
+/* ---------- 4. surfaces: Shield cards with a coloured corner glow (the watermark glow) and a pointer spotlight ---------- */
+html.sl-shield #sl-app :is(.sl-card,.dvx-card){
+  --k:var(--rf-accent);
+  background:radial-gradient(180px 170px at 100% 100%,color-mix(in srgb,var(--k) var(--sh-glow),transparent),transparent 70%),var(--rf-surface);
+  border:0;border-radius:14px;box-shadow:var(--rf-shadow-sm);transition:box-shadow .25s,transform .15s;
+}
+html.sl-shield #sl-app :is(.sl-card,.dvx-card):hover{
+  background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--rf-accent) 9%,transparent),transparent 45%),
+             radial-gradient(180px 170px at 100% 100%,color-mix(in srgb,var(--k) calc(var(--sh-glow) + 6%),transparent),transparent 70%),var(--rf-surface);
+  box-shadow:var(--rf-shadow-sm),0 0 0 1px color-mix(in srgb,var(--rf-accent) 22%,transparent);
+}
+/* tiles in a row take turns on the Shield's KPI colours */
+html.sl-shield #sl-app :is(.sl-card,.dvx-card):nth-child(5n+1){--k:var(--rf-c-teal)}
+html.sl-shield #sl-app :is(.sl-card,.dvx-card):nth-child(5n+2){--k:var(--rf-c-sky)}
+html.sl-shield #sl-app :is(.sl-card,.dvx-card):nth-child(5n+3){--k:var(--rf-c-rose)}
+html.sl-shield #sl-app :is(.sl-card,.dvx-card):nth-child(5n+4){--k:var(--rf-c-amber)}
+html.sl-shield #sl-app :is(.sl-card,.dvx-card):nth-child(5n){--k:var(--rf-accent)}
+html.sl-shield #sl-app :is(.sl-card,.dvx-card).flush{padding:0}
+/* panels inside a card stay flat */
+html.sl-shield #sl-app :is(.sl-card,.dvx-card) :is(.sl-card,.dvx-card){background:var(--rf-surface-2);box-shadow:0 0 0 1px var(--rf-line)}
+html.sl-shield #sl-app :is(.sl-card,.dvx-card) :is(.sl-card,.dvx-card):hover{background:var(--rf-surface-2)}
+html.sl-shield #sl-app :is(.hb-ki,.sl-tile.dark){background:color-mix(in srgb,var(--k,var(--rf-accent)) 18%,transparent);color:var(--k,var(--rf-a300));border-radius:9px}
+html.sl-shield #sl-app .sl-tile{background:color-mix(in srgb,var(--rf-accent) 16%,transparent);color:var(--rf-a300);border-radius:9px}
+html.sl-shield #sl-app :is(.sl-banner,.dvx-note){border-radius:12px;border:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+html.sl-shield #sl-app :is(.sl-dialog,.sl-modal,.pop,.sl-drop){background:var(--rf-surface);color:var(--rf-text);border-color:var(--rf-line);box-shadow:var(--rf-shadow-lg)}
+html.sl-shield #sl-app :is(.term,.code,.tail,pre){background:color-mix(in srgb,#000 35%,var(--rf-surface-2));color:var(--rf-text);border-color:var(--rf-line)}
+html.sl-shield.sh-light #sl-app :is(.term,.code,.tail,pre){background:var(--rf-surface-2)}
+
+/* ---------- 5. controls: Shield buttons, tabs and fields ---------- */
+html.sl-shield #sl-app :is(.sl-btn,.dvx-btn){height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--rf-accent);background:var(--rf-accent);color:#fff;font-weight:700;font-size:13px;transition:transform .12s,background .15s,border-color .15s}
+html.sl-shield #sl-app :is(.sl-btn,.dvx-btn):hover{background:var(--rf-a500);border-color:var(--rf-a500)}
+html.sl-shield #sl-app :is(.sl-btn,.dvx-btn):active{transform:translateY(1px)}
+html.sl-shield #sl-app :is(.sl-btn.ghost,.sl-btn.soft,.dvx-btn.ghost,.dvx-btn.sec,.dvx-btn:not(.primary):not(.dmg-primary)){background:var(--rf-surface-2);border-color:var(--rf-line);color:var(--rf-text)}
+html.sl-shield #sl-app :is(.sl-btn.ghost,.sl-btn.soft,.dvx-btn.ghost,.dvx-btn.sec,.dvx-btn:not(.primary):not(.dmg-primary)):hover{background:var(--rf-line);border-color:var(--rf-divider)}
+html.sl-shield #sl-app .sl-btn.danger{background:var(--rf-surface-2);color:var(--rf-bad);border-color:color-mix(in srgb,var(--rf-bad) 40%,transparent)}
+html.sl-shield #sl-app .sl-btn.sm,html.sl-shield #sl-app .dvx-btn.sm{height:30px;padding:0 10px;font-size:12.5px}
+html.sl-shield #sl-app .sl-btn .ic{background:currentColor}
+html.sl-shield #sl-app :is(.sl-seg,.sl-seg.boxed){background:var(--rf-surface-2);border:1px solid var(--rf-line);border-radius:10px;padding:3px}
+html.sl-shield #sl-app .sl-seg :is(a,button){height:28px;font-size:12.5px;font-weight:700;border-radius:7px;color:var(--rf-muted)}
+html.sl-shield #sl-app .sl-seg :is(.on,[aria-selected=true]){background:var(--rf-accent)!important;color:#fff!important;box-shadow:none}
+html.sl-shield #sl-app :is(.sl-in,.sl-sel,.sl-search,textarea.sl-in,.dvx-in){background-color:var(--rf-surface-2);border:1px solid var(--rf-line);border-radius:10px;color:var(--rf-text)}
+html.sl-shield #sl-app :is(.sl-in,.sl-sel,.sl-search):focus-within,html.sl-shield #sl-app .sl-in:focus{border-color:var(--rf-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--rf-accent) 18%,transparent);outline:0}
+html.sl-shield #sl-app .sl-toggle.on{background:var(--rf-ok)}
+html.sl-shield #sl-app .sl-ib:hover{background:var(--rf-line)}
+
+/* ---------- 6. tables and status ---------- */
+html.sl-shield #sl-app :is(.sl-table,.dvx-table){font-size:13px}
+html.sl-shield #sl-app :is(.sl-table,.dvx-table) th{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--rf-faint);font-weight:800;background:transparent;border-bottom:1px solid var(--rf-line);padding:9px 12px}
+html.sl-shield #sl-app :is(.sl-table,.dvx-table) td{border-bottom:1px solid var(--rf-line);padding:10px 12px}
+html.sl-shield #sl-app :is(.sl-table,.dvx-table) tbody tr:hover td{background:color-mix(in srgb,var(--rf-accent) 6%,transparent)}
+html.sl-shield #sl-app :is(.sl-table,.dvx-table) tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--rf-accent)}
+html.sl-shield #sl-app :is(.sl-pill,.sl-badge,.dvx-pill){border-radius:20px;font-size:11.5px;font-weight:800;border:1px solid color-mix(in srgb,currentColor 26%,transparent)}
+html.sl-shield #sl-app .sl-av{background:color-mix(in srgb,var(--rf-accent) 22%,var(--rf-surface-2));color:var(--rf-text)}
+
+/* ---------- 7. old DevOps parts that had fixed navy colours ---------- */
+html.sl-shield #sl-app.dvx .sl-side,html.sl-shield #sl-app.dvx .sl-top{background:var(--rf-surface)}
+html.sl-shield #sl-app :is(.dvx-page,.dvx-ovr){background:transparent}
+html.sl-shield #sl-app .dvx-meter{background:var(--rf-line)}
+
+/* ---------- 8. watermark: the page's own icon, large and faint behind the header (views/sl/inc/shell_frame.php) ---------- */
+html.sl-shield .sh-wm{position:absolute;top:-6px;right:6px;width:190px;height:190px;z-index:0;pointer-events:none;opacity:var(--sh-wm);background:var(--rf-a300)}
+html.sl-shield #sl-app .sl-wrap>*:not(.sh-wm):not(.pz-wm){position:relative;z-index:1}
+html.sl-shield #sl-app .sl-wrap>.sl-dialog,html.sl-shield #sl-app .sl-wrap>dialog{position:fixed}
+/* the protected-area strip in the Shield's colours; its name watermark stays over everything */
+html.sl-shield .pz-strip{border-radius:14px;background:radial-gradient(420px 220px at 100% 0%,color-mix(in srgb,#9184d9 30%,transparent),transparent 70%),linear-gradient(135deg,#262a60,#1c1e2b 70%)!important;box-shadow:var(--rf-shadow-sm)}
+html.sl-shield .pz-seal{background:linear-gradient(135deg,#796cbf,#9184d9)}
+html.sl-shield .pz-wm{background:var(--rf-text)}
+
+/* ---------- 9. small screens ---------- */
+@media (max-width:720px){
+  html.sl-shield #sl-app .sl-main{padding:16px 14px 32px}
+  html.sl-shield .sh-wm{width:120px;height:120px}
+}
+@media (prefers-reduced-motion:reduce){html.sl-shield #sl-app :is(.sl-card,.dvx-card){transition:none}}
