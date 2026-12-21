@@ -3,7 +3,7 @@
  * Which service speaks and which one listens for Mr. GEE's voice (ajax/sl/voice_ajax.php, views/sl/inc/voice.php).
  *
  * Speaking (text to speech), setting voice_tts:
- *   auto        OpenAI when its key is saved, else the browser
+ *   auto        ElevenLabs when its key is saved (the house voice), else OpenAI, else the browser
  *   openai      OpenAI (voice_tts_model, default gpt-4o-mini-tts: it follows accent and tone instructions)
  *   elevenlabs  ElevenLabs (key_elevenlabs, voice_el_model, voice_el_woman / voice_el_man voice ids)
  *   browser     the browser's own voices (free)
@@ -32,8 +32,9 @@ if (!function_exists('sl_voiceTtsEngine')) {
     {
         $t = (string) cdp_aiSetting('voice_tts', 'auto');
         if ($t === 'browser') return '';
-        if ($t === 'elevenlabs') return sl_voiceKey('elevenlabs') !== '' ? 'elevenlabs' : (sl_voiceKey('openai') !== '' ? 'openai' : '');
-        return sl_voiceKey('openai') !== '' ? 'openai' : (sl_voiceKey('elevenlabs') !== '' && $t === 'auto' ? 'elevenlabs' : '');
+        if ($t === 'openai') return sl_voiceKey('openai') !== '' ? 'openai' : (sl_voiceKey('elevenlabs') !== '' ? 'elevenlabs' : '');
+        // auto and elevenlabs: ElevenLabs is the house voice; OpenAI stands in until its key is saved
+        return sl_voiceKey('elevenlabs') !== '' ? 'elevenlabs' : (sl_voiceKey('openai') !== '' ? 'openai' : '');
     }
 
     /** 'openai' | 'elevenlabs' | '' (only the browser can listen) */
