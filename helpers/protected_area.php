@@ -54,7 +54,7 @@ function sl_protectedMap(): array
     // Dev & Sec pages: the menu group is now one link to Swift Lane Shield, so its pages are listed here
     // (the same pages the group used to hold); they stay protected inside the Shield and on their own.
     foreach (['DevOverview', 'DevServices', 'DevLogs', 'DevMetrics', 'DevTraces', 'DevAlerts', 'DevIssues', 'DevDeployments', 'DevInfrastructure',
-        'DevDatabase', 'DevPostal', 'DevIntegrations', 'DevEngineering', 'SecurityCenter', 'DevSecurity', 'DevConsole', 'DevAccess'] as $b) {
+        'DevDatabase', 'DevPostal', 'DevMirror', 'DevIntegrations', 'DevEngineering', 'SecurityCenter', 'DevSecurity', 'DevConsole', 'DevAccess'] as $b) {
         $map['boards'][$b] ??= 'developer';
         $u = function_exists('sl_route') ? (string) sl_route($b) : '';
         if ($u !== '') $map['scripts'][strtok(basename($u), '?')] ??= 'developer';

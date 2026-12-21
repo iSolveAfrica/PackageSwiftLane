@@ -1084,7 +1084,7 @@ if (!function_exists('cdp_commSendNow')) {
     }
 
     /** WhatsApp Business Cloud API (Meta). Text, or an approved template when given. */
-    function cdp_commWaCloudSend($to, $text, array $template = null, array $s = null)
+    function cdp_commWaCloudSend($to, $text, array $template = null, array $s = null, $uid = 0)
     {
         $s = $s ?? cdp_commSettings();
         $phoneId = trim((string) $s['wa_cloud_phone_id']);
@@ -1093,6 +1093,10 @@ if (!function_exists('cdp_commSendNow')) {
             return ['success' => false, 'message' => 'WhatsApp Cloud API is not configured.', 'early' => true];
         }
         $to = preg_replace('/\D+/', '', (string) $to);
+        require_once __DIR__ . '/comms_gate.php';
+        if (cdp_commHeld('whatsapp', ['id' => (int) $uid, 'to' => $to, 'body' => (string) $text])) {
+            return ['success' => false, 'held' => true, 'message' => 'Held: this staging copy mirrors live.'];
+        }
         if ($template && !empty($template['name'])) {
             $payload = ['messaging_product' => 'whatsapp', 'to' => $to, 'type' => 'template', 'template' => [
                 'name' => $template['name'], 'language' => ['code' => $template['lang'] ?? 'en'],
@@ -1136,7 +1140,7 @@ if (!function_exists('cdp_commSendNow')) {
             $to = function_exists('cdp_normalizePhone') ? cdp_normalizePhone((string) $u->phone, $u->country ?? null) : (string) $u->phone;
             // Outside the 24-hour customer-service window Meta only accepts an approved template.
             $open = cdp_commWaWindowOpen($to);
-            return cdp_commWaCloudSend($to, $text, $open ? null : $template);
+            return cdp_commWaCloudSend($to, $text, $open ? null : $template, null, (int) ($u->id ?? 0));
         }
         $r = sendNotificationWhatsApp_v2($u, $text, null, ['allow_sms' => false]);
         return ['success' => !empty($r['success']), 'message' => (string) ($r['message'] ?? ''), 'provider_id' => (string) ($r['provider_id'] ?? '')];
@@ -1193,6 +1197,10 @@ if (!function_exists('cdp_commSendNow')) {
                 $headers = "MIME-Version: 1.0\r\nContent-type: text/html; charset=UTF-8\r\nFrom: {$from}\r\n";
                 if ($unsub !== '') {
                     $headers .= 'List-Unsubscribe: <' . str_replace(["\r", "\n", '>'], '', $unsub) . ">\r\n";
+                }
+                require_once __DIR__ . '/comms_gate.php';
+                if (cdp_commHeld('email', ['id' => (int) ($u->id ?? 0), 'to' => $to, 'subject' => $subject, 'body' => $full])) {
+                    return ['success' => false, 'held' => true, 'message' => 'Held: this staging copy mirrors live.'];
                 }
                 $ok = @mail($to, $subject, $full, $headers);
                 cdp_msgLogPhpMail($ok, $to, $subject, $full);
@@ -1257,6 +1265,13 @@ if (!function_exists('cdp_commSendNow')) {
                 return 'cancelled';
             }
             // Send to the address the customer has now, not the one at queue time.
+        }
+        // Staging mirroring live: a held message is cancelled, never retried (it would go out late after the hold lifts).
+        require_once __DIR__ . '/comms_gate.php';
+        if (cdp_commHeld((string) $row->channel, ['id' => (int) ($u->id ?? 0), 'to' => $row->channel === 'email' ? (string) ($u->email ?? '') : (string) ($u->phone ?? ''),
+            'name' => trim((string) ($u->fname ?? '') . ' ' . (string) ($u->lname ?? '')), 'subject' => (string) ($row->subject ?? ''), 'body' => (string) $row->body])) {
+            cdp_opsX("UPDATE cdb_comm_outbox SET status = 'cancelled', last_error = 'Held: this staging copy mirrors live' WHERE id = :id", [':id' => (int) $row->id]);
+            return 'cancelled';
         }
         $ctx = cdp_commDeliverContext($row, $u);
         cdp_commLoadSenders();
@@ -2202,7 +2217,7 @@ if (!function_exists('cdp_commFindUserByPhone')) {
         cdp_commLoadSenders();
         cdp_msgSetContext(['source' => 'comms_whatsapp_inbox', 'source_label' => 'WhatsApp support', 'entity_type' => 'whatsapp_thread', 'entity_label' => '+' . $t->phone]);
         if (cdp_commSetting('wa_provider') === 'cloud') {
-            $r = cdp_commWaCloudSend((string) $t->phone, $text);
+            $r = cdp_commWaCloudSend((string) $t->phone, $text, null, null, (int) ($u->id ?? 0));
         } else {
             $raw = sendNotificationWhatsApp_v2($target, $text, null, ['allow_sms' => false]);
             $r = ['success' => !empty($raw['success']), 'message' => (string) ($raw['message'] ?? '')];

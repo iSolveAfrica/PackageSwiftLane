@@ -1049,6 +1049,10 @@ if (!function_exists('cdp_umSend')) {
             return ['ok' => false, 'error' => 'Unknown chat.', 'code' => 'invalid', 'msg_id' => ''];
         }
         $text = (string) $text;
+        require_once __DIR__ . '/comms_gate.php';
+        if (cdp_commHeld('whatsapp', ['to' => preg_replace('/@.*$/', '', (string) $chatId), 'body' => $text])) {
+            return ['ok' => false, 'error' => 'Held: this staging copy mirrors live, so customers are not messaged from it.', 'code' => 'held', 'msg_id' => ''];
+        }
         $kind = $media ? ($media['kind'] === 'image' ? 'image' : 'document') : 'chat';
         // The bubble is stored first (ack pending), so the provider's copy arriving by webhook or
         // by another viewer's poll while we wait always finds it and replaces it (no double bubble).

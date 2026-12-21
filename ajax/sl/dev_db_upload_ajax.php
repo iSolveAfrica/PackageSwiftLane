@@ -208,7 +208,7 @@ switch ($op) {
         @set_time_limit(3600);
         try {
             $pdo = sl_dbPdo();
-            if ((int) $pdo->query("SELECT GET_LOCK('swiftlane_db_import', 0)")->fetchColumn() !== 1) {
+            if ((int) $pdo->query('SELECT GET_LOCK(' . $pdo->quote(substr('swiftlane_db_import:' . CDP_DB_NAME, 0, 64)) . ', 0)')->fetchColumn() !== 1) {
                 sl_json(['success' => false, 'message' => 'Another import or backup-and-import is running. Wait for it to finish.'], 409);
             }
             // 0. every check before anything is written (no backup is taken for a dump that cannot be applied)
@@ -246,7 +246,7 @@ switch ($op) {
         // 3. clean up
         sl_dbJobLog($job, 'Step 3/3: removing the staged file');
         @unlink($st['path']);
-        $pdo->query("SELECT RELEASE_LOCK('swiftlane_db_import')");
+        $pdo->query('SELECT RELEASE_LOCK(' . $pdo->quote(substr('swiftlane_db_import:' . CDP_DB_NAME, 0, 64)) . ')');
         sl_dbJobEnd($job, 'done', ['tables_n' => (int) $r['tables'], 'backup_file' => $b['file']]);
         if (@session_start()) {
             unset($_SESSION['sl_dev_db_stage']);
