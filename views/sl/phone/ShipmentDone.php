@@ -4,6 +4,7 @@
  * sl_shipmentDoneData() — the shipment just saved by the add form, its pricing lines and the pre-alert it came from.
  * The label size toggle only changes where "Print label" goes (shipping_label.php?size=46|12).
  */
+require_once __DIR__ . '/_cmore.php';
 $slPhone['tab'] = 'Parcels';
 $lines = (array) ($d['lines'] ?? []);
 $size = (string) ($d['labelSize'] ?? '46');

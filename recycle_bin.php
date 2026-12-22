@@ -116,6 +116,24 @@ if ($isAdminRank && $health['uncovered'] && (time() - (int) ($_SESSION['rb_sync_
     $health = rb_health();
 }
 
+// One entry, asked to go for good (phone screen BinPurge). Admin rank only, like the POST above; computers use the dialog on the list.
+if (isset($_GET['purge'])) {
+    if (!$canPurge) {
+        header('Location: error403.php');
+        exit;
+    }
+    require_once 'helpers/sl_device.php';
+    if (!sl_isPhone()) {
+        header('Location: recycle_bin.php');
+        exit;
+    }
+    $b = preg_replace('~[^A-Za-z0-9_.-]~', '', (string) $_GET['purge']);
+    $one = $b !== '' ? rb_listBatches($user, ['status' => 'binned', 'q' => $b])['rows'] : [];
+    $one = array_values(array_filter($one, fn($r) => $r['batch_id'] === $b));
+    sl_render('BinPurge', ['id' => 'recyclebin', 'title' => 'Delete for good', 'board' => 'RecycleBin'], ['entry' => $one[0] ?? null]);
+    exit;
+}
+
 $tab = in_array($_GET['tab'] ?? '', ['bin', 'log'], true) ? $_GET['tab'] : 'bin';
 $f = [
     'status' => in_array($_GET['status'] ?? '', ['binned', 'restored', 'purged', 'all'], true) ? $_GET['status'] : 'binned',

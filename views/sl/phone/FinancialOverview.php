@@ -6,6 +6,7 @@
  * ($d['money'] false), and the invoices to follow up with reminders are shown instead.
  */
 require_once CDP_ROOT . '/views/sl/data/phone_people.php';
+require_once __DIR__ . '/_g.php';
 $slPhone['nav'] = 'staff';
 $money = !empty($d['money']);
 $range = (string) ($_GET['range'] ?? '30d');
@@ -19,7 +20,7 @@ $rev = $kpi['revenue']; $mar = $kpi['margin'];
 $up = fn(string $s) => strpos($s, '+') === 0 ? 'up' : (strpos($s, '−') === 0 ? 'down' : '');
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-people.css')) ?>">
-<?= sl_phoneTop('Financial overview', $d['rangeLabel'] ?? '', ['back' => sl_route('BillingHub')], $money ? sl_phoneIcon('activity', 'Transactions', sl_route('Transactions')) : '') ?>
+<?= sl_gTop('Financial overview', '', sl_route('BillingHub'), [$money && $user->cdp_hasPermission('view_transactions') ? ['icon' => 'activity', 'label' => 'Transactions', 'href' => sl_route('Transactions')] : null]) ?>
 <main class="mx-body">
 <?php if (!$money): ?><div class="mx-ban info"><i class="ic ic-sm i-lock" aria-hidden="true"></i><span>Amounts are hidden for your role (<?= h($d['roleName']) ?>). You can see who owes, for how long, and send reminders.</span></div><?php endif; ?>
 <nav class="mx-seg" aria-label="Period">
@@ -35,15 +36,15 @@ $up = fn(string $s) => strpos($s, '+') === 0 ? 'up' : (strpos($s, '−') === 0 ?
   <div class="mx-bh"><b>Revenue by month</b></div>
   <div class="mx-bc"><?php foreach ($months as $i => $m): ?><span class="<?= $m['hi'] ? 'now' : '' ?>"<?= $m['tip'] !== '' ? ' title="' . h($m['tip']) . '"' : '' ?>><i style="<?= h($m['sty']) ?>"></i><small><?= h($labels[$i] ?? '') ?></small></span><?php endforeach; ?></div>
 </section>
-<div class="mx-sec"><h2>By service</h2></div>
+<div class="mx-sec"><h2>Revenue by service</h2></div>
 <section class="mx-card mx-mts">
 <?php foreach ($d['svc'] as $i => $s): $w = $d['svcN'][$i]['w'] ?? 'width:0%'; ?>
   <div class="mx-mt"><div><span><?= h($s['n']) ?> · <?= h($s['p']) ?> parcels</span><b><?= h($s['r']) ?></b></div><span class="mx-trk"><i class="<?= $i === 0 ? 'or' : '' ?>" style="<?= h($w) ?>"></i></span></div>
 <?php endforeach; ?>
 </section>
 <section class="mx-card mx-kv">
-<?php foreach ($d['counts'] as $c): ?>
-  <div><span><?= h($c['l']) ?></span><b><?= h($c['v']) ?> <small><?= h($c['s']) ?></small></b></div>
+<?php foreach (array_values($d['counts']) as $n => $c): ?>
+  <div><span><i class="ic ic-sm i-<?= ['box', 'layers', 'receipt', 'alert'][$n % 4] ?>" aria-hidden="true"></i><?= h($c['l']) ?></span><b><?= h($c['v']) ?> <small><?= h($c['s']) ?></small></b></div>
 <?php endforeach; ?>
 </section>
 <?php if (!$money): ?>
@@ -52,7 +53,7 @@ $up = fn(string $s) => strpos($s, '+') === 0 ? 'up' : (strpos($s, '−') === 0 ?
 <?php if ($d['invs']): ?>
 <section class="mx-card mx-list">
 <?php foreach ($d['invs'] as $r): ?>
-  <div class="mx-row"><span class="mx-ava"><?= h($r['ini']) ?></span><span class="mx-rm"><b><?= h($r['name']) ?></b><small><?= h($r['inv']) ?> · <?= h($r['days']) ?> open</small></span><span class="mx-rr"><span class="sl-pill <?= h($r['pc']) ?>"><?= h($r['st']) ?></span><?php if ($user->cdp_hasPermission('view_receivable_accounts')): ?><button type="button" class="sl-pill plain" style="border:0;cursor:pointer;min-height:32px" data-sl-action="ajax/sl/ar_remind_ajax.php" data-p-op="one" data-p-kind="shipment" data-p-id="<?= (int) $r['id'] ?>" aria-label="Remind <?= h($r['name']) ?>">Remind</button><?php endif; ?></span></div>
+  <div class="mx-row"><span class="mx-ava"><?= h($r['ini']) ?></span><span class="mx-rm"><b><?= h($r['name']) ?></b><small><?= h($r['inv']) ?> · <?= h($r['days']) ?> open</small></span><span class="mx-rr"><span class="sl-pill <?= h($r['pc']) ?>"><?= h($r['st']) ?></span><?php if ($user->cdp_hasPermission('view_receivable_accounts')): ?><button type="button" class="g-btn" data-sl-action="ajax/sl/ar_remind_ajax.php" data-p-op="one" data-p-kind="shipment" data-p-id="<?= (int) $r['id'] ?>" aria-label="Remind <?= h($r['name']) ?>">Remind</button><?php endif; ?></span></div>
 <?php endforeach; ?>
 </section>
 <?php else: ?>

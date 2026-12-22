@@ -5,6 +5,7 @@
  * Data: helpers/staff_workspace.php cdp_staffAgentPortal(), the same the web page loads by AJAX.
  */
 require_once CDP_ROOT . '/views/sl/data/phone_people.php';
+require_once __DIR__ . '/_g.php';
 require_once CDP_ROOT . '/helpers/staff_workspace.php';
 $slPhone['nav'] = 'staff';
 $aid = (cdp_opsRank($user) >= 3 && (int) ($d['agentId'] ?? 0)) ? (int) $d['agentId'] : cdp_opsUid();
@@ -16,7 +17,7 @@ $ready = 0;
 foreach ($ap['shipments'] ?? [] as $s) if (stripos((string) $s->status, 'ready') !== false || stripos((string) $s->status, 'pick') !== false) $ready++;
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-people.css')) ?>">
-<?= sl_phoneTop('Partner portal', $ap ? $ap['agent']['name'] : '', ['back' => 'menu.php']) ?>
+<?= sl_gTop('Partner portal', '', 'menu.php') ?>
 <main class="mx-body">
 <?php if (!$ap): ?>
 <div class="mx-ban bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The staff tables could not be created.</span></div>

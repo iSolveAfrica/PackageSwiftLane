@@ -170,6 +170,19 @@ if (!function_exists('hr_accessConfig')) {
             || strpos((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false;
     }
 
+    /** Page being asked for, relative to the site root. In the installed apps that is the part after app.php (the only thing apps/router.php will run). */
+    function hr_accessPath()
+    {
+        $path = ltrim(str_replace('\\', '/', substr((string) realpath($_SERVER['SCRIPT_FILENAME'] ?? ''), strlen((string) realpath(CDP_ROOT)))), '/');
+        if (preg_match('~^apps/(?:customer|rider|staff)/app\.php$~', $path)) {
+            $in = ltrim((string) ($_SERVER['PATH_INFO'] ?? ''), '/');
+            if ($in !== '' && preg_match('#^[a-zA-Z0-9_.\-/]+$#', $in) && strpos($in, '..') === false && strpos($in, '//') === false) {
+                return $in;
+            }
+        }
+        return $path;
+    }
+
     /** Called from loader.php on every web request. */
     function hr_accessGuard()
     {
@@ -182,7 +195,7 @@ if (!function_exists('hr_accessConfig')) {
             if (!$cfg['ready'] || (!$cfg['geo'] && !$cfg['idle']) || !hr_accessApplies($rank, $agency, $cfg)) {
                 return;
             }
-            $path = ltrim(str_replace('\\', '/', substr((string) realpath($_SERVER['SCRIPT_FILENAME'] ?? ''), strlen((string) realpath(CDP_ROOT)))), '/');
+            $path = hr_accessPath();
             $isAjax = hr_accessIsAjax($path);
             $now = time();
 
@@ -191,7 +204,7 @@ if (!function_exists('hr_accessConfig')) {
                 $last = (int) ($_SESSION['hr_last_active'] ?? $now);
                 if ($now - $last > $cfg['idle_minutes'] * 60 + 15) {
                     hr_accessEnd('idle', $last);
-                    hr_accessDeny($isAjax, 'You were signed out after ' . $cfg['idle_minutes'] . ' minutes without activity.', 'login.php?idle=1', 401);
+                    hr_accessDeny($isAjax, 'You were signed out after ' . $cfg['idle_minutes'] . ' minutes without activity.', 'login.php?idle=1' . hr_accessReturn($isAjax), 401);
                 }
                 // user-initiated requests count as activity; background polling (GET XHR) does not
                 $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
@@ -227,8 +240,14 @@ if (!function_exists('hr_accessConfig')) {
     function hr_accessDeny($isAjax, $msg, $to, $code)
     {
         // pages served from sub-folders (apps/…) need the way back to the app root
-        $path = ltrim(str_replace('\\', '/', substr((string) realpath($_SERVER['SCRIPT_FILENAME'] ?? ''), strlen((string) realpath(CDP_ROOT)))), '/');
-        $to = str_repeat('../', substr_count($path, '/')) . $to;
+        // The installed apps answer as apps/<role>/app.php/<page>: stay inside the app, on its own copy of the page.
+        $script = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
+        if (preg_match('~^(.*/apps/(?:customer|rider|staff)/app\.php)(?:/|$)~', $script, $m)) {
+            $to = $m[1] . '/' . $to;
+        } else {
+            $path = ltrim(str_replace('\\', '/', substr((string) realpath($_SERVER['SCRIPT_FILENAME'] ?? ''), strlen((string) realpath(CDP_ROOT)))), '/');
+            $to = str_repeat('../', substr_count($path, '/')) . $to;
+        }
         if ($isAjax) {
             http_response_code($code);
             header('Content-Type: application/json; charset=utf-8');
@@ -291,6 +310,14 @@ if (!function_exists('hr_accessConfig')) {
         }
     }
 
+    /** On a phone: the page to come back to after signing in again. login.php checks the address before it uses it. */
+    function hr_accessReturn($isAjax)
+    {
+        require_once __DIR__ . '/sl_device.php';
+        if ($isAjax || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' || !sl_isPhone()) return '';
+        return '&next=' . rawurlencode((string) ($_SERVER['REQUEST_URI'] ?? ''));
+    }
+
     /** Ends the current session (idle / logout) and records the sign-out. */
     function hr_accessEnd($reason, $at = null)
     {
@@ -309,6 +336,7 @@ if (!function_exists('hr_accessConfig')) {
             error_log('HR_ACCESS_END ' . $e->getMessage());
         }
         if ($reason === 'idle') {
+            if (function_exists('us_end')) us_end('idle');
             $_SESSION = [];
             if (ini_get('session.use_cookies') && !headers_sent()) {
                 $p = session_get_cookie_params();

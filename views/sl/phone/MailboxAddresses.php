@@ -4,6 +4,7 @@
  * ('addr' = sl_customerAddresses(): one card per warehouse with the locker filled in). The country tabs switch the card on
  * the page (data-mx-seg / data-mx-panel, mx.js); "Other warehouses" rows open one country (?filter_virtual_mail_boxes=ID).
  */
+require_once __DIR__ . '/_cmore.php';
 $slPhone['tab'] = 'Menu';
 $addrs = array_values((array) ($d['addr'] ?? []));
 $locker = (string) ($d['locker'] ?? '');
@@ -16,7 +17,7 @@ $transit = function (array $a) use ($modeLabel): string {
 };
 $fields = function (array $a) use ($name, $locker): array {
     $f = [['Name', $name . ($locker !== '' && empty($a['hasLocker']) ? ' ' . $locker : ''), $locker !== '' && empty($a['hasLocker']) ? $locker : '']];
-    $lines = (array) ($a['lines'] ?? []);
+    $lines = array_values(array_filter(array_map(fn($x) => trim((string) $x, " ·,"), (array) ($a['lines'] ?? [])), 'strlen'));
     foreach ($lines as $i => $ln) $f[] = ['Address ' . ($i + 1), $ln, $locker !== '' && stripos($ln, $locker) !== false ? $locker : ''];
     if (!empty($a['address2'])) $f[] = ['Address 2 / Suite', $a['address2'], $locker];
     if (($a['city'] ?? '') !== '') $f[] = ['City', $a['city'], ''];
@@ -27,7 +28,7 @@ $fields = function (array $a) use ($name, $locker): array {
 $em = fn(string $v, string $mark) => $mark !== '' && stripos($v, $mark) !== false ? str_ireplace($mark, '<em>' . h($mark) . '</em>', h($v)) : h($v);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cship.css')) ?>">
-<?= sl_phoneTop('My shipping addresses', '', ['back' => sl_route('MyAccount')], sl_phoneIcon('help', 'Get help', 'support.php')) ?>
+<?= sl_phoneTop('My shipping addresses', '', ['back' => sl_userIs('client') ? sl_route('MyAccount') : 'menu.php'], sl_phoneIcon('help', 'Get help', 'support.php')) ?>
 <main class="mx-body" data-mx-scope>
 <h2 class="b1-hl">Shop online,<span>ship to <?= h($core->c_country ?: 'us') ?>.</span></h2>
 <p class="b1-lede">Use these when you shop online.<?php if ($locker !== ''): ?> Your locker <b class="mono"><?= h($locker) ?></b> tells us the parcel is yours.<?php endif; ?></p>

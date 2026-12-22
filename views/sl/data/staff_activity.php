@@ -113,7 +113,14 @@ function sl_staffProductivityData($user, $core): array
     $p = (string) ($_GET['period'] ?? 'week');
     if (!isset($periods[$p])) $p = 'week';
     [$label, $from, $to] = $periods[$p];
+    // phone form: any two dates (at most a year), ?from=&to=
+    $isDay = fn($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v) !== false && $v <= date('Y-m-d');
+    if ($isDay($_GET['from'] ?? null) && $isDay($_GET['to'] ?? null) && $_GET['from'] <= $_GET['to'] && strtotime($_GET['to']) - strtotime($_GET['from']) <= 366 * 86400) {
+        $from = $_GET['from']; $to = $_GET['to']; $label = 'Chosen dates'; $p = 'dates';
+    }
     $people = sl_saPeople($user);
+    $scopePeople = array_map(fn($u) => trim(($u->fname ?? '') . ' ' . ($u->lname ?? '')) ?: (string) ($u->username ?? ''), $people);
+    if (isset($people[(int) ($_GET['uid'] ?? 0)])) $people = [(int) $_GET['uid'] => $people[(int) $_GET['uid']]];
     $ids = array_keys($people);
     $sum = cdp_spSummary($from, $to, $ids);
     $rows = $sum['rows'] ?? [];
@@ -150,7 +157,7 @@ function sl_staffProductivityData($user, $core): array
     foreach ($rows as $r) {
         $uid = (int) $r['user_id'];
         $dy = $today[$uid][date('Y-m-d')] ?? null;
-        $staff[] = ['id' => $uid, 'name' => $r['name'] ?? '', 'ini' => sl_initials($r['name'] ?? ''), 'role' => $r['role'] ?: ($roles[(int) ($people[$uid]->userlevel ?? 0)]->role_name ?? ''), 'first' => $r['first_at'] ? date('M j H:i', strtotime($r['first_at'])) : '—', 'last' => $r['last_at'] ? date('M j H:i', strtotime($r['last_at'])) : '—', 'active' => cdp_spDuration($r['active_seconds']), 'idle' => $r['idle_reliable'] ? cdp_spDuration($r['idle_seconds']) : '—', 'created' => (int) $r['packages_added'], 'edited' => (int) $r['packages_edited'], 'used' => $r['utilisation'] . '%', 'ph' => $r['per_hour'], 'days' => (int) $r['days_worked'], 'segs' => $dy ? array_map(fn($s) => ['c' => $s['k'], 's' => $s['pos']], sl_saTimeline($dy, $from0, $to0)) : []];
+        $staff[] = ['id' => $uid, 'name' => $r['name'] ?? '', 'ini' => sl_initials($r['name'] ?? ''), 'role' => $r['role'] ?: ($roles[(int) ($people[$uid]->userlevel ?? 0)]->role_name ?? ''), 'first' => $r['first_at'] ? date('M j H:i', strtotime($r['first_at'])) : '—', 'last' => $r['last_at'] ? date('M j H:i', strtotime($r['last_at'])) : '—', 'active' => cdp_spDuration($r['active_seconds']), 'idle' => $r['idle_reliable'] ? cdp_spDuration($r['idle_seconds']) : '—', 'created' => (int) $r['packages_added'], 'edited' => (int) $r['packages_edited'], 'used' => $r['utilisation'] . '%', 'ph' => $r['per_hour'], 'events' => (int) ($r['events'] ?? 0), 'days' => (int) $r['days_worked'], 'segs' => $dy ? array_map(fn($s) => ['c' => $s['k'], 's' => $s['pos']], sl_saTimeline($dy, $from0, $to0)) : []];
     }
     $ins = [];
     if ($rows) { $top = $rows; usort($top, fn($a, $b) => $b['packages_added'] <=> $a['packages_added']); $ins[] = ['icon' => 'i-star', 't' => ($top[0]['name'] ?? '') . ' registered the most packages', 'd' => (int) $top[0]['packages_added'] . ' in ' . strtolower($label)]; }
@@ -158,7 +165,7 @@ function sl_staffProductivityData($user, $core): array
     $ins[] = ['icon' => 'i-info', 't' => cdp_spPresenceTableReady() ? 'Presence tracking is on' : 'Presence tracking is off', 'd' => cdp_spPresenceTableReady() ? 'Idle is measured from keyboard and mouse activity' : 'Idle is estimated from gaps between actions'];
     $goal = (int) (sl_scalar("SELECT setting_value FROM cdb_staff_productivity_settings WHERE setting_key = 'team_goal'", [], 0) ?: 0);
     $pkToday = 0; foreach ($today as $days) $pkToday += (int) ($days[date('Y-m-d')]['created_count'] ?? 0);
-    return ['period' => $p, 'periods' => array_map(fn($k, $v) => ['k' => $k, 'label' => $v[0]], array_keys($periods), $periods), 'label' => $label, 'from' => $from, 'to' => $to,
+    return ['period' => $p, 'scopePeople' => $scopePeople, 'uid' => count($people) === 1 && isset($_GET['uid']) ? (int) array_key_first($people) : 0, 'dayEvents' => array_map(fn($b) => (int) $b['events'], $byDay), 'periods' => array_map(fn($k, $v) => ['k' => $k, 'label' => $v[0]], array_keys($periods), $periods), 'label' => $label, 'from' => $from, 'to' => $to,
         'kpis' => [['l' => 'Staff with activity', 'v' => (int) ($t['staff'] ?? 0), 's' => sl_num(count($ids)) . ' staff in scope'], ['l' => 'Active hours', 'v' => number_format((float) ($t['active_hours'] ?? 0), 1), 's' => 'of ' . number_format((float) ($t['span_hours'] ?? 0), 1) . ' h in the window'], ['l' => 'Idle hours', 'v' => number_format((float) ($t['idle_hours'] ?? 0), 1), 's' => 'presence and log days only'], ['l' => 'Utilisation', 'v' => ($t['utilisation'] ?? 0) . '%', 's' => 'active ÷ window'], ['l' => 'Packages created', 'v' => sl_num($t['packages_added'] ?? 0), 's' => sl_num($t['packages_edited'] ?? 0) . ' edited'], ['l' => 'Check-ins', 'v' => sl_num($t['checkins'] ?? 0), 's' => sl_num($t['staff_days'] ?? 0) . ' staff-days'], ['l' => 'Actions', 'v' => sl_num($t['events'] ?? 0), 's' => 'every recorded action']],
         'live' => $live, 'liveSum' => count($live) . ' people checked in today', 'chartSeries' => $chartSeries, 'chartLabels' => array_keys($byDay), 'bars' => $bars, 'line' => $line, 'x0' => sl_date($from, 'M j'), 'x1' => sl_date($to, 'M j'), 'chartSub' => $label . ' · ' . sl_date($from, 'M j') . ' – ' . sl_date($to, 'M j'),
         'insights' => $ins, 'goalTxt' => $goal ? "$pkToday / $goal" : (string) $pkToday, 'goalW' => 'width:' . ($goal ? sl_pct($pkToday, $goal) : 100) . '%', 'rows' => $staff, 'sort' => $sort,

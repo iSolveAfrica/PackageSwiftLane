@@ -7,7 +7,7 @@ if (is_file(CDP_ROOT . '/views/sl/data/dev_observe.php')) {
     // developer tab bar only for someone who may open the console; everyone else keeps their own
     if (isset($user) && $user->cdp_hasPermission('view_developer') && sl_dvxAllowed($user, 'overview')) {
         $slPhone['nav'] = 'dev';
-        $slPhone['tab'] = 'Console';
+        $slPhone['tab'] = 'Menu';
     }
 }
 $rangeLabel = ['today' => 'Today', '7d' => 'Last 7 days', 'month' => 'This month', 'year' => 'This year', 'all' => 'All time'][$d['range'] ?? 'month'] ?? 'This month';
@@ -17,8 +17,9 @@ $cur = (string) ($d['currency'] ?? '');
 $bars = sl_phDevBars(array_slice($series, -7), array_map(fn($l) => strlen((string) $l) === 10 ? sl_date((string) $l, 'D j') : (string) $l, array_slice($labels, -7)), 7, 'sum');
 $back = $slPhone['nav'] === 'dev' ? sl_route('DevOverview') : 'menu.php';
 ?>
-<?= sl_phoneTop('Message costs', $rangeLabel, ['back' => $back], sl_phoneIcon('more', 'Unit costs and full report', sl_url(['view' => 'web']) . '#unit-costs')) ?>
-<main class="mx-body">
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
+<?= sl_phoneTop('Message costs', $rangeLabel, ['back' => $back], $slPhone['nav'] === 'dev' ? sl_phDevMore('Unit costs and full report', '#unit-costs') : sl_phSetMore('Unit costs and full report', '#unit-costs')) ?>
+<main class="mx-body ndp">
 <?php if (empty($d['ok'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The message log is not set up on this database yet.</span></div><?php endif; ?>
 <div class="mx-seg" role="group" aria-label="Period"><form method="get" style="display:contents"><?php if (!empty($_GET['group'])): ?><input type="hidden" name="group" value="<?= h((string) $_GET['group']) ?>"><?php endif; ?>
 <?php foreach ($d['ranges'] ?? [] as $x): $on = $x['k'] === ($d['range'] ?? 'month'); ?><button type="submit" name="range" value="<?= h($x['k']) ?>" class="<?= $on ? 'on' : '' ?>" aria-pressed="<?= $on ? 'true' : 'false' ?>"><?= h($x['l']) ?></button><?php endforeach; ?>

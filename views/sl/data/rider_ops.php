@@ -110,7 +110,7 @@ function ro_stops($me): array
                 'pct' => (int) $r->amount_cents > 0 ? (int) round((int) $r->rider_cents * 100 / (int) $r->amount_cents) : 0, 'collect' => true, 'collected' => (int) $r->fee_collected === 1,
                 'km' => (int) $r->distance_m > 0 ? round((int) $r->distance_m / 1000, 1) : null, 'from' => (string) ($origin['address'] ?? ''),
                 'at' => $r->state === 'delivered' ? (string) $r->completed_at : '', 'since' => (string) ($r->assigned_at ?: $r->approved_at), 'receiver' => (string) ($r->receiver_name ?? ''),
-                'proof' => 'PIN and photo', 'open' => sl_route('DeliveryJob', ['id' => $rid]),
+                'proof' => 'PIN and photo', 'geo' => ro_geo($r), 'open' => sl_route('DeliveryJob', ['id' => $rid]),
                 'navDest' => 'https://www.google.com/maps/dir/?' . http_build_query(['api' => 1, 'destination' => $r->lat . ',' . $r->lng, 'destination_place_id' => $r->place_id, 'travelmode' => 'driving'])];
         }
     }
@@ -151,6 +151,12 @@ function ro_stops($me): array
     return $stops;
 }
 
+/** The weight unit of the site settings; stored weights are already in it. */
+function ro_unit(): string
+{
+    return trim((string) ($GLOBALS['core']->weight_p ?? '')) ?: 'kg';
+}
+
 /** Shared data of every rider work-flow screen. */
 function ro_data($user, $core): array
 {
@@ -160,6 +166,7 @@ function ro_data($user, $core): array
     $id = (int) $me->id;
     $d['id'] = $id;
     $d['sub'] = implode(' · ', array_filter([ucfirst((string) ($me->vehicle_type ?? '')), (string) ($me->enrollment ?? ''), (string) ($me->zone ?? '')]));
+    $d['zone'] = (string) ($me->zone ?? '');
     $d['duty'] = ro_duty($me);
     $d['unread'] = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0', [':u' => $id]);
     $stops = ro_stops($me);
@@ -172,7 +179,8 @@ function ro_data($user, $core): array
     // Same ledger as the Earnings screen when it is installed, so the two never disagree.
     $today = date('Y-m-d');
     if (function_exists('sl_rmTrips')) {
-        $trips = sl_rmTrips($id, $today, $today)['trips'];
+        $led = sl_rmTrips($id, $today, $today);
+        $trips = $led['trips'];
         $d['earned'] = array_sum(array_map(fn($t) => $t['share'], $trips));
         $d['trips'] = count($trips);
     } else {
@@ -180,6 +188,13 @@ function ro_data($user, $core): array
         $d['trips'] = count($d['done']);
     }
     $d['earnedTxt'] = sl_money($d['earned']);
+    // Phone: door deliveries the ledger could not convert (no exchange rate) are finished too; show them in their own currency.
+    if (!empty($led['skipped']) && function_exists('sl_isPhone') && sl_isPhone()) {
+        $site = strtoupper(trim((string) ($core->currency ?? '')));
+        $own = array_values(array_filter($d['done'], fn($s) => $s['cur'] !== '' && $s['cur'] !== $site));
+        $d['trips'] += count($own);
+        $d['earnedTxt'] = ro_sumTxt(array_merge($d['earned'] > 0 || !$own ? [[$d['earned'], '']] : [], array_map(fn($s) => [$s['pay'], $s['cur']], $own)));
+    }
     $d['openPay'] = ro_sumTxt(array_map(fn($s) => [$s['pay'], $s['cur']], $d['open']));
     $d['pct'] = (int) sl_rdFee((object) ['is_pickup' => 0], $me)['pct'];
     return $d;
@@ -234,6 +249,24 @@ function ro_tripMinutes(array $stop): ?int
     return $min > 0 && $min < 24 * 60 ? $min : null;
 }
 
+/** What happened on a finished trip, oldest first, from the recorded events: [icon, title, 'H:i']. */
+function ro_tripSteps(array $stop): array
+{
+    $out = [];
+    if ($stop['src'] === 'request' && sl_tableExists('cdb_delivery_events')) {
+        $map = ['assigned' => ['inbox', 'Job assigned'], 'onroute' => ['truck', 'Started'], 'arrived' => ['pin', 'Arrived'], 'delivered' => ['check', 'Delivered']];
+        foreach (sl_rows("SELECT state, note, created_at FROM cdb_delivery_events WHERE request_id = :i AND state IN ('assigned','onroute','delivered') ORDER BY id", [':i' => $stop['id']]) as $e) {
+            $k = $e->state === 'onroute' && stripos((string) $e->note, 'arrived') !== false ? 'arrived' : (string) $e->state;
+            $out[$k] = [$map[$k][0], $map[$k][1], (string) $e->created_at];
+        }
+    } elseif ($stop['src'] === 'order' && !$stop['pickup']) {
+        $at = (string) sl_scalar('SELECT MAX(t_date) FROM cdb_courier_track WHERE order_id = :i AND status_courier = 7', [':i' => $stop['id']], '');
+        if ($at !== '') $out['onroute'] = ['truck', 'Started', $at];
+    }
+    if (!isset($out['delivered']) && $stop['at'] !== '') $out['delivered'] = ['check', $stop['pickup'] ? 'Collected' : 'Delivered', $stop['at']];
+    return array_values(array_map(fn($x) => [$x[0], $x[1], sl_date($x[2], date('Y-m-d', strtotime($x[2])) === date('Y-m-d') ? '\\T\\o\\d\\a\\y H:i' : 'M j, H:i')], $out));
+}
+
 /** The whole remaining run as one Google Maps link (Maps accepts up to 9 waypoints). */
 function ro_runLink(array $open): string
 {
@@ -281,11 +314,13 @@ function ro_notRider(bool $ph, string $title): void
 }
 
 /** Map on top with the floating header, then the bottom sheet (design: M-ROffer, M-RNavPickup, M-RJob). Phone only. */
-function ro_mapTop(string $embed, string $navUrl, string $title, string $sub, string $back, string $right, string $tag = '', bool $tall = false): string
+function ro_mapTop(string $embed, string $navUrl, string $title, string $sub, string $back, string $right, string $tag = '', bool $tall = false, ?array $geo = null): string
 {
     $out = '<main class="mx-body" id="sl-main" tabindex="-1"><section class="rs-mtop' . ($tall ? ' tall' : '') . '">';
     $out .= '<section class="mx-map ro-map" style="--mh:' . ($tall ? 380 : 300) . 'px" aria-label="Map">';
-    if ($embed !== '') {
+    if ($geo) {
+        $out .= '<div class="ro-live" data-ro-map="' . h(json_encode($geo, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '"></div>';
+    } elseif ($embed !== '') {
         $out .= '<div class="ro-map-ph" data-rider-map-placeholder><i class="ic i-route" aria-hidden="true"></i><button type="button" class="mx-btn sec rb-sm" data-load-rider-map>Show on the map</button></div>'
             . '<iframe hidden id="da-route-map" title="Map of the stop address" src="about:blank" data-src="' . h($embed) . '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>';
     } else {
@@ -295,6 +330,16 @@ function ro_mapTop(string $embed, string $navUrl, string $title, string $sub, st
     $out .= '</section><div class="rs-fh"><a class="rs-rb" href="' . h($back) . '" data-mx-back aria-label="Back"><i class="ic i-left" aria-hidden="true"></i></a><div class="rs-ft"><b>' . h($title) . '</b>' . ($sub !== '' ? '<small>' . h($sub) . '</small>' : '') . '</div>' . $right . '</div>';
     if ($tag !== '') $out .= '<span class="rs-mtag"><i class="ic ic-sm i-pin" aria-hidden="true"></i>' . h($tag) . '</span>';
     return $out . '</section><section class="rs-sheet"><i class="rs-grab" aria-hidden="true"></i>';
+}
+
+/** Coordinates of a door delivery for ro_mapTop(): the drop-off and, when stored, where the rider starts. Null when unknown. */
+function ro_geo($r): ?array
+{
+    $lat = (float) ($r->lat ?? 0); $lng = (float) ($r->lng ?? 0);
+    if (!$lat && !$lng) return null;
+    $o = json_decode((string) ($r->origin_json ?? ''), true) ?: [];
+    $from = is_numeric($o['lat'] ?? null) && is_numeric($o['lng'] ?? null) ? ['lat' => (float) $o['lat'], 'lng' => (float) $o['lng'], 'label' => (string) ($o['address'] ?? 'Start')] : null;
+    return ['stop' => ['id' => (int) $r->id, 'seq' => 0, 'lat' => $lat, 'lng' => $lng, 'label' => trim((string) $r->contact_name) ?: 'Drop-off', 'status' => 'pending'], 'from' => $from];
 }
 
 /** This week's share per day (Mon to Sun) from the earnings ledger, for the home chart. */

@@ -392,10 +392,18 @@ function sl_gate($permission = null): void
     // view_dashboard_ship, assign_drivers and view_pickup_list). Customers add recipients with ?type=recipient.
     $slStaffOnly = ['control_panels.php', 'rider_dispatch.php', 'delivery_dispatch.php', 'last_mile.php', 'label_studio.php',
         'recipients_admin_list.php', 'customers_list.php', 'users_list.php', 'drivers_list.php', 'exec_dashboard.php', 'master_view.php',
-        'staff_hub.php', 'staff_activity.php', 'staff_productivity.php', 'route_planner.php', 'smart_routing.php', 'rider_tracking.php'];
+        'staff_hub.php', 'staff_activity.php', 'staff_productivity.php', 'route_planner.php', 'smart_routing.php', 'rider_tracking.php',
+        'rider_sla.php', 'dispatch_queues.php', 'delivery_offers.php', 'delivery_prices.php', 'delivery_zones.php', 'my_queue.php', 'scan.php', 'print_jobs.php',
+        'warehouse_print.php', 'load_check.php', 'unload.php', 'custody.php', 'exception.php', 'handover_ready.php', 'admin_operations.php', 'admin_people.php',
+        'admin_controls.php', 'approvals.php', 'master_report.php', 'number_audit.php'];
     $slSelf = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
     if ((in_array($slSelf, $slStaffOnly, true) || ($slSelf === 'customers_add.php' && ($_GET['type'] ?? '') !== 'recipient'))
         && (sl_userIs('client') || sl_userIs('driver'))) {
+        header('Location: error403.php');
+        exit;
+    }
+    // The customer role carries some staff permissions (deliver_shipment): these forms show other people's parcels.
+    if (sl_userIs('client') && in_array($slSelf, ['courier_deliver_shipment.php', 'customer_package_deliver.php', 'consolidate_deliver_shipment.php', 'consolidate_package_deliver_shipment.php'], true)) {
         header('Location: error403.php');
         exit;
     }

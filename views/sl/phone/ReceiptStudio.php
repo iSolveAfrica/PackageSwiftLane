@@ -5,6 +5,7 @@
  * web page's ?as= links, the search its ?q=. Layout changes save to ajax/sl/receipt_options_ajax.php
  * (options=JSON, or reset=1) exactly as the web page does; drag ordering comes from partials/layout_sort.php.
  */
+require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
 $o = $d['o']; $cat = $d['cat']; $l = $d['l']; $canEdit = $d['canEdit'];
@@ -14,23 +15,23 @@ foreach ($cat['fields'] as $k => [$label, $blk]) $byBlock[$blk][$k] = preg_repla
 $showing = count($o['order']) - count($o['hide']);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
-<?= sl_phoneTop('Receipt Studio', $l ? 'Previewing ' . $l['track'] : 'Sample receipt', ['back' => sl_route('SettingsHub')], sl_phoneIcon('more', 'Open the full page', sl_url(['view' => 'web']))) ?>
+<?= sl_phoneTop('Receipt Studio', $l ? 'Previewing ' . $l['track'] : 'Sample receipt', ['back' => sl_route('SettingsHub')], sl_phSetMore()) ?>
 <main class="mx-body ndp">
 <p class="mx-note">Choose what the package receipt shows. Drag sections into order, switch off what you don’t need, preview live.</p>
 <?php if (!$canEdit): ?><div class="mx-ban warn"><i class="ic ic-sm i-lock" aria-hidden="true"></i><span>You can preview receipts. Changing the layout needs the Settings (view_tools) permission.</span></div><?php endif; ?>
 <?php if ($d['q'] !== '' && !$l): ?><div class="mx-ban warn"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>No shipment matches “<?= h($d['q']) ?>”. Showing a sample receipt.</span></div><?php endif; ?>
 <nav class="mx-seg" aria-label="Preview state"><?php foreach (['paid' => 'Paid receipt', 'due' => 'Not paid receipt'] as $v => $t): ?><a class="<?= $d['as'] === $v ? 'on' : '' ?>" href="<?= h(sl_url(['as' => $v])) ?>"<?= $d['as'] === $v ? ' aria-current="page"' : '' ?>><?= h($t) ?></a><?php endforeach; ?></nav>
-<section class="mx-card" style="overflow:hidden" aria-label="Receipt preview"><iframe id="rs-frame" class="nd-frame" src="<?= h($d['src']) ?>" title="Receipt preview"></iframe></section>
+<section class="mx-card nd-rcpt" aria-label="Receipt preview"><iframe id="rs-frame" class="nd-frame" src="<?= h($d['src']) ?>" title="Receipt preview"></iframe></section>
 <form method="get" class="mx-srch" role="search"><input type="hidden" name="as" value="<?= h($d['as']) ?>"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q']) ?>" aria-label="Preview with shipment: tracking number" placeholder="Preview with shipment: tracking number" autocapitalize="characters" enterkeyhint="search"></label></form>
 <?php if ($d['recent']): ?><div class="mx-chips"><?php foreach ($d['recent'] as $r): ?><a class="<?= $l && $r['id'] === $l['id'] ? 'on' : '' ?>" href="<?= h(sl_url(['id' => $r['id'], 'q' => null])) ?>"><?= h($r['track']) ?></a><?php endforeach; ?></div><?php endif; ?>
-<div class="mx-sec"><h2>Receipt sections</h2><a href="#rs-list"><span data-rs-count><?= $showing ?></span> of <?= count($o['order']) ?> showing</a></div>
+<div class="mx-sec"><h2>Receipt sections</h2><span><b data-rs-count><?= $showing ?></b> of <?= count($o['order']) ?> showing</span></div>
 <section class="mx-card mx-list" data-lo-list<?= $canEdit ? '' : ' data-lo-ro' ?> id="rs-list">
 <?php foreach ($o['order'] as $k): [$t, $sub] = $cat['blocks'][$k]; $on = empty($o['hide'][$k]); ?>
 <div class="nd-lo<?= $on ? '' : ' off' ?>" data-k="<?= h($k) ?>">
-<button type="button" class="nd-grip" data-lo-grip aria-label="Drag <?= h($t) ?>"<?= $dis ?>><i></i><i></i><i></i><i></i><i></i><i></i></button>
+<button type="button" class="nd-grip" data-lo-grip aria-label="Move <?= h($t) ?>: drag, or tap for up and down" data-rs-mv<?= $dis ?>><i></i><i></i><i></i><i></i><i></i><i></i></button>
 <span class="mx-rm"><b><?= h($t) ?></b><small><?= h($sub) ?></small><?php if (!empty($byBlock[$k])): ?><span class="nd-fl"><?php foreach ($byBlock[$k] as $fk => $fl): ?><label><input type="checkbox" data-rs-field="<?= h($fk) ?>"<?= !empty($o['fields'][$fk]) ? ' checked' : '' ?><?= $dis ?>><?= h($fl) ?></label><?php endforeach; ?></span><?php endif; ?></span>
-<span class="nd-mv"><button type="button" data-lo-up aria-label="Move <?= h($t) ?> up"<?= $dis ?>>▲</button><button type="button" data-lo-down aria-label="Move <?= h($t) ?> down"<?= $dis ?>>▼</button></span>
 <button type="button" class="mx-sw<?= $on ? ' on' : '' ?>" role="switch" aria-checked="<?= $on ? 'true' : 'false' ?>" aria-label="Show <?= h($t) ?>" data-rs-show<?= $dis ?>></button>
+<span class="nd-mv" hidden><button type="button" data-lo-up aria-label="Move <?= h($t) ?> up"<?= $dis ?>><i class="ic ic-sm i-up" aria-hidden="true"></i>Move up</button><button type="button" data-lo-down aria-label="Move <?= h($t) ?> down"<?= $dis ?>><i class="ic ic-sm i-down" aria-hidden="true"></i>Move down</button></span>
 </div>
 <?php endforeach; ?>
 </section>
@@ -43,6 +44,20 @@ $showing = count($o['order']) - count($o['hide']);
 <section class="mx-card mx-list"><a class="mx-row" href="<?= h(sl_route('LabelStudio')) ?>"><span class="mx-li"><i class="ic i-tag" aria-hidden="true"></i></span><span class="mx-rm"><b>Label Studio</b><small>Label sizes, barcodes and QR contents</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a></section>
 <div class="mx-btns"><?php if ($l): ?><a class="mx-btn" href="<?= h('print_invoice_package.php?id=' . (int) $l['id'] . '&type=air&as=' . $d['as']) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-print" aria-hidden="true"></i>Open receipt</a><?php endif; ?><?php if ($canEdit): ?><button type="button" class="mx-btn sec" id="rs-reset" style="cursor:pointer;font-family:inherit">Reset to default</button><?php endif; ?></div>
 </main>
+<script>
+// the preview is the real receipt (400px wide): shrink it to the card, full length, without that page's own menu bar
+(function () {
+  var f = document.getElementById('rs-frame'), box = f.parentNode, W = 400;
+  function fit() {
+    var d = f.contentDocument; if (!d || !d.body) return;
+    d.documentElement.classList.remove('sl-dark'); // paper is white in dark mode too
+    if (!d.getElementById('rs-fit')) { var s = d.createElement('style'); s.id = 'rs-fit'; s.textContent = '.sl-mobile-nav,.mx-tab,.sl-toast,nav[aria-label="Mobile"],nav[class*="mobile"]{display:none!important}html,body{margin:0!important;padding:0!important;background:#fff!important;min-height:0!important;overflow:hidden!important}'; d.head.appendChild(s); }
+    var r = d.querySelector('.rx'), k = box.clientWidth / W, h = r ? Math.ceil(r.getBoundingClientRect().bottom + 8) : 600;
+    f.style.cssText = 'width:' + W + 'px;height:' + h + 'px;transform-origin:0 0;transform:scale(' + k + ')'; box.style.height = Math.ceil(h * k) + 'px';
+  }
+  f.addEventListener('load', function () { fit(); setTimeout(fit, 400); }); addEventListener('resize', fit); fit();
+})();
+</script>
 <?php include CDP_ROOT . '/views/sl/pages/partials/layout_sort.php'; ?>
 <?php if ($canEdit): ?>
 <script>
@@ -67,6 +82,8 @@ $showing = count($o['order']) - count($o['hide']);
       frame.src = frame.src.replace(/&_=\d+/, '') + '&_=' + Date.now();
     }).catch(function (e) { say(''); SL.toast(e.message || 'Network error', true); });
   }
+  // tap (not drag) on the dots shows "Move up / Move down" for that section
+  list.addEventListener('click', function (e) { var g = e.target.closest('[data-rs-mv]'); if (!g) return; var m = g.closest('.nd-lo').querySelector('.nd-mv'), show = m.hidden; list.querySelectorAll('.nd-mv').forEach(function (x) { x.hidden = true; }); m.hidden = !show; });
   function later() { clearTimeout(timer); timer = setTimeout(save, 500); }
   list.addEventListener('lo:change', function () { save(); });
   // the design switch is flipped by mx.js; it tells us through mx:switch

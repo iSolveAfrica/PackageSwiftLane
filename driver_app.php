@@ -34,6 +34,8 @@ if ($jobId > 0 && $d['isRider']) {
 }
 if ($d['isRider'] && !$jobId) {
     $d['week'] = ro_week((int) $d['id']);
+    $d['quest'] = null;
+    if (function_exists('sl_rmQuestRows')) foreach (sl_rmQuestRows((int) $d['id']) as $q) if ($q['state'] === 'live') { $d['quest'] = $q; break; }
     $d['shift'] = null;
     if (function_exists('sl_rmShifts')) {
         foreach (sl_rmShifts((int) $d['id'], date('Y-m-d'), date('Y-m-d', strtotime('+14 day'))) as $sh) {

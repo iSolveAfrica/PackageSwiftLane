@@ -16,14 +16,23 @@ $pages = max(1, (int) ceil((int) ($d['count'] ?? 0) / max(1, (int) ($d['per'] ??
 $page = (int) ($d['page'] ?? 1);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-cust.css')) ?>">
-<?= sl_phoneTop('Recipients', 'People you ship to', ['back' => sl_route('MyAccount')], sl_phoneIcon('download', 'Export all recipients (CSV)', sl_url(['export' => 'csv', 'page' => null]))) ?>
+<?php require_once __DIR__ . '/_ca_more.php'; ?>
+<?= sl_caCss() ?>
+<?= sl_phoneTop('Recipients', 'People you ship to', ['back' => sl_route('MyAccount')], sl_caMore([['icon' => 'download', 'label' => 'Export all recipients', 'sub' => 'Opens in Excel', 'href' => sl_url(['export' => 'csv', 'page' => null])]])) ?>
 <main class="mx-body">
 <form class="b3-sr" method="get" action="<?= h(sl_route('RecipientsMine')) ?>" role="search"><?php if ($cur): ?><input type="hidden" name="country" value="<?= $cur ?>"><?php endif; ?><label class="b3-sp"><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($q) ?>" aria-label="Search recipients" placeholder="Name, phone or address" enterkeyhint="search"></label></form>
 <?php if ($chips): ?>
 <nav class="b3-chs" aria-label="Country"><a class="pc-chip-a<?= $cur === 0 ? ' on' : '' ?>" href="<?= h(sl_url(['country' => null, 'page' => null])) ?>"<?= $cur === 0 ? ' aria-current="true"' : '' ?>>All <?= $total ?></a><?php foreach ($chips as $c): ?><a class="pc-chip-a<?= $cur === (int) $c->id ? ' on' : '' ?>" href="<?= h(sl_url(['country' => (int) $c->id, 'page' => null])) ?>"<?= $cur === (int) $c->id ? ' aria-current="true"' : '' ?>><?= h($c->name) ?> <?= (int) $c->n ?></a><?php endforeach; ?></nav>
 <?php endif; ?>
-<?php foreach ($rows as $r): $place = $r['addr'] !== '—' ? $r['addr'] : $r['region']; ?>
-<section class="b3-cd b3-rc"><div class="b3-rch"><span class="mx-ava"><?= h($r['ini']) ?></span><span class="mx-rm"><b><?= h($r['name']) ?></b><small><?= h($place) ?><?= $r['naddr'] > 1 ? ' · +' . ($r['naddr'] - 1) . ' more' : '' ?></small></span><span class="b3-st<?= $r['n'] ? ' ink' : '' ?>"><?= (int) $r['n'] ?> parcel<?= (int) $r['n'] === 1 ? '' : 's' ?></span></div>
+<?php foreach ($rows as $r): $rid = (int) $r['id']; $fn = strtok($r['name'], ' ') ?: $r['name'];
+$sh = [];
+if (!empty($d['canEdit'])) $sh[] = ['icon' => 'edit', 'label' => 'Edit recipient', 'href' => 'recipients_edit.php?recipient=' . $rid];
+$sh[] = ['icon' => 'plus', 'label' => 'Ship to ' . $fn, 'href' => 'courier_add_client.php'];
+$sh[] = ['icon' => 'download', 'label' => 'Export all recipients', 'sub' => 'Opens in Excel', 'href' => sl_url(['export' => 'csv', 'page' => null])];
+if (!empty($d['canDelete']) && !$r['n']) $sh[] = ['icon' => 'trash', 'label' => 'Delete recipient', 'bad' => true, 'attrs' => 'data-sheet-close data-sl-action="ajax/sl/recipient_ajax.php" data-p-op="delete" data-p-id="' . $rid . '" data-sl-confirm="Delete ' . h($r['name']) . ' from your recipients?" data-sl-reload'];
+sl_phoneSheet('rc-' . $rid, $r['name'] . ' · ' . (int) $r['n'] . ' parcel' . ((int) $r['n'] === 1 ? '' : 's'), implode('', array_map('sl_phoneSheetRow', $sh)));
+$place = $r['addr'] !== '—' ? $r['addr'] : $r['region']; ?>
+<section class="b3-cd b3-rc"><div class="b3-rch"><span class="mx-ava"><?= h($r['ini']) ?></span><span class="mx-rm"><b><?= h($r['name']) ?></b><small><?= h($place) ?><?= $r['naddr'] > 1 ? ' · +' . ($r['naddr'] - 1) . ' more' : '' ?></small></span><span class="b3-st<?= $r['n'] ? ' ink' : '' ?>"><?= (int) $r['n'] ?> parcel<?= (int) $r['n'] === 1 ? '' : 's' ?></span><button type="button" class="mx-ib b3-dots" data-sheet="rc-<?= $rid ?>" aria-haspopup="dialog" aria-label="More for <?= h($r['name']) ?>"><i class="ic i-more" aria-hidden="true"></i></button></div>
 <div class="b3-g2"><span><small>Phone</small><b><?= h($r['phone']) ?></b></span><span><small>E-mail</small><b><?= h($r['mail'] ?: '—') ?></b></span></div>
 <div class="pc-acts"><?php if (!empty($d['canEdit'])): ?><a class="b3-x" href="recipients_edit.php?recipient=<?= (int) $r['id'] ?>"><i class="ic ic-sm i-edit" aria-hidden="true"></i>Edit</a><?php endif; ?><a class="b3-x" href="courier_add_client.php"><i class="ic ic-sm i-plus" aria-hidden="true"></i>Ship to <?= h(strtok($r['name'], ' ') ?: $r['name']) ?></a><?php if (!empty($d['canDelete']) && !$r['n']): ?><button type="button" class="b3-x bad" data-sl-action="ajax/sl/recipient_ajax.php" data-p-op="delete" data-p-id="<?= (int) $r['id'] ?>" data-sl-confirm="Delete <?= h($r['name']) ?>?" data-sl-reload aria-label="Delete <?= h($r['name']) ?>"><i class="ic ic-sm i-trash" aria-hidden="true"></i>Delete</button><?php endif; ?></div>
 </section>

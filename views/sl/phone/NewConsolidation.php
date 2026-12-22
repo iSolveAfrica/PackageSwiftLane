@@ -5,8 +5,8 @@
  * type, ids, dg, order_pay_mode (air), country_code (sea), origin_off, status_courier, order_courier, awb_no, seals,
  * order_deli_time (sea), order_date, estimated_eta.
  */
-require_once CDP_ROOT . '/helpers/sl_mx.php';
-$slPhone['nav'] = 'none';
+require_once __DIR__ . '/_e.php';
+$slPhone['nav'] = 'staff'; $slPhone['tab'] = 'Menu';
 $L = $d['L']; $def = $d['def']; $sea = $d['sea'];
 $opt = function (array $rows, $sel) { $o = ''; foreach ($rows as $r) { $o .= '<option value="' . (int) $r->id . '"' . ((int) $r->id === (int) $sel ? ' selected' : '') . '>' . h($r->label) . '</option>'; } return $o; };
 $approved = array_values(array_filter($d['avail'], fn($a) => $a['approved']));
@@ -16,14 +16,16 @@ $code = $d['prefix'] . ($d['num'] !== '' ? $d['num'] : '••••••');
 $sel = function (string $name, string $options, bool $req = false) { return '<span class="wh-selw"><select class="mx-in" name="' . h($name) . '"' . ($req ? ' required' : '') . '>' . $options . '</select><i class="ic ic-sm i-down" aria-hidden="true"></i></span>'; };
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-wh.css')) ?>">
-<?= sl_phoneTop('New consolidation', $code, ['back' => sl_route('Consolidations')]) ?>
+<?= sl_eTop('New consolidation', '', sl_route('Consolidations')) ?>
 <form data-sl-form action="ajax/sl/consolidation_ajax.php" method="post" enctype="multipart/form-data" id="nc-form" style="display:contents">
 <main class="mx-body">
+<?php include __DIR__ . '/_discard.php'; ?>
 <input type="hidden" name="op" value="create"><input type="hidden" name="type" value="<?= h($d['type']) ?>"><input type="hidden" name="ids" id="nc-ids" value=""><input type="hidden" name="dg" value="<?= (int) $d['dg'] ?>"><?php if (!$sea): ?><input type="hidden" name="order_pay_mode" value="1"><?php endif; ?>
 <?php if (count($d['modes']) > 1): ?>
-<div class="mx-f"><small id="nc-tl">Type</small><nav class="mx-fseg" aria-labelledby="nc-tl"><?php foreach ($d['modes'] as $m): ?><a class="<?= h($m['cls']) ?>" href="<?= h($m['href']) ?>"<?= $m['cls'] === 'on' ? ' aria-current="page"' : '' ?>><?= h($m['label']) ?></a><?php endforeach; ?></nav></div>
+<div class="mx-f"><small id="nc-tl">Type</small><nav class="mx-fseg e-fseg" aria-labelledby="nc-tl"><?php foreach ($d['modes'] as $m): ?><a class="<?= h($m['cls']) ?>" href="<?= h($m['href']) ?>"<?= $m['cls'] === 'on' ? ' aria-current="page"' : '' ?>><?= h($m['label']) ?></a><?php endforeach; ?></nav></div>
 <?php endif; ?>
 <section class="mx-card mx-form">
+<p class="mx-note">Its number will be <b class="mono"><?= h($code) ?></b>.</p>
 <?php if ($sea): ?><label class="mx-f"><small>Origin country</small><?= $sel('country_code', implode('', array_map(fn($cc, $cn) => '<option value="' . h($cc) . '"' . ($cc === $d['country'] ? ' selected' : '') . '>' . h($cn) . '</option>', array_keys($d['countries']), $d['countries']))) ?></label><?php endif; ?>
 <div class="mx-two">
 <label class="mx-f"><small>From</small><?= $sel('origin_off', $opt($L['offices'], $def['office']), true) ?></label>
@@ -47,11 +49,11 @@ $sel = function (string $name, string $options, bool $req = false) { return '<sp
 </section>
 <section class="mx-card mx-list wh-items" aria-label="Parcels">
 <?php foreach ($d['avail'] as $a): ?>
-<label class="mx-row"><input type="checkbox" value="<?= (int) $a['oid'] ?>" data-w="<?= h($a['wn']) ?>" data-ok="<?= $a['approved'] ? 1 : 0 ?>" aria-label="Include <?= h($a['id']) ?>"><span class="mx-rm"><b><?= h($a['name']) ?></b><small><?= h($a['id']) ?> · <?= h($a['what']) ?><?= $a['dg'] ? ' · DG' : '' ?></small></span><span class="mx-rr"><b><?= h($a['w']) ?></b><span class="sl-pill <?= h($a['stC']) ?>"><?= h($a['st']) ?></span></span></label>
+<label class="mx-row"><input type="checkbox" value="<?= (int) $a['oid'] ?>" data-w="<?= h($a['wn']) ?>" data-ok="<?= $a['approved'] ? 1 : 0 ?>" aria-label="Include <?= h($a['id']) ?>"><span class="mx-rm"><b><?= h($a['name']) ?></b><small><?= h($a['id'] . (in_array($a['what'], ['—', ''], true) ? '' : ' · ' . $a['what'])) ?><?= $a['dg'] ? ' · DG' : '' ?></small></span><span class="mx-rr"><b><?= h($a['w']) ?></b><span class="sl-pill <?= h($a['stC']) ?>"><?= h(sl_eSt($a['st'])) ?></span></span></label>
 <?php endforeach; ?>
 </section>
 <?php else: ?>
-<?= sl_mxEmpty('box', 'No parcels waiting', 'No packages are waiting for a consolidation' . (!$sea && $d['dg'] ? ' among dangerous goods' : '') . '.') ?>
+<?= sl_phoneState('box', 'No parcels waiting', 'No packages are waiting for a consolidation' . (!$sea && $d['dg'] ? ' among dangerous goods' : '') . '.', $user->cdp_hasPermission(['package_intake', 'add_package']) ? [['Scan a parcel in', sl_route('PackageIntake'), 1]] : []) ?>
 <?php endif; ?>
 <p class="mx-note" id="nc-sum" aria-live="polite">No parcels picked yet.</p>
 <div class="mx-btns"><button type="submit" class="mx-btn" id="nc-go"<?= $d['avail'] ? '' : ' disabled' ?>>Create consolidation</button></div>
@@ -66,7 +68,7 @@ $sel = function (string $name, string $options, bool $req = false) { return '<sp
     on.forEach(function (b) { w += +b.getAttribute('data-w'); });
     document.getElementById('nc-ids').value = on.map(function (b) { return b.value; }).join(',');
     document.getElementById('nc-sum').textContent = on.length ? on.length + ' parcel' + (on.length === 1 ? '' : 's') + ' · ' + w.toFixed(1) + ' ' + unit : 'No parcels picked yet.';
-    document.getElementById('nc-go').textContent = on.length ? 'Create with ' + on.length + ' parcel' + (on.length === 1 ? '' : 's') : 'Create consolidation';
+    document.getElementById('nc-go').textContent = on.length ? 'Create and add ' + on.length + ' parcel' + (on.length === 1 ? '' : 's') : 'Create consolidation';
     var ap = boxes.filter(function (b) { return b.getAttribute('data-ok') === '1'; }), l = document.getElementById('nc-allL');
     if (l) l.textContent = ap.length && ap.every(function (b) { return b.checked; }) ? 'Clear' : 'Add all';
   }

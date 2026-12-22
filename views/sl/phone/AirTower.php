@@ -8,7 +8,8 @@
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 require_once CDP_ROOT . '/views/sl/data/phone_towers.php';
 require_once __DIR__ . '/_nb.php';
-$slPhone['tab'] = 'Shipments';
+require_once __DIR__ . '/_e.php';
+$slPhone['tab'] = 'Menu';
 $t = $d['tower'];
 $ops = $t['ops'] ?? [];
 $air = $ops['air'] ?? null;
@@ -34,7 +35,8 @@ if ($user->cdp_hasPermission('view_consolidate_list')) $seg[] = ['Consolidations
 $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], ['dataJs/sl/phone_nb.js']);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nb.css')) ?>">
-<?= sl_phoneTop($tracking ? 'Air shipment tracking' : 'Air control tower', '', ['back' => sl_route('ControlPanels')], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_eCss() ?>
+<?= sl_phoneTop($tracking ? 'Air shipment tracking' : 'Air control tower', '', ['back' => sl_route('ControlPanels')], sl_phoneMore(sl_eMoreRows('Air control tower'))) ?>
 <main class="mx-body">
 <section class="mx-k c2">
 <?php if (isset($kp['Active shipments'])): $k = $kp['Active shipments']; ?><a class="mx-kt" href="<?= h($k['href']) ?>"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-plane" aria-hidden="true"></i></span><small>Active shipments</small></div><b><?= h($k['v']) ?></b><em><?= h($k['s']) ?></em><div class="mx-sp" aria-hidden="true"><?= sl_nbSpark($reg) ?></div></a><?php endif; ?>
@@ -95,10 +97,10 @@ $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], ['dataJs/sl/phone
 <div class="nb-ports"><div><small>From</small><b><?= h($v['from']) ?></b><small>Sender <?= h($v['sender']['name'] ?? '—') ?></small></div><div><small>Deliver to</small><b><?= h($city ?: $v['to']) ?></b><small>ETA <?= h($v['eta']) ?></small></div></div>
 <div class="nb-stg"><div class="nb-stgh"><b><?= h($v['status']) ?></b><small>Shipment progress</small></div>
 <div class="nb-stgb"><?php foreach ($v['steps'] as $i => $step): ?><span class="<?= $i < (int) $v['step'] ? 'done' : ($i === (int) $v['step'] ? 'now' : '') ?>" title="<?= h($step) ?>"></span><?php endforeach; ?></div>
-<div class="nb-stgl" style="--n:<?= count($v['steps']) ?>"><?php foreach ($v['steps'] as $i => $step): ?><small class="<?= $i === (int) $v['step'] ? 'on' : '' ?>"><?= h($step) ?></small><?php endforeach; ?></div></div>
+<?php $few = count($v['steps']) > 6; $last = count($v['steps']) - 1; $cur = min($last, max(0, (int) $v['step'])); ?><div class="nb-stgl<?= $few ? ' few' : '' ?>" style="--n:<?= count($v['steps']) ?>"><?php foreach ($v['steps'] as $i => $step): if ($few && $i !== 0 && $i !== $last && $i !== $cur) continue; ?><small class="<?= $i === $cur ? 'on' : '' ?>"><?= h($step) ?></small><?php endforeach; ?></div></div>
 <?php if ($v['events']): ?><div class="nb-ev"><?php foreach (array_slice($v['events'], 0, 4) as $e): ?><div><b><?= h($e['t']) ?></b><small><?= h($e['s']) ?></small></div><?php endforeach; ?></div><?php else: ?><p class="mx-note">Awaiting the first tracking scan.</p><?php endif; ?>
 <?php if (!empty($v['consol'])): ?><a class="nb-lnk" href="<?= h(sl_route('ConsolidationDetail', ['id' => (int) $v['consol']['id'], 'type' => 'air', 'plan' => 1])) ?>">Load plan of <?= h($v['consol']['code']) ?><i class="ic ic-sm i-right" aria-hidden="true"></i></a><?php endif; ?>
-<a class="nb-lnk" href="<?= h(sl_route('StatusPictures')) ?>">Status pictures for each stage<i class="ic ic-sm i-right" aria-hidden="true"></i></a>
+<?php if ($user->cdp_hasPermission('view_tools')): ?><a class="nb-lnk" href="<?= h(sl_route('StatusPictures')) ?>">Status pictures for each stage<i class="ic ic-sm i-right" aria-hidden="true"></i></a><?php endif; ?>
 <?php else: ?>
 <p class="mx-note"><?= $d['rows'] ? 'Select a shipment above to see its transit history.' : 'No shipments match this view yet.' ?></p>
 <?php endif; ?>
@@ -116,5 +118,4 @@ $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], ['dataJs/sl/phone
 <?php endforeach; ?>
 <?php endif; ?>
 <div class="mx-btns"><?php if ($d['canAdd']): ?><a class="mx-btn" href="<?= h(sl_route('NewShipment')) ?>">New shipment</a><?php endif; ?><?php if ($d['canExport']): ?><a class="mx-btn sec" href="<?= h(sl_url(['export' => 'csv'])) ?>">Export CSV</a><?php endif; ?></div>
-<?= sl_nbMore('Air control tower') ?>
 </main>

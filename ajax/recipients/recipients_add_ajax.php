@@ -89,9 +89,9 @@ if (!isset($response['status'])) {
             $dataAddresses = array(
                 'recipient_id' =>  $recipient_id,
                 'address' =>  cdp_sanitize($_POST["address"][$count]),
-                'country' =>  cdp_sanitize($_POST["country"][$count]),
-                'city' =>  cdp_sanitize($_POST["city"][$count]),
-                'state' =>  cdp_sanitize($_POST["state"][$count]),
+                'country' =>  (int) ($_POST["country"][$count] ?? 0),
+                'city' =>  (int) ($_POST["city"][$count] ?? 0),
+                'state' =>  (int) ($_POST["state"][$count] ?? 0),
                 'postal' =>  cdp_sanitize($_POST["postal"][$count])
             );
             cdp_insertAddressRecipient($dataAddresses);

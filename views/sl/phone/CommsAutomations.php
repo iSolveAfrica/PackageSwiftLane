@@ -6,7 +6,8 @@
  * Edit opens the trigger's editor on the full page (the e-mail builder needs the wide layout).
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
-$slPhone['tab'] = 'Inbox';
+$slPhone['tab'] = 'Menu';
+include_once __DIR__ . '/_na_more.php';
 $slPhone['scripts'][] = 'dataJs/sl/phone/na.js';
 $canEdit = !empty($d['canEdit']);
 $isAdmin = !empty($d['isAdmin']);
@@ -19,16 +20,21 @@ $sends = function (array $t): bool {
 };
 $total = 0; $on = 0; $sent = 0;
 foreach ((array) ($d['catalogue'] ?? []) as $g) foreach ($g['triggers'] as $t) { if ($t['engine'] === 'custom' || !empty($t['unassigned'])) continue; $total++; if ($sends($t)) $on++; $sent += (int) $t['sent']; }
+$bars = na_daily('cdb_message_log', "SELECT DATE(created_at) d, COUNT(*) n FROM cdb_message_log WHERE created_at >= :f AND status <> 'skipped' GROUP BY d");
 $editUrl = fn($key) => sl_url(['view' => 'web', 'edit' => $key]);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-na.css')) ?>">
-<?= sl_phoneTop('Automations', '', ['back' => sl_route('CommsHub')], sl_phoneIcon('more', 'More actions', '#more')) ?>
+<?= sl_phoneTop('Automations', '', ['back' => sl_route('CommsHub')], na_more(array_filter([
+    ['icon' => 'track', 'label' => 'Status messages', 'href' => $d['statusesUrl'] ?? sl_route('CommsStatuses')],
+    ['icon' => 'inbox', 'label' => 'Outbox', 'sub' => 'What was sent', 'href' => sl_route('CommsOutbox')],
+    $isAdmin ? ['icon' => 'cog', 'label' => 'Message settings', 'href' => $d['settingsUrl'] ?? sl_route('CommsSettings')] : null,
+]))) ?>
 <main class="mx-body" data-na-scope>
 <?php $naTab = 'commsautomations'; include __DIR__ . '/_na_nav.php'; ?>
 <?php if (empty($d['ready'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The message tables could not be created. The database user needs the CREATE privilege once.</span></div><?php else: ?>
 <section class="mx-k c2" aria-label="Automations">
-<?= sl_mxKpi('bolt', 'Triggers on', $on . ' of ' . $total) ?>
-<?= sl_mxKpi('send', 'Sent this month', sl_num($sent)) ?>
+<?= na_kpi('bolt', 'Triggers on', $on . ' of ' . $total) ?>
+<?= na_kpi('send', 'Sent this month', sl_num($sent), $bars) ?>
 </section>
 <section class="mx-card mx-tgs">
 <?= sl_mxToggle('Automatic messages', ($d['master'] ? 'Status messages, reminders and surveys from the Automation Center. ' : 'Nothing below is sent while this is off. ') . h($d['quiet']), !empty($d['master']), $isAdmin ? $ajax : '', 'master', ['action' => 'master'], !$isAdmin) ?>
@@ -70,5 +76,4 @@ $editUrl = fn($key) => sl_url(['view' => 'web', 'edit' => $key]);
 <p class="mx-note">The old template list now lives here: Edit on a trigger opens its text. Survey invitations are set in Surveys.<?= $d['workerLast'] !== '' ? ' Worker ran ' . h(date('M j, H:i', strtotime($d['workerLast']))) . '.' : ' The message worker has not run yet.' ?></p>
 <div class="na-chips"><a href="<?= h($d['statusesUrl'] ?? sl_route('CommsStatuses')) ?>"><i class="ic ic-sm i-track" aria-hidden="true"></i>Status messages</a><a href="<?= h(sl_route('CommsSurveys')) ?>"><i class="ic ic-sm i-star" aria-hidden="true"></i>Surveys</a><a href="<?= h(sl_route('MessageTemplates')) ?>"><i class="ic ic-sm i-file" aria-hidden="true"></i>Templates</a><?php if ($isAdmin): ?><a href="<?= h($d['settingsUrl'] ?? sl_route('CommsSettings')) ?>"><i class="ic ic-sm i-cog" aria-hidden="true"></i>Settings</a><?php endif; ?></div>
 <?php endif; ?>
-<?php include __DIR__ . '/_na_more.php'; ?>
 </main>

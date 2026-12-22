@@ -30,24 +30,18 @@ $tiles = [
     ['consol', 'i-layers', 'Groups', $consol, 'In consolidations', $lastCon ? ['', 'i-box', $lastCon->c_prefix . $lastCon->c_no] : null, sl_route('AirShipments', ['filter' => 'consol'])],
 ];
 $periods = [['all', 'All time'], ['30d', '30 days'], ['7d', '7 days'], ['today', 'Today']];
-$pct = function (array $r): int {
-    $s = strtolower($r['st']);
-    if (in_array($r['stCls'], ['delivered'], true) || str_contains($s, 'delivered') || str_contains($s, 'picked')) return 100;
-    if (str_contains($s, 'ready')) return 90;
-    if ($r['stCls'] === 'transit' || str_contains($s, 'transit') || str_contains($s, 'flight')) return 68;
-    if (str_contains($s, 'custom')) return 80;
-    if (str_contains($s, 'route') || str_contains($s, 'rider')) return 95;
-    if (in_array($r['stCls'], ['sorting', 'pending'], true)) return 20;
-    return 35;
-};
-$stCls = function (array $r): string {
-    $s = strtolower($r['st']);
-    if ($r['pay'] === 'Unpaid' && !str_contains($s, 'delivered')) return 'bad';
-    if (str_contains($s, 'delivered') || str_contains($s, 'ready') || str_contains($s, 'picked')) return 'ok';
-    if (in_array($r['stCls'], ['pending', 'sorting'], true) || in_array('Awaiting acceptance', $r['badges'], true)) return 'gr';
-    return '';
+// Words and progress of the customer journey (helpers/sl_auth.php), not the staff status names.
+$isDone = fn(array $r): bool => in_array((int) $r['stId'], [8, 15], true);
+$isReady = fn(array $r): bool => in_array((int) $r['stId'], [6, 32], true);
+$isNew = fn(array $r): bool => in_array('Awaiting acceptance', $r['badges'], true) && in_array((int) $r['stId'], [1, 11, 14], true);
+$stCls = function (array $r) use ($isDone, $isReady, $isNew): string {
+    if (in_array((int) $r['stId'], [12, 16, 21, 25, 28, 29], true) || ($r['pay'] === 'Unpaid' && !$isDone($r))) return 'bad';
+    if ($isDone($r) || $isReady($r)) return 'ok';
+    return $isNew($r) || in_array($r['stCls'], ['pending', 'sorting'], true) ? 'gr' : '';
 };
 ?>
+<?php require_once __DIR__ . '/_ca_more.php'; ?>
+<?= sl_caCss() ?>
 <?= sl_phoneTop('My Shipments', '', ['back' => sl_route('MyParcels')], sl_phoneIcon('help', 'Get help', 'support.php')) ?>
 <main class="mx-body">
 <div class="b1-ins"><span><i class="ic ic-sm i-spark" aria-hidden="true"></i></span><span><b><?= (int) $d['month'] ?> registered this month</b> · <?= $unpaid > 0 ? $unpaid . ' unpaid' : 'nothing unpaid' ?></span></div>
@@ -63,13 +57,14 @@ $stCls = function (array $r): string {
 </form>
 <nav class="mx-seg" aria-label="Status"><?php foreach ($d['filters'] as $f): $on = $d['filter'] === $f['f']; ?><a class="<?= $on ? 'on' : '' ?>" href="<?= h(sl_route('AirShipments', array_filter($keep + ['filter' => $f['f'] === 'all' ? null : $f['f']], fn($v) => $v !== null))) ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= h($f['label']) ?><?= isset($cnt[$f['f']]) ? ' ' . sl_num($cnt[$f['f']]) : '' ?></a><?php endforeach; ?></nav>
 <nav class="b1-chips" aria-label="Period"><?php foreach ($periods as [$pv, $pl]): $on = $d['period'] === $pv; ?><a class="<?= $on ? 'on' : '' ?>" href="<?= h(sl_route('AirShipments', array_filter($keep + ['period' => $pv === 'all' ? null : $pv], fn($v) => $v !== null))) ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= h($pl) ?></a><?php endforeach; ?></nav>
-<?php foreach ($d['rows'] as $r): $p = $pct($r); $cls = $stCls($r); $done = $p >= 100; $booking = in_array('Awaiting acceptance', $r['badges'], true);
+<?php foreach ($d['rows'] as $r): $done = $isDone($r); $rdy = $isReady($r); $p = sl_customerProgress((int) $r['stId']); $cls = $stCls($r); $booking = $isNew($r); $r['st'] = sl_customerStatus((int) $r['stId'], $r['st'])['label'];
+    $tags = $booking ? $r['badges'] : array_filter($r['badges'], fn($b) => $b !== 'Awaiting acceptance');
     $view = sl_route('ShipmentDetail', ['id' => $r['id']]); $journey = $view . '&journey=1';
     $payHref = ''; foreach ($r['acts'] as $a) { if ($a['label'] === 'Pay now') $payHref = $a['href']; } ?>
-<div class="b1-pc"><a class="b1-pch" href="<?= h($view) ?>"><span class="b1-pi"><i class="ic <?= $done ? 'i-check' : ($p >= 60 ? 'i-plane' : 'i-box') ?>" aria-hidden="true"></i></span><div><b><?= h($r['track']) ?><?= $r['name'] !== '' && !str_ends_with($r['name'], '(self)') ? ' · ' . h($r['name']) : '' ?></b><small class="mono"><?= $r['orig'] !== '' ? h($r['orig']) . ' · ' : ($booking ? 'Booked by you · ' : '') ?><?= h($r['date']) ?><?= $r['time'] !== '' ? ' ' . h($r['time']) : '' ?></small><small><?= h($r['kg'] !== '—' ? $r['kg'] . ' · ' : '') ?><?= h($booking ? 'waiting for us to accept' : ($r['dest'] !== '—' ? 'to ' . $r['dest'] : ucfirst(strtolower($r['st'])))) ?></small></div><span class="b1-st <?= h($cls) ?>"><?= h($r['pay'] === 'Unpaid' && !$done ? 'Unpaid' : ($booking ? 'New' : ucfirst(strtolower($r['st'])))) ?></span></a>
-<div class="b1-tags"><span class="b1-tag air">Air</span><?php foreach ($r['badges'] as $b): ?><span class="b1-tag <?= $b === 'Awaiting acceptance' ? 'warn' : ($b === 'Dangerous goods' ? 'bad' : '') ?>"><?= h(str_starts_with($b, 'Consolidated ') ? 'In ' . substr($b, 13) : $b) ?></span><?php endforeach; ?></div>
+<div class="b1-pc"><a class="b1-pch" href="<?= h($view) ?>"><span class="b1-pi"><i class="ic <?= $done ? 'i-check' : ($p >= 60 ? 'i-plane' : 'i-box') ?>" aria-hidden="true"></i></span><div><b><?= h($r['track']) ?><?= $r['name'] !== '' && !str_ends_with($r['name'], '(self)') ? ' · ' . h($r['name']) : '' ?></b><small class="mono"><?= $r['orig'] !== '' ? h($r['orig']) . ' · ' : ($booking ? 'Booked by you · ' : '') ?><?= h($r['date']) ?></small><small><?= h(implode(' · ', array_filter([$r['kg'] !== '—' ? $r['kg'] : '', $booking ? 'waiting for us to accept' : ($r['dest'] !== '—' ? 'to ' . $r['dest'] : '')]))) ?></small></div><span class="b1-st <?= h($cls) ?>"><?= h($r['pay'] === 'Unpaid' && !$done ? 'Unpaid' : ($booking ? 'New' : ucfirst(strtolower($r['st'])))) ?></span></a>
+<div class="b1-tags"><span class="b1-tag air">Air</span><?php foreach ($tags as $b): ?><span class="b1-tag <?= $b === 'Awaiting acceptance' ? 'warn' : ($b === 'Dangerous goods' ? 'bad' : '') ?>"><?= h(str_starts_with($b, 'Consolidated ') ? 'In ' . substr($b, 13) : $b) ?></span><?php endforeach; ?></div>
 <div class="b1-pbar" role="img" aria-label="<?= $p ?>% of the way"><i class="<?= $done ? 'ok' : ($cls === 'bad' ? 'amb' : '') ?>" style="width:<?= $p ?>%"></i></div>
-<div class="b1-pf"><span><?= h($r['pay'] === 'Unpaid' && !$done ? $r['total'] . ' to pay' : ($booking ? 'We confirm within 1 working day' : ($done ? 'Delivered' : ($r['pay'] === 'Paid' ? 'Paid ' . $r['total'] : $r['pay'])))) ?></span><?php if ($payHref !== ''): ?><a class="amb" href="<?= h($payHref) ?>">Pay now<i class="ic ic-sm i-right" aria-hidden="true"></i></a><?php elseif ($booking): ?><a href="<?= h($view) ?>">View<i class="ic ic-sm i-right" aria-hidden="true"></i></a><?php else: ?><a href="<?= h($journey) ?>">View journey<i class="ic ic-sm i-right" aria-hidden="true"></i></a><?php endif; ?></div></div>
+<div class="b1-pf"><span><?= h($r['pay'] === 'Unpaid' && !$done ? $r['total'] . ' to pay' : ($booking ? 'We confirm within 1 working day' : ($done ? 'Delivered' : ($r['pay'] === 'Paid' ? 'Paid ' . $r['total'] : $r['pay'])))) ?></span><?php if ($payHref !== ''): ?><a class="amb" href="<?= h($payHref) ?>">Pay now<i class="ic ic-sm i-right" aria-hidden="true"></i></a><?php elseif ($rdy): ?><a href="<?= h(sl_route('PickupCodes')) ?>">Pickup code<i class="ic ic-sm i-right" aria-hidden="true"></i></a><?php elseif ($booking): ?><a href="<?= h($view) ?>">View<i class="ic ic-sm i-right" aria-hidden="true"></i></a><?php else: ?><a href="<?= h($journey) ?>">View journey<i class="ic ic-sm i-right" aria-hidden="true"></i></a><?php endif; ?></div></div>
 <?php endforeach; ?>
 <?php if (!$d['rows']): ?>
 <?= sl_mxEmpty('plane', $d['q'] !== '' ? 'No matching shipments' : 'No air shipments yet', $d['q'] !== '' ? 'Try another tracking number, recipient or sender.' : 'Your air shipments appear here as soon as one is registered for you.', !empty($d['canAdd']) ? 'New shipment' : '', 'courier_add_client.php') ?>

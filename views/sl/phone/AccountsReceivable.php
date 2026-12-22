@@ -4,11 +4,12 @@
  * (views/sl/data/finance.php sl_arData): aging buckets, filter, q, page. Reminders: ajax/sl/ar_remind_ajax.php.
  */
 require_once CDP_ROOT . '/views/sl/data/phone_people.php';
+require_once __DIR__ . '/_g.php';
 $slPhone['nav'] = 'staff';
 $bar = ['' => 'ok', 'y' => 'warn', 'o' => 'warn', 'r' => 'bad'];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-people.css')) ?>">
-<?= sl_phoneTop('Accounts receivable', '', ['back' => sl_route('BillingHub')], sl_phoneIcon('download', 'Export receivables (CSV)', sl_url(['export' => 'csv']))) ?>
+<?= sl_gTop('Accounts receivable', '', sl_route('BillingHub'), [['icon' => 'download', 'label' => 'Export receivables', 'sub' => 'CSV file of this list', 'href' => sl_url(['export' => 'csv']), 'attrs' => 'download']]) ?>
 <main class="mx-body">
 <section class="mx-k c2">
   <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-receipt" aria-hidden="true"></i></span><small>Owed</small></div><b><?= h($d['total']) ?></b><em><?= sl_num($d['n']) ?> open invoice<?= $d['n'] === 1 ? '' : 's' ?></em></div>

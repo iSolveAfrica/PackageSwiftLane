@@ -4,6 +4,7 @@
  * (GET q, filter, page); the stats are the same figures as the web page's cards. A card opens the edit screen
  * (prealert_add.php?id=), the + button the add form.
  */
+require_once __DIR__ . '/_cmore.php';
 $slPhone['tab'] = 'Parcels';
 $st = (array) ($d['stats'] ?? []);
 $rows = (array) ($d['rows'] ?? []);

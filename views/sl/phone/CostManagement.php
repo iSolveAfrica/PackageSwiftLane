@@ -45,7 +45,12 @@ $budgetRight = function (array $b) use ($pill, $short): string {
     return $pill((string) $b['status']) . '<b>' . h($b['status'] === 'approved' ? number_format((float) $fig['pct'], 0) . '%' : $short((int) $fig['budget'], (string) $b['currency'])) . '</b>';
 };
 $fin = '<a class="nc-fin" href="module_controller.php"><i class="ic ic-sm i-sliders" aria-hidden="true"></i><span>Finance module · can be switched off in <b>Settings › Modules</b></span><i class="ic ic-sm i-right" aria-hidden="true"></i></a>';
-$more = sl_phoneIcon('more', 'More actions', sl_route('ControlPanels'));
+require_once __DIR__ . '/_g.php';
+$moreRows = [
+    ['icon' => 'gauge', 'label' => 'Budgets', 'href' => 'cost_management.php?view=planning'],
+    ['icon' => 'dollar', 'label' => 'Operating costs', 'href' => sl_route('CostSettings')],
+    ['icon' => 'receipt', 'label' => 'Expenses', 'href' => 'accounting_expenses.php'],
+];
 $flash = '';
 if (!empty($d['error'])) $flash .= '<div class="mx-ban bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>' . h((string) $d['error']) . '</span></div>';
 if (!empty($d['flash'])) $flash .= '<div class="mx-ban ok"><i class="ic ic-sm i-check" aria-hidden="true"></i><span>' . h((string) $d['flash']) . '</span></div>';
@@ -54,12 +59,12 @@ $titles = ['dashboard' => '', 'planning' => 'Budget planning', 'plan' => 'Budget
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-hrm.css')) ?>">
 <?php if ($view === 'unavailable'): ?>
-<?= sl_phoneTop('Cost Management', '', ['back' => sl_route('BillingHub')], $more) ?>
+<?= sl_gTop('Cost Management', '', sl_route('BillingHub'), $moreRows) ?>
 <main class="mx-body">
 <div class="mx-ban bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Cost Management could not open its tables. An administrator needs to run migrations/2026_12_02_cost_management.sql.</span></div>
 </main>
 <?php return; endif; ?>
-<?= sl_phoneTop('Cost Management', $titles[$view] ?? '', ['back' => $view === 'dashboard' ? sl_route('BillingHub') : 'cost_management.php'], $more) ?>
+<?= sl_gTop('Cost Management', $titles[$view] ?? '', $view === 'dashboard' ? sl_route('BillingHub') : 'cost_management.php', $moreRows) ?>
 <main class="mx-body">
 <?= $flash ?>
 <?php /* ================================================================ M-CostMgmt · dashboard */ if ($view === 'dashboard'):
@@ -144,7 +149,7 @@ $titles = ['dashboard' => '', 'planning' => 'Budget planning', 'plan' => 'Budget
 <div class="nc-chips">
 <?php foreach (['' => 'All', 'draft' => 'Drafts', 'pending' => 'Awaiting approval', 'approved' => 'Approved', 'closed' => 'Closed'] as $k => $l): ?><a class="<?= $status === $k ? 'on' : '' ?>" href="cost_management.php?view=planning<?= $k !== '' ? '&status=' . $k : '' ?><?= $q !== '' ? '&q=' . rawurlencode($q) : '' ?>"><?= h($l) ?></a><?php endforeach; ?>
 </div>
-<?= sl_mxSec('Budgets · ' . count($rows), 'Export CSV', 'cost_management.php?view=planning&export=csv' . ($status !== '' ? '&status=' . $status : '') . ($q !== '' ? '&q=' . rawurlencode($q) : '')) ?>
+<?= sl_mxSec('Budgets · ' . count($rows), cdp_canExportData() ? 'Export CSV' : '', 'cost_management.php?view=planning&export=csv' . ($status !== '' ? '&status=' . $status : '') . ($q !== '' ? '&q=' . rawurlencode($q) : '')) ?>
 <section class="mx-card mx-list">
 <?php if (!$rows): ?><?= sl_mxEmpty('gauge', 'No budget here', $q !== '' || $status !== '' ? 'Nothing matches this filter.' : 'Plan a budget by type and department, send it for approval and track spend against it.', $manage ? 'Create a budget' : '', $manage ? 'cost_management.php?view=new' : '') ?>
 <?php else: foreach (array_slice($rows, 0, 60) as $b): ?>
@@ -171,7 +176,7 @@ $titles = ['dashboard' => '', 'planning' => 'Budget planning', 'plan' => 'Budget
 <form method="post" action="cost_management.php?view=plan&id=<?= (int) $b['id'] ?>" class="mx-card mx-form">
 <?= $csrf ?><input type="hidden" name="id" value="<?= (int) $b['id'] ?>">
 <label class="mx-f"><small>Note (required to reject)</small><div class="mx-in area"><textarea name="note" rows="2" maxlength="1000" placeholder="Why you approve or reject this version"></textarea></div></label>
-<div class="ph-hr-two"><button type="submit" name="op" value="reject" class="mx-btn sec"><i class="ic ic-sm i-x" aria-hidden="true"></i>Reject</button><button type="submit" name="op" value="approve" class="mx-btn"><i class="ic ic-sm i-check" aria-hidden="true"></i>Approve</button></div>
+<div class="ph-hr-two"><button type="submit" name="op" value="reject" class="mx-btn bad"><i class="ic ic-sm i-x" aria-hidden="true"></i>Reject</button><button type="submit" name="op" value="approve" class="mx-btn"><i class="ic ic-sm i-check" aria-hidden="true"></i>Approve</button></div>
 </form>
 <?php endif; endif; ?>
 <?= sl_mxSec('Lines · v' . (int) $shown['version_no']) ?>
@@ -198,11 +203,11 @@ $titles = ['dashboard' => '', 'planning' => 'Budget planning', 'plan' => 'Budget
 <?= $fin ?>
 <?= $seg($tabs, in_array($view, ['new', 'edit'], true) ? 'planning' : $view) ?>
 <?php if ($view === 'reports'): $rep = (array) ($d['rep'] ?? []); $list = cm_reportList(); $report = (string) ($d['report'] ?? 'bva'); ?>
-<div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>Report tables are built for a larger screen. Export any of them as CSV from here.</span></div>
+<div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span><?= cdp_canExportData() ? 'Report tables are built for a larger screen. Export any of them as CSV from here.' : 'Report tables are built for a larger screen. Open them on a computer; an administrator can export them.' ?></span></div>
 <?= sl_mxSec('Budget reports') ?>
 <section class="mx-card mx-list">
 <?php foreach ($list as $k => $r): $label = is_array($r) ? (string) ($r[0] ?? $r['name'] ?? $k) : (string) $r; ?>
-<?= sl_mxRow('chart', $label, $k === $report && isset($rep['rows']) ? count((array) $rep['rows']) . ' row' . (count((array) $rep['rows']) === 1 ? '' : 's') : '', '<i class="ic ic-sm mx-ch i-download" aria-hidden="true"></i>', 'cost_management.php?view=reports&report=' . rawurlencode($k) . '&export=csv', false, $k === $report ? 'on' : '') ?>
+<?= sl_mxRow('chart', $label, $k === $report && isset($rep['rows']) ? count((array) $rep['rows']) . ' row' . (count((array) $rep['rows']) === 1 ? '' : 's') : '', cdp_canExportData() ? '<i class="ic ic-sm mx-ch i-download" aria-hidden="true"></i>' : '', cdp_canExportData() ? 'cost_management.php?view=reports&report=' . rawurlencode($k) . '&export=csv' : '', false, $k === $report ? 'on' : '') ?>
 <?php endforeach; ?>
 </section>
 <?php else: ?>

@@ -47,14 +47,22 @@
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-na-copy]'); if (!a) return; e.preventDefault();
     var t = a.getAttribute('data-na-copy');
-    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Copied'); }, function () { prompt('Copy this link', t); });
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Copied'); }, function () { toast('Hold the link to copy it', true); });
+  });
+
+  /* file sharing: "Edit" fills the edit sheet of a share link */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-fs-edit]'), f = document.querySelector('[data-fs-ef]'); if (!b || !f) return;
+    var d = JSON.parse(b.getAttribute('data-fs-edit')); f.reset();
+    ['id', 'expires_at', 'download_limit'].forEach(function (k) { f.elements[k].value = d[k] == null ? '' : d[k]; });
+    f.querySelector('[data-fs-clearpw]').hidden = !d.pw;
   });
 
   /* one-click POST that also accepts {ok:true}: <button data-na-post="url" data-p-...> */
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-na-post]'); if (!a) return; e.preventDefault();
     if (a.getAttribute('aria-busy') === 'true') return;
-    var msg = a.getAttribute('data-sl-confirm'); if (msg && !confirm(msg)) return;
+    var msg = a.getAttribute('data-sl-confirm'); if (msg && !SL.ask && !confirm(msg)) return;
     a.setAttribute('aria-busy', 'true');
     SL.post(a.getAttribute('data-na-post'), params(a)).then(function (j) {
       var ok = isOk(j); toast(j.message || (ok ? 'Done' : 'Failed'), !ok);

@@ -16,7 +16,7 @@ $id = (int) ($_GET['id'] ?? 0);
 if ($id > 0) {
     $d = sl_deliveryViewData((int) $_SESSION['userid'], $id);
     $r = $d['request'];
-    if ($r && $r->state === 'quoted') { header('Location: ' . sl_route('DeliveryRequest', ['id' => $id])); exit; }
+    if ($r && in_array($r->state, ['awaiting_price', 'quoted'], true)) { header('Location: ' . sl_route('DeliveryRequest', ['id' => $id])); exit; }
     if ($r && in_array($r->state, ['pending', 'assigned', 'onroute', 'failed'], true)) { header('Location: ' . sl_route('DeliveryDone', ['id' => $id])); exit; }
     if (!$r) { http_response_code(404); }
     sl_render('DeliveryView', sl_mxPage(['id' => 'deliveries', 'title' => $r ? 'Delivery DL-' . (int) $r->id : 'Delivery', 'board' => 'CustomerApp']), $d);

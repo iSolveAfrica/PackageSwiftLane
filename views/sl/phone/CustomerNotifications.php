@@ -14,7 +14,10 @@ foreach ((array) ($d['chans'] ?? []) as $c) { $chOn[$c['key']] = ($c['cls'] ?? '
 $sw = fn(bool $on, string $label, string $attrs) => '<button type="button" class="mx-sw' . ($on ? ' on' : '') . '" role="switch" aria-checked="' . ($on ? 'true' : 'false') . '" aria-label="' . h($label) . '" data-sl-save="' . h($ep) . '"' . $attrs . '></button>';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-cust.css')) ?>">
-<?= sl_phoneTop('Notification settings', '', ['back' => sl_route('MyAccount')]) ?>
+<?php require_once __DIR__ . '/_ca_more.php'; ?>
+<?= sl_caCss() ?>
+<?php $cnBack = sl_userIs('client') ? sl_route('MyAccount') : (sl_userIs('driver') ? sl_route('RiderAccount') : sl_route('Notifications')); ?>
+<?= sl_phoneTop('Notification settings', '', ['back' => $cnBack], sl_caMore([['icon' => 'inbox', 'label' => 'My messages', 'href' => sl_route('MyNotifications')]])) ?>
 <main class="mx-body">
 <?php if (empty($d['ready'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Saving these settings needs a database upgrade. The defaults below are used until then.</span></div><?php endif; ?>
 <section class="b3-cd b3-pause"><span class="mx-li"><i class="ic i-bell" aria-hidden="true"></i></span><span class="mx-rm"><b>Pause all messages</b><small><?= $paused ? 'Paused · security codes still arrive' : 'Security codes are always sent' ?></small></span><?= $sw($paused, 'Pause all messages', ' data-p-op="pref" data-key="notif_paused" data-sl-reload') ?></section>
@@ -60,7 +63,13 @@ $sw = fn(bool $on, string $label, string $attrs) => '<button type="button" class
 <?php else: ?>
 <section class="mx-card"><?= sl_mxEmpty('bell', 'No messages yet', 'Parcel updates you get show up here.') ?></section>
 <?php endif; ?>
+<section class="mx-card mx-list"><?= sl_caLink('mail', 'Unsubscribe from offers', 'E-mail offers only · parcel updates stay on', 'newsletter_unsubscribe.php') ?></section>
+<?php $hist = (array) ($d['communicationHistory'] ?? []); if ($hist && sl_userIs('client')): ?>
+<details class="mx-card ca-more"><summary>Changes to these settings<i class="ic ic-sm i-down" aria-hidden="true"></i></summary>
+<?php foreach (array_slice($hist, 0, 20) as $event): ?><div class="mx-row"><span class="mx-rm"><b><?= h($event->summary) ?></b><small><?= h(sl_date($event->created_at, 'M j, Y H:i')) ?></small></span></div><?php endforeach; ?>
+</details>
+<?php endif; ?>
+<p class="mx-note">Changes save as soon as you make them.</p>
 </main>
-<div class="mx-foot"><div class="b3-ft"><a class="mx-btn" href="<?= h(sl_route('MyAccount')) ?>">Done · changes save straight away</a></div></div>
+<div class="mx-foot"><div class="b3-ft"><a class="mx-btn go" href="<?= h($cnBack) ?>">Done</a></div></div>
 
-<?php include CDP_ROOT.'/views/sl/pages/partials/customer_communication_history.php'; ?>

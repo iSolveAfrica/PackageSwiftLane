@@ -10,6 +10,7 @@ $slPhone['nav'] = 'none';
 $slPhone['cls'] = 'mx-bare';
 $slPhone['scripts'][] = 'dataJs/sl/auth.js';
 $slPhone['scripts'][] = 'dataJs/sl/passkey.js';
+$slPhone['scripts'][] = 'dataJs/sl/phone/signed_out.js';
 $errors = (array) ($d['errors'] ?? []);
 $next = (string) ($d['next'] ?? '');
 $formUrl = sl_route('Login') . '?form=1' . ($next !== '' ? '&next=' . rawurlencode($next) : '');
@@ -18,11 +19,12 @@ $rider = defined('SL_PWA_ROLE') && SL_PWA_ROLE === 'rider';
 $remember = !empty($d['remember']);
 $fp = '<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="background:none;width:18px;height:18px"><path d="M12 11v4.5a6.5 6.5 0 0 1-1.6 4.3"/><path d="M8.5 11.5a3.5 3.5 0 0 1 7 0V14a10 10 0 0 1-.8 4"/><path d="M5.5 15.5c.3-1.2.5-2.5.5-4a6 6 0 0 1 9.8-4.6"/><path d="M18 9.5c.3.6.5 1.3.5 2v2.5a13 13 0 0 1-.6 4"/><path d="M3.7 11a8.5 8.5 0 0 1 2-5.2M8 3.9A8.5 8.5 0 0 1 20.2 8"/></svg>';
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-auth.css')) ?>">
 <?php if (!$showForm): ?>
 <main class="mx-body">
 <div class="mx-auth-hero tall"><div style="display:flex;align-items:center;justify-content:space-between"><?= sl_brandLogo('white', 40) ?></div><div><small><?= $rider ? 'Swift Lane rider' : 'USA · UK · China → Ghana' ?></small><h1 class="mx-hl"><?= $rider ? 'Your delivery run, in your pocket.' : 'Ship by air in 5 to 7 days. Sea when you can wait.' ?></h1></div></div>
 <p class="mx-lede"><?= $rider ? 'See your jobs, scan parcels, collect payments and track your earnings.' : 'Get a US, UK and China address, pre-alert what you buy, track it live and pick it up with a 6-digit code.' ?></p>
-<div class="mx-btns"><a class="mx-btn" href="<?= h($formUrl) ?>">Sign in</a><?php if (!$rider): ?><a class="mx-btn sec" href="<?= h(sl_route('SignUp')) ?>">Create a free account</a><?php endif; ?></div>
+<div class="mx-btns"><a class="go mx-btn" href="<?= h($formUrl) ?>">Sign in</a><?php if (!$rider): ?><a class="mx-btn sec" href="<?= h(sl_route('SignUp')) ?>">Create a free account</a><?php endif; ?></div>
 <?php if (!$rider): ?><a class="mx-btn sec" href="<?= h(sl_route('PublicTracking')) ?>"><i class="ic ic-sm i-search" aria-hidden="true"></i>Track a parcel without signing in</a><?php endif; ?>
 <p class="mx-note">Install it as an app on your phone: tracking and pickup codes are one tap away.</p>
 </main>
@@ -46,16 +48,15 @@ $fp = '<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColo
 <div class="mx-tg"><span class="mx-rm"><b><?= !empty($d['otp']) ? 'Trust this device for 30 days' : 'Keep me signed in' ?></b><small><?= !empty($d['otp']) ? 'Skip the 6-digit code on this phone' : 'Stay signed in on this phone' ?></small></span><button type="button" class="mx-sw<?= $remember ? ' on' : '' ?>" role="switch" aria-checked="<?= $remember ? 'true' : 'false' ?>" aria-label="<?= !empty($d['otp']) ? 'Trust this device for 30 days' : 'Keep me signed in' ?>" data-input="#remember_me"></button></div>
 </section>
 <div class="mx-btns">
-<button class="mx-btn b4-b" type="submit"><?= h($d['button'] ?? 'Sign in') ?></button>
+<button class="go mx-btn b4-b" type="submit"><?= h($d['button'] ?? 'Sign in') ?></button>
 <?php if (!empty($d['passkeys'])): ?><button type="button" class="mx-btn sec b4-b" data-pk-login hidden aria-label="Sign in with fingerprint or face"><?= $fp ?>Sign in with fingerprint or face</button><?php endif; ?>
 </div>
 </form>
-<p class="b4-auth-or"><span>More options</span></p>
-<nav class="mx-card mx-list b4-auth-links" aria-label="More options">
-<a class="mx-row" href="<?= h(sl_route('ForgotPassword')) ?>"><span class="mx-li t-key"><i class="ic i-key" aria-hidden="true"></i></span><span class="mx-rm"><b>Forgot your password?</b><small>Reset it with a one-time code</small></span><i class="ic ic-sm i-right b4-go" aria-hidden="true"></i></a>
-<?php if (!$rider): ?><a class="mx-row" href="<?= h(sl_route('PublicTracking')) ?>"><span class="mx-li t-trk"><i class="ic i-search" aria-hidden="true"></i></span><span class="mx-rm"><b>Track a package</b><small>No sign-in needed, just the tracking number</small></span><i class="ic ic-sm i-right b4-go" aria-hidden="true"></i></a>
-<a class="mx-row" href="<?= h(sl_route('SignUp')) ?>"><span class="mx-li t-new"><i class="ic i-user" aria-hidden="true"></i></span><span class="mx-rm"><b>New here? Create an account</b><small>Free, with your own US, UK and China address</small></span><i class="ic ic-sm i-right b4-go" aria-hidden="true"></i></a><?php endif; ?>
+<nav class="b4-auth-links" aria-label="More options">
+<a class="mx-lnk" href="<?= h(sl_route('ForgotPassword')) ?>"><i class="ic ic-sm i-key" aria-hidden="true"></i>Reset my password with a one-time code</a>
+<?php if (!$rider): ?><a class="mx-lnk" href="<?= h(sl_route('PublicTracking')) ?>"><i class="ic ic-sm i-search" aria-hidden="true"></i>Track a package</a>
+<a class="mx-lnk" href="<?= h(sl_route('SignUp')) ?>"><i class="ic ic-sm i-user" aria-hidden="true"></i>Create an account</a><?php endif; ?>
 </nav>
-<p class="mx-note b4-auth-note"><?= $rider ? 'Need rider access? Ask your dispatch team for an account.' : 'After signing in, customers land on their dashboard; staff accounts open the workspace.' ?></p>
+<p class="mx-note"><?= $rider ? 'Need rider access? Ask your dispatch team for an account.' : 'After signing in, customers land on their dashboard; staff accounts open the workspace.' ?></p>
 </main>
 <?php endif; ?>

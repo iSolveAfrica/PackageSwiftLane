@@ -7,6 +7,7 @@
  *   ajax/customers/customers_avatar_edit_ajax.php   photo (id, avatar)
  *   ajax/customers/customers_profile_edit_ajax.php  fname, lname, email, gender, notes, addresses (address_rows.js)
  */
+require_once __DIR__ . '/_cmore.php';
 $slPhone['nav'] = 'none';
 $slPhone['scripts'][] = 'dataJs/sl/address_rows.js';
 $r = $d['row'];
@@ -50,11 +51,12 @@ $todo = count((array) ($d['todo'] ?? []));
 $pct = (int) ($d['items'] ?? 0) > 0 ? (int) round((int) $d['done'] / (int) $d['items'] * 100) : 0;
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-cust.css')) ?>">
-<?= sl_phoneTop('Details and addresses', '', ['back' => sl_route('MyAccount')], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_phoneTop('Details and addresses', '', ['back' => sl_route('MyAccount')], sl_custMore('Details and addresses')) ?>
 <main class="mx-body">
+<?php include __DIR__ . '/_discard.php'; ?>
 <form data-sl-form data-sl-reload action="ajax/customers/customers_avatar_edit_ajax.php" method="post" enctype="multipart/form-data" id="pe-photo">
 <input type="hidden" name="id" value="<?= $id ?>">
-<section class="b3-ph"><span class="b3-av xl pc-av"<?= !empty($d['avatar']) && strpos((string) $d['avatar'], 'blank') === false ? ' style="background-image:url(\'' . h($d['avatar']) . '\');background-size:cover;color:transparent"' : '' ?> id="pe-avatar-prev"><?= empty($d['avatar']) || strpos((string) $d['avatar'], 'blank') !== false ? h($ini) : '' ?></span><span class="mx-rm"><b>Profile photo</b><small>JPG, PNG or GIF · a square photo works best</small><span class="b3-pl"><label class="pc-btnrow" style="cursor:pointer"><i class="ic ic-sm i-upload" aria-hidden="true"></i>Upload photo<input type="file" name="avatar" accept="image/*" class="pc-vh" data-pe-avatar></label><button type="submit" id="pe-photo-save" disabled><i class="ic ic-sm i-check" aria-hidden="true"></i>Save photo</button><a href="<?= h(sl_route('UserHome')) ?>"><i class="ic ic-sm i-wand" aria-hidden="true"></i>Studio</a></span></span></section>
+<section class="b3-ph"><span class="b3-av xl pc-av"<?= !empty($d['avatar']) && strpos((string) $d['avatar'], 'blank') === false ? ' style="background-image:url(\'' . h($d['avatar']) . '\');background-size:cover;color:transparent"' : '' ?> id="pe-avatar-prev"><?= empty($d['avatar']) || strpos((string) $d['avatar'], 'blank') !== false ? h($ini) : '' ?></span><span class="mx-rm"><b>Profile photo</b><small>JPG, PNG or GIF · a square photo works best</small><span class="b3-pl"><label class="pc-btnrow" style="cursor:pointer"><i class="ic ic-sm i-upload" aria-hidden="true"></i>Upload photo<input type="file" name="avatar" accept="image/*" class="pc-vh" data-pe-avatar></label><button type="submit" id="pe-photo-save" disabled><i class="ic ic-sm i-check" aria-hidden="true"></i>Save photo</button><a href="my_photo.php"><i class="ic ic-sm i-edit" aria-hidden="true"></i>More choices</a></span></span></section>
 </form>
 <div class="mx-sec"><h2>About you</h2></div>
 <form id="pe-form" data-sl-form data-sl-reload action="ajax/customers/customers_profile_edit_ajax.php" method="post" autocomplete="off">
@@ -76,9 +78,8 @@ $pct = (int) ($d['items'] ?? 0) > 0 ? (int) round((int) $d['done'] / (int) $d['i
 </div>
 </form>
 <a class="b3-lk" href="<?= h(sl_route('AccountSecurity')) ?>">Password, WhatsApp number and ID card<i class="ic ic-sm i-right" aria-hidden="true"></i></a>
-<?php include __DIR__ . '/_cmore.php'; ?>
 </main>
-<div class="mx-foot"><div class="b3-ft"><a class="b3-gh" href="<?= h(sl_route('MyAccount')) ?>">Cancel</a><button class="mx-btn" type="submit" form="pe-form">Save details</button></div></div>
+<div class="mx-foot"><div class="b3-ft"><a class="b3-gh" href="<?= h(sl_route('MyAccount')) ?>">Cancel</a><button class="mx-btn go" type="submit" form="pe-form">Save details</button></div></div>
 <script>
 (function () {
   var av = document.querySelector('[data-pe-avatar]'), prev = document.getElementById('pe-avatar-prev'), save = document.getElementById('pe-photo-save');

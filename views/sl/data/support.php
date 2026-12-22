@@ -247,7 +247,7 @@ function sl_csTicketData($user, $core, int $id): array
         $first = ['Met · ' . sl_csMinutes((strtotime($t->human_first_response_at) - strtotime($t->created_at)) / 60), 'ok'];
     }
     $resolve = sl_csLeft($sla['resolve']);
-    $resolveTotal = max(1, strtotime($t->sla_resolve_due) - strtotime($t->created_at));
+    $resolveTotal = max(1, strtotime((string) $t->sla_resolve_due) - strtotime($t->created_at));
     $resolvePct = (int) max(0, min(100, round((time() - strtotime($t->created_at)) / $resolveTotal * 100)));
     $nextDue = $t->status === 'pending_customer' ? ['Waiting on customer', ''] : ($t->last_customer_at && (!$t->human_first_response_at || strtotime($t->last_customer_at) > strtotime($t->last_activity_at) - 1) ? ['Customer is waiting', 'warn'] : ['Nothing pending', 'ok']);
     $events = sl_rows('SELECT * FROM cdb_cs_events WHERE ticket_id = :t ORDER BY id DESC LIMIT 60', [':t' => $id]);

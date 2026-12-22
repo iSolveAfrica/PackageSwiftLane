@@ -26,15 +26,21 @@ $seg = function (string $on) use ($d): string {
     }
     return $o . '</nav>';
 };
-$more = sl_phoneIcon('more', 'More actions', 'hrm.php?view=dashboard');
-$back = ['back' => $v === 'me' && !$d['canView'] ? sl_route('Main') : 'hrm.php?view=dashboard'];
+require_once __DIR__ . '/_g.php';
+$moreRows = [
+    ['icon' => 'user', 'label' => 'My profile', 'href' => sl_route('StaffProfile')],
+    $d['canView'] ? ['icon' => 'users', 'label' => 'HR & Payroll', 'href' => 'hrm.php?view=dashboard'] : null,
+    isset($d['sections']['reports']) ? ['icon' => 'chart', 'label' => 'Attendance reports', 'href' => 'attendance.php?view=reports'] : null,
+    isset($d['sections']['settings']) ? ['icon' => 'cog', 'label' => 'Attendance settings', 'href' => 'attendance.php?view=settings'] : null,
+];
+$back = $v === 'me' && !$d['canView'] ? sl_route('Main') : 'hrm.php?view=dashboard';
 $slPhone['scripts'][] = 'dataJs/sl/attendance.js';
 $slPhone['scripts'][] = 'dataJs/sl/phone_hrm.js';
 $offices = array_values(array_filter(array_map(fn($b) => (string) ($b['name'] ?? ''), function_exists('att_branches') && $d['canView'] ? att_branches() : [])));
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-hrm.css')) ?>">
 <?php if (empty($d['ready'])): ?>
-<?= sl_phoneTop('Attendance', '', $back, $more) ?>
+<?= sl_gTop('Attendance', '', $back, $moreRows) ?>
 <main class="mx-body"><div class="mx-ban bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The attendance tables could not be created. Run migrations/2026_12_03_attendance.sql (the database user needs the CREATE privilege).</span></div></main>
 <?php return; endif; ?>
 <?php if ($d['flash']): ?><div class="mx-ban ok" role="status" style="margin:8px 16px 0"><i class="ic ic-sm i-check" aria-hidden="true"></i><span><?= h($d['flash']) ?></span></div><?php endif; ?>
@@ -52,12 +58,12 @@ $offices = array_values(array_filter(array_map(fn($b) => (string) ($b['name'] ??
     $gx = 180; $gy = 115;
     if ($dist !== null && $radius > 0) { $gx = 180 + (int) round(min(1.4, $dist / $radius) * 60); $gy = 115 - (int) round(min(1.4, $dist / $radius) * 30); }
 ?>
-<?= sl_phoneTop('My check-in', trim($me['name'] . ($officeNames !== '' ? ' · ' . $officeNames : '')), $back, $more) ?>
+<?= sl_gTop('My check-in', trim($me['name'] . ($officeNames !== '' ? ' · ' . $officeNames : '')), $back, $moreRows) ?>
 <main class="mx-body">
 <section class="nc-geo ph-hr-geo">
-<svg viewBox="0 0 360 230" preserveAspectRatio="xMidYMid slice" aria-label="Map: your office with its <?= $radius ?> metre check-in circle<?= $dist !== null ? '; your last check-in was ' . $dist . ' m from it' : '' ?>"><rect width="360" height="230" fill="#ECE8E1"/><rect x="16" y="14" width="86" height="58" rx="8" fill="#DCE7D6"/><rect x="262" y="160" width="80" height="54" rx="8" fill="#DCE7D6"/><g stroke="#F8F6F2" stroke-width="12" stroke-linecap="round"><path d="M-10 115H370M180 -10V240"/></g><g stroke="#F8F6F2" stroke-width="5"><path d="M-10 40H370M-10 190H370M60 -10V240M300 -10V240"/></g>
-<circle cx="180" cy="115" r="78" fill="rgba(14,173,120,.10)" stroke="#0EAD78" stroke-width="2" stroke-dasharray="6 5"/><g transform="translate(180 115)"><rect x="-15" y="-15" width="30" height="30" rx="9" fill="#161615"/><path d="M-7 5V-3L0-8 7-3V5Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></g>
-<?php if ($dist !== null): ?><g class="nc-me"><circle cx="<?= $gx ?>" cy="<?= $gy ?>" r="16" fill="#D9792B" opacity=".2"/><circle cx="<?= $gx ?>" cy="<?= $gy ?>" r="8" fill="#D9792B" stroke="#fff" stroke-width="3"/></g><line x1="180" y1="115" x2="<?= $gx ?>" y2="<?= $gy ?>" stroke="#161615" stroke-width="1.5" stroke-dasharray="3 4"/><?php endif; ?></svg>
+<svg viewBox="0 0 360 230" preserveAspectRatio="xMidYMid slice" aria-label="Map: your office with its <?= $radius ?> metre check-in circle<?= $dist !== null ? '; your last check-in was ' . $dist . ' m from it' : '' ?>"><rect class="g-m0" width="360" height="230"/><rect x="16" y="14" width="86" height="58" rx="8" class="g-m1"/><rect x="262" y="160" width="80" height="54" rx="8" class="g-m1"/><g class="g-m2" stroke-width="12" stroke-linecap="round"><path d="M-10 115H370M180 -10V240"/></g><g class="g-m2" stroke-width="5"><path d="M-10 40H370M-10 190H370M60 -10V240M300 -10V240"/></g>
+<circle cx="180" cy="115" r="78" class="g-m3" stroke-width="2" stroke-dasharray="6 5"/><g transform="translate(180 115)"><rect x="-15" y="-15" width="30" height="30" rx="9" class="g-m4"/><path d="M-7 5V-3L0-8 7-3V5Z" class="g-m5" stroke-width="2" stroke-linejoin="round"/></g>
+<?php if ($dist !== null): ?><g class="nc-me"><circle cx="<?= $gx ?>" cy="<?= $gy ?>" r="16" class="g-m6" opacity=".2"/><circle cx="<?= $gx ?>" cy="<?= $gy ?>" r="8" class="g-m6 g-m7" stroke-width="3"/></g><line x1="180" y1="115" x2="<?= $gx ?>" y2="<?= $gy ?>" class="g-m8" stroke-width="1.5" stroke-dasharray="3 4"/><?php endif; ?></svg>
 <?php if ($dist !== null): ?>
 <span class="nc-gl<?= $dist <= $radius ? '' : ' off' ?>"><i></i><?= $dist <= $radius ? 'Inside' : 'Outside' ?> the <?= $radius ?> m circle</span>
 <span class="nc-gd"><b><?= $dist ?> m</b><small>from <?= h($lastPunch['office'] ?: 'the office') ?><?= $lastPunch['accuracy_m'] ?? null ? ' · GPS ±' . (int) $lastPunch['accuracy_m'] . ' m' : '' ?></small></span>
@@ -125,7 +131,7 @@ $offices = array_values(array_filter(array_map(fn($b) => (string) ($b['name'] ??
     $counts = ['in' => $in, 'late' => $late, 'absent' => (int) ($st['absent'] ?? 0), 'leave' => (int) ($st['leave'] ?? 0), 'incomplete' => (int) ($st['incomplete'] ?? 0)];
     $isToday = $d['date'] === date('Y-m-d');
 ?>
-<?= sl_phoneTop('Attendance', sl_date($d['date'], 'D j M') . ($offices ? ' · ' . implode(', ', array_slice($offices, 0, 3)) : ''), $back, $more) ?>
+<?= sl_gTop('Attendance', sl_date($d['date'], 'D j M') . ($offices ? ' · ' . implode(', ', array_slice($offices, 0, 3)) : ''), $back, $moreRows) ?>
 <main class="mx-body">
 <section class="mx-k c2">
 <?= $kpi('users', 'Checked in', $in . ' / ' . $due, $due ? round(100 * $in / $due) . '% of staff due today' : 'no one due today', '', $spark($hourly)) ?>
@@ -138,7 +144,7 @@ $offices = array_values(array_filter(array_map(fn($b) => (string) ($b['name'] ??
 <?= $seg('today') ?>
 <section class="mx-card mx-bars"><div class="mx-bh"><b>Arrivals by hour</b><small>First check-in of each person</small></div>
 <div class="mx-bc"><?php foreach ($hrs as $i => $hh): if ($hh < 6 || $hh > 19 || ($i % 2 && count($hrs) > 10 && !$hourly[$i])) continue; ?><span class="<?= $hourly[$i] === $hmax && $hmax > 0 ? 'on' : '' ?>"><i style="height:<?= max(4, (int) round($hourly[$i] / $hmax * 100)) ?>%"></i><small><?= sprintf('%02d', $hh) ?></small></span><?php endforeach; ?></div></section>
-<?= sl_mxSec('Workforce', $due . ' due today') ?>
+<?= sl_gSec('Workforce', $due . ' due today') ?>
 <div class="mx-chips nc-chips">
 <?php foreach (['all' => 'All', 'in' => 'In', 'late' => 'Late', 'absent' => 'Absent', 'leave' => 'Leave', 'incomplete' => 'No check-out'] as $k => $l): ?>
 <a class="<?= $k === $filter ? 'on' : '' ?>" href="<?= h(sl_url(['show' => $k === 'all' ? null : $k])) ?>"><?= h($l) ?><?= $k !== 'all' && $counts[$k] ? ' ' . $counts[$k] : '' ?></a>
@@ -146,14 +152,14 @@ $offices = array_values(array_filter(array_map(fn($b) => (string) ($b['name'] ??
 </div>
 <?php $shown = array_values(array_filter($d['staff'], fn($s) => $filter === 'all' || in_array($filter, $tagsOf($s), true))); if ($shown): ?>
 <div class="nc-ppl">
-<?php foreach ($shown as $s): $dy = $s['day'] ?? ['status' => 'pending']; $live = $dy['status'] === 'working' && !empty($dy['first_in']) && $isToday; ?>
+<?php foreach ($shown as $si => $s): if ($si === 20 && count($shown) > 24): ?></div><details class="g-more"><summary>Show <?= count($shown) - 20 ?> more</summary><div class="nc-ppl"><?php endif; $dy = $s['day'] ?? ['status' => 'pending']; $live = $dy['status'] === 'working' && !empty($dy['first_in']) && $isToday; ?>
 <a class="nc-pp" href="<?= h(sl_route('StaffProfile')) ?>?user=<?= (int) $s['id'] ?>">
 <div class="nc-pph"><span class="mx-ava"><?= h(sl_initials((string) $s['name'])) ?></span><span class="mx-rm"><b><?= h($s['name']) ?></b><small><?= h($s['role'] ?: 'Staff') ?></small></span></div>
 <div class="nc-ppp"><?= (int) ($dy['is_late'] ?? 0) && $dy['status'] === 'working' ? sl_pill('At work', 'pending') : $pill($dy['status']) ?><?php if ((int) ($dy['is_late'] ?? 0)): ?><span class="nc-tag">Late <?= (int) $dy['late_min'] ?>m</span><?php endif; ?><?php if ((int) ($dy['is_early'] ?? 0)): ?><span class="nc-tag">Left <?= (int) $dy['early_min'] ?>m early</span><?php endif; ?></div>
 <div class="nc-3 sm"><span><small>In</small><b><?= h($tm($dy['first_in'] ?? null)) ?></b></span><span><small>Out</small><b><?= h($tm($dy['last_out'] ?? null)) ?></b></span><span><small><?= $live ? 'So far' : 'Worked' ?></small><b><?= ($dy['first_in'] ?? null) ? h(att_fmtMin($live ? max(0, intdiv(time() - strtotime($dy['first_in']), 60)) : (int) ($dy['worked_min'] ?? 0))) : '—' ?></b></span></div>
 </a>
 <?php endforeach; ?>
-</div>
+</div><?= count($shown) > 24 ? '</details>' : '' ?>
 <?php else: ?>
 <?= sl_mxEmpty('users', $d['staff'] ? 'No one in this group' : 'No active staff', $d['staff'] ? '' : 'Staff accounts appear here once they exist.') ?>
 <?php endif; ?>
@@ -184,12 +190,12 @@ $offices = array_values(array_filter(array_map(fn($b) => (string) ($b['name'] ??
 </section>
 <?php endif; ?>
 <div class="mx-btns">
-<a class="mx-btn" href="attendance.php?view=daily&from=<?= h($d['date']) ?>&to=<?= h($d['date']) ?>&export=csv"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export today as CSV</a>
+<?php if (cdp_canExportData()): ?><a class="mx-btn" href="attendance.php?view=daily&from=<?= h($d['date']) ?>&to=<?= h($d['date']) ?>&export=csv"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export today as CSV</a><?php endif; ?>
 <a class="mx-btn sec" href="attendance.php?view=me">My check-in</a>
 </div>
 </main>
 <?php /* ================================================================ daily / reports / punches: lists */ elseif (in_array($v, ['daily', 'reports', 'punches'], true)): ?>
-<?= sl_phoneTop($d['sections'][$v], sl_date($d['from'], 'j M') . ' – ' . sl_date($d['to'], 'j M Y'), $back, $more) ?>
+<?= sl_gTop($d['sections'][$v], sl_date($d['from'], 'j M') . ' – ' . sl_date($d['to'], 'j M Y'), $back, $moreRows) ?>
 <main class="mx-body">
 <?= $seg($v) ?>
 <form class="mx-card mx-form" method="get" action="attendance.php"><input type="hidden" name="view" value="<?= h($v) ?>">
@@ -200,14 +206,14 @@ $offices = array_values(array_filter(array_map(fn($b) => (string) ($b['name'] ??
 <button class="mx-btn sec" type="submit"><i class="ic ic-sm i-filter" aria-hidden="true"></i>Apply</button>
 </form>
 <?php if ($v === 'reports'): $sum = att_summarise($d['rows']); ?>
-<?= sl_mxSec('Per person', count($sum) . ' staff') ?>
+<?= sl_gSec('Per person', count($sum) . ' staff') ?>
 <?php if ($sum): ?><section class="mx-card mx-list">
 <?php foreach ($sum as $r): ?>
 <?= sl_mxRow(sl_initials((string) $r['name']), (string) $r['name'], $r['present'] . ' present · ' . $r['late'] . ' late · ' . $r['absent'] . ' absent · ' . $r['leave'] . ' leave · ' . round($r['worked'] / 60, 1) . ' h', '<b>' . h((string) $r['rate']) . '%</b><small>attendance</small>', 'attendance.php?view=daily&staff=' . (int) $r['user_id'] . '&from=' . h($d['from']) . '&to=' . h($d['to']), true) ?>
 <?php endforeach; ?>
 </section><?php else: ?><?= sl_mxEmpty('chart', 'No attendance records for this selection') ?><?php endif; ?>
 <?php elseif ($v === 'daily'): ?>
-<?= sl_mxSec('Daily attendance', count($d['rows']) . ' records') ?>
+<?= sl_gSec('Daily attendance', count($d['rows']) . ' records') ?>
 <?php if ($d['rows']): ?><section class="mx-card mx-list">
 <?php foreach (array_slice($d['rows'], 0, 150) as $r): ?>
 <?= sl_mxRow(sl_initials((string) $r['name']), (string) $r['name'], sl_date($r['work_date'], 'D j M') . ' · ' . $tm($r['first_in']) . ' → ' . $tm($r['last_out']) . ' · ' . att_fmtMin((int) $r['worked_min']) . ((int) $r['is_late'] ? ' · late ' . (int) $r['late_min'] . 'm' : ''), $pill((string) $r['status']), sl_route('StaffProfile') . '?user=' . (int) $r['user_id'], true) ?>
@@ -215,24 +221,24 @@ $offices = array_values(array_filter(array_map(fn($b) => (string) ($b['name'] ??
 </section><?php else: ?><?= sl_mxEmpty('calendar', 'No attendance records for this selection') ?><?php endif; ?>
 <?php else: ?>
 <?php if (!empty($d['unmapped'])): ?>
-<?= sl_mxSec('Unmapped PINs', count($d['unmapped']) . ' PINs') ?>
+<?= sl_gSec('Unmapped PINs', count($d['unmapped']) . ' PINs') ?>
 <section class="mx-card mx-list">
 <?php foreach (array_slice($d['unmapped'], 0, 10) as $u): ?>
 <?= sl_mxRow('help', 'PIN ' . $u['pin'], ($u['device'] ?: 'Device') . ' · ' . (int) $u['n'] . ' punches · last ' . sl_ago($u['last']), $d['canManage'] ? '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>' : '', $d['canManage'] ? 'attendance.php?view=mapping' : '') ?>
 <?php endforeach; ?>
 </section>
 <?php endif; ?>
-<?= sl_mxSec('Punches', count($d['rows']) . ' punches') ?>
+<?= sl_gSec('Punches', count($d['rows']) . ' punches') ?>
 <?php if ($d['rows']): ?><section class="mx-card mx-list">
 <?php foreach (array_slice($d['rows'], 0, 150) as $p): ?>
 <?= sl_mxRow($p['source'] === 'device' ? 'layers' : ($p['source'] === 'app' ? 'pin' : 'edit'), (string) ($p['name'] ?: 'Unmapped PIN ' . $p['pin']), sl_date($p['punched_at'], 'D j M') . ' · ' . ($p['source'] === 'device' ? ($p['device'] ?: 'Device') : ($p['source'] === 'app' ? 'Phone' . ($p['office'] ? ' · ' . $p['office'] : '') . ($p['distance_m'] !== null ? ' · ' . (int) $p['distance_m'] . ' m' : '') : 'Correction')), '<small>' . h($tm($p['punched_at'])) . '</small>') ?>
 <?php endforeach; ?>
 </section><?php else: ?><?= sl_mxEmpty('clock', 'No punches for this selection') ?><?php endif; ?>
 <?php endif; ?>
-<?php if ($v !== 'punches'): ?><div class="mx-btns"><a class="mx-btn sec" href="<?= h(sl_url(['export' => 'csv'])) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export CSV</a></div><?php endif; ?>
+<?php if ($v !== 'punches'): ?><div class="mx-btns"><?php if (cdp_canExportData()): ?><a class="mx-btn sec" href="<?= h(sl_url(['export' => 'csv'])) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export CSV</a><?php endif; ?></div><?php endif; ?>
 </main>
 <?php /* ================================================================ set-up views: summary */ else: ?>
-<?= sl_phoneTop($d['sections'][$v] ?? 'Attendance', 'Set-up is done on a computer', $back, $more) ?>
+<?= sl_gTop($d['sections'][$v] ?? 'Attendance', 'Set-up is done on a computer', $back, $moreRows) ?>
 <main class="mx-body">
 <?= $seg('today') ?>
 <div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span><?= h(['devices' => 'Devices are registered and commanded from the web page; this is what the system knows about them.', 'mapping' => 'Device PINs are linked to staff on the web page.', 'shifts' => 'Shifts and rules are edited on the web page.', 'settings' => 'Attendance settings are changed on the web page.'][$v] ?? 'This section is edited on a computer.') ?></span></div>
@@ -256,8 +262,8 @@ $offices = array_values(array_filter(array_map(fn($b) => (string) ($b['name'] ??
 <?php else: ?>
 <section class="mx-card mx-kv">
 <div><span><i class="ic ic-sm i-pin" aria-hidden="true"></i>Phone check-in</span><b><?= att_setting('app_checkin', '1') === '1' ? 'On' : 'Off' ?></b></div>
-<div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Check-in radius</span><b><?= (int) att_setting('radius_m', '20') ?> m</b></div>
-<div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>GPS accuracy needed</span><b><?= (int) att_setting('max_accuracy_m', '50') ?> m</b></div>
+<div><span><i class="ic ic-sm i-expand" aria-hidden="true"></i>Check-in radius</span><b><?= (int) att_setting('radius_m', '20') ?> m</b></div>
+<div><span><i class="ic ic-sm i-activity" aria-hidden="true"></i>GPS accuracy needed</span><b><?= (int) att_setting('max_accuracy_m', '50') ?> m</b></div>
 <div><span><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Daily consolidation</span><b>nightly</b></div>
 </section>
 <?php if (!empty($d['audit'])): ?><?= sl_mxSec('Recent changes') ?><section class="mx-card mx-list"><?php foreach (array_slice($d['audit'], 0, 10) as $a): ?><?= sl_mxRow('activity', str_replace('_', ' ', ucfirst((string) $a['action'])), ($a['who'] ?: 'System') . ' · ' . sl_ago($a['created_at'])) ?><?php endforeach; ?></section><?php endif; ?>

@@ -17,7 +17,8 @@
   }
   function initials(n) { return String(n || '?').split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase() || '?'; }
   function uuid() { return crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : Array.from(crypto.getRandomValues(new Uint8Array(20)), function (b) { return b.toString(16).padStart(2, '0'); }).join(''); }
-  function money(v) { return 'GH₵ ' + Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  var TH = document.querySelector('[data-ic-thread]'), CUR = TH ? TH.getAttribute('data-ic-cur') : '', UNIT = TH ? TH.getAttribute('data-ic-unit') : '', FIN = !!TH && TH.getAttribute('data-ic-fin') === '1';
+  function money(v) { return CUR + ' ' + Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
   /* ---------------- list screen ---------------- */
   var list = document.querySelector('[data-ic-list]');
@@ -40,7 +41,9 @@
       if (e.target.closest('[data-ic-ggo]')) { var ids = Array.from(picked.keys()); if (ids.length === 1) start('direct', ids, ''); else { var names = Array.from(picked.values()).map(function (n) { return n.split(' ')[0]; }).slice(0, 3).join(', '); start('group', ids, list.querySelector('[data-ic-gname]').value.trim() || names + (ids.length > 3 ? ' +' + (ids.length - 3) : '')); } }
     });
     function start(kind, ids, title) { api('create', { kind: kind, title: title, members: ids }, true).then(function (j) { location.href = 'internal_chat.php?chat=' + j.chat_id; }).catch(function (e) { toast(e.message, true); }); }
-    document.addEventListener('click', function (e) { var g = e.target.closest('[data-ic-tab-go]'); if (!g) return; e.preventDefault(); var b = list.querySelector('[data-mx-panel="' + g.getAttribute('data-ic-tab-go') + '"]'); if (b) { b.click(); b.scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
+    var peopleBox = list.querySelector('[data-ic-people]');
+    list.addEventListener('click', function (e) { var t = e.target.closest('[data-mx-panel]'); if (!t) return; list.querySelectorAll('[data-mx-panel]').forEach(function (x) { x.setAttribute('aria-selected', String(x === t)); }); peopleBox.hidden = t.getAttribute('data-mx-panel') === 'ann'; });
+    document.addEventListener('click', function (e) { var g = e.target.closest('[data-ic-tab-go]'); if (!g) return; e.preventDefault(); var b = list.querySelector('[data-mx-panel="people"]'); if (b) b.click(); peopleBox.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
     list.addEventListener('mx:switch', function (e) {
       var sw = e.target.closest('[data-ic-pref]'); if (!sw) return;
       var a = {}; list.querySelectorAll('[data-ic-pref]').forEach(function (x) { a[x.getAttribute('data-ic-pref')] = x.classList.contains('on') ? 1 : 0; });
@@ -105,7 +108,7 @@
     });
     var f = el('div', 'na-pf'); f.append(el('small', '', (p.closed ? 'Closed · ' : '') + p.voters + ' voted' + (p.multi ? ' · multiple choice' : '')));
     if (p.closed) f.append(el('span', 'sl-pill delivered', 'Decided'));
-    else if (p.can_close) { var c = el('button', 'mx-lnk', 'Close & decide'); c.type = 'button'; c.addEventListener('click', function () { if (confirm('Close this poll and post the decision?')) api('poll_close', { message_id: p.id }, true).then(function () { refreshPolls(); poll(); }).catch(function (e) { toast(e.message, true); }); }); f.append(c); }
+    else if (p.can_close) { var c = el('button', 'mx-lnk', 'Close & decide'); c.type = 'button'; c.addEventListener('click', function () { SL.ask('Close this poll? Nobody can vote any more and the result is posted here.', 'Close and decide', function () { api('poll_close', { message_id: p.id }, true).then(function () { refreshPolls(); poll(); }).catch(function (e) { toast(e.message, true); }); }, true); }); f.append(c); }
     n.append(f);
   }
   function refreshPolls() { if (!box.querySelector('[data-poll]')) return; api('polls', { chat_id: chatId }).then(function (j) { j.polls.forEach(drawPoll); }).catch(function () {}); }
@@ -116,6 +119,14 @@
   // Server-drawn poll buttons only have the index; one refresh wires them with live handlers.
   if (box.querySelector('[data-poll]')) refreshPolls();
   setInterval(function () { if (!document.hidden) refreshPolls(); }, 12000);
+
+  /* group settings (owner: name, people, close; member: leave) */
+  function manage(a, done) { a.chat_id = chatId; api('manage', a, true).then(function () { if (done) location.href = done; else location.reload(); }).catch(function (e) { toast(e.message, true); }); }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-ic-manage]'); if (b) manage({ action: b.getAttribute('data-ic-manage'), target: b.getAttribute('data-target') || 0 }, b.getAttribute('data-ic-manage') === 'leave' ? 'internal_chat.php' : ''); });
+  document.addEventListener('submit', function (e) {
+    var f = e.target; if (f.matches('[data-ic-rename]')) { e.preventDefault(); manage({ action: 'rename', title: f.elements.title.value.trim() }); }
+    if (f.matches('[data-ic-add]')) { e.preventDefault(); manage({ action: 'add', target: f.elements.target.value }); }
+  });
 
   if (!compose) return;
 
@@ -171,16 +182,12 @@
   });
 
   /* polls: create */
-  var pf = document.querySelector('[data-ic-poll-form]'), po = document.querySelector('[data-ic-poll-open]');
-  if (po && pf) {
-    po.addEventListener('click', function () { pf.hidden = !pf.hidden; if (!pf.hidden) pf.elements.question.focus(); });
-    pf.querySelector('[data-ic-poll-cancel]').addEventListener('click', function () { pf.hidden = true; pf.reset(); });
-    pf.addEventListener('submit', function (e) {
-      e.preventDefault(); var opts = Array.from(pf.querySelectorAll('[name="options[]"]')).map(function (i) { return i.value.trim(); }).filter(Boolean);
-      if (opts.length < 2) { toast('Add at least two options.', true); return; }
-      api('poll_create', { chat_id: chatId, question: pf.elements.question.value, options: opts, multi: pf.elements.multi.checked ? 1 : 0 }, true).then(function () { pf.hidden = true; pf.reset(); clearTimeout(timer); poll(); }).catch(function (err) { toast(err.message, true); });
-    });
-  }
+  document.addEventListener('submit', function (e) {
+    var pf = e.target.closest('[data-ic-poll-form]'); if (!pf) return; e.preventDefault();
+    var opts = Array.from(pf.querySelectorAll('[name="options[]"]')).map(function (i) { return i.value.trim(); }).filter(Boolean);
+    if (opts.length < 2) { toast('Add at least two choices', true); return; }
+    api('poll_create', { chat_id: chatId, question: pf.elements.question.value, options: opts, multi: pf.elements.multi.checked ? 1 : 0 }, true).then(function () { SL.sheetClose(); pf.reset(); clearTimeout(timer); poll(); }).catch(function (err) { toast(err.message, true); });
+  });
 
   /* AI: suggest replies, refine the draft */
   var sug = main.querySelector('[data-ic-sug]');
@@ -198,7 +205,7 @@
 
   /* look up a locker ID, tracking number, phone or e-mail */
   var look = main.querySelector('[data-ic-look]'), REF = /\b(?=[A-Z0-9-]*\d)(?=[A-Z0-9-]*[A-Z])[A-Z][A-Z0-9-]{3,19}\b|\+?\b\d{9,13}\b/gi;
-  function parcel(p) { var a = el('a', 'na-parc'); a.href = p.href; var rm = el('span', 'mx-rm'); rm.append(el('b', 'mono', p.trk), el('small', '', p.kind + ' · ' + p.date + ' · ' + p.kg + ' kg')); a.append(rm, el('span', 'sl-pill ' + (/deliver|ready/i.test(p.status) ? 'delivered' : 'transit'), p.status || '—')); return a; }
+  function parcel(p) { var a = el('a', 'na-parc'); a.href = p.href; var rm = el('span', 'mx-rm'); rm.append(el('b', 'mono', p.trk), el('small', '', p.kind + ' · ' + p.date + ' · ' + p.kg + ' ' + UNIT)); a.append(rm, el('span', 'sl-pill ' + (/deliver|ready/i.test(p.status) ? 'delivered' : 'transit'), p.status || '—')); return a; }
   function openInfo(q) {
     look.hidden = false; look.replaceChildren(el('small', 'na-up', 'Looking up ' + q + '…')); look.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     api('lookup', { q: q }).then(function (j) {
@@ -206,18 +213,20 @@
       var lh = el('div', 'na-lh'); lh.innerHTML = '<i class="ic ic-sm i-search" aria-hidden="true"></i>'; lh.append(el('small', '', 'Look up · ' + q)); look.append(lh);
       info.customers.forEach(function (c) {
         var lc = el('div', 'na-lc'), av = el('span', 'mx-ava na-avl', initials(c.name)), rm = el('div', 'mx-rm'); rm.append(el('b', '', c.name), el('small', '', 'Locker ' + (c.locker || '—') + (c.since ? ' · customer since ' + c.since : ''))); lc.append(av, rm); look.append(lc);
-        var facts = el('div', 'na-facts'); [['Phone', c.phone || '—'], ['E-mail', c.email || '—'], ['Air shipments', c.air], ['Sea packages', c.sea], ['Unpaid', money(c.owed)]].forEach(function (kv) { var d = el('div'); d.append(el('small', '', kv[0]), el('b', '', String(kv[1]))); facts.append(d); }); look.append(facts);
+        var facts = el('div', 'na-facts'); [['Phone', c.phone || '—'], ['E-mail', c.email || '—'], ['Air shipments', c.air], ['Sea packages', c.sea]].concat(FIN ? [['Unpaid', money(c.owed)]] : []).forEach(function (kv) { var d = el('div'); d.append(el('small', '', kv[0]), el('b', '', String(kv[1]))); facts.append(d); }); look.append(facts);
         if (c.recent.length) { look.append(el('small', 'na-up', 'Latest parcels')); c.recent.forEach(function (p) { look.append(parcel(p)); }); }
         var two = el('div', 'mx-two'), pr = el('a', 'mx-btn sec', 'Open full profile'); pr.href = c.href; var ins = el('button', 'mx-btn sec', 'Insert into message'); ins.type = 'button';
-        ins.addEventListener('click', function () { body.value = (body.value ? body.value + '\n' : '') + c.name + ' (locker ' + (c.locker || '—') + ', ' + (c.phone || 'no phone') + ') · ' + c.air + ' air, ' + c.sea + ' sea · unpaid ' + money(c.owed); look.hidden = true; body.focus(); });
+        ins.addEventListener('click', function () { body.value = (body.value ? body.value + '\n' : '') + c.name + ' (locker ' + (c.locker || '—') + ', ' + (c.phone || 'no phone') + ') · ' + c.air + ' air, ' + c.sea + ' sea' + (FIN ? ' · unpaid ' + money(c.owed) : ''); look.hidden = true; body.focus(); });
         two.append(pr, ins); look.append(two);
       });
       if (!info.customers.length && info.parcels.length) { look.append(el('small', 'na-up', 'Parcels')); info.parcels.forEach(function (p) { look.append(parcel(p)); }); }
       if (!info.customers.length && !info.parcels.length) look.append(el('small', 'na-up', 'Nothing found for ' + q + '. Try a locker ID, tracking number, phone or e-mail.'));
       var x = el('button', 'mx-lnk', 'Close'); x.type = 'button'; x.addEventListener('click', function () { look.hidden = true; }); look.append(x);
+      setTimeout(function () { look.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
     }).catch(function (e) { look.replaceChildren(el('small', 'na-up', e.message)); });
   }
   var lk = document.querySelector('[data-ic-lookup]');
-  if (lk) lk.addEventListener('click', function () { var sel = (body.value.match(REF) || [])[0] || ''; var q = prompt('Locker ID, tracking number, phone or e-mail', sel); if (q && q.trim()) openInfo(q.trim()); });
+  if (lk) lk.addEventListener('click', function () { var i = document.querySelector('[data-ic-look-form] [name="q"]'), m = (body.value.match(REF) || [])[0]; if (i && m) i.value = m; });
+  document.addEventListener('submit', function (e) { var f = e.target.closest('[data-ic-look-form]'); if (!f) return; e.preventDefault(); var q = f.elements.q.value.trim(); if (!q) return; SL.sheetClose(); openInfo(q); });
   toBottom();
 })();

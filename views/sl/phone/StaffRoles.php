@@ -4,6 +4,7 @@
  * (views/sl/data/staff.php sl_staffRolesData): search q, role filter, page; links and rights as on the web page.
  */
 require_once CDP_ROOT . '/views/sl/data/phone_people.php';
+require_once __DIR__ . '/_g.php';
 $slPhone['nav'] = 'staff';
 $personHref = function (array $r) use ($d): string {
     if ($r['driver'] && $d['canEdit'] && ($r['managed'] || $r['self'])) return 'drivers_edit.php?user=' . (int) $r['id'];
@@ -12,8 +13,9 @@ $personHref = function (array $r) use ($d): string {
 };
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-people.css')) ?>">
-<?= sl_phoneTop('Staff & roles', sl_num($d['total']) . ' staff accounts', ['back' => 'menu.php'], $d['hasLog'] ? sl_phoneIcon('clock', 'Staff activity', sl_route('StaffActivity')) : '') ?>
+<?= sl_gTop('Staff & roles', '', 'menu.php', [$d['hasLog'] ? ['icon' => 'activity', 'label' => 'Staff activity', 'href' => sl_route('StaffActivity')] : null]) ?>
 <main class="mx-body">
+<a class="mx-card mx-row" href="departments.php"><span class="mx-li"><i class="ic i-users" aria-hidden="true"></i></span><span class="mx-rm"><b>Preview each role’s app</b><small>See what every department sees</small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a>
 <nav class="mx-seg" aria-label="Staff and roles">
   <a class="on" aria-current="true" href="<?= h(sl_url(['role' => null, 'page' => null, 'q' => null, 'branch' => null])) ?>">Staff <?= sl_num($d['total']) ?></a>
   <?php if ($d['canPerms']): ?><a href="<?= h(sl_route('StaffPermissions')) ?>">Roles <?= count($d['byRole']) ?></a><?php endif; ?>

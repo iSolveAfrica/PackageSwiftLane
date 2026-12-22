@@ -81,6 +81,7 @@ function sl_freightHubData($user, $core): array
     if (!$d['ready']) {
         $d['kpis'] = [];
         $d['deps'] = [];
+        $d['arrs'] = [];
         $d['acts'] = [];
     } else {
         $air = sl_row("SELECT COUNT(*) AS n, COALESCE(SUM(capacity_booked),0) AS b FROM cdb_freight_schedules WHERE mode = 'air' AND status = 'in_transit'");
@@ -100,6 +101,12 @@ function sl_freightHubData($user, $core): array
             $cap = (float) $s->capacity_total;
             $pct = $cap > 0 ? sl_pct($s->capacity_booked, $cap) : 0;
             $d['deps'][] = ['id' => (int) $s->id, 'icon' => $s->mode === 'sea' ? 'i-ship' : 'i-plane', 't' => $s->voyage_no . ' · ' . $s->origin . ' → ' . $s->destination, 's' => sl_frWhen($s->departs_at) . ($s->cutoff_at ? ' · cut-off ' . sl_date($s->cutoff_at, 'D H:i') : '') . ($s->consolidation_ids ? ' · ' . $s->consolidation_ids : ''), 'fill' => sl_num($s->capacity_booked) . ' / ' . ($cap > 0 ? sl_num($cap) : '—'), 'w' => 'width:' . $pct . '%', 'hi' => $pct > 75 ? 'hi' : ''];
+        }
+        $d['arrs'] = []; // phone: what lands next
+        foreach (sl_rows("SELECT * FROM cdb_freight_schedules WHERE arrived_at IS NULL AND (status = 'in_transit' OR (status = 'delayed' AND departs_at < NOW())) ORDER BY arrives_at IS NULL, arrives_at LIMIT 4") as $s) {
+            $pred = sl_frPredict($s);
+            $st = sl_frSchedStatus($s->status);
+            $d['arrs'][] = ['id' => (int) $s->id, 'icon' => $s->mode === 'sea' ? 'i-ship' : 'i-plane', 't' => $s->voyage_no . ' · ' . $s->origin . ' → ' . $s->destination, 's' => 'Lands ' . ($pred['eta'] ?: sl_frWhen($s->arrives_at)) . ' · ' . sl_num($s->capacity_booked) . ' ' . sl_frUnit($s->capacity_unit), 'st' => $st[0], 'pc' => $st[1]];
         }
         $acts = [];
         foreach (sl_rows("SELECT id, title, entity_ref, type, severity, created_at FROM cdb_cargo_exceptions WHERE status IN ('open','in_progress') ORDER BY FIELD(severity,'urgent','high','medium','low'), created_at LIMIT 3") as $e) {
@@ -209,7 +216,7 @@ function sl_freightScheduleData($user, $core): array
         $cap = (float) $s->capacity_total;
         $pct = $cap > 0 ? sl_pct($s->capacity_booked, $cap) : 0;
         $pred = sl_frPredict($s);
-        $r = ['id' => (int) $s->id, 'n' => $s->voyage_no, 'icon' => $s->mode === 'sea' ? 'i-ship' : 'i-plane', 'route' => $s->origin . ' → ' . $s->destination . ($s->partner ? ' · ' . $s->partner : ($s->carrier_name ? ' · ' . $s->carrier_name : '')), 'dep' => sl_frWhen($s->departs_at), 'cut' => sl_frWhen($s->cutoff_at), 'fill' => sl_num($s->capacity_booked) . ' / ' . ($cap > 0 ? sl_num($cap) : '—') . ' ' . sl_frUnit($s->capacity_unit), 'w' => 'width:' . $pct . '%', 'hi' => $pct > 80 ? 'hi' : '', 'eta' => $s->arrived_at ? sl_frWhen($s->arrived_at) : ($pred['eta'] ?: sl_frWhen($s->arrives_at)), 'conf' => $pred['conf'], 'st' => $st[0], 'pc' => $st[1], 'cls' => $sel === (int) $s->id ? 'on' : '', 'href' => sl_url(['id' => (int) $s->id])];
+        $r = ['id' => (int) $s->id, 'n' => $s->voyage_no, 'icon' => $s->mode === 'sea' ? 'i-ship' : 'i-plane', 'route' => $s->origin . ' → ' . $s->destination . ($s->partner ? ' · ' . $s->partner : ($s->carrier_name ? ' · ' . $s->carrier_name : '')), 'dep' => sl_frWhen($s->departs_at), 'cut' => sl_frWhen($s->cutoff_at), 'fill' => sl_num($s->capacity_booked) . ' / ' . ($cap > 0 ? sl_num($cap) : '—') . ' ' . sl_frUnit($s->capacity_unit), 'w' => 'width:' . $pct . '%', 'hi' => $pct > 80 ? 'hi' : '', 'eta' => $s->arrived_at ? sl_frWhen($s->arrived_at) : ($pred['eta'] ?: sl_frWhen($s->arrives_at)), 'conf' => $pred['conf'], 'st' => $st[0], 'pc' => $st[1], 'cls' => $sel === (int) $s->id ? 'on' : '', 'href' => sl_url(['id' => (int) $s->id]), 'mode' => $s->mode, 'status' => $s->status, 'left' => $s->departs_at && strtotime($s->departs_at) < time()];
         $d['rows'][] = $r;
         if ($first === null) $first = $s;
     }

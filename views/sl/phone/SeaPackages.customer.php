@@ -18,17 +18,13 @@ $keep = array_filter(['q' => $d['q'], 'status' => $d['status'] ?: null, 'contain
 $byCon = $d['view'] === 'container';
 $conName = [];
 foreach ($d['containers'] as $c) $conName[(int) $c->consolidate_id] = $c->c_prefix . $c->c_no;
-$pct = function (array $r): int {
-    if ($r['done']) return 100;
-    $s = strtolower($r['st']);
-    if (str_contains($s, 'ready')) return 80;
-    if (str_contains($s, 'port') || str_contains($s, 'arrived') || str_contains($s, 'custom')) return 70;
-    if ($r['stCls'] === 'transit' || str_contains($s, 'transit') || str_contains($s, 'sea') || str_contains($s, 'shipped')) return 50;
-    if ($r['inCon'] || str_contains($s, 'load')) return 30;
-    return 15;
-};
-$pill = fn(array $r): string => $r['done'] ? 'delivered' : (str_contains(strtolower($r['st']), 'ready') ? 'delivered' : ($r['stCls'] ?: 'plain'));
-$stCls = fn(array $r): string => $r['done'] || str_contains(strtolower($r['st']), 'ready') ? 'ok' : ($r['unpaid'] ? 'bad' : (in_array($r['stCls'], ['sorting', 'pending'], true) ? 'gr' : ''));
+// Words and progress of the customer journey (helpers/sl_auth.php), not the staff status names.
+foreach ($d['rows'] as &$row) $row['st'] = sl_customerStatus((int) $row['stId'], $row['st'])['label'];
+unset($row);
+$isReady = fn(array $r): bool => in_array((int) $r['stId'], [6, 32], true);
+$pct = fn(array $r): int => $r['done'] ? 100 : sl_customerProgress((int) $r['stId']);
+$pill = fn(array $r): string => $r['done'] || $isReady($r) ? 'delivered' : ($r['stCls'] ?: 'plain');
+$stCls = fn(array $r): string => $r['done'] || $isReady($r) ? 'ok' : ($r['unpaid'] ? 'bad' : (in_array($r['stCls'], ['sorting', 'pending'], true) ? 'gr' : ''));
 // Container groups (ETA from the container's own date), newest first, loose packages last.
 $groups = [];
 foreach ($d['rows'] as $r) $groups[$r['boxId']][] = $r;
@@ -43,7 +39,9 @@ if ($groups) {
 }
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cust-parcels.css')) ?>">
-<?= sl_phoneTop('My Packages', '', ['back' => sl_route('MyParcels')], sl_phoneIcon('help', 'Get help', 'support.php')) ?>
+<?php require_once __DIR__ . '/_ca_more.php'; ?>
+<?= sl_caCss() ?>
+<?= sl_phoneTop('My Packages', '', ['back' => sl_route('MyParcels')], sl_caMore([], 'My packages')) ?>
 <main class="mx-body">
 <section class="mx-k c3">
 <?= sl_mxKpi('ship', 'Active', sl_num((int) $d['open']), (int) $d['open'] > 0 ? 'on the water or at port' : 'nothing moving') ?>
@@ -65,8 +63,12 @@ if ($groups) {
 <div class="b1-grid3"><div><small>Items</small><b><?= h($r['items'] . ($r['items'] === 1 ? ' box' : ' boxes')) ?></b></div><div><small>Weight</small><b><?= h($r['w']) ?></b></div><div><small>Total</small><b><?= h($r['amt']) ?></b></div></div>
 <?php if ($r['inCon']): ?><small class="mx-note" style="margin-top:-2px">In container <?= h($r['box']) ?><?php $n = count($groups[$r['boxId']] ?? []) - 1; if ($n > 0): ?> with <?= $n ?> other package<?= $n === 1 ? '' : 's' ?> of yours<?php endif; ?></small><?php endif; ?>
 <div class="b1-pbar" role="img" aria-label="<?= $p ?>% of the way"><i class="<?= $p >= 100 ? 'ok' : '' ?>" style="width:<?= $p ?>%"></i></div>
-<div class="b1-pf"><span><?= h($r['paid'] ? 'Paid' . ($r['pay'] !== 'Paid' ? ' · ' . $r['pay'] : '') : $r['pay']) ?></span><a href="#more-<?= (int) $r['id'] ?>"><i class="ic ic-sm i-more" aria-hidden="true"></i>More</a></div></div>
-<section class="mx-card mx-sheet" id="more-<?= (int) $r['id'] ?>"><div class="mx-grab" aria-hidden="true"></div><b class="mx-sht"><?= h($r['trk']) ?></b><a class="mx-row" href="<?= h($view) ?>"><span class="mx-li"><i class="ic i-eye" aria-hidden="true"></i></span><span class="mx-rm"><b>View details</b></span></a><?php if ($r['canCode'] || str_contains(strtolower($r['st']), 'ready')): ?><a class="mx-row" href="<?= h(sl_route('PickupCodes')) ?>"><span class="mx-li"><i class="ic i-key" aria-hidden="true"></i></span><span class="mx-rm"><b>Pickup code</b></span></a><?php endif; ?><?php if ($r['unpaid']): ?><a class="mx-row" href="add_payment_gateways_package.php?id_order=<?= (int) $r['id'] ?>"><span class="mx-li"><i class="ic i-card" aria-hidden="true"></i></span><span class="mx-rm"><b>Pay now</b></span></a><?php endif; ?><a class="mx-row" href="<?= h($view . '&journey=1') ?>"><span class="mx-li"><i class="ic i-route" aria-hidden="true"></i></span><span class="mx-rm"><b>Full journey</b></span></a></section>
+<div class="b1-pf"><span><?= h($r['paid'] ? 'Paid' . ($r['pay'] !== 'Paid' ? ' · ' . $r['pay'] : '') : $r['pay']) ?></span><button type="button" class="v2-tl" data-sheet="pk-<?= (int) $r['id'] ?>" aria-haspopup="dialog" aria-label="More for <?= h($r['trk']) ?>"><i class="ic ic-sm i-more" aria-hidden="true"></i>More</button></div></div>
+<?php $sh = [['icon' => 'eye', 'label' => 'View details', 'href' => $view]];
+if ($r['canCode'] || $isReady($r)) $sh[] = ['icon' => 'key', 'label' => 'Pickup code', 'href' => sl_route('PickupCodes')];
+if ($r['unpaid']) $sh[] = ['icon' => 'card', 'label' => 'Pay now', 'href' => 'add_payment_gateways_package.php?id_order=' . (int) $r['id']];
+$sh[] = ['icon' => 'route', 'label' => 'Full journey', 'href' => $view . '&journey=1'];
+sl_phoneSheet('pk-' . (int) $r['id'], $r['trk'], implode('', array_map('sl_phoneSheetRow', $sh))); ?>
 <?php endforeach; endif; ?>
 <?php if (!$d['rows']): ?>
 <?= sl_mxEmpty('ship', $d['q'] !== '' || $d['status'] || $d['container'] ? 'No matching packages' : 'No sea packages yet', $d['q'] !== '' || $d['status'] || $d['container'] ? 'Try another package number or clear the filters.' : 'Your sea packages appear here as soon as one is registered for you.') ?>

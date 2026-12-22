@@ -4,6 +4,8 @@
  * label document (print_label_ship.php, same id/size/copies); Share uses the phone's share sheet (data-mx-share, mx.js);
  * "Save to phone" opens the document to save it as PDF from the browser.
  */
+require_once __DIR__ . '/_cmore.php';
+require_once CDP_ROOT . '/helpers/sl_phone_tools.php';
 $slPhone['tab'] = 'Parcels';
 $l = $d['label'] ?? null;
 $size = (string) ($d['size'] ?? '46');
@@ -11,7 +13,7 @@ $copies = (int) ($d['copies'] ?? 1);
 $url = fn(array $p) => sl_url($p);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cship.css')) ?>">
-<?= sl_phoneTop('Shipping label', '', ['back' => $d['back'] ?? sl_route('MyParcels')], sl_phoneIcon('help', 'Get help', 'support.php')) ?>
+<?= sl_phoneTop('Shipping label', '', ['back' => $d['back'] ?? sl_route('MyParcels')], sl_phoneIcon('help', 'Get help', sl_phoneHelpUrl())) ?>
 <main class="mx-body">
 <?php if (!$l): ?>
 <?= sl_mxEmpty('print', 'No label to show', 'Only your own shipments can be printed.', 'My parcels', sl_route('MyParcels')) ?>
@@ -22,7 +24,7 @@ $url = fn(array $p) => sl_url($p);
 <section class="b1-lbl s46" aria-label="4 by 6 inch label preview">
 <div class="b1-lh"><span><?= h(mb_strtoupper($l['site'])) ?> · <?= h($l['mode']) ?></span><small>PIECE 1/<?= (int) $l['pieces'] ?></small></div>
 <div class="b1-lr"><div><small>Deliver to</small><b><?= h($l['name']) ?></b><?php if ($l['addr'] !== ''): ?><span><?= h($l['addr']) ?></span><?php endif; ?><span><?= h($l['to']) ?><?= $l['phone'] !== '' ? ' · ' . h($l['phone']) : '' ?></span></div><div><?= $d['qr'] ?></div></div>
-<div class="b1-lr"><div><small>From</small><span><?= h($l['sender'] !== '' ? $l['sender'] : $l['hub']) ?></span><?php if ($l['from'] !== '' || $l['hubAddr'] !== ''): ?><span><?= h($l['hubAddr'] !== '' ? $l['hubAddr'] : $l['from']) ?></span><?php endif; ?></div><div style="flex-direction:column;gap:0"><small>Locker</small><b style="font-size:16px"><?= h($l['locker'] !== '' ? $l['locker'] : '—') ?></b></div></div>
+<div class="b1-lr"><div><small>From</small><span><?= h($l['sender'] !== '' ? $l['sender'] : $l['hub']) ?></span><?php if ($l['from'] !== '' || $l['hubAddr'] !== ''): ?><span><?= h($l['hubAddr'] !== '' ? $l['hubAddr'] : $l['from']) ?></span><?php endif; ?></div><div style="flex-direction:column;gap:0"><small>Locker</small><b style="font-size:16px;white-space:nowrap"><?= h($l['locker'] !== '' ? $l['locker'] : '—') ?></b></div></div>
 <div class="b1-lbc"><?= $d['bcBig'] ?><b><?= h($l['track']) ?></b></div>
 <div class="b1-lf"><span><?= h(mb_strtoupper($l['weight'] . ' · ' . $l['mode'] . ($l['svc'] !== '' ? ' ' . $l['svc'] : ''))) ?></span><span><?= h($d['date']) ?></span></div>
 </section>

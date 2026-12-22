@@ -9,7 +9,8 @@
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 require_once __DIR__ . '/_nb.php';
-$slPhone['tab'] = '';
+require_once __DIR__ . '/_e.php';
+$slPhone['tab'] = 'Menu';
 $ajax = $d['ajax'];
 $tab = $d['tab'];
 $riders = array_values($d['riders'] ?? []);
@@ -47,7 +48,8 @@ $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], SL_NB_SCRIPTS);
 $mapCfg = ['depot' => $d['map']['depot'], 'routes' => $d['map']['routes'], 'riders' => $d['map']['riders'], 'stops' => []];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nb.css')) ?>">
-<?= sl_phoneTop('Route planner', 'Last-mile delivery · ' . $d['dateLabel'], ['back' => 'menu.php'], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_eCss() ?>
+<?= sl_phoneTop('Route planner', 'Last-mile delivery · ' . $d['dateLabel'], ['back' => 'menu.php'], sl_phoneMore(sl_eMoreRows('Route planner'))) ?>
 <main class="mx-body">
 <?php if (empty($d['ready'])): ?>
 <?= sl_mxEmpty('route', 'The route planner is not ready', 'Its tables could not be created. Ask a developer to run the delivery migrations.') ?>
@@ -63,8 +65,8 @@ $mapCfg = ['depot' => $d['map']['depot'], 'routes' => $d['map']['routes'], 'ride
 <?php if ($tab === 'plan'): ?>
 <form class="mx-card mx-form" data-sl-form action="<?= h($ajax) ?>" data-sl-reload><input type="hidden" name="op" value="propose"><input type="hidden" name="date" value="<?= h($d['date']) ?>">
 <div class="mx-two"><label class="mx-f"><small>Day</small><input class="mx-in" type="date" name="day" value="<?= h($d['date']) ?>" aria-label="Day" onchange="location.href='<?= h(sl_url(['date' => '__D__', 'rider' => null])) ?>'.replace('__D__', this.value)"></label>
-<label class="mx-f"><small>Start place</small><select class="mx-in" name="start_id"><?php foreach ($d['starts'] as $sp): ?><option value="<?= h($sp['id']) ?>"<?= (string) $sp['id'] === (string) $d['startId'] ? ' selected' : '' ?>><?= h($sp['label']) ?></option><?php endforeach; ?></select></label></div>
-<label class="mx-f"><small>Goal</small><div class="mx-fseg"><?php foreach (['fill' => 'Fewest riders, fullest loads', 'balance' => 'Balance work'] as $mk => $ml): ?><label class="<?= ($d['fillMode'] ?? 'fill') === $mk ? 'on' : '' ?>"><input type="radio" name="mode" value="<?= $mk ?>"<?= ($d['fillMode'] ?? 'fill') === $mk ? ' checked' : '' ?> style="position:absolute;opacity:0;width:0;height:0" data-nb-radio><?= h($ml) ?></label><?php endforeach; ?></div></label>
+<label class="mx-f"><small>Start place</small><span class="e-sel"><select class="mx-in" name="start_id"><?php foreach ($d['starts'] as $sp): ?><option value="<?= h($sp['id']) ?>"<?= (string) $sp['id'] === (string) $d['startId'] ? ' selected' : '' ?>><?= h($sp['label']) ?></option><?php endforeach; ?></select></span></label></div>
+<div class="mx-f"><small>Goal</small><div class="mx-fseg e-fseg" role="group" aria-label="Goal"><?php foreach (['fill' => 'Fewest riders, fullest loads', 'balance' => 'Balance work'] as $mk => $ml): ?><label class="<?= ($d['fillMode'] ?? 'fill') === $mk ? 'on' : '' ?>"><input type="radio" name="mode" value="<?= $mk ?>"<?= ($d['fillMode'] ?? 'fill') === $mk ? ' checked' : '' ?> style="position:absolute;opacity:0;width:0;height:0" data-nb-radio><?= h($ml) ?></label><?php endforeach; ?></div></div>
 <?php foreach ($riders as $r): if ($r['locked']): ?><input type="hidden" name="lock[]" value="<?= (int) $r['id'] ?>"><?php endif; endforeach; ?>
 <button type="submit" class="mx-btn sec"<?= $d['date'] < date('Y-m-d') ? ' disabled' : '' ?>><i class="ic ic-sm i-wand" aria-hidden="true"></i><?= $plan ? 'Re-run auto-allocate' : 'Auto-allocate' ?></button>
 </form>
@@ -84,7 +86,7 @@ $mapCfg = ['depot' => $d['map']['depot'], 'routes' => $d['map']['routes'], 'ride
 <div class="nb-tags"><button type="button" class="nb-tag nb-tagbtn" data-sl-action="<?= h($ajax) ?>" data-p-op="lock" data-p-plan_id="<?= (int) $plan['id'] ?>" data-p-driver_id="<?= (int) $r['id'] ?>" data-p-locked="<?= $r['locked'] ? '0' : '1' ?>" data-sl-reload><?= $r['locked'] ? 'Unlock' : 'Lock this set' ?></button></div><?php endif; ?>
 </section>
 <?php endforeach; else: ?>
-<?= sl_mxEmpty('scooter', 'No riders on duty', 'Riders and their vehicles are set up under Riders.', 'Riders', sl_route('Drivers')) ?>
+<?= sl_mxEmpty('scooter', 'No riders on duty', 'Riders and their vehicles are set up under Riders.', sl_phoneMayOpen(sl_route('Drivers')) ? 'Riders' : '', sl_route('Drivers')) ?>
 <?php endif; ?>
 <?php if ($block): ?><div class="mx-ban bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Some stops do not suit their rider’s vehicle or a rider is far over capacity. Move them, or re-run auto-allocate, before confirming.</span></div><?php endif; ?>
 <?php if ($plan): $pr = array_filter($riders, fn($r) => $r['route']); $imp = $pr ? array_sum(array_map(fn($r) => $r['route']['improved'], $pr)) / count($pr) : 0; $lateFixed = array_sum(array_map(fn($r) => $r['route']['late_fixed'], $pr)); ?>
@@ -151,7 +153,7 @@ $mapCfg = ['depot' => $d['map']['depot'], 'routes' => $d['map']['routes'], 'ride
 </section>
 <?php endforeach; ?>
 <?php if ($sel): $veh = $sel['vehicle']; ?>
-<?= sl_mxSec('Vehicle · ' . $sel['name'], 'Rider', sl_route('RiderDetail', ['id' => $sel['id']])) ?>
+<?= sl_mxSec('Vehicle · ' . $sel['name'], sl_phoneMayOpen(sl_route('RiderDetail')) ? 'Rider' : '', sl_route('RiderDetail', ['id' => $sel['id']])) ?>
 <section class="mx-card mx-kv"><div><span><i class="ic ic-sm i-tag" aria-hidden="true"></i>Type</span><b><?= h($veh['typeLabel']) ?><?= $veh['make'] !== '' ? ' · ' . h($veh['make']) : '' ?></b></div><div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Number plate</span><b><?= h($veh['plate'] ?: 'Not recorded') ?></b></div><div><span><i class="ic ic-sm i-card" aria-hidden="true"></i>Payload</span><b><?= $veh['max_kg'] ? $fmtKg($veh['max_kg']) . ' kg' : 'Not set' ?></b></div><div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Load volume</span><b><?= $veh['max_l'] ? (int) $veh['max_l'] . ' L' : 'Not set' ?></b></div><div><span><i class="ic ic-sm i-box" aria-hidden="true"></i>Most pieces</span><b><?= $veh['max_n'] ? (int) $veh['max_n'] : 'Not set' ?></b></div><div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Takes</span><b><?= h(implode(' · ', array_filter([$veh['fragile'] ? 'Fragile' : '', $veh['cold'] ? 'Cold box' : '', $veh['hv'] ? 'High value' : ''])) ?: 'Standard parcels') ?></b></div></section>
 <?php if (!empty($sel['inventory'])): ?><section class="mx-card mx-mts"><?php foreach ($sel['inventory']['cells'] as [$cl, $cn, $cc]): ?><div class="mx-mt"><div><span><?= h($cl) ?></span><b><?= (int) $cn ?></b></div><span class="mx-trk"><i class="<?= $cc === 'delivered' ? 'ok' : 'or' ?>" style="width:<?= $sel['inventory']['total'] ? max(2, (int) round($cn / $sel['inventory']['total'] * 100)) : 0 ?>%"></i></span></div><?php endforeach; ?></section><?php endif; ?>
 <?php endif; ?>
@@ -168,10 +170,9 @@ $mapCfg = ['depot' => $d['map']['depot'], 'routes' => $d['map']['routes'], 'ride
 <?php elseif ($tab === 'settings'): $sf = $d['settingsForm'] ?? []; ?>
 <?= sl_mxSec('Planner settings') ?>
 <?php if (!empty($sf)): ?>
-<section class="mx-card mx-kv"><?php foreach ($sf as $k => $vv): if (is_array($vv)) continue; ?><div><span><i class="ic ic-sm i-info" aria-hidden="true"></i><?= h(ucfirst(str_replace('_', ' ', (string) $k))) ?></span><b><?= h((string) $vv) ?></b></div><?php endforeach; ?></section>
+<section class="mx-card mx-kv"><div><span><i class="ic ic-sm i-route" aria-hidden="true"></i>Goal</span><b><?= ($sf['fill_mode'] ?? 'fill') === 'balance' ? 'Balance work' : 'Fewest riders, fullest loads' ?></b></div><?php foreach ((array) ($sf['fields'] ?? []) as $fd): ?><div><span><i class="ic ic-sm i-clock" aria-hidden="true"></i><?= h(trim((string) $fd[1], '…')) ?></span><b><?= h((string) $fd[2]) ?></b></div><?php endforeach; ?></section>
 <?php endif; ?>
 <p class="mx-note"><?= !empty($d['canSettings']) ? 'Settings are edited on a computer: the planner page has the full form (start places, speeds and vehicle defaults).' : 'Settings apply to every agency and are changed by head-office managers on a computer.' ?></p>
 <?php endif; ?>
 <?php endif; ?>
-<?= sl_nbMore('Route planner') ?>
 </main>

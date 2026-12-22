@@ -4,6 +4,7 @@
  * (helpers/comms_surveys.php cdp_surveyFormFor) in the design's rating grid, quick chips and comment box.
  * Answers post back to survey.php as a[key] (cdp_surveySubmit); three states: form, thank you, link expired.
  */
+require_once __DIR__ . '/_cmore.php';
 $slPhone['nav'] = 'none';
 $slPhone['cls'] = 'mx-bare';
 $state = (string) ($d['state'] ?? 'expired');
@@ -52,7 +53,7 @@ $nQ = count($qs);
 <?php if ($err !== ''): ?><small class="mx-vh bad" role="alert"><?= h($err) ?></small><?php endif; ?>
 </section>
 <?php endforeach; ?>
-<div class="mx-btns"><button class="mx-btn b4-b" type="submit"><i class="ic ic-sm i-send" aria-hidden="true"></i>Send feedback</button></div>
+<div class="mx-btns"><button class="mx-btn b4-b go" type="submit"><i class="ic ic-sm i-send" aria-hidden="true"></i>Send feedback</button></div>
 </form>
 <?php if (!empty($d['whatsapp'])): ?><div class="b4-wa"><i class="ic ic-sm i-message" aria-hidden="true"></i><span>You can also reply <b>1–5</b> on WhatsApp to the message we sent you.</span></div><?php endif; ?>
 </div>

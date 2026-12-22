@@ -1,0 +1,14 @@
+/* Rider stop screens (hold, problem, return, sent, collect, location, proof, scan check): what the phone kit has no class for. */
+.mx.rs-r .rk-f{display:flex;flex-direction:column;gap:12px;min-width:0}
+.mx.rs-r .rk-f[hidden]{display:none}
+.mx.rs-r .rk-f textarea.ro-in{min-height:88px}
+.mx.rs-r .rk-cb{border:0;background:none;padding:0;width:44px;height:44px;display:grid;place-items:center;flex:none;cursor:pointer}
+.mx.rs-r .rk-w{white-space:normal;overflow-wrap:anywhere}
+.mx.rs-r .rk-w b,.mx.rs-r .rk-w small{white-space:normal;overflow-wrap:anywhere}
+.mx.rs-r .rk-th{width:44px;height:44px;border-radius:calc(12px*var(--rd,1));object-fit:cover;flex:none;display:block;background:var(--active)}
+.mx.rs-r .v2-ba b{overflow-wrap:anywhere}
+.mx.rs-r .v2-vf .fr svg rect{fill:currentColor}
+.mx.rs-r .v2-next .sl-pill{flex:none}
+.mx.rs-r .rk-res{display:flex;flex-direction:column;gap:12px}
+.mx.rs-r .rk-res[hidden]{display:none}
+.mx.rs-r .mx-btns .mx-btn:disabled{opacity:1;background:var(--active);color:var(--muted)}

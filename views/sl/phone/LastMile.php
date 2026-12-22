@@ -4,6 +4,7 @@
  * (views/sl/data/lastmile.php sl_lastMileData). Read-only here; zone edits stay on the web page.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once CDP_ROOT . '/views/sl/phone/_desk.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
 $k = $d['kpis'];
@@ -17,11 +18,11 @@ $tiles = [[$k[1], ''], [$k[2], 'warn'], [$k[0], ''], [$k[3], '']];
 $zoneMax = max(1, ...array_map(fn($z) => (int) $z['open'], $d['zones'] ?: [['open' => 0]]));
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-centres.css')) ?>">
-<?= sl_phoneTop('Last-mile delivery', '', ['back' => 'menu.php'], sl_phoneIcon('route', 'Delivery tracking', sl_route('DeliveryTracking'))) ?>
+<?= sl_phoneTop('Last-mile delivery', '', ['back' => 'menu.php'], sl_deskMore([...($user->cdp_hasPermission(['dispatch_riders', 'assign_drivers', 'assign_driver_pickup']) ? [['icon' => 'layers', 'label' => 'Dispatch queues', 'href' => 'dispatch_queues.php'], ['icon' => 'clock', 'label' => 'Running late', 'href' => 'rider_sla.php']] : []), ['icon' => 'route', 'label' => 'Delivery tracking', 'href' => sl_route('DeliveryTracking')], ['icon' => 'wheel', 'label' => 'Dispatch board', 'href' => sl_route('RiderDispatch')]])) ?>
 <main class="mx-body">
 <section class="mx-k c2">
 <?php foreach ($tiles as [$t, $cls]): ?>
-  <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm <?= h($t['icon']) ?>" aria-hidden="true"></i></span><small><?= h($t['l']) ?></small></div><b><?= h($t['v']) ?></b><em class="<?= h($cls) ?>"><?= h($t['s']) ?></em><?= $sp($t['sp']) ?></div>
+  <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm <?= h($t['icon']) ?>" aria-hidden="true"></i></span><small><?= h(['Failed attempts today' => 'Failed today', 'Out for delivery' => 'Out now'][$t['l']] ?? $t['l']) ?></small></div><b><?= h($t['v']) ?></b><em class="<?= h($cls) ?>"><?= h($t['s']) ?></em><?= $sp($t['sp']) ?></div>
 <?php endforeach; ?>
 </section>
 <?= sl_mxSec('Open parcels by zone') ?>
@@ -41,7 +42,7 @@ $zoneMax = max(1, ...array_map(fn($z) => (int) $z['open'], $d['zones'] ?: [['ope
 <?= sl_mxSec('Riders today', 'Dispatch', sl_route('RiderDispatch')) ?>
 <section class="mx-card mx-list">
 <?php foreach (array_slice($d['riderList'], 0, 8) as $r): ?>
-<a class="mx-row" href="<?= h($r['detail']) ?>"><span class="mx-ava"><?= h(sl_initials($r['name'])) ?></span><span class="mx-rm"><b><?= h($r['name']) ?></b><small><?= (int) $r['open'] ?> open · <?= (int) $r['done'] ?> delivered<?= $r['fail'] ? ' · ' . (int) $r['fail'] . ' failed' : '' ?></small></span><?php if ($r['codN']): ?><span class="mx-rr"><b><?= h(sl_money($r['cod'])) ?></b><small>COD</small></span><?php endif; ?></a>
+<<?= sl_phoneTag($r['detail']) ?> class="mx-row"><span class="mx-ava"><?= h(sl_initials($r['name'])) ?></span><span class="mx-rm"><b><?= h($r['name']) ?></b><small><?= (int) $r['open'] ?> open · <?= (int) $r['done'] ?> delivered<?= $r['fail'] ? ' · ' . (int) $r['fail'] . ' failed' : '' ?></small></span><?php if ($r['codN']): ?><span class="mx-rr"><b><?= h(sl_money($r['cod'])) ?></b><small>COD</small></span><?php endif; ?></<?= sl_phoneTagEnd($r['detail']) ?>>
 <?php endforeach; ?>
 </section>
 <?php endif; ?>
@@ -54,9 +55,11 @@ $zoneMax = max(1, ...array_map(fn($z) => (int) $z['open'], $d['zones'] ?: [['ope
 </section>
 <?php endif; ?>
 <section class="mx-card mx-list">
+<?php if ($user->cdp_hasPermission('view_freight')): ?>  <?= sl_mxRow('users', 'Partner couriers', 'Carriers that take parcels for us', '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>', sl_route('FreightPartners')) ?>
+<?php endif; ?>
   <a class="mx-row" href="<?= h(sl_route('RiderSettings')) ?>"><span class="mx-li"><i class="ic i-sliders" aria-hidden="true"></i></span><span class="mx-rm"><b>Rider fees</b><small>Fee per delivery and the rider's share</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
 <?php if ($d['canManage']): ?>
-  <a class="mx-row" href="delivery_settings.php"><span class="mx-li"><i class="ic i-pin" aria-hidden="true"></i></span><span class="mx-rm"><b>Delivery settings</b><small>Pricing, zones and Maps</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
+<?php if (sl_phoneMayOpen('delivery_settings.php')): ?>  <a class="mx-row" href="delivery_settings.php"><span class="mx-li"><i class="ic i-pin" aria-hidden="true"></i></span><span class="mx-rm"><b>Delivery settings</b><small>Pricing, zones and Maps</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endif; ?>
 <?php endif; ?>
 </section>
 </main>

@@ -60,7 +60,8 @@ function sl_protectedMap(): array
         if ($u !== '') $map['scripts'][strtok(basename($u), '?')] ??= 'developer';
     }
     // pages of these areas that are not in the menu
-    foreach (['dev_access.php' => 'developer', 'dev_console.php' => 'developer', 'accounting_reports.php' => 'finance', 'accounting.php' => 'finance'] as $s => $a) $map['scripts'][$s] ??= $a;
+    foreach (['dev_access.php' => 'developer', 'dev_console.php' => 'developer', 'accounting_reports.php' => 'finance', 'accounting.php' => 'finance',
+        'expenses_bills.php' => 'finance', 'dev_more.php' => 'developer', 'dev_voice.php' => 'developer', 'dev_release.php' => 'developer', 'dev_performance.php' => 'developer', 'iso_readiness.php' => 'developer'] as $s => $a) $map['scripts'][$s] ??= $a;
     unset($map['scripts']['index.php'], $map['scripts'][''], $map['scripts']['#']);
     return $map;
 }
@@ -98,7 +99,8 @@ function sl_protectedLog(string $area, string $action, string $outcome, string $
  */
 function sl_protectedGuard(string $area, string $title = ''): void
 {
-    if ($area === '' || PHP_SAPI === 'cli') return;
+    static $asking = false; // drawing the password question itself (it is followed by exit): do not guard it again
+    if ($area === '' || PHP_SAPI === 'cli' || $asking) return;
     if (!headers_sent()) {
         header('Cache-Control: no-store, no-cache, must-revalidate, private');
         header('Pragma: no-cache');
@@ -122,6 +124,16 @@ function sl_protectedGuard(string $area, string $title = ''): void
     if (!function_exists('cdp_csrf_token')) require_once __DIR__ . '/csrf.php';
     $csrf = cdp_csrf_token(); $csrfParam = function_exists('cdp_csrf_param') ? cdp_csrf_param() : 'csrf_token';
     http_response_code(401);
+    // On a phone the same question inside the app frame (views/sl/phone/ProtectedUnlock.php); $asking keeps the question from guarding itself.
+    if (function_exists('sl_render') && ($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '') !== 'iframe' && ($_GET['embed'] ?? '') === '') {
+        require_once CDP_ROOT . '/helpers/sl_phone.php';
+        if (sl_phoneView('ProtectedUnlock') !== '') {
+            $GLOBALS['slProtected'] = ''; // no strip or idle timer on the question itself
+            $asking = true;
+            sl_render('ProtectedUnlock', ['title' => 'Protected area'], compact('area', 'label', 'name', 'back', 'csrf', 'csrfParam'));
+            exit;
+        }
+    }
     include CDP_ROOT . '/views/sl/inc/protected_unlock.php';
     exit;
 }

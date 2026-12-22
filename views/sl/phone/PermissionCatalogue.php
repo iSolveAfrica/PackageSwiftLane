@@ -5,6 +5,7 @@
  * ajax/sl/staff_access_ajax.php (op=role_cell, role, action, value) like the web cells; "Add" for a missing
  * action is op=catalogue_add; Rescan is the web page's ?rescan=1. Search, kind and chips filter in the browser.
  */
+require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
 $kindIcon = ['View' => 'eye', 'Create' => 'plus', 'Edit' => 'edit', 'Delete' => 'trash', 'Export' => 'download', 'Other' => 'sliders'];
@@ -13,11 +14,11 @@ $staffRoles = count(array_filter($d['roles'], fn($r) => !$r['client']));
 $short = function (string $name): string {
     $w = preg_split('/[\s\-_\/]+/', trim($name)) ?: [];
     if (count($w) > 1) return mb_strtoupper(mb_substr($w[0], 0, 1) . mb_substr($w[1], 0, 1) . (isset($w[2]) ? mb_substr($w[2], 0, 1) : ''));
-    return mb_convert_case(mb_substr($name, 0, 4), MB_CASE_TITLE, 'UTF-8');
+    return mb_convert_case(stripos($name, 'admin') === 0 ? 'Admin' : mb_substr($name, 0, 8), MB_CASE_TITLE, 'UTF-8');
 };
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
-<?= sl_phoneTop('Permission catalogue', '', ['back' => sl_route('SettingsHub')], sl_phoneIcon('more', 'Open the full page', sl_url(['view' => 'web']))) ?>
+<?= sl_phoneTop('Permission catalogue', '', ['back' => sl_route('SettingsHub')], sl_phSetMore()) ?>
 <main class="mx-body ndp" data-pc-phone>
 <section class="mx-k c2">
 <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-key" aria-hidden="true"></i></span><small>Actions</small></div><b><?= (int) $d['total'] ?></b><em><?= count($d['mods']) ?> modules</em></div>
@@ -29,7 +30,7 @@ $short = function (string $name): string {
 <p class="mx-note">Every action in the system: what it allows, where it is checked and who has it.<?= $d['canEdit'] ? ' Tick a box to give a role that action.' : '' ?></p>
 <div class="mx-srch"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" aria-label="Search actions… e.g. delete, invoice, payroll" placeholder="Search actions… e.g. delete, invoice, payroll" data-pc-q></label></div>
 <div class="mx-seg" role="tablist" aria-label="Kind"><button type="button" role="tab" class="on" aria-selected="true" data-pc-kind="">All</button><?php foreach ($kindIcon as $k => $ic): if (empty($d['kinds'][$k])) continue; ?><button type="button" role="tab" aria-selected="false" data-pc-kind="<?= h($k) ?>"><?= h($k) ?></button><?php endforeach; ?></div>
-<div class="mx-chips"><label><input type="checkbox" data-pc-high>High risk only</label><label><input type="checkbox" data-pc-norole>Given to no role</label><label><input type="checkbox" data-pc-nocode>Not checked in code</label><label style="padding:0 6px 0 13px"><select data-pc-mod aria-label="Module" style="border:0;background:transparent;font:inherit;color:inherit;max-width:150px"><option value="">All modules</option><?php foreach ($d['moduleOpts'] as $m): ?><option value="<?= (int) $m['id'] ?>"><?= h($m['label']) ?> (<?= (int) $m['n'] ?>)</option><?php endforeach; ?></select></label></div>
+<div class="mx-chips"><label><input type="checkbox" data-pc-high>High risk only</label><label><input type="checkbox" data-pc-norole>Given to no role</label><label><input type="checkbox" data-pc-nocode>Not checked in code</label><label class="nd-sel"><select data-pc-mod aria-label="Module"><option value="">All modules</option><?php foreach ($d['moduleOpts'] as $m): ?><option value="<?= (int) $m['id'] ?>"><?= h($m['label']) ?> (<?= (int) $m['n'] ?>)</option><?php endforeach; ?></select></label></div>
 <?php foreach ($d['mods'] as $m): ?>
 <div data-pc-mod-id="<?= (int) $m['id'] ?>">
 <?= sl_mxSec($m['label'] . ' · ' . count($m['rows']) . ' action' . (count($m['rows']) === 1 ? '' : 's') . ($m['high'] ? ' · ' . (int) $m['high'] . ' high-risk' : '')) ?>
@@ -57,7 +58,7 @@ $short = function (string $name): string {
 </section>
 <?php endif; ?>
 <section class="mx-card mx-list">
-<a class="mx-row" href="<?= h(sl_route('StaffPermissions')) ?>"><span class="mx-li"><i class="ic i-shield" aria-hidden="true"></i></span><span class="mx-rm"><b>Roles &amp; departments</b></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
+<?php if ($user->cdp_hasPermission('view_role_assignment')): ?><a class="mx-row" href="<?= h(sl_route('StaffPermissions')) ?>"><span class="mx-li"><i class="ic i-shield" aria-hidden="true"></i></span><span class="mx-rm"><b>Roles &amp; departments</b></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endif; ?>
 <a class="mx-row" href="<?= h(sl_route('StaffHub')) ?>"><span class="mx-li"><i class="ic i-users" aria-hidden="true"></i></span><span class="mx-rm"><b>Branch abilities</b><small>Staff &amp; branches › Role access</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
 </section>
 <div class="mx-btns"><?php if ($d['canEdit']): ?><a class="mx-btn" href="<?= h(sl_url(['rescan' => 1])) ?>" title="Scanned <?= h($d['scannedAt']) ?>"><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Rescan code</a><?php endif; ?><button type="button" class="mx-btn sec" data-pc-csv style="cursor:pointer;font-family:inherit">Download CSV</button></div>

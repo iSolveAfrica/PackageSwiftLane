@@ -31,4 +31,31 @@ if ($tab !== '' && isset($targets[$tab])) {
     header('Location: ' . $targets[$tab]);
     exit;
 }
-sl_render('CommsCenter', ['id' => 'commshub', 'title' => 'Notifications & Messages', 'board' => ''], ['targets' => $targets, 'home' => $targets['overview']]);
+// On a phone this address is the team side of messages: staff chats, announcements and notices (M-CommsCenter).
+$extra = [];
+require_once 'helpers/sl_phone.php';
+if (sl_phoneView('CommsCenter') !== '') {
+    require_once 'helpers/rbac.php';
+    require_once 'helpers/internal_chat_plus.php';
+    require_once 'helpers/notice_board.php';
+    $extra = ['chatOk' => ic_canUse($user), 'chats' => [], 'notices' => [], 'canNotice' => nb_canManage()];
+    if ($extra['chatOk'] && sl_tableExists('cdb_internal_chat_events')) {
+        try {
+            $db = (new Conexion())->dbh;
+            $s = new InternalChat($db, (int) $_SESSION['userid'], ic_roleIds());
+            ic_plusInstall($db);
+            ic_announceChat($s);
+            $extra['chats'] = $s->list();
+            $extra['canAnnounce'] = ic_canAnnounce();
+        } catch (Throwable $e) {
+            error_log('Communication center chats: ' . $e->getMessage());
+        }
+    }
+    try {
+        $rows = nb_q('SELECT n.*, (SELECT 1 FROM cdb_notice_reads r WHERE r.notice_id=n.id AND r.user_id=?) mine_read FROM cdb_notices n WHERE n.deleted=0 ORDER BY n.id DESC LIMIT 60', [(int) $_SESSION['userid']])->fetchAll(PDO::FETCH_ASSOC);
+        $extra['notices'] = array_slice(array_values(array_filter($rows, fn($n) => nb_visible($n, (int) $_SESSION['userid']))), 0, 20);
+    } catch (Throwable $e) {
+        error_log('Communication center notices: ' . $e->getMessage());
+    }
+}
+sl_render('CommsCenter', ['id' => 'commshub', 'title' => 'Notifications & Messages', 'board' => ''], ['targets' => $targets, 'home' => $targets['overview']] + $extra);

@@ -106,7 +106,9 @@ function sl_pickupsData($user, $core): array
         : 'Collect parcels from customers\' homes in the US and bring them to the US warehouse · ' . date('l, M j') . ' · ' . $booked . ' of ' . ($cap * count($slots)) . ' slots booked';
     $drv = sl_rows("SELECT a.driver_id, COUNT(*) AS n, SUM(a.status_courier NOT IN (1,14)) AS done FROM cdb_add_order a WHERE a.is_pickup = 1 AND a.is_deleted = 0 AND a.driver_id > 0 AND DATE(a.order_datetime) = CURDATE() $scope GROUP BY a.driver_id ORDER BY n DESC LIMIT 6");
     $du = sl_usersById(array_map(fn($r) => $r->driver_id, $drv));
-    $d['drivers'] = array_map(fn($r) => ['name' => sl_userName($du[(int) $r->driver_id] ?? null), 'txt' => (int) $r->done . ' of ' . (int) $r->n . ' collected', 'pct' => sl_pct($r->done, max(1, $r->n))], $drv);
+    $d['noRider'] = $noRider;
+    $d['tomorrowN'] = (int) sl_scalar("SELECT COUNT(*) $base AND a.status_courier IN (1,14,15) AND DATE(a.order_datetime) = CURDATE() + INTERVAL 1 DAY");
+    $d['drivers'] = array_map(fn($r) => ['id' => (int) $r->driver_id, 'done' => (int) $r->done, 'n' => (int) $r->n, 'name' => sl_userName($du[(int) $r->driver_id] ?? null), 'txt' => (int) $r->done . ' of ' . (int) $r->n . ' collected', 'pct' => sl_pct($r->done, max(1, $r->n))], $drv);
 
     // ── list ──────────────────────────────────────────────────────────────
     $q = trim((string) ($_GET['q'] ?? ''));
@@ -131,6 +133,7 @@ function sl_pickupsData($user, $core): array
     elseif (isset($stages[$filter])) $where .= ' AND ' . $stages[$filter]['sql'];
     else $filter = 'all';
     if ($driver > 0) $where .= " AND a.driver_id = $driver";
+    if (($_GET['driver'] ?? '') === 'none') $where .= ' AND COALESCE(a.driver_id, 0) = 0 AND a.status_courier IN (1,14)';
     $count = (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE $where", $binds);
     $rows = sl_rows("SELECT a.order_id, a.order_prefix, a.order_no, a.order_datetime, a.order_date, a.sender_id, a.driver_id, a.status_courier, a.total_order, a.total_weight, a.notes, a.agency, s.sender_address, s.sender_city,
             (SELECT COALESCE(SUM(i.order_item_quantity),0) FROM cdb_add_order_item i WHERE i.order_id = a.order_id) AS items

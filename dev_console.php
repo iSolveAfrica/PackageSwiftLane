@@ -16,7 +16,19 @@ require_once 'views/sl/data/dev_console.php';
 sl_dvxGate($user, 'overview');
 // The Shield holds every Dev & Sec page: the same password confirmation, audit and idle lock as they have
 require_once 'helpers/protected_area.php';
+require_once 'helpers/sl_device.php';
 sl_protectedGuard('developer', 'Swift Lane Shield');
+// The Shield is made for a computer. On a phone a page's own address opens that page's phone screen; otherwise its security overview (same gate, same lock).
+if (sl_isPhone()) {
+    $sl_dcSrc = (string) ($_GET['src'] ?? '');
+    if ($sl_dcSrc !== '' && !str_starts_with($sl_dcSrc, 'dev_console') && preg_match('/^dev_[a-z]+\.php(\?[A-Za-z0-9_.=&%+-]*)?$/', $sl_dcSrc)) {
+        header('Location: ' . $sl_dcSrc);
+        exit;
+    }
+    require_once 'views/sl/data/dev_phone_more.php';
+    sl_render('DevShield', ['id' => 'devshield', 'title' => 'Shield', 'board' => 'DevConsole', 'theme' => 'dk dvx', 'styles' => ['assets/swiftlane/dev_theme.css']], sl_phdShieldData($user, $core));
+    exit;
+}
 header('Cache-Control: no-store');
 header('X-Frame-Options: SAMEORIGIN');
 

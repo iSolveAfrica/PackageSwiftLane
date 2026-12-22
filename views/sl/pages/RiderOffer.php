@@ -19,9 +19,8 @@ $safety = '<a class="' . ($ph ? 'rs-rb' : 'mx-ib') . '" href="' . h(sl_route('Ri
 $embed = ro_embed($s['addr']);
 if ($ph) {
     $slPhone['cls'] = 'rs-r rs-nohd';
-    $slPhone['nav'] = 'none';
     $slPhone['scripts'][] = 'dataJs/sl/rider_map.js';
-    echo ro_mapTop($embed, $s['nav'], 'Assigned job', $s['kindTxt'], sl_route('RiderTasks'), $safety, $s['km'] !== null ? 'Drop-off ' . $s['km'] . ' km by road' : '');
+    echo ro_mapTop($embed, $s['nav'], 'New job for you', $s['kindTxt'], sl_route('RiderTasks'), $safety, $s['km'] !== null ? 'Drop-off ' . $s['km'] . ' km by road' : '', false, $s['geo'] ?? null);
 } else {
     echo ro_open(false, 'Assigned job', $s['kindTxt'] . ' · ' . $s['ref'], ['back' => sl_route('RiderTasks')], $safety);
     echo '<div class="mxp-grid"><div class="mxp-col">';
@@ -33,7 +32,7 @@ if ($ph) {
 <div class="mx-sec"><h2>Route</h2></div>
 <section class="mx-card ra-stc"><ol class="ra-st" aria-label="Stops"><?php if ($s['from'] !== ''): ?><?= ro_stLine('p', 'Collect the parcels', $s['from']) ?><?php endif; ?><?= ro_stLine('d', $s['name'], ($s['addr'] ?: 'Address not supplied') . ' · ' . $s['nTxt'], $s['km'] !== null ? $s['km'] . ' km' : '') ?></ol></section>
 <section class="ra-fx">
-<div><span><i class="ic ic-sm i-box" aria-hidden="true"></i></span><small>Parcels</small><b><?= (int) $s['n'] ?><?= $s['kg'] !== null ? ' · ' . h($s['kg']) . ' kg' : '' ?></b></div>
+<div><span><i class="ic ic-sm i-box" aria-hidden="true"></i></span><small>Parcels</small><b><?= (int) $s['n'] ?><?= $s['kg'] !== null ? ' · ' . h($s['kg'] . ' ' . ($ph ? ro_unit() : 'kg')) : '' ?></b></div>
 <?php if ($s['collect']): ?><div class="warn"><span><i class="ic ic-sm i-dollar" aria-hidden="true"></i></span><small>Fee to collect</small><b><?= h($s['feeTxt']) ?></b></div><?php else: ?><div><span><i class="ic ic-sm i-receipt" aria-hidden="true"></i></span><small>Delivery fee</small><b><?= h($s['feeTxt']) ?></b></div><?php endif; ?>
 <div><span><i class="ic ic-sm i-key" aria-hidden="true"></i></span><small>Proof</small><b title="<?= h($s['proof']) ?>"><?= h($s['proof']) ?></b></div>
 </section>

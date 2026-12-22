@@ -5,7 +5,8 @@
  * numbers the system really has (finished, failed, handover time on door deliveries).
  */
 if (!isset($d)) { $d = []; }
-echo sl_rmOpen('Performance', 'Last 90 days', ['back' => sl_route('RiderAccount')], $d['isRider'] ? sl_mxIcon('help', 'Help and contact', sl_route('RiderChat')) : '', true);
+$ph = !empty($GLOBALS['slRmPhone']);
+echo sl_rmOpen($ph ? 'Ratings' : 'Performance', 'Last 90 days', ['back' => sl_route('RiderAccount')], $d['isRider'] ? sl_mxIcon('help', 'Help and contact', sl_route('RiderChat')) : '', true);
 if (!$d['isRider']) { echo sl_rmNotRider(), sl_rmClose(); return; }
 $p = $d['p'];
 $attempts = $p['done'] + $p['failed'];
@@ -13,7 +14,7 @@ $attempts = $p['done'] + $p['failed'];
 <div class="mxp-grid">
 <div class="mxp-col">
 <section class="mx-k c2">
-  <?= sl_mxKpi('check', 'Finished', (string) $p['done'], 'Deliveries and pickups', $p['done'] ? 'up' : '') ?>
+  <?= sl_rmKpi('check', 'Finished', (string) $p['done'], 'Deliveries and pickups', $p['done'] ? 'up' : '', $d['weekN']) ?>
   <?= sl_mxKpi('ban', 'Failed attempts', (string) $p['failed'], $attempts ? 'of ' . $attempts . ' attempts' : 'None recorded', $p['failed'] ? 'warn' : '') ?>
   <?= sl_mxKpi('thumb', 'Completion', $p['finish'] !== null ? $p['finish'] . '%' : '—', 'Finished out of attempted') ?>
   <?= sl_mxKpi('clock', 'Handover time', $d['handover'], $p['handoverN'] ? 'Average of ' . $p['handoverN'] . ' door deliveries' : 'No door deliveries yet') ?>

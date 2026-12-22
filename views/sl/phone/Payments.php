@@ -5,23 +5,38 @@
  * are checked by the controller before this renders. Gateway on/off settings stay on payment_mode_list.php.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once __DIR__ . '/_desk.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
 $k = array_column($d['kpi'], null, 'label');
+// On and off per gateway, for people who may manage connections: the same switch as api_connections.php.
+$gw = [];
+if ($user->cdp_hasPermission('manage_api_settings')) {
+    require_once CDP_ROOT . '/views/sl/data/api_connections.php';
+    foreach (sl_apiProviders() as $pk => $pv) if ($pv['cat'] === 'Payments' && $pv['on']) $gw[$pk] = $pv + ['isOn' => sl_apiRead($pk, $pv['on']) === '1'];
+}
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-centres.css')) ?>">
-<?= sl_phoneTop('Payment gateways', $d['rangeLabel'], ['back' => 'menu.php'], $d['canRecord'] ? sl_phoneIcon('plus', 'Record payment', sl_route('RecordPayment')) : '') ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-desk.css')) ?>">
+<?= sl_phoneTop('Payment gateways', $d['rangeLabel'], ['back' => 'menu.php'], sl_deskMore($d['canRecord'] ? [['icon' => 'plus', 'label' => 'Record a payment', 'href' => sl_route('RecordPayment')]] : [])) ?>
 <main class="mx-body">
 <div class="mx-ban info"><i class="ic ic-sm i-dollar" aria-hidden="true"></i><span>Part of Finance. Hidden everywhere when Finance is switched off.</span></div>
 <div class="mx-seg" role="tablist" aria-label="Period">
 <?php foreach ($d['ranges'] as $r): ?>  <a role="tab" aria-selected="<?= $r['cls'] === 'on' ? 'true' : 'false' ?>" class="<?= h($r['cls']) ?>" href="<?= h(sl_url(['range' => $r['f'], 'page' => null])) ?>"><?= h($r['label']) ?></a>
 <?php endforeach; ?>
 </div>
-<?= sl_mxSec('By gateway', 'Gateways', 'payment_mode_list.php') ?>
+<?php if ($gw): ?>
+<section class="mx-card mx-tgs">
+<?php foreach ($gw as $pk => $pv): ?>
+  <?= sl_mxToggle($pv['name'], $pv['use'], $pv['isOn'], 'ajax/sl/api_connections_ajax.php', $pk, ['op' => 'toggle', 'provider' => $pk]) ?>
+<?php endforeach; ?>
+</section>
+<?php endif; ?>
+<?= sl_mxSec('By gateway', sl_deskPage('apis') !== '' ? 'Set up' : '', sl_deskPage('apis')) ?>
 <?php if ($d['gateways']): ?>
 <section class="mx-card mx-list pc-wrap">
 <?php foreach ($d['gateways'] as $g): ?>
-<div class="mx-row"><span class="mx-li"><i class="ic i-card" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($g['name']) ?></b><small><?= h($g['sub']) ?> · fees <?= h($g['fees']) ?></small></span><span class="mx-rr"><b><?= h($g['amt']) ?></b></span></div>
+<div class="mx-row"><span class="mx-li"><i class="ic i-card" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($g['name']) ?></b><small><?= h($g['sub']) ?> · <?= h($g['fees'] === 'Fees —' ? 'no fees recorded' : lcfirst($g['fees'])) ?></small></span><span class="mx-rr"><b><?= h($g['amt']) ?></b></span></div>
 <?php endforeach; ?>
 </section>
 <?php else: ?>
@@ -29,10 +44,10 @@ $k = array_column($d['kpi'], null, 'label');
 <?php endif; ?>
 <section class="mx-card mx-kv">
 <?php foreach (['Collected', 'Gateway fees', 'Net to bank', 'Failed'] as $l): if (!isset($k[$l])) continue; ?>
-  <div><span><?= h($l) ?></span><b><?= h($k[$l]['value']) ?></b></div>
+  <div><span><i class="ic ic-sm i-<?= ['Collected' => 'calendar', 'Gateway fees' => 'receipt', 'Net to bank' => 'card', 'Failed' => 'alert'][$l] ?>" aria-hidden="true"></i> <?= h($l) ?></span><b><?= h($k[$l]['value']) ?></b></div>
 <?php endforeach; ?>
 <?php if ($d['settlements']): $s = $d['settlements'][0]; ?>
-  <div><span>Last payout</span><b><?= h($s['date']) ?> · <?= h($s['net']) ?></b></div>
+  <div><span><i class="ic ic-sm i-card" aria-hidden="true"></i> Last payout</span><b><?= h($s['date']) ?> · <?= h($s['net']) ?></b></div>
 <?php endif; ?>
 </section>
 <?= sl_mxSec('Latest payments') ?>

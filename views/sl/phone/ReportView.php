@@ -7,6 +7,7 @@
  * (range=Y/m/d - Y/m/d plus the filters), exactly as dataJs/sl/report_view.js builds it.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once CDP_ROOT . '/views/sl/data/dev_phone.php'; // sl_phSetMore(): the "..." sheet of the settings screens
 require_once CDP_ROOT . '/views/sl/data/phone_settings.php';
 $rep = $d['rep'];
 $p = $rep['params'];
@@ -35,7 +36,7 @@ if (in_array('customer_id', $p, true)) $fields[] = $select('customer_id', 'Custo
 if (in_array('employee_id', $p, true)) $fields[] = $select('employee_id', $rep['drivers'] ? 'Rider' : 'Employee', 'All', array_column(array_map(fn($e) => [$e->id, $e->n], $d['employees']), 1, 0));
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-settings.css')) ?>">
-<?= sl_phoneTop($rep['title'], $rep['group'], ['back' => sl_route('Reports')]) ?>
+<?= sl_phoneTop($rep['title'], $rep['group'], ['back' => sl_route('Reports')], sl_phSetMore()) ?>
 <main class="mx-body">
 <form method="get" aria-label="Report filters"><div class="mx-card mx-form">
 <input type="hidden" name="r" value="<?= h($d['key']) ?>">
@@ -48,7 +49,7 @@ if (in_array('employee_id', $p, true)) $fields[] = $select('employee_id', $rep['
 <?php if ($stats): ?>
 <section class="mx-k c2">
 <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm <?= h($stats['icon']) ?>" aria-hidden="true"></i></span><small><?= h($stats['noun']) ?></small></div><b><?= h(sl_num($stats['n'])) ?></b><?= sl_phSpark(array_column($stats['bars'], 'h')) ?></div>
-<div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-box" aria-hidden="true"></i></span><small>Weight</small></div><b><?= h(sl_num($stats['w'], $stats['w'] > 0 && $stats['w'] < 100 ? 1 : 0)) ?> lb</b><small class="mx-note">in <?= h(sl_num($stats['n'])) ?> <?= h(mb_strtolower($stats['noun'])) ?></small></div>
+<div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-box" aria-hidden="true"></i></span><small>Weight</small></div><b><?= h(sl_num($stats['w'], $stats['w'] > 0 && $stats['w'] < 100 ? 1 : 0) . ' ' . (($core->weight_p ?? '') ?: 'lb')) ?></b><?= $stats['w'] > 0 ? sl_phSpark(array_column($stats['bars'], 'hw')) : '' ?></div>
 </section>
 <section class="mx-card mx-bars"><div class="mx-bh"><b><?= h($stats['per']) ?></b></div>
 <?php if ($stats['n'] > 0): ?>

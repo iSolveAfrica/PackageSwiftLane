@@ -22,6 +22,7 @@ require_once("helpers/csrf.php");
 require_once("helpers/activity_log.php");
 require_once 'helpers/sl_view.php';
 require_once 'helpers/sl_auth.php';
+require_once 'helpers/sl_device.php';
 
 $user = new User();
 $core = new Core();
@@ -91,6 +92,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+require_once 'helpers/sl_phone_tools.php';
+$help = sl_isPhone() ? sl_phoneHelpUrl() : ($loggedIn && sl_userIs('client') ? 'support.php' : sl_route('CsInbox'));
 $period = sl_passwordRotationDays();
 $pics = sl_loginPicturesHtml('forgot', 'fs');
 sl_render('PasswordReset', ['title' => $done ? 'Password updated' : 'Choose a new password', 'board' => 'PasswordReset', 'plain' => true, 'scripts' => ['dataJs/sl/auth.js']], [
@@ -104,7 +107,7 @@ sl_render('PasswordReset', ['title' => $done ? 'Password updated' : 'Choose a ne
     'signedOut' => $mode === 'forgot' || !empty($_POST['sign_out_others']),
     'continue' => $loggedIn ? sl_route('Main') : sl_route('Login') . '?notice=password_updated',
     'back' => $loggedIn ? sl_route('Main') : sl_route('ForgotPassword'),
-    'help' => $loggedIn && sl_userIs('client') ? 'support.php' : sl_route('CsInbox'),
+    'help' => $help,
     'pics' => $pics,
     'site' => $core->site_name ?? 'Swift Lane',
 ]);

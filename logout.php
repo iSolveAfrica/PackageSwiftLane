@@ -84,8 +84,11 @@
       hr_accessEnd('logout');
   }
 
-  if ($user->logged_in)
+  if ($user->logged_in) {
       $user->cdp_logout();
+      // The sign-in screen then clears what the phone kept for this person (dataJs/sl/phone/signed_out.js).
+      setcookie('sl_out', '1', ['expires' => time() + 86400, 'path' => '/', 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', 'samesite' => 'Lax']);
+  }
 	  
    header("location: index.php");
 ?>

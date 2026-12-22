@@ -154,6 +154,9 @@ if (empty($errors)) {
 
             // Uniqueness: reserve each number server-side (see helpers/unique_ids.php).
             $next_order = cdp_uidClaim('package_no');
+            // The phone form gives every package its own carrier number; the web form has one for all.
+            $parcelTracking = trim((string) ($package->tracking ?? ''));
+            $parcelTracking = $parcelTracking !== '' ? mb_substr($parcelTracking, 0, 100) : (string) $_POST['tracking_purchase'];
 
             $status_invoice = 2;
             $status_courier = 2;
@@ -165,7 +168,7 @@ if (empty($errors)) {
                 'origin_off' =>  cdp_sanitize(intval($_POST["origin_off"])),
                 'sender_id' =>  cdp_sanitize(intval($_POST["sender_id"])),
                 'sender_address_id' =>  cdp_sanitize(intval($_POST["sender_address_id"])),
-                'tracking_purchase' =>  cdp_sanitize($_POST["tracking_purchase"]),
+                'tracking_purchase' =>  cdp_sanitize($parcelTracking),
                 'provider_purchase' =>  cdp_sanitize($_POST["provider_purchase"]),
                 'price_purchase' =>  cdp_sanitize(floatval($_POST["price_purchase"])),
                 'order_package' =>  cdp_sanitize(intval($_POST["order_package"])),
@@ -257,6 +260,7 @@ if (empty($errors)) {
                 $update = cdp_updateCustomerPackagesTotals($dataShipmentUpdateTotals);
 
                 $order_track = $code_prefix . $next_order;
+                $fullshipment = $order_track;   // the number written in the email, SMS and WhatsApp message
 
                 $dataTrack = array(
                     'user_id' =>  $_SESSION['userid'],
@@ -273,6 +277,7 @@ if (empty($errors)) {
                 $sender_data = cdp_getSenderCourier(intval($_POST["sender_id"]));
                 // Obtener el ID del estado del mensajero desde el POST
                 $name_status = cdp_getCourierstatusApi(intval($_POST["status_courier"]));
+                $add_status = $name_status->mod_style ?? '';
                 $date_ship   = date("Y-m-d H:i:s a");
 
                 $app_url = rtrim((string) $settings->site_url, '/') . '/track_online_shopping.php?order_track=' . $order_track;
@@ -472,6 +477,7 @@ if (empty($errors)) {
 
 
                 $messages = $lang['message_ajax_success_add_shipment'];
+                $saved_ids[] = (int) $shipment_id;
             } else {
                 $errors['critical_error'] = $lang['message_ajax_error2'];
             }
@@ -488,5 +494,6 @@ if (!empty($errors)) {
     echo json_encode([
         'success' => true,
         'messages' => $messages,
+        'ids' => $saved_ids ?? [],
     ]);
 }

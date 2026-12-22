@@ -11,10 +11,11 @@ $sevPill = ['critical' => ['overdue', 'High'], 'warning' => ['pending', 'Medium'
 $sel = $d['sel'] ?? null;
 $tabKeys = ['open', 'resolved', 'all'];
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
 <?= sl_phoneTop('Alerts', (int) ($d['openN'] ?? 0) . ' open', ['avatar' => $me['ini'], 'href' => sl_route('Workspace'), 'online' => true], sl_phoneIcon('search', 'Search', sl_route('LockerSearch')) . sl_phoneIcon('bell', 'Notifications', sl_route('Notifications'))) ?>
-<main class="mx-body">
+<main class="mx-body ndp">
 <div class="mx-seg" role="group" aria-label="Status"><form method="get" style="display:contents"><?php if (($d['sev'] ?? '') !== ''): ?><input type="hidden" name="sev" value="<?= h($d['sev']) ?>"><?php endif; ?>
-<?php foreach ($d['tabs'] ?? [] as $i => $t): ?><button type="submit" name="tab" value="<?= h($tabKeys[$i] ?? 'open') ?>" class="<?= h($t['cls']) ?>" aria-pressed="<?= $t['cls'] ? 'true' : 'false' ?>"><?= h($t['label']) ?> <?= (int) $t['n'] ?></button><?php endforeach; ?>
+<?php foreach ($d['tabs'] ?? [] as $i => $t): ?><button type="submit" name="tab" value="<?= h($tabKeys[$i] ?? 'open') ?>" class="<?= h($t['cls']) ?>" aria-pressed="<?= $t['cls'] ? 'true' : 'false' ?>"><?= h(strtolower($t['label']) === 'open' ? 'Active' : $t['label']) ?> <?= (int) $t['n'] ?></button><?php endforeach; ?>
 </form></div>
 <?php if (!empty($d['selOutside'])): ?><div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>That alert is not in this filter. <a href="<?= h($d['selOutside']) ?>">Show all alerts</a></span></div><?php endif; ?>
 <?php if ($sel): $sp = $sevPill[$sel['sev']] ?? ['plain', ucfirst($sel['sev'])]; ?>

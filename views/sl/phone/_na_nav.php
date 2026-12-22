@@ -11,9 +11,9 @@ if ($naTab === 'commshub') $naTab = 'commsoverview';
 $naTabs = sl_navResolveChildren(sl_navCommsChildren(), $naTab);
 if (count($naTabs) > 1): ?>
 <nav class="na-nav" aria-label="Notifications and messages">
-<?php foreach ($naTabs as $it): $on = $it['cls'] === 'is-active'; ?>
-<a class="<?= $on ? 'na-cur' : '' ?>" href="<?= h($it['href']) ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= h($it['label']) ?><?php if ($it['c1'] !== ''): ?><em title="Waiting for a person"><?= (int) $it['c1'] ?></em><?php endif; ?></a>
+<?php foreach ($naTabs as $it): $naOn = $it['cls'] === 'is-active'; ?>
+<a class="<?= $naOn ? 'na-cur' : '' ?>" href="<?= h($it['href']) ?>"<?= $naOn ? ' aria-current="page"' : '' ?>><?= h($it['label']) ?><?php if ($it['c1'] !== ''): ?><em title="Waiting for a person"><?= (int) $it['c1'] ?></em><?php endif; ?></a>
 <?php endforeach; ?>
 </nav>
-<script>(function(){var a=document.querySelector('.na-nav a.na-cur'),n=a&&a.parentNode;if(n&&n.scrollWidth>n.clientWidth){n.scrollLeft=Math.max(0,a.offsetLeft-n.offsetLeft-16);}})();</script>
+<script>(function(){var a=document.querySelector('.na-nav a.na-cur'),n=a&&a.parentNode;if(n&&a.offsetLeft-n.offsetLeft+a.offsetWidth>n.clientWidth-24){n.scrollLeft=a.offsetLeft-n.offsetLeft-16;}})();</script>
 <?php endif;

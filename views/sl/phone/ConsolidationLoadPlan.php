@@ -8,7 +8,8 @@
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 require_once CDP_ROOT . '/views/sl/data/phone_towers.php';
 require_once __DIR__ . '/_nb.php';
-$slPhone['tab'] = 'Shipments';
+require_once __DIR__ . '/_e.php';
+$slPhone['tab'] = 'Menu';
 $sea = !empty($d['sea']);
 $can = $d['can'];
 $rows = $d['rows'];
@@ -50,10 +51,11 @@ $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], ['dataJs/sl/phone
 $back = sl_route('ConsolidationDetail', ['id' => $d['cid'], 'type' => $d['type']]);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nb.css')) ?>">
-<?= sl_phoneTop($d['code'] . ' load plan', ($sea ? 'Sea' : 'Air') . ' · ' . $carrier, ['back' => $back], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_eCss() ?>
+<?= sl_phoneTop($d['code'] . ' load plan', ($sea ? 'Sea' : 'Air') . ' · ' . $carrier, ['back' => $back], sl_phoneMore(sl_eMoreRows($d['code'] . ' load plan'))) ?>
 <main class="mx-body">
 <section class="mx-card nb-fl">
-<div class="nb-flh"><span class="mx-li"><i class="ic <?= $sea ? 'i-ship' : 'i-plane' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= $sea ? 'Shipped via ' : 'Flying with ' ?><?= h($carrier) ?></b><small><?= $sea ? 'Bill of lading' : 'Master air waybill' ?> <span class="mono"><?= h($ref) ?></span><?= $seal !== '—' && $seal !== '' ? ' · ' . ($sea ? 'Seal ' : 'ULD ') . h($seal) : '' ?></small></span><span class="sl-pill <?= h($d['stCls']) ?>"><?= h($d['st']) ?></span></div>
+<div class="nb-flh"><span class="mx-li"><i class="ic <?= $sea ? 'i-ship' : 'i-plane' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= $sea ? 'Shipped via ' : 'Flying with ' ?><?= h($carrier) ?></b><small><?= $sea ? 'Bill of lading' : 'Master air waybill' ?> <span class="mono"><?= h($ref) ?></span><?= $seal !== '—' && $seal !== '' ? ' · ' . ($sea ? 'Seal ' : 'ULD ') . h($seal) : '' ?></small></span><span class="sl-pill <?= h($d['stCls']) ?>"><?= h(sl_eSt($d['st'])) ?></span></div>
 <div class="nb-rt">
 <div class="nb-end"><b><?= h($lane['from']['code']) ?></b><span><?= h($lane['from']['city']) ?></span><small><?= $stageNow < 3 ? 'Packing since' : ($sea ? 'Sailed' : 'Departed') ?> · <?= h($departs) ?></small></div>
 <div class="nb-trk" role="img" aria-label="<?= $arrived ? 'Arrived' : h($pct . '% of the way') ?>"><span class="nb-line"><i style="width:<?= $pct ?>%"></i></span><span class="nb-cr" style="left:<?= $pct ?>%"><i class="ic ic-sm <?= $sea ? 'i-ship' : 'i-plane' ?>" aria-hidden="true"></i></span><small><?= $arrived ? 'Arrived' : ($pct > 0 ? h($pct . '% of the way' . (($map['onway'] ?? '') !== 'Not departed' ? ' · ' . ($map['onway'] ?? '') . ' on the way' : '')) : 'Not departed') ?></small></div>
@@ -82,7 +84,7 @@ $back = sl_route('ConsolidationDetail', ['id' => $d['cid'], 'type' => $d['type']
 <section class="mx-card nb-grp" data-nb-group>
 <header><span class="mx-ava"><?= h($g['ini']) ?></span><span class="mx-rm"><b><?= h($g['name']) ?></b><?php if ($g['lock'] !== ''): ?><small class="mono"><?= h($g['lock']) ?></small><?php endif; ?></span><small><?= count($g['rows']) ?> package<?= count($g['rows']) === 1 ? '' : 's' ?> · <?= h($fmtW($g['w'])) ?></small></header>
 <?php foreach ($g['rows'] as $r): $p = $posMap[$r['oid']] ?? null; $posL = $p ? $p['bay'] . '-' . $p['row'] . '-' . $p['tier'] : ''; ?>
-<<?= $tag ?> class="nb-pk <?= h($r['cls']) ?>"<?= $editable ? '' : ' href="' . h($r['href']) . '"' ?> data-nb-text="<?= h(mb_strtolower($g['name'] . ' ' . $g['lock'] . ' ' . $r['id'] . ' ' . $r['post'] . ' ' . $r['what'])) ?>"><span class="nb-pki"><b class="mono"><?= $editable ? '<a href="' . h($r['href']) . '">' . h($r['id']) . '</a>' : h($r['id']) ?></b><small><?= h($r['what']) ?><?= $r['pcs'] > 1 ? ' · ' . (int) $r['pcs'] . ' pcs' : '' ?></small></span><span class="nb-pkr"><b class="mono"><?= h($r['w']) ?></b><span class="sl-pill <?= h($r['stC']) ?>"><?= h($r['stL']) ?></span></span><?php if ($editable): ?><input class="nb-pos nb-posin<?= $posL === '' ? ' un' : '' ?>" name="pos[<?= (int) $r['oid'] ?>]" value="<?= h($posL) ?>" placeholder="bay-row-tier" pattern="\d{1,3}-\d{1,2}-\d{1,2}" inputmode="numeric" aria-label="Position of <?= h($r['id']) ?>"><?php else: ?><span class="nb-pos<?= $posL === '' ? ' un' : '' ?>"><?= $posL !== '' ? h($posL) : 'Unplaced' ?></span><?php endif; ?></<?= $tag ?>>
+<<?= $tag ?> class="nb-pk <?= h($r['cls']) ?>"<?= $editable ? '' : ' href="' . h($r['href']) . '"' ?> data-nb-text="<?= h(mb_strtolower($g['name'] . ' ' . $g['lock'] . ' ' . $r['id'] . ' ' . $r['post'] . ' ' . $r['what'])) ?>"><span class="nb-pki"><b class="mono"><?= $editable ? '<a href="' . h($r['href']) . '">' . h($r['id']) . '</a>' : h($r['id']) ?></b><small><?= h($r['what'] === '—' ? 'Contents not given' : $r['what']) ?><?= $r['pcs'] > 1 ? ' · ' . (int) $r['pcs'] . ' pcs' : '' ?></small></span><span class="nb-pkr"><b class="mono"><?= h($r['w']) ?></b><span class="sl-pill <?= h($r['stC']) ?>"><?= h(sl_eSt($r['stL'])) ?></span></span><?php if ($editable): ?><input class="nb-pos nb-posin<?= $posL === '' ? ' un' : '' ?>" name="pos[<?= (int) $r['oid'] ?>]" value="<?= h($posL) ?>" placeholder="Position" pattern="\d{1,3}-\d{1,2}-\d{1,2}" inputmode="numeric" aria-label="Position of <?= h($r['id']) ?>"><?php else: ?><span class="nb-pos<?= $posL === '' ? ' un' : '' ?>"><?= $posL !== '' ? h($posL) : 'Unplaced' ?></span><?php endif; ?></<?= $tag ?>>
 <?php endforeach; ?>
 </section>
 <?php endforeach; ?>
@@ -93,14 +95,13 @@ $back = sl_route('ConsolidationDetail', ['id' => $d['cid'], 'type' => $d['type']
 <?php endif; ?>
 <?= sl_mxSec('Progress') ?>
 <section class="mx-card"><ol class="mx-tl"><?php foreach ($d['steps'] as $st): ?><li class="<?= $st['cls'] === 'now' ? 'cur' : h($st['cls']) ?>"><span class="mx-td"><i class="ic ic-sm <?= $st['cls'] === 'done' ? 'i-check' : ($st['cls'] === 'now' ? ($sea ? 'i-ship' : 'i-plane') : 'i-clock') ?>" aria-hidden="true"></i></span><div><b><?= h($st['t']) ?></b><small><?= h($st['d'] ?: ($st['cls'] === '' ? 'Not yet' : '—')) ?></small></div></li><?php endforeach; ?></ol></section>
-<?php if ($can['print'] !== '' || $can['packingX'] !== '' || $d['files']): ?>
+<?php if ($can['print'] !== '' || ($can['packingX'] !== '' && cdp_canExportData()) || $d['files']): ?>
 <?= sl_mxSec('Documents') ?>
 <section class="mx-card mx-list">
 <?php if ($can['print'] !== ''): ?><a class="mx-row" href="<?= h($can['print']) ?>" target="_blank"><span class="mx-li"><i class="ic i-file" aria-hidden="true"></i></span><span class="mx-rm"><b><?= $sea ? 'Bill of lading / manifest' : 'Master air waybill / manifest' ?></b><small>PDF</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endif; ?>
-<?php if ($can['packingX'] !== ''): ?><a class="mx-row" href="<?= h($can['packingX']) ?>"><span class="mx-li"><i class="ic i-file" aria-hidden="true"></i></span><span class="mx-rm"><b>Packing list · <?= count($rows) ?> packages</b><small>Excel</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endif; ?>
+<?php if ($can['packingX'] !== '' && cdp_canExportData()): ?><a class="mx-row" href="<?= h($can['packingX']) ?>"><span class="mx-li"><i class="ic i-file" aria-hidden="true"></i></span><span class="mx-rm"><b>Packing list · <?= count($rows) ?> packages</b><small>Excel</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endif; ?>
 <?php foreach ($d['files'] as $f): ?><a class="mx-row" href="<?= h($f['url']) ?>" target="_blank"><span class="mx-li"><i class="ic i-paperclip" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($f['name']) ?></b><small>File</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endforeach; ?>
 </section>
 <?php endif; ?>
 <div class="mx-btns"><?php if ($editable && $rows): ?><button type="submit" class="mx-btn" form="nb-groups">Save positions</button><?php endif; ?><?php if (!empty($d['canEdit'])): ?><a class="mx-btn sec" href="<?= h($back) ?>&add=1#packages">Add packages</a><?php endif; ?></div>
-<?= sl_nbMore($d['code'] . ' load plan') ?>
 </main>

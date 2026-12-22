@@ -127,7 +127,7 @@ function sl_warehouseData($user, $core): array
     $feed = [];
     if (sl_tableExists('cdb_warehouse_scans')) {
         $sc = sl_rows('SELECT s.*, u.fname, u.lname FROM cdb_warehouse_scans s LEFT JOIN cdb_users u ON u.id = s.user_id ORDER BY s.id DESC LIMIT 8');
-        foreach ($sc as $r) $feed[] = ['icon' => $r->action === 'move' ? 'i-refresh' : 'i-scan', 't' => $r->tracking . ($r->action === 'move' ? ' moved' : ' received') . ($r->bay ? ' · bay ' . $r->bay : ''), 's' => trim(($r->note ?: '') . ' · ' . trim($r->fname . ' ' . $r->lname), ' ·'), 'when' => sl_ago($r->created_at)];
+        foreach ($sc as $r) $feed[] = ['icon' => $r->action === 'move' ? 'i-refresh' : 'i-scan', 't' => $r->tracking . (['move' => ' moved', 'load' => ' loaded', 'unload' => ' counted in', 'unload_bad' => ' counted in, damaged', 'load_close' => ' load check finished', 'load_open' => ' load check opened again', 'unload_close' => ' unloading finished', 'unload_open' => ' unloading opened again'][$r->action] ?? ' received') . ($r->bay ? ' · bay ' . $r->bay : ''), 's' => trim(($r->note ?: '') . ' · ' . trim($r->fname . ' ' . $r->lname), ' ·'), 'when' => sl_ago($r->created_at)];
     }
     if (!$feed) {
         foreach (sl_rows("SELECT t.order_track, t.t_date, t.comments, s.mod_style FROM cdb_courier_track t LEFT JOIN cdb_styles s ON s.id = t.status_courier WHERE t.status_courier IN (2,4,6,32) ORDER BY t.id DESC LIMIT 8") as $r) {
@@ -460,7 +460,8 @@ function sl_hoSearch(string $q, int $limit = 30): array
     foreach (array_slice($by, 0, $limit, true) as $id => $x) {
         $u = $users[$id] ?? null;
         $out[] = ['id' => $id, 'name' => sl_userName($u), 'ini' => sl_initials(sl_userName($u)), 'lock' => $u->locker ?? '', 'phone' => isset($u->phone) && $u->phone !== '' ? cdp_pickupCodeMask($u->phone) : '',
-            'n' => $x['n'], 'nL' => $x['n'] . ' parcel' . ($x['n'] === 1 ? '' : 's'), 'wait' => sl_ago($x['since']), 'hit' => $x['hit']];
+            'n' => $x['n'], 'nL' => $x['n'] . ' parcel' . ($x['n'] === 1 ? '' : 's'), 'wait' => sl_ago($x['since']), 'hit' => $x['hit'],
+            'href' => sl_route('HandOut', ['customer' => $id]), 'cls' => '', 'st' => 'Ready', 'pc' => 'delivered'];
     }
     $open = $exact ?: ($q !== '' && count($by) === 1 ? (int) array_key_first($by) : 0);
     return ['q' => $q, 'total' => count($by), 'rows' => $out, 'open' => $open];

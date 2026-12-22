@@ -8,14 +8,17 @@ $stateLabel = ['awaiting_price' => 'Waiting for our price', 'quoted' => 'Price r
 $statePill = ['pending' => 'onway', 'assigned' => 'sorting', 'onroute' => 'transit', 'failed' => 'pending', 'delivered' => 'delivered', 'cancelled' => 'plain'];
 $r = $d['request'] ?? null;
 $caPhone = !empty($caPhone);
+if ($caPhone) require_once CDP_ROOT . '/views/sl/phone/_ca_more.php';
+$caBar = $caPhone ? sl_caMore([['icon' => 'tag', 'label' => 'Delivery prices', 'href' => sl_route('DeliveryPricing')]]) : sl_mxIcon('tag', 'Delivery pricing', sl_route('DeliveryPricing'));
+echo $caPhone ? sl_caCss() : '';
 ?>
 <?php if (empty($d['ready'])): ?>
-<?= sl_caOpen($caPhone, 'My deliveries', '', sl_route('MyParcels')) ?>
+<?= sl_caOpen($caPhone, 'My deliveries', '', sl_route('MyParcels'), $caPhone ? $caBar : '') ?>
   <?= sl_mxEmpty('truck', 'Door delivery is not available yet', 'We have not opened delivery to your door. You can still collect your parcels with a pickup code.', 'See my pickup codes', sl_route('PickupCodes')) ?>
 <?= sl_caClose($caPhone) ?>
 <?php return; endif; ?>
 <?php if (!$r): ?>
-<?= sl_caOpen($caPhone, 'My deliveries', $d['requests'] ? count($d['requests']) . ' request' . (count($d['requests']) === 1 ? '' : 's') : '', sl_route('DeliveryRequest'), sl_mxIcon('tag', 'Delivery pricing', sl_route('DeliveryPricing'))) ?>
+<?= sl_caOpen($caPhone, 'My deliveries', $d['requests'] ? count($d['requests']) . ' request' . (count($d['requests']) === 1 ? '' : 's') : '', sl_route('DeliveryRequest'), $caBar) ?>
   <?php if ($d['notFound']): ?><div class="mx-ban bad" role="alert"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>We could not find that delivery on your account. Pick one from the list below.</span></div><?php endif; ?>
   <?php if (!$d['requests']): ?>
     <?= !empty($d['available'])
@@ -45,7 +48,7 @@ $varSub = $r->pricing_mode === 'zone' ? (string) ($b['zone_name'] ?? '') : ($r->
 $sum = (int) ($b['base_cents'] ?? 0) + (int) ($b['variable_cents'] ?? 0);
 $telHref = $d['rider'] && $d['rider']['phone'] !== '' ? 'tel:' . preg_replace('/[^0-9+]/', '', $d['rider']['phone']) : '';
 ?>
-<?= sl_caOpen($caPhone, $stateLabel[$state] ?? 'Delivery', 'Delivery #' . (int) $r->id, sl_route('DeliveryDone'), sl_mxIcon('tag', 'Delivery pricing', sl_route('DeliveryPricing'))) ?>
+<?= sl_caOpen($caPhone, $stateLabel[$state] ?? 'Delivery', 'Delivery #' . (int) $r->id, sl_route('DeliveryDone'), $caBar) ?>
   <div class="mxp-grid">
     <div class="mxp-col">
       <section class="cd-ok ca-ok <?= h($state) ?>">

@@ -15,7 +15,9 @@ if (!$cid && $consol) { $cid = (int) $consol[0]['cid']; }
 $online = !empty($d['gateway']) && !empty($d['consolidated']) && $consol;
 if ($online) { $slPhone['scripts'][] = 'dataJs/sl/phone/pay_checkout.js'; }
 ?>
-<?= sl_phoneTop('Pay', '', ['back' => sl_route('MyBills')], sl_phoneIcon('help', 'Get help', 'support.php')) ?>
+<?php require_once __DIR__ . '/_ca_more.php'; ?>
+<?= sl_caCss() ?>
+<?= sl_phoneTop('Pay', '', ['back' => sl_route('MyBills')], sl_caMore([['icon' => 'receipt', 'label' => 'My bills', 'href' => sl_route('MyBills')]])) ?>
 <main class="mx-body">
 <div class="b2-lock"><i class="ic ic-sm i-user" aria-hidden="true"></i>Locker <b><?= h($d['locker'] ?? '') ?></b> · <?= h($d['name'] ?? $me['name']) ?><a href="<?= h(sl_route('UserHome')) ?>"><i class="ic ic-sm i-pin" aria-hidden="true"></i>Addresses</a></div>
 <?php if ($online): ?>
@@ -53,6 +55,6 @@ if ($online) { $slPhone['scripts'][] = 'dataJs/sl/phone/pay_checkout.js'; }
 <?php endif; ?>
 </main>
 <?php if ($online): ?>
-<div class="mx-foot"><div class="b2-ft"><span><small id="pc-count">Secured by Paystack</small><b id="pc-foot-total">—</b></span><button class="b2-cta" type="button" id="pc-pay" disabled><i class="ic ic-sm i-lock" aria-hidden="true"></i><span>Pay</span></button></div></div>
+<div class="mx-foot"><div class="b2-ft"><span><small id="pc-count">Secured by Paystack</small><b id="pc-foot-total">—</b></span><button class="b2-cta go" type="button" id="pc-pay" disabled><i class="ic ic-sm i-lock" aria-hidden="true"></i><span>Pay</span></button></div></div>
 <div id="pc-config" data-cid="<?= $cid ?>" hidden></div>
 <?php endif; ?>

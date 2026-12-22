@@ -9,6 +9,7 @@ require_once CDP_ROOT . '/views/sl/data/phone_msg.php';
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 $slPhone['scripts'][] = 'dataJs/sl/phone/msg.js';
 $slPhone['tab'] = 'Inbox';
+include_once __DIR__ . '/_na_more.php';
 $king = (string) ($d['king'] ?? 'Mr. GEE');
 $ajax = 'ajax/comms/comms_ajax.php';
 $me = (int) ($userData->id ?? 0);
@@ -23,23 +24,25 @@ $canCustomer = $user->cdp_hasPermission(['view_client_list', 'edit_client']);
 $me2 = sl_phoneMe();
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-msg.css')) ?>">
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-na.css')) ?>">
 <?php if ($th): $t = $th['t']; $closed = $t->status === 'closed'; $bot = (int) $t->bot_active === 1; $slPhone['nav'] = 'none'; $windowShut = $th['provider'] === 'cloud' && !$th['window']; ?>
 <?= sl_phoneTop($nameOf($t), '+' . $t->phone . ((int) $t->user_id > 0 && $t->customer_since ? ' · customer since ' . date('Y', strtotime((string) $t->customer_since)) : ((int) $t->user_id > 0 ? '' : ' · not linked to a customer')), ['back' => sl_url(['c' => null])],
-    ((int) $t->user_id > 0 && $canCustomer ? sl_phoneIcon('user', 'Customer page', sl_route('CustomerProfile', ['id' => (int) $t->user_id])) : '')) ?>
+    na_more(array_values(array_filter([
+        $closed ? ['icon' => 'refresh', 'label' => 'Open it again', 'attrs' => 'data-pm-op="reopen"'] : null,
+        $closed ? null : ((int) $t->assignee_id !== $me ? ['icon' => 'user', 'label' => 'Assign to me', 'attrs' => 'data-pm-op="assign_me"'] : ['icon' => 'user', 'label' => 'Give it back', 'sub' => 'Nobody is assigned then', 'attrs' => 'data-pm-op="unassign"']),
+        $closed ? null : ['icon' => 'spark', 'label' => $bot ? 'Stop ' . $king : 'Let ' . $king . ' answer', 'attrs' => 'data-pm-op="' . ($bot ? 'bot_off' : 'bot_on') . '"'],
+        $closed ? null : ['icon' => 'check', 'label' => 'Close this conversation', 'attrs' => 'data-pm-op="close" data-sl-soft data-sl-yes="Close it" data-sl-confirm="Close this conversation? It opens again when the customer writes."'],
+        (int) $t->user_id > 0 ? ['icon' => 'clock', 'label' => 'Message history', 'href' => sl_route('CommsCustomers', ['user' => (int) $t->user_id])] : null,
+        (int) $t->user_id > 0 && $canCustomer ? ['icon' => 'users', 'label' => 'Customer page', 'href' => sl_route('CustomerProfile', ['id' => (int) $t->user_id])] : null,
+    ])), false)) ?>
 <main class="mx-body" id="pm-chat-body" data-pm-thread="<?= (int) $t->id ?>" data-pm-ajax="<?= h($ajax) ?>">
 <div class="mx-chips">
+<?php $lp = (int) $t->user_id > 0 ? sl_row("SELECT o.order_id, CONCAT(COALESCE(o.order_prefix,''), o.order_no) no, s.mod_style st FROM cdb_add_order o LEFT JOIN cdb_styles s ON s.id = o.status_courier WHERE o.sender_id = :u AND o.is_deleted = 0 ORDER BY o.order_id DESC LIMIT 1", [':u' => (int) $t->user_id]) : null;
+if ($lp): ?><span><?= h($lp->no . ($lp->st ? ' · ' . $lp->st : '')) ?></span><?php endif; ?>
 <?php if ($t->locker): ?><span>Locker <?= h($t->locker) ?></span><?php endif; ?>
 <?php if ((int) $t->user_id > 0): ?><span><?= (int) $th['parcels'] ?> parcel<?= $th['parcels'] === 1 ? '' : 's' ?></span><?php endif; ?>
 <span><?= $closed ? 'Closed' : ($bot ? 'With ' . h($king) : 'Waiting for a person') ?></span>
 <?php if ((int) $t->assignee_id > 0): ?><span><?= (int) $t->assignee_id === $me ? 'Assigned to you' : 'Assigned to ' . h(cdp_opsUserName($t->assignee_id)) ?></span><?php endif; ?>
-</div>
-<div class="mx-chips" role="group" aria-label="Conversation actions">
-<?php if ($closed): ?><button type="button" data-pm-op="reopen">Reopen</button>
-<?php else: ?>
-<?php if ((int) $t->assignee_id !== $me): ?><button type="button" data-pm-op="assign_me">Assign to me</button><?php else: ?><button type="button" data-pm-op="unassign">Unassign</button><?php endif; ?>
-<button type="button" data-pm-op="<?= $bot ? 'bot_off' : 'bot_on' ?>"><?= $bot ? 'Stop ' . h($king) : 'Let ' . h($king) . ' answer' ?></button>
-<button type="button" data-pm-op="close" data-pm-confirm="Close this conversation?">Close</button>
-<?php endif; ?>
 </div>
 <div class="mx-chan">WhatsApp · <?= $windowShut ? '24-hour window closed: send an approved template from the customer history' : 'replies go to +' . h($t->phone) ?></div>
 <section class="mx-chat" aria-live="polite">
@@ -50,7 +53,7 @@ $me2 = sl_phoneMe();
 ?>
 <div class="mx-msg <?= $cls ?><?= $fail ? ' fail' : '' ?>"><p><?= h((string) $m->body) ?></p><small><?= h(date('H:i', strtotime((string) $m->created_at))) ?><?= $who !== '' ? ' · ' . h($who) : '' ?><?= $fail ? ' · <b>Not delivered</b>' : '' ?></small></div>
 <?php endforeach; ?>
-<?php if (!$th['msgs']): ?><p class="mx-note">No messages yet.</p><?php endif; ?>
+<?php if (!$th['msgs']): ?><p class="mx-note">No messages yet. Write the first one below.</p><?php endif; ?>
 </section>
 </main>
 <div class="mx-foot">
@@ -68,13 +71,13 @@ $me2 = sl_phoneMe();
 <?php else:
     $L = !empty($d['ready']) ? sl_pmThreads((string) ($_GET['f'] ?? 'open'), (string) ($_GET['q'] ?? '')) : ['filter' => 'open', 'q' => '', 'rows' => [], 'counts' => ['all' => 0, 'open' => 0, 'mine' => 0, 'bot' => 0, 'closed' => 0]];
     $c = $d['conn'] ?? null;
-    $tabs = ['open' => 'Waiting', 'mine' => 'Mine', 'bot' => 'With ' . $king, 'all' => 'All', 'closed' => 'Closed'];
+    $tabs = ['open' => 'Waiting', 'mine' => 'Mine', 'all' => 'All', 'closed' => 'Closed', 'bot' => 'With ' . $king];
     $empty = ['all' => 'No conversations yet.', 'open' => 'Nobody is waiting for a person.', 'mine' => 'No open conversations are assigned to you.', 'bot' => 'No conversations are with ' . $king . ' right now.', 'closed' => 'No closed conversations.'];
 ?>
 <?= sl_phoneTop('WhatsApp inbox', '', ['avatar' => $me2['ini'], 'href' => sl_route('Workspace'), 'online' => true], sl_phoneIcon('search', 'Search', sl_route('LockerSearch')) . sl_phoneIcon('bell', 'Notifications', sl_route('Notifications'))) ?>
 <main class="mx-body" data-pm-inbox>
 <?php if (empty($d['ready'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The communication tables could not be created.</span></div>
-<?php elseif ($c && !$c['connected']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>WhatsApp is <?= $c['inbound'] || $c['outbound'] ? 'partly connected' : 'not connected' ?>. <?= !empty($d['isAdmin']) ? 'Connect it on a computer in Communication Center › Settings.' : 'An administrator connects it.' ?></span></div><?php endif; ?>
+<?php elseif ($c && !$c['connected']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>WhatsApp is <?= $c['inbound'] || $c['outbound'] ? 'partly connected' : 'not connected' ?>. <?= !empty($d['isAdmin']) ? 'Connect it under Message settings.' : 'An administrator connects it.' ?></span></div><?php endif; ?>
 <div class="mx-srch"><form method="get" role="search"><input type="hidden" name="f" value="<?= h($L['filter']) ?>"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($L['q']) ?>" aria-label="Search chats" placeholder="Name, number, locker or text" autocomplete="off"></label></form></div>
 <nav class="mx-seg" aria-label="Show conversations"><?php foreach ($tabs as $k => $l): ?><a class="<?= $k === $L['filter'] ? 'on' : '' ?>" href="<?= h(sl_url(['f' => $k === 'open' ? null : $k])) ?>"<?= $k === $L['filter'] ? ' aria-current="page"' : '' ?>><?= h($l) ?><?= $L['counts'][$k] ? ' ' . (int) $L['counts'][$k] : '' ?></a><?php endforeach; ?></nav>
 <?php if ($L['rows']): ?>

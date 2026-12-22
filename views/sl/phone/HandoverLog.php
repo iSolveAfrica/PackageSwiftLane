@@ -6,7 +6,8 @@
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 require_once __DIR__ . '/_nb.php';
-$slPhone['tab'] = '';
+require_once __DIR__ . '/_e.php';
+$slPhone['tab'] = 'Menu';
 $kpi = [];
 foreach ($d['kpi'] as $k) $kpi[$k['l']] = $k;
 $days = $d['days'] ?? [];
@@ -23,7 +24,8 @@ $filterOpen = isset($_GET['filters']);
 $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], ['dataJs/sl/phone_nb.js']);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nb.css')) ?>">
-<?= sl_phoneTop('Hand-out Log', $d['rangeL'] . ' · ' . strtolower($staffName === 'Me' ? 'my hand-outs' : $staffName), ['back' => 'menu.php'], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_eCss() ?>
+<?= sl_phoneTop('Hand-out Log', $d['rangeL'] . ' · ' . strtolower($staffName === 'Me' ? 'my hand-outs' : $staffName), ['back' => 'menu.php'], sl_phoneMore(sl_eMoreRows('Hand-out Log'))) ?>
 <main class="mx-body">
 <?php if (!$d['ok']): ?>
 <?= sl_mxEmpty('box', 'The hand-out log is not available', 'Its table could not be created. Ask a developer to run the warehouse hand-over migration.') ?>
@@ -94,7 +96,10 @@ $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], ['dataJs/sl/phone
 <?php else: ?>
 <?= sl_mxEmpty('box', 'No hand-outs in this period', $d['q'] !== '' || $d['method'] !== '' || $d['mode'] !== '' || $d['staff'] ? 'Try another period or clear the filters.' : 'Packages handed over at the counter are logged here.', $d['q'] !== '' || $d['method'] !== '' || $d['mode'] !== '' ? 'Clear filters' : '', sl_url(['staff' => null, 'method' => null, 'mode' => null, 'q' => null, 'page' => null])) ?>
 <?php endif; ?>
-<div class="mx-btns"><?php if ($user->cdp_hasPermission(['view_warehouse_delivery', 'warehouse_deliver_package'])): ?><a class="mx-btn" href="<?= h(sl_route('WarehouseDelivery')) ?>"><i class="ic ic-sm i-box" aria-hidden="true"></i>Hand out packages</a><?php endif; ?><a class="mx-btn sec" href="<?= h(sl_url(['export' => 'csv', 'page' => null])) ?>">Export CSV</a></div>
+<div class="mx-btns"><?php if ($user->cdp_hasPermission(['view_warehouse_delivery', 'warehouse_deliver_package'])): ?><a class="mx-btn" href="<?= h(sl_route('WarehouseDelivery')) ?>"><i class="ic ic-sm i-box" aria-hidden="true"></i>Hand out packages</a><?php endif; ?><?php if (cdp_canExportData()): ?><a class="mx-btn sec" href="<?= h(sl_url(['export' => 'csv', 'page' => null])) ?>">Export CSV</a><?php endif; ?></div>
+<?php if ($user->cdp_hasPermission('view_activity_logs')): ?>
+<?= sl_mxSec('Trail') ?>
+<section class="mx-card mx-list"><?= sl_eGo('shield', 'Custody trail', 'Who changed what on each parcel', sl_route('ActivityLogs')) ?></section>
 <?php endif; ?>
-<?= sl_nbMore('Hand-out Log') ?>
+<?php endif; ?>
 </main>

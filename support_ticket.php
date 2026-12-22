@@ -21,4 +21,11 @@ if (!$id) {
     exit;
 }
 $d = sl_csTicketData($user, $core, $id);
+// Phone: ?reply=1 is the full-screen reply with the SLA clock (views/sl/phone/TicketSla.php); computers reply on the ticket itself.
+require_once 'helpers/sl_phone.php';
+if (!empty($_GET['reply']) && $d['ticket'] && sl_isPhone()) {
+    require_once 'views/sl/data/support_phone.php';
+    sl_render('TicketSla', ['id' => 'tickets', 'title' => $d['ticket']['ref'] . ' · Reply', 'board' => 'CsTicket'], $d + ['clock' => sl_csReplyClock($id, $d), 'reach' => sl_csReplyReach($d)]);
+    exit;
+}
 sl_render('CsTicket', ['id' => 'tickets', 'title' => $d['ticket'] ? $d['ticket']['ref'] . ' · ' . $d['ticket']['subject'] : 'Ticket', 'board' => 'CsTicket', 'wide' => true, 'scripts' => ['dataJs/sl/cs_common.js', 'dataJs/sl/cs_ticket.js']], $d);

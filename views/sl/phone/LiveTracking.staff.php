@@ -6,8 +6,9 @@
  * views/sl/data/riders.php sl_rdStats() for today, only for people who may open the riders list (view_user_list).
  * The design's turn-by-turn directions are left out: the system has no rider GPS positions.
  */
-require_once CDP_ROOT . '/helpers/sl_mx.php';
-$slPhone['nav'] = 'staff';
+require_once __DIR__ . '/_e.php';
+require_once CDP_ROOT . '/helpers/sl_phone_tools.php';
+$slPhone['nav'] = 'staff'; $slPhone['tab'] = 'Menu';
 $tc = $d['tc'];
 $t = $tc['tally'];
 $canRiders = $user->cdp_hasPermission('view_user_list');
@@ -32,18 +33,18 @@ $tabs[] = ['Everything', ['tab' => $canRiders ? 'all' : null, 'f' => null], $tab
 $items = $tc['items'];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-wh.css')) ?>">
-<?= sl_phoneTop('Live tracking', '', ['back' => 'menu.php'], $canRiders ? sl_phoneIcon('wheel', 'Dispatch board', sl_route('RiderDispatch')) : '') ?>
+<?= sl_eTop('Live tracking', '', 'menu.php', array_filter([$canRiders ? ['icon' => 'wheel', 'label' => 'Dispatch board', 'href' => sl_route('RiderDispatch')] : null, $user->cdp_hasPermission('track_shipment') ? ['icon' => 'plane', 'label' => 'Air control tower', 'href' => sl_route('AirShipments', ['panel' => 'tower'])] : null])) ?>
 <main class="mx-body">
 <nav class="mx-seg" aria-label="Show"><?php foreach ($tabs as [$l, $p, $on]): ?><a class="<?= $on ? 'on' : '' ?>" href="<?= h(sl_url($p)) ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= h($l) ?></a><?php endforeach; ?></nav>
 <?php if ($tab === 'riders'): ?>
 <?php if ($riders): ?>
 <section class="mx-card mx-list">
 <?php foreach ($riders as $r): ?>
-<a class="mx-row" href="<?= h(sl_route('RiderDetail', ['id' => $r['id']])) ?>"><span class="mx-ava"><?= h(sl_initials($r['name'])) ?></span><span class="mx-rm"><b><?= h($r['name']) ?><?= $r['zone'] !== '' ? ' · ' . h($r['zone']) : '' ?></b><small><?= (int) $r['done'] ?> of <?= (int) $r['n'] ?> done today<?= $r['failed'] ? ' · ' . (int) $r['failed'] . ' failed' : '' ?></small></span><span class="mx-rr"><span class="sl-pill <?= $r['open'] ? 'transit' : 'delivered' ?>"><?= $r['open'] ? 'On route' : 'Done' ?></span></span></a>
+<<?= sl_phoneTag(sl_route('RiderDetail', ['id' => $r['id']])) ?> class="mx-row"><span class="mx-ava"><?= h(sl_initials($r['name'])) ?></span><span class="mx-rm"><b><?= h($r['name']) ?><?= $r['zone'] !== '' ? ' · ' . h($r['zone']) : '' ?></b><small><?= (int) $r['done'] ?> of <?= (int) $r['n'] ?> done today<?= $r['failed'] ? ' · ' . (int) $r['failed'] . ' failed' : '' ?></small></span><span class="mx-rr"><span class="sl-pill <?= $r['open'] ? 'transit' : 'delivered' ?>"><?= $r['open'] ? 'On route' : 'Done' ?></span></span></<?= sl_phoneTagEnd(sl_route('RiderDetail', ['id' => $r['id']])) ?>>
 <?php endforeach; ?>
 </section>
 <?php else: ?>
-<?= sl_mxEmpty('scooter', 'No riders out today', 'Riders with jobs today show here.', 'Open the dispatch board', sl_route('RiderDispatch')) ?>
+<?= sl_phoneState('scooter', 'No riders out today', 'Riders with jobs today show here.', [['Open the dispatch board', sl_route('RiderDispatch')]]) ?>
 <?php endif; ?>
 <?php else: ?>
 <form method="get" class="mx-srch" role="search"><?php if ($d['filter'] !== 'all'): ?><input type="hidden" name="f" value="<?= h($d['filter']) ?>"><?php endif; ?><?php if ($canRiders): ?><input type="hidden" name="tab" value="all"><?php endif; ?><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q']) ?>" aria-label="Search all tracking" placeholder="Tracking, customer, locker, container…" enterkeyhint="search"></label></form>
@@ -52,8 +53,8 @@ $items = $tc['items'];
 <span class="mx-ml"><?= $moving ?> on the way · <?= count($items) - $moving ?> arrived</span>
 <div class="wh-lane"><svg viewBox="250 70 440 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 <?php $lanes = []; foreach ($items as $it) $lanes[$it['geo']['path']] = 1; foreach (array_keys($lanes) as $p): ?><path d="<?= h($p) ?>" fill="none" stroke="var(--line-2)" stroke-width="3" stroke-dasharray="6 6"/><?php endforeach; ?>
-<?php foreach (array_slice($items, 0, 40) as $it): [$vx, $vy] = $it['geo']['veh']; ?><circle cx="<?= h($vx) ?>" cy="<?= h($vy) ?>" r="7" fill="<?= $it['late'] ? '#E5484D' : ($it['arrived'] ? '#0EAD78' : '#D9792B') ?>" stroke="#fff" stroke-width="2"/><?php endforeach; ?>
-<?php $seen = []; foreach ($items as $it) foreach (['from', 'to'] as $e) { $k = $it[$e]['code']; if (isset($seen[$k])) continue; $seen[$k] = 1; [$x, $y] = sl_tcXY($it[$e]['lat'], $it[$e]['lon']); ?><circle cx="<?= $x ?>" cy="<?= $y ?>" r="5" fill="var(--ink)"/><text x="<?= $x + 9 ?>" y="<?= $y + 4 ?>" font-size="15" font-weight="600" fill="var(--ink)"><?= h($k) ?></text><?php } ?>
+<?php foreach (array_slice($items, 0, 40) as $it): [$vx, $vy] = $it['geo']['veh']; ?><circle cx="<?= h($vx) ?>" cy="<?= h($vy) ?>" r="7" fill="<?= $it['late'] ? 'var(--red)' : ($it['arrived'] ? 'var(--green)' : 'var(--orange)') ?>" stroke="var(--card)" stroke-width="2"/><?php endforeach; ?>
+<?php $seen = []; foreach ($items as $it) foreach (['from', 'to'] as $e) { $k = $it[$e]['code']; if (isset($seen[$k])) continue; $seen[$k] = 1; [$x, $y] = sl_tcXY($it[$e]['lat'], $it[$e]['lon']); ?><circle cx="<?= $x ?>" cy="<?= $y ?>" r="5" fill="var(--ink)"/><text x="<?= $e === 'to' ? $x - 9 : $x ?>" y="<?= in_array($k, ['NYC', 'TEM'], true) ? $y + 22 : $y - 14 ?>" text-anchor="<?= $e === 'to' ? 'end' : 'middle' ?>" font-size="15" font-weight="600" fill="var(--ink)"><?= h($k) ?></text><?php } ?>
 </svg></div>
 </section>
 <section class="mx-card mx-list">
@@ -65,7 +66,7 @@ $items = $tc['items'];
 </section>
 <?php if ($tc['shown'] < $tc['total']): ?><p class="mx-note">Newest <?= sl_num($tc['shown']) ?> of <?= sl_num($tc['total']) ?>. Search to narrow.</p><?php endif; ?>
 <?php else: ?>
-<?= sl_mxEmpty('route', $d['q'] !== '' ? 'Nothing matches' : 'Nothing moving here', $d['q'] !== '' ? 'Try a tracking number, customer or container.' : '') ?>
+<?= sl_phoneState('route', $d['q'] !== '' ? 'Nothing matches' : 'Nothing moving here', $d['q'] !== '' ? 'Try a tracking number, customer or container.' : 'Loads show here as soon as they leave.', [['Show everything', sl_route('LiveTracking', $canRiders ? ['tab' => 'all'] : []), 1]]) ?>
 <?php endif; ?>
 <?php endif; ?>
 </main>

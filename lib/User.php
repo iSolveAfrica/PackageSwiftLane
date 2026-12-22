@@ -23,6 +23,7 @@
 
 require_once __DIR__ . '/../helpers/otp_settings.php';
 require_once __DIR__ . '/../helpers/security_controls.php';
+require_once __DIR__ . '/../helpers/user_sessions.php';
 require_once __DIR__ . '/../helpers/finance_switch.php';
 
 class User
@@ -91,7 +92,7 @@ class User
             // then. End it here so an unattended signed-in browser does not
             // stay open indefinitely. The next page asks for sign-in as usual.
             if (!empty($_SESSION['userid'])) {
-                $this->cdp_endStaleSession();
+                $this->cdp_endStaleSession('idle');
             }
         }
         $_SESSION['LAST_ACTIVITY'] = time(); // actualiza la hora de la última actividad
@@ -107,7 +108,12 @@ class User
             // The account is gone, or its password was changed after this
             // session signed in (helpers/security_controls.php): end the session.
             if (!$row || !sc_sessionPasswordGuard($row)) {
-                $this->cdp_endStaleSession();
+                $this->cdp_endStaleSession($row ? 'password' : 'account');
+                return false;
+            }
+            // Ended from another device (sessions.php, helpers/user_sessions.php).
+            if (!us_check($row)) {
+                $this->cdp_endStaleSession('other_device');
                 return false;
             }
             $this->uid = $row->id;
@@ -226,6 +232,7 @@ class User
         $_SESSION['userid'] = $user->id;
         $_SESSION['username'] = $user->username;
         sc_sessionPasswordStart($user);
+        us_start($user);
         $_SESSION['email'] = $user->email;
         $_SESSION['name_off'] = $user->name_off;
         $_SESSION['name'] = $user->fname . ' ' . $user->lname;
@@ -379,9 +386,12 @@ class User
      * changed elsewhere, account removed) without sending headers: the page
      * then treats the visitor as signed out and shows sign-in as usual.
      */
-    private function cdp_endStaleSession()
+    private function cdp_endStaleSession($why = '')
     {
-        $_SESSION = array();
+        us_end($why !== '' ? $why : 'ended');
+        // The sign-in page says why, and after inactivity whose session it was (login.php).
+        $ended = array('why' => $why, 'at' => time(), 'username' => $why === 'idle' && !us_viewingAs() ? (string) ($_SESSION['username'] ?? '') : '');
+        $_SESSION = array('sl_ended' => $ended);
         if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
             session_regenerate_id(true);
         }
@@ -392,6 +402,7 @@ class User
 
     public function cdp_logout()
     {
+        us_end('logout');
         // Clear all session variables
         $_SESSION = array();
 

@@ -1,11 +1,12 @@
 <?php
 /**
  * M-CShip1 / M-CShip2 / M-CShip3: a customer's new shipment (courier_add_client.php, sl_newShipmentData(client=true)).
- * One form in three steps (addresses · items · price). It posts the web form's own fields to the same legacy
+ * One form in three steps (addresses · items · review with the price). It posts the web form's own fields to the same legacy
  * endpoint ($d['endpoint'] = ajax/courier/add_courier_client_ajax.php), so pricing, numbering and notifications stay
  * on the server; dataJs/sl/phone/new_shipment.js switches the steps and mirrors the web quote (dataJs/sl/new_shipment.js).
  */
 $slPhone['nav'] = 'none';
+if (!cdp_financeEnabled()) $slPhone['cls'] = trim($slPhone['cls'] . ' fin-off');
 $slPhone['scripts'][] = 'dataJs/sl/phone/new_shipment.js';
 $df = array_merge((array) ($d['defaults'] ?? []), array_intersect_key((array) ($d['prefs'] ?? []), (array) ($d['defaults'] ?? [])));
 $me = (array) ($d['me'] ?? []);
@@ -25,11 +26,14 @@ $opts = function (array $rows, $cur): string {
 $courierCur = (int) ($pa['courier_id'] ?? ($df['order_courier'] ?? 0));
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-cust.css')) ?>">
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-j.css')) ?>">
+<?php require_once __DIR__ . '/_ca_more.php'; ?>
+<?= sl_caCss() ?>
 <form id="pns-form" action="<?= h($d['endpoint'] ?? 'ajax/courier/add_courier_client_ajax.php') ?>" method="post" enctype="multipart/form-data" novalidate class="pc-form"
   data-rates="<?= h(json_encode($rates)) ?>" data-uid="<?= (int) ($me['id'] ?? 0) ?>" data-detail="<?= h(sl_route('ShipmentDetail')) ?>" data-new="courier_add_client.php">
 <header class="mx-top"><a class="mx-ib" href="<?= h(sl_route('MyParcels')) ?>" data-pns-back aria-label="Back"><i class="ic i-left" aria-hidden="true"></i></a><div class="mx-ttl"><h1>Create shipment</h1></div><a class="mx-ib" href="support.php" aria-label="Get help"><i class="ic i-help" aria-hidden="true"></i></a></header>
 <main class="mx-body"><?php require_once CDP_ROOT . '/helpers/sl_setup_checks.php'; if (!sl_setupHasPaymentMethod()): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Booking is not open yet: we have not switched on a way to pay. <a class="mx-lnk" href="support.php">Message us</a> and we will book it for you.</span></div><?php endif; ?>
-<ol class="b1-steps" aria-label="Step 1 of 3" data-pns-steps><li class="cur"><i></i>1 · Addresses</li><li class=""><i></i>2 · Items</li><li class=""><i></i>3 · Price</li></ol>
+<ol class="b1-steps" aria-label="Step 1 of 3" data-pns-steps><li class="cur"><i></i>1 · Addresses</li><li class=""><i></i>2 · Items</li><li class=""><i></i>3 · Review</li></ol>
 
 <input type="hidden" name="quick_load_v2" value="1">
 <input type="hidden" name="code_prefix" value="<?= h($d['prefix'] ?? '') ?>"><input type="hidden" name="order_no" value="<?= h($d['nextNo'] ?? '') ?>">
@@ -116,16 +120,24 @@ $courierCur = (int) ($pa['courier_id'] ?? ($df['order_courier'] ?? 0));
 <label class="b1-dd"><small>Notes for the warehouse</small><div><textarea name="courier_notes" rows="2" placeholder="Anything we should know" class="pc-ta"></textarea></div></label>
 </div>
 
-<!-- Step 3 · price (M-CShip3) -->
+<!-- Step 3 · review and price (M-CShipReview, M-CShip3): everything as it will be sent, before it is sent -->
 <div class="pc-step" data-pns-step="3" hidden>
-<section class="b1-card"><div class="b1-oh"><div><b class="b1-oid" style="font-size:20px">New shipment</b><span class="b1-rt" data-pns-route>—</span></div><span class="b1-st" data-pns-svc>—</span></div>
-<div class="b1-grid3"><div><small>Items</small><b data-pns-sum-items>0</b></div><div><small>Courier</small><b data-pns-sum-courier>—</b></div><div><small>Recipient</small><b data-pns-sum-recip>—</b></div></div></section>
+<div class="b1-shd"><h2>Shipment</h2></div>
+<section class="mx-card mx-kv">
+<?php foreach ([['box', 'Item', 'item'], ['hash', 'Tracking number', 'track'], ['pin', 'From', 'from'], ['user', 'To', 'to'], ['home', 'Delivery address', 'addr'], ['plane', 'Service', 'svc'], ['truck', 'Carrier', 'courier'], ['card', 'Payment method', 'pay'], ['paperclip', 'Files', 'files'], ['note', 'Notes', 'notes']] as [$ic, $lab, $k]): ?><div data-pns-rv-row="<?= $k ?>"><span><i class="ic ic-sm i-<?= $ic ?>" aria-hidden="true"></i><?= $lab ?></span><b data-pns-rv="<?= $k ?>">—</b></div>
+<?php endforeach; ?>
+</section>
+<div class="b1-shd"><h2>Weight we charge</h2></div>
+<div class="v2-cols"><div class="v2-ba"><small>Actual weight</small><b data-q="w">0</b><small>as you entered it</small></div><div class="v2-ba"><small>Size weight</small><b>Not measured</b><small>we measure the box at our warehouse</small></div></div>
+<p class="mx-note">We charge the higher of the two once the parcel is weighed and measured.</p>
+<div class="fin">
 <div class="b1-shd"><h2>Price</h2></div>
-<section class="mx-card mx-kv"><div><span>Chargeable weight</span><b data-q="w">0</b></div><div><span>Price per <?= h($unit) ?></span><b data-q="rate"><?= h(sl_money($rates['price_lb'] ?? 0)) ?></b></div><div><span>Freight</span><b data-q="freight">—</b></div><div><span>Declared value</span><b data-q="decl">—</b></div><div><span>Total</span><b data-q="total">—</b></div><?php if ((float) ($rates['rate'] ?? 0) > 0): ?><div><span>Total in cedis</span><b data-q="ghs">—</b></div><?php endif; ?></section>
-<div class="b1-ins"><span><i class="ic ic-sm i-info" aria-hidden="true"></i></span><span>Final price is confirmed on save and again <b>when the parcel is weighed</b> at our warehouse.</span></div>
+<section class="mx-card mx-kv"><div><span><i class="ic ic-sm i-tag" aria-hidden="true"></i><span><span data-q="w">0</span> × <span data-q="rate"><?= h(sl_money($rates['price_lb'] ?? 0)) ?></span></span></span><b data-q="freight">—</b></div><div><span><i class="ic ic-sm i-shield" aria-hidden="true"></i>Declared value</span><b data-q="decl">—</b></div><div><span><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Estimated total</span><b data-q="total">—</b></div><?php if ((float) ($rates['rate'] ?? 0) > 0): ?><div><span><i class="ic ic-sm i-globe" aria-hidden="true"></i>In cedis at <?= h(number_format((float) $rates['rate'], 2)) ?></span><b data-q="ghs">—</b></div><?php endif; ?></section>
+<?php if (!empty($d['promo'])): ?><div class="mx-ban ok" style="margin-top:12px"><i class="ic ic-sm i-tag" aria-hidden="true"></i><span><?= h($d['promo']['headline']) ?>: <?= h($d['promo']['offer']) ?> is already in this price. Until <?= h($d['promo']['ends']) ?>.</span></div><?php endif; ?>
 <p class="mx-note">Nothing to pay now. When the price is final it appears in My bills.</p>
-<button type="submit" class="b1-wht" data-pns-next><i class="ic ic-sm i-plus" aria-hidden="true"></i>Save and add next</button>
+</div>
+<div class="mx-btns"><button type="button" class="mx-btn sec" data-pns-edit="1"><i class="ic ic-sm i-edit" aria-hidden="true"></i>Edit details</button><button type="button" class="mx-btn sec" data-pns-edit="2"><i class="ic ic-sm i-box" aria-hidden="true"></i>Edit items</button><button type="submit" class="mx-btn sec" data-pns-next><i class="ic ic-sm i-plus" aria-hidden="true"></i>Confirm and add another</button></div>
 </div>
 </main>
-<div class="mx-foot"><div class="b1-bar"><span><small>Total cost</small><b><span data-q="total">—</span><em>est.</em></b></span><button type="button" class="b1-amb" data-pns-go>Next: items<i class="ic ic-sm i-right" aria-hidden="true"></i></button><button type="submit" class="b1-amb" data-pns-book hidden>Book shipment</button></div></div>
+<div class="mx-foot"><div class="b1-bar"><span class="fin"><small>Total cost</small><b><span data-q="total">—</span><em>est.</em></b></span><button type="button" class="b1-amb go" data-pns-go>Next: items<i class="ic ic-sm i-right" aria-hidden="true"></i></button><button type="submit" class="b1-amb go" data-pns-book hidden>Confirm shipment</button></div></div>
 </form>

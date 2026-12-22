@@ -8,6 +8,28 @@ require_once("loader.php");
 
 $core = new Core();
 
+// On a phone, signed in: the same message inside the app (views/sl/phone/Denied.php).
+if (!empty($_SESSION['userid'])) {
+    require_once __DIR__ . '/helpers/sl_view.php';
+    require_once __DIR__ . '/helpers/sl_phone.php';
+    if (sl_phoneView('Denied') !== '') {
+        $user = new User();
+        $userData = $user->cdp_getUserData();
+        $slMe = sl_phoneMe();
+        $slRole = '';
+        try { $slRole = (string) (sl_row('SELECT role_name FROM cdb_user_roles WHERE role_id = :id', [':id' => (int) ($_SESSION['userlevel'] ?? 0)])->role_name ?? ''); } catch (Throwable $e) { }
+        $slClient = sl_userIs('client');
+        http_response_code(403);
+        sl_render('Denied', ['title' => 'No access'], [
+            'name' => (string) ($slMe['name'] ?? ''), 'role' => $slRole,
+            'who' => $slClient ? 'Swift Lane support' : 'Your administrator',
+            'ask' => $slClient ? 'support.php' : (sl_userIs('driver') ? 'rider_chat.php' : 'internal_chat.php'),
+            'askText' => $slClient ? 'Ask support' : (sl_userIs('driver') ? 'Message the office' : 'Ask in team chat'),
+        ]);
+        exit;
+    }
+}
+
 if (!function_exists('cdp_asset')) {
     require_once __DIR__ . '/helpers/asset.php';
 }

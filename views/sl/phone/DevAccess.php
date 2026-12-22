@@ -6,8 +6,9 @@ if (($d['mode'] ?? '') === 'locked'):
     $slPhone['nav'] = 'none';
     $slPhone['cls'] = 'dk';
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
 <?= sl_phoneTop('Developer console', 'Locked', ['back' => 'menu.php']) ?>
-<main class="mx-body">
+<main class="mx-body ndp">
 <div class="mx-ban warn"><i class="ic ic-sm i-lock" aria-hidden="true"></i><span>Locked by <?= h($d['by']) ?> <?= h($d['ago']) ?>. Every developer page is off until the unlock code is entered.</span></div>
 <?php if ($d['note'] !== ''): ?><div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span><?= h($d['note']) ?></span></div><?php endif; ?>
 <form class="mx-card mx-form" method="post" action="<?= h($ajax) ?>" data-sl-form autocomplete="off"><input type="hidden" name="op" value="unlock">
@@ -21,11 +22,12 @@ if (($d['mode'] ?? '') === 'locked'):
 </main>
 <?php return; endif;
 $slPhone['nav'] = 'dev';
-$slPhone['tab'] = 'Console';
+$slPhone['tab'] = 'Menu';
 $total = (int) ($d['total'] ?? 0);
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
 <?= sl_phoneTop('Developer access', 'Owner: ' . ($d['owner'] ?? '—'), ['back' => sl_route('DevOverview')], sl_phDevMore()) ?>
-<main class="mx-body">
+<main class="mx-body ndp">
 <?php if (!empty($d['canAccess'])): ?>
 <section class="mx-card mx-list">
 <?php foreach ($d['rows'] as $r):
@@ -44,7 +46,7 @@ $total = (int) ($d['total'] ?? 0);
 <?php endforeach; ?>
 </div>
 <?php if (!$r['owner'] && !$r['me']): ?>
-<div class="mx-btns" style="margin-top:10px"><button type="button" class="mx-btn sec" data-sl-action="<?= h($ajax) ?>" data-p-op="preset" data-p-preset="observe" data-p-user_id="<?= (int) $r['id'] ?>" data-sl-reload>Observe only</button><button type="button" class="mx-btn sec" data-sl-action="<?= h($ajax) ?>" data-p-op="assign" data-p-user_id="<?= (int) $r['id'] ?>" data-p-value="0" data-sl-reload data-sl-confirm="Remove <?= h($r['name']) ?> from the developer console? All their sections are revoked.">Remove from console</button></div>
+<div class="mx-btns" style="margin-top:10px"><button type="button" class="mx-btn sec" data-sl-action="<?= h($ajax) ?>" data-p-op="preset" data-p-preset="observe" data-p-user_id="<?= (int) $r['id'] ?>" data-sl-reload>Observe only</button><button type="button" class="mx-btn bad" data-sl-action="<?= h($ajax) ?>" data-p-op="assign" data-p-user_id="<?= (int) $r['id'] ?>" data-p-value="0" data-sl-reload data-sl-confirm="Remove <?= h($r['name']) ?> from the developer console? All their sections are revoked.">Remove from console</button></div>
 <?php endif; ?>
 <?php endif; ?>
 </div>
@@ -52,6 +54,11 @@ $total = (int) ($d['total'] ?? 0);
 <?php endforeach; ?>
 <?php if (empty($d['rows'])): ?><?= sl_mxEmpty('users', 'No super admin found') ?><?php endif; ?>
 </section>
+<?php $free = array_values(array_filter($d['rows'], fn($r) => !$r['assigned']));
+if ($free) sl_phoneSheet('dev-add', 'Add a developer', implode('', array_map(fn($r) => sl_phoneSheetRow(['icon' => 'user', 'label' => $r['name'], 'sub' => 'Starts with the Overview section only',
+    'attrs' => 'data-sl-action="' . h($ajax) . '" data-p-op="assign" data-p-user_id="' . (int) $r['id'] . '" data-p-value="1" data-sl-reload']), $free))); ?>
+<div class="mx-btns"><?php if ($free): ?><button type="button" class="mx-btn" data-sheet="dev-add" aria-haspopup="dialog">Add a developer</button><?php endif; ?></div>
+<p class="mx-note">Only super admins can be developers. Tap a name to choose their sections.</p>
 <?php else: ?>
 <div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>You hold the Shutdown section but not Developer access, so you cannot see who has which section.</span></div>
 <?php endif; ?>
@@ -61,14 +68,14 @@ $total = (int) ($d['total'] ?? 0);
 <?php if (empty($d['audit'])): ?><?= sl_mxEmpty('clock', 'No access changes yet') ?><?php endif; ?>
 </section>
 <?php if (!empty($d['canShutdown'])): ?>
-<details class="mx-card" style="padding:14px"><summary style="cursor:pointer;font-weight:600;min-height:28px">Shut the developer console down</summary>
-<form class="mx-form" style="padding:12px 0 0" method="post" action="<?= h($ajax) ?>" data-sl-form autocomplete="off"><input type="hidden" name="op" value="lock">
+<div class="mx-btns"><button type="button" class="mx-btn bad" data-sheet="shutdown" aria-haspopup="dialog">Shut the console down</button></div>
+<?php ob_start(); ?><div class="v2-shb ndp"><form class="mx-form" method="post" action="<?= h($ajax) ?>" data-sl-form autocomplete="off"><input type="hidden" name="op" value="lock">
 <small class="mx-fh">Every developer page and endpoint goes off for every user, you included, until someone enters the unlock code you set now.</small>
 <label class="mx-f"><small>Unlock code (at least 8 characters)</small><input class="mx-in" type="password" name="unlock_secret" required minlength="8" maxlength="128" autocomplete="new-password"></label>
 <label class="mx-f"><small>Repeat the unlock code</small><input class="mx-in" type="password" name="unlock_secret2" required minlength="8" maxlength="128" autocomplete="new-password"></label>
 <label class="mx-f"><small>Your password</small><input class="mx-in" type="password" name="password" required autocomplete="current-password"></label>
 <label class="mx-f"><small>Reason (optional)</small><input class="mx-in" type="text" name="note" maxlength="200"></label>
 <label class="mx-tg" style="padding:0"><input type="checkbox" name="confirm" value="1" required style="width:22px;height:22px"><span class="mx-rm"><small>I understand the console stays off until someone enters this code; a lost code can only be cleared on the server.</small></span></label>
-<button type="submit" class="mx-btn">Shut down and lock</button></form></details>
+<button type="submit" class="mx-btn bad">Shut down and lock</button></form></div><?php sl_phoneSheet('shutdown', 'Shut the console down', ob_get_clean()); ?>
 <?php endif; ?>
 </main>

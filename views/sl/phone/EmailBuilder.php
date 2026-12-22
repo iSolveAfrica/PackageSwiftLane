@@ -1,68 +1,71 @@
 <?php
 /**
- * M-EmailBuilder for newsletter.php (the drag-and-drop e-mail builder). On a phone: the saved designs, and for one design
- * (?design=id) its blocks, a preview of the saved e-mail, and its name / subject / preview text. Saving and test sends use
- * ajax/tools/newsletter_ajax.php (action save | test) with the design's own JSON and HTML, unchanged.
- * Arranging and editing blocks stays on a computer.
+ * M-EmailBuilder for newsletter.php. Without ?design: the saved designs. ?design=id or ?design=new: the blocks of one
+ * e-mail (move, change the words, remove, add), its preview and its settings. The e-mail is drawn by the web builder's
+ * own renderer (window.SLEmailCanvas, dataJs/sl/email_builder.js) and saved with ajax/tools/newsletter_ajax.php (save | test | upload).
  */
 require_once CDP_ROOT . '/views/sl/data/phone_msg.php';
 require_once CDP_ROOT . '/helpers/sl_mx.php';
-$slPhone['scripts'][] = 'dataJs/sl/phone/msg.js';
+$slPhone['tab'] = 'Menu';
+include_once __DIR__ . '/_na_more.php';
 $cfg = $d['cfg'] ?? [];
-$ajax = (string) ($cfg['ajax'] ?? 'ajax/tools/newsletter_ajax.php');
-$did = (int) ($_GET['design'] ?? 0);
-$one = $did > 0 ? sl_pmDesign($did) : null;
-$myMail = (string) ($userData->email ?? '');
-$bIcon = ['logo' => 'image', 'heading' => 'type', 'text' => 'type', 'footer' => 'file', 'image' => 'image', 'button' => 'link', 'divider' => 'minus', 'spacer' => 'minus', 'imagetext' => 'image', 'columns' => 'grid', 'video' => 'play', 'social' => 'users', 'html' => 'code'];
-$bText = function (array $b): string {
-    $p = (array) ($b['props'] ?? []);
-    foreach (['text', 'html', 'title', 'label', 'heading', 'alt', 'url', 'src'] as $k) {
-        if (isset($p[$k]) && is_string($p[$k]) && trim(strip_tags($p[$k])) !== '') return mb_substr(trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($p[$k]), ENT_QUOTES, 'UTF-8'))), 0, 70);
-    }
-    return '';
-};
+$ajax = 'ajax/tools/newsletter_ajax.php';
+$new = ($_GET['design'] ?? '') === 'new';
+$one = !$new && (int) ($_GET['design'] ?? 0) > 0 ? sl_pmDesign((int) $_GET['design']) : null;
+$r = $one['row'] ?? null;
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-msg.css')) ?>">
-<?php if ($one): $r = $one['row']; $slPhone['nav'] = 'none'; ?>
-<?= sl_phoneTop($r->name, $r->subject, ['back' => sl_url(['design' => null])], sl_phoneIcon('monitor', 'Edit blocks on the full page', sl_url(['view' => 'web', 'design' => null]))) ?>
-<main class="mx-body" data-mx-scope>
-<div class="mx-seg" role="tablist" data-mx-seg><button type="button" role="tab" class="on" aria-pressed="true" data-mx-panel="bl">Blocks</button><button type="button" role="tab" aria-pressed="false" data-mx-panel="pv">Preview</button><button type="button" role="tab" aria-pressed="false" data-mx-panel="st">Settings</button></div>
-<div class="mx-sec" data-mx-panel-of="bl"><h2>Blocks in this email</h2><small class="mx-note"><?= count($one['blocks']) ?></small></div>
-<section class="mx-card mx-list" data-mx-panel-of="bl">
-<?php foreach ($one['blocks'] as $b): $type = (string) ($b['type'] ?? 'text'); ?>
-<div class="mx-row"><span class="mx-li"><i class="ic i-<?= h($bIcon[$type] ?? 'box') ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h(ucfirst($type === 'imagetext' ? 'Image + text' : $type)) ?></b><?php $tx = $bText($b); if ($tx !== ''): ?><small>“<?= h($tx) ?>”</small><?php endif; ?></span></div>
-<?php endforeach; ?>
-<?php if (!$one['blocks']): ?><div class="mx-row"><span class="mx-rm"><b>No blocks yet</b></span></div><?php endif; ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-na.css')) ?>">
+<?php if ($one || $new):
+    $slPhone['scripts'][] = 'dataJs/sl/email_builder.js';
+    $slPhone['scripts'][] = 'dataJs/sl/phone/na_email.js';
+    $json = $one ? json_decode((string) $r->design_json, true) : null;
+?>
+<?= sl_phoneTop('Email builder', $r->name ?? 'New e-mail', ['back' => sl_url(['design' => null])], na_more([
+    ['icon' => 'mail', 'label' => 'Saved designs', 'href' => sl_url(['design' => null])],
+    ['icon' => 'send', 'label' => 'Send a campaign', 'sub' => 'Compose message, by e-mail', 'href' => sl_route('CommsSend', ['mode' => 'campaign', 'channel' => 'email'])],
+])) ?>
+<main class="mx-body">
+<div class="mx-seg" role="tablist" aria-label="Email" data-v2-tabs><button type="button" role="tab" id="eb-bl-t" aria-controls="eb-bl" aria-selected="true" class="on">Blocks</button><button type="button" role="tab" id="eb-pv-t" aria-controls="eb-pv" aria-selected="false" data-eb-preview>Preview</button><button type="button" role="tab" id="eb-st-t" aria-controls="eb-st" aria-selected="false">Settings</button></div>
+<div role="tabpanel" id="eb-bl" aria-labelledby="eb-bl-t" class="na-stack">
+<div class="mx-sec"><h2>Blocks in this email</h2></div>
+<section class="mx-card mx-list" data-eb-list aria-live="polite"></section>
+<section class="mx-act c4" aria-label="Add a block">
+<button type="button" data-eb-add="heading"><span><i class="ic i-type" aria-hidden="true"></i></span><small>Heading</small></button>
+<button type="button" data-eb-add="text"><span><i class="ic i-note" aria-hidden="true"></i></span><small>Text</small></button>
+<button type="button" data-eb-add="image"><span><i class="ic i-image" aria-hidden="true"></i></span><small>Image</small></button>
+<button type="button" data-eb-add="button"><span><i class="ic i-link" aria-hidden="true"></i></span><small>Button</small></button>
 </section>
-<div data-mx-panel-of="pv" hidden><iframe class="pm-prev" title="Preview of <?= h($r->name) ?>" sandbox="" srcdoc="<?= h((string) $r->html) ?>"></iframe></div>
-<form id="pm-nl" data-mx-panel-of="st" hidden data-pm-nl="<?= h($ajax) ?>">
-<input type="hidden" name="id" value="<?= (int) $r->id ?>">
-<input type="hidden" name="design_json" value="<?= h((string) $r->design_json) ?>">
-<input type="hidden" name="html" value="<?= h((string) $r->html) ?>">
+</div>
+<div role="tabpanel" id="eb-pv" aria-labelledby="eb-pv-t" hidden><iframe class="pm-prev" title="Preview of the e-mail" sandbox="" data-eb-frame></iframe></div>
+<form role="tabpanel" id="eb-st" aria-labelledby="eb-st-t" hidden>
 <section class="mx-card mx-form">
-<label class="mx-f"><small>Design name</small><input class="mx-in" name="name" value="<?= h($r->name) ?>" required></label>
-<label class="mx-f"><small>Subject</small><input class="mx-in" name="subject" value="<?= h($r->subject) ?>"></label>
-<label class="mx-f"><small>Preview text</small><input class="mx-in" name="preheader" value="<?= h($r->preheader) ?>"></label>
-<label class="mx-f"><small>Send tests to</small><input class="mx-in" type="email" name="emails" value="<?= h($myMail) ?>" autocomplete="email" inputmode="email"></label>
+<label class="mx-f"><small>Name of the design</small><input class="mx-in" name="name" maxlength="150" value="<?= h($r->name ?? '') ?>" placeholder="Only your team sees it"></label>
+<label class="mx-f"><small>Subject</small><input class="mx-in" name="subject" maxlength="190" value="<?= h($r->subject ?? '') ?>"></label>
+<label class="mx-f"><small>Line under the subject</small><input class="mx-in" name="preheader" maxlength="255" value="<?= h($r->preheader ?? '') ?>"></label>
+<label class="mx-f"><small>Send tests to</small><input class="mx-in" type="email" name="emails" value="<?= h((string) ($userData->email ?? '')) ?>" autocomplete="email" inputmode="email"></label>
 </section>
 </form>
-<p class="mx-note">Large layouts are easier on a computer; on a phone you can check the blocks, preview, change the subject and send tests.</p>
-<div class="mx-btns"><button class="mx-btn" type="button" data-pm-nl-act="test">Send me a test</button><button class="mx-btn sec" type="button" data-pm-nl-act="save">Save</button></div>
+<p class="mx-note">Colours, columns and large layouts are easier on a computer. Here you move blocks, change the words and send tests.</p>
+<div class="mx-btns"><button class="mx-btn" type="button" data-eb-do="test">Send me a test</button><button class="mx-btn sec" type="button" data-eb-do="save">Save</button></div>
 </main>
+<?php sl_phoneSheet('eb-edit', 'Change this block', '<form class="v2-shb" id="eb-form"></form>'); ?>
+<script type="application/json" id="na-eb-data"><?= json_encode(['ajax' => $ajax, 'id' => (int) ($r->id ?? 0), 'cfg' => ['siteUrl' => $cfg['siteUrl'] ?? '', 'siteName' => $cfg['siteName'] ?? '', 'logo' => $cfg['logo'] ?? ''], 'design' => is_array($json) ? $json : ['settings' => new stdClass(), 'blocks' => []], 'open' => sl_url(['design' => '__ID__'])], JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <?php else: $designs = sl_pmDesigns(); ?>
-<?= sl_phoneTop('Email builder', 'Saved designs', ['back' => sl_route('CommsHub')], sl_phoneIcon('more', 'Open the full page', sl_url(['view' => 'web']))) ?>
+<?= sl_phoneTop('Email builder', 'Saved designs', ['back' => sl_route('CommsHub')], na_more([
+    ['icon' => 'send', 'label' => 'Send a campaign', 'sub' => 'Compose message, by e-mail', 'href' => sl_route('CommsSend', ['mode' => 'campaign', 'channel' => 'email'])],
+    ['icon' => 'file', 'label' => 'System e-mail texts', 'href' => 'templates_email.php'],
+])) ?>
 <main class="mx-body">
-<?php if (empty($cfg['ready'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The newsletter tables could not be created.</span></div><?php endif; ?>
 <?php if ($designs): ?>
 <section class="mx-card mx-list">
 <?php foreach ($designs as $x): ?>
-<a class="mx-row" href="<?= h(sl_url(['design' => (int) $x->id])) ?>"><span class="mx-li"><i class="ic i-mail" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($x->name) ?></b><small><?= h($x->subject !== '' ? $x->subject : 'No subject') ?> · edited <?= h(sl_ago($x->updated_at)) ?></small></span><span class="mx-rr"><?= $x->last_sent_at ? sl_pill('Sent', 'delivered') . '<small>' . h(sl_ago($x->last_sent_at)) . '</small>' : sl_pill('Draft', 'plain') ?></span></a>
+<a class="mx-row" href="<?= h(sl_url(['design' => (int) $x->id])) ?>"><span class="mx-li"><i class="ic i-mail" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($x->name) ?></b><small><?= h($x->subject !== '' ? $x->subject : 'No subject yet') ?> · changed <?= h(sl_ago($x->updated_at)) ?></small></span><span class="mx-rr"><?= $x->last_sent_at ? sl_pill('Sent', 'delivered') : sl_pill('Draft', 'plain') ?></span></a>
 <?php endforeach; ?>
 </section>
 <?php else: ?>
-<?= sl_mxEmpty('mail', 'No saved designs yet', 'E-mails are designed with blocks on a computer. Saved designs show here to preview and test.') ?>
+<?= sl_mxEmpty('mail', 'No saved designs yet', 'Build an e-mail from blocks: a heading, a text, a picture, a button.', 'Start a new e-mail', sl_url(['design' => 'new'])) ?>
 <?php endif; ?>
-<p class="mx-note">Building an e-mail with blocks is easier on a computer; on a phone you can preview designs, change the subject and send tests.</p>
-<div class="mx-btns"><a class="mx-btn sec" href="templates_email.php">System email templates</a></div>
 </main>
+<a class="mx-fab" href="<?= h(sl_url(['design' => 'new'])) ?>" aria-label="New e-mail"><i class="ic i-plus" aria-hidden="true"></i></a>
 <?php endif; ?>

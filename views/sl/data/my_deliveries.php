@@ -10,7 +10,7 @@ require_once CDP_ROOT . '/helpers/ops_db.php';
 /** Label and pill class of a request state, as the design names them. */
 function sl_dlStateLabel(string $s): array
 {
-    return ['quoted' => ['Quoted', ''], 'pending' => ['Pending', ''], 'assigned' => ['Assigned', 'am'], 'onroute' => ['On the way', 'am'],
+    return ['awaiting_price' => ['Price coming', 'am'], 'quoted' => ['Quoted', ''], 'pending' => ['Pending', ''], 'assigned' => ['Assigned', 'am'], 'onroute' => ['On the way', 'am'],
         'delivered' => ['Delivered', 'ok'], 'failed' => ['Failed', 'bad'], 'cancelled' => ['Cancelled', '']][$s] ?? [ucfirst($s), ''];
 }
 
@@ -31,15 +31,15 @@ function sl_myDeliveriesData(int $uid, string $filter): array
     foreach ($rows as $r) {
         $n = count(json_decode((string) $r->parcel_json, true) ?: []);
         [$lab, $cls] = sl_dlStateLabel((string) $r->state);
-        $active = in_array($r->state, ['quoted', 'pending', 'assigned', 'onroute'], true);
+        $active = in_array($r->state, ['awaiting_price', 'quoted', 'pending', 'assigned', 'onroute'], true);
         $when = $r->completed_at ?: ($r->updated_at ?: $r->created_at);
         $row = [
             'id' => (int) $r->id, 'ref' => 'DL-' . (int) $r->id, 'state' => (string) $r->state, 'st' => $lab, 'cls' => $cls, 'active' => $active,
-            'n' => $n, 'address' => (string) $r->address, 'amount' => dl_money((int) $r->amount_cents, (string) $r->currency), 'cents' => (int) $r->amount_cents,
-            'sub' => $r->state === 'quoted' ? $n . ' parcel' . ($n === 1 ? '' : 's') . ' · approve the price' : $n . ' parcel' . ($n === 1 ? '' : 's') . ' · ' . sl_caModeLabel((string) $r->pricing_mode),
+            'n' => $n, 'address' => (string) $r->address, 'amount' => $r->state === 'awaiting_price' ? 'Price coming' : dl_money((int) $r->amount_cents, (string) $r->currency), 'cents' => (int) $r->amount_cents,
+            'sub' => in_array($r->state, ['awaiting_price', 'quoted'], true) ? $n . ' parcel' . ($n === 1 ? '' : 's') . ($r->state === 'quoted' ? ' · approve the price' : ' · waiting for our price') : $n . ' parcel' . ($n === 1 ? '' : 's') . ' · ' . sl_caModeLabel((string) $r->pricing_mode),
             'when' => sl_date($when, 'j M'), 'rider' => trim((string) ($r->fname ?? '') . ' ' . (string) ($r->lname ?? '')),
             'receiver' => (string) ($r->receiver_name ?? ''), 'failNote' => '',
-            'href' => $r->state === 'quoted' ? sl_route('DeliveryRequest', ['id' => (int) $r->id]) : ($active || $r->state === 'failed' ? sl_route('DeliveryDone', ['id' => (int) $r->id]) : 'my_deliveries.php?id=' . (int) $r->id),
+            'href' => in_array($r->state, ['awaiting_price', 'quoted'], true) ? sl_route('DeliveryRequest', ['id' => (int) $r->id]) : ($active || $r->state === 'failed' ? sl_route('DeliveryDone', ['id' => (int) $r->id]) : 'my_deliveries.php?id=' . (int) $r->id),
         ];
         if ($r->state === 'failed') {
             $ev = $s->sql("SELECT note FROM cdb_delivery_events WHERE request_id = ? AND state = 'failed' ORDER BY id DESC LIMIT 1", [(int) $r->id])->fetch(PDO::FETCH_OBJ);

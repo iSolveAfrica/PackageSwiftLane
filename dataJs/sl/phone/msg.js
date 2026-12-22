@@ -1,6 +1,6 @@
 /* Phone screens of messages and automation (views/sl/phone/*). Every write goes to the endpoint the web page uses:
- * notify_studio_ajax (studio), templates_ajax (test), compose_ajax (compose), push_notifications_ajax (push),
- * comms_ajax (inbox thread / reply / thread_update), newsletter_ajax (email designs). Uses SL.post / SL.toast (swiftlane.js). */
+ * templates_ajax (test), push_notifications_ajax (push),
+ * comms_ajax (inbox thread / reply / thread_update). Uses SL.post / SL.toast (swiftlane.js). */
 (function () {
   'use strict';
   var SL = window.SL || {};
@@ -46,23 +46,6 @@
     });
   }
 
-  /* ---------- notification studio: save / test ---------- */
-  var ns = $('form[data-pm-studio]');
-  if (ns) {
-    var url = ns.getAttribute('data-pm-studio'), SS = json('pm-sample'), nsBody = $('[data-pm-body]', ns), nsPv = $('[data-pm-preview]');
-    var sfill = function (t) { return String(t).replace(/\{([a-z0-9_]+)\}/gi, function (m, k) { return SS[k] != null ? SS[k] : m; }); };
-    if (nsBody && nsPv) nsBody.addEventListener('input', function () { nsPv.textContent = sfill(nsBody.value); });
-    var nsPost = function (op, btn) {
-      var d = formData(ns); d.op = op; busy(btn, true);
-      return SL.post(url, d).then(function (j) {
-        toast(msgOf(j, okOf(j) ? (op === 'test' ? 'Test sent' : 'Saved') : 'Not saved'), !okOf(j));
-        if (okOf(j) && op === 'save') setTimeout(function () { location.reload(); }, 500);
-      }).catch(function (err) { toast(err.message || 'Network error', true); }).finally(function () { busy(btn, false); });
-    };
-    ns.addEventListener('submit', function (e) { e.preventDefault(); nsPost('save', e.submitter || $('[type="submit"]', ns)); });
-    var nsT = $('[data-pm-ns-test]', ns); if (nsT) nsT.addEventListener('click', function () { nsPost('test', nsT); });
-  }
-
   /* ---------- WhatsApp inbox ---------- */
   // Web links carry the conversation in the hash (#f=open&c=12): open it as ?c=12 on the phone.
   if ($('[data-pm-inbox]')) {
@@ -76,7 +59,7 @@
     if (SL.get) SL.get(AJ, { action: 'thread', id: tid }).catch(function () {}); // marks the conversation read, as the web inbox does
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-pm-op]'); if (!b) return;
-      var q = b.getAttribute('data-pm-confirm'); if (q && !window.confirm(q)) return;
+      if (SL.sheetClose) SL.sheetClose();
       busy(b, true);
       SL.post(AJ + '?action=thread_update', { action: 'thread_update', id: tid, op: b.getAttribute('data-pm-op') }).then(function (j) {
         if (okOf(j)) location.reload(); else { toast(msgOf(j, 'Not saved'), true); busy(b, false); }
@@ -97,68 +80,6 @@
           .finally(function () { busy(sendB, false); ta.readOnly = false; });
       });
     }
-  }
-
-  /* ---------- compose message ---------- */
-  var cm = $('form[data-pm-compose]');
-  if (cm) {
-    var CU = cm.getAttribute('data-pm-compose'), CD = json('pm-compose-data'), chIn = document.getElementById('pm-cm-ch');
-    var tplSel = $('[data-pm-tpl]', cm), msg = $('[name="message"]', cm), subj = $('[name="subject"]', cm), cpv = $('[data-pm-preview]', cm);
-    var LBL = { whatsapp: 'WhatsApp messages', sms: 'SMS', email: 'e-mails' };
-    var cfill = function (t) { var s = CD.sample || {}; return t.replace(/\[FIRST_NAME\]/g, s.first || '').replace(/\[USERNAME\]|\[NAME\]/g, s.name || '').replace(/\[SITE_NAME\]/g, CD.site || '').replace(/\[URL\]/g, location.origin); };
-    var cprev = function () { cpv.textContent = (chIn.value !== 'sms' && subj.value ? cfill(subj.value) + '\n' : '') + cfill(msg.value); };
-    var ctpls = function () {
-      var ch = chIn.value, list = (CD.tpl || {})[ch] || [];
-      tplSel.innerHTML = '<option value="">Write my own</option>';
-      list.forEach(function (t, i) { var o = document.createElement('option'); o.value = i; o.textContent = t.name; tplSel.appendChild(o); });
-      $('[data-pm-subj]', cm).hidden = ch === 'sms';
-      var h = (CD.health || {})[ch], note = $('[data-pm-chnote]');
-      if (note) { note.textContent = h && !h.ok ? 'Channel status: ' + h.state + '. Messages will be logged as failed or skipped.' : ''; note.hidden = !note.textContent; }
-    };
-    var cdata = function (op) { var d = formData(cm); d.op = op; return d; };
-    var et, cest = function () {
-      clearTimeout(et);
-      et = setTimeout(function () {
-        SL.post(CU, cdata('estimate')).then(function (j) {
-          if (!okOf(j)) return;
-          $('[data-pm-send]', cm).textContent = 'Send to ' + j.reach + ' ' + (j.reach === 1 ? 'person' : 'people');
-          $('[data-pm-costl]', cm).textContent = j.reach + ' ' + LBL[chIn.value] + ' × ' + (j.currency || '') + ' ' + j.unit;
-          $('[data-pm-cost]', cm).textContent = (j.currency || '') + ' ' + Number(j.cost || 0).toFixed(2);
-        });
-      }, 250);
-    };
-    $$('[data-pm-ch]', cm).forEach(function (b) {
-      b.addEventListener('click', function () {
-        chIn.value = b.getAttribute('data-pm-ch');
-        $$('[data-pm-ch]', cm).forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
-        ctpls(); cprev(); cest();
-      });
-    });
-    tplSel.addEventListener('change', function () { var t = ((CD.tpl || {})[chIn.value] || [])[tplSel.value]; if (!t) return; msg.value = t.body; if (t.subject) subj.value = t.subject; cprev(); });
-    [msg, subj].forEach(function (x) { x.addEventListener('input', cprev); });
-    $('[name="segment"]', cm).addEventListener('change', cest);
-    $('[name="list"]', cm).addEventListener('input', cest);
-    $('[data-pm-cm-test]', cm).addEventListener('click', function () {
-      var b = this; busy(b, true);
-      SL.post(CU, cdata('test')).then(function (j) { toast(msgOf(j, okOf(j) ? 'Test sent' : 'Not sent'), !okOf(j)); }).finally(function () { busy(b, false); });
-    });
-    cm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (!window.confirm('Send this message now?')) return;
-      var btn = $('[data-pm-send]', cm), prog = $('[data-pm-prog]', cm), tot = { sent: 0, failed: 0, skipped: 0 };
-      busy(btn, true); prog.hidden = false; prog.textContent = 'Sending…';
-      (function step(after, batch) {
-        var d = cdata('send'); d.after_id = after; d.batch_id = batch || '';
-        SL.post(CU, d).then(function (j) {
-          if (!okOf(j)) { toast(msgOf(j, 'Not sent'), true); busy(btn, false); return; }
-          tot.sent += j.sent; tot.failed += j.failed; tot.skipped += j.skipped;
-          var n = tot.sent + tot.failed + tot.skipped;
-          prog.textContent = n + ' / ' + j.total + ' · ' + tot.sent + ' sent · ' + tot.failed + ' failed · ' + tot.skipped + ' skipped';
-          if (j.done) { toast('Finished: ' + tot.sent + ' sent'); busy(btn, false); } else step(j.after_id, j.batch_id);
-        }).catch(function () { toast('Network error', true); busy(btn, false); });
-      })(0, '');
-    });
-    ctpls(); cprev(); cest();
   }
 
   /* ---------- push notifications ---------- */
@@ -184,8 +105,8 @@
           if (c.indexOf('whatsapp') >= 0) cost += a.with_phone * R.whatsapp;
           if (c.indexOf('sms') >= 0) cost += a.with_phone * R.sms * parts;
           if (c.indexOf('email') >= 0) cost += a.with_email * R.email;
-          $('[data-pm-reach]', ps).textContent = a.total + ' · ' + a.with_phone + ' with a phone · ' + a.with_email + ' with an e-mail';
-          $('[data-pm-cost]', ps).textContent = R.available ? 'About ' + R.currency + ' ' + cost.toFixed(2) : 'Set unit prices in Message costs';
+          $('[data-pm-reach]', ps).textContent = a.total + ' · ' + a.with_phone + ' by phone · ' + a.with_email + ' by e-mail';
+          $('[data-pm-cost]', ps).textContent = R.available ? 'About ' + R.currency + ' ' + cost.toFixed(2) : 'No prices set in Message costs';
           $('[data-pm-send]', ps).textContent = 'Send push to ' + a.total;
         });
       }, 250);
@@ -212,7 +133,9 @@
     ps.addEventListener('submit', function (e) {
       e.preventDefault();
       if (!chans().length) { toast('Pick at least one channel', true); return; }
-      if (!window.confirm('Send this push now?')) return;
+      if (!psub.value.trim() || !pmsg.value.trim()) { toast('Write a title and a message first', true); (psub.value.trim() ? pmsg : psub).focus(); return; }
+      if (!ps._go && SL.ask) { SL.ask('Send this message now? It goes to ' + ($('[data-pm-reach]', ps).textContent.split(' ')[0] || 'every') + ' customers and cannot be taken back.', 'Send it', function () { ps._go = true; if (ps.requestSubmit) ps.requestSubmit(); }, true); return; }
+      ps._go = false;
       var btn = $('[data-pm-send]', ps), prog = $('[data-pm-prog]', ps), t = { s: 0, k: 0, f: 0, n: 0 };
       busy(btn, true); prog.hidden = false; prog.textContent = 'Sending…';
       (function step(after, batch) {
@@ -228,24 +151,5 @@
       })(0, '');
     });
     pview(); pest();
-  }
-
-  /* ---------- email builder: save the name / subject, send a test of the saved design ---------- */
-  var nl = $('form[data-pm-nl]');
-  if (nl) {
-    var NU = nl.getAttribute('data-pm-nl');
-    $$('[data-pm-nl-act]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var act = b.getAttribute('data-pm-nl-act'), fd = new FormData(nl);
-        fd.set('action', act);
-        if (act === 'test' && !String(fd.get('emails') || '').trim()) { toast('Add your e-mail under Settings first', true); return; }
-        busy(b, true);
-        SL.post(NU, fd).then(function (j) {
-          var ok = okOf(j);
-          toast(ok ? (act === 'test' ? 'Test sent' + (j.lines && j.lines.length ? ': ' + j.lines.join(', ') : '') : 'Saved') : msgOf(j, 'Not done'), !ok);
-          if (ok && act === 'save') setTimeout(function () { location.reload(); }, 500);
-        }).catch(function (err) { toast(err.message || 'Network error', true); }).finally(function () { busy(b, false); });
-      });
-    });
   }
 })();

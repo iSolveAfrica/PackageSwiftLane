@@ -2385,11 +2385,11 @@ if (!function_exists('cdp_csSlaSweep')) {
         $firstMet = $tk->human_first_response_at ?: null;
         $out['first'] = [
             'label' => 'First response', 'due' => (string) $tk->sla_first_due,
-            'state' => $tk->first_breached_at ? 'breached' : ($firstMet ? 'met' : (strtotime($tk->sla_first_due) < time() ? 'breached' : 'ok')),
+            'state' => $tk->first_breached_at ? 'breached' : ($firstMet ? 'met' : (strtotime((string) $tk->sla_first_due) < time() ? 'breached' : 'ok')),
             'met_at' => (string) $firstMet,
         ];
         $resolved = in_array($tk->status, ['resolved', 'closed'], true);
-        $st = $tk->resolve_breached_at ? 'breached' : ($resolved ? 'met' : ($tk->sla_paused_at ? 'paused' : (strtotime($tk->sla_resolve_due) < time() ? 'breached' : ($tk->sla_warned ? 'warning' : 'ok'))));
+        $st = $tk->resolve_breached_at ? 'breached' : ($resolved ? 'met' : ($tk->sla_paused_at ? 'paused' : (strtotime((string) $tk->sla_resolve_due) < time() ? 'breached' : ($tk->sla_warned ? 'warning' : 'ok'))));
         $out['resolve'] = ['label' => 'Resolution', 'due' => (string) $tk->sla_resolve_due, 'state' => $st, 'paused_minutes' => (int) $tk->sla_paused_minutes];
         $out['policy'] = (string) $tk->sla_policy;
         return $out;
@@ -3236,9 +3236,9 @@ if (!function_exists('cdp_csReport')) {
             }
             // SLA: eligible = finished, or already past due while open.
             if (!$t->is_internal) {
-                if ($t->human_first_response_at || $t->first_breached_at || strtotime($t->sla_first_due) < $now) {
+                if ($t->human_first_response_at || $t->first_breached_at || strtotime((string) $t->sla_first_due) < $now) {
                     $firstEligible++;
-                    if (!$t->first_breached_at && $t->human_first_response_at && strtotime($t->human_first_response_at) <= strtotime($t->sla_first_due)) {
+                    if (!$t->first_breached_at && $t->human_first_response_at && strtotime($t->human_first_response_at) <= strtotime((string) $t->sla_first_due)) {
                         $firstMet++;
                     }
                 }

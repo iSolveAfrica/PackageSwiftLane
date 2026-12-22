@@ -6,7 +6,7 @@
  */
 require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['nav'] = 'dev';
-$slPhone['tab'] = '';
+$slPhone['tab'] = 'Traces';
 $rows = $d['rows'];
 $w24 = function_exists('cdp_reqmWindow') ? cdp_reqmWindow(time() - 86400, time() + 1) : ['n' => count($rows), 'p95' => null, 'err5' => 0];
 $pts = sl_phDevSeries('24h')['points'] ?? [];

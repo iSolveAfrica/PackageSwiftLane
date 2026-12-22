@@ -1080,6 +1080,8 @@ if (empty($errors)) {
             'status_id'    => (int) ($_POST['status_courier'] ?? 0) ?: null,
             'status_name'  => cdp_activityStatusName($_POST['status_courier'] ?? 0) ?: null,
             'summary'      => 'Edited shipment ' . $order_track,
+            'changes'      => !$old_shipment ? null : ['total_order' => ['old' => (float) $old_shipment->total_order, 'new' => (float) $total_envio],
+                'total_weight' => ['old' => (float) $old_shipment->total_weight, 'new' => (float) $package_total_weight]], // before and now, for the customer's "Bill change" screen
         ]);
 
         $messages[] = $lang['message_ajax_success_add_update'];

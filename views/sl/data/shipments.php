@@ -238,6 +238,9 @@ function sl_airShipmentsData($user, $core): array
         case 'consol': $where .= ' AND a.is_consolidate = 1'; break;
         case 'pickup': $where .= ' AND a.is_pickup = 1'; break;
         case 'customs': $where .= ' AND a.status_courier IN (28,29,30)'; break;
+        case 'warehouse': $where .= ' AND a.status_courier IN (1,2,4,10)'; break; // same groups as sl_opsModesData() (control tower pipeline)
+        case 'transit': $where .= ' AND a.status_courier IN (3,5,7,13,28,29,30)'; break;
+        case 'ready': $where .= ' AND a.status_courier IN (6,32)'; break;
         case 'nocarrier': if (sl_tableExists('cdb_package_tracking_number')) $where .= " AND a.status_courier NOT IN (8,15,21,12) AND COALESCE(NULLIF(TRIM(a.tracking_purchase), '0'), '') = '' AND NOT EXISTS (SELECT 1 FROM cdb_package_tracking_number p WHERE p.order_id = a.order_id AND p.tracking_number <> '')"; break;
     }
     $count = (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE $where", $binds);
@@ -291,9 +294,9 @@ function sl_airShipmentsData($user, $core): array
             'name' => $rc ? trim(($rc->fname ?? '') . ' ' . ($rc->lname ?? '')) : sl_userName($s) . ' (self)', 'ini' => sl_initials($rc ? ($rc->fname . ' ' . $rc->lname) : sl_userName($s)),
             'dest' => $dest, 'kg' => (float) $r->total_weight > 0 ? sl_weight($r->total_weight) : '—', 'total' => sl_money($r->total_order),
             'pay' => $payLabel, 'payCls' => $payCls, 'payMethod' => $pay[(int) $r->order_payment_method] ?? '',
-            'st' => str_replace('_', ' ', $eff->mod_style ?: ($statusMap[(int) $r->status_courier]->mod_style ?? '—')), 'stCls' => sl_statusClass($eff->status_id), 'stColor' => $eff->color,
+            'st' => str_replace('_', ' ', $eff->mod_style ?: ($statusMap[(int) $r->status_courier]->mod_style ?? '—')), 'stCls' => sl_statusClass($eff->status_id), 'stColor' => $eff->color, 'stId' => (int) $eff->status_id,
             'badges' => $badges, 'selectable' => !cdp_isHandedOver($r->status_courier) && (int) $r->status_courier !== 21,
-            'driver_id' => (int) $r->driver_id,
+            'driver_id' => (int) $r->driver_id, 'stId' => (int) $eff->status_id, 'day' => (string) $r->order_date,
             'acts' => sl_shipmentActions($user, $r, $client),
         ];
     }
@@ -491,7 +494,7 @@ function sl_shipmentDetailData($user, $core, int $id): array
     }
     [$payLabel, $payCls] = sl_shipPayPill($o->status_invoice);
     $d = [
-        'id' => $id, 'track' => $s['track'], 'status' => $statusName, 'stCls' => sl_statusClass($s['eff']->status_id), 'stColor' => $s['eff']->color,
+        'id' => $id, 'track' => $s['track'], 'status' => $statusName, 'statusId' => (int) $s['eff']->status_id, 'stCls' => sl_statusClass($s['eff']->status_id), 'stColor' => $s['eff']->color,
         'mode' => cdp_isSeaCategory($o->order_item_category) ? 'Sea' : 'Air', 'carrier' => $s['courier']->name_com ?? '', 'carrierId' => $s['courier'] ? (int) $o->order_courier : 0, 'carrierNo' => $s['carrier']->tracking_number ?? '',
         'recipient' => $s['recip'] ? trim($s['recip']->fname . ' ' . $s['recip']->lname) : '—', 'from' => $from ?: '—', 'to' => $to ?: '—', 'route' => $route,
         'eta' => $s['eta'] !== 'N/A' && $s['eta'] !== '' ? (strtotime($s['eta']) ? sl_date($s['eta']) : $s['eta']) : 'Not set',

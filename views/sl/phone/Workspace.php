@@ -5,6 +5,7 @@
  * buttons to the same endpoint (dataJs/sl/phone/workspace.js).
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once __DIR__ . '/_desk.php';
 require_once CDP_ROOT . '/helpers/staff_workspace.php';
 require_once CDP_ROOT . '/helpers/sl_nav.php';
 $slPhone['tab'] = 'Home';
@@ -16,9 +17,18 @@ $s = $ws['shift'] ?? null;
 $st = (string) $o($s, 'status');
 $kpis = [];
 foreach ($ws['panels'] ?? [] as $p) foreach ($p['kpis'] ?? [] as $k) $kpis[] = $k;
+$me2 = $ws['personal'] ?? [];
+foreach ($me2['day'] ?? [] as $k) if (count($kpis) < 4) $kpis[] = $k;
+$navIcon = [];
+foreach (sl_navResolve('') as $g) foreach ($g['items'] as $it) foreach (array_merge([$it], $it['children'] ?? []) as $x) $navIcon[strtok($x['href'], '?#')] ??= $x['icon'];
+$kIcon = function (string $l): string { // icon of a figure, by what it counts
+    foreach (['whatsapp' => 'message', 'ticket' => 'ticket', 'assigned' => 'ticket', 'task' => 'check', 'late' => 'alert', 'overdue' => 'alert', 'hours' => 'clock', 'shift' => 'users', 'scan' => 'scan', 'hand' => 'key', 'notif' => 'bell', 'paid' => 'dollar', 'payment' => 'dollar', 'owe' => 'dollar', 'balance' => 'dollar', 'route' => 'truck', 'deliver' => 'truck', 'shelf' => 'warehouse', 'arriv' => 'plane', 'approval' => 'send'] as $w => $i) if (stripos($l, $w) !== false) return $i;
+    return 'box';
+};
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-ops.css')) ?>">
-<?= sl_phoneTop('My workspace', $ws ? $ws['me']['role_label'] . ($ws['me']['branch_names'] ? ' · ' . implode(', ', $ws['me']['branch_names']) : '') : '', ['back' => sl_route('Main')]) ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-desk.css')) ?>">
+<?= sl_phoneTop('My workspace', $ws ? $ws['me']['role_label'] . ($ws['me']['branch_names'] ? ' · ' . implode(', ', $ws['me']['branch_names']) : '') : '', ['back' => sl_route('Main')], sl_deskMore([], ['home'])) ?>
 <main class="mx-body">
 <?php if (!$ws): ?>
 <?= sl_mxEmpty('alert', 'The workspace is not ready', 'The staff tables could not be created. An administrator needs to finish the setup.') ?>
@@ -26,7 +36,7 @@ foreach ($ws['panels'] ?? [] as $p) foreach ($p['kpis'] ?? [] as $k) $kpis[] = $
 <?php if ($kpis): ?>
 <section class="mx-k c2">
 <?php foreach (array_slice($kpis, 0, 4) as $k): ?>
-<div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-activity" aria-hidden="true"></i></span><small><?= h($o($k, 'label')) ?></small></div><b><?= h(is_numeric($o($k, 'value')) ? sl_num($o($k, 'value')) : $o($k, 'value')) ?></b><?php if ($o($k, 'sub') !== ''): ?><em class=""><?= h($o($k, 'sub')) ?></em><?php endif; ?></div>
+<div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-<?= $kIcon((string) $o($k, 'label')) ?>" aria-hidden="true"></i></span><small><?= h($o($k, 'label')) ?></small></div><b><?= h(is_numeric($o($k, 'value')) ? sl_num($o($k, 'value')) : $o($k, 'value')) ?></b><?php if ($o($k, 'sub') !== ''): ?><em class=""><?= h($o($k, 'sub')) ?></em><?php endif; ?></div>
 <?php endforeach; ?>
 </section>
 <?php endif; ?>
@@ -42,11 +52,12 @@ foreach ($ws['panels'] ?? [] as $p) foreach ($p['kpis'] ?? [] as $k) $kpis[] = $
 <?php endif; ?>
 </section>
 <section class="mx-act c4">
-<?php if ($st === 'checked_in'): ?><a href="#" role="button" data-ws-op="clock" data-p-op="out"><span><i class="ic i-check" aria-hidden="true"></i></span><small>Check out</small></a>
-<?php elseif ($st === 'scheduled'): ?><a href="#" role="button" data-ws-op="clock" data-p-op="in"><span><i class="ic i-clock" aria-hidden="true"></i></span><small>Check in</small></a><?php endif; ?>
-<?php if (sl_navAllowed('ops:staff', [])): ?><a href="<?= h(sl_route('StaffHub')) ?>"><span><i class="ic i-calendar" aria-hidden="true"></i></span><small>Shifts</small></a><?php endif; ?>
-<a href="staff_hub.php#approvals"><span><i class="ic i-send" aria-hidden="true"></i></span><small>Ask approval</small></a>
-<a href="<?= h(sl_route('Notifications')) ?>"><span><i class="ic i-bell" aria-hidden="true"></i></span><small>Alerts</small></a>
+<?php if ($st === 'checked_in'): ?><button type="button" data-ws-op="clock" data-p-op="out"><span><i class="ic i-check" aria-hidden="true"></i></span><small>Check out</small></button>
+<?php elseif ($st === 'scheduled'): ?><button type="button" data-ws-op="clock" data-p-op="in"><span><i class="ic i-clock" aria-hidden="true"></i></span><small>Check in</small></button><?php endif; ?>
+<a href="attendance.php"><span><i class="ic i-calendar" aria-hidden="true"></i></span><small>My shifts</small></a>
+<?php if (!empty($me2['numbers'])): ?><button type="button" data-sheet="mynum" aria-haspopup="dialog"><span><i class="ic i-chart" aria-hidden="true"></i></span><small>My numbers</small></button><?php endif; ?>
+<?php if (sl_navAllowed('ops:staff', [])): ?><a href="staff_hub.php#approvals"><span><i class="ic i-send" aria-hidden="true"></i></span><small>Ask approval</small></a><?php endif; ?>
+<?php if ($st !== 'checked_in' && $st !== 'scheduled'): ?><a href="<?= h(sl_route('Notifications')) ?>"><span><i class="ic i-bell" aria-hidden="true"></i></span><small>Alerts</small></a><?php endif; ?>
 </section>
 <?php foreach ($ws['announcements'] as $a): if ($o($a, 'read_at') && !((int) $o($a, 'requires_ack') && !$o($a, 'ack_at'))) continue; ?>
 <section class="mx-card" style="padding:14px 16px;display:flex;flex-direction:column;gap:6px"><b><?= h($o($a, 'title')) ?></b><small class="mx-mut"><?= h($o($a, 'author') . ' · ' . sl_ago($o($a, 'created_at'))) ?></small><span style="white-space:pre-line"><?= h($o($a, 'body')) ?></span><button type="button" class="mx-btn sec" data-ws-op="read_announcement" data-p-id="<?= (int) $o($a, 'id') ?>" data-p-ack="<?= (int) $o($a, 'requires_ack') ? 1 : 0 ?>"><?= (int) $o($a, 'requires_ack') ? 'I have read and understood this' : 'Mark as read' ?></button></section>
@@ -75,9 +86,24 @@ foreach ($ws['panels'] ?? [] as $p) foreach ($p['kpis'] ?? [] as $k) $kpis[] = $
 <form class="mx-card" id="ws-arrive" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px"><label class="mx-fld"><span>Tracking number</span><input name="tracking" required autocomplete="off" autocapitalize="characters"></label><label class="mx-fld"><span>Minutes away</span><input name="eta" type="number" inputmode="numeric" min="0" max="600" value="15"></label><button class="mx-btn" type="submit">Tell the customer I am arriving</button></form>
 <?php endif; ?>
 <?php if (!empty($p['links'])): ?>
-<section class="mx-card mx-list"><?php foreach ($p['links'] as $l): ?><a class="mx-row" href="<?= h($o($l, 'href')) ?>"><span class="mx-rm"><b><?= h($o($l, 'label')) ?></b></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endforeach; ?></section>
+<section class="mx-card mx-list"><?php foreach ($p['links'] as $l): ?><a class="mx-row" href="<?= h($o($l, 'href')) ?>"><span class="mx-li"><i class="ic <?= h($navIcon[strtok((string) $o($l, 'href'), '?#')] ?? 'i-' . $kIcon((string) $o($l, 'label'))) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($o($l, 'label')) ?></b></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endforeach; ?></section>
 <?php endif; ?>
 <?php endforeach; ?>
+<?php if (!empty($me2['numbers'])) {
+    $nr = '<p class="mx-note dsk-note">Your own work in the last 30 days</p>';
+    foreach ($me2['numbers'] as $k) $nr .= '<div class="mx-row"><span class="mx-rm"><b>' . h($o($k, 'label')) . '</b></span><span class="mx-rr"><b>' . h(sl_num($o($k, 'value'))) . '</b></span></div>';
+    sl_phoneSheet('mynum', 'My numbers', $nr);
+} ?>
+<div class="mx-sec"><h2>My team</h2><?php if (sl_navAllowed('internal:chat', [])): ?><a href="<?= h(sl_route('InternalChat')) ?>">Chat</a><?php endif; ?></div>
+<?php if (!empty($me2['team'])): ?>
+<section class="mx-card mx-list">
+<?php foreach (array_slice($me2['team'], 0, 6) as $m): ?>
+<div class="mx-row"><span class="mx-ava"><?= h(sl_initials($o($m, 'name') ?: '?')) ?></span><span class="mx-rm"><b><?= h($o($m, 'name')) ?></b><small><?= h(implode(' · ', array_filter([$o($m, 'branch'), 'since ' . $o($m, 'since')]))) ?></small></span><span class="mx-rr"><span class="sl-pill delivered">On shift</span></span></div>
+<?php endforeach; ?>
+</section>
+<?php else: ?>
+<p class="mx-note">Nobody else is on shift right now.</p>
+<?php endif; ?>
 <?php if ($ws['week']): ?>
 <div class="mx-sec"><h2>My week</h2></div>
 <section class="mx-card mx-list">
@@ -87,9 +113,9 @@ foreach ($ws['panels'] ?? [] as $p) foreach ($p['kpis'] ?? [] as $k) $kpis[] = $
 </section>
 <?php endif; ?>
 <?php if ($ws['to_decide']): ?>
-<div class="mx-sec"><h2>Waiting for my decision</h2><a href="staff_hub.php#approvals">Decide</a></div>
+<div class="mx-sec"><h2>Waiting for my decision</h2><a href="approvals.php">Decide</a></div>
 <section class="mx-card mx-list">
-<?php foreach ($ws['to_decide'] as $a): ?><a class="mx-row" href="staff_hub.php#approvals"><span class="mx-li"><i class="ic i-send" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($o($a, 'title')) ?></b><small><?= h($o($a, 'requested_name')) ?></small></span><?php if ($o($a, 'amount', null) !== null): ?><span class="mx-rr"><b><?= h(sl_num($o($a, 'amount'), 2)) ?></b></span><?php endif; ?></a><?php endforeach; ?>
+<?php foreach ($ws['to_decide'] as $a): ?><a class="mx-row" href="approvals.php"><span class="mx-li"><i class="ic i-send" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($o($a, 'title')) ?></b><small><?= h($o($a, 'requested_name')) ?></small></span><?php if ($o($a, 'amount', null) !== null): ?><span class="mx-rr"><b><?= h(sl_num($o($a, 'amount'), 2)) ?></b></span><?php endif; ?></a><?php endforeach; ?>
 </section>
 <?php endif; ?>
 <?php if ($ws['requests']): ?>
@@ -98,5 +124,7 @@ foreach ($ws['panels'] ?? [] as $p) foreach ($p['kpis'] ?? [] as $k) $kpis[] = $
 <?php foreach (array_slice($ws['requests'], 0, 8) as $a): $rs = (string) $o($a, 'status'); ?><div class="mx-row"><span class="mx-rm"><b><?= h($o($a, 'title')) ?></b></span><span class="mx-rr"><span class="sl-pill <?= $rs === 'approved' ? 'delivered' : ($rs === 'rejected' ? 'overdue' : 'pending') ?>"><?= h(ucfirst($rs)) ?></span></span></div><?php endforeach; ?>
 </section>
 <?php endif; ?>
+<div class="mx-sec"><h2>Your account</h2></div>
+<section class="mx-card mx-list"><a class="mx-row" href="<?= h(sl_route('AccountSecurity')) ?>"><span class="mx-li"><i class="ic i-lock" aria-hidden="true"></i></span><span class="mx-rm"><b>Password and sign-in</b><small>Fingerprint and remembered devices</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a></section>
 <?php endif; ?>
 </main>

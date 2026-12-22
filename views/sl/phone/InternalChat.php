@@ -6,7 +6,8 @@
  * ajax/internal_chat/chat_ajax.php (dataJs/sl/phone/ichat.js). The announcements chat is kind 'announce'.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
-$slPhone['tab'] = 'Inbox';
+$slPhone['tab'] = 'Menu';
+include_once __DIR__ . '/_na_more.php';
 $slPhone['scripts'][] = 'dataJs/sl/phone/ichat.js';
 $uid = (int) ($d['uid'] ?? 0);
 $thread = $d['thread'] ?? null;
@@ -15,8 +16,8 @@ $ago = function ($ts) { $s = sl_ago($ts); return $s; };
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-na.css')) ?>">
 <?php if (!$d['ready'] || isset($d['phoneError'])): ?>
-<?= sl_phoneTop('Internal chat', '', ['back' => 'menu.php']) ?>
-<main class="mx-body"><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h($d['phoneError'] ?? 'Internal Chat could not initialize. Apply the internal chat database migration or ask your administrator to check database permissions.') ?></span></div></main>
+<?= sl_phoneTop('Internal chat', '', ['back' => isset($_GET['chat']) ? 'internal_chat.php' : sl_phoneMenuUrl()], na_more()) ?>
+<main class="mx-body"><?= isset($_GET['chat']) && $d['ready'] ? sl_phoneState('message', 'This conversation is not open to you', 'You are not a member any more, or it was removed.', [['All chats', 'internal_chat.php']], 'warn') : sl_phoneState('alert', 'Chat is not ready', $d['phoneError'] ?? 'Chat could not start. Ask an administrator to check the database.', [['Try again', 'internal_chat.php'], ['Back to the menu', sl_phoneMenuUrl(), true]], 'warn') ?></main>
 <?php return; endif; ?>
 <?php if ($thread): $c = $thread['chat']; $members = $thread['members']; $msgs = $thread['messages'];
 $title = $c['title'];
@@ -25,10 +26,46 @@ if ($c['kind'] === 'announce') $title = $title ?: 'Company announcements';
 $sub = $c['kind'] === 'group' ? 'Group · ' . count($members) . ' member' . (count($members) === 1 ? '' : 's') : ($c['kind'] === 'announce' ? 'Everyone in the company · ' . count($members) . ' people' : 'Direct message');
 $readonly = ($c['kind'] === 'announce' && empty($d['can_announce'])) || $c['archived'];
 $last = 0; foreach ($msgs as $m) $last = max($last, (int) $m['id']);
-$actions = $c['kind'] === 'group' ? sl_phoneIcon('users', 'Group settings', sl_url(['view' => 'web'])) : '';
+$actions = '';
+if ($c['kind'] === 'direct' && $user->cdp_hasPermission('view_user_list')) { // a colleague's number, for people who may open the staff list
+    foreach ($members as $m) if ((int) $m['user_id'] !== $uid) {
+        $tel = preg_replace('/[^0-9+]/', '', (string) sl_scalar('SELECT phone FROM cdb_users WHERE id = :i', [':i' => (int) $m['user_id']], ''));
+        if (strlen($tel) >= 7) $actions .= sl_phoneIcon('phone', 'Call ' . $title, 'tel:' . $tel);
+    }
+}
+if ($c['kind'] === 'group') {
+    $owner = (int) $c['owner_id'] === $uid;
+    $in = array_map(fn($m) => (int) $m['user_id'], $members);
+    $H = '<div class="v2-shb" data-ic-group>';
+    if ($owner) $H .= '<form class="na-stack" data-ic-rename><label class="mx-f"><small>Group name</small><input class="na-sel" name="title" maxlength="120" required value="' . h($c['title']) . '"></label><button type="submit" class="mx-btn sec">Save the name</button></form>';
+    $H .= '<div class="mx-sec"><h2>' . count($members) . ' member' . (count($members) === 1 ? '' : 's') . '</h2></div><section class="mx-card mx-list">';
+    foreach ($members as $m) {
+        $nm = trim($m['fname'] . ' ' . $m['lname']) ?: 'Colleague';
+        $own = (int) $m['user_id'] === (int) $c['owner_id'];
+        $H .= '<div class="mx-row"><span class="mx-ava">' . h($ini($nm)) . '</span><span class="mx-rm"><b>' . h($nm) . '</b><small>' . ($own ? 'Owner of the group' : 'Member') . '</small></span>';
+        if ($owner && !$own) $H .= '<button type="button" class="mx-ib" data-ic-manage="transfer" data-target="' . (int) $m['user_id'] . '" aria-label="Make ' . h($nm) . ' the owner" data-sl-yes="Make owner" data-sl-soft data-sl-confirm="Make ' . h($nm) . ' the owner? You can no longer change this group."><i class="ic i-star" aria-hidden="true"></i></button><button type="button" class="mx-ib" data-ic-manage="remove" data-target="' . (int) $m['user_id'] . '" aria-label="Remove ' . h($nm) . '" data-sl-yes="Remove from the group" data-sl-confirm="Remove ' . h($nm) . '? They no longer see this group or its messages."><i class="ic i-x" aria-hidden="true"></i></button>';
+        $H .= '</div>';
+    }
+    $H .= '</section>';
+    if ($owner) {
+        $more = array_filter($d['people'] ?? [], fn($u) => !in_array((int) $u['id'], $in, true));
+        if ($more) {
+            $H .= '<form class="na-stack" data-ic-add><label class="mx-f"><small>Add a colleague</small><select class="na-sel" name="target">';
+            foreach ($more as $u) $H .= '<option value="' . (int) $u['id'] . '">' . h(trim($u['fname'] . ' ' . $u['lname']) ?: 'User ' . $u['id']) . '</option>';
+            $H .= '</select></label><button type="submit" class="mx-btn sec">Add to the group</button></form>';
+        }
+        $H .= $c['archived'] ? '<button type="button" class="mx-btn" data-ic-manage="reopen">Open the group again</button>'
+            : '<button type="button" class="mx-btn bad" data-ic-manage="archive" data-sl-yes="Close the group" data-sl-confirm="Close this group? Nobody can write in it until you open it again. The messages stay.">Close the group</button>';
+    } else {
+        $H .= '<button type="button" class="mx-btn bad" data-ic-manage="leave" data-sl-yes="Leave the group" data-sl-confirm="Leave this group? You no longer see its messages.">Leave the group</button>';
+    }
+    sl_phoneSheet('ic-group', 'Group settings', $H . '</div>');
+    $actions .= '<button type="button" class="mx-ib" data-sheet="ic-group" aria-haspopup="dialog" aria-label="Group settings"><i class="ic i-users" aria-hidden="true"></i></button>';
+}
+$cur = trim(preg_replace('/[\d.,\s]+/u', ' ', sl_money(0)));
 ?>
 <?= sl_phoneTop($title, $sub . ($c['archived'] ? ' · Archived' : ''), ['back' => 'internal_chat.php'], $actions) ?>
-<main class="mx-body" data-ic-thread="<?= (int) $c['id'] ?>" data-ic-last="<?= $last ?>" data-ic-uid="<?= $uid ?>" data-ic-first="<?= $msgs ? (int) $msgs[0]['id'] : 0 ?>">
+<main class="mx-body" data-ic-thread="<?= (int) $c['id'] ?>" data-ic-last="<?= $last ?>" data-ic-uid="<?= $uid ?>" data-ic-cur="<?= h($cur) ?>" data-ic-fin="<?= !function_exists('cdp_financeEnabled') || cdp_financeEnabled() ? 1 : 0 ?>" data-ic-unit="<?= h((string) ($core->weight_p ?? '')) ?>" data-ic-first="<?= $msgs ? (int) $msgs[0]['id'] : 0 ?>">
 <?php if ($thread['has_more']): ?><button type="button" class="mx-btn sec" data-ic-older>Load earlier messages</button><?php endif; ?>
 <section class="mx-chat na-chat" data-ic-messages aria-live="polite">
 <div class="mx-chan"><?= $c['kind'] === 'group' ? 'Group · members can see earlier messages' : ($c['kind'] === 'announce' ? 'Announcements · only admins post here' : 'Direct message · only the two of you') ?></div>
@@ -60,19 +97,23 @@ $actions = $c['kind'] === 'group' ? sl_phoneIcon('users', 'Group settings', sl_u
 <section class="na-sug" aria-label="Suggested replies" data-ic-sug hidden></section>
 <p class="na-status" role="status" data-ic-status></p>
 </main>
-<?php if (!$readonly): ?>
+<?php if (!$readonly):
+if ($c['kind'] !== 'direct') sl_phoneSheet('ic-poll', 'New poll', '<form class="v2-shb" data-ic-poll-form><label class="mx-f"><small>Question or decision</small><input class="na-sel" name="question" maxlength="300" required></label>'
+    . implode('', array_map(fn($i) => '<label class="mx-f"><small>Choice ' . $i . ($i > 2 ? ' (if you need it)' : '') . '</small><input class="na-sel" name="options[]" maxlength="120"' . ($i < 3 ? ' required' : '') . '></label>', [1, 2, 3, 4]))
+    . '<label class="na-chk"><input type="checkbox" name="multi" value="1"> People can pick more than one</label><button type="submit" class="mx-btn">Post the poll</button></form>');
+sl_phoneSheet('ic-look', 'Look up', '<form class="v2-shb" data-ic-look-form><label class="mx-f"><small>Locker ID, tracking number, phone or e-mail</small><input class="na-sel" name="q" required autocomplete="off" autocapitalize="characters"></label><button type="submit" class="mx-btn">Look it up</button></form>');
+?>
 <div class="mx-foot" data-ic-foot>
 <div class="na-tools" role="toolbar" aria-label="Message tools">
 <button type="button" data-ic-attach="video"><i class="ic ic-sm i-image" aria-hidden="true"></i>Video</button>
 <button type="button" data-ic-attach="audio"><i class="ic ic-sm i-upload" aria-hidden="true"></i>Audio</button>
 <button type="button" class="na-rec" data-ic-record><i class="ic ic-sm i-activity" aria-hidden="true"></i><span>Voice note</span></button>
-<button type="button" data-ic-lookup><i class="ic ic-sm i-search" aria-hidden="true"></i>Look up</button>
-<?php if ($c['kind'] !== 'direct'): ?><button type="button" data-ic-poll-open><i class="ic ic-sm i-chart" aria-hidden="true"></i>Poll</button><?php endif; ?>
+<button type="button" data-ic-lookup data-sheet="ic-look" aria-haspopup="dialog"><i class="ic ic-sm i-search" aria-hidden="true"></i>Look up</button>
+<?php if ($c['kind'] !== 'direct'): ?><button type="button" data-sheet="ic-poll" aria-haspopup="dialog"><i class="ic ic-sm i-chart" aria-hidden="true"></i>Poll</button><?php endif; ?>
 <button type="button" class="na-ai" data-ic-ai="suggest"><i class="ic ic-sm i-spark" aria-hidden="true"></i>Suggest reply</button>
 <button type="button" class="na-ai" data-ic-ai="refine"><i class="ic ic-sm i-wand" aria-hidden="true"></i>Refine with AI</button>
 </div>
 <div class="na-prev" data-ic-preview hidden></div>
-<form class="na-form" data-ic-poll-form hidden style="padding:8px 12px;background:var(--panel);display:flex;flex-direction:column;gap:6px"><input class="mx-inp" name="question" maxlength="300" required placeholder="Question or decision"><input class="mx-inp" name="options[]" maxlength="120" placeholder="Option 1"><input class="mx-inp" name="options[]" maxlength="120" placeholder="Option 2"><input class="mx-inp" name="options[]" maxlength="120" placeholder="Option 3 (optional)"><label style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" name="multi" value="1"> People can pick more than one</label><div class="mx-two"><button type="button" class="mx-btn sec" data-ic-poll-cancel>Cancel</button><button type="submit" class="mx-btn">Post poll</button></div></form>
 <form class="mx-comp" data-ic-compose>
 <input type="file" data-ic-file-audio accept="audio/*" hidden><input type="file" data-ic-file-video accept="video/mp4,video/webm,video/quicktime" hidden>
 <button type="button" class="mx-ib" aria-label="Attach" data-ic-attach="audio"><i class="ic i-paperclip" aria-hidden="true"></i></button>
@@ -94,10 +135,10 @@ foreach ($chats as $ch) { if ($ch['kind'] === 'announce') $ann = $ch; else $rows
 $unread = 0; foreach ($rows as $r) $unread += (int) $r['unread'] > 0 ? 1 : 0;
 $notifUrl = sl_route('MyNotifications');
 ?>
-<?= sl_phoneTop('Internal chat', 'Team chat · ' . count($people) . ' colleague' . (count($people) === 1 ? '' : 's'), ['back' => 'menu.php'], sl_phoneIcon('bell', 'Notifications', $notifUrl) . '<a class="mx-ib" href="#people" data-ic-tab-go="people" aria-label="New conversation"><i class="ic i-plus" aria-hidden="true"></i></a>') ?>
+<?= sl_phoneTop('Internal chat', 'Team chat · ' . count($people) . ' colleague' . (count($people) === 1 ? '' : 's'), ['back' => sl_phoneMenuUrl()], sl_phoneIcon('bell', 'Notifications', $notifUrl) . '<a class="mx-ib" href="#people" data-ic-tab-go="people" aria-label="New conversation"><i class="ic i-plus" aria-hidden="true"></i></a>') ?>
 <main class="mx-body" data-na-scope data-mx-scope data-ic-list data-ic-uid="<?= $uid ?>">
 <div class="mx-srch"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" data-na-q aria-label="Search chats or people" placeholder="Search chats or people" autocomplete="off"></label></div>
-<div class="mx-seg" role="tablist" data-mx-seg><button type="button" role="tab" aria-selected="true" class="on" data-mx-panel="chats">Chats<?= $unread ? ' ' . $unread : '' ?></button><button type="button" role="tab" aria-selected="false" data-mx-panel="people" id="people">People</button><button type="button" role="tab" aria-selected="false" data-mx-panel="ann">Announcements</button></div>
+<div class="mx-seg" role="tablist" data-mx-seg><button type="button" role="tab" aria-selected="true" class="on" data-mx-panel="chats">Chats<?= $unread ? ' ' . $unread : '' ?></button><button type="button" role="tab" aria-selected="false" data-mx-panel="people">People</button><button type="button" role="tab" aria-selected="false" data-mx-panel="ann">Announcements</button></div>
 <div data-mx-panel-of="chats">
 <?php if ($ann): ?><a class="mx-card mx-row na-ann" href="<?= h(sl_url(['chat' => (int) $ann['id']])) ?>" data-na-row><span class="mx-li"><i class="ic i-bell" aria-hidden="true"></i></span><span class="mx-rm"><b>Company announcements</b><small><?= h($ann['preview'] ?: 'No announcements yet') ?></small></span><span class="mx-rr"><small><?= h($ann['updated_at'] ? $ago($ann['updated_at']) : '') ?></small><?php if ((int) $ann['unread']): ?><span class="mx-cnt"><?= (int) $ann['unread'] ?></span><?php endif; ?></span></a><?php endif; ?>
 <?php if ($rows): ?>
@@ -107,27 +148,27 @@ $notifUrl = sl_route('MyNotifications');
 <?php endforeach; ?>
 </section>
 <?php else: ?>
-<?= sl_mxEmpty('message', 'No conversations yet', 'Tap a person below to start a direct message, or tick two or more to create a group.') ?>
+<?= sl_mxEmpty('message', 'No conversations yet', 'Tap a person below to write to them, or tick two or more to start a group.') ?>
 <?php endif; ?>
 </div>
-<div data-mx-panel-of="people" hidden>
+<div data-ic-people id="people">
 <div class="mx-sec"><h2>People in the company</h2><span><?= count($people) ?> people</span></div>
 <p class="na-hint">Tap a person to chat. Tick two or more to start a group.</p>
 <?php if ($people): ?>
 <section class="mx-card mx-list" data-na-group>
 <?php foreach ($people as $u): $nm = trim($u['fname'] . ' ' . $u['lname']) ?: 'User ' . $u['id']; ?>
-<div class="mx-row na-prow" data-na-row data-ic-person="<?= (int) $u['id'] ?>" data-ic-name="<?= h($nm) ?>"><button type="button" class="na-pl" data-ic-dm="<?= (int) $u['id'] ?>" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit"><span class="mx-ava na-avw"<?= !empty($u['avatar']) ? ' style="background-image:url(\'' . h($u['avatar']) . '\');background-size:cover"' : '' ?>><?= !empty($u['avatar']) ? '' : h($ini($nm)) ?></span><span class="mx-rm"><b><?= h($nm) ?></b><small><?= h($u['role'] ?: 'Staff') ?></small></span></button><button type="button" class="na-tick" role="checkbox" aria-checked="false" aria-label="Add <?= h($nm) ?> to a group" data-ic-tick><i class="ic ic-sm i-check" aria-hidden="true" hidden></i></button></div>
+<div class="mx-row na-prow" data-na-row data-ic-person="<?= (int) $u['id'] ?>" data-ic-name="<?= h($nm) ?>"><button type="button" class="na-pl" data-ic-dm="<?= (int) $u['id'] ?>" ><span class="mx-ava na-avw"<?= !empty($u['avatar']) ? ' style="background-image:url(\'' . h($u['avatar']) . '\');background-size:cover"' : '' ?>><?= !empty($u['avatar']) ? '' : h($ini($nm)) ?></span><span class="mx-rm"><b><?= h($nm) ?></b><small><?= h($u['role'] ?: 'Staff') ?></small></span></button><button type="button" class="na-tick" role="checkbox" aria-checked="false" aria-label="Add <?= h($nm) ?> to a group" data-ic-tick><i class="ic ic-sm i-check" aria-hidden="true" hidden></i></button></div>
 <?php endforeach; ?>
 </section>
 <?php else: ?><?= sl_mxEmpty('users', 'No other active staff', 'Colleagues appear here once their accounts are active.') ?><?php endif; ?>
 <section class="mx-card na-gbar" data-ic-gbar hidden>
 <div class="na-gsel"><i class="ic ic-sm i-users" aria-hidden="true"></i><span data-ic-gsel></span><button type="button" class="mx-lnk" data-ic-gclear>Clear</button></div>
-<label class="mx-f"><small>Group name</small><input class="mx-inp" style="width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line-2);background:var(--field);padding:10px 12px;font:inherit" data-ic-gname maxlength="120" placeholder="e.g. Tema deliveries"></label>
+<label class="mx-f"><small>Group name</small><input class="na-sel" data-ic-gname maxlength="120" placeholder="What is it about?"></label>
 <button type="button" class="mx-btn" data-ic-ggo><i class="ic ic-sm i-plus" aria-hidden="true"></i><span>Create group</span></button>
 </section>
 </div>
 <div data-mx-panel-of="ann" hidden>
-<?php if ($ann): ?><a class="mx-card mx-row na-ann" href="<?= h(sl_url(['chat' => (int) $ann['id']])) ?>"><span class="mx-li"><i class="ic i-bell" aria-hidden="true"></i></span><span class="mx-rm"><b>Company announcements</b><small><?= h($ann['preview'] ?: 'No announcements yet') ?></small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a><?php else: ?><?= sl_mxEmpty('bell', 'No announcements yet') ?><?php endif; ?>
+<?php if ($ann): ?><a class="mx-card mx-row na-ann" href="<?= h(sl_url(['chat' => (int) $ann['id']])) ?>"><span class="mx-li"><i class="ic i-bell" aria-hidden="true"></i></span><span class="mx-rm"><b>Company announcements</b><small><?= h($ann['preview'] ?: 'No announcements yet') ?></small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a><?php else: ?><?= sl_mxEmpty('bell', 'No announcements yet', 'News for the whole company shows here.') ?><?php endif; ?>
 </div>
 <div class="mx-sec"><h2>Tell me also by</h2></div>
 <section class="mx-card na-prefs" data-ic-prefs>
@@ -140,5 +181,5 @@ $notifUrl = sl_route('MyNotifications');
 <button type="button" class="mx-sw<?= $prefs['announce_email'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $prefs['announce_email'] ? 'true' : 'false' ?>" aria-label="Announcements by e-mail" data-ic-pref="announce_email"></button>
 </section>
 <p class="mx-note">Messages always arrive here in Chat. Voice notes and videos can be sent in any chat.</p>
-<a class="mx-card mx-row" href="<?= h(sl_route('CommsCenter')) ?>"><span class="mx-li"><i class="ic i-send" aria-hidden="true"></i></span><span class="mx-rm"><b>Communication center</b><small>Staff announcements, shift notes and team channels</small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a>
+<?php if (cdp_opsRank($user) >= 2 || $user->cdp_hasPermission(['push_notifications', 'manage_newsletter', 'view_message_logs'])): /* the rule of comms_center.php */ ?><a class="mx-card mx-row" href="<?= h(sl_route('CommsCenter')) ?>"><span class="mx-li"><i class="ic i-send" aria-hidden="true"></i></span><span class="mx-rm"><b>Communication center</b><small>Staff announcements and team channels</small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a><?php endif; ?>
 </main>

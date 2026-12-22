@@ -108,7 +108,7 @@ function sl_moduleRouteMap(): array
         ['~^(consolidate_package_|print_consolidate_package|print_label_consolidate_package|print_label_consolidate_multiple_package|send_email_pdf_consolidate_packages|dashboard_admin_package_consolidated|report_consolidate_packages_|payments_gateways_package_consolidate|add_payment_gateways_consolidate_package)~', ['sea', 'consolidation']],
         ['~^ajax/(consolidate_packages/|dashboard/consolidated_package/)~', ['sea', 'consolidation']],
         // Consolidations hub (air and sea in one page)
-        ['~^(consolidate_list|consolidate_view|consolidate_add|consolidate_edit|consolidate_parking_list|packing_list)~', ['consolidation']],
+        ['~^(consolidate_list|consolidate_view|consolidate_add|consolidate_edit|consolidate_parking_list|packing_list|load_check\.php|unload\.php)~', ['consolidation']],
         ['~^ajax/sl/(consolidation_load_plan|consolidation_ajax)~', ['consolidation']],
         // Pre-alerts
         ['~^(prealert_|customer_packages_add_from_prealert)~', ['prealerts']],
@@ -119,41 +119,41 @@ function sl_moduleRouteMap(): array
         ['~^cron/pickup_aging\.php~', ['pickups']],
         // Warehouse
         ['~^(warehouse|package_intake|pickup_client|pickup_codes|locker_search)~', ['warehouse']],
-        ['~^ajax/(sl/warehouse_ajax|sl/package_intake_ajax|locker/|pickup_code/|pickup_client_ajax|sl/handout_ajax)~', ['warehouse']],
-        ['~^handover_log\.php~', ['warehouse']],
+        ['~^ajax/(sl/warehouse_ajax|sl/package_intake_ajax|locker/|pickup_code/|sl/pickup_code_new_ajax|pickup_client_ajax|sl/handout_ajax)~', ['warehouse']],
+        ['~^(handover_log|handover_ready)\.php~', ['warehouse']],
         // Delivery system
-        ['~^(last_mile|delivery_(dispatch|request|job|proof|schedule|settings|tracking|pricing|done|offer)|rider_(dispatch|detail|settings))\.php~', ['delivery']],
+        ['~^(last_mile|delivery_(dispatch|request|job|proof|schedule|settings|tracking|pricing|done|offer)|rider_(dispatch|detail|settings|sla)|dispatch_queues|delivery_(offers|prices|zones))\.php~', ['delivery']],
         ['~^ajax/sl/delivery_offer_ajax~', ['delivery']],
         ['~^ajax/sl/(rider_position|dispatch_ai|delivery_ajax|delivery_settings_ajax|delivery_zone_ajax|rider_ajax|rider_fees_ajax)~', ['delivery']],
         ['~^(smart_routing|route_planner|rider_tracking|rider_route)\.php~', ['delivery']],
         ['~^ajax/sl/(smart_routing_ajax|route_planner_ajax)~', ['delivery']],
         // Freight and insurance
-        ['~^(freight_|waybills|waybill_print|cargo_exceptions)~', ['freight']],
+        ['~^(freight_|waybills|waybill_print|cargo_exceptions|exception\.php)~', ['freight']],
         ['~^ajax/sl/(freight_|waybill_ajax|cargo_exception_ajax)~', ['freight']],
         ['~^insurance_claims~', ['insurance']],
         ['~^ajax/sl/insurance_~', ['insurance']],
         // Drivers
         ['~^(drivers_(add|edit|list)|driver_app)\.php~', ['drivers']],
         ['~^ajax/drivers/~', ['drivers']],
-        ['~^rider_(account|chat|done|earnings|jobs|nav|offer|quests|ratings|safety|scan|shifts|tasks|wallet)\.php~', ['drivers']],
+        ['~^rider_(hold|issue|return|sync|collect|privacy|proof|account|chat|done|earnings|jobs|nav|offer|quests|ratings|safety|scan|shifts|tasks|wallet)\.php~', ['drivers']],
         // Financial (finance_switch_ajax.php stays reachable so the Billing hub can switch it back on)
         ['~^(financial_(?!sheet\.php)|transactions|accounts_receivable|global_payments_gateways|my_bills|pay_checkout|send_prices|print_charge|report_customers_balance_|report_payments_received_)~', ['finance']],
         ['~^ajax/(accounts_receivable/|customer/my_bills_ajax|global_payments_gateways_ajax|dashboard/account_receivable/|reports/financial_|sl/ar_remind_ajax|sl/record_payment_ajax|sl/send_prices_ajax)~', ['finance']],
         // HR & Payroll (when off, the office sign-in and idle logout are off too)
-        ['~^(hrm|hr_signin|attendance|iclock)\.php~', ['hrm']],
+        ['~^(hrm|hr_signin|my_hr|attendance|iclock)\.php~', ['hrm']],
         ['~^ajax/sl/attendance_ajax~', ['hrm']],
         // Accounting (accounting_*.php are views of accounting.php)
-        ['~^(accounting(_[a-z]+)?|cost_management|cost_settings|invoice_builder)\.php~', ['accounting']],
+        ['~^(accounting(_[a-z]+)?|expenses_bills|cost_management|cost_settings|invoice_builder)\.php~', ['accounting']],
         ['~^ajax/sl/(accounting_ai|cost_management_ai|cost_settings_ajax|invoice_builder_ai)~', ['accounting']],
         // Team chat, notice board, file sharing
-        ['~^(internal_chat|internal_chat_media|notice_board|file_sharing)\.php~', ['workplace']],
+        ['~^(internal_chat|internal_chat_media|notice_board|file_sharing|file_access|file_upload)\.php~', ['workplace']],
         ['~^ajax/internal_chat/~', ['workplace']],
         ['~^ajax/hrm/~', ['hrm']],
         // Loyalty
         ['~^loyalty_~', ['loyalty']],
         ['~^ajax/sl/loyalty_ajax~', ['loyalty']],
         // Communications
-        ['~^(comms_(center|hub|inbox|preferences|automations|customers|outbox|send|settings|statuses|surveys)|whatsapp_web|compose_message|push_notifications\.php|newsletter\.php|templates_|notification_center|notify_studio|campaigns|message_logs|message_costs)~', ['messaging']],
+        ['~^(comms_(center|hub|inbox|preferences|automations|customers|outbox|send|settings|statuses|surveys)|whatsapp_web|compose_message|push_notifications\.php|newsletter\.php|templates_|notification_center|notify_studio|campaigns?\.php|message_logs|message_costs)~', ['messaging']],
         ['~^ajax/(comms/|notify_sms/|notify_whatsapp/|sl/compose_ajax|sl/notify_studio_ajax|sl/notification_rules_ajax|sl/templates_ajax|reports/message_)~', ['messaging']],
         ['~^cron/comms_worker\.php~', ['messaging']],
         ['~^automations~', ['automations']],
@@ -162,7 +162,7 @@ function sl_moduleRouteMap(): array
         ['~^support(?!_files)~', ['support']],
         ['~^ajax/support/~', ['support']],
         ['~^cron/support_worker\.php~', ['support']],
-        ['~^ai_(assistant|center)~', ['ai']],
+        ['~^ai_(assistant|center|models)~', ['ai']],
         ['~^ajax/ai_assistant/~', ['ai']],
         // Reports (report_* pages also belong to the module of what they report on)
         ['~^(reports\.php|report_)~', ['reports']],
@@ -171,13 +171,13 @@ function sl_moduleRouteMap(): array
         ['~^api_(access|connections|monitor|traffic)~', ['api']],
         ['~^ajax/sl/(api_connections_ajax|api_tokens_ajax)~', ['api']],
         // Command centers, live map, documents, partner portal, print designers, activity and audit pages
-        ['~^(data_center|exec_dashboard|master_view|control_panels)\.php~', ['centers']],
+        ['~^(master_report|data_center|exec_dashboard|master_view|control_panels)\.php~', ['centers']],
         ['~^live_tracking\.php~', ['livetrack']],
         ['~^documents\.php~', ['documents']],
         ['~^agent_portal\.php~', ['partners']],
         ['~^(label_studio|receipt_studio)\.php~', ['printstudio']],
         ['~^ajax/sl/receipt_options_ajax~', ['printstudio']],
-        ['~^(monitor|activity_logs|log_center|forensics|package_forensics|staff_activity|recycle_bin)\.php~', ['audit']],
+        ['~^(number_audit|monitor|activity_logs|log_center|forensics|package_forensics|staff_activity|recycle_bin)\.php~', ['audit']],
         ['~^ajax/sl/log_center_ajax~', ['audit']],
         ['~^my_rewards\.php~', ['loyalty']],
         // Customer portal
@@ -291,7 +291,14 @@ function sl_moduleRelPath(): string
     $real = $file !== '' ? realpath($file) : false;
     $root = realpath(CDP_ROOT);
     if ($real && $root && strpos($real, $root . DIRECTORY_SEPARATOR) === 0) {
-        return str_replace('\\', '/', substr($real, strlen($root) + 1));
+        $rel = str_replace('\\', '/', substr($real, strlen($root) + 1));
+        // Inside the installed apps every page runs through apps/<role>/app.php/<page>: judge the page, not the adapter.
+        if (preg_match('~^apps/(customer|rider|staff)/app\.php$~', $rel, $m)) {
+            $in = ltrim((string) ($_SERVER['PATH_INFO'] ?? ''), '/');
+            if ($in === '' || ($m[1] === 'rider' && $in === 'index.php')) $in = $m[1] === 'rider' ? 'driver_app.php' : 'index.php';
+            if (preg_match('#^[a-zA-Z0-9_.\-/]+$#', $in) && strpos($in, '..') === false && strpos($in, '//') === false) return $in;
+        }
+        return $rel;
     }
     return ltrim(str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '')), '/');
 }

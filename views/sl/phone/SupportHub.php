@@ -2,6 +2,7 @@
 /** M-Care: customer care at a glance (support_hub.php). Data: sl_csHubData() plus the WhatsApp waiting count. */
 require_once CDP_ROOT . '/views/sl/data/phone_msg.php';
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once __DIR__ . '/_desk.php';
 $k = $d['kpis'] ?? [];
 $waWaiting = sl_pmWaWaiting();
 $breached = (int) preg_replace('/\D/', '', (string) ($k[2]['v'] ?? '0'));
@@ -18,7 +19,8 @@ $tile = function (string $icon, string $label, string $value, string $note, stri
 };
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-msg.css')) ?>">
-<?= sl_phoneTop('Customer care', '', ['back' => 'menu.php'], sl_phoneIcon('more', 'Open the full page', sl_url(['view' => 'web']))) ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-desk.css')) ?>">
+<?= sl_phoneTop('Customer care', '', ['back' => 'menu.php'], sl_deskMore([['icon' => 'monitor', 'label' => 'Full customer care page', 'sub' => 'The computer layout', 'href' => sl_url(['view' => 'web'])]])) ?>
 <main class="mx-body">
 <?php if (empty($d['ready'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The helpdesk tables are missing. Ask an administrator to run the support upgrade.</span></div><?php endif; ?>
 <section class="mx-k c2">
@@ -37,7 +39,7 @@ $tile = function (string $icon, string $label, string $value, string $note, stri
 <?php if (!empty($d['sla'])): ?>
 <section class="mx-card mx-list">
 <?php foreach ($d['sla'] as $x): $pc = $x['d'] === 'e' ? ['overdue', 'Late'] : ($x['d'] === 'w' ? ['pending', 'Soon'] : ['plain', 'Open']); ?>
-<a class="mx-row" href="<?= h(sl_route('CsTicket', ['id' => $x['id']])) ?>"><span class="mx-li"><i class="ic i-ticket" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($x['t']) ?></b><small><?= h($x['ref']) ?> · <?= h($x['who']) ?> · <?= h($x['cat']) ?></small></span><span class="mx-rr"><span class="sl-pill <?= h($pc[0]) ?>"><?= h($pc[1]) ?></span><small><?= h($x['left']) ?></small></span></a>
+<a class="mx-row" href="<?= h(sl_route('CsTicket', ['id' => $x['id']])) ?>"><?php if (in_array($x['who'], ['', '—', 'Unassigned'], true)): ?><span class="mx-li"><i class="ic i-ticket" aria-hidden="true"></i></span><?php else: ?><span class="mx-ava"><?= h(sl_initials($x['who'])) ?></span><?php endif; ?><span class="mx-rm"><b><?= h($x['t']) ?></b><small><?= h($x['ref']) ?> · <?= h($x['who']) ?> · <?= h($x['cat']) ?></small></span><span class="mx-rr"><span class="sl-pill <?= h($pc[0]) ?>"><?= h($pc[1]) ?></span><small><?= h($x['left']) ?></small></span></a>
 <?php endforeach; ?>
 </section>
 <?php else: ?>

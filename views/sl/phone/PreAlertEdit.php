@@ -4,18 +4,20 @@
  * The form posts the web dialog's field names to ajax/sl/prealert_ajax.php op=update (data-sl-form); Close / Reopen post
  * op=close / op=reopen (data-sl-action). A linked pre-alert is read-only: its details live on the parcel.
  */
+require_once __DIR__ . '/_cmore.php';
 $slPhone['nav'] = 'none';
 $r = $d['row'] ?? null;
 $back = sl_route('PreAlerts');
 $hdSt = fn(string $cls): string => $cls === 'delivered' ? 'ok' : ($cls === 'overdue' ? 'bad' : ($cls === 'pending' ? 'am' : ''));
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cship.css')) ?>">
-<?= sl_phoneTop('Edit pre-alert', '', ['back' => $back], sl_phoneIcon('help', 'Get help', 'support.php')) ?>
+<?= sl_phoneTop('Edit pre-alert', '', ['back' => $back], sl_custMore('Pre-alert ' . (string) ($d['tracking'] ?? ''))) ?>
 <?php if (!$r): ?>
 <main class="mx-body"><?= sl_mxEmpty('inbox', 'Pre-alert not found', 'It may have been removed or belongs to another account.', 'My pre-alerts', $back) ?></main>
 <?php return; endif; ?>
 <form id="pae-form" data-sl-form action="ajax/sl/prealert_ajax.php" method="post" enctype="multipart/form-data"><input type="hidden" name="op" value="update"><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
 <main class="mx-body">
+<?php include __DIR__ . '/_discard.php'; ?>
 <section class="b2-hd"><div class="b2-hdt"><span class="b2-oi"><i class="ic i-inbox" aria-hidden="true"></i></span><span class="mx-rm"><small>Carrier tracking</small><b class="mono"><?= h($d['tracking']) ?></b></span><span class="b2-st <?= h($hdSt($d['cls'])) ?>"><?= h($d['state'] === 0 ? ($d['late'] ? 'Overdue' : 'Open') : ($d['state'] === 1 ? 'Arrived' : 'Closed')) ?></span></div>
 <div class="b2-rt"><i class="ic ic-sm i-tag" aria-hidden="true"></i><?= h(trim(($d['provider'] !== '' ? $d['provider'] . ' · ' : '') . ($d['courierName'] !== '' ? $d['courierName'] . ' · ' : '') . ($d['date'] !== '' ? 'Expected ' . sl_date($d['date'], 'D j M') : 'No expected date') . ($d['hub'] !== '' ? ' at ' . $d['hub'] : ''))) ?></div>
 <div class="b2-rt"><i class="ic ic-sm i-refresh" aria-hidden="true"></i> <?= $d['state'] === 1 ? 'Matched to a registered parcel' . ($d['linked']['at'] !== '' ? ' on ' . h($d['linked']['at']) : '') : ($d['state'] === 2 ? 'Closed' . ($d['closedAt'] !== '' ? ' ' . h($d['closedAt']) : '') . ' · no parcel arrived' : 'Not in the system yet · we match it the moment ' . h($d['courierName'] ?: 'the carrier') . ' delivers') ?></div></section>
@@ -41,7 +43,13 @@ $hdSt = fn(string $cls): string => $cls === 'delivered' ? 'ok' : ($cls === 'over
 </section>
 <div class="b2-row2"><?php if ($d['invoice'] !== ''): ?><a class="b2-gh" href="<?= h($d['invoice']) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-eye" aria-hidden="true"></i>Open invoice</a><?php endif; ?><?php if ($d['canEdit']): ?><label class="b2-gh" style="cursor:pointer"><i class="ic ic-sm i-upload" aria-hidden="true"></i><span data-pae-file><?= $d['invoice'] !== '' ? 'Replace invoice' : 'Add invoice' ?></span><input type="file" name="file_invoice" accept=".pdf,image/*" hidden data-pae-fileinput></label><?php endif; ?></div>
 <?= sl_mxSec('Status') ?>
-<label class="mx-f"><small>This pre-alert is</small><div class="mx-fseg" role="group" aria-label="Status"><span class="<?= $d['state'] !== 2 ? 'on' : '' ?>" aria-pressed="<?= $d['state'] !== 2 ? 'true' : 'false' ?>" style="display:grid;place-items:center"><?= $d['state'] === 1 ? 'Arrived' : 'Open' ?></span><span class="<?= $d['state'] === 2 ? 'on' : '' ?>" aria-pressed="<?= $d['state'] === 2 ? 'true' : 'false' ?>" style="display:grid;place-items:center">Closed</span></div></label>
+<?php
+// Open / Closed: the lit one is the state now; the other one changes it (same action as the button below), where that is allowed.
+$seg = function (string $l, bool $on, bool $can, string $op, string $ask) use ($d): string {
+    if ($on || !$can) return '<span class="' . ($on ? 'on' : '') . '"' . ($on ? ' aria-current="true"' : ' aria-disabled="true"') . '>' . h($l) . '</span>';
+    return '<button type="button" data-sl-action="ajax/sl/prealert_ajax.php" data-p-op="' . $op . '" data-p-id="' . (int) $d['id'] . '"' . ($op === 'close' ? ' data-p-reason="Closed by the customer"' : '') . ($ask !== '' ? ' data-sl-confirm="' . h($ask) . '"' : '') . ' data-sl-reload>' . h($l) . '</button>';
+}; ?>
+<div class="mx-f"><small>This pre-alert is</small><div class="mx-fseg" role="group" aria-label="Status"><?= $seg($d['state'] === 1 ? 'Arrived' : 'Open', $d['state'] !== 2, !empty($d['canReopen']), 'reopen', '') . $seg('Closed', $d['state'] === 2, !empty($d['canClose']), 'close', 'Close pre-alert ' . $d['tracking'] . '? We stop expecting this parcel.') ?></div></div>
 <?php if ($d['canClose']): ?>
 <p class="mx-note">Close it if you cancelled the order or it went to another forwarder. You can reopen it any time before it is <?= (int) $d['closeDays'] ?> days overdue.</p>
 <button type="button" class="b2-gh b2-bad" data-sl-action="ajax/sl/prealert_ajax.php" data-p-op="close" data-p-id="<?= (int) $d['id'] ?>" data-p-reason="Closed by the customer" data-sl-confirm="Close pre-alert <?= h($d['tracking']) ?>? We stop expecting this parcel." data-sl-reload><i class="ic ic-sm i-x" aria-hidden="true"></i>Close pre-alert</button>
@@ -50,9 +58,9 @@ $hdSt = fn(string $cls): string => $cls === 'delivered' ? 'ok' : ($cls === 'over
 <?php endif; ?>
 </main>
 <?php if ($d['canEdit']): ?>
-<div class="mx-foot"><div class="b2-ft"><span><small>Sent to the warehouse <?= h($d['sent']) ?></small><b>PA-<?= (int) $d['id'] ?></b></span><button type="submit" class="b2-cta"><i class="ic ic-sm i-check" aria-hidden="true"></i>Save changes</button></div></div>
+<div class="mx-foot"><div class="b2-ft"><span><small>Sent <?= h($d['sent']) ?></small><b>PA-<?= (int) $d['id'] ?></b></span><button type="submit" class="b2-cta go"><i class="ic ic-sm i-check" aria-hidden="true"></i>Save changes</button></div></div>
 <?php else: ?>
-<div class="mx-foot"><div class="b2-ft"><span><small><?= $d['state'] === 1 ? 'Details live on the parcel' : 'Sent to the warehouse ' . h($d['sent']) ?></small><b>PA-<?= (int) $d['id'] ?></b></span><a class="b2-cta" href="<?= h($d['linked']['href'] ?? '' ?: $back) ?>"><?= $d['linked'] && $d['linked']['href'] !== '' ? 'Open parcel' : 'Back to pre-alerts' ?></a></div></div>
+<div class="mx-foot"><div class="b2-ft"><span><small><?= $d['state'] === 1 ? 'Details live on the parcel' : 'Sent ' . h($d['sent']) ?></small><b>PA-<?= (int) $d['id'] ?></b></span><a class="b2-cta" href="<?= h($d['linked']['href'] ?? '' ?: $back) ?>"><?= $d['linked'] && $d['linked']['href'] !== '' ? 'Open parcel' : 'Back to pre-alerts' ?></a></div></div>
 <?php endif; ?>
 </form>
 <script>

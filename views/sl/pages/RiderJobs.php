@@ -26,7 +26,7 @@ echo ro_open($ph, 'Jobs', $total ? $total . ' stop' . ($total === 1 ? '' : 's') 
 <ol class="ra-ns"><?php $n = 0; foreach (array_merge($d['done'], $d['open']) as $s): $n++; $isNext = $next && $s['key'] === $next['key']; $cls = $s['state'] === 'done' ? 'done' : ($isNext ? 'next' : 'later'); ?>
 <li class="<?= $cls ?>"><span class="ra-n"><?php if ($s['state'] === 'done'): ?><i class="ic ic-sm i-check" aria-hidden="true"></i><?php else: ?><?= $n ?><?php endif; ?></span><a class="ro-st" href="<?= h($s['href']) ?>"><b><?= h(($s['pickup'] ? 'Pickup · ' : '') . $s['name']) ?></b><small><?= h($s['state'] === 'done' ? ($s['pickup'] ? 'Collected ' : 'Delivered ') . $s['atTxt'] . ($s['receiver'] !== '' ? ' · ' . $s['receiver'] : '') : ($s['addr'] ?: 'Address not supplied') . ' · ' . $s['nTxt'] . ($s['collect'] ? ' · collect ' . $s['feeTxt'] : '')) ?></small></a><em><?= h($s['state'] === 'done' ? 'Done' : ($isNext ? 'Next' : $s['st'])) ?></em></li>
 <?php endforeach; ?></ol>
-<div class="ra-bta ro-eq"><a class="mx-btn sec" href="<?= h(sl_route('RiderMap')) ?>"><i class="ic ic-sm i-route" aria-hidden="true"></i>Map</a><a class="mx-btn sec" href="<?= h(sl_route('RiderScan')) ?>"><i class="ic ic-sm i-scan" aria-hidden="true"></i>Scan parcels</a></div></section>
+<div class="ra-bta ro-eq"><a class="mx-btn sec" href="<?= h(sl_route('RiderMap')) ?>"><i class="ic ic-sm i-route" aria-hidden="true"></i><?= $ph ? 'Route map' : 'Map' ?></a><a class="mx-btn sec" href="<?= h(sl_route('RiderScan')) ?>"><i class="ic ic-sm i-scan" aria-hidden="true"></i>Scan parcels</a></div></section>
 <?php endif; ?>
 <?php if ($next): ?><a class="ra-swipe" href="<?= h($next['href']) ?>"><span class="ra-knob"><i class="ic i-right" aria-hidden="true"></i></span><span class="ra-swt"><b><?= $next['state'] === 'new' ? 'See the next job and start' : ($next['pickup'] ? 'Go to the next pickup' : 'Go to the next stop') ?></b><small><?= h($next['name'] . ' · ' . ($next['addr'] ?: $next['ref'])) ?></small></span></a><?php endif; ?>
 </div>
@@ -40,7 +40,7 @@ echo ro_open($ph, 'Jobs', $total ? $total . ' stop' . ($total === 1 ? '' : 's') 
 <section class="mx-card mx-list"><?= sl_mxRow('dollar', 'Delivery fees collected today', $collectedN . ' door deliver' . ($collectedN === 1 ? 'y' : 'ies') . ' · hand in at the office', '<b>' . h(ro_sumTxt($collected)) . '</b>', sl_route('RiderWallet')) ?></section>
 <?php endif; ?>
 <section class="mx-card mx-list"><?= sl_mxRow('dollar', 'Earnings', (int) $d['trips'] . ' finished today', '<b>' . h($d['earnedTxt']) . '</b>', sl_route('RiderEarnings')) ?><?= sl_mxRow('calendar', 'Shifts', 'Your booked blocks', '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>', sl_route('RiderShifts')) ?></section>
-<p class="mx-note">Stops are in the order dispatch assigned them. Time slots and route optimisation are not part of the app yet.</p>
+<?php if (!$ph): ?><p class="mx-note">Stops are in the order dispatch assigned them. Time slots and route optimisation are not part of the app yet.</p><?php endif; ?>
 </div>
 </div>
 <?= ro_close($ph) ?>

@@ -37,12 +37,12 @@ $cur = $rotate ? ($done ? 3 : 2) : 3;
 <input type="hidden" name="sign_out_others" value="1">
 <div class="mx-ban info"><i class="ic ic-sm i-shield" aria-hidden="true"></i><span>All devices that were trusted for this account will be signed out.</span></div>
 <?php endif; ?>
-<div class="mx-btns"><button class="mx-btn b4-b" type="submit" id="pw-submit">Save new password</button></div>
+<div class="mx-btns"><button class="go mx-btn b4-b" type="submit" id="pw-submit">Save new password</button></div>
 </form>
 <?php if ((int) ($d['period'] ?? 0) > 0): ?><p class="mx-note">You’re reminded 7 days before and on the day it expires. Expired passwords must be changed before you can use <?= h($d['site'] ?? 'Swift Lane') ?>.</p><?php endif; ?>
 <?php else: ?>
 <section class="b4-end ok" role="status"><span class="b4-endi"><i class="ic i-check" aria-hidden="true"></i></span><b>Password updated</b><p>Use it next time you sign in.<?= !empty($d['signedOut']) ? ' Other devices were signed out.' : '' ?><?= ($d['nextDue'] ?? '') !== '' ? ' Next change due ' . h($d['nextDue']) . '.' : '' ?></p></section>
 <div class="mx-btns"><a class="mx-btn" href="<?= h($d['continue'] ?? sl_route('Login')) ?>">Continue</a></div>
 <?php endif; ?>
-<div class="b4-row2"><a class="mx-lnk" href="<?= h($d['help'] ?? 'support.php') ?>">Need help?</a><a class="mx-lnk" href="<?= h(sl_route('PublicTracking')) ?>">Track a package</a></div>
+<div class="b4-row2"><?php if (($d['help'] ?? '') !== ''): ?><a class="mx-lnk" href="<?= h($d['help']) ?>">Need help?</a><?php endif; ?><a class="mx-lnk" href="<?= h(sl_route('PublicTracking')) ?>">Track a package</a></div>
 </main>

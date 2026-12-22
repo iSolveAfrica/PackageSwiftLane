@@ -4,10 +4,11 @@
  * (views/sl/data/recipients.php): search q, page. Add opens AddCustomer?type=recipient like the web button.
  */
 require_once CDP_ROOT . '/views/sl/data/phone_people.php';
+require_once __DIR__ . '/_g.php';
 $slPhone['nav'] = 'staff';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-people.css')) ?>">
-<?= sl_phoneTop('Recipients', sl_num($d['count']) . ' in total', ['back' => 'menu.php'], sl_phoneIcon('download', 'Export recipients (CSV)', sl_url(['export' => 'csv', 'page' => null]))) ?>
+<?= sl_gTop('Recipients', '', 'menu.php', [['icon' => 'download', 'label' => 'Export recipients', 'sub' => 'CSV file of this list', 'href' => sl_url(['export' => 'csv', 'page' => null]), 'attrs' => 'download']]) ?>
 <main class="mx-body">
 <form class="mx-srch" method="get" role="search">
   <?php if ($d['country']): ?><input type="hidden" name="country" value="<?= (int) $d['country'] ?>"><?php endif; ?>

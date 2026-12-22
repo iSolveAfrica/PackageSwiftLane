@@ -2,14 +2,15 @@
 /** M-DevInteg: GitHub and every external integration with its state. Data: sl_dplIntegrationsData (same as the web DevIntegrations); the list is sl_devIntegrations(), as on its "All integrations" tab (keys masked). */
 require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['nav'] = 'dev';
-$slPhone['tab'] = 'Console';
+$slPhone['tab'] = 'Menu';
 $gh = $d['gh'] ?? ['configured' => false, 'ready' => false];
 $al = $d['allowed'] ?? [];
 $list = ($d['tab'] ?? '') === 'all' && isset($d['rows']) && empty($_GET['group']) ? $d['rows'] : sl_devIntegrations();
 $on = count(array_filter($list, fn($i) => $i['configured']));
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
 <?= sl_phoneTop('Integrations', $on . ' of ' . count($list) . ' set up', ['back' => sl_route('DevOverview')], sl_phDevMore()) ?>
-<main class="mx-body">
+<main class="mx-body ndp">
 <section class="mx-card mx-list">
 <?php if (!empty($al['github'])): $ghBad = in_array($gh['last_status'] ?? '', ['error', 'partial'], true); ?>
 <a class="mx-row" href="<?= h(sl_url(['view' => 'web', 'tab' => null])) ?>"><span class="mx-li"><i class="ic i-git" aria-hidden="true"></i></span><span class="mx-rm"><b>GitHub</b><small><?= h(!empty($gh['configured']) ? $gh['owner'] . '/' . $gh['repo'] . ' · ' . (!empty($gh['last_sync']) ? 'synced ' . sl_ago($gh['last_sync']) : 'never synced') : 'Not connected · read-only token') ?></small></span><span class="mx-rr"><span class="sl-pill <?= !empty($gh['ready']) ? ($ghBad ? 'overdue' : 'delivered') : 'plain' ?>"><?= !empty($gh['ready']) ? ($ghBad ? 'Error' : 'On') : 'Off' ?></span></span></a>

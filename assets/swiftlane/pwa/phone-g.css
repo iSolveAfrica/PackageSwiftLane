@@ -1,0 +1,51 @@
+/* People, finance and HR phone screens: comfort sizes and the few rules phone-v2.css does not have. */
+.mx a.mx-mt{color:inherit;text-decoration:none;min-height:44px}
+.g-more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;font-weight:500;font-size:calc(13px*var(--ts,1));border-top:1px solid var(--line)}
+.g-more>summary::-webkit-details-marker{display:none}
+.g-more[open]>summary{display:none}
+.mx .v2-shb select.mx-in,.mx .v2-shb input.mx-in{min-height:46px;width:100%}
+.g-rm{display:flex;align-items:center;gap:8px}
+.mx .g-btn{min-height:44px;min-width:44px;padding:0 12px;border-radius:calc(12px*var(--rd,1));border:1px solid var(--line-2);background:var(--card);color:var(--ink);font:500 calc(13px*var(--ts,1)) var(--font);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;text-decoration:none}
+.mx .g-btn.bad{color:var(--red-ink);border-color:var(--red-ink);background:var(--red-bg)}
+.mx .g-btn.ok{color:var(--green-ink);border-color:var(--green-ink);background:var(--green-bg)}
+/* the drawn switch and links keep their look, the touch area is 44px */
+body.mx-page .mx .mx-sec a,body.mx-page .mx .mx-sec button{min-height:44px;min-width:44px;margin:-8px 0;justify-content:flex-end}
+body.mx-page .mx .mx-lnk{min-height:44px;min-width:44px}
+body.mx-page .mx .nc-sub a,body.mx-page .mx .nc-seg button,body.mx-page .mx .nc-seg a{min-height:44px}
+body.mx-page .mx .nc-chips{gap:8px}
+body.mx-page .mx .nc-chips a,body.mx-page .mx .nc-chips button{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:99px;border:0;background:var(--active);font:500 calc(12px*var(--ts,1)) var(--font);color:var(--ink-2);text-decoration:none;cursor:pointer}
+body.mx-page .mx .nc-chips a.on,body.mx-page .mx .nc-chips button.on{background:var(--ink);color:var(--inverse)}
+/* the last row stays clear of the round button */
+body.mx-page .mx .mx-body:has(~ .mx-fab){padding-bottom:84px}
+.mx-list>.mx-note{margin:0;padding:10px 14px}
+.g-ell b{overflow-wrap:anywhere}
+/* check-in map: drawn with the theme colours, so it works in light and dark */
+.nc-geo .g-m0{fill:var(--active)}.nc-geo .g-m1{fill:var(--green-bg)}.nc-geo .g-m2{stroke:var(--card)}
+.nc-geo .g-m3{fill:var(--green-bg);fill-opacity:.6;stroke:var(--green)}.nc-geo .g-m4{fill:var(--ink)}.nc-geo .g-m5{fill:none;stroke:var(--inverse)}
+.nc-geo .g-m6{fill:var(--orange)}.nc-geo .g-m7{stroke:var(--card)}.nc-geo .g-m8{stroke:var(--ink)}
+button.mx-row{width:100%;text-align:left;font:inherit;color:inherit;background:none;border-width:0 0 1px;cursor:pointer}
+.nc-ai [data-acc-ai-out]{font-size:calc(13px*var(--ts,1));color:var(--ink-2)}
+.nc-ai [data-acc-ai-out] p{margin:0 0 8px}
+.nc-ai .mx-in input{flex:1;min-width:0;border:0;background:none;font:inherit;color:inherit;min-height:44px}
+.nc-ai .mx-in button{border:0;background:none;font:inherit}
+.mx-sec>small{color:var(--muted);font-size:calc(12px*var(--ts,1))}
+.nc-clk .mx-two:has([data-dir][hidden]):not(:has(.nc-done)){grid-template-columns:1fr}
+/* fields inside a sheet: the box is .mx-in, the control itself has no look of its own */
+.v2-shb .mx-in>input,.v2-shb .mx-in>select,.v2-shb .mx-in>textarea{flex:1;min-width:0;width:100%;min-height:46px;margin:0;padding:0;border:0;border-radius:0;outline:0;box-shadow:none;background:none;appearance:none;-webkit-appearance:none;font:inherit;color:inherit}
+.v2-shb .mx-in>textarea{padding:12px 0;resize:vertical}
+.v2-shb .mx-in>select option{color:var(--ink);background:var(--card)}
+.v2-shb .mx-in:focus-within{outline:2px solid var(--orange);outline-offset:1px}
+.v2-shb .mx-in>input[type=file]{padding:11px 0}
+.v2-shb .mx-two>*{min-width:0}
+form.mx-srch{display:flex;gap:8px;align-items:center}form.mx-srch>label{flex:1;min-width:0}.mx form.mx-srch>.mx-btn{flex:none;width:auto}
+body.mx-page .mx .mx-kv .mx-lnk{display:inline-flex;align-items:center;margin:-12px 0}
+/* largest text: three small columns become rows, short codes stay in one piece */
+.ts200 .nc-3,.ts160 .nc-3{display:grid;grid-template-columns:1fr;gap:6px}
+.ts200 .nc-3>span,.ts160 .nc-3>span{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:0;border:0}
+.ts200 .sl-pill,.ts160 .sl-pill{white-space:nowrap}
+.ts200 .nc-lrh,.ts160 .nc-lrh,.ts200 .nc-rech,.ts160 .nc-rech,.ts200 .nc-mf,.ts160 .nc-mf{flex-wrap:wrap}
+.ts200 .nc-lrh .mx-rm,.ts160 .nc-lrh .mx-rm,.ts200 .nc-rech .mx-rm,.ts160 .nc-rech .mx-rm{flex:1 1 60%}
+.ts200 .nc-mf b,.ts160 .nc-mf b,.mx .mx-tag{white-space:nowrap}
+.ts200 .mx-hk,.ts160 .mx-hk{flex-wrap:wrap;gap:6px}
+.mx-sec>small,.mx-mts .mx-mt b{white-space:nowrap}
+.ts200 .mx-mts .mx-mt>div,.ts160 .mx-mts .mx-mt>div{flex-wrap:wrap}

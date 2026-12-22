@@ -4,6 +4,7 @@
  * and the same form: field names and op=save to ajax/sl/maps_settings_ajax.php; "Test server key" is the web
  * page's op=test action; the preview is the real map (dataJs/sl/maps_settings.js over assets/swiftlane/slmaps.js).
  */
+require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
 $slPhone['scripts'][] = 'dataJs/sl/maps_settings.js';
@@ -16,7 +17,7 @@ $sel = function (string $name, array $opts, string $cur): string {
 $blurb = ['google' => 'Road, satellite and terrain maps, live traffic. Needs an API key (billed by Google above the free monthly credit).', 'osm' => 'Free community maps, no key. Several styles. Fair-use limits apply to the public tile servers.'];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
-<?= sl_phoneTop('Maps & addresses', '', ['back' => sl_route('SettingsHub')], sl_phoneIcon('more', 'Open the full page', sl_url(['view' => 'web']))) ?>
+<?= sl_phoneTop('Maps & addresses', '', ['back' => sl_route('SettingsHub')], sl_phSetMore()) ?>
 <form class="ms" data-sl-form data-sl-reload action="ajax/sl/maps_settings_ajax.php" method="post" autocomplete="off" id="ms-form" style="display:contents">
 <input type="hidden" name="op" value="save">
 <main class="mx-body ndp">

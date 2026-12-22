@@ -6,7 +6,7 @@
  */
 require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['nav'] = 'dev';
-$slPhone['tab'] = '';
+$slPhone['tab'] = 'Menu';
 $files = $d['files'];
 $count = array_count_values(array_column($files, 'status'));
 $pending = $count['pending'] ?? 0;
@@ -16,6 +16,7 @@ $st = ['applied' => ['Applied', 'delivered'], 'pending' => ['Pending', 'pending'
 $lastRun = null; $failed = 0;
 foreach ($files as $f) { if (!empty($f['rec']['applied_at']) && ($lastRun === null || $f['rec']['applied_at'] > $lastRun)) $lastRun = $f['rec']['applied_at']; }
 foreach ($d['jobs'] as $j) { if ($j->status === 'failed') $failed++; }
+$unlocked = (int) ($d['unlockedUntil'] ?? 0); // the password is asked once per sign-in, as on the web page
 $canRun = !$d['demo'] && !$d['wait'];
 $tiles = [
     ['clock', 'Pending', (string) $pending, $pending ? 'Oldest first' : 'Nothing to run', $pending ? 'warn' : ''],
@@ -51,9 +52,10 @@ $tiles = [
 <p class="mx-note">Oldest first, stops at the first error. One backup is taken before the first file.</p>
 <form method="post" style="display:contents" onsubmit="return confirm('Run <?= (int) $pending ?> pending migration(s) on <?= h($d['db']) ?>?')"><?= $csrf ?><input type="hidden" name="op" value="run_all">
 <label class="nd-chk<?= $d['privateOk'] ? '' : ' off' ?>"><input type="checkbox" name="backup" value="1" checked<?= $d['privateOk'] ? '' : ' disabled' ?>><span>Back up the database first<?php if (!$d['privateOk']): ?><small>Needs the private folder</small><?php endif; ?></span></label>
-<label class="mx-f"><small>Your password</small><input class="mx-in" type="password" name="password" required placeholder="••••••••" autocomplete="current-password"></label>
+<?php if (!$unlocked): ?><label class="mx-f"><small>Your password</small><input class="mx-in" type="password" name="password" required placeholder="••••••••" autocomplete="current-password"></label><?php else: ?><p class="mx-note">Unlocked until <?= h(date('H:i', $unlocked)) ?>. No password needed.</p><?php endif; ?>
 <button class="mx-btn<?= $pending && $canRun ? '' : ' sec' ?>" type="submit" style="width:100%;cursor:pointer;font-family:inherit"<?= $pending && $canRun ? '' : ' disabled aria-disabled="true"' ?>><i class="ic ic-sm i-rocket" aria-hidden="true"></i>Run <?= (int) $pending ?> pending</button>
 </form>
+<?php if ($unlocked): ?><form method="post"><?= $csrf ?><input type="hidden" name="op" value="lock"><button class="mx-btn sec" type="submit" style="width:100%"><i class="ic ic-sm i-lock" aria-hidden="true"></i>Lock now</button></form><?php endif; ?>
 </section>
 <div class="mx-seg" role="tablist" aria-label="Show">
 <?php foreach (['all' => 'All', 'pending' => 'Pending ' . $pending, 'attention' => 'Attention ' . $attention, 'applied' => 'Applied'] as $k => $l): ?><button type="button" role="tab" aria-selected="<?= $k === 'all' ? 'true' : 'false' ?>" class="<?= $k === 'all' ? 'on' : '' ?>" data-dmg-f="<?= $k ?>"><?= h($l) ?></button><?php endforeach; ?>
@@ -70,7 +72,7 @@ $tiles = [
 <?php if ($f['status'] !== 'looks_applied'): ?>
 <form method="post" style="display:contents" onsubmit="return confirm('Run <?= h($f['name']) ?> on <?= h($d['db']) ?>?')"><?= $csrf ?><input type="hidden" name="op" value="run"><input type="hidden" name="name" value="<?= h($f['name']) ?>">
 <label class="nd-chk<?= $d['privateOk'] ? '' : ' off' ?>"><input type="checkbox" name="backup" value="1" checked<?= $d['privateOk'] ? '' : ' disabled' ?>><span>Back up first</span></label>
-<input class="mx-in" type="password" name="password" required placeholder="Your password" autocomplete="current-password" aria-label="Your password">
+<?php if (!$unlocked): ?><input class="mx-in" type="password" name="password" required placeholder="Your password" autocomplete="current-password" aria-label="Your password"><?php endif; ?>
 <button class="mx-btn" type="submit" style="width:100%;border:0;cursor:pointer;font-family:inherit"<?= $canRun ? '' : ' disabled' ?>><?= h($verb) ?> now</button></form>
 <?php endif; ?>
 <?php if ($f['status'] !== 'applied'): ?>
@@ -80,11 +82,11 @@ $tiles = [
 <?php endif; ?>
 <?php if ($f['status'] === 'looks_applied'): ?>
 <form method="post" style="display:contents" onsubmit="return confirm('Run <?= h($f['name']) ?> on <?= h($d['db']) ?>?')"><?= $csrf ?><input type="hidden" name="op" value="run"><input type="hidden" name="name" value="<?= h($f['name']) ?>">
-<input class="mx-in" type="password" name="password" required placeholder="Your password to run it instead" autocomplete="current-password" aria-label="Your password">
+<?php if (!$unlocked): ?><input class="mx-in" type="password" name="password" required placeholder="Your password to run it instead" autocomplete="current-password" aria-label="Your password"><?php endif; ?>
 <button class="mx-btn sec" type="submit" style="width:100%;cursor:pointer;font-family:inherit"<?= $canRun ? '' : ' disabled' ?>>Run it anyway</button></form>
 <?php endif; ?>
 <?php if ($f['source'] === 'upload' && !in_array($f['status'], ['applied', 'changed'], true)): ?>
-<form method="post" style="display:contents" onsubmit="return confirm('Delete this uploaded migration?')"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="name" value="<?= h($f['name']) ?>"><button class="mx-btn sec" type="submit" style="width:100%;cursor:pointer;font-family:inherit">Delete upload</button></form>
+<form method="post" style="display:contents" onsubmit="return confirm('Delete this uploaded migration?')"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="name" value="<?= h($f['name']) ?>"><button class="mx-btn bad" type="submit" style="width:100%;cursor:pointer;font-family:inherit">Delete upload</button></form>
 <?php endif; ?>
 <a class="mx-btn sec" href="<?= h(sl_url(['show' => $f['name']])) ?>#preview">View SQL</a>
 </div>
@@ -100,7 +102,7 @@ $tiles = [
 <details class="nd-run"><summary><div class="mx-row" style="cursor:pointer"><span class="mx-li"><i class="ic i-upload" aria-hidden="true"></i></span><span class="mx-rm"><b>Add a migration</b><small>Upload a .sql file up to 5 MB · stored outside the web root</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></div></summary>
 <form method="post" enctype="multipart/form-data" class="nd-pop"><?= $csrf ?><input type="hidden" name="op" value="upload">
 <input class="mx-in" type="file" name="file" accept=".sql" required aria-label="SQL file">
-<input class="mx-in" type="password" name="password" required placeholder="Your password" autocomplete="current-password" aria-label="Your password">
+<?php if (!$unlocked): ?><input class="mx-in" type="password" name="password" required placeholder="Your password" autocomplete="current-password" aria-label="Your password"><?php endif; ?>
 <button class="mx-btn" type="submit" style="width:100%;border:0;cursor:pointer;font-family:inherit"<?= $d['privateOk'] && $canRun ? '' : ' disabled' ?>><i class="ic ic-sm i-upload" aria-hidden="true"></i>Upload</button>
 <p class="mx-note">Statements are separated by ";". Use CREATE TABLE IF NOT EXISTS and guarded inserts so a file can be re-run safely.</p></form></details>
 <a class="mx-row" href="<?= h(sl_route('DevDeployments')) ?>#database"><span class="mx-li"><i class="ic i-archive" aria-hidden="true"></i></span><span class="mx-rm"><b>Database import &amp; backups</b><small>Deployments › Database</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>

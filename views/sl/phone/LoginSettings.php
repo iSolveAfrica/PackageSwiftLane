@@ -7,6 +7,7 @@
  * Settings hub (ajax/tools/config_system_ajax.php, every field sent back unchanged).
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once CDP_ROOT . '/views/sl/data/dev_phone.php'; // sl_phSetMore(): the "..." sheet of the settings screens
 require_once CDP_ROOT . '/helpers/querys.php';
 $ep = 'ajax/sl/login_settings_ajax.php';
 $slPhone['nav'] = 'staff';
@@ -26,13 +27,18 @@ if (!isset($blurOpts[$blur])) $blurOpts[$blur] = 'Photo · ' . $blur . '% blur';
 ksort($blurOpts);
 $s = function_exists('cdp_getSettingsCourier') ? cdp_getSettingsCourier() : null;
 $auth = (array) ($d['auth'] ?? []);
+require_once CDP_ROOT . '/helpers/sl_modules.php';
+@include_once CDP_ROOT . '/helpers/devops.php';
+@include_once CDP_ROOT . '/helpers/dev_access.php';
+$pwaOk = function_exists('cdp_devSectionAllowed') ? cdp_devSectionAllowed($user, 'modules') : sl_userIs('superadmin'); // same right as the Modules page
+$pwaOn = sl_moduleEnabled('pwa_install');
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-settings.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pages/LoginSettings.css')) ?>">
-<?= sl_phoneTop('Login page', (int) $d['onCount'] . ' of ' . count($d['slides']) . ' pictures showing', ['back' => sl_route('SettingsHub')], sl_phoneIcon('eye', 'Open the login page', sl_route('Login'))) ?>
+<?= sl_phoneTop('Login page', (int) $d['onCount'] . ' of ' . count($d['slides']) . ' pictures showing', ['back' => sl_route('SettingsHub')], sl_phSetMore('Open the full page', '', [['icon' => 'eye', 'label' => 'Open the login page', 'sub' => 'As a visitor sees it', 'href' => sl_route('Login') . '?form=1']])) ?>
 <main class="mx-body">
 <section class="mx-cv<?= $bg !== '' ? ' ph-bg' : '' ?>" style="min-height:200px;<?= h($bg) ?>" aria-label="Preview of the sign-in screen"><b style="font-size:18px"><?= h($txt('login', 0)) ?></b><small style="opacity:.7">Preview of the sign-in screen</small></section>
-<form data-sl-form data-sl-reload action="<?= h($ep) ?>" method="post">
+<form id="ls-look" data-sl-form data-sl-reload action="<?= h($ep) ?>" method="post">
 <input type="hidden" name="op" value="save">
 <input type="hidden" name="dim" value="<?= (int) ($look['dim'] ?? 30) ?>"><input type="hidden" name="interval" value="<?= (int) ($look['interval'] ?? 6) ?>"><input type="hidden" name="captions" value="<?= !empty($look['captions']) ? '1' : '0' ?>">
 <input type="hidden" name="text_b[login]" value="<?= h($txt('login', 1)) ?>">
@@ -43,15 +49,31 @@ $auth = (array) ($d['auth'] ?? []);
 <a class="mx-f" href="settings_form.php?f=logo" style="color:inherit"><small>Logo</small><span class="mx-in sel"><span><?= h($d['logo'] !== '' ? basename($d['logo']) : 'Not set') ?></span><i class="ic ic-sm i-right" aria-hidden="true"></i></span></a>
 <a class="mx-f" href="settings_form.php?f=logo" style="color:inherit"><small>Favicon and app icon</small><span class="mx-in sel"><span><?= h($d['favicon'] !== '' ? basename($d['favicon']) : 'Not set') ?></span><i class="ic ic-sm i-right" aria-hidden="true"></i></span></a>
 </section>
-<div class="mx-btns"><button class="mx-btn" type="submit">Save</button></div>
 </form>
+<section class="mx-card mx-tgs ph-wrap">
+<?php if ($s): ?>
+<form data-sl-form data-sl-reload action="ajax/tools/config_system_ajax.php" method="post">
+<?php foreach (['site_name', 'site_url', 'c_nit', 'c_phone', 'cell_phone', 'c_address', 'locker_address', 'c_country', 'c_city', 'c_postal', 'site_email', 'reg_verify', 'notify_admin', 'auto_verify', 'code_number_locker', 'digit_random_locker', 'prefix_locker'] as $k): ?><input type="hidden" name="<?= $k ?>" value="<?= h($s->$k ?? '') ?>"><?php endforeach; ?>
+<input type="hidden" name="reg_allowed" id="ls-reg" value="<?= (int) ($s->reg_allowed ?? 0) === 1 ? 1 : 0 ?>"><input type="hidden" name="active_otp" id="ls-otp" value="<?= (int) ($s->active_otp ?? 0) === 1 ? 1 : 0 ?>">
+<div class="mx-tg"><span class="mx-rm"><b>Allow sign-up</b><small>Customers can create an account</small></span><button type="button" class="mx-sw<?= (int) ($s->reg_allowed ?? 0) === 1 ? ' on' : '' ?>" role="switch" aria-checked="<?= (int) ($s->reg_allowed ?? 0) === 1 ? 'true' : 'false' ?>" aria-label="Allow sign-up" data-input="#ls-reg" data-ph-submit></button></div>
+<div class="mx-tg"><span class="mx-rm"><b>Sign-in codes</b><small>A code by e-mail or WhatsApp after the password</small></span><button type="button" class="mx-sw<?= (int) ($s->active_otp ?? 0) === 1 ? ' on' : '' ?>" role="switch" aria-checked="<?= (int) ($s->active_otp ?? 0) === 1 ? 'true' : 'false' ?>" aria-label="Sign-in codes" data-input="#ls-otp" data-ph-submit></button></div>
+</form>
+<?php endif; ?>
+<form data-sl-form data-sl-reload action="<?= h($ep) ?>" method="post"><input type="hidden" name="op" value="auth"><input type="hidden" name="passkeys" id="ls-pk" value="<?= !empty($auth['passkeys']) ? 1 : 0 ?>">
+<div class="mx-tg"><span class="mx-rm"><b>Fingerprint and face sign-in</b><small><?= !empty($auth['https']) ? 'Passkeys on this phone' : 'Needs the site on HTTPS' ?></small></span><button type="button" class="mx-sw<?= !empty($auth['passkeys']) ? ' on' : '' ?>" role="switch" aria-checked="<?= !empty($auth['passkeys']) ? 'true' : 'false' ?>" aria-label="Fingerprint and face sign-in" data-input="#ls-pk" data-ph-submit></button></div>
+</form>
+<?php if ($pwaOk): ?>
+<div class="mx-tg"><span class="mx-rm"><b>Show “Install app” screen on phones</b><small>Customers, riders and staff</small></span><button type="button" class="mx-sw<?= $pwaOn ? ' on' : '' ?>" role="switch" aria-checked="<?= $pwaOn ? 'true' : 'false' ?>" aria-label="Show “Install app” screen on phones" data-sl-save="ajax/sl/modules_ajax.php" data-key="pwa_install" data-p-op="toggle"></button></div>
+<?php endif; ?>
+</section>
+<div class="mx-btns"><button class="mx-btn b4-b" type="submit" form="ls-look">Save the look</button></div>
 <?php
 $slides = (array) ($d['slides'] ?? []);
 $iniBytes = function ($v) { $v = trim((string) $v); $n = (float) $v; $u = strtolower(substr($v, -1)); return (int) ($u === 'g' ? $n * 1073741824 : ($u === 'm' ? $n * 1048576 : ($u === 'k' ? $n * 1024 : $n))); };
 $upMax = min(8 * 1048576, max(262144, min($iniBytes(ini_get('upload_max_filesize')) ?: PHP_INT_MAX, $iniBytes(ini_get('post_max_size')) ?: PHP_INT_MAX)));
 $pgNames = ['login' => 'Log in', 'register' => 'Register', 'forgot' => 'Forgot', 'otp' => 'OTP'];
 ?>
-<div class="mx-sec"><h2>Pictures</h2><small><?= count($slides) ?> of 8</small></div>
+<div class="mx-sec" id="pictures"><h2>Pictures</h2><a href="login_settings.php?pics=1">One page at a time</a></div>
 <form class="mx-card ph-ls-up" id="ls-upload" action="<?= h($ep) ?>" data-max-bytes="<?= (int) $upMax ?>" data-left="<?= max(0, 8 - count($slides)) ?>" enctype="multipart/form-data">
 <input type="hidden" name="op" value="upload"><input type="file" name="pictures[]" accept="image/jpeg,image/png,image/webp" multiple aria-label="Add pictures">
 <i class="ic i-upload" aria-hidden="true"></i><span><b>Add pictures</b><small>Big photos are resized for you · up to 8</small></span>
@@ -84,32 +106,18 @@ $pgNames = ['login' => 'Log in', 'register' => 'Register', 'forgot' => 'Forgot',
 .ph-ls-th span .ic{background:#fff}
 .ph-ls-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .ph-ls-main small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ph-ls-pgs{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-.ph-ls-pgs label{display:inline-flex}.ph-ls-pgs input{position:absolute;opacity:0;width:1px;height:1px}
-.ph-ls-pgs span{padding:5px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);font-size:12.5px;min-height:28px;box-sizing:border-box}
+.ph-ls-pgs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.ph-ls-pgs label{display:grid}.ph-ls-pgs input{position:absolute;opacity:0;width:1px;height:1px}
+.ph-ls-pgs span{padding:5px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);font-size:12.5px;min-height:44px;min-width:56px;display:grid;place-items:center;box-sizing:border-box}
 .ph-ls-pgs input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--card)}
 .ph-ls-pgs input:focus-visible+span{outline:2px solid var(--sky-ink);outline-offset:2px}
 .ph-ls-pgs .nopics span{text-decoration:line-through}
 .ph-ls-hint{color:var(--muted);padding:0 4px}
 </style>
 <div class="mx-sec"><h2>Pictures on</h2></div>
-<section class="mx-card mx-tgs">
+<section class="mx-card mx-tgs ph-wrap">
 <?php foreach ([['login', 'Log in'], ['forgot', 'Forgot password'], ['otp', 'Code check (OTP)']] as [$pg, $lbl]): ?>
 <?= sl_mxToggle($lbl, '', in_array($pg, $pages, true), $ep, '', ['op' => 'page', 'page' => $pg]) ?>
 <?php endforeach; ?>
-</section>
-<div class="mx-sec"><h2>Sign-in</h2></div>
-<section class="mx-card mx-tgs">
-<?php if ($s): ?>
-<form data-sl-form data-sl-reload action="ajax/tools/config_system_ajax.php" method="post">
-<?php foreach (['site_name', 'site_url', 'c_nit', 'c_phone', 'cell_phone', 'c_address', 'locker_address', 'c_country', 'c_city', 'c_postal', 'site_email', 'reg_verify', 'notify_admin', 'auto_verify', 'code_number_locker', 'digit_random_locker', 'prefix_locker'] as $k): ?><input type="hidden" name="<?= $k ?>" value="<?= h($s->$k ?? '') ?>"><?php endforeach; ?>
-<input type="hidden" name="reg_allowed" id="ls-reg" value="<?= (int) ($s->reg_allowed ?? 0) === 1 ? 1 : 0 ?>"><input type="hidden" name="active_otp" id="ls-otp" value="<?= (int) ($s->active_otp ?? 0) === 1 ? 1 : 0 ?>">
-<div class="mx-tg"><span class="mx-rm"><b>Allow sign-up</b><small>Customers can create an account</small></span><button type="button" class="mx-sw<?= (int) ($s->reg_allowed ?? 0) === 1 ? ' on' : '' ?>" role="switch" aria-checked="<?= (int) ($s->reg_allowed ?? 0) === 1 ? 'true' : 'false' ?>" aria-label="Allow sign-up" data-input="#ls-reg" data-ph-submit></button></div>
-<div class="mx-tg"><span class="mx-rm"><b>Sign-in codes</b><small>A code by e-mail or WhatsApp after the password</small></span><button type="button" class="mx-sw<?= (int) ($s->active_otp ?? 0) === 1 ? ' on' : '' ?>" role="switch" aria-checked="<?= (int) ($s->active_otp ?? 0) === 1 ? 'true' : 'false' ?>" aria-label="Sign-in codes" data-input="#ls-otp" data-ph-submit></button></div>
-</form>
-<?php endif; ?>
-<form data-sl-form data-sl-reload action="<?= h($ep) ?>" method="post"><input type="hidden" name="op" value="auth"><input type="hidden" name="passkeys" id="ls-pk" value="<?= !empty($auth['passkeys']) ? 1 : 0 ?>">
-<div class="mx-tg"><span class="mx-rm"><b>Fingerprint and face sign-in</b><small><?= !empty($auth['https']) ? 'Passkeys on this phone' : 'Needs the site on HTTPS' ?></small></span><button type="button" class="mx-sw<?= !empty($auth['passkeys']) ? ' on' : '' ?>" role="switch" aria-checked="<?= !empty($auth['passkeys']) ? 'true' : 'false' ?>" aria-label="Fingerprint and face sign-in" data-input="#ls-pk" data-ph-submit></button></div>
-</form>
 </section>
 </main>

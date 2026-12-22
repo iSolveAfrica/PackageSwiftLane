@@ -1,0 +1,40 @@
+/* Staff home, menu, search and command centres on the phone: the few things phone-v2.css does not hold. Tokens only. */
+.mx .dsk-b{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.mx .rv-card.dsk-0{padding-bottom:0}
+.mx .rv-strip::-webkit-scrollbar{display:none}
+.mx .rv-strip .rv-badge{width:40px!important;height:auto}
+.mx .rv-strip .rv-bd.rv-badge{height:34px!important;border-radius:9px;padding:0}
+.mx .rv-strip .rv-bd .ic{width:18px;height:18px}
+.mx .rv-chips .rv-badge{width:28px!important;height:auto}
+.mx .rv-chips .rv-bd.rv-badge{height:24px!important;border-radius:7px;padding:0}
+.mx .rv-chips .rv-bd .ic{width:14px;height:14px}
+.mx .rv-id .rv-bd .ic{width:26px;height:26px}
+.mx .mx-act.c4 a small{overflow-wrap:anywhere;hyphens:auto}
+.mx .v2-ws{width:100%;text-align:left;font-family:inherit;cursor:pointer}
+.mx .mx-kt em{text-transform:none}
+.mx .v2-shb b{font-weight:600}
+.mx .v2-shb .mx-seg{margin:0;padding:0}
+.mx .dk-ring circle{fill:none;stroke-width:6}
+.mx .dk-ring .t{stroke:rgba(250,249,247,.14)}
+.mx .dk-ring .v{stroke:var(--orange);stroke-linecap:round;transform:rotate(-90deg);transform-origin:32px 32px}
+.mx .dk-foot button.dk-sec{background:none;font:inherit;cursor:pointer}
+.mx .dsk-pane{display:flex;flex-direction:column;gap:12px}
+.mx .dsk-pane[hidden]{display:none!important}
+.mx .dsk-link{color:inherit}
+.mx .mx-row .dsk-go{min-height:44px;display:inline-flex;align-items:center;color:var(--accent-ink,var(--orange));font-weight:600;font-size:calc(13px*var(--ts,1))}
+.mx .mx-grp[open] summary .mx-gi .ic{transform:none}
+.mx .mx-card.mx-row.dsk-b{border:1px solid var(--line)}
+.mx .dsk-note{padding:0 18px 6px}
+body:has(.v2-sheet.on) .mx-ai-fab{display:none}
+.mx .mx-sec a,.mx .mx-sec .mx-lnk{min-height:44px;margin-block:-6px}
+.mx .mx-pc .mx-lnk,.mx .mx-mts .mx-lnk{min-height:44px;display:inline-flex;align-items:center}
+.mx .mx-act button{font:inherit;color:inherit;cursor:pointer}
+.mx .mx-seg a.mx-segl,.mx .mx-chipbtn{min-height:44px}
+.mx .mx-dotbtn{height:44px;margin:-12px -12px -12px 0}
+.mx .mx-act button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:calc(16px*var(--rd,1));background:var(--card);border:1px solid var(--line);min-height:84px;text-align:center}
+.mx .mx-act button>span{width:40px;height:40px;border-radius:calc(12px*var(--rd,1));display:grid;place-items:center}
+.mx .mx-chips a,.mx .mx-chips button,.mx .mx-comp button{min-height:44px;min-width:44px}
+.mx a.mx-ban{min-height:44px;align-items:center}
+.mx img.rv-mini{background:none;border-radius:0}
+.mx .v2-ws{height:auto;min-height:44px;padding-block:8px}
+.mx .mx-row>a.mx-rm{min-height:44px;justify-content:center}

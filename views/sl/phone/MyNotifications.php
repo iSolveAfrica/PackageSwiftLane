@@ -5,7 +5,9 @@ $chip = fn(string $f, string $label) => '<a class="ca-chip' . ($d['filter'] === 
 $pages = (int) ceil($d['count'] / max(1, $d['per']));
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pages/CustomerApp.css')) ?>">
-<?= sl_phoneTop('Notifications', 'Parcels, money and account', ['back' => sl_route('MyAccount')], sl_phoneIcon('sliders', 'Notification settings', sl_route('CustomerNotifications'))) ?>
+<?php require_once __DIR__ . '/_ca_more.php'; ?>
+<?= sl_caCss() ?>
+<?= sl_phoneTop('Notifications', 'Parcels, money and account', ['back' => sl_route('MyAccount')], sl_phoneIcon('sliders', 'Notification settings', sl_route('CustomerNotifications')) . sl_caMore()) ?>
 <main class="mx-body ca">
 <div class="b3-nh"><span><b><?= $d['unread'] ? sl_num($d['unread']) . ' unread' : 'All read' ?></b><small><?= sl_num($d['count']) ?> <?= $d['filter'] === 'unread' ? 'unread' : 'in total' ?></small></span><?php if ($d['unread']): ?><button type="button" class="b3-gh sm" data-sl-action="ajax/sl/notifications_ajax.php" data-p-op="read_all" data-sl-reload><i class="ic ic-sm i-check" aria-hidden="true"></i>Mark all read</button><?php endif; ?></div>
 <div class="b3-chs" role="group" aria-label="Filter"><?= $chip('all', 'All') ?><?= $chip('unread', 'Unread' . ($d['unread'] ? ' ' . sl_num($d['unread']) : '')) ?><?= $chip('shipments', 'Shipments') ?></div>

@@ -1,79 +1,65 @@
 <?php
-/** M-PkgDetail (staff): one sea package on a phone. $d = views/sl/data/packages.php sl_packageDetailData(). */
-require_once CDP_ROOT . '/helpers/sl_mx.php';
-$slPhone['nav'] = 'none';
-$can = $d['can'];
-$pct = (int) round(($d['stage'] - 1) / 4 * 100);
-$canHand = $user->cdp_hasPermission(['view_warehouse_delivery', 'warehouse_deliver_package']);
-$canVerify = $user->cdp_hasPermission('verify_payments') && $d['payCls'] === 'onway';
+/** M-PkgDetail: one sea package on a staff phone. $d = views/sl/data/packages.php sl_packageDetailData(). Forms post to ajax/sl/package_ajax.php. */
+require_once __DIR__ . '/_e.php';
 require_once CDP_ROOT . '/helpers/delivery_service.php';
-$deliveryLink = function_exists('dl_parcelLink') ? dl_parcelLink('sea', (int) $d['id']) : null;
+$slPhone['tab'] = 'Menu'; $slPhone['nav'] = 'staff';
+$can = $d['can'];
+$id = (int) $d['id'];
+$pct = (int) round(($d['stage'] - 1) / 4 * 100);
+$canHand = $user->cdp_hasPermission(['view_warehouse_delivery', 'warehouse_deliver_package']) && !$d['done'];
+$canVerify = $user->cdp_hasPermission('verify_payments') && $d['payCls'] === 'onway';
+$canDrive = $user->cdp_hasPermission('assign_driver_package') && !$d['done'] && !$d['con'];
+$canPay = cdp_financeEnabled() && in_array($d['payCls'], ['pending', 'overdue'], true) && $user->cdp_hasPermission(['view_global_payments', 'view_payment_list']);
+$hand = sl_route('HandOut', ['customer' => $d['owner']['id']]);
+$link = function_exists('dl_parcelLink') ? dl_parcelLink('sea', $id) : null;
+$rows = [];
+if ($can['code']) $rows[] = ['icon' => 'key', 'label' => 'Pickup code', 'attrs' => 'data-sheet="code"'];
+if ($can['edit']) $rows[] = ['icon' => 'edit', 'label' => 'Edit package', 'href' => 'customer_package_edit.php?id=' . $id];
+if ($can['track']) $rows[] = ['icon' => 'sliders', 'label' => 'Update status', 'attrs' => 'data-sheet="status"'];
+if ($canDrive) $rows[] = ['icon' => 'wheel', 'label' => 'Assign rider', 'attrs' => 'data-sheet="rider"'];
+if ($link) $rows[] = ['icon' => 'truck', 'label' => 'Delivery history and proof', 'href' => $link['href'], 'sub' => (string) $link['state']];
+$rows[] = ['icon' => 'layers', 'label' => 'Custody trail', 'sub' => 'Who had it, where and when', 'href' => 'custody.php?t=sea&id=' . $id];
+if ($can['label']) $rows[] = ['icon' => 'print', 'label' => 'Print label', 'href' => 'print_label_package.php?id=' . $id, 'attrs' => 'target="_blank" rel="noopener"'];
+if ($can['print']) $rows[] = ['icon' => 'file', 'label' => 'Print package', 'href' => 'print_invoice_package.php?id=' . $id, 'attrs' => 'target="_blank" rel="noopener"'];
+if ($user->cdp_hasPermission('send_email_attachment')) $rows[] = ['icon' => 'mail', 'label' => 'Send mail', 'href' => sl_route('ComposeMessage', ['order' => $d['trk'], 'user' => $d['owner']['id']])];
+if ($d['con']) $rows[] = ['icon' => 'layers', 'label' => 'Container ' . $d['con']['code'], 'href' => sl_route('ConsolidationDetail', ['id' => $d['con']['id'], 'type' => 'sea'])];
+if ($can['deliver']) $rows[] = ['icon' => 'check', 'label' => 'Deliver package', 'href' => $canHand ? $hand : 'customer_package_deliver.php?id=' . $id . '&view=web'];
+if ($can['delete']) $rows[] = ['icon' => 'trash', 'label' => 'Remove package', 'attrs' => 'data-sheet="delete"', 'bad' => true];
+$meta = array_filter([$d['office'] !== '—' ? explode(',', $d['office'])[0] : '', $d['done'] || $d['eta'] === 'Not set' ? '' : 'due ' . $d['eta'], $d['con'] ? 'container ' . $d['con']['code'] : '']);
 ?>
-<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-ops.css')) ?>">
-<?= sl_phoneTop($d['trk'], $d['owner']['name'], ['back' => sl_route('SeaPackages')], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_eTop($d['trk'], '', sl_route('SeaPackages'), $rows, '', !$rows) ?>
 <main class="mx-body">
-<section class="mx-hero"><div class="mx-hk">Sea · <?= h($d['office']) ?><span class="mx-tag"><?= h($d['pay']) ?></span></div><b class="mx-hv"><?= h($d['done'] ? $d['handLabel'] : ucfirst(strtolower($d['st']))) ?></b><small><?= h(($d['steps'][$d['stage'] - 1] ?? '') . ' · ETA ' . $d['eta'] . ($d['con'] ? ' · container ' . $d['con']['code'] : '')) ?></small><div class="mx-prog" role="img" aria-label="Step <?= (int) $d['stage'] ?> of 5"><i style="width:<?= max(4, $pct) ?>%"></i></div></section>
-<?php if (!empty($d['scene'])): $sc = $d['scene']; $scDone = !empty($d['done']); ?><div class="b1-scene"><?php include CDP_ROOT . '/views/sl/pages/partials/parcel_scene.php'; ?></div><?php endif; ?>
-<div class="mx-sec"><h2>Details</h2></div>
+<section class="mx-hero <?= $d['done'] ? 'h-ok' : sl_eHero($d['stCls']) ?>"><div class="mx-hk">Sea · New York → Tema<span class="mx-tag<?= $d['payCls'] === 'paid' ? ' ok' : '' ?>"><?= h($d['pay']) ?></span></div><b class="mx-hv"><?= h($d['done'] ? $d['handLabel'] : sl_eSt($d['st'])) ?></b><small><?= h(implode(' · ', $meta)) ?></small><div class="mx-prog" role="img" aria-label="Step <?= (int) $d['stage'] ?> of 5: <?= h($d['steps'][$d['stage'] - 1] ?? '') ?>"><i style="width:<?= max(4, $pct) ?>%"></i></div></section>
+<?= sl_mxSec('Details') ?>
 <section class="mx-card mx-kv">
-<div><span>Customer</span><b><a href="<?= h(sl_route('CustomerProfile', ['id' => $d['owner']['id']])) ?>"><?= h($d['owner']['name'] . ($d['owner']['locker'] !== '' ? ' · ' . $d['owner']['locker'] : '')) ?></a></b></div>
-<?php if ($d['owner']['phone'] !== ''): ?><div><span>Phone</span><b><a href="tel:<?= h($d['owner']['phone']) ?>"><?= h($d['owner']['phone']) ?></a></b></div><?php endif; ?>
-<div><span>Boxes</span><b><?= h($d['boxN'] . ' · ' . $d['weight'] . ' · ' . $d['vol'] . ' vol') ?></b></div>
-<div><span>Container</span><b><?php if ($d['con']): ?><a href="<?= h(sl_route('ConsolidationDetail', ['id' => $d['con']['id'], 'type' => 'sea'])) ?>"><?= h($d['con']['code'] . ' · ' . $d['con']['st']) ?></a><?php else: ?>Not in a container yet<?php endif; ?></b></div>
-<div><span>Store</span><b><?= h($d['supplier'] . ($d['postal'] !== '—' ? ' · ' . $d['postal'] : '')) ?></b></div>
-<div><span>Courier</span><?php if ($d['courier'] !== '—'): ?><b class="sl-carmark"><?= cdp_carrierMark((int) ($d['courierId'] ?? 0), $d['courier'], 'xs') . h($d['courier']) ?></b><?php else: ?><b>—</b><?php endif; ?></div>
-<div><span>Charges</span><b><?= h($d['total'] . ' · ' . strtolower($d['pay'])) ?></b></div>
-<?php if ($d['method'] !== '—'): ?><div><span>Payment</span><b><?= h($d['method'] . ($d['paidOn'] !== '—' ? ' · ' . $d['paidOn'] : '')) ?></b></div><?php endif; ?>
-<div><span>Deliver to</span><b><?= h($d['deliverTo']) ?></b></div>
-<div><span>Registered</span><b><?= h($d['registered']) ?></b></div>
+<?= sl_eKv('user', 'Customer', '<a href="' . h(sl_route('CustomerProfile', ['id' => $d['owner']['id']])) . '">' . h($d['owner']['name'] . ($d['owner']['locker'] !== '' ? ' · ' . $d['owner']['locker'] : '')) . '</a>') ?>
+<?php if ($d['owner']['phone'] !== ''): ?><?= sl_eKv('phone', 'Phone', '<a href="tel:' . h($d['owner']['phone']) . '">' . h($d['owner']['phone']) . '</a>') ?><?php endif; ?>
+<?= sl_eKv('box', 'Boxes', h(($d['boxN'] ? $d['boxN'] . ' · ' : '') . $d['weight'])) ?>
+<?php foreach (array_slice($d['boxes'], 0, 8) as $b): ?><?= sl_eKv('tag', $b['what'] ?: 'Box ' . $b['n'], h(($b['qty'] > 1 ? $b['qty'] . '× · ' : '') . $b['dims'] . ' · ' . $b['w'])) ?><?php endforeach; ?>
+<?= sl_eKv('ship', 'Container', $d['con'] ? '<a href="' . h(sl_route('ConsolidationDetail', ['id' => $d['con']['id'], 'type' => 'sea'])) . '">' . h($d['con']['code'] . ' · ' . sl_eSt($d['con']['st'])) . '</a>' : 'Not in a container yet') ?>
+<?php if ($d['supplier'] !== '—'): ?><?= sl_eKv('tag', 'Store', h($d['supplier'] . ($d['postal'] !== '—' ? ' · ' . $d['postal'] : ''))) ?><?php endif; ?>
+<?php if ($d['courier'] !== '—'): ?><?= sl_eKv('truck', 'Courier', h($d['courier'])) ?><?php endif; ?>
+<?= sl_eKv('clock', 'Registered', h($d['registered'])) ?>
+<?= sl_eKv('dollar', 'Charges', h($d['total'] . ' · ' . strtolower($d['pay']))) ?>
+<?php if ($d['method'] !== '—'): ?><?= sl_eKv('card', 'Payment', h($d['method'] . ($d['paidOn'] !== '—' ? ' · ' . $d['paidOn'] : ''))) ?><?php endif; ?>
+<?php if ($d['deliverTo'] !== '—' && $d['deliverTo'] !== ''): ?><?= sl_eKv('pin', 'Deliver to', h($d['deliverTo'])) ?><?php endif; ?>
 </section>
-<?php if ($d['boxes']): ?>
-<div class="mx-sec"><h2>Boxes</h2></div>
-<section class="mx-card mx-list">
-<?php foreach ($d['boxes'] as $b): ?><div class="mx-row"><span class="mx-li"><i class="ic i-box" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($b['what'] ?: 'Box ' . $b['n']) ?></b><small><?= h(($b['qty'] > 1 ? $b['qty'] . '× · ' : '') . $b['dims'] . ' · ' . $b['w']) ?></small></span><span class="mx-rr"><small><?= h($b['declared']) ?></small></span></div><?php endforeach; ?>
-</section>
-<?php endif; ?>
 <?php if ($d['files']): ?>
-<section class="mx-ph"><?php foreach (array_slice($d['files'], 0, 6) as $f): ?><a href="<?= h($f['url']) ?>" target="_blank" rel="noopener"><span><i class="ic i-image" aria-hidden="true"></i></span><small><?= h($f['name']) ?></small></a><?php endforeach; ?></section>
+<section class="mx-ph"><?php foreach (array_slice($d['files'], 0, 6) as $f): $img = preg_match('/\.(jpe?g|png|gif|webp)$/i', (string) $f['url']); ?><a href="<?= h($f['url']) ?>" target="_blank" rel="noopener"><span><?php if ($img): ?><img src="<?= h($f['url']) ?>" alt="" loading="lazy"><?php else: ?><i class="ic i-file" aria-hidden="true"></i><?php endif; ?></span><small><?= h($f['name']) ?></small></a><?php endforeach; ?></section>
 <?php endif; ?>
-<div class="mx-sec"><h2>Tracking</h2></div>
-<section class="mx-card">
-<?php if ($d['events']): ?>
-<ol class="mx-tl"><?php foreach (array_slice($d['events'], 0, 8) as $i => $e): ?><li class="<?= $i === 0 ? 'cur' : 'done' ?>"><span class="mx-td"><i class="ic ic-sm <?= $i === 0 ? 'i-pin' : 'i-check' ?>" aria-hidden="true"></i></span><div><b><?= h(ucfirst(strtolower($e['t']))) ?></b><small><?= h($e['s']) ?></small></div></li><?php endforeach; ?></ol>
-<?php else: ?><?= sl_mxEmpty('route', 'No tracking events yet') ?><?php endif; ?>
-</section>
-<?php if ($can['code']): ?>
-<div class="mx-ban <?= $d['code']['verified'] ? 'ok' : 'info' ?>"><i class="ic ic-sm i-key" aria-hidden="true"></i><span><?= $d['code']['verified'] ? 'Pickup code verified · hand over within 30 minutes.' : ($d['code']['live'] ? 'The customer holds a pickup code sent ' . h($d['code']['live']['sent_at']) . '.' : 'No pickup code yet. It goes out with the ready message.') ?></span></div>
-<?php endif; ?>
-<div class="mx-btns">
-<?php if ($canHand && !$d['done']): ?><a class="mx-btn" href="<?= h(sl_route('HandOut', ['customer' => $d['owner']['id']])) ?>">Hand out with pickup code</a><?php endif; ?>
-<?php if ($canVerify): ?><button type="button" class="mx-btn sec" data-sl-action="ajax/sl/package_ajax.php" data-p-op="confirm_payment" data-p-id="<?= (int) $d['id'] ?>" data-sl-confirm="Confirm the payment for <?= h($d['trk']) ?>?" data-sl-reload>Confirm payment</button><?php endif; ?>
-</div>
-<?php if ($can['track']): ?>
-<details class="mx-grp" id="status"><summary><span>Update status</span><i class="ic ic-sm i-down" aria-hidden="true"></i></summary>
-<form class="mx-card mx-form" data-sl-form data-sl-reload action="ajax/sl/package_ajax.php" method="post">
-<input type="hidden" name="op" value="status"><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
-<p class="mx-note">The customer is told by WhatsApp and e-mail. Handing over needs a verified code: use Hand out.</p>
-<label class="mx-fld"><span>New status</span><select name="status" required><?php foreach ($d['statuses'] as $s): if (cdp_isHandedOver($s->id)) continue; ?><option value="<?= (int) $s->id ?>"<?= (int) $s->id === $d['raw'] ? ' selected' : '' ?>><?= h(str_replace('_', ' ', $s->mod_style)) ?></option><?php endforeach; ?></select></label>
-<label class="mx-fld"><span>Location</span><input name="city" placeholder="Where the package is now" autocomplete="off"></label>
-<label class="mx-fld"><span>Note</span><input name="comment" placeholder="Optional note for the customer"></label>
-<button type="submit" class="mx-btn or">Save status</button>
-</form></details>
-<?php endif; ?>
-<div class="mx-sec" id="more"><h2>More actions</h2></div>
-<section class="mx-card mx-list">
-<?php if ($can['deliver']): ?><a class="mx-row" href="customer_package_deliver.php?id=<?= (int) $d['id'] ?>&amp;view=web"><span class="mx-li"><i class="ic i-check" aria-hidden="true"></i></span><span class="mx-rm"><b>Deliver package</b></span></a><?php endif; ?>
-<?php if ($can['edit']): ?><a class="mx-row" href="customer_package_edit.php?id=<?= (int) $d['id'] ?>"><span class="mx-li"><i class="ic i-edit" aria-hidden="true"></i></span><span class="mx-rm"><b>Edit package</b></span></a><?php endif; ?>
-<?php if ($can['label']): ?><a class="mx-row" href="print_label_package.php?id=<?= (int) $d['id'] ?>" target="_blank" rel="noopener"><span class="mx-li"><i class="ic i-print" aria-hidden="true"></i></span><span class="mx-rm"><b>Print label</b></span></a><?php endif; ?>
-<?php if ($can['print']): ?><a class="mx-row" href="print_invoice_package.php?id=<?= (int) $d['id'] ?>" target="_blank" rel="noopener"><span class="mx-li"><i class="ic i-file" aria-hidden="true"></i></span><span class="mx-rm"><b>Print invoice</b></span></a><?php endif; ?>
-<?php if ($deliveryLink): ?><a class="mx-row" href="<?= h($deliveryLink['href']) ?>"><span class="mx-li"><i class="ic i-truck" aria-hidden="true"></i></span><span class="mx-rm"><b>Delivery history and proof</b><small><?= h($deliveryLink['state']) ?></small></span></a><?php endif; ?>
-<?php if ($can['delete']): ?><button type="button" class="mx-row bad" data-sl-action="ajax/sl/package_ajax.php" data-p-op="delete" data-p-id="<?= (int) $d['id'] ?>" data-sl-confirm="Delete package <?= h($d['trk']) ?>? This cannot be undone." data-sl-reload><span class="mx-li"><i class="ic i-trash" aria-hidden="true"></i></span><span class="mx-rm"><b>Delete package</b></span></button><?php endif; ?>
-</section>
+<section class="mx-card"><?php if ($d['events']): ?><?= sl_eTimeline($d['events'], !$d['done'] && $d['stage'] < 5 ? [$d['steps'][$d['stage']], $d['eta'] !== 'Not set' ? 'Next · due ' . $d['eta'] : 'Next step', $d['stage'] < 3 ? 'ship' : 'warehouse'] : [], (bool) $d['done'], true) ?><?php else: ?><?= sl_mxEmpty('route', 'No tracking events yet') ?><?php endif; ?></section>
+<?php if ($canHand || $canVerify || $canPay): ?><div class="mx-btns">
+<?php if ($canHand): ?><a class="mx-btn" href="<?= h($hand) ?>">Hand out with pickup code</a><?php endif; ?>
+<?php if ($canVerify): ?><button type="button" class="mx-btn sec" data-sheet="paid" aria-haspopup="dialog">Confirm payment</button><?php elseif ($canPay): ?><a class="mx-btn sec" href="<?= h(sl_route('Payments', ['q' => $d['trk']])) ?>">Record payment</a><?php endif; ?>
+</div><?php endif; ?>
 </main>
-<script>
-document.addEventListener('click', function (e) {
-  var a = e.target.closest('a[href^="#"]'); if (!a) return;
-  var t = document.getElementById(a.getAttribute('href').slice(1));
-  if (t && t.tagName === 'DETAILS') t.open = true;
-});
-</script>
+<?php
+if ($can['code']) sl_phoneSheet('code', 'Pickup code', '<div class="v2-shb"><p class="mx-note">' . h($d['code']['verified'] ? 'Code checked. Hand over within 30 minutes.' : ($d['code']['live'] ? 'The customer holds a code sent ' . $d['code']['live']['sent_at'] . '.' : 'No code yet. It goes out with the ready message, or send it now by SMS, WhatsApp and e-mail.')) . '</p>'
+    . ($canHand ? '<a class="mx-btn" href="' . h($hand) . '">Hand out with pickup code</a>' : '') . (!$d['code']['verified'] ? '<button type="button" class="mx-btn sec" data-sl-action="ajax/sl/warehouse_ajax.php" data-p-op="code_send" data-p-module="sea" data-p-ids="' . $id . '" data-sl-reload>' . ($d['code']['live'] ? 'Send the code again' : 'Send a code') . '</button>' : '') . '</div>');
+if ($can['track']) sl_phoneSheet('status', 'Update status', '<form class="v2-shb" data-sl-form data-sl-reload action="ajax/sl/package_ajax.php" method="post"><input type="hidden" name="op" value="status"><input type="hidden" name="id" value="' . $id . '"><p class="mx-note">The customer is told by WhatsApp and e-mail.</p>'
+    . sl_eSel('New status', 'status', sl_eOpts(array_filter($d['statuses'], fn($s) => !cdp_isHandedOver($s->id)), 'mod_style', $d['raw']), true) . '<label class="mx-f"><small>Location</small><input class="mx-in" name="city" placeholder="Where the package is now" autocomplete="off"></label><label class="mx-f"><small>Note for the customer</small><input class="mx-in" name="comment" maxlength="250" placeholder="Optional"></label><button type="submit" class="mx-btn">Save status</button></form>');
+if ($canDrive) sl_phoneSheet('rider', 'Assign rider', '<form class="v2-shb" data-sl-form data-sl-reload action="ajax/sl/package_ajax.php" method="post"><input type="hidden" name="op" value="driver"><input type="hidden" name="id" value="' . $id . '">'
+    . sl_eSel('Rider', 'driver_id', '<option value="">Choose a rider</option>' . implode('', array_map(fn($r) => '<option value="' . (int) $r->id . '">' . h(trim($r->fname . ' ' . $r->lname)) . '</option>', sl_rows('SELECT id, fname, lname FROM cdb_users WHERE userlevel = 3 AND active = 1 ORDER BY fname'))), true) . '<button type="submit" class="mx-btn">Assign</button></form>');
+if ($canVerify) sl_phoneSheet('paid', 'Confirm payment', '<div class="v2-shb"><p class="mx-note">' . h($d['trk'] . ' · ' . $d['total'] . '. The package is marked as paid.') . '</p><button type="button" class="mx-btn" data-sl-action="ajax/sl/package_ajax.php" data-p-op="confirm_payment" data-p-id="' . $id . '" data-sl-reload>Confirm payment</button></div>');
+if ($can['delete']) sl_eConfirm('delete', 'Remove this package?', $d['trk'] . ' is deleted with its boxes. This cannot be undone.', 'Remove package', 'ajax/sl/package_ajax.php', ['op' => 'delete', 'id' => $id]);
+?>

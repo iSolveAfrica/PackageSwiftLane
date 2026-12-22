@@ -6,6 +6,7 @@
  * The two KPIs: calls in the last minute and errors today; the 12-hour bars come from phone_settings.php.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once CDP_ROOT . '/views/sl/data/dev_phone.php'; // sl_phSetMore(): the "..." sheet of the settings screens
 require_once CDP_ROOT . '/views/sl/data/phone_settings.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
@@ -22,7 +23,7 @@ $errToday = (int) preg_replace('/\D/', '', (string) strtok((string) $d['kpis'][0
 $sp = sl_phTrafficSpark();
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-settings.css')) ?>">
-<?= sl_phoneTop('Live API traffic', 'Latest 30 calls', ['back' => sl_route('SettingsHub')], sl_phoneIcon('refresh', 'Refresh', sl_url([]))) ?>
+<?= sl_phoneTop('Live API traffic', 'Latest 30 calls', ['back' => sl_route('SettingsHub')], sl_phSetMore('Open the full page', '', array_merge([['icon' => 'refresh', 'label' => 'Refresh', 'sub' => 'Load the latest calls', 'href' => sl_url([])]], sl_navAllowed('manage_api_settings', []) ? [['icon' => 'link', 'label' => 'API connections', 'href' => sl_route('ApiConnections')]] : []))) ?>
 <main class="mx-body">
 <nav class="mx-seg" aria-label="Direction"><?php foreach ($tabs as [$k, $l, $q]): ?><a class="<?= $tab === $k ? 'on' : '' ?>" href="<?= h(sl_url($q)) ?>"<?= $tab === $k ? ' aria-current="true"' : '' ?>><?= h($l) ?></a><?php endforeach; ?></nav>
 <section class="mx-k c2">

@@ -73,8 +73,8 @@ function sl_apiMask(string $v): string
 function sl_apiConnectionsData($user, $core): array
 {
     $prov = sl_apiProviders();
-    $cur = (string) ($_GET['p'] ?? 'stripe');
-    if (!isset($prov[$cur])) $cur = 'stripe';
+    $cur = (string) ($_GET['p'] ?? '');
+    if (!isset($prov[$cur])) $cur = isset($prov['stripe']) ? 'stripe' : (string) array_key_first($prov); // Stripe is not in the list on every site
     $groups = [];
     $con = 0; $ok = 0; $warn = 0;
     foreach ($prov as $k => $p) {

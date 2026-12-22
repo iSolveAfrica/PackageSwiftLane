@@ -4,13 +4,14 @@
  * on top of sl_caDeliveryDoneData()). Active requests are redirected to delivery_done.php by the controller. The map is a
  * schematic (no stored route); Navigate opens the address in Google Maps. Rating opens the survey the comms engine sent, when one exists.
  */
+require_once __DIR__ . '/_cmore.php';
 $slPhone['tab'] = 'Parcels';
 $r = $d['request'] ?? null;
 $money = $d['money'] ?? fn($c) => (string) $c;
 $b = (array) ($d['breakdown'] ?? []);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cship.css')) ?>">
-<?= sl_phoneTop($r ? 'Delivery ' . $d['ref'] : 'Delivery', '', ['back' => 'my_deliveries.php'], sl_phoneIcon('help', 'Get help', $r ? $d['helpUrl'] : 'support.php')) ?>
+<?= sl_phoneTop($r ? 'Delivery ' . $d['ref'] : 'Delivery', '', ['back' => 'my_deliveries.php'], sl_custMore('Delivery ' . (string) ($d['ref'] ?? ''), $r ? [['icon' => 'message', 'label' => 'Ask about this delivery', 'href' => $d['helpUrl']]] : [])) ?>
 <main class="mx-body">
 <?php if (!$r): ?>
 <?= sl_mxEmpty('truck', 'We could not find that delivery', 'It may have been removed or belongs to another account.', 'My deliveries', 'my_deliveries.php') ?>
@@ -19,7 +20,7 @@ $b = (array) ($d['breakdown'] ?? []);
 <section class="b2-hd"><div class="b2-hdt"><span class="mx-rm"><small><?= h($r->state === 'delivered' && $r->completed_at ? 'Delivered ' . sl_date($r->completed_at, 'D j M · H:i') : $d['st'] . ' · ' . sl_date($r->updated_at ?: $r->created_at, 'D j M')) ?></small><b><?= h($d['ref']) ?></b></span><span class="b2-st <?= h($d['cls']) ?>"><?= h($d['st']) ?></span></div>
 <div class="b2-rt"><i class="ic ic-sm i-route" aria-hidden="true"></i> <?= h(trim((!empty($d['origin']['address']) ? $d['origin']['address'] . ' → ' : '') . $r->address)) ?> · <?= h($d['km']) ?> km by road</div></section>
 <section class="b2-dst">
-<svg viewBox="0 0 360 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="120" fill="#E9E6E0"/><rect x="230" y="10" width="70" height="40" rx="8" fill="#DCE7D6"/><rect x="20" y="70" width="60" height="38" rx="8" fill="#DCE7D6"/><g stroke="#F7F5F1" stroke-width="7"><path d="M0 60H360M120 0V120M250 0V120"/></g><g stroke="#F7F5F1" stroke-width="3"><path d="M0 25H360M0 95H360M60 0V120M190 0V120M310 0V120"/></g><polyline points="40,95 120,95 120,60 250,60 250,32" fill="none" stroke="#161615" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="95" r="7" fill="#fff" stroke="#161615" stroke-width="3"/><path d="M250 6c-7 0-12 5-12 12 0 9 12 20 12 20s12-11 12-20c0-7-5-12-12-12z" fill="#D9792B"/><circle cx="250" cy="18" r="4.5" fill="#fff"/></svg>
+<svg viewBox="0 0 360 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="120" fill="#E9E6E0"/><rect x="230" y="10" width="70" height="40" rx="8" fill="#DCE7D6"/><rect x="20" y="70" width="60" height="38" rx="8" fill="#DCE7D6"/><g stroke="#F7F5F1" stroke-width="7"><path d="M0 60H360M120 0V120M250 0V120"/></g><g stroke="#F7F5F1" stroke-width="3"><path d="M0 25H360M0 95H360M60 0V120M190 0V120M310 0V120"/></g><polyline points="40,95 120,95 120,60 250,60 250,32" fill="none" stroke="#161615" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="95" r="7" fill="#fff" stroke="#161615" stroke-width="3"/><path d="M250 6c-7 0-12 5-12 12 0 9 12 20 12 20s12-11 12-20c0-7-5-12-12-12z" fill="#F6AD00"/><circle cx="250" cy="18" r="4.5" fill="#fff"/></svg>
 <div class="b2-dstb"><span class="mx-li"><i class="ic i-pin" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r->address) ?></b><?php if ($r->instructions !== ''): ?><small><?= h($r->instructions) ?></small><?php endif; ?></span><a class="b2-nav" href="<?= h($d['mapUrl']) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-route" aria-hidden="true"></i>Navigate</a></div>
 </section>
 <p class="mx-note">Navigate opens Google Maps with this address.</p>

@@ -103,7 +103,7 @@ function sl_handoverData($user, $core, string $kind, int $id): array
     return $cfg + [
         'kind' => $kind, 'id' => $id, 'sum' => sl_opsSummary($r), 'drivers' => sl_opsDrivers(), 'driver' => (int) ($o->driver_id ?? 0),
         'module' => $r['K']['module'], 'owner' => sl_userName($r['sender']), 'handed' => $handed, 'today' => date('Y-m-d'),
-        'items' => sl_opsItems($r), 'back' => $r['K']['view'] . '?id=' . $id,
+        'items' => sl_opsItems($r), 'back' => $r['K']['view'] . '?id=' . $id, 'inScope' => sl_opsInScope($o),
     ];
 }
 
@@ -139,7 +139,7 @@ function sl_trackUpdateData($user, $core, string $kind, int $id): array
         'statuses' => $core->cdp_getStatusByType($types) ?: sl_rows('SELECT id, mod_style FROM cdb_styles ORDER BY id'),
         'statusId' => (int) $o->status_courier, 'offices' => $core->cdp_getOffices() ?: [], 'office' => (int) ($o->origin_off ?? 0),
         'countries' => sl_rows('SELECT id, name FROM cdb_countries ORDER BY name'), 'today' => date('Y-m-d'),
-        'module' => $r['K']['module'], 'owner' => sl_userName($r['sender']), 'back' => $r['K']['view'] . '?id=' . $id,
+        'module' => $r['K']['module'], 'owner' => sl_userName($r['sender']), 'back' => $r['K']['view'] . '?id=' . $id, 'inScope' => sl_opsInScope($r['row']),
     ];
 }
 

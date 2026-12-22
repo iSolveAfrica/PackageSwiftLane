@@ -6,12 +6,13 @@
  * (ajax/courier/warehouse_delivery_ajax.php: deliver_package, deliver_user, undo_package) with the
  * pickup-code dialog of dataJs/sl/ops_forms.js (SL.pickupCode), exactly like the web page.
  */
-require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once __DIR__ . '/_e.php';
+$slPhone['tab'] = 'Menu';
 $slPhone['scripts'][] = 'dataJs/sl/ops_forms.js';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-wh.css')) ?>">
 <?php if ($d['cid'] <= 0): $slPhone['nav'] = 'staff'; ?>
-<?= sl_phoneTop('Hand out', 'By consolidation', ['back' => sl_route('WarehouseDelivery')]) ?>
+<?= sl_eTop('Hand out', 'By consolidation', sl_route('WarehouseDelivery')) ?>
 <main class="mx-body">
 <form method="get" class="mx-srch" role="search"><input type="hidden" name="view" value="consolidations"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q']) ?>" aria-label="Search" placeholder="Consolidation, customer, locker or package" enterkeyhint="search"></label></form>
 <?php if ($d['list']): ?>
@@ -24,8 +25,8 @@ $slPhone['scripts'][] = 'dataJs/sl/ops_forms.js';
 <?= sl_mxEmpty('warehouse', $d['q'] !== '' ? 'Nothing matches' : 'Nothing waiting', $d['q'] !== '' ? '' : 'No consolidations have packages waiting right now.') ?>
 <?php endif; ?>
 </main>
-<?php else: $s = $d['sum']; $slPhone['nav'] = 'none'; ?>
-<?= sl_phoneTop($d['ref'], (int) $s['delivered'] . '/' . (int) $s['total'] . ' handed over · ' . (int) $s['customers'] . ' customers', ['back' => 'warehouse_delivery.php?view=consolidations']) ?>
+<?php else: $s = $d['sum']; $slPhone['nav'] = 'staff'; ?>
+<?= sl_eTop($d['ref'], (int) $s['delivered'] . '/' . (int) $s['total'] . ' handed over · ' . (int) $s['customers'] . ' customers', 'warehouse_delivery.php?view=consolidations') ?>
 <main class="mx-body" id="wc" data-cid="<?= (int) $d['cid'] ?>">
 <?php if ($s['awaiting']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= (int) $s['awaiting'] ?> package<?= $s['awaiting'] === 1 ? '' : 's' ?> awaiting clearance by Accounts.</span></div><?php endif; ?>
 <div class="mx-f"><small id="wc-kl">How is it handed over?</small><div class="mx-fseg" id="wc-kind" role="group" aria-labelledby="wc-kl"><button type="button" class="on" data-v="picked_up" aria-pressed="true">Picked up</button><button type="button" data-v="delivered" aria-pressed="false">Delivered</button></div></div>

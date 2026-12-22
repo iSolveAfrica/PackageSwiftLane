@@ -79,10 +79,12 @@ function sl_phoneHomeData($user): array
     $seaN = (int) array_sum($sea7);
     $p['week'] = ['bars' => $bars, 'total' => $airN + $seaN, 'split' => $airN + $seaN > 0 ? 'Air ' . sl_pct($airN, $airN + $seaN) . '% · Sea ' . sl_pct($seaN, $airN + $seaN) . '%' : 'Nothing received yet'];
 
-    // Live activity: real work only (no page views or sign-ins).
+    // Live activity: real work only (no page views, sign-ins or password questions). Everyone's work only for people who may
+    // read the activity logs; everybody else, partner agents included, sees their own.
+    $own = $user->cdp_hasPermission('view_activity_logs') ? '' : ' AND user_id = ' . (int) ($_SESSION['userid'] ?? 0);
     $p['activity'] = [];
     if (sl_tableExists('cdb_activity_log')) {
-        foreach (sl_rows("SELECT actor_name, summary, entity_label, module, created_at, outcome FROM cdb_activity_log WHERE action <> 'page_view' AND action NOT LIKE 'system.%' AND action NOT LIKE 'auth.%' AND (verb IS NULL OR verb <> 'view') AND summary NOT LIKE 'Opened %' ORDER BY id DESC LIMIT 4") as $r) {
+        foreach (sl_rows("SELECT actor_name, summary, entity_label, module, created_at, outcome FROM cdb_activity_log WHERE action <> 'page_view' AND action NOT LIKE 'system.%' AND action NOT LIKE 'auth.%' AND action NOT LIKE 'protected.%' AND (verb IS NULL OR verb <> 'view') AND summary NOT LIKE 'Opened %'$own ORDER BY id DESC LIMIT 4") as $r) {
             $what = (string) $r->summary;
             if (preg_match('/^(.*) \([a-z0-9_.-]+\.php\)$/i', $what, $m)) { // auto-logged "Customers · Other (customer_ajax.php)" reads as a sentence
                 $what = 'Worked in ' . preg_replace('/\s*·\s*Other$/u', '', $m[1]);

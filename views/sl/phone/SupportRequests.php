@@ -8,6 +8,7 @@ $rq = (array) ($d['req'] ?? []);
 $list = (array) ($rq['tickets'] ?? []);
 $n = (array) ($rq['counts'] ?? ['all' => 0, 'open' => 0, 'waiting' => 0, 'solved' => 0]);
 $f = (string) ($rq['filter'] ?? 'all');
+require_once __DIR__ . '/_cmore.php';
 $slPhone['tab'] = 'Menu';
 $cmShare = 'My support requests';
 $sub = $n['all'] > 0 ? sl_num($n['all']) . ' request' . ($n['all'] === 1 ? '' : 's') . ($n['waiting'] > 0 ? ' · ' . sl_num($n['waiting']) . ' wait' . ($n['waiting'] === 1 ? 's' : '') . ' on you' : '') : 'Nothing open';
@@ -16,7 +17,7 @@ $chip = function (string $k, string $label, int $c) use ($f): string {
     return '<a role="radio" aria-checked="' . ($on ? 'true' : 'false') . '" class="' . ($on ? 'on' : '') . '" href="' . h(sl_url(['f' => $k])) . '">' . h($label) . ($c > 0 ? ' ' . sl_num($c) : '') . '</a>';
 };
 ?>
-<?= sl_phoneTop('My requests', $sub, ['back' => 'support.php'], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_phoneTop('My requests', $sub, ['back' => 'support.php'], sl_custMore($cmShare)) ?>
 <main class="mx-body">
 <nav class="b3-ls" aria-label="Sections"><a href="support.php">Chat</a><a class="on" href="support.php?view=requests" aria-current="page">My requests</a><a href="support.php?view=help">Help</a></nav>
 <div class="b3-chs" role="radiogroup" aria-label="Filter"><?= $chip('all', 'All', (int) $n['all']) . $chip('open', 'Open', (int) $n['open']) . $chip('waiting', 'Waiting on you', (int) $n['waiting']) . $chip('solved', 'Solved', (int) $n['solved']) ?></div>
@@ -33,6 +34,5 @@ $chip = function (string $k, string $label, int $c) use ($f): string {
 </a>
 <?php endforeach; ?>
 <?php if ($list): ?><p class="b3-cap">We reply here<?= trim((string) ($d['cfg']['hours'] ?? '')) !== '' ? ' ' . h($d['cfg']['hours']) : '' ?>. A solved request can be reopened by replying to it.</p><?php endif; ?>
-<?php include __DIR__ . '/_cmore.php'; ?>
 </main>
 <a class="mx-fab" href="support.php?view=new" aria-label="New request"><i class="ic i-plus" aria-hidden="true"></i></a>

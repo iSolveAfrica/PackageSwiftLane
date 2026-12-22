@@ -17,7 +17,9 @@ $sw = function (string $name, string $label, bool $on, string $icon, string $sub
         . '<input type="checkbox" name="' . h($name) . '" value="1"' . ($on ? ' checked' : '') . ' hidden data-pf-in="' . h($name) . '">'
         . '<button type="button" class="mx-sw' . ($on ? ' on' : '') . '" role="switch" aria-checked="' . ($on ? 'true' : 'false') . '" aria-label="' . h($label) . '" data-pf-sw="' . h($name) . '"></button></div>';
 };
+require_once __DIR__ . '/_ca_more.php';
 ?>
+<?= sl_caCss() ?>
 <main class="mx-body">
 <header class="b4-brand"><a class="b4-logo" href="<?= h(sl_route('Main')) ?>"><?= sl_brandLogo('color', 30) ?></a><span class="b4-lock"><i class="ic ic-sm i-lock" aria-hidden="true"></i><?= ($d['source'] ?? '') === 'link' ? 'Signed link · no sign-in' : 'Your account' ?></span></header>
 <?php if (empty($d['uid'])): ?>
@@ -52,7 +54,7 @@ $sw = function (string $name, string $label, bool $on, string $icon, string $sub
 </div></section>
 </div>
 <div class="b4-wa"><i class="ic ic-sm i-message" aria-hidden="true"></i><span>Reply <b>STOP</b> on WhatsApp to stop messages, <b>START</b> to resume.</span></div>
-<div class="mx-btns"><button type="submit" class="mx-btn b4-b"><i class="ic ic-sm i-check" aria-hidden="true"></i>Save preferences</button></div>
+<div class="mx-btns"><button type="submit" class="mx-btn b4-b go"><i class="ic ic-sm i-check" aria-hidden="true"></i>Save preferences</button></div>
 </form>
 <?php endif; ?>
 </main>

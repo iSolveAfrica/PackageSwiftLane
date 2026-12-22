@@ -2,7 +2,7 @@
 /** M-DevIssues: tickets by status, one ticket, new ticket, change log. Data: sl_dplIssuesData (same as the web DevIssues). Writes: ajax/sl/dev_ajax.php (existing ops). */
 require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['nav'] = 'dev';
-$slPhone['tab'] = 'Issues';
+$slPhone['tab'] = 'Alerts';
 $me = sl_phoneMe();
 $ready = !empty($d['ready']);
 $tabHref = [];
@@ -17,8 +17,9 @@ $row = function (array $i) use ($priPill): string {
     return '<a class="mx-row" href="' . h($i['href']) . '"><span class="mx-li"><i class="ic i-' . (in_array($i['type'], ['Bug', 'Error'], true) ? 'bug' : 'spark') . '" aria-hidden="true"></i></span><span class="mx-rm"><b>' . h($i['id'] . ' ' . $i['t']) . '</b><small>' . h($i['who'] . ' · ' . strtolower($i['type']) . ' · ' . $i['age']) . '</small></span><span class="mx-rr"><span class="sl-pill ' . h($p[0]) . '">' . h($p[1]) . '</span></span></a>';
 };
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
 <?= sl_phoneTop('Issues & change log', '', ['avatar' => $me['ini'], 'href' => sl_route('Workspace'), 'online' => true], sl_phoneIcon('search', 'Search', sl_route('LockerSearch')) . sl_phoneIcon('bell', 'Notifications', sl_route('Notifications'))) ?>
-<main class="mx-body" data-mx-scope>
+<main class="mx-body ndp" data-mx-scope>
 <?php if (!empty($d['flash'])): ?><div class="mx-ban ok"><i class="ic ic-sm i-check" aria-hidden="true"></i><span><?= h($d['flash']) ?></span></div><?php endif; ?>
 <?php if (!empty($d['tLog'])): /* ---------------- change log tab ---------------- */ ?>
 <div class="mx-seg"><?php foreach (['issues' => 'Tickets', 'log' => 'Change log'] as $k => $l): if (isset($tabHref[$k])): ?><form method="get" style="display:contents"><input type="hidden" name="tab" value="<?= h($k) ?>"><button type="submit" class="<?= $k === 'log' ? 'on' : '' ?>" aria-pressed="<?= $k === 'log' ? 'true' : 'false' ?>"><?= h($l) ?></button></form><?php endif; endforeach; ?></div>
@@ -88,7 +89,7 @@ $row = function (array $i) use ($priPill): string {
 <?php if (!$c['items']): ?><?= sl_mxEmpty('check', 'No ticket here') ?><?php endif; ?>
 </section>
 <?php endforeach; ?>
-<?= sl_mxSec('Change log', isset($tabHref['log']) ? 'All' : '', sl_route('DevIssues', ['tab' => 'log'])) ?>
+<?= sl_mxSec('Change log', isset($tabHref['log']) ? 'See all' : '', sl_route('DevIssues', ['tab' => 'log'])) ?>
 <section class="mx-card mx-list">
 <?php $shown = 0; foreach ((array) ($d['vers'] ?? []) as $v): if ($shown >= 3) break; $shown++; ?>
 <div class="mx-row"><span class="mx-li"><i class="ic i-check" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($v['v'] . ' · ' . $v['d']) ?></b><small><?= h($v['items'][0]['t'] ?? $v['title']) ?></small></span></div>

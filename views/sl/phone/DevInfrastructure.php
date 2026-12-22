@@ -2,7 +2,7 @@
 /** M-DevInfra: this server, its resources, backups and scheduled jobs. Data: sl_dinfInfraData (same as the web DevInfrastructure). */
 require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['nav'] = 'dev';
-$slPhone['tab'] = 'Console';
+$slPhone['tab'] = 'Services';
 $k = [];
 foreach ($d['kpis'] ?? [] as $x) {
     $k[$x['k']] = $x;
@@ -27,8 +27,9 @@ $rows = [
 $crons = array_slice($d['crons'] ?? [], 0, 8);
 $q = $d['queue'] ?? [];
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
 <?= sl_phoneTop('Infrastructure', (string) ($d['host'] ?? ''), ['back' => sl_route('DevOverview')], sl_phDevMore()) ?>
-<main class="mx-body">
+<main class="mx-body ndp">
 <section class="mx-card mx-list">
 <?php foreach ($rows as [$icon, $title, $sub, $tone, $pill]): ?>
 <div class="mx-row"><span class="mx-li"><i class="ic i-<?= h($icon) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($title) ?></b><small><?= h($sub) ?></small></span><span class="mx-rr"><span class="sl-pill <?= h(sl_phDevPill($tone)) ?>"><?= h($pill) ?></span></span></div>
@@ -44,5 +45,5 @@ $q = $d['queue'] ?? [];
 <?php endif; ?>
 <?php if (!$crons && empty($q['exists'])): ?><?= sl_mxEmpty('clock', 'No scheduled job found') ?><?php endif; ?>
 </section>
-<div class="mx-btns"><a class="mx-btn" href="backup.php">Run a backup</a><?php if (is_file(CDP_ROOT . '/dev_database.php')): ?><a class="mx-btn sec" href="dev_database.php">Database and backups</a><?php endif; ?><?php if (!empty($d['canScan'])): ?><button type="button" class="mx-btn sec" data-sl-action="<?= h($d['ajax']) ?>" data-p-op="rescan">Re-scan storage</button><?php endif; ?></div>
+<div class="mx-btns"><a class="mx-btn" href="backup.php">Run backup now</a><?php if (is_file(CDP_ROOT . '/dev_database.php')): ?><a class="mx-btn sec" href="dev_database.php">Database and backups</a><?php endif; ?><?php if (!empty($d['canScan'])): ?><button type="button" class="mx-btn sec" data-sl-action="<?= h($d['ajax']) ?>" data-p-op="rescan">Re-scan storage</button><?php endif; ?></div>
 </main>

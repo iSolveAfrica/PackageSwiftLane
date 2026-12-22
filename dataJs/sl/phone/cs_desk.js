@@ -11,10 +11,9 @@
   var tk = document.getElementById('pd-tk');
   if (tk) {
     var id = tk.getAttribute('data-id'), version = parseInt(tk.getAttribute('data-version'), 10) || 0, lastId = parseInt(tk.getAttribute('data-last'), 10) || 0;
-    var resolveSheet = document.getElementById('pd-resolve');
     var update = function (fields) {
       return CS.post(CS.desk, 'update', Object.assign({ id: id, version: version }, fields)).then(function (j) {
-        if (j.need_resolution) { if (resolveSheet) resolveSheet.hidden = false; return j; }
+        if (j.need_resolution) { SL.sheet('pd-resolve'); return j; }
         toast(j.success ? 'Saved' : j.message, !j.success);
         if (j.success || j.conflict) reload();
         return j;
@@ -38,15 +37,15 @@
       e.preventDefault();
       update({ status: 'resolved', resolution_code: rf.resolution_code.value, resolution_summary: rf.resolution_summary.value });
     });
-    var body = document.getElementById('pd-body');
+    var body = document.getElementById('pd-body'), aiUsed = 0;
     var send = function (mode, force) {
       var text = body.value.trim();
       if (!text) { toast('Write something first', true); body.focus(); return; }
       var after = document.getElementById('pd-after');
-      var data = { id: id, mode: mode, body: text, last_seen_id: lastId, client_msg_id: 'p' + Date.now(), set_status: mode === 'reply' && after ? after.value : '', ai_assisted: 0 };
+      var data = { id: id, mode: mode, body: text, last_seen_id: lastId, client_msg_id: 'p' + Date.now(), set_status: mode === 'reply' && after ? after.value : '', ai_assisted: aiUsed };
       if (force) data.force = 1;
       CS.post(CS.desk, 'send', data).then(function (j) {
-        if (!j.success && j.collision) { if (confirm(j.message + '\n\nSend anyway?')) send(mode, true); return; }
+        if (!j.success && (j.conflict || j.collision)) { SL.ask('Send anyway? ' + j.message, 'Send anyway', function () { send(mode, true); }, true); return; }
         toast(j.success ? (mode === 'note' ? 'Note added' : 'Reply sent') : j.message, !j.success);
         if (j.success) reload();
       }).catch(function () { toast('Network error', true); });
@@ -54,8 +53,13 @@
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-pd-send]');
       if (b && body) send(b.getAttribute('data-pd-send'));
-      var r = e.target.closest('[data-pd-reply]');
-      if (r && body) { e.preventDefault(); body.scrollIntoView({ block: 'center', behavior: 'smooth' }); body.focus(); }
+      var g = e.target.closest('[data-pd-draft]');
+      if (g && body && !g.disabled) {
+        g.disabled = true; g.setAttribute('aria-busy', 'true');
+        CS.post(CS.desk, 'ai_draft', { id: id }).then(function (j) {
+          if (j.success) { body.value = j.draft || j.text || ''; body.focus(); aiUsed = 1; toast('Read the draft before you send it'); } else toast(j.message, true);
+        }).catch(function () { toast('Network error', true); }).finally(function () { g.disabled = false; g.removeAttribute('aria-busy'); });
+      }
     });
   }
 
@@ -64,23 +68,26 @@
     var q = e.target.closest('[data-pd-filter]');
     if (!q) return;
     var v = q.value.trim().toLowerCase();
-    document.querySelectorAll('[data-pd-item]').forEach(function (it) { it.hidden = v !== '' && it.textContent.toLowerCase().indexOf(v) === -1; });
+    var n = 0;
+    document.querySelectorAll('[data-pd-item]').forEach(function (it) { it.hidden = v !== '' && it.textContent.toLowerCase().indexOf(v) === -1; if (!it.hidden) n++; });
+    var none = document.querySelector('[data-pd-none]'); if (none) none.hidden = n > 0 || !v;
   });
 
   /* ---- switches (mx.js flips them and fires mx:switch) ---- */
+  function back(sw, on) { sw.classList.toggle('on', !on); sw.setAttribute('aria-checked', String(!on)); }
   function settings(data, sw, on) {
     CS.post(CS.admin, 'settings', data).then(function (j) {
       toast(j.success ? 'Saved' : j.message, !j.success);
-      if (j.success) reload(); else if (sw) { sw.classList.toggle('on', !on); sw.setAttribute('aria-checked', String(!on)); }
-    }).catch(function () { toast('Network error', true); });
+      if (j.success) reload(); else if (sw) back(sw, on);
+    }).catch(function () { if (sw) back(sw, on); toast('Not saved. Check your connection and try again.', true); });
   }
   document.addEventListener('mx:switch', function (e) {
     var sw = e.target, on = e.detail.on;
     if (sw.hasAttribute('data-pd-rule')) {
       CS.post(CS.admin, 'rule_status', { id: sw.getAttribute('data-pd-rule'), status: on ? 'published' : 'paused' }).then(function (j) {
         toast(j.success ? (on ? 'Rule on' : 'Rule paused') : j.message, !j.success);
-        if (j.success) reload(); else { sw.classList.toggle('on', !on); sw.setAttribute('aria-checked', String(!on)); }
-      });
+        if (j.success) reload(); else back(sw, on);
+      }).catch(function () { back(sw, on); toast('Not saved. Check your connection and try again.', true); });
     } else if (sw.hasAttribute('data-pd-notify')) {
       var list = [];
       document.querySelectorAll('[data-pd-notify]').forEach(function (x) { if (x.classList.contains('on')) list.push(x.getAttribute('data-pd-notify')); });

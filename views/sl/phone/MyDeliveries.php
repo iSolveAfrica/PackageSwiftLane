@@ -3,6 +3,7 @@
  * M-CDeliveries: my door deliveries (my_deliveries.php). Data: sl_myDeliveriesData() (views/sl/data/my_deliveries.php):
  * the customer's cdb_delivery_requests. Active ones open their live screen (delivery_done.php), finished ones the detail here.
  */
+require_once __DIR__ . '/_cmore.php';
 $slPhone['tab'] = 'Parcels';
 $c = $d['counts'] ?? ['all' => 0, 'active' => 0, 'delivered' => 0, 'failed' => 0];
 $tabs = [['all', 'All'], ['active', 'Active'], ['delivered', 'Delivered'], ['failed', 'Failed']];
@@ -14,7 +15,7 @@ $card = function (array $r): string {
 };
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cship.css')) ?>">
-<?= sl_phoneTop('My deliveries', '', ['back' => sl_route('MyAccount')], sl_phoneIcon('tag', 'Delivery pricing', sl_route('DeliveryPricing'))) ?>
+<?= sl_phoneTop('My deliveries', '', ['back' => sl_route('MyAccount')], sl_custMore('My deliveries', [['icon' => 'tag', 'label' => 'Delivery pricing', 'href' => sl_route('DeliveryPricing')]])) ?>
 <main class="mx-body">
 <?php if (empty($d['ready'])): ?>
 <?= sl_mxEmpty('truck', 'Door delivery is not available yet', 'We have not opened delivery to your door. You can still collect your parcels with a pickup code.', 'See my pickup codes', sl_route('PickupCodes')) ?>
@@ -22,8 +23,8 @@ $card = function (array $r): string {
 <?php return; endif; ?>
 <h2 class="b2-hl">Door deliveries<span><?= $c['active'] > 0 ? sl_num($c['active']) . ' active.' : 'Status update.' ?></span></h2>
 <section class="b2-ov">
-<div class="b2-ot"><div class="b2-oh"><span class="b2-oi"><i class="ic i-truck" aria-hidden="true"></i></span><span class="b2-dd">Today</span></div><b><?= sl_num($d['todayOnWay']) ?></b><small>On the way now</small><div class="b2-of"><em><?= sl_num($c['active']) ?> active in all</em><a href="<?= h(sl_url(['filter' => 'active'])) ?>" aria-label="Open active deliveries"><i class="ic ic-sm i-right" aria-hidden="true"></i></a></div></div>
-<div class="b2-ot"><div class="b2-oh"><span class="b2-oi"><i class="ic i-dollar" aria-hidden="true"></i></span><span class="b2-dd">This month</span></div><b><?= h($d['monthFees']) ?></b><small>Delivery fees</small><div class="b2-of"><em><?php if ($d['lastMonthFees'] > 0): $up = $d['monthCents'] >= $d['lastMonthFees']; ?><i class="<?= $up ? '' : 'dn' ?>"><?= $up ? '↑' : '↓' ?> <?= (int) round(abs($d['monthCents'] - $d['lastMonthFees']) * 100 / max(1, $d['lastMonthFees'])) ?>%</i> vs <?= date('M', strtotime('first day of last month')) ?><?php else: ?>paid on delivery<?php endif; ?></em><a href="<?= h(sl_url(['filter' => 'delivered'])) ?>" aria-label="Open delivered"><i class="ic ic-sm i-right" aria-hidden="true"></i></a></div></div>
+<a class="b2-ot" href="<?= h(sl_url(['filter' => 'active'])) ?>"><div class="b2-oh"><span class="b2-oi"><i class="ic i-truck" aria-hidden="true"></i></span><span class="b2-dd">Today</span></div><b><?= sl_num($d['todayOnWay']) ?></b><small>On the way now</small><div class="b2-of"><em><?= sl_num($c['active']) ?> active in all</em><span class="b2-go"><i class="ic ic-sm i-right" aria-hidden="true"></i></span></div></a>
+<a class="b2-ot" href="<?= h(sl_url(['filter' => 'delivered'])) ?>"><div class="b2-oh"><span class="b2-oi"><i class="ic i-dollar" aria-hidden="true"></i></span><span class="b2-dd">This month</span></div><b><?= h($d['monthFees']) ?></b><small>Delivery fees</small><div class="b2-of"><em><?php if ($d['lastMonthFees'] > 0): $up = $d['monthCents'] >= $d['lastMonthFees']; ?><i class="<?= $up ? '' : 'dn' ?>"><?= $up ? '↑' : '↓' ?> <?= (int) round(abs($d['monthCents'] - $d['lastMonthFees']) * 100 / max(1, $d['lastMonthFees'])) ?>%</i> vs <?= date('M', strtotime('first day of last month')) ?><?php else: ?>paid on delivery<?php endif; ?></em><span class="b2-go"><i class="ic ic-sm i-right" aria-hidden="true"></i></span></div></a>
 </section>
 <?php if (!empty($d['available'])): ?><a class="b2-cta" href="<?= h(sl_route('DeliveryRequest')) ?>"><i class="ic ic-sm i-plus" aria-hidden="true"></i>Request delivery</a><?php endif; ?>
 <nav class="mx-seg" role="tablist" aria-label="Show"><?php foreach ($tabs as [$f, $l]): $on = $d['filter'] === $f; ?><a role="tab" aria-selected="<?= $on ? 'true' : 'false' ?>" class="<?= $on ? 'on' : '' ?>" href="<?= h(sl_url(['filter' => $f === 'all' ? null : $f])) ?>"><?= h($l) ?><?= ($c[$f] ?? 0) > 0 ? ' ' . sl_num($c[$f]) : '' ?></a><?php endforeach; ?></nav>

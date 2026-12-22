@@ -5,25 +5,32 @@
  * remove posts op=delete&id. Only people who may edit see those controls (super admin / manage_operating_costs).
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once CDP_ROOT . '/views/sl/data/phone_settings.php';
+require_once CDP_ROOT . '/views/sl/data/dev_phone.php'; // sl_phSetMore(): the "..." sheet of the settings screens
 $ajax = 'ajax/sl/cost_settings_ajax.php';
+require_once CDP_ROOT . '/helpers/sl_phone_tools.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
 $slPhone['scripts'][] = 'dataJs/sl/phone/settings.js';
 $icons = ['infra' => 'i-cloud', 'messages' => 'i-message', 'rent' => 'i-warehouse', 'staff' => 'i-users', 'fuel' => 'i-truck', 'software' => 'i-cpu', 'customs' => 'i-shield', 'other' => 'i-dollar'];
+require_once CDP_ROOT . '/helpers/finance_switch.php';
+$finOn = cdp_financeEnabled();
 $amt = fn($o) => ($o['cur'] === 'USD' ? 'US$' : 'GH₵') . number_format((float) $o['amt'], (float) $o['amt'] == floor((float) $o['amt']) ? 0 : 2);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-settings.css')) ?>">
-<?= sl_phoneTop('Operating costs', $d['ready'] && $d['grand'] > 0 ? 'About ' . $d['grandF'] . ' a month' : '', ['back' => sl_route('SettingsHub')], ($user->cdp_hasPermission('view_financial_overview') ? sl_phoneIcon('chart', 'Financial overview', sl_route('FinancialOverview')) : '')) ?>
+<?= sl_phoneTop('Operating costs', $d['ready'] && $d['grand'] > 0 ? 'About ' . $d['grandF'] . ' a month' : '', ['back' => sl_route('SettingsHub')], sl_phSetMore('Open the full page', '', $finOn && $user->cdp_hasPermission('view_financial_overview') ? [['icon' => 'chart', 'label' => 'Financial overview', 'href' => sl_route('FinancialOverview')]] : [])) ?>
 <main class="mx-body">
-<?php if (!$d['ready']): ?>
+<?php if (!$finOn): ?>
+<?= sl_phoneState('lock', 'Money tools are switched off', 'An administrator turned Finance off for this workspace. Parcels and hand-outs keep working.', [['Back to home', sl_route('Main')]], 'wait') ?>
+<?php elseif (!$d['ready']): ?>
 <section class="mx-card"><?= sl_mxEmpty('dollar', 'Costs table not installed', 'Run the finance database upgrade to record operating costs.') ?></section>
 <?php else: ?>
-<section class="mx-card mx-list">
+<section class="mx-card mx-list ph-wrap">
 <?php foreach ($d['rows'] as $o): ?>
 <div class="mx-row"><span class="mx-li"><i class="ic <?= h($icons[$o['cat']] ?? 'i-dollar') ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($o['name']) ?></b><small><?= h(($d['cats'][$o['cat']] ?? ucfirst($o['cat'])) . ' · ' . ($d['freqs'][$o['freq']] ?? $o['freq']) . ($o['unit'] ? ' · ' . $o['unit'] : '')) ?></small></span><span class="mx-rr"><b><?= h($amt($o)) ?></b></span><?php if ($d['canEdit']): ?><button class="mx-ib" type="button" aria-label="Remove <?= h($o['name']) ?>" data-sl-action="<?= h($ajax) ?>" data-p-op="delete" data-p-id="<?= (int) $o['id'] ?>" data-sl-confirm="Remove <?= h($o['name']) ?>?" data-sl-reload><i class="ic ic-sm i-trash" aria-hidden="true"></i></button><?php endif; ?></div>
 <?php endforeach; ?>
 <?php foreach ($d['msgCount'] as $m): ?>
-<a class="mx-row" href="<?= h(sl_route('MessageCosts')) ?>"><span class="mx-li"><i class="ic i-message" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h((['sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'email' => 'E-mail'][$m->channel] ?? ucfirst($m->channel))) ?> messages</b><small>From usage this month</small></span><span class="mx-rr"><b><?= h(sl_num($m->n)) ?> sent</b></span></a>
+<<?= sl_phoneTag(sl_route('MessageCosts')) ?> class="mx-row"><span class="mx-li"><i class="ic i-message" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h((['sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'email' => 'E-mail'][$m->channel] ?? ucfirst($m->channel))) ?> messages</b><small>From usage this month</small></span><span class="mx-rr"><b><?= h(sl_num($m->n)) ?> sent</b></span></<?= sl_phoneTagEnd(sl_route('MessageCosts')) ?>>
 <?php endforeach; ?>
 <?php if (!$d['rows'] && !$d['msgCount']): ?><?= sl_mxEmpty('dollar', 'No cost lines yet', $d['canEdit'] ? 'Add what you pay for servers, rent, staff and messages.' : 'A super admin adds them.') ?><?php endif; ?>
 </section>
@@ -44,3 +51,4 @@ $amt = fn($o) => ($o['cur'] === 'USD' ? 'US$' : 'GH₵') . number_format((float)
 <?php endif; ?>
 <?php endif; ?>
 </main>
+<?php sl_phConfirmSheet(); ?>

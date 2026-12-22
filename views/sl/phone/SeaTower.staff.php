@@ -9,7 +9,8 @@ require_once CDP_ROOT . '/helpers/sl_mx.php';
 require_once CDP_ROOT . '/views/sl/data/phone_towers.php';
 require_once CDP_ROOT . '/views/sl/data/track_console.php';
 require_once __DIR__ . '/_nb.php';
-$slPhone['tab'] = 'Shipments';
+require_once __DIR__ . '/_e.php';
+$slPhone['tab'] = 'Menu';
 $t = $d['tower'];
 $ops = $t['ops'] ?? [];
 $v = $t['detail'];
@@ -38,8 +39,9 @@ if (!$cons['none']) $seg[] = ['Containers', sl_route('ConsolidationsSea'), false
 $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], ['dataJs/sl/phone_nb.js']);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nb.css')) ?>">
+<?= sl_eCss() ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-wh.css')) ?>">
-<?= sl_phoneTop($tracking ? 'Sea shipment tracking' : 'Sea control tower', '', ['back' => sl_route('ControlPanels')], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_phoneTop($tracking ? 'Sea shipment tracking' : 'Sea control tower', '', ['back' => sl_route('ControlPanels')], sl_phoneMore(sl_eMoreRows('Sea control tower'))) ?>
 <main class="mx-body">
 <section class="mx-k c2">
 <a class="mx-kt" href="<?= h(sl_url(['filter' => 'all', 'page' => null, 'panel' => null])) ?>"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-ship" aria-hidden="true"></i></span><small>Registered</small></div><b><?= sl_num($d['total']) ?></b><em>sea packages, all time</em><div class="mx-sp" aria-hidden="true"><?= sl_nbSpark($reg) ?></div></a>
@@ -53,9 +55,9 @@ $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], ['dataJs/sl/phone
 <?php if ($geo): [$vx, $vy] = $geo['veh']; ?>
 <section class="mx-dmap nb-map" aria-label="Ship tracking map: <?= h($atSea['code']) ?> from <?= h($lane['from']['city']) ?> to <?= h($lane['to']['city']) ?>, <?= (int) round($p * 100) ?> percent of the way">
 <div class="wh-lane" style="height:230px"><svg viewBox="250 70 440 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-<path d="<?= h($geo['path']) ?>" fill="none" stroke="#161615" stroke-width="2.5" stroke-dasharray="5 7" opacity=".55"/><path d="<?= h($geo['done']) ?>" fill="none" stroke="#D9792B" stroke-width="3.5" stroke-linecap="round"/>
+<path d="<?= h($geo['path']) ?>" fill="none" stroke="#161615" stroke-width="2.5" stroke-dasharray="5 7" opacity=".55"/><path d="<?= h($geo['done']) ?>" fill="none" stroke="#F6AD00" stroke-width="3.5" stroke-linecap="round"/>
 <?php foreach (['from', 'to'] as $e): [$x, $y] = sl_tcXY($lane[$e]['lat'], $lane[$e]['lon']); ?><circle cx="<?= $x ?>" cy="<?= $y ?>" r="5" fill="#161615" stroke="#fff" stroke-width="2"/><text x="<?= $x + 9 ?>" y="<?= $y + 4 ?>" font-size="13" font-weight="600" fill="#161615"><?= h($lane[$e]['city']) ?></text><?php endforeach; ?>
-<circle cx="<?= h($vx) ?>" cy="<?= h($vy) ?>" r="16" fill="#D9792B" opacity=".18" class="nb-ping"/><circle cx="<?= h($vx) ?>" cy="<?= h($vy) ?>" r="9" fill="#D9792B" stroke="#fff" stroke-width="3"/>
+<circle cx="<?= h($vx) ?>" cy="<?= h($vy) ?>" r="16" fill="#F6AD00" opacity=".18" class="nb-ping"/><circle cx="<?= h($vx) ?>" cy="<?= h($vy) ?>" r="9" fill="#F6AD00" stroke="#fff" stroke-width="3"/>
 </svg></div>
 <div class="nb-eta"><span class="mx-rm"><small>ETA <?= h($lane['to']['city']) ?></small><b><?= h($atSea['eta'] ?: 'Not set') ?><?= $atSea['line'] !== '' ? ' · ' . h($atSea['line']) : '' ?></b></span><a class="sl-pill <?= h($atSea['cls']) ?>" href="<?= h(sl_route('ConsolidationDetail', ['id' => $atSea['id'], 'type' => 'sea'])) ?>"><?= h($atSea['st']) ?></a></div>
 </section>
@@ -123,5 +125,4 @@ $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], ['dataJs/sl/phone
 <?php endforeach; ?>
 <?php endif; ?>
 <div class="mx-btns"><?php if ($d['canAdd']): ?><a class="mx-btn" href="<?= h(sl_route('NewPackage')) ?>">New package</a><?php endif; ?><a class="mx-btn sec" href="<?= h(sl_url(['export' => 'csv'])) ?>">Export CSV</a></div>
-<?= sl_nbMore('Sea control tower') ?>
 </main>

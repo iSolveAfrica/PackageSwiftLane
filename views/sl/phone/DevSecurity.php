@@ -6,7 +6,7 @@
  */
 require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['nav'] = 'dev';
-$slPhone['tab'] = '';
+$slPhone['tab'] = 'Menu';
 $c = $d['counts'];
 $gaps = $c['open'] + $c['in_progress'] + $c['failed'];
 $tiles = [
@@ -20,6 +20,8 @@ $today = date('Y-m-d');
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
 <?= sl_phoneTop('ISO 27001 control centre', '', ['back' => sl_route('DevOverview')], sl_phDevMore()) ?>
 <main class="mx-body ndp">
+<?php $applies = max(1, count($d['controls']) - (int) $c['not_applicable']); ?>
+<section class="mx-card mx-list"><a class="mx-row" href="<?= h(sl_phDevCan('overview') ? 'iso_readiness.php' : 'security_center.php') ?>"><span class="mx-li"><i class="ic i-shield" aria-hidden="true"></i></span><span class="mx-rm"><b>ISO readiness</b><small><?= (int) $c['verified'] ?> of <?= $applies ?> controls verified (<?= (int) floor(100 * $c['verified'] / $applies) ?>%)</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a></section>
 <section class="mx-k c2">
 <?php foreach ($tiles as [$icon, $t, $v, $note, $cls]): ?>
 <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-<?= h($icon) ?>" aria-hidden="true"></i></span><small><?= h($t) ?></small></div><b><?= h($v) ?></b><em class="<?= h($cls) ?>"><?= h($note) ?></em></div>
@@ -40,7 +42,7 @@ $today = date('Y-m-d');
 <div><span>Latest local backup</span><b><?= $d['backup']['latest_at'] ? h(date('j M Y H:i', (int) $d['backup']['latest_at'])) : 'Not observed' ?></b></div>
 </section>
 <p class="mx-note">A backup file does not prove it can be restored. Link restore tests to A.8.13 and continuity to A.5.30.</p>
-<?= sl_mxSec('Statement of applicability', (int) $c['not_applicable'] . ' exclusions') ?>
+<div class="mx-sec"><h2>Statement of applicability</h2><span><?= (int) $c['not_applicable'] ?> excluded</span></div>
 <div class="mx-srch"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" aria-label="Filter control, owner or status" placeholder="Filter control, owner or status" data-mx-menu-q></label></div>
 <section class="mx-card mx-list" data-mx-menu-group>
 <?php foreach ($d['controls'] as $id => $title): $r = $d['by'][$id] ?? null; $expired = $r && $r->review_on && $r->review_on < $today;

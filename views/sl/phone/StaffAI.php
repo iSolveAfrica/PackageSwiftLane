@@ -1,13 +1,15 @@
 <?php
 /** M-AskKing: the staff AI assistant on a phone. $d = views/sl/data/ai.php; chat posts to ajax/ai_assistant/chat_ajax.php (dataJs/sl/phone/ask_king.js). */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once __DIR__ . '/_desk.php';
 $slPhone['tab'] = 'Home';
 $slPhone['scripts'] = array_merge($slPhone['scripts'], ['assets/vendor/libs/marked/marked.min.js', 'assets/vendor/libs/dompurify/purify.min.js', 'dataJs/sl/ai_response.js', 'dataJs/sl/phone/ask_king.js']);
 $live = !empty($d['configured']) && !empty($d['canUse']);
 $king = cdp_kingName();
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-ops.css')) ?>">
-<?= sl_phoneTop('Ask ' . $king, $d['conv']['title'] ?? ($live ? ($d['model'] ?? '') : 'Not set up'), ['back' => sl_route('Main')], ($d['conv'] ? '<button type="button" class="mx-ib" id="ak-del" aria-label="Delete conversation"><i class="ic i-trash" aria-hidden="true"></i></button>' : '') . sl_phoneIcon('plus', 'New chat', sl_route('StaffAI'))) ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-desk.css')) ?>">
+<?= sl_phoneTop('Ask ' . $king, $d['conv']['title'] ?? ($live ? ($d['model'] ?? '') : 'Not set up'), ['back' => sl_route('Main')], sl_deskMore(array_merge([['icon' => 'plus', 'label' => 'New chat', 'href' => sl_route('StaffAI')], ['icon' => 'phone', 'label' => 'Speak instead of typing', 'href' => 'gee_voice.php'], ['icon' => 'book', 'label' => 'Where the last answer came from', 'href' => 'gee_sources.php']], $d['conv'] ? [['icon' => 'trash', 'label' => 'Delete this chat', 'attrs' => 'id="ak-del"', 'bad' => true]] : []))) ?>
 <main class="mx-body" id="ak" data-live="<?= $live ? 1 : 0 ?>" data-conv="<?= (int) ($d['conv']['id'] ?? 0) ?>" data-auto="<?= !empty($d['autoSend']) ? 1 : 0 ?>" data-king="<?= h($king) ?>">
 <div class="mx-chan"><?= h($king) ?> answers from what your role can see (<?= h(strtolower($d['scope'] ?? 'staff')) ?>). Read only.</div>
 <?php if (!$live): ?>

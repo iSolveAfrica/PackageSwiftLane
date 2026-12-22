@@ -104,8 +104,40 @@ function sl_phDevSeries(string $range): array
     return $memo[$range];
 }
 
-/** "More actions" in the app bar of a developer phone screen: the same page in the full web layout. */
-function sl_phDevMore(string $label = 'Open the full page'): string
+/** May the signed-in person open this developer section? (links in sheets are left out when not) */
+function sl_phDevCan(string $section): bool
 {
-    return sl_phoneIcon('more', $label, sl_url(['view' => 'web']));
+    global $user;
+    return function_exists('sl_dvxAllowed') ? sl_dvxAllowed($user, $section) : (function_exists('sl_secopsDevAllowed') && sl_secopsDevAllowed($user, $section));
+}
+
+/** "..." of a developer phone screen: its More sheet (console, logs, alerts, everything, share, the computer page). $extra: rows shown first. */
+function sl_phDevMore(string $label = 'Open the full page', string $hash = '', array $extra = []): string
+{
+    $rows = $extra;
+    foreach ([['overview', 'terminal', 'Developer console', 'DevOverview'], ['logs', 'file', 'Logs', 'DevLogs'], ['alerts', 'alert', 'Alerts', 'DevAlerts']] as [$sec, $icon, $t, $board]) {
+        if (sl_phDevCan($sec)) $rows[] = ['icon' => $icon, 'label' => $t, 'href' => sl_route($board)];
+    }
+    return sl_phoneMore(array_merge($rows, sl_phMoreTail($label, $hash)));
+}
+
+/** "..." of a settings phone screen (maps, status pictures, app screens, permissions, receipt). */
+function sl_phSetMore(string $label = 'Open the full page', string $hash = '', array $extra = []): string
+{
+    require_once CDP_ROOT . '/helpers/sl_phone_tools.php';
+    return sl_phoneMore(array_merge(sl_phoneMayRows($extra), [
+        ['icon' => 'home', 'label' => 'Home', 'href' => sl_route('Main')],
+        ['icon' => 'search', 'label' => 'Smart search', 'href' => sl_route('LockerSearch')],
+        ['icon' => 'bell', 'label' => 'Notifications', 'href' => sl_route('Notifications')],
+    ], sl_phMoreTail($label, $hash)));
+}
+
+/** Last rows of both sheets. */
+function sl_phMoreTail(string $label, string $hash): array
+{
+    return [
+        ['icon' => 'grid', 'label' => 'Everything', 'href' => 'menu.php'],
+        ['icon' => 'link', 'label' => 'Share', 'sub' => 'Link to this page. Sign-in is needed to open it', 'attrs' => 'data-mx-share data-sheet-close'],
+        ['icon' => 'monitor', 'label' => $label, 'sub' => 'The computer layout', 'href' => sl_url(['view' => 'web']) . $hash],
+    ];
 }

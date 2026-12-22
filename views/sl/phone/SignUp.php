@@ -10,6 +10,8 @@ $slPhone['scripts'][] = 'dataJs/sl/auth.js';
 $slPhone['scripts'][] = 'dataJs/sl/phone/auth.js';
 $countries = (array) ($d['countries'] ?? []);
 $docs = (array) ($d['docs'] ?? []);
+$names = array_map(fn($c) => strtolower((string) $c->name), $countries);
+$home = in_array(strtolower((string) ($d['country'] ?? '')), $names, true) ? (string) $d['country'] : 'Ghana'; // the company's country, else Ghana
 $rules = [['len', '8+ characters'], ['num', 'A number'], ['sym', 'A symbol'], ['case', 'Upper and lower case']];
 $locker = trim((string) ($d['prefix'] ?? '') . (string) ($d['locker'] ?? ''));
 ?>
@@ -39,7 +41,7 @@ $locker = trim((string) ($d['prefix'] ?? '') . (string) ($d['locker'] ?? ''));
 <div class="mx-chips pa-rules"><?php foreach ($rules as $r): ?><span data-sl-rule="<?= h($r[0]) ?>"><i class="ic ic-sm i-x" aria-hidden="true"></i> <?= h($r[1]) ?></span><?php endforeach; ?></div>
 <div class="mx-sec" id="su-step2"><h2>2 · Your phone</h2></div>
 <section class="mx-card mx-form">
-<div class="mx-ph2"><label class="mx-f"><small>Code</small><select class="mx-in mx-inp" name="phone_cc" aria-label="Country code"><?php foreach ($countries as $c): if (empty($c->phone_code)) continue; ?><option value="+<?= h($c->phone_code) ?>"<?= strcasecmp((string) $c->name, (string) ($d['country'] ?? '')) === 0 ? ' selected' : '' ?>>+<?= h($c->phone_code) ?> <?= h($c->name) ?></option><?php endforeach; ?></select></label><label class="mx-f"><small>Phone (WhatsApp) *</small><input class="mx-in mx-inp" name="phone_number" type="tel" inputmode="numeric" autocomplete="tel-national" required placeholder="24 412 5678"></label></div>
+<div class="mx-ph2"><label class="mx-f"><small>Code</small><select class="mx-in mx-inp" name="phone_cc" aria-label="Country code"><?php foreach ($countries as $c): if (empty($c->phone_code)) continue; ?><option value="+<?= h($c->phone_code) ?>"<?= strcasecmp((string) $c->name, $home) === 0 ? ' selected' : '' ?>>+<?= h($c->phone_code) ?> <?= h($c->name) ?></option><?php endforeach; ?></select></label><label class="mx-f"><small>Phone (WhatsApp) *</small><input class="mx-in mx-inp" name="phone_number" type="tel" inputmode="numeric" autocomplete="tel-national" required placeholder="24 412 5678"></label></div>
 </section>
 <p class="mx-note">Parcel updates come here on WhatsApp and SMS. After approval we confirm this number with a one-time code the first time you log in.</p>
 <div class="mx-sec" id="su-step3"><h2>3 · Address and ID</h2></div>
@@ -55,10 +57,12 @@ $locker = trim((string) ($d['prefix'] ?? '') . (string) ($d['locker'] ?? ''));
 <label class="su-up pa-up"><span><i class="ic i-image" aria-hidden="true"></i></span><small class="grow">Profile photo (optional)</small><input type="file" name="avatar" accept="image/*" aria-label="Upload profile photo"></label>
 <label class="su-up pa-up"><span><i class="ic i-image" aria-hidden="true"></i></span><small class="grow">Photo of your ID (optional)</small><input type="file" name="document_photo" accept="image/*" aria-label="Upload ID photo"></label>
 </section>
-<?php if ($locker !== ''): ?><section class="mx-card mx-kv"><div><span>Your locker ID</span><b class="mono"><?= h($locker) ?></b></div></section><?php endif; ?>
-<section class="mx-card mx-tgs"><div class="mx-tg"><span class="mx-rm"><b id="su-terms-l">I agree to the Terms and Conditions</b><small>Banned items and storage fees</small></span><button type="button" class="mx-sw" role="checkbox" aria-checked="false" aria-labelledby="su-terms-l" data-sl-terms></button></div><a class="mx-lnk" href="terms.php" target="_blank" rel="noopener">Read the Terms and Conditions</a></section>
+<?php if ($locker !== ''): ?><section class="mx-card mx-kv"><div><span><i class="ic ic-sm i-key" aria-hidden="true"></i>Your locker ID</span><b class="mono"><?= h($locker) ?></b></div></section><?php endif; ?>
+<section class="mx-card mx-tgs"><div class="mx-tg"><span class="mx-rm"><b id="su-terms-l">I agree to the Terms and Conditions</b><small>Banned items and storage fees</small></span><button type="button" class="mx-sw" role="checkbox" aria-checked="false" aria-labelledby="su-terms-l" data-sl-terms></button></div></section>
+<div class="pa-foot"><a class="mx-lnk pa-lnk" href="terms.php" target="_blank" rel="noopener">Read the Terms and Conditions</a></div>
 <div class="mx-ban" data-sl-msg style="display:none" role="status"></div>
-<div class="mx-btns"><button class="mx-btn b4-b" type="submit"><?= h($d['button'] ?? 'Create my account') ?></button></div>
+<div class="mx-btns"><button class="go mx-btn b4-b" type="submit"><?= h($d['button'] ?? 'Create my account') ?></button></div>
 </form>
-<p class="mx-note"><?= !empty($d['otp']) ? 'Next: confirm the 6-digit code we send to your email, then an admin approves the account.' : 'Next: an admin approves the account and we email you.' ?> <a class="mx-lnk" style="min-height:0" href="<?= h(sl_route('PublicTracking')) ?>">Track a package</a></p>
+<p class="mx-note"><?= !empty($d['otp']) ? 'Next: confirm the 6-digit code we send to your email, then an admin approves the account.' : 'Next: an admin approves the account and we email you.' ?></p>
+<div class="pa-foot"><a class="mx-lnk pa-lnk" href="<?= h(sl_route('PublicTracking')) ?>"><i class="ic ic-sm i-search" aria-hidden="true"></i>Track a package</a></div>
 </main>

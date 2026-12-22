@@ -2,7 +2,7 @@
 /** M-DevLogs: merged log stream. Data: sl_dvxLogsData (same as the web DevLogs, same GET filters). Live tail: dataJs/sl/phone/dev.js (op=tail). */
 require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['nav'] = 'dev';
-$slPhone['tab'] = 'Logs';
+$slPhone['tab'] = 'Traces';
 $slPhone['scripts'][] = 'dataJs/sl/phone/dev.js';
 $me = sl_phoneMe();
 $src = (string) ($d['source'] ?? '');
@@ -24,8 +24,9 @@ $color = ['e' => 'var(--red-ink)', 'w' => 'var(--amber-ink)', 'i' => 'var(--gree
 $rows = array_slice($d['rows'] ?? [], 0, 80);
 $picked = !empty($_GET['row']) ? ($d['sel'] ?? null) : null;
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
 <?= sl_phoneTop('Logs', (string) ($d['windows'][$win] ?? ''), ['avatar' => $me['ini'], 'href' => sl_route('Workspace'), 'online' => true], sl_phoneIcon('search', 'Search', sl_route('LockerSearch')) . sl_phoneIcon('bell', 'Alerts', sl_route('DevAlerts'))) ?>
-<main class="mx-body" data-ph-dev="logs" data-ph-ajax="<?= h($d['ajax'] ?? 'ajax/sl/dev_observe_ajax.php') ?>">
+<main class="mx-body ndp" data-ph-dev="logs" data-ph-ajax="<?= h($d['ajax'] ?? 'ajax/sl/dev_observe_ajax.php') ?>">
 <form class="mx-srch" method="get" role="search"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($q) ?>" maxlength="120" aria-label="Search logs" placeholder="Search logs"></label>
 <?php foreach (['source' => $src, 'level' => $lv, 'view' => $view] as $k => $v): if ($v !== ''): ?><input type="hidden" name="<?= h($k) ?>" value="<?= h($v) ?>"><?php endif; endforeach; ?><?php if ($win !== 60): ?><input type="hidden" name="window" value="<?= $win ?>"><?php endif; ?></form>
 <div class="mx-seg" role="group" aria-label="Filter">
@@ -41,7 +42,7 @@ $picked = !empty($_GET['row']) ? ($d['sel'] ?? null) : null;
 </section>
 <div class="mx-btns"><button type="button" class="mx-btn sec" data-sl-copy="<?= h((string) $picked['raw']) ?>">Copy raw line</button><?php if (!empty($d['issuesOk'])): ?><a class="mx-btn sec" href="<?= h(sl_dvxTicketHref($picked)) ?>">Open a ticket</a><?php endif; ?></div>
 <?php endif; ?>
-<section class="mx-card" style="padding:12px;font:11.5px/1.6 var(--mono);display:flex;flex-direction:column;gap:2px;word-break:break-word" role="log" aria-label="Log lines, newest first" data-ph-tail data-since="<?= h($d['newest'] ?? '') ?>" data-source="<?= h($src) ?>" data-level="<?= h($lv) ?>" data-q="<?= h($q) ?>" data-view="<?= h($view) ?>">
+<section class="mx-card nd-log" style="padding:8px 12px;font:calc(11.5px*var(--ts,1))/1.6 var(--mono);display:flex;flex-direction:column;word-break:break-word" role="log" aria-label="Log lines, newest first" data-ph-tail data-since="<?= h($d['newest'] ?? '') ?>" data-source="<?= h($src) ?>" data-level="<?= h($lv) ?>" data-q="<?= h($q) ?>" data-view="<?= h($view) ?>">
 <?php foreach ($rows as $r): ?><a href="<?= h(sl_url(['row' => $r['id']])) ?>" data-id="<?= h($r['id']) ?>" style="color:inherit"><span style="color:var(--muted)"><?= h(substr((string) $r['ts'], 11, 8) ?: $r['time']) ?></span> <b style="color:<?= $color[$r['lc']] ?? $color['i'] ?>"><?= h($r['level']) ?></b> <?= h($r['service']) ?> <?= h($r['message']) ?></a>
 <?php endforeach; ?>
 <?php if (!$rows): ?><span data-ph-empty style="color:var(--muted)">No event matches these filters in this window.</span><?php endif; ?>

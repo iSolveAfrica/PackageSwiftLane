@@ -2,7 +2,7 @@
 /** M-DevServices: every component with its live health. Data: sl_dvxServicesData (same as the web DevServices). ?svc=key opens a component. */
 require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['nav'] = 'dev';
-$slPhone['tab'] = 'Console';
+$slPhone['tab'] = 'Services';
 $c = $d['counts'] ?? ['all' => 0, 'ok' => 0, 'degraded' => 0, 'down' => 0, 'other' => 0];
 $sel = null;
 foreach ($d['rows'] ?? [] as $r) {
@@ -10,8 +10,9 @@ foreach ($d['rows'] ?? [] as $r) {
 }
 $shown = array_values(array_filter($d['rows'] ?? [], fn($r) => !$r['hidden']));
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
 <?= sl_phoneTop('Services', (int) $c['ok'] . ' healthy · ' . (int) $c['degraded'] . ' degraded · ' . (int) $c['down'] . ' down', ['back' => sl_route('DevOverview')], sl_phDevMore()) ?>
-<main class="mx-body">
+<main class="mx-body ndp">
 <div class="mx-seg" role="group" aria-label="Status"><form method="get" style="display:contents"><?php if (($d['q'] ?? '') !== ''): ?><input type="hidden" name="q" value="<?= h($d['q']) ?>"><?php endif; ?>
 <?php foreach ($d['tabs'] ?? [] as $t): ?><button type="submit" name="filter" value="<?= h($t['k']) ?>" class="<?= h($t['cls']) ?>" aria-pressed="<?= $t['cls'] ? 'true' : 'false' ?>"><?= h($t['label']) ?> <?= (int) $t['n'] ?></button><?php endforeach; ?>
 </form></div>

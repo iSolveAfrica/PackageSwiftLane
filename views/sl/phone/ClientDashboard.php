@@ -5,6 +5,7 @@
  * Data: sl_clientDashboardData(); plus the unread count and the first parcel ready for pickup (own rows only).
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once __DIR__ . '/_ca_more.php';
 global $core;
 $slPhone['nav'] = 'customer';
 $slPhone['tab'] = 'Home';
@@ -12,11 +13,9 @@ $uid = (int) ($d['uid'] ?? 0);
 $unread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0', [':u' => $uid]);
 $hour = (int) date('G');
 $greet = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
-$readyRow = (int) ($d['ready'] ?? 0) > 0 ? sl_row("SELECT * FROM (
-    SELECT 'air' AS src, order_id AS id, CONCAT(order_prefix,order_no) AS trk, order_date, provider_purchase FROM cdb_add_order WHERE sender_id = :u AND is_deleted = 0 AND status_courier IN (6,32)
-    UNION ALL
-    SELECT 'pkg', order_id, CONCAT(order_prefix,order_no), order_date, provider_purchase FROM cdb_customers_packages WHERE sender_id = :u2 AND status_courier IN (6,32)
-) x ORDER BY order_date DESC", [':u' => $uid, ':u2' => $uid]) : null;
+// The parcels waiting at the hub (own rows only): the first one is the card at the top.
+$readyN = (int) ($d['ready'] ?? 0);
+$ready = $readyN > 0 ? sl_portalShipments($uid, 1, 0, '', 'ready')[0] ?? null : null;
 $st = function (array $r): string {
     if (stripos($r['st'], 'ready') !== false) return 'ok';
     if (in_array($r['st'], ['Delivered', 'Picked up'], true)) return 'ink';
@@ -29,7 +28,20 @@ $weekTop = max(5, ...array_values($week ?: [0]));
 $weekSum = array_sum($week);
 $prevSum = array_sum(array_slice($act, 0, 7));
 $rate = (float) ($core->exchange_rate ?? 0);
-$addr = $d['addresses'][0] ?? null;
+$addrs = (array) ($d['addresses'] ?? []);
+$addr = $addrs[0] ?? null;
+$ship = $d['mobileRows'][0] ?? null; // newest parcel still on its way
+// What needs the customer: parcels to collect, then bills, deliveries and pre-alerts (helpers/customer_actions.php).
+$todo = !empty($d['nextActions']['allowed']) ? array_values((array) $d['nextActions']['items']) : [];
+$needs = $readyN + count($todo);
+$first = $ready ? null : array_shift($todo);
+$where = function (array $r) use ($d): array {
+    // Four plain steps for the journey dots, from the parcel's own status.
+    if (stripos($r['st'], 'ready') !== false) return [['Received', 'Landed', 'Ready', 'Collected'], 2];
+    $row = sl_row('SELECT status_courier FROM ' . ($r['src'] === 'air' ? 'cdb_add_order' : 'cdb_customers_packages') . ' WHERE order_id = :id AND sender_id = :u', [':id' => $r['oid'], ':u' => (int) $d['uid']]);
+    $i = (int) (sl_trackSteps((int) ($row->status_courier ?? 1), $r['mode'] === 'Air')['index'] ?? 0);
+    return [['Registered', 'Packed', 'In transit', 'In Accra', 'Delivered'], $i];
+};
 // The greeting uses one word: the first part of the first name, in normal case (HENRY NTIAKO AYI -> Henry).
 $cuteFirst = (string) (preg_split('/\s+/u', trim((string) ($d['first'] ?? '')))[0] ?? '');
 $cuteFirst = $cuteFirst !== '' ? mb_convert_case(mb_strtolower($cuteFirst), MB_CASE_TITLE, 'UTF-8') : 'there';
@@ -39,32 +51,39 @@ if (!$rows) $rows = array_slice((array) ($d['rows'] ?? []), 0, 3);
 ?>
 <header class="mx-top"><a class="mx-av" href="<?= h(sl_route('MyAccount')) ?>" aria-label="My account"><?= h($d['ini'] ?? '?') ?><i aria-hidden="true"></i></a><div class="mx-ttl"><h1>Home</h1></div><?= sl_phoneIcon('search', 'Track a parcel', sl_route('LiveTracking')) . sl_phoneIcon('bell', 'Notifications', sl_route('MyNotifications'), $unread) ?></header>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-customer-home.css')) ?>">
+<?= sl_caCss() ?>
 <main class="mx-body">
-<header class="b3-hh"><a class="b3-av" href="<?= h(sl_route('MyAccount')) ?>" aria-label="My account"><?= h($d['ini'] ?? '?') ?></a><span class="b3-hg"><small><i class="ic ic-sm i-sun" aria-hidden="true"></i><?= h($greet) ?></small><b><?= h($cuteFirst) ?> <span class="b3-wave" aria-hidden="true">👋</span></b></span><a class="b3-chat ch-ic" href="support.php" aria-label="Chat with us" title="Chat with us"><i class="ic i-spark" aria-hidden="true"></i><i class="ch-dot" aria-hidden="true"></i></a><a class="b3-bell" href="<?= h(sl_route('MyNotifications')) ?>" aria-label="Notifications<?= $unread ? ', ' . $unread . ' unread' : '' ?>"><i class="ic i-bell" aria-hidden="true"></i><?php if ($unread): ?><i><?= $unread > 99 ? '99+' : $unread ?></i><?php endif; ?></a></header>
-<?php if (!empty($d['addresses'])): $addrs = (array) $d['addresses']; $locker = (string) ($d['locker'] ?? ''); ?>
-<section class="b3-wl b3-wl-top" id="addresses" aria-label="Locker ID and shipping addresses">
-<div class="b3-lkx"><div class="b3-lkx-r"><span class="b3-lkx-ic" aria-hidden="true"><i class="ic i-box"></i></span><span class="b3-lkx-t"><small>Your locker ID</small><b class="mono"><?= h($locker !== '' ? $locker : '—') ?></b></span>
-<?php if ($locker !== ''): ?><button type="button" class="b3-lkx-cp" data-sl-copy="<?= h($locker) ?>"><i class="ic ic-sm i-copy" aria-hidden="true"></i>Copy</button><?php endif; ?></div>
-<small class="b3-lkx-hint"><?= count($addrs) > 1 ? 'It goes in every address below · swipe the cards or tap a flag' : 'Use it in your shipping address at checkout' ?></small></div>
-<?php $awName = (string) ($d['name'] ?? ''); $awAssets = true; include CDP_ROOT . '/views/sl/pages/partials/address_wallet.php'; ?>
+<header class="b3-hh"><a class="b3-av" href="<?= h(sl_route('MyAccount')) ?>" aria-label="My account"><?= h($d['ini'] ?? '?') ?></a><span class="b3-hg"><small><i class="ic ic-sm <?= $hour >= 18 || $hour < 5 ? 'i-moon' : 'i-sun' ?>" aria-hidden="true"></i><?= h($greet) ?></small><b><?= h($cuteFirst) ?></b></span><a class="b3-chat" href="support.php">Chat</a><a class="b3-bell" href="<?= h(sl_route('MyNotifications')) ?>" aria-label="Notifications<?= $unread ? ', ' . $unread . ' unread' : '' ?>"><i class="ic i-bell" aria-hidden="true"></i><?php if ($unread): ?><i><?= $unread > 99 ? '99+' : $unread ?></i><?php endif; ?></a></header>
+<h2 class="b3-hl"><?php if ($readyN > 0): ?><?= $readyN ?> parcel<?= $readyN === 1 ? '' : 's' ?><span>need<?= $readyN === 1 ? 's' : '' ?> you today.</span><?php elseif ($needs > 0): ?><?= $needs ?> thing<?= $needs === 1 ? '' : 's' ?><span>need<?= $needs === 1 ? 's' : '' ?> you today.</span><?php else: ?>All caught up<span><?= (int) ($d['active'] ?? 0) > 0 ? (int) $d['active'] . ' on the move.' : 'Nothing on the move.' ?></span><?php endif; ?></h2>
+<div class="b3-sr"><a class="b3-sp" href="<?= h(sl_route('PublicTracking')) ?>"><i class="ic i-search" aria-hidden="true"></i><span>Where’s your parcel?</span></a><a class="b3-scan" href="<?= h(sl_route('LiveTracking')) ?>" aria-label="Track my parcels"><i class="ic i-scan" aria-hidden="true"></i></a></div>
+<?php if ($ready || $first || $ship): $card = $ready ?: ($first ? null : $ship); ?>
+<section class="mx-card v2-next" aria-label="Next step">
+<?php if ($card): [$steps, $at] = $where($card); ?>
+<a class="v2-nh" href="<?= h($card['href']) ?>"><span class="mx-li"><i class="ic <?= $card['mode'] === 'Air' ? 'i-plane' : 'i-ship' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= $ready ? ($readyN === 1 ? 'Your parcel is ready to collect' : $readyN . ' parcels ready to collect') : h($card['from'] !== '—' ? $card['from'] : 'Your newest parcel') ?></b><small><span class="mono"><?= h($card['id']) ?></span> · <?= h($card['mode']) ?><?= $card['w'] !== '—' ? ' · ' . h($card['w']) : '' ?></small></span><span class="sl-pill <?= $ready ? 'delivered' : 'transit' ?>"><?= h($ready ? 'Ready' : $card['st']) ?></span></a>
+<?= sl_phoneRoute($steps, $at) ?>
+<div class="mx-two"><?php if ($ready): ?><a class="mx-btn" href="<?= h(sl_route('PickupCodes')) ?>">Show code</a><a class="mx-btn sec" href="<?= h(sl_route('DeliveryRequest')) ?>">Deliver to me</a><?php else: ?><a class="mx-btn" href="<?= h(sl_route('LiveTracking') . '?q=' . rawurlencode($card['id'])) ?>">Track live</a><a class="mx-btn sec" href="<?= h($card['href']) ?>">See parcel</a><?php endif; ?></div>
+<div class="v2-last"><i class="ic ic-sm i-clock" aria-hidden="true"></i><span><?= $ready ? 'Bring your ID and the pickup code. ' : '' ?>Registered <?= h($card['date']) ?>.</span></div>
+<?php else: ?>
+<a class="v2-nh" href="<?= h($first['href']) ?>"><span class="mx-li"><i class="ic i-<?= h($first['icon']) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($first['title']) ?></b><small><?= h($first['detail']) ?></small></span></a>
+<a class="mx-btn" href="<?= h($first['href']) ?>"><?= h($first['label']) ?></a>
+<?php endif; ?>
 </section>
 <?php endif; ?>
-<?php include CDP_ROOT . "/views/sl/pages/partials/customer_next_actions.php"; ?>
-<h2 class="b3-hl">Your parcels<span><?= (int) ($d['active'] ?? 0) > 0 ? (int) $d['active'] . ' on the move.' : 'Nothing on the move.' ?></span></h2>
-<div class="b3-sr"><a class="b3-sp" href="<?= h(sl_route('PublicTracking')) ?>"><i class="ic i-search" aria-hidden="true"></i><span>Where’s your parcel?</span></a><a class="b3-scan" href="<?= h(sl_route('LiveTracking')) ?>" aria-label="Track my parcels"><i class="ic i-route" aria-hidden="true"></i></a></div>
 <section class="b3-kp">
-<a class="kp-way" href="<?= h(sl_route('LiveTracking')) ?>"><span class="kp-ic"><i class="ic ic-sm i-plane" aria-hidden="true"></i></span><b><?= (int) ($d['onWay'] ?? 0) ?></b><small>On the way</small><em><?= (int) ($d['active'] ?? 0) ?> active</em></a>
-<a class="kp-wh" href="<?= h(sl_route('MyParcels')) ?>"><span class="kp-ic"><i class="ic ic-sm i-warehouse" aria-hidden="true"></i></span><b><?= (int) ($d['atWh'] ?? 0) ?></b><small>At warehouse</small><em>Being processed</em></a>
-<a class="kp-rd <?= (int) ($d['ready'] ?? 0) > 0 ? 'ok' : '' ?>" href="<?= h(sl_route('PickupCodes')) ?>"><span class="kp-ic"><i class="ic ic-sm i-key" aria-hidden="true"></i></span><b><?= (int) ($d['ready'] ?? 0) ?></b><small>Ready</small><em><?= (int) ($d['ready'] ?? 0) > 0 ? 'Bring ID' : 'Nothing yet' ?></em></a>
-<?php if (!empty($d['canBills'])): ?><a class="kp-bl <?= (int) $d['dueN'] > 0 ? 'warn' : '' ?>" href="<?= h(sl_route('MyBills')) ?>"><span class="kp-ic"><i class="ic ic-sm i-receipt" aria-hidden="true"></i></span><b><?= h($d['dueMoney'] ?? '') ?></b><small>Balance due</small><em><?= (int) $d['dueN'] ?> bill<?= (int) $d['dueN'] === 1 ? '' : 's' ?><?= ($d['dueDate'] ?? '') !== '' ? ' · ' . h($d['dueDate']) : '' ?></em></a><?php else: ?><a class="kp-yr" href="<?= h(sl_route('MyParcels')) ?>"><span class="kp-ic"><i class="ic ic-sm i-box" aria-hidden="true"></i></span><b><?= (int) ($d['year'] ?? 0) ?></b><small>This year</small><em>Parcels</em></a><?php endif; ?>
+<a class="" href="<?= h(sl_route('LiveTracking')) ?>"><span class="b3-ki"><i class="ic ic-sm i-plane" aria-hidden="true"></i></span><b><?= (int) ($d['onWay'] ?? 0) ?></b><small>On the way</small><em><?= (int) ($d['active'] ?? 0) ?> active</em></a>
+<a class="" href="<?= h(sl_route('MyParcels')) ?>"><span class="b3-ki"><i class="ic ic-sm i-warehouse" aria-hidden="true"></i></span><b><?= (int) ($d['atWh'] ?? 0) ?></b><small>At warehouse</small><em>In process</em></a>
+<a class="<?= (int) ($d['ready'] ?? 0) > 0 ? 'ok' : '' ?>" href="<?= h(sl_route('PickupCodes')) ?>"><span class="b3-ki"><i class="ic ic-sm i-key" aria-hidden="true"></i></span><b><?= (int) ($d['ready'] ?? 0) ?></b><small>Ready</small><em><?= (int) ($d['ready'] ?? 0) > 0 ? 'Bring ID' : 'Nothing yet' ?></em></a>
+<?php if (!empty($d['canBills'])): ?><a class="fin <?= (int) $d['dueN'] > 0 ? 'warn' : '' ?>" href="<?= h(sl_route('MyBills')) ?>"><span class="b3-ki"><i class="ic ic-sm i-receipt" aria-hidden="true"></i></span><b><?= h($d['dueMoney'] ?? '') ?></b><small>Balance due</small><em><?= (int) $d['dueN'] ?> bill<?= (int) $d['dueN'] === 1 ? '' : 's' ?></em></a><?php else: ?><a class="" href="<?= h(sl_route('MyParcels')) ?>"><span class="b3-ki"><i class="ic ic-sm i-box" aria-hidden="true"></i></span><b><?= (int) ($d['year'] ?? 0) ?></b><small>This year</small><em>Parcels</em></a><?php endif; ?>
 </section>
-<?php if ($readyRow): ?>
-<section class="b3-cx"><div class="b3-cxh"><span class="b3-oi dk"><i class="ic i-key" aria-hidden="true"></i></span><span class="mx-rm"><b><?= (int) $d['ready'] ?> parcel<?= (int) $d['ready'] === 1 ? '' : 's' ?> ready for pickup</b><small><?= h($readyRow->trk) ?><?= ($readyRow->provider_purchase ?? '') !== '' ? ' · ' . h($readyRow->provider_purchase) : '' ?> · bring your ID and pickup code</small></span><span class="b3-st ok">Ready</span></div><div class="b3-row2"><a class="b3-cta" href="<?= h(sl_route('PickupCodes')) ?>"><i class="ic ic-sm i-key" aria-hidden="true"></i>Pickup codes</a><a class="b3-gh" href="delivery_request.php"><i class="ic ic-sm i-truck" aria-hidden="true"></i>Deliver to me</a></div></section>
+<?php if ($todo): ?>
+<?= sl_mxSec('Also waiting for you') ?>
+<section class="mx-card mx-list"><?php foreach (array_slice($todo, 0, 3) as $a) echo sl_caLink($a['icon'], $a['title'], $a['label'], $a['href']); ?></section>
 <?php endif; ?>
+<?php if (!empty($d['nextActions']['unavailable'])): ?><p class="mx-note" role="status"><?= h(implode(', ', $d['nextActions']['unavailable'])) ?> could not be checked. Open this page again to retry.</p><?php endif; ?>
 <?= sl_mxSec('Shipment overview', 'See all', sl_route('MyParcels')) ?>
 <section class="b3-ov">
 <div class="b3-ot"><div class="b3-oh"><span class="b3-oi"><i class="ic i-box" aria-hidden="true"></i></span></div><b><?= (int) ($d['active'] ?? 0) ?></b><small>Parcels moving</small><div class="b3-of"><em><?= (int) ($d['atWh'] ?? 0) ?> at the warehouse</em><a href="<?= h(sl_route('LiveTracking')) ?>" aria-label="Open parcels moving"><i class="ic ic-sm i-arrow" aria-hidden="true"></i></a></div></div>
-<div class="b3-ot"><div class="b3-oh"><span class="b3-oi"><i class="ic i-check" aria-hidden="true"></i></span></div><b><?= (int) ($d['deliveredYear'] ?? 0) ?></b><small>Delivered this year</small><div class="b3-of"><em><?= ($d['since'] ?? '') !== '' ? 'With us since ' . h($d['since']) : (int) ($d['year'] ?? 0) . ' this year' ?></em><a href="<?= h(sl_route('MyParcels') . '?filter=delivered') ?>" aria-label="Open delivered parcels"><i class="ic ic-sm i-arrow" aria-hidden="true"></i></a></div></div>
+<div class="b3-ot"><div class="b3-oh"><span class="b3-oi"><i class="ic i-check" aria-hidden="true"></i></span></div><b><?= (int) ($d['deliveredYear'] ?? 0) ?></b><small>Delivered this year</small><div class="b3-of"><em><?= ($d['since'] ?? '') !== '' ? 'Since ' . h($d['since']) : (int) ($d['year'] ?? 0) . ' this year' ?></em><a href="<?= h(sl_route('MyParcels') . '?filter=delivered') ?>" aria-label="Open delivered parcels"><i class="ic ic-sm i-arrow" aria-hidden="true"></i></a></div></div>
 </section>
 <?php if ($week):
     // Range picker data: the last 7 days, this month by day, this year by month.
@@ -101,11 +120,22 @@ if (!$rows) $rows = array_slice((array) ($d['rows'] ?? []), 0, 3);
 <?php else: ?>
 <?= sl_mxEmpty('box', 'No parcels yet', 'Shop with your shipping address below and your parcels show up here.', !empty($d['canPrealert']) ? 'Pre-alert a parcel' : '', 'prealert_add.php') ?>
 <?php endif; ?>
-<?= sl_mxSec('Need a hand?', 'Help centre', 'support.php') ?>
-<div class="hh-grid">
-<a class="hh t-trk" href="support.php"><span class="hh-ic"><i class="ic i-route" aria-hidden="true"></i></span><b>Where is my parcel?</b><small>Ask us, we check it for you</small></a>
-<a class="hh t-key" href="<?= h(sl_route('PickupCodes')) ?>"><span class="hh-ic"><i class="ic i-key" aria-hidden="true"></i></span><b>Pickup codes</b><small>Your codes for collection</small></a>
-<a class="hh t-ban" href="terms.php"><span class="hh-ic"><i class="ic i-ban" aria-hidden="true"></i></span><b>What can I ship?</b><small>Items we can and cannot carry</small></a>
-<a class="hh t-quo" href="<?= h(sl_route('QuoteCalculator')) ?>"><span class="hh-ic"><i class="ic i-dollar" aria-hidden="true"></i></span><b>Get a quote</b><small>Price by weight, air or sea</small></a>
+<?php if ($addr): $city = trim($addr['city'] . ' ' . $addr['zip']); $fields = array_filter([
+    'Name' => $addr['recipient'] . ($addr['hasLocker'] || ($d['locker'] ?? '') === '' ? '' : ' (' . $d['locker'] . ')'),
+    'Address' => trim(implode(', ', array_filter($addr['lines'], fn($l) => $l !== $city)), " ·\u{00B7}"),
+    'Suite' => $addr['hasLocker'] || ($d['locker'] ?? '') === '' ? '' : 'Suite ' . $d['locker'],
+    'City and ZIP' => $city, 'Phone' => $addr['phone'],
+], fn($v) => trim((string) $v) !== ''); ?>
+<?= sl_mxSec('Shipping address', 'All addresses', 'client_virtual_mail_box_addresses.php') ?>
+<section class="b3-cd b3-ad" id="addresses"><div class="b3-ch"><span class="mx-rm"><b>Your <?= h($addr['label']) ?> address</b><small>Use it at checkout<?= $addr['transit'] !== '' ? ' · ' . h($addr['transit']) : '' ?></small></span><?php if ($addr['cc'] !== ''): ?><span class="b3-flag"><?= h($addr['cc']) ?></span><?php endif; ?></div>
+<?php foreach ($fields as $l => $v): ?><div class="b3-cr"><span><small><?= h($l) ?></small><b><?= h($v) ?></b></span><button type="button" class="b3-cp" data-sl-copy="<?= h($v) ?>" aria-label="Copy <?= h(mb_strtolower($l)) ?>"><i class="ic ic-sm i-copy" aria-hidden="true"></i></button></div><?php endforeach; ?>
+<div class="b3-row2"<?= count($addrs) > 1 ? '' : ' style="grid-template-columns:1fr"' ?>><button type="button" class="b3-gh" data-sl-copy="<?= h($addr['full']) ?>"><i class="ic ic-sm i-copy" aria-hidden="true"></i>Copy full address</button><?php if (count($addrs) > 1): ?><a class="b3-gh" href="client_virtual_mail_box_addresses.php"><i class="ic ic-sm i-globe" aria-hidden="true"></i><?= count($addrs) - 1 ?> more</a><?php endif; ?></div></section>
+<?php endif; ?>
+<?= sl_mxSec('Need a hand?', 'Help centre', 'support.php?view=help') ?>
+<div class="b3-pl">
+<a href="support.php"><i class="ic ic-sm i-route" aria-hidden="true"></i>Where is my parcel?</a>
+<a href="support.php?view=help"><i class="ic ic-sm i-clock" aria-hidden="true"></i>Pickup hours</a>
+<a href="terms.php"><i class="ic ic-sm i-ban" aria-hidden="true"></i>What can I ship?</a>
+<a href="<?= h(sl_route('QuoteCalculator')) ?>"><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Get a quote</a>
 </div>
 </main>

@@ -37,6 +37,7 @@
     busy = true;
     say('Checking ' + code.slice(0, 30) + '…');
     return SL.post(url, { op: 'scan', code: code }).then(function (j) {
+      root.dispatchEvent(new CustomEvent('ro:scan', { detail: { code: code, answer: j } }));
       if (j.success && j.match) {
         // A parcel of a job that is not listed on this (filtered) screen is still ticked on the server.
         var shown = mark(j.parcel, true);

@@ -93,6 +93,7 @@ function sl_rmTrips(int $riderId, string $from, string $to): array
     $trips = [];
     $viaDoor = [];
     $skipped = 0;
+    $skippedAt = [];
     if (sl_tableExists('cdb_delivery_requests')) {
         if (sl_tableExists('cdb_delivery_items')) {
             foreach (sl_rows("SELECT i.order_id FROM cdb_delivery_items i JOIN cdb_delivery_requests r ON r.id = i.request_id WHERE r.driver_id = :u AND r.state = 'delivered' AND i.module = 'air'", [':u' => $riderId]) as $x) {
@@ -109,6 +110,7 @@ function sl_rmTrips(int $riderId, string $from, string $to): array
                 $rate = $cur === 'GHS' && $site === 'USD' && function_exists('sl_exchangeRateValue') ? sl_exchangeRateValue() : 0.0;
                 if ($rate <= 0) {
                     $skipped++;
+                    $skippedAt[] = (string) $r->completed_at;
                     continue;
                 }
                 $div = $rate;
@@ -127,7 +129,7 @@ function sl_rmTrips(int $riderId, string $from, string $to): array
             'fee' => (float) $x['f']['fee'], 'share' => (float) $x['f']['rider'], 'pct' => (float) $x['f']['pct'], 'km' => null, 'started' => ''];
     }
     usort($trips, fn($a, $b) => strcmp($b['at'], $a['at']));
-    return ['trips' => $trips, 'failed' => (int) ($s['failed'] ?? 0), 'open' => (int) ($s['open'] ?? 0), 'pct' => (float) ($s['pct'] ?? 0), 'skipped' => $skipped];
+    return ['trips' => $trips, 'failed' => (int) ($s['failed'] ?? 0), 'open' => (int) ($s['open'] ?? 0), 'pct' => (float) ($s['pct'] ?? 0), 'skipped' => $skipped, 'skippedAt' => $skippedAt];
 }
 
 /**

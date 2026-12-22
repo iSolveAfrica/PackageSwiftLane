@@ -31,6 +31,15 @@
     var ask = b.getAttribute('data-hr-confirm');
     var fd = new FormData();
     Array.prototype.forEach.call(b.attributes, function (a) { if (a.name.indexOf('data-p-') === 0) fd.append(a.name.slice(7), a.value); });
+    if ((ask || b.hasAttribute('data-hr-note')) && window.SL && SL.sheet && document.getElementById('hr-ask-f')) {
+      waiting = { b: b, fd: fd, field: b.hasAttribute('data-hr-note') ? (b.getAttribute('data-hr-note-field') || 'note') : '' };
+      var el = function (id) { return document.getElementById(id); };
+      el('hr-ask-t').textContent = waiting.field ? b.getAttribute('data-hr-note') : ask;
+      el('hr-ask-n').hidden = !waiting.field; el('hr-ask-v').value = ''; el('hr-ask-v').required = !!waiting.field;
+      el('hr-ask-b').textContent = b.textContent.trim(); el('hr-ask-b').classList.toggle('bad', b.classList.contains('bad'));
+      SL.sheet('hr-ask', b);
+      return;
+    }
     if (b.hasAttribute('data-hr-note')) {
       var note = prompt(b.getAttribute('data-hr-note') || 'Add a note');
       if (note === null) return;
@@ -38,8 +47,16 @@
     } else if (ask && !confirm(ask)) { return; }
     send(b.getAttribute('data-hr-post'), fd, b);
   });
+  var waiting = null;
   document.addEventListener('submit', function (e) {
     var f = e.target;
+    if (f.id === 'hr-ask-f') {
+      e.preventDefault();
+      if (!waiting) return;
+      if (waiting.field) waiting.fd.set(waiting.field, document.getElementById('hr-ask-v').value.trim());
+      send(waiting.b.getAttribute('data-hr-post'), waiting.fd, document.getElementById('hr-ask-b'));
+      return;
+    }
     if (!f.matches('form[data-hr-post]')) return;
     e.preventDefault();
     send(f.getAttribute('data-hr-post'), new FormData(f), f);

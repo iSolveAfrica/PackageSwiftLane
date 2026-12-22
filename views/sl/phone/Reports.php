@@ -6,6 +6,7 @@
  */
 require_once CDP_ROOT . '/helpers/sl_reports.php';
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once CDP_ROOT . '/views/sl/data/dev_phone.php'; // sl_phSetMore(): the "..." sheet of the settings screens
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
 $slPhone['scripts'][] = 'dataJs/sl/phone/settings.js';
@@ -16,7 +17,7 @@ $runner = function (string $href): string {
 $iconFor = fn(string $title, string $gIcon) => stripos($title, 'top ') === 0 ? 'i-star' : ($gIcon === 'i-dollar' ? 'i-dollar' : 'i-chart');
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-settings.css')) ?>">
-<?= sl_phoneTop('Reports', sl_date($d['from']) . ' – ' . sl_date($d['to']), ['back' => 'menu.php']) ?>
+<?= sl_phoneTop('Reports', sl_date($d['from']) . ' – ' . sl_date($d['to']), ['back' => 'menu.php'], sl_phSetMore()) ?>
 <main class="mx-body">
 <div class="mx-srch"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" aria-label="Find a report" placeholder="Find a report" data-mx-menu-q></label></div>
 <?php foreach ($d['groups'] as $g): ?>

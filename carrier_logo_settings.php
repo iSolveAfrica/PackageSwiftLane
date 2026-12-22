@@ -53,4 +53,14 @@ $d = [
         'none' => count(array_filter($carriers, fn($c) => $c['source'][0] === 'none')),
     ],
 ];
+// Phone: ?fit=ID opens the full-screen editor of one carrier (views/sl/phone/CarrierLogos.php); computers use the box on this page.
+$fit = (int) ($_GET['fit'] ?? 0);
+$d['fit'] = null;
+if ($fit && $d['canEdit']) {
+    foreach ($carriers as $c) if ($c['id'] === $fit) $d['fit'] = $c;
+    if ($d['fit']) { // the latest shipment this carrier brought, only for someone who may open shipments
+        $d['fit']['parcel'] = $user->cdp_hasPermission('view_shipment_list')
+            ? sl_row("SELECT order_prefix, order_no FROM cdb_add_order WHERE order_courier = :c AND COALESCE(is_deleted, 0) = 0 ORDER BY order_id DESC LIMIT 1", [':c' => $fit]) : null;
+    }
+}
 sl_render('CarrierLogos', ['id' => 'carrierlogos', 'title' => 'Carrier logos', 'board' => 'CarrierLogos', 'scripts' => ['dataJs/sl/carrier_logos.js']], $d);

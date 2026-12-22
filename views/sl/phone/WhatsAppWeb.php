@@ -6,14 +6,18 @@
  * conversation screen (?view=web&chat=ID), quick replies come from cdp_umQuickReplies().
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
-$slPhone['tab'] = 'Inbox';
+$slPhone['tab'] = 'Menu';
+include_once __DIR__ . '/_na_more.php';
 $slPhone['scripts'][] = 'dataJs/sl/phone/na.js';
 $u = $d['urls'];
 $qr = function_exists('cdp_umQuickReplies') ? cdp_umQuickReplies() : [];
 $chatBase = sl_url(['view' => 'web', 'chat' => null]) . (strpos(sl_url(['view' => 'web', 'chat' => null]), '?') === false ? '?' : '&') . 'chat=';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-na.css')) ?>">
-<?= sl_phoneTop('WhatsApp screen', 'Your company number inside Swift Lane', ['back' => $u['home']], sl_phoneIcon('more', 'More actions', '#more')) ?>
+<?= sl_phoneTop('WhatsApp screen', 'Your company number inside Swift Lane', ['back' => $u['home']], na_more([
+    ['icon' => 'message', 'label' => 'WhatsApp inbox', 'sub' => 'Chats handled by the assistant and your team', 'href' => sl_route('CommsInbox')],
+    ['icon' => 'inbox', 'label' => 'Outbox', 'sub' => 'What was sent', 'href' => sl_route('CommsOutbox')],
+])) ?>
 <main class="mx-body">
 <?php $naTab = 'commswaweb'; include __DIR__ . '/_na_nav.php'; ?>
 <?php if (empty($d['ready'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The WhatsApp tables could not be created. The database user needs the CREATE privilege once.</span></div>
@@ -42,5 +46,4 @@ $chatBase = sl_url(['view' => 'web', 'chat' => null]) . (strpos(sl_url(['view' =
 <a href="<?= h($u['inbox']) ?>"><span><i class="ic i-message" aria-hidden="true"></i></span><small>WhatsApp inbox</small></a>
 </section>
 <?php endif; ?>
-<?php include __DIR__ . '/_na_more.php'; ?>
 </main>

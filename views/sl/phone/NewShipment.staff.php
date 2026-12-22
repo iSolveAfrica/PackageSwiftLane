@@ -5,8 +5,8 @@
  * drives it and it posts to the same endpoint ($d['endpoint']). After saving, the phone opens the shipment
  * (the label pop-up of the web page is left out; Label is one tap on the shipment screen).
  */
-require_once CDP_ROOT . '/helpers/sl_mx.php';
-$slPhone['nav'] = 'none';
+require_once __DIR__ . '/_e.php';
+$slPhone['tab'] = 'Queue'; $slPhone['nav'] = 'staff';
 $slPhone['scripts'][] = 'dataJs/sl/new_shipment.js';
 $df = array_merge($d['defaults'], array_intersect_key($d['prefs'], $d['defaults']));
 $pa = $d['prealert'];
@@ -22,15 +22,17 @@ $opts = function (array $rows, string $labelKey, $cur, string $empty = ''): stri
 };
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-ops.css')) ?>">
-<?= sl_phoneTop('New shipment', $d['prefix'] . $d['nextNo'], ['back' => sl_route('AirShipments')]) ?>
+<?= sl_eTop('New shipment', '', sl_route('AirShipments')) ?>
 <main class="mx-body">
+<?php include __DIR__ . '/_discard.php'; ?>
 <form id="ns-form" class="mx-nsform" action="<?= h($d['endpoint']) ?>" method="post" enctype="multipart/form-data" novalidate
   data-client="0" data-prefix="<?= h($d['prefix']) ?>" data-rates="<?= h(json_encode($d['rates'])) ?>" data-detail="<?= h(sl_route('ShipmentDetail')) ?>" data-new="<?= h(sl_self()) ?>" data-labels="<?= h(sl_route('LabelStudio')) ?>">
 <input type="hidden" name="quick_load_v2" value="1">
 <input type="hidden" name="code_prefix" value="<?= h($d['prefix']) ?>"><input type="hidden" name="order_no" value="<?= h($d['nextNo']) ?>">
 <input type="hidden" name="tariff_mode" value="1">
-<nav class="mx-seg" aria-label="Steps"><a class="mx-segl on" href="#ns-s1">1 Customer</a><a class="mx-segl" href="#ns-s2">2 Package</a><a class="mx-segl" href="#ns-s3">3 Notify &amp; price</a></nav>
-<div class="mx-ban info"><i class="ic ic-sm i-sliders" aria-hidden="true"></i><span>Defaults loaded from Settings and your saved choices. Number <b data-ns-prefix><?= h($d['prefix']) ?></b><b data-ns-number><?= h($d['nextNo']) ?></b> is reserved when you save.</span></div>
+<div class="mx-prog" style="background:var(--active)" aria-hidden="true"><i data-e-prog style="width:33%"></i></div>
+<nav class="mx-seg" aria-label="Steps" data-e-steps><a class="on" href="#ns-s1">1 Customer</a><a href="#ns-s2">2 Package</a><a href="#ns-s3">3 Notify</a></nav>
+<div class="mx-ban info"><i class="ic ic-sm i-sliders" aria-hidden="true"></i><span>Defaults loaded from Settings and your saved choices. Change any of them below. Number <b data-ns-prefix><?= h($d['prefix']) ?></b><b data-ns-number><?= h($d['nextNo']) ?></b> is reserved when you save.</span></div>
 
 <div class="mx-sec" id="ns-s1"><h2>Customer</h2></div>
 <section class="mx-card mx-form">
@@ -57,6 +59,8 @@ $opts = function (array $rows, string $labelKey, $cur, string $empty = ''): stri
 <input type="hidden" name="prealert_id" value="<?= (int) ($pa['id'] ?? 0) ?>">
 <p class="mx-note" data-ns-prealert-note hidden></p>
 <div class="ns-selected" data-ns-pa hidden></div>
+<?php if (sl_moduleEnabled('sea') && $user->cdp_hasPermission('add_package')): ?><div class="mx-f"><small>Mode</small><div class="mx-fseg e-fseg"><a class="on" href="<?= h(sl_route('NewShipment')) ?>" aria-current="page">Air</a><a href="<?= h(sl_route('NewPackage')) ?>">Sea</a></div></div><?php endif; ?>
+<div class="mx-two"><?= sl_eSel('From', 'origin_off', $opts($d['offices'], 'label', $df['origin_off'])) ?><?= sl_eSel('Service', 'order_service_options', $opts($d['services'], 'label', $df['order_service_options'])) ?></div>
 <label class="mx-fld"><span>Number country</span><select name="number_country" data-ns-country><option value="">Default</option><?php foreach ($d['numberCountries'] as $country): ?><option value="<?= h($country->iso2) ?>"><?= h($country->name) ?></option><?php endforeach; ?></select></label>
 <button type="button" hidden data-ns-number-change aria-expanded="false"></button><span data-ns-country-tag hidden></span><div class="ns-number-edit" hidden></div>
 </section>
@@ -64,7 +68,7 @@ $opts = function (array $rows, string $labelKey, $cur, string $empty = ''): stri
 <div class="mx-sec" id="ns-s2"><h2>Package</h2></div>
 <section class="mx-card mx-form">
 <input type="hidden" name="order_item_category" value="<?= (int) $df['order_item_category'] ?>">
-<input type="hidden" name="agency" value="<?= (int) $df['agency'] ?>"><input type="hidden" name="origin_off" value="<?= (int) $df['origin_off'] ?>"><input type="hidden" name="order_package" value="<?= (int) $df['order_package'] ?>"><input type="hidden" name="order_payment_method" value="<?= (int) $df['order_payment_method'] ?>"><input type="hidden" name="order_deli_time" value="<?= (int) $df['order_deli_time'] ?>"><input type="hidden" name="order_service_options" value="<?= (int) $df['order_service_options'] ?>"><input type="hidden" name="order_date" value="<?= h($d['today']) ?>"><input type="hidden" name="estimated_eta" value="">
+<input type="hidden" name="agency" value="<?= (int) $df['agency'] ?>"><input type="hidden" name="order_package" value="<?= (int) $df['order_package'] ?>"><input type="hidden" name="order_payment_method" value="<?= (int) $df['order_payment_method'] ?>"><input type="hidden" name="order_deli_time" value="<?= (int) $df['order_deli_time'] ?>"><input type="hidden" name="order_date" value="<?= h($d['today']) ?>"><input type="hidden" name="estimated_eta" value="">
 <input type="hidden" name="driver_id" value="0">
 <div class="mx-f"><small>Carrier</small>
 <?= cdp_carrierPicker('order_courier', $d['couriers'], $pa['courier_id'] ?? $df['order_courier'], ['size' => 'sm', 'label' => 'Carrier']) ?></div>
@@ -95,28 +99,43 @@ $opts = function (array $rows, string $labelKey, $cur, string $empty = ''): stri
 </section>
 
 <div class="mx-sec" id="ns-s3"><h2>Notify the customer</h2><?php if ($user->cdp_hasPermission('view_tools')): ?><a href="<?= h(sl_route('NotificationCenter')) ?>">Settings</a><?php endif; ?></div>
+<section class="mx-card mx-tgs">
+<?php if ($d['notify']['whatsapp']): ?><label class="mx-tg nt-ch"><span class="mx-rm"><b>WhatsApp</b><small>To the sender, when the shipment is created</small></span><input type="checkbox" class="e-sw" name="notify_whatsapp_sender" value="1"<?= ($d['prefs']['notify_whatsapp_sender'] ?? 1) ? ' checked' : '' ?> data-ns-chip></label><?php else: ?><input type="checkbox" name="notify_whatsapp_sender" value="1" hidden><?php endif; ?>
+<label class="mx-tg nt-ch"><span class="mx-rm"><b>SMS to the recipient</b><small>SMS and e-mail to the sender are always sent</small></span><input type="checkbox" class="e-sw" name="notify_sms_receiver" value="1"<?= !empty($d['prefs']['notify_sms_receiver']) ? ' checked' : '' ?> data-ns-chip></label>
+</section>
 <section class="mx-card mx-form">
-<?php if ($d['notify']['whatsapp']): ?><label class="mx-chk nt-ch"><input type="checkbox" name="notify_whatsapp_sender" value="1"<?= ($d['prefs']['notify_whatsapp_sender'] ?? 1) ? ' checked' : '' ?> data-ns-chip> WhatsApp to the sender</label><?php else: ?><input type="checkbox" name="notify_whatsapp_sender" value="1" hidden><?php endif; ?>
-<label class="mx-chk nt-ch"><input type="checkbox" name="notify_sms_receiver" value="1"<?= !empty($d['prefs']['notify_sms_receiver']) ? ' checked' : '' ?> data-ns-chip> SMS to the recipient</label>
-<p class="mx-note">SMS and e-mail to the sender are always sent.</p>
-<label class="mx-fld"><span>Status</span><select name="status_courier"><?= $opts($d['statuses'], 'mod_style', $df['status_courier']) ?></select></label>
-<div class="mx-btns" style="flex-direction:row"><button type="button" class="mx-btn sec" style="flex:1" data-ns-savedef>Save as my defaults</button><button type="button" hidden data-ns-edit></button></div>
+<?= sl_eSel('Status', 'status_courier', $opts($d['statuses'], 'mod_style', $df['status_courier'])) ?>
+<button type="button" class="mx-btn sec" data-ns-savedef>Save as my defaults</button><button type="button" hidden data-ns-edit></button>
 <p class="mx-note" style="display:none" data-ns-saved>Saved as your defaults for the next shipment.</p>
 </section>
 <section class="mx-card mx-kv">
-<div><span>Price per <?= h($unit) ?></span><b><input class="mx-nsnum mono" name="price_lb" value="<?= h(number_format($d['rates']['price_lb'], 2, '.', '')) ?>" inputmode="decimal" aria-label="Price per weight unit" data-ns-calc readonly><button type="button" class="mx-chipbtn" data-ns-edit-rate aria-label="Edit price per weight unit"><i class="ic ic-sm i-edit" aria-hidden="true"></i></button></b></div>
-<div><span>Chargeable weight</span><b data-q="w">0</b></div>
-<div><span>Freight</span><b data-q="freight">—</b></div>
-<div><span>Declared value</span><b data-q="decl">—</b></div>
-<div><span>Insured value · <?= $d['rates']['insurance_mode'] === 'fixed' ? h(sl_money($d['rates']['insurance_fixed'])) . ' fixed' : h($d['rates']['insurance']) . '%' ?></span><b><input class="mx-nsnum mono" name="insured_value" value="0" inputmode="decimal" aria-label="Insured value" data-ns-calc> <span data-q="ins">—</span></b></div>
-<div><span>Re-shipping fee</span><b><input class="mx-nsnum mono" name="reexpedicion_value" value="0" inputmode="decimal" aria-label="Re-shipping fee" data-ns-calc></b></div>
-<div><span>Discount</span><b><span class="mx-nsdt" data-ns-dtype><button type="button" class="mx-chipbtn on" data-v="amount" aria-label="Discount as an amount">$</button><button type="button" class="mx-chipbtn" data-v="percent" aria-label="Discount as a percentage">%</button></span><input class="mx-nsnum mono" name="discount_value" value="0" inputmode="decimal" aria-label="Discount" data-ns-calc></b></div>
+<div><span><i class="ic ic-sm i-tag" aria-hidden="true"></i>Price per <?= h($unit) ?></span><b><input class="mx-nsnum mono" name="price_lb" value="<?= h(number_format($d['rates']['price_lb'], 2, '.', '')) ?>" inputmode="decimal" aria-label="Price per weight unit" data-ns-calc readonly><button type="button" class="mx-chipbtn" data-ns-edit-rate aria-label="Edit price per weight unit"><i class="ic ic-sm i-edit" aria-hidden="true"></i></button></b></div>
+<div><span><i class="ic ic-sm i-box" aria-hidden="true"></i>Chargeable weight</span><b data-q="w">0</b></div>
+<div><span><i class="ic ic-sm i-plane" aria-hidden="true"></i>Freight</span><b data-q="freight">—</b></div>
+<div><span><i class="ic ic-sm i-file" aria-hidden="true"></i>Declared value</span><b data-q="decl">—</b></div>
+<div><span><i class="ic ic-sm i-shield" aria-hidden="true"></i>Insured value · <?= $d['rates']['insurance_mode'] === 'fixed' ? h(sl_money($d['rates']['insurance_fixed'])) . ' fixed' : h($d['rates']['insurance']) . '%' ?></span><b><input class="mx-nsnum mono" name="insured_value" value="0" inputmode="decimal" aria-label="Insured value" data-ns-calc> <span data-q="ins">—</span></b></div>
+<div><span><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Re-shipping fee</span><b><input class="mx-nsnum mono" name="reexpedicion_value" value="0" inputmode="decimal" aria-label="Re-shipping fee" data-ns-calc></b></div>
+<div><span><i class="ic ic-sm i-minus" aria-hidden="true"></i>Discount</span><b><span class="mx-nsdt" data-ns-dtype><button type="button" class="mx-chipbtn on" data-v="amount" aria-label="Discount as an amount">$</button><button type="button" class="mx-chipbtn" data-v="percent" aria-label="Discount as a percentage">%</button></span><input class="mx-nsnum mono" name="discount_value" value="0" inputmode="decimal" aria-label="Discount" data-ns-calc></b></div>
 <input type="hidden" name="discount_type" value="amount">
 <input type="hidden" name="tax_value" value="0"><input type="hidden" name="insurance_value" value="<?= h($d['rates']['insurance']) ?>"><input type="hidden" name="tariffs_value" value="0"><input type="hidden" name="declared_value_tax" value="0"><input type="hidden" name="distance_miles" value="0">
-<div><span>Estimated charge</span><b data-q="total">—</b></div>
-<?php if ($d['rates']['rate'] > 0): ?><div><span>In cedis (rate <?= h(number_format($d['rates']['rate'], 2)) ?>)</span><b data-q="ghs">—</b></div><?php endif; ?>
+<div><span><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Estimated charge</span><b data-q="total">—</b></div>
+<?php if ($d['rates']['rate'] > 0): ?><div><span><i class="ic ic-sm i-dollar" aria-hidden="true"></i>In cedis (rate <?= h(number_format($d['rates']['rate'], 2)) ?>)</span><b data-q="ghs">—</b></div><?php endif; ?>
 </section>
 <p class="mx-note" data-q="note">Final price is confirmed on save.</p>
-<div class="mx-btns"><button type="submit" class="mx-btn or">Create shipment</button><button type="submit" class="mx-btn sec" data-ns-next>Save and add next</button></div>
+<div class="mx-btns"><button type="submit" class="mx-btn">Create shipment</button><button type="submit" class="mx-btn sec" data-ns-next>Save and add next</button></div>
 </form>
+<?php if ($user->cdp_hasPermission('add_multiple_shipments')): ?>
+<?= sl_mxSec('More than one?') ?>
+<section class="mx-card mx-list"><?= sl_eGo('layers', 'Add many at once', 'One sender, several parcels', 'courier_add_multiple.php') ?></section>
+<?php endif; ?>
 </main>
+<script>
+// Steps: the section on screen lights its step and moves the bar.
+(function () {
+  var links = document.querySelectorAll('[data-e-steps] a'), bar = document.querySelector('[data-e-prog]'), body = document.querySelector('.mx-body');
+  if (!body || !links.length) return;
+  function set(n) { links.forEach(function (l, i) { l.classList.toggle('on', i === n); }); bar.style.width = [33, 66, 100][n] + '%'; }
+  links.forEach(function (l, i) { l.addEventListener('click', function (e) { e.preventDefault(); set(i); document.getElementById(l.getAttribute('href').slice(1)).scrollIntoView({ block: 'start', behavior: 'smooth' }); }); });
+  document.querySelector('#ns-form').addEventListener('focusin', function (e) { var n = 0; links.forEach(function (l, i) { var s = document.getElementById(l.getAttribute('href').slice(1)); if (s.compareDocumentPosition(e.target) & 4) n = i; }); set(n); });
+})();
+</script>

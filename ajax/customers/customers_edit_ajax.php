@@ -64,6 +64,21 @@ if (!$currentRow) {
     echo json_encode(['status' => 'error', 'message' => 'Customer not found.']);
     exit;
 }
+// Role 1 (Customers) and role 6 (Agency) hold edit_client too: a customer may only save their own account and never its
+// staff fields; an agency or driver account only customers of its own agency.
+$cdpEditRank = cdp_roleRankById((int) $user->userlevel);
+if ($cdpEditRank < 1) {
+    if ($targetId !== (int) ($_SESSION['userid'] ?? 0)) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'You can only edit your own account.']);
+        exit;
+    }
+    unset($_POST['active'], $_POST['stat'], $_POST['notes'], $_POST['approve']);
+} elseif ($cdpEditRank < 2 && !cdp_ajaxRowInAgencyScope((object) ['agency' => (int) ($currentRow->agency_id ?? 0)])) {
+    http_response_code(403);
+    echo json_encode(['status' => 'error', 'message' => 'This customer belongs to another agency.']);
+    exit;
+}
 foreach (['fname', 'lname', 'email', 'phone', 'document_type', 'document_number', 'gender', 'company'] as $k) {
     $v = isset($_POST[$k]) ? trim((string) $_POST[$k]) : '';
     if ($v === '' || $v === 'undefined') {
@@ -150,7 +165,7 @@ if (CDP_APP_MODE_DEMO === true) {
             }
         }
 
-        $update = cdp_updateCustomers($datos, $approve=true);
+        $update = cdp_updateCustomers($datos, $cdpEditRank >= 1); // saving also approves, except when customers edit themselves
 
         if ($update && isset($_POST['total_address'])) {
             // Addresses of this customer, for ownership and the keep-blank merge.

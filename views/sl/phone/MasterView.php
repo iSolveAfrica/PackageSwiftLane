@@ -5,15 +5,18 @@
  * Last 30 days; money only for roles cdp_mgmtCanMoney() allows.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once __DIR__ . '/_desk.php';
 require_once CDP_ROOT . '/helpers/sl_phone_centres.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
 $s = $d['stats'];
 $nb = count($d['branches']);
 $money = fn(float $v) => sl_money($v);
+$waiting = count(array_filter(cdp_staffApprovals('pending'), fn($a) => !empty($a->can_decide)));
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-centres.css')) ?>">
-<?= sl_phoneTop('Gerald master view', sl_date($d['from'], 'M j') . ' – ' . sl_date($d['to'], 'M j'), ['back' => 'menu.php'], sl_phoneIcon('monitor', 'Full master view', 'master_view.php?view=web')) ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-desk.css')) ?>">
+<?= sl_phoneTop('Gerald master view', sl_date($d['from'], 'M j') . ' – ' . sl_date($d['to'], 'M j'), ['back' => 'menu.php'], sl_deskMore([['icon' => 'monitor', 'label' => 'Full master view', 'sub' => 'The computer layout', 'href' => 'master_view.php?view=web']])) ?>
 <main class="mx-body">
 <section class="mx-k c2">
   <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-warehouse" aria-hidden="true"></i></span><small>Branches</small></div><b><?= $nb ? (int) $d['linked'] . ' of ' . $nb : '—' ?></b><em><?= $nb ? 'linked to an office' : 'none set up' ?></em></div>
@@ -43,5 +46,10 @@ $money = fn(float $v) => sl_money($v);
 <?php endforeach; ?>
 </section>
 <?php endif; ?>
-<div class="mx-btns"><a class="mx-btn" href="<?= h(sl_route('Workspace')) ?>">My workspace</a><a class="mx-btn sec" href="master_view.php?view=web">Full master view</a></div>
+<div class="mx-btns"><?php if (sl_userIs('superadmin') || sl_userIs('admin')): ?><a class="mx-btn" href="departments.php">View as a branch manager</a><?php else: ?><a class="mx-btn" href="<?= h(sl_route('Workspace')) ?>">My workspace</a><?php endif; ?><a class="mx-btn sec" href="approvals.php">Approvals<?= $waiting ? ' (' . (int) $waiting . ')' : '' ?></a></div>
+<?= sl_mxSec('Decide') ?>
+<section class="mx-card mx-list">
+<a class="mx-row" href="approvals.php"><span class="mx-li"><i class="ic i-check" aria-hidden="true"></i></span><span class="mx-rm"><b>Approvals</b><small><?= $waiting ? (int) $waiting . ' waiting' : 'Nothing waiting for you' ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
+<?php if (sl_deskPage('reports') !== ''): ?><a class="mx-row" href="<?= h(sl_deskPage('reports')) ?>"><span class="mx-li"><i class="ic i-chart" aria-hidden="true"></i></span><span class="mx-rm"><b>Reports</b><small>Every report of the system</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endif; ?>
+</section>
 </main>

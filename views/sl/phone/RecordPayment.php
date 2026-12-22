@@ -5,13 +5,14 @@
  * (ajax/sl/record_payment_ajax.php): type, customer_id, orders[], amount, currency, method, reference,
  * paid_at, note, notify, release.
  */
+require_once __DIR__ . '/_g.php';
 $cur = $d['customer'];
 $slPhone['nav'] = 'staff';
 $sym = (string) ($core->for_symbol ?? ($core->currency ?? '$'));
 $pay = fn(float $n) => $sym . number_format($n, 2);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-staff.css')) ?>">
-<?= sl_phoneTop('Record payment', $cur ? $d['typeLabel'] . ' invoices' : 'Cash, bank or mobile money', ['back' => sl_route('Payments')]) ?>
+<?= sl_gTop('Record payment', '', sl_phoneMayOpen(sl_route('BillingHub')) ? sl_route('BillingHub') : 'menu.php', [['icon' => 'card', 'label' => 'All payments', 'href' => sl_route('Payments')]]) ?>
 <?php if (!$cur): ?>
 <main class="mx-body">
 <form method="get" class="mx-card mx-form">

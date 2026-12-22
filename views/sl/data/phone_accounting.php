@@ -70,15 +70,15 @@ function sl_phoneAccBanking(SwiftAccounting $s, array $dash, string $to): array
     $stmt = $s->query('SELECT st.*, a.name, a.code FROM cdb_acc_statements st JOIN cdb_acc_accounts a ON a.id=st.account_id ORDER BY st.status=\'draft\' DESC, st.end_date DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC) ?: null;
     $stmtLines = $stmt ? $s->query('SELECT COUNT(*) total, SUM(state<>\'unmatched\') matched, COALESCE(SUM(CASE WHEN state=\'unmatched\' THEN amount ELSE 0 END),0) diff FROM cdb_acc_bank_lines WHERE account_id=? AND value_date BETWEEN ? AND ?', [$stmt['account_id'], $stmt['start_date'], $stmt['end_date']])->fetch(PDO::FETCH_ASSOC) : ['total' => 0, 'matched' => 0, 'diff' => 0];
     $unmatchedSum = (int) $s->query("SELECT COALESCE(SUM(amount),0) FROM cdb_acc_bank_lines WHERE state='unmatched'")->fetchColumn();
-    $lines = $s->query("SELECT b.*, a.name bank, sa.name suggested_name, l.description ledger_desc, la.name ledger_account, la.code ledger_code
+    $lines = $s->query("SELECT b.*, a.name bank, sa.name suggested_name, COALESCE(NULLIF(l.memo,''), j.description) ledger_desc, la.name ledger_account, la.code ledger_code
         FROM cdb_acc_bank_lines b JOIN cdb_acc_accounts a ON a.id=b.account_id LEFT JOIN cdb_acc_accounts sa ON sa.id=b.suggested_account
-        LEFT JOIN cdb_acc_lines l ON l.id=b.matched_line LEFT JOIN cdb_acc_accounts la ON la.id=l.account_id
+        LEFT JOIN cdb_acc_lines l ON l.id=b.matched_line LEFT JOIN cdb_acc_journals j ON j.id=l.journal_id LEFT JOIN cdb_acc_accounts la ON la.id=l.account_id
         ORDER BY b.state='unmatched' DESC, b.value_date DESC, b.id DESC LIMIT 6")->fetchAll(PDO::FETCH_ASSOC);
     $unmatched = $s->query("SELECT b.*, a.name bank, sa.name suggested_name, r.contains_text rule_text FROM cdb_acc_bank_lines b JOIN cdb_acc_accounts a ON a.id=b.account_id
         LEFT JOIN cdb_acc_accounts sa ON sa.id=b.suggested_account LEFT JOIN cdb_acc_rules r ON r.account_id=b.suggested_account AND r.active=1 AND b.description LIKE CONCAT('%', r.contains_text, '%')
         WHERE b.state='unmatched' ORDER BY b.value_date DESC LIMIT 8")->fetchAll(PDO::FETCH_ASSOC);
     $rules = $s->query('SELECT r.*, a.name account FROM cdb_acc_rules r JOIN cdb_acc_accounts a ON a.id=r.account_id WHERE r.active=1 ORDER BY r.priority, r.id LIMIT 12')->fetchAll(PDO::FETCH_ASSOC);
-    $transfers = $s->query("SELECT j.id, j.entry_date, j.description, SUM(l.debit) amount FROM cdb_acc_journals j JOIN cdb_acc_lines l ON l.journal_id=j.id WHERE j.status='posted' AND j.source_key LIKE 'transfer%' GROUP BY j.id ORDER BY j.entry_date DESC, j.id DESC LIMIT 8")->fetchAll(PDO::FETCH_ASSOC);
+    $transfers = $s->query("SELECT j.id, j.entry_date, j.description, SUM(l.debit) amount FROM cdb_acc_journals j JOIN cdb_acc_lines l ON l.journal_id=j.id WHERE j.status='posted' AND j.source_key LIKE 'manual:%' AND NOT EXISTS (SELECT 1 FROM cdb_acc_lines x JOIN cdb_acc_accounts xa ON xa.id=x.account_id WHERE x.journal_id=j.id AND xa.detail_type NOT IN ('bank','cash')) GROUP BY j.id ORDER BY j.entry_date DESC, j.id DESC LIMIT 8")->fetchAll(PDO::FETCH_ASSOC);
     return $ov + ['stmt' => $stmt, 'stmtTotal' => (int) ($stmtLines['total'] ?? 0), 'stmtMatched' => (int) ($stmtLines['matched'] ?? 0), 'stmtDiff' => (int) ($stmtLines['diff'] ?? 0), 'unmatchedSum' => $unmatchedSum, 'lines' => $lines, 'unmatchedLines' => $unmatched, 'rules' => $rules, 'transfers' => $transfers];
 }
 

@@ -6,7 +6,9 @@
 if (!isset($d)) { $d = []; }
 $caPhone = !empty($caPhone);
 ?>
-<?= sl_caOpen($caPhone, 'Delivery pricing', '', sl_route('DeliveryRequest')) ?>
+<?php if ($caPhone) require_once CDP_ROOT . '/views/sl/phone/_ca_more.php'; ?>
+<?= $caPhone ? sl_caCss() : '' ?>
+<?= sl_caOpen($caPhone, 'Delivery pricing', '', sl_route('DeliveryRequest'), $caPhone ? sl_caMore([['icon' => 'truck', 'label' => 'My deliveries', 'href' => sl_route('DeliveryDone')]], 'Delivery pricing') : '') ?>
   <?php if (empty($d['available'])): ?>
     <?= sl_mxEmpty('truck', 'Door delivery is not available yet', 'We have not opened delivery to your door. You can still collect your parcels with a pickup code.', 'See my pickup codes', sl_route('PickupCodes')) ?>
 <?= sl_caClose($caPhone) ?>
@@ -49,7 +51,7 @@ $explain = ['zone' => 'One price for each delivery zone.', 'kilometre' => 'Price
       <section class="mx-card cd-tb cd-w">
         <div class="cd-th"><span>Zone</span><span>Includes</span><span><?= $mode === 'zone' ? 'Price' : '' ?></span></div>
         <?php foreach ($d['zones'] as $z): ?>
-        <div class="cd-tr<?= $z['id'] === $lastZone ? ' on' : '' ?>"><span><b><?= h($z['name']) ?></b><?php if ($z['radius'] > 0): ?><small>within <?= h(rtrim(rtrim(number_format($z['radius'], 1), '0'), '.')) ?> km</small><?php endif; ?></span><span><?= h($z['places'] !== '' ? $z['places'] : '—') ?></span><span><?php if ($mode === 'zone'): ?><b><?= h($m($zoneTotal($z['cents']))) ?></b><?php endif; ?></span></div>
+        <div class="cd-tr<?= $z['id'] === $lastZone ? ' on' : '' ?>"><span><b><?= h($z['name']) ?></b><?php if ($z['radius'] > 0): ?><small>within <?= h(rtrim(rtrim(number_format($z['radius'], 1), '0'), '.')) ?> km</small><?php endif; ?></span><span><?= h($z['places'] !== '' ? (!empty($caPhone) ? preg_replace('/\s*,\s*/', ', ', $z['places']) : $z['places']) : '—') ?></span><span><?php if ($mode === 'zone'): ?><b><?= h($m($zoneTotal($z['cents']))) ?></b><?php endif; ?></span></div>
         <?php endforeach; ?>
       </section>
       <?php if ($lastZone && $d['last']['zone'] !== ''): ?><div class="cd-you"><i class="ic ic-sm i-pin" aria-hidden="true"></i><span>Your last delivery went to <b><?= h($d['last']['zone']) ?></b>. An address outside every zone cannot be delivered to yet.</span></div>

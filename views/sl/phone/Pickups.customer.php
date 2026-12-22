@@ -5,6 +5,7 @@
  * own pickups; a card opens pickup_view.php?id=; "Request a pickup" opens pickup_add.php.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once __DIR__ . '/_cmore.php';
 $slPhone['tab'] = 'Menu';
 $rows = (array) ($d['rows'] ?? []);
 $pipe = [];
@@ -30,12 +31,12 @@ $steps = function (array $r) use ($stepLabels): string {
 };
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cship.css')) ?>">
-<?= sl_phoneTop('My pickups', '', ['back' => sl_route('MyAccount')], sl_phoneIcon('help', 'Get help', 'support.php')) ?>
+<?= sl_phoneTop('My pickups', '', ['back' => sl_route('MyAccount')], sl_custMore('My pickups')) ?>
 <main class="mx-body">
 <h2 class="b2-hl">My pickups<span><?= $openN > 0 ? sl_num($openN) . ' coming up.' : 'Nothing booked.' ?></span></h2>
 <section class="b2-ov">
-<div class="b2-ot"><div class="b2-oh"><span class="b2-oi"><i class="ic i-calendar" aria-hidden="true"></i></span><span class="b2-dd">This week</span></div><b><?= sl_num($weekN) ?></b><small>Upcoming pickups</small><div class="b2-of"><em><?= sl_num($openN) ?> open in all</em><a href="<?= h(sl_url(['filter' => 'active', 'when' => 'week', 'page' => null])) ?>" aria-label="Open upcoming pickups"><i class="ic ic-sm i-right" aria-hidden="true"></i></a></div></div>
-<div class="b2-ot"><div class="b2-oh"><span class="b2-oi"><i class="ic i-box" aria-hidden="true"></i></span><span class="b2-dd">This year</span></div><b><?= sl_num($yearN) ?></b><small>Parcels collected</small><div class="b2-of"><em><?php if ($lastYearN > 0): ?><i class="<?= $yearN >= $lastYearN ? '' : 'dn' ?>"><?= $yearN >= $lastYearN ? '↑' : '↓' ?> <?= sl_num(abs($yearN - $lastYearN)) ?></i> vs <?= date('Y') - 1 ?><?php else: ?>since January<?php endif; ?></em><a href="<?= h(sl_url(['filter' => 'warehouse', 'when' => null, 'page' => null])) ?>" aria-label="Open parcels collected"><i class="ic ic-sm i-right" aria-hidden="true"></i></a></div></div>
+<a class="b2-ot" href="<?= h(sl_url(['filter' => 'active', 'when' => 'week', 'page' => null])) ?>"><div class="b2-oh"><span class="b2-oi"><i class="ic i-calendar" aria-hidden="true"></i></span><span class="b2-dd">This week</span></div><b><?= sl_num($weekN) ?></b><small>Upcoming pickups</small><div class="b2-of"><em><?= sl_num($openN) ?> open in all</em><span class="b2-go"><i class="ic ic-sm i-right" aria-hidden="true"></i></span></div></a>
+<a class="b2-ot" href="<?= h(sl_url(['filter' => 'warehouse', 'when' => null, 'page' => null])) ?>"><div class="b2-oh"><span class="b2-oi"><i class="ic i-box" aria-hidden="true"></i></span><span class="b2-dd">This year</span></div><b><?= sl_num($yearN) ?></b><small>Parcels collected</small><div class="b2-of"><em><?php if ($lastYearN > 0): ?><i class="<?= $yearN >= $lastYearN ? '' : 'dn' ?>"><?= $yearN >= $lastYearN ? '↑' : '↓' ?> <?= sl_num(abs($yearN - $lastYearN)) ?></i> vs <?= date('Y') - 1 ?><?php else: ?>since January<?php endif; ?></em><span class="b2-go"><i class="ic ic-sm i-right" aria-hidden="true"></i></span></div></a>
 </section>
 <div class="b2-pipe" aria-label="Pickup stages">
 <?php foreach ([['requested', 'Requested'], ['scheduled', 'Scheduled'], ['collected', 'Collected'], ['warehouse', 'Received']] as [$k, $l]): ?><a class="<?= $d['filter'] === $k ? 'on' : '' ?>" href="<?= h(sl_url(['filter' => $k, 'when' => null, 'page' => null])) ?>"><b><?= sl_num($pipe[$k] ?? 0) ?></b><small><?= h($l) ?></small></a><?php endforeach; ?>
@@ -47,7 +48,7 @@ $steps = function (array $r) use ($stepLabels): string {
 <?php endif; ?>
 <?php foreach ($upcoming as $r): ?>
 <a class="b2-lc" href="pickup_view.php?id=<?= (int) $r['id'] ?>">
-<div class="b2-lch"><span class="b2-oi"><i class="ic i-truck" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r['trk']) ?></b><small><?= (int) $r['items'] ?> parcel<?= $r['items'] === 1 ? '' : 's' ?><?= $r['kg'] !== '—' ? ' · about ' . h($r['kg']) : '' ?></small></span><span class="b2-st <?= h($r['late'] ? 'bad' : ($stAm[$r['stage']] ?? '')) ?>"><?= h($r['late'] ? 'Late' : $r['st']) ?></span></div>
+<div class="b2-lch"><span class="b2-oi"><i class="ic i-truck" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r['trk']) ?></b><small><?= h(implode(' · ', array_filter([(int) $r['items'] > 0 ? (int) $r['items'] . ' parcel' . ((int) $r['items'] === 1 ? '' : 's') : '', $r['kg'] !== '—' ? 'about ' . $r['kg'] : ''])) ?: 'Weighed at collection') ?></small></span><span class="b2-st <?= h($r['late'] ? 'bad' : ($stAm[$r['stage']] ?? '')) ?>"><?= h($r['late'] ? 'Late' : $r['st']) ?></span></div>
 <div class="b2-lcm"><span><small>Collect from</small><b><?= h($r['addr'] . ($r['area'] !== '' ? ', ' . $r['area'] : '')) ?></b></span><span><small>When</small><b><?= h(trim($r['day'] . ' · ' . $r['win'], ' ·')) ?></b></span></div>
 <?= $steps($r + ['requestedAt' => '']) ?>
 <?php if ($r['drv'] !== ''): ?><div class="b2-lcr"><span class="mx-ava"><?= h(sl_initials($r['drv'])) ?></span><span><?= h($r['drv']) ?> · your rider</span></div><?php endif; ?>
@@ -57,7 +58,7 @@ $steps = function (array $r) use ($stepLabels): string {
 <?= sl_mxSec('Past', $d['count'] > count($rows) ? 'See all ' . sl_num($d['count']) : '', sl_url(['filter' => 'all', 'page' => null])) ?>
 <section class="mx-card mx-list">
 <?php foreach ($past as $r): ?>
-<a class="mx-row" href="pickup_view.php?id=<?= (int) $r['id'] ?>"><span class="mx-li"><i class="ic i-<?= $r['stage'] === 'issues' ? 'x' : 'check' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r['trk']) ?> · <?= (int) $r['items'] ?> parcel<?= $r['items'] === 1 ? '' : 's' ?></b><small><?= h($r['day']) ?> · <?= h(strtolower($r['st'])) ?></small></span><span class="mx-rr"><span class="sl-pill <?= h($r['stage'] === 'issues' ? 'plain' : 'delivered') ?>"><?= h($r['stage'] === 'issues' ? 'Not collected' : 'Received') ?></span></span></a>
+<a class="mx-row" href="pickup_view.php?id=<?= (int) $r['id'] ?>"><span class="mx-li"><i class="ic i-<?= $r['stage'] === 'issues' ? 'x' : 'check' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r['trk']) ?><?= (int) $r['items'] > 0 ? ' · ' . (int) $r['items'] . ' parcel' . ((int) $r['items'] === 1 ? '' : 's') : '' ?></b><small><?= h($r['day']) ?> · <?= h(strtolower($r['st'])) ?></small></span><span class="mx-rr"><span class="sl-pill <?= h($r['stage'] === 'issues' ? 'plain' : 'delivered') ?>"><?= h($r['stage'] === 'issues' ? 'Not collected' : 'Received') ?></span></span></a>
 <?php endforeach; ?>
 </section>
 <?php endif; ?>

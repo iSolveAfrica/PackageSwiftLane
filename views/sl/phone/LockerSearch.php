@@ -1,14 +1,17 @@
 <?php
 /** M-Search: Smart search on a phone. $d = views/sl/data/smart_search.php (same GET parameters q, in, cust). */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once __DIR__ . '/_desk.php';
 $slPhone['tab'] = 'Home';
+$slPhone['scripts'][] = 'dataJs/sl/phone/desk_search.js';
 $c = $d['cust'] ?? null;
 $canScan = $user->cdp_hasPermission(['package_intake', 'add_package']);
 $all = $d['counts'] ?? [];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-ops.css')) ?>">
-<?= sl_phoneTop('Smart search', $d['q'] !== '' ? sl_num($d['total']) . ' results' : '', ['back' => sl_route('Main')], !empty($d['canAi']) ? sl_phoneIcon('ai', 'Ask ' . cdp_kingName(), sl_route('StaffAI', $d['q'] !== '' ? ['q' => $d['q']] : [])) : '') ?>
-<main class="mx-body">
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-desk.css')) ?>">
+<?= sl_phoneTop('Smart search', $d['q'] !== '' ? sl_num($d['total']) . ' results' : '', ['back' => sl_route('Main')], sl_deskMore([], ['search'])) ?>
+<main class="mx-body" data-ds-me="<?= (int) $user->uid ?>" data-ds-q="<?= h($d['q'] !== '' && $d['total'] ? $d['q'] : '') ?>">
 <form method="get" action="<?= h(sl_route('LockerSearch')) ?>" role="search" class="mx-formcontents">
 <div class="mx-srch"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q']) ?>" aria-label="Name, phone, locker ID, tracking, AWB" placeholder="Name, phone, locker ID, tracking, AWB" autocomplete="off" enterkeyhint="search"></label><?php if ($canScan): ?><a class="mx-ib" href="<?= h(sl_route('PackageIntake')) ?>" aria-label="Scan"><i class="ic i-scan" aria-hidden="true"></i></a><?php endif; ?></div>
 <?php if ($d['q'] !== '' && $all): ?>
@@ -19,10 +22,10 @@ $all = $d['counts'] ?? [];
 <?php endif; ?>
 </form>
 <?php if ($d['q'] === ''): ?>
-<div class="mx-sec"><h2>Try searching</h2></div>
+<div class="mx-sec"><h2>What you can search</h2></div>
 <section class="mx-card mx-list">
-<?php foreach ($d['tips'] ?? [] as [$tq, $tl]): ?>
-<a class="mx-row" href="<?= h(sl_route('LockerSearch', ['q' => $tq])) ?>"><span class="mx-li"><i class="ic i-search" aria-hidden="true"></i></span><span class="mx-rm"><b>“<?= h($tq) ?>”</b><small><?= h(ucfirst($tl)) ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
+<?php foreach ([['box', 'A parcel', 'Tracking number or AWB'], ['users', 'A customer', 'Name, phone or email'], ['key', 'A locker', 'Locker number'], ['layers', 'A consolidation', 'Its number, or a parcel inside it'], ['grid', 'A page', 'For example “held parcels”']] as [$ti, $tt, $ts]): ?>
+<div class="mx-row"><span class="mx-li"><i class="ic i-<?= $ti ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($tt) ?></b><small><?= h($ts) ?></small></span></div>
 <?php endforeach; ?>
 </section>
 <?php else: ?>
@@ -53,4 +56,5 @@ $all = $d['counts'] ?? [];
 <?php if (!empty($d['canAi'])): ?><a class="mx-btn sec" href="<?= h(sl_route('StaffAI', ['q' => $d['q']])) ?>"><i class="ic ic-sm i-ai" aria-hidden="true"></i>Ask <?= h(cdp_kingName()) ?></a><?php endif; ?>
 <?php endif; ?>
 <?php endif; ?>
+<div class="v2-rest" data-ds-recent hidden><div class="mx-sec"><h2>Recent searches</h2><button type="button" class="mx-lnk" data-ds-clear>Clear</button></div><section class="mx-card mx-list" data-ds-list></section></div>
 </main>

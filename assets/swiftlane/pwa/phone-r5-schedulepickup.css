@@ -1,0 +1,18 @@
+/* Staff book a home pickup (views/sl/phone/SchedulePickup.staff.php), on top of phone-r2.css. Design tokens only. */
+.r5-list{display:flex;flex-direction:column;gap:14px}
+.r5-p{display:flex;flex-direction:column;gap:12px}
+.r5-p+.r5-p{padding-top:14px;border-top:1px solid var(--line)}
+.r5-p [data-r5-rm][hidden]{display:none}
+body.mx-page .mx .r5-p .v2-bkh{min-height:44px;margin:0}
+body.mx-page .mx .r5-form .mx-two>.mx-f{justify-content:flex-start}
+body.mx-page .mx .r5-form .mx-rm.r5-wrap small{white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+body.mx-page .mx .r5-form .r2-who.is-invalid{border-color:var(--red-ink)}
+body.mx-page .mx .r5-form #r5-wins.is-invalid{outline:1px solid var(--red-ink);outline-offset:6px;border-radius:14px}
+body.mx-page .mx .r5-form .r5-lk{display:flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:inherit;font:600 calc(13px*var(--ts,1)) var(--font);text-decoration:underline;text-underline-offset:3px;text-align:left}
+body.mx-page .mx .r5-form #r5-noaddr[hidden]{display:none}
+.v2-sheet [data-r2-found] .r5-on{color:var(--green-ink);flex:none}
+body.mx-page .mx .r5-form textarea.mx-in{min-height:88px;padding:12px 14px;line-height:1.45;resize:vertical}
+body.mx-page .mx .r5-form .mx-tg .mx-rm small{white-space:normal;overflow:visible}
+.r5-full{margin:0;overflow-wrap:anywhere}
+.r5-full[hidden]{display:none}
+body.mx-page .mx .r5-form button.r2-who{font-size:calc(16px*var(--ts,1));height:auto;padding-top:8px;padding-bottom:8px;overflow-wrap:anywhere}

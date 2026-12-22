@@ -104,31 +104,39 @@ if (CDP_APP_MODE_DEMO === true) {
                     $dataAddresses = array(
                         'address_id' =>  cdp_sanitize($_POST["address_id"][$count]),
                         'address' =>  cdp_sanitize($_POST["address"][$count]),
-                        'country' =>  cdp_sanitize($_POST["country"][$count]),
-                        'city' =>  cdp_sanitize($_POST["city"][$count]),
-                        'state' =>  cdp_sanitize($_POST["state"][$count]),
+                        'country' =>  (int) ($_POST["country"][$count] ?? 0),
+                        'city' =>  (int) ($_POST["city"][$count] ?? 0),
+                        'state' =>  (int) ($_POST["state"][$count] ?? 0),
                         'postal' =>  cdp_sanitize($_POST["postal"][$count])
                     );
 
-                    cdp_updateRecipientAddress($dataAddresses);
+                    // A stored city that is missing from the list arrives empty: keep it while country and region are unchanged.
+                    $old = sl_row('SELECT country, state, city FROM cdb_recipients_addresses WHERE id_addresses = :a', [':a' => (int) $_POST["address_id"][$count]]);
+                    if ($old && !$dataAddresses['city'] && (int) $old->country === $dataAddresses['country'] && (int) $old->state === $dataAddresses['state']) {
+                        $dataAddresses['city'] = (int) $old->city;
+                    }
+                    if (!cdp_updateRecipientAddress($dataAddresses)) $addressFailed = true;
                 } else {
 
                     $dataAddresses = array(
                         'recipient_id' =>   $recipientId,
                         'address' =>  cdp_sanitize($_POST["address"][$count]),
-                        'country' =>  cdp_sanitize($_POST["country"][$count]),
-                        'city' =>  cdp_sanitize($_POST["city"][$count]),
-                        'state' =>  cdp_sanitize($_POST["state"][$count]),
+                        'country' =>  (int) ($_POST["country"][$count] ?? 0),
+                        'city' =>  (int) ($_POST["city"][$count] ?? 0),
+                        'state' =>  (int) ($_POST["state"][$count] ?? 0),
                         'postal' =>  cdp_sanitize($_POST["postal"][$count])
                     );
 
-                    cdp_insertAddressRecipient($dataAddresses);
+                    if (!cdp_insertAddressRecipient($dataAddresses)) $addressFailed = true;
                 }
             }
         }
 
 
-        if ($update) {
+        if ($update && !empty($addressFailed)) {
+            $response['status'] = 'error';
+            $response['message'] = 'The contact details were saved, but an address was not. Check the addresses and save again.';
+        } elseif ($update) {
             $response['status'] = 'success';
             $response['message'] = $lang['message_ajax_success_updated'];
         } else {

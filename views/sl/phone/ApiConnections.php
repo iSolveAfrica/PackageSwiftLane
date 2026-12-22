@@ -5,6 +5,7 @@
  * (ajax/sl/api_connections_ajax.php op=save / toggle / test). Secrets are only ever shown masked.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once CDP_ROOT . '/views/sl/data/dev_phone.php'; // sl_phSetMore(): the "..." sheet of the settings screens
 $ajax = 'ajax/sl/api_connections_ajax.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
@@ -19,7 +20,7 @@ $c = $d['cur'];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-settings.css')) ?>">
 <?php if (!$detail): ?>
-<?= sl_phoneTop('API connections', (int) $d['conN'] . ' of ' . (int) $d['allN'] . ' connected', ['back' => sl_route('SettingsHub')], sl_phoneIcon('activity', 'Live API traffic', sl_route('ApiTraffic'))) ?>
+<?= sl_phoneTop('API connections', (int) $d['conN'] . ' of ' . (int) $d['allN'] . ' connected', ['back' => sl_route('SettingsHub')], sl_phSetMore('Open the full page', '', sl_navAllowed(['view_api_logs', 'manage_api_settings'], []) ? [['icon' => 'activity', 'label' => 'Live API traffic', 'href' => sl_route('ApiTraffic')]] : [])) ?>
 <main class="mx-body">
 <?php if ($d['warnN']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= (int) $d['warnN'] ?> connection<?= $d['warnN'] > 1 ? 's need' : ' needs' ?> attention: a failed check or switched off.</span></div><?php endif; ?>
 <?php foreach ($d['groups'] as $g): ?>
@@ -45,7 +46,7 @@ $c = $d['cur'];
 <?php endforeach; ?>
 </section>
 <?php if ($c['hasSwitch']): ?>
-<section class="mx-card mx-tgs"><?= sl_mxToggle('Use this connection', 'Switch off to stop using it without deleting the keys', (bool) $c['on'], $ajax, '', ['op' => 'toggle', 'provider' => $c['k']], !$d['canEdit']) ?></section>
+<section class="mx-card mx-tgs ph-wrap"><?= sl_mxToggle('Use this connection', 'Switch off to stop using it without deleting the keys', (bool) $c['on'], $ajax, '', ['op' => 'toggle', 'provider' => $c['k']], !$d['canEdit']) ?></section>
 <?php endif; ?>
 </main>
 <div class="mx-foot ph-foot"><div class="mx-btns"><button class="mx-btn sec" type="button" data-sl-action="<?= h($ajax) ?>" data-p-op="test" data-p-provider="<?= h($c['k']) ?>" data-sl-reload>Test connection</button><?php if ($d['canEdit']): ?><button class="mx-btn" type="submit">Save</button><?php endif; ?></div></div>

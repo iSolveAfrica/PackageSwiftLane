@@ -4,26 +4,21 @@
  * sl_customersData): tiles, status counts, search (q), filter, page. Rows open the customer profile.
  */
 require_once CDP_ROOT . '/views/sl/data/phone_people.php';
+require_once __DIR__ . '/_g.php';
 $slPhone['nav'] = 'staff';
 $st = $d['status'] ?? ['active' => 0, 'quiet' => 0, 'new' => 0, 'blocked' => 0];
-$spark = function (array $vals): string {
-    $vals = array_slice(array_values($vals), -12);
-    $mx = max(1, max($vals ?: [0]));
-    $out = '';
-    foreach ($vals as $i => $v) $out .= '<i class="' . ($i === count($vals) - 1 ? 'now' : '') . '" style="height:' . max(8, (int) round($v / $mx * 100)) . '%"></i>';
-    return $out;
-};
 $newKpi = null;
 foreach ($d['kpi'] ?? [] as $k) if ($k['key'] === 'new') $newKpi = $k;
 $segs = [['all', 'All', $d['total'] ?? 0], ['active', 'Active', $st['active']], ['quiet', 'Quiet', $st['quiet']], ['new', 'New', $st['new']], ['blocked', 'Blocked', $st['blocked']]];
 $canScan = $user->cdp_hasPermission(['package_intake', 'add_package']);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-people.css')) ?>">
-<?= sl_phoneTop('Customers', sl_num($d['total'] ?? 0) . ' accounts', ['back' => 'menu.php'], sl_phoneIcon('download', 'Export customers (CSV)', sl_url(['export' => 'csv']))) ?>
+<?= sl_gTop('Customers', '', 'menu.php', [['icon' => 'download', 'label' => 'Export customers', 'sub' => 'CSV file of this list', 'href' => sl_url(['export' => 'csv']), 'attrs' => 'download']]) ?>
 <main class="mx-body">
 <section class="mx-k c2">
-  <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-users" aria-hidden="true"></i></span><small>New this month</small></div><b><?= sl_num($d['newM'] ?? 0) ?></b><?php if ($newKpi): ?><em class="<?= strpos($newKpi['sub'], '▲') === 0 ? 'up' : (strpos($newKpi['sub'], '▼') === 0 ? 'down' : '') ?>"><?= h(trim(str_replace(['▲', '▼'], '', $newKpi['sub']))) ?></em><?php endif; ?><div class="mx-sp" aria-hidden="true"><?= $spark(array_column($d['months'] ?? [], 'v')) ?></div></div>
-  <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-clock" aria-hidden="true"></i></span><small>Ships every</small></div><b><?= h($d['shipEvery'] ?? '—') ?></b><em>active per month</em><div class="mx-sp" aria-hidden="true"><?= $spark($d['activeSeries'] ?? []) ?></div></div>
+<?php $up = $newKpi ? (string) $newKpi['sub'] : ''; ?>
+  <?= sl_gKpi('users', 'New this month', sl_num($d['newM'] ?? 0), ['note' => trim(str_replace(['▲', '▼'], '', $up)), 'tone' => strpos($up, '▲') === 0 ? 'up' : (strpos($up, '▼') === 0 ? 'down' : ''), 'spark' => array_slice(array_column($d['months'] ?? [], 'v'), -12)]) ?>
+  <?= sl_gKpi('clock', 'Ships every', (string) ($d['shipEvery'] ?? '—'), ['spark' => array_slice(array_values($d['activeSeries'] ?? []), -12)]) ?>
 </section>
 <form class="mx-srch" method="get" action="customers_list.php" role="search">
   <?php if (($d['filter'] ?? 'all') !== 'all'): ?><input type="hidden" name="filter" value="<?= h($d['filter']) ?>"><?php endif; ?>

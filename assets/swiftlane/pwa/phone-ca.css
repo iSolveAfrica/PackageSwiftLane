@@ -1,0 +1,73 @@
+/* Customer phone screens, first half (views/sl/phone/_ca_more.php). Additions to the design's own stylesheet. */
+/* Mr. GEE is one tap away in the app bar or the More sheet; his bubble shows only when an answer is waiting. */
+body.mx-page:has(.mx-fab) .kc{--kc-bottom:calc(166px + env(safe-area-inset-bottom))}
+.b3-mini button{min-height:44px}
+.ca-lb{font-weight:600}
+.mx-list>button.mx-row,.v2-res button.mx-row{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+[data-cm-list] .mx-row,[data-cm-recent] .mx-row{padding-right:10px}
+/* status words keep their colour on the phone (phone-v2.css .mx .sl-pill greys them) */
+/* 44px to touch, the drawn size unchanged */
+.mx-sec{align-items:center}
+.mx-sec a,.mx-sec>button.mx-lnk{min-width:44px;justify-content:flex-end;min-height:44px;margin:-6px 0;padding-left:12px}
+.b3-of{padding-right:0;padding-block:0}
+.b3-of a{width:44px;height:44px;border:6px solid transparent;background-clip:padding-box}
+.b3-rng{padding:0 3px}
+.b3-rng button{min-height:44px;border-block:5px solid transparent;background-clip:padding-box}
+.b3-pl a{min-height:44px}
+.b3-cap a{display:inline-block;padding:15px 0;margin:-15px 0}
+/* small additions of these screens */
+.ca-lch{color:inherit;text-decoration:none;min-height:44px}
+.ca-more summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 14px;font-size:calc(14px*var(--ts,1));font-weight:500;cursor:pointer;list-style:none}
+.ca-more summary::-webkit-details-marker{display:none}
+.ca-more[open] summary .ic{transform:rotate(180deg)}
+.ca-form{display:contents}
+.ca-file{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+label.b3-gh{position:relative;cursor:pointer}
+label.b3-gh:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.gee-pn[hidden],.pc-chat[hidden],#hp-human[hidden],#hp-solved[hidden]{display:none!important}
+.gee-top .mx-ttl small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gee-av .ic{width:50%;height:50%}
+.ca-chats{padding:0 14px 10px}
+.ca-chats button{min-height:44px}
+/* touch areas */
+.b1-pf a,.b1-lk,.b3-mini.wide button,.b3-x{min-height:44px}
+.b1-shd a{min-height:44px;margin:-6px 0;padding-left:12px}
+.b2-lock a,.pc-chip.lk{min-height:44px}
+.b2-of a{width:44px;height:44px;margin:-7px -7px -7px 0;border:7px solid transparent;background-clip:padding-box}
+a.b2-st{height:auto;min-height:44px;padding:0 14px;border-radius:999px}
+a.mx-lnk{display:inline-block;padding:14px 0;margin:-14px 0}
+.b3-ls a{min-height:44px}
+.b3-mxr button.sl-chk{width:44px;height:44px;border:8px solid transparent;border-radius:17px;background-clip:padding-box!important;margin:0}
+.b3-mxr button.sl-chk:not(.on){background:linear-gradient(var(--card),var(--card)) content-box,linear-gradient(var(--line-2),var(--line-2)) padding-box!important;padding:1.5px;background-clip:content-box,padding-box!important}
+.b3-mxr button.sl-chk.on{border-color:transparent}
+.slv-say,.slv-say-set{min-height:44px;min-width:44px}
+.mx-comp .slv-mic,.mx-comp .slv-talk{width:44px;height:44px;flex:none}
+.b3-mini.wide button[disabled].on{opacity:1}
+.b1-pch small{white-space:normal}
+.pc-chat .bub.me small{color:inherit;opacity:.75}
+.mx-comp .slv-talk:not(.slv-swap){width:44px;height:44px}
+.b1-2>*,.b1-2 select{min-width:0;max-width:100%}
+.b1-2 select{width:100%;text-overflow:ellipsis}
+.v2-tl{display:inline-flex;align-items:center;gap:6px}
+.b2-rc button.on[disabled]{opacity:1}
+/* dark theme */
+body.mx-page .mx.dk .b3-mxr button.sl-chk.on{background:var(--ink);border-color:transparent;color:var(--inverse)}
+body.mx-page .mx.dk:has(.b1-trk) .mx-ttl h1{text-shadow:none}
+.b1-dlv-r .mx-rm small{white-space:normal}
+.ca-a{display:inline-block;padding:14px 0;margin:-14px 0}
+.cd-bf a,.mx-note a{display:inline-block;padding:14px 0;margin:-14px 0}
+.mx:not(.dk) .cd-eta span:first-child b{color:#FFC33D}
+.mx:not(.dk) .ca-a{color:var(--accent-ink,#8a5a00)}
+/* create shipment: item rows are data, only the first line of the table is a heading */
+[data-pns-rows] .b1-tr{background:var(--card);border-top:1px solid var(--line);font-size:calc(13px*var(--ts,1));color:var(--ink);text-transform:none;letter-spacing:0;font-weight:400;min-height:48px;padding:2px 14px}
+.mx.mx.mx [data-pns-rows] .b1-x.pc-x{width:44px!important;height:44px!important;min-height:44px;margin:0 -8px 0 -4px}
+.b1-dd>div input:focus-visible,.b1-dd>div textarea:focus-visible,.b1-dd>div select:focus-visible{outline:0}
+/* large text (160 and 200%): let rows wrap instead of squeezing words */
+:is(.ts160,.ts200) .ca-st{flex-direction:column;align-items:stretch;gap:8px;display:flex!important}
+:is(.ts160,.ts200) .ca-st li{flex:none;width:100%;text-align:left;align-items:flex-start}
+:is(.ts160,.ts200) .ca-st li::before,:is(.ts160,.ts200) .ca-st li::after{display:none}
+.mx.mx.mx:not(.dk) .cd-eta span:first-child b{color:#FFC33D}
+:is(.ts160,.ts200) :is(.pc-ck-row,.pc-btnrow,.b1-ah){flex-wrap:wrap}
+:is(.ts160,.ts200) :is(.pc-ck-row>.mx-rm,.pc-btnrow>.mx-rm,.b1-ah>div){flex:1 1 60%!important;min-width:0}
+.tsx button[data-sl-open]>small{font-size:calc(12.5px*var(--ts,1));font-family:var(--font)}
+.b3-ud{position:relative}.b3-ud::before{content:"";position:absolute;inset:-8px}

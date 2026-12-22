@@ -6,6 +6,7 @@
  * SLRouteMap (assets/swiftlane/route-map.js: Google / OpenStreetMap tiles from Settings, schematic fallback).
  */
 if (!defined('SL_NB_SCRIPTS')) define('SL_NB_SCRIPTS', ['assets/swiftlane/route-map.js', 'dataJs/sl/phone_nb.js']);
+require_once CDP_ROOT . '/helpers/sl_phone_tools.php';
 if (!function_exists('sl_nbSpark')) {
 
     /** Twelve bars for a KPI tile (.mx-sp). Empty when there is nothing to draw. */
@@ -37,7 +38,7 @@ if (!function_exists('sl_nbSpark')) {
             . $row('search', 'Smart search', sl_route('LockerSearch'))
             . $row('bell', 'Notifications', sl_route('Notifications'));
         if (function_exists('sl_navAllowed') && sl_navAllowed('ai:use', [])) $out .= $row('ai', 'Ask ' . (function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE'), sl_route('StaffAI'));
-        $out .= $row('more', 'Full menu', 'menu.php');
+        $out .= $row('more', 'Full menu', sl_phoneMenuUrl());
         $out .= '<button type="button" class="mx-row nb-sharebtn" data-mx-share="" data-title="' . h($shareTitle) . '" aria-label="Share this screen"><span class="mx-li"><i class="ic i-send" aria-hidden="true"></i></span><span class="mx-rm"><b>Share</b></span></button></section>';
         return $out;
     }
@@ -56,13 +57,13 @@ if (!function_exists('sl_nbSpark')) {
                 . '<path d="M0 118 Q 45 112 90 118 T 180 118 T 270 118 T 360 118 V140 H0Z" fill="#D7DFE2"/>'
                 . '<rect x="292" y="34" width="26" height="36" rx="2" fill="#F7F5F1" stroke="#161615" stroke-width="1.4"/><rect x="298" y="40" width="14" height="6" fill="#161615"/>'
                 . '<path d="M30 70 H336 L 322 112 H52 Z" fill="#34322D"/><path d="M30 70 H336 L333 80 H34Z" fill="#B23B2E"/>';
-            $colors = ['#2F7FC8', '#D9792B', '#0EAD78', '#7A5FBF', '#C98A2B', '#161615'];
+            $colors = ['#2F7FC8', '#F6AD00', '#0EAD78', '#7A5FBF', '#C98A2B', '#161615'];
             for ($b = 1; $b <= 12; $b++) {
                 $x = 60 + ($b - 1) * 19;
                 $n = (int) ($bays[$b] ?? 0);
                 $stack = $n > 0 ? min(3, (int) ceil($n / $peak * 3)) : 0;
                 for ($t = 0; $t < $stack; $t++) {
-                    $svg .= '<rect data-nb-bay="' . $b . '" x="' . $x . '" y="' . (58 - 12 * $t) . '" width="17" height="11" rx="1.5" fill="' . ($b === $sel ? '#D9792B' : $colors[($b + $t) % 6]) . '" fill-opacity=".85"' . ($b === $sel ? ' stroke="#161615" stroke-width="1.2"' : '') . '/>';
+                    $svg .= '<rect data-nb-bay="' . $b . '" x="' . $x . '" y="' . (58 - 12 * $t) . '" width="17" height="11" rx="1.5" fill="' . ($b === $sel ? '#F6AD00' : $colors[($b + $t) % 6]) . '" fill-opacity=".85"' . ($b === $sel ? ' stroke="#161615" stroke-width="1.2"' : '') . '/>';
                 }
                 if ($stack === 0) $svg .= '<rect data-nb-bay="' . $b . '" x="' . $x . '" y="58" width="17" height="11" rx="1.5" fill="none" stroke="#A9A8A2" stroke-width="1" stroke-dasharray="2 2"/>';
                 $svg .= '<text x="' . ($x + 8) . '" y="104" text-anchor="middle" font-size="8" fill="#F7F5F1" ' . $font . '>' . $b . '</text>';
@@ -79,7 +80,7 @@ if (!function_exists('sl_nbSpark')) {
             $n = (int) ($bays[$p] ?? 0);
             $op = $n > 0 ? round(0.3 + 0.55 * $n / $peak, 2) : 0;
             $on = $p === $sel;
-            $svg .= '<g data-nb-bay="' . $p . '"><rect x="' . $x . '" y="48" width="16" height="44" rx="3" fill="' . ($on ? '#D9792B' : '#161615') . '" fill-opacity="' . ($on ? '0.85' : $op) . '" stroke="' . ($on ? '#D9792B' : '#A9A8A2') . '" stroke-width="' . ($on ? 2 : 1) . '"/>'
+            $svg .= '<g data-nb-bay="' . $p . '"><rect x="' . $x . '" y="48" width="16" height="44" rx="3" fill="' . ($on ? '#F6AD00' : '#161615') . '" fill-opacity="' . ($on ? '0.85' : $op) . '" stroke="' . ($on ? '#F6AD00' : '#A9A8A2') . '" stroke-width="' . ($on ? 2 : 1) . '"/>'
                 . '<text x="' . ($x + 8) . '" y="74" text-anchor="middle" font-size="9" font-weight="600" fill="' . ($n > 0 || $on ? '#fff' : '#6F6B63') . '" ' . $font . '>' . $p . '</text></g>';
         }
         return $svg . '<text x="300" y="120" font-size="9" fill="#6F6B63" ' . $font . '>Nose</text><text x="44" y="120" font-size="9" fill="#6F6B63" ' . $font . '>Tail</text></svg>';

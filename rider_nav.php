@@ -17,4 +17,10 @@ if ($d['stop'] && $d['stop']['state'] === 'done') {
     header('Location: ' . $d['stop']['donePage']);
     exit;
 }
+// The planner's arrival time for this stop, when dispatch planned today's route.
+if ($d['stop'] && $d['stop']['src'] === 'request' && is_file(CDP_ROOT . '/helpers/route_planner.php')) {
+    require_once 'views/sl/data/riders.php';
+    $rv = sl_driverAppData($user, $core)['rv'] ?? null;
+    foreach ($rv['stops'] ?? [] as $st) if ($st['request_id'] === (int) $d['stop']['id'] && $st['open'] && $st['eta'] !== '') $d['plan'] = ['eta' => $st['eta'], 'late' => $st['late'], 'window' => $st['window'], 'seq' => $st['seq'], 'of' => count($rv['stops'])];
+}
 sl_render('RiderNav', sl_mxPage(['id' => 'drvapp', 'title' => 'Navigate', 'board' => 'RiderOps', 'plain' => true, 'scripts' => ['dataJs/sl/rider_map.js']]), $d);

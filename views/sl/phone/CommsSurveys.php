@@ -7,7 +7,8 @@
  * survey form needs the question builder, which is on the full page.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
-$slPhone['tab'] = 'Inbox';
+$slPhone['tab'] = 'Menu';
+include_once __DIR__ . '/_na_more.php';
 $slPhone['scripts'][] = 'dataJs/sl/phone/na.js';
 $here = $d['here'];
 $tab = $d['tab'];
@@ -21,20 +22,24 @@ $fmt = fn($v, $dec = 1) => $v === null ? '—' : number_format((float) $v, $dec)
 $s = $d['settings'];
 $ir = $d['inviteRules'];
 $irOn = array_keys(array_filter($ir));
+$spk = $R ? array_slice($R['trend'] ?? [], -8) : [];
 $periodNames = ['7' => '7 days', '30' => '30 days', '90' => 'Quarter', '365' => '12 months'];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-na.css')) ?>">
-<?= sl_phoneTop('Surveys', $d['preset'] === 'custom' ? h($d['from']) . ' – ' . h($d['to']) : ($d['presets'][$d['preset']] ?? ''), ['back' => sl_route('CommsHub')], $tab === 'results' && $k['answered'] ? sl_phoneIcon('download', 'Export CSV', $exportUrl) : sl_phoneIcon('more', 'More actions', '#more')) ?>
+<?= sl_phoneTop('Surveys', $d['preset'] === 'custom' ? h($d['from']) . ' – ' . h($d['to']) : ($d['presets'][$d['preset']] ?? ''), ['back' => sl_route('CommsHub')], $tab === 'results' && $k['answered'] && cdp_canExportData() ? sl_phoneIcon('download', 'Export CSV', $exportUrl) : na_more([
+    ['icon' => 'bolt', 'label' => 'Automations', 'href' => sl_route('CommsAutomations')],
+    ['icon' => 'inbox', 'label' => 'Outbox', 'href' => sl_route('CommsOutbox')],
+])) ?>
 <main class="mx-body">
 <?php $naTab = 'commssurveys'; include __DIR__ . '/_na_nav.php'; ?>
 <?php if (empty($d['ready'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The survey tables could not be created. The database user needs the CREATE privilege once.</span></div><?php else: ?>
 <?php if (!empty($d['badDates'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Those dates were not understood · showing the last 30 days.</span></div><?php endif; ?>
-<?php if (empty($d['engineOn'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-pause" aria-hidden="true"></i><span>Automatic messages are paused in <a href="<?= h(sl_route('CommsSettings')) ?>">Settings</a>, so no invitation goes out.</span></div><?php endif; ?>
+<?php if (empty($d['engineOn'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-pause" aria-hidden="true"></i><span>Automatic messages are paused in <?php if (sl_phoneMayOpen(sl_route('CommsSettings'))): ?><a class="na-inl" href="<?= h(sl_route('CommsSettings')) ?>">Settings</a><?php else: ?>the message settings<?php endif; ?>, so no invitation goes out.</span></div><?php endif; ?>
 <section class="mx-k c2" aria-label="Results">
-<?= sl_mxKpi('check', 'Answered', sl_num((int) $k['answered']), $k['rate'] !== null ? $fmt($k['rate'], 0) . '% of ' . sl_num((int) $k['sent']) . ' sent' : ($k['sent'] ? sl_num((int) $k['sent']) . ' sent' : '')) ?>
-<?= sl_mxKpi('star', 'Average rating', $k['avg'] !== null ? $fmt($k['avg'], 2) : '—', $k['avg'] !== null ? 'out of 5' : '') ?>
-<?= sl_mxKpi('thumb', 'Satisfied (CSAT)', $k['csat'] !== null ? $fmt($k['csat'], 0) . '%' : '—', $k['csat'] !== null ? 'rated 4 or 5' : '', $k['csat'] !== null && $k['csat'] >= 80 ? 'up' : '') ?>
-<?= sl_mxKpi('trend', 'Net Promoter Score', $k['nps'] !== null ? ($k['nps'] > 0 ? '+' : '') . (int) $k['nps'] : '—', $k['nps'] !== null ? (int) $k['unhappy'] . ' unhappy · ' . (int) $k['nps_n'] . ' asked' : ((int) $k['unhappy'] ? (int) $k['unhappy'] . ' unhappy' : ''), $k['unhappy'] ? 'down' : ($k['nps'] !== null && $k['nps'] > 0 ? 'up' : '')) ?>
+<?= na_kpi('check', 'Answered', sl_num((int) $k['answered']), array_column($spk, 'answered'), $k['rate'] !== null ? $fmt($k['rate'], 0) . '% of ' . sl_num((int) $k['sent']) . ' sent' : ($k['sent'] ? sl_num((int) $k['sent']) . ' sent' : '')) ?>
+<?= na_kpi('star', 'Average rating', $k['avg'] !== null ? $fmt($k['avg'], 2) : 'No answers', [], $k['avg'] !== null ? 'out of 5' : '') ?>
+<?= na_kpi('thumb', 'Satisfied (CSAT)', $k['csat'] !== null ? $fmt($k['csat'], 0) . '%' : 'No answers', [], $k['csat'] !== null ? 'rated 4 or 5' : '', '', false, $k['csat'] !== null && $k['csat'] >= 80 ? 'up' : '') ?>
+<?= na_kpi('trend', 'Net Promoter Score', $k['nps'] !== null ? ($k['nps'] > 0 ? '+' : '') . (int) $k['nps'] : 'No answers', [], $k['nps'] !== null ? (int) $k['unhappy'] . ' unhappy · ' . (int) $k['nps_n'] . ' asked' : ((int) $k['unhappy'] ? (int) $k['unhappy'] . ' unhappy' : ''), '', false, $k['unhappy'] ? 'down' : ($k['nps'] !== null && $k['nps'] > 0 ? 'up' : '')) ?>
 </section>
 <nav class="mx-seg" aria-label="Section">
 <a class="<?= $tab === 'results' ? 'on' : '' ?>" href="<?= h($link(['tab' => 'results'])) ?>"<?= $tab === 'results' ? ' aria-current="true"' : '' ?>>Results</a>
@@ -44,7 +49,7 @@ $periodNames = ['7' => '7 days', '30' => '30 days', '90' => 'Quarter', '365' => 
 
 <?php if ($tab === 'results'): ?>
 <div class="mx-chips">
-<?php foreach ($periodNames as $pk => $pl): $on = $d['preset'] === $pk; ?><a class="<?= $on ? 'on' : '' ?>" href="<?= h($link(['tab' => 'results', 'range' => $pk, 'from' => null, 'to' => null])) ?>"<?= $on ? ' aria-current="true"' : '' ?>><?= h($pl) ?></a><?php endforeach; ?>
+<?php foreach ($periodNames as $pk => $pl): $on = (string) $d['preset'] === (string) $pk; ?><a class="<?= $on ? 'on' : '' ?>" href="<?= h($link(['tab' => 'results', 'range' => $pk, 'from' => null, 'to' => null])) ?>"<?= $on ? ' aria-current="true"' : '' ?>><?= h($pl) ?></a><?php endforeach; ?>
 <?php if ($d['preset'] === 'custom'): ?><a class="on" href="<?= h($link(['tab' => 'results', 'range' => '30', 'from' => null, 'to' => null])) ?>"><?= h($d['from'] . ' – ' . $d['to']) ?> ×</a><?php endif; ?>
 <?php if (count($d['forms']) > 1): ?><?php if ($d['formId']): $fName = ''; foreach ($d['forms'] as $f) { if ($f['id'] === $d['formId']) { $fName = $f['name']; } } ?><a class="on" href="<?= h($link(['tab' => 'results', 'form' => null])) ?>"><?= h($fName) ?> ×</a><?php else: ?><span>Every survey</span><?php endif; ?><?php endif; ?>
 </div>
@@ -118,7 +123,6 @@ $periodNames = ['7' => '7 days', '30' => '30 days', '90' => 'Quarter', '365' => 
 </div>
 </form>
 <?php endif; ?>
-<div class="mx-btns"><?php if ($d['canEdit']): ?><a class="mx-btn" href="<?= h(sl_url(['view' => 'web', 'tab' => 'forms'])) ?>"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New survey</a><?php endif; ?><a class="mx-btn sec" href="<?= h($d['automationsUrl'] ?? sl_route('CommsAutomations')) ?>">Automations</a><?php if ($tab === 'results' && (int) $k['answered']): ?><a class="mx-btn sec" href="<?= h($exportUrl) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>CSV</a><?php endif; ?></div>
+<div class="mx-btns"><?php if ($d['canEdit']): ?><a class="mx-btn" href="<?= h(sl_url(['view' => 'web', 'tab' => 'forms'])) ?>"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New survey</a><?php endif; ?><a class="mx-btn sec" href="<?= h($d['automationsUrl'] ?? sl_route('CommsAutomations')) ?>">Automations</a><?php if ($tab === 'results' && (int) $k['answered'] && cdp_canExportData()): ?><a class="mx-btn sec" href="<?= h($exportUrl) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>CSV</a><?php endif; ?></div>
 <?php endif; ?>
-<?php include __DIR__ . '/_na_more.php'; ?>
 </main>

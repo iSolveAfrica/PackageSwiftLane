@@ -7,6 +7,7 @@
 $t = (array) ($d['ticket'] ?? []);
 $id = (int) ($t['id'] ?? 0);
 $msgs = (array) ($t['messages'] ?? []);
+require_once __DIR__ . '/_cmore.php';
 $slPhone['nav'] = 'none';
 $cmShare = 'Support request #' . (string) ($t['ref'] ?? '');
 $who = $t['assignee'] !== '' ? $t['assignee'] : 'our team';
@@ -15,7 +16,7 @@ $opened = 'Opened ' . $t['created'] . ($t['solved'] ? ' · solved' : ($t['assign
 $fileIcon = fn(string $mime) => strpos($mime, 'image/') === 0 ? 'Photo' : (strpos($mime, 'pdf') !== false ? 'PDF' : 'File');
 $kb = fn(int $n) => $n > 1048576 ? number_format($n / 1048576, 1) . ' MB' : max(1, (int) round($n / 1024)) . ' KB';
 ?>
-<?= sl_phoneTop('Request #' . $t['ref'], $sub, ['back' => 'support.php?view=requests'], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_phoneTop('Request #' . $t['ref'], $sub, ['back' => 'support.php?view=requests'], sl_custMore($cmShare, [], true)) ?>
 <main class="mx-body" id="tk-scroll">
 <section class="b3-cd b3-tkt"><div class="b3-tkh"><span class="b3-st <?= h($t['cls']) ?>"><?= h($t['status']) ?></span><span class="b3-st"><?= h($t['category']) ?></span><?php if ($t['about'] !== ''): ?><?php $lk = $t['links'][0]; ?><a class="mono" href="<?= h($lk['url'] ?? '#') ?>"><?= h($t['about']) ?></a><?php endif; ?></div>
 <b><?= h($t['subject']) ?></b><small><?= h($opened) ?></small></section>
@@ -36,7 +37,6 @@ $kb = fn(int $n) => $n > 1048576 ? number_format($n / 1048576, 1) . ' MB' : max(
 <?php elseif ($t['rating'] !== null): ?>
 <section class="b3-rate"><b>Thanks for rating</b><small>You gave this request <?= (int) $t['rating'] ?> of 5 stars</small></section>
 <?php endif; ?>
-<?php include __DIR__ . '/_cmore.php'; ?>
 </main>
 <div class="mx-foot"><?php if (!empty($t['closed'])): ?><div class="mx-comp"><span>This request is closed. <a href="support.php?view=new">Open a new one</a> and mention #<?= h($t['ref']) ?>.</span></div><?php else: ?>
 <form class="mx-comp" id="tk-reply"><label class="mx-ib" aria-label="Attach"><i class="ic i-paperclip" aria-hidden="true"></i><input type="file" accept="image/*,.pdf" hidden id="tk-file"></label><input class="mx-in" style="flex:1;min-width:0;border:0;background:transparent;font:inherit" name="message" placeholder="Reply to <?= h($who) ?>" autocomplete="off" aria-label="Your reply" id="tk-text"><button class="mx-send" type="submit" aria-label="Send"><i class="ic i-send" aria-hidden="true"></i></button></form><?php endif; ?></div>

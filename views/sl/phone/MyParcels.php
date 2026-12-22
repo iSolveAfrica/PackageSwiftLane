@@ -29,11 +29,14 @@ $stCls = function (array $r): string {
 };
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-auth.css')) ?>">
+<?php require_once __DIR__ . '/_ca_more.php'; ?>
+<?= sl_caCss() ?>
 <?= sl_phoneTop('All my parcels', '', ['avatar' => $me['ini'], 'href' => sl_route('MyAccount'), 'online' => true], sl_phoneIcon('truck', 'Request delivery', 'delivery_request.php') . sl_phoneIcon('bell', 'Notifications', sl_route('MyNotifications'), $unread)) ?>
 <main class="mx-body">
 <h2 class="b1-hl">Everything you ship,<span><?= (int) $counts['all'] ?> on record.</span></h2>
 <div class="mx-srch"><form method="get" action="my_parcels.php" role="search"><input type="hidden" name="filter" value="<?= h($filter) ?>"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($q) ?>" aria-label="Tracking number or store" placeholder="Tracking number or store" enterkeyhint="search"></label></form></div>
 <nav class="mx-seg" aria-label="Parcel status"><?php foreach ($tabs as $k => $l): ?><a class="<?= $k === $filter ? 'on' : '' ?>" href="<?= h(sl_url(['filter' => $k, 'page' => null])) ?>"<?= $k === $filter ? ' aria-current="page"' : '' ?>><?= h($l) ?> <?= (int) $counts[$k] ?></a><?php endforeach; ?></nav>
+<div class="b1-sc2"><a href="<?= h(sl_route('AirShipments')) ?>"><span><i class="ic ic-sm i-plane" aria-hidden="true"></i></span>Air only<i class="ic ic-sm b1-arr i-right" aria-hidden="true"></i></a><a href="<?= h(sl_route('SeaPackages')) ?>"><span><i class="ic ic-sm i-ship" aria-hidden="true"></i></span>Sea only<i class="ic ic-sm b1-arr i-right" aria-hidden="true"></i></a></div>
 <?php foreach ((array) ($d['rows'] ?? []) as $r): $pct = (int) preg_replace('/\D/', '', (string) $r['pg']); $cls = $stCls($r); $ready = stripos($r['st'], 'ready') !== false; ?>
 <div class="b1-pc"><a class="b1-pch" href="<?= h($r['href']) ?>"><span class="b1-pi"><i class="ic <?= $r['mode'] === 'Air' ? 'i-plane' : 'i-ship' ?>" aria-hidden="true"></i></span><div><b><?= h($r['id']) ?><?= $r['from'] !== '—' ? ' · ' . h($r['from']) : '' ?></b><small class="mono"><?= h($r['w']) ?><?= $r['c'] !== '—' ? ' · ' . h($r['c']) : '' ?></small><small>Registered <?= h($r['date']) ?></small></div><span class="b1-st <?= h($cls) ?>"><?= h($r['st']) ?></span></a>
 <div class="b1-tags"><span class="b1-tag <?= $r['mode'] === 'Air' ? 'air' : 'sea' ?>"><?= h($r['mode']) ?> freight</span></div>

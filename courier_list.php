@@ -10,6 +10,11 @@ $core = new Core();
 require_once 'helpers/sl_view.php';
 // Customers see their own shipments only (scoped in the data provider).
 sl_gate(sl_userIs('client') ? null : 'view_shipment_list');
+require_once 'helpers/sl_device.php';
+if (sl_isPhone() && sl_userIs('driver')) { // The rider app has its own list of jobs.
+    header('Location: rider_jobs.php');
+    exit;
+}
 require_once 'views/sl/data/shipments.php';
 if (($_GET['export'] ?? '') === 'csv') {
     // Exports are for administrators and super administrators only.

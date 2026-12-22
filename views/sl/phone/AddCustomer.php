@@ -5,15 +5,17 @@
  * (client_otp_send / verify / discard); recipient → ajax/sl/recipient_ajax.php (op=save).
  */
 require_once CDP_ROOT . '/views/sl/data/phone_people.php';
-$slPhone['nav'] = 'none';
+require_once __DIR__ . '/_g.php';
+$slPhone['nav'] = 'staff';
 $isR = $d['type'] === 'recipient';
 $countries = function () use ($d) { $o = '<option value="">Choose</option>'; foreach ($d['countries'] as $c) $o .= '<option value="' . (int) $c->id . '">' . h($c->name) . '</option>'; return $o; };
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-people.css')) ?>">
-<?= sl_phoneTop($isR ? 'Add recipient' : 'Add customer', '', ['back' => sl_route($isR ? 'Recipients' : 'Customers')]) ?>
+<?= sl_gTop($isR ? 'Add recipient' : 'Add customer', '', sl_route($isR ? 'Recipients' : 'Customers')) ?>
 <?php if (!$isR): ?>
 <form id="ac-form" class="pp-form" autocomplete="off" novalidate>
 <main class="mx-body">
+<?php include __DIR__ . '/_discard.php'; ?>
 <input type="hidden" name="total_address" value="1">
 <section class="mx-card mx-form">
   <?php if ($d['canRecip']): ?><div class="mx-f"><small id="ac-type">Type</small><div class="mx-fseg" role="group" aria-labelledby="ac-type"><button type="button" class="on" aria-pressed="true">Customer</button><button type="button" aria-pressed="false" onclick="location.href='<?= h(sl_url(['type' => 'recipient'])) ?>'">Recipient</button></div></div><?php endif; ?>
@@ -26,7 +28,7 @@ $countries = function () use ($d) { $o = '<option value="">Choose</option>'; for
 <section class="mx-card mx-form">
   <label class="mx-f"><small>Country</small><select class="mx-in" name="country[0]" required data-sl-address-country><?= $countries() ?></select></label>
   <label class="mx-f"><small>Address</small><input class="mx-in" name="address[0]" required autocomplete="street-address" data-sl-address></label>
-  <div class="mx-two"><label class="mx-f"><small>Region (id)</small><input class="mx-in" name="state[0]" inputmode="numeric"></label><label class="mx-f"><small>City (id)</small><input class="mx-in" name="city[0]" inputmode="numeric"></label></div>
+  <div class="mx-two"><label class="mx-f"><small>Region</small><select class="mx-in" name="state[0]" data-g-state disabled><option value="">Choose a country first</option></select></label><label class="mx-f"><small>City</small><select class="mx-in" name="city[0]" data-g-city disabled><option value="">Choose a region first</option></select></label></div>
   <label class="mx-f"><small>Postal / GPS code</small><input class="mx-in" name="postal[0]" autocomplete="postal-code"></label>
   <div class="mx-two"><label class="mx-f"><small>ID type</small><select class="mx-in" name="document_type"><option value="">—</option><option value="PSP">Passport</option><option value="ECW">National ID card</option><option value="DNI">Other ID</option></select></label><label class="mx-f"><small>ID number</small><input class="mx-in" name="document_number" autocomplete="off"></label></div>
   <label class="mx-f"><small>Gender (optional)</small><select class="mx-in" name="gender"><option value="">—</option><option>Male</option><option>Female</option><option>Other</option></select></label>
@@ -77,6 +79,7 @@ $countries = function () use ($d) { $o = '<option value="">Choose</option>'; for
 <?php else: ?>
 <form id="ac-recip" class="pp-form" data-sl-form action="ajax/sl/recipient_ajax.php" method="post">
 <main class="mx-body">
+<?php include __DIR__ . '/_discard.php'; ?>
 <input type="hidden" name="op" value="save">
 <section class="mx-card mx-form">
   <div class="mx-f"><small id="ac-type">Type</small><div class="mx-fseg" role="group" aria-labelledby="ac-type"><button type="button" aria-pressed="false" onclick="location.href='<?= h(sl_url(['type' => null])) ?>'">Customer</button><button type="button" class="on" aria-pressed="true">Recipient</button></div></div>
@@ -88,10 +91,27 @@ $countries = function () use ($d) { $o = '<option value="">Choose</option>'; for
 <section class="mx-card mx-form">
   <label class="mx-f"><small>Country</small><select class="mx-in" name="country" required data-sl-address-country><?= $countries() ?></select></label>
   <label class="mx-f"><small>Address</small><input class="mx-in" name="address" required data-sl-address></label>
-  <div class="mx-two"><label class="mx-f"><small>Region (id)</small><input class="mx-in" name="state" inputmode="numeric"></label><label class="mx-f"><small>City (id)</small><input class="mx-in" name="city" inputmode="numeric"></label></div>
+  <div class="mx-two"><label class="mx-f"><small>Region</small><select class="mx-in" name="state" data-g-state disabled><option value="">Choose a country first</option></select></label><label class="mx-f"><small>City</small><select class="mx-in" name="city" data-g-city disabled><option value="">Choose a region first</option></select></label></div>
   <label class="mx-f"><small>Postal / GPS code</small><input class="mx-in" name="postal"></label>
 </section>
 </main>
 <div class="mx-foot pp-foot"><div class="mx-btns"><button type="submit" class="mx-btn">Add recipient</button></div></div>
 </form>
 <?php endif; ?>
+<script>
+/* region and city lists follow the country, from the same lists as the sign-up page */
+(function () {
+  var co = document.querySelector('[data-sl-address-country]'), st = document.querySelector('[data-g-state]'), ci = document.querySelector('[data-g-city]');
+  if (!co || !st || !ci) return;
+  function fill(sel, url, first) {
+    sel.innerHTML = ''; sel.disabled = true; sel.add(new Option('Loading', ''));
+    fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (rows) {
+      sel.innerHTML = ''; sel.add(new Option(rows.length ? first : 'None listed', ''));
+      rows.forEach(function (r) { sel.add(new Option(r.text, r.id)); }); sel.disabled = !rows.length;
+    }).catch(function () { sel.innerHTML = ''; sel.add(new Option('Could not load the list', '')); });
+  }
+  function city() { ci.innerHTML = ''; ci.add(new Option('Choose a region first', '')); ci.disabled = true; }
+  co.addEventListener('change', function () { city(); if (co.value) fill(st, 'ajax/select2_states.php?id=' + encodeURIComponent(co.value), 'Choose'); });
+  st.addEventListener('change', function () { if (st.value) fill(ci, 'ajax/select2_cities.php?id=' + encodeURIComponent(st.value), 'Choose'); else city(); });
+})();
+</script>

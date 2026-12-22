@@ -12,6 +12,16 @@ $slides = sl_loginSlidesAll();
 $pv = in_array($_GET['pv'] ?? '', ['login', 'register', 'forgot', 'otp'], true) ? $_GET['pv'] : 'login';
 $on = array_values(array_filter($slides, fn($s) => sl_loginSlideOn($s, $pv)));
 $cur = max(0, min(count($on) - 1, (int) ($_GET['n'] ?? 0)));
+// Phone: ?pics=1 is the full-screen picture chooser per page (views/sl/phone/LoginPics.php); computers keep the pictures on this page.
+require_once 'helpers/sl_phone.php';
+if (!empty($_GET['pics'])) {
+    if (!sl_isPhone()) {
+        header('Location: ' . sl_route('LoginSettings'));
+        exit;
+    }
+    sl_render('LoginPics', ['id' => 'loginpg', 'title' => 'Login pictures', 'board' => 'LoginSettings'], ['slides' => $slides, 'look' => $look, 'pv' => $pv]);
+    exit;
+}
 sl_render('LoginSettings', ['id' => 'loginpg', 'title' => 'Login page', 'board' => 'LoginSettings'], [
     'slides' => $slides,
     'look' => $look,

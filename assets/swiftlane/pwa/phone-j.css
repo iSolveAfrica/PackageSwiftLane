@@ -1,0 +1,35 @@
+/* Customer screens: photo, choose, review, payment check, code, print, offers, bill change. Phone only. */
+.jp-file{position:relative;cursor:pointer}
+.jp-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.jp-file:focus-within{outline:3px solid var(--ink);outline-offset:-3px}
+.jp-avs{justify-content:flex-start;align-items:center;gap:14px;flex-wrap:wrap}
+.jp-avs .jp-il{margin-left:auto}
+.v2-rest>.mx-btns,.v2-rest>.mx-note{margin:0}
+.j-stack{display:flex;flex-direction:column;gap:12px}
+.j-row-cb{display:flex;align-items:center;gap:0}
+.j-row-cb>label{flex:none;width:48px;min-height:56px;display:grid;place-items:center;cursor:pointer}
+.j-row-cb>label input{width:24px;height:24px;margin:0;accent-color:var(--orange)}
+.j-row-cb>a{flex:1;min-width:0;padding-left:0;border-top:0!important}
+.j-row-cb+.j-row-cb{border-top:1px solid var(--line)}
+.mx .mx-kv b.mono{font-family:var(--mono)}
+.v2-code b[data-jc-code]{white-space:nowrap}
+.v2-ba s{color:var(--muted)}
+.mx-kv>div>b{overflow-wrap:anywhere}
+.mx-foot .j-foot{flex-direction:row;flex-wrap:wrap;align-items:flex-end;padding:10px 16px}
+.j-foot>*{flex:1 1 104px;min-width:0;padding-left:8px!important;padding-right:8px!important}
+.j-foot>.mx-f{padding:0!important}
+.j-foot .mx-btn[disabled]{opacity:.5}
+.j-row-cb .mx-rm b{font-size:calc(14px*var(--ts,1))}
+.jd-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.jd-top .mx-btn{flex:none;width:auto;min-height:44px;padding:0 14px}
+.do-price{flex-wrap:wrap;gap:8px 12px}
+.do-price .sl-pill{white-space:normal;max-width:100%}
+.j-foot .mx-btn{height:auto;min-height:48px;padding-top:6px!important;padding-bottom:6px!important;overflow-wrap:anywhere}
+.j-foot>.mx-btn{flex-basis:calc(96px*var(--ts,1))}
+.mx .b1-thumbs{grid-template-columns:repeat(auto-fill,minmax(calc(76px*var(--ts,1)),1fr))}
+.mx .b1-thumbs .pc-fill{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;text-align:center}
+.mx .b1-thumbs .pc-fill small{position:static;font-size:calc(11px*var(--ts,1))}
+.mx:not(.fin-off) .pc-step>.fin{display:flex;flex-direction:column;gap:12px}
+
+/* carriers whose names start alike stay readable: two lines */
+body.mx-page .mx .sl-carpick-nm{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;line-height:1.2}

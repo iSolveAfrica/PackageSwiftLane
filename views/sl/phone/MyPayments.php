@@ -1,13 +1,16 @@
 <?php
 /** M-CPayments: the customer's own payments (my_payments.php, sl_cmPaymentsData() in views/sl/data/customer_money.php). */
+require_once __DIR__ . '/_cmore.php';
 $slPhone['tab'] = 'Bills';
 $cmShare = 'My payments · ' . $d['period'];
+// the tile foot is short: the full sentence would be cut
+$trend = fn(string $t): string => strpos($t, 'first') === 0 ? 'first payments' : (strpos($t, 'no') === 0 ? 'none before' : $t . ' vs before');
 ?>
-<?= sl_phoneTop('Payments', '', ['back' => 'customer_menu.php'], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_phoneTop('Payments', '', ['back' => 'customer_menu.php'], sl_custMore($cmShare)) ?>
 <main class="mx-body">
 <section class="b2-ov">
-<div class="b2-ot"><div class="b2-oh"><span class="b2-oi"><i class="ic i-dollar" aria-hidden="true"></i></span><span class="b2-dd"><?= h($d['rangeLabel']) ?></span></div><b><?= h($d['paid']) ?></b><small>Paid in <?= h(strtolower($d['rangeLabel'])) ?></small><div class="b2-of"><em><i class=""><?= h($d['paidTrend']) ?></i> vs prior <?= h(strtolower($d['rangeLabel'])) ?></em><a href="#list" aria-label="Open paid in <?= h(strtolower($d['rangeLabel'])) ?>"><i class="ic ic-sm i-right" aria-hidden="true"></i></a></div></div>
-<div class="b2-ot"><div class="b2-oh"><span class="b2-oi"><i class="ic i-receipt" aria-hidden="true"></i></span><span class="b2-dd"><?= h($d['rangeLabel']) ?></span></div><b><?= (int) $d['paidN'] ?></b><small>Payments made</small><div class="b2-of"><em><i class=""><?= h($d['countTrend']) ?></i> vs prior <?= h(strtolower($d['rangeLabel'])) ?></em><a href="#list" aria-label="Open payments made"><i class="ic ic-sm i-right" aria-hidden="true"></i></a></div></div>
+<a class="b2-ot" href="#list"><div class="b2-oh"><span class="b2-oi"><i class="ic i-dollar" aria-hidden="true"></i></span><span class="b2-dd"><?= h($d['rangeLabel']) ?></span></div><b><?= h($d['paid']) ?></b><small>Paid in <?= h(strtolower($d['rangeLabel'])) ?></small><div class="b2-of"><em><i class=""><?= h($trend($d['paidTrend'])) ?></i></em><span class="b2-go"><i class="ic ic-sm i-right" aria-hidden="true"></i></span></div></a>
+<a class="b2-ot" href="#list"><div class="b2-oh"><span class="b2-oi"><i class="ic i-receipt" aria-hidden="true"></i></span><span class="b2-dd"><?= h($d['rangeLabel']) ?></span></div><b><?= (int) $d['paidN'] ?></b><small>Payments made</small><div class="b2-of"><em><i class=""><?= h($trend($d['countTrend'])) ?></i></em><span class="b2-go"><i class="ic ic-sm i-right" aria-hidden="true"></i></span></div></a>
 </section>
 <form method="get" action="my_payments.php" id="pay-f">
 <nav class="mx-seg" aria-label="Period"><?php foreach ($d['ranges'] as [$k, $l]): ?><a class="<?= $d['range'] === $k ? 'on' : '' ?>" href="<?= h(sl_url(['range' => $k])) ?>"<?= $d['range'] === $k ? ' aria-current="true"' : '' ?>><?= h($l) ?></a><?php endforeach; ?></nav>
@@ -30,5 +33,4 @@ $cmShare = 'My payments · ' . $d['period'];
 <section class="mx-card"><?= sl_mxEmpty('receipt', 'No payments in this period', $d['q'] !== '' ? 'Nothing matches “' . $d['q'] . '”.' : 'Payments you make online or at the office show up here.', 'See my bills', sl_route('MyBills')) ?></section>
 <?php endif; ?>
 <p class="mx-note">Only your own payments are shown here.</p>
-<?php include __DIR__ . '/_cmore.php'; ?>
 </main>

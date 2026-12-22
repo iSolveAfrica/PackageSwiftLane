@@ -21,4 +21,9 @@ if (!$d) {
     header('Location: login.php');
     exit;
 }
+// This page is for riders only: with another id it showed any account, a super administrator included.
+if (!cdp_roleHasFlag((int) $d['row']->userlevel, 'is_driver') && (int) $d['row']->userlevel !== 3) {
+    header('Location: ' . sl_route('Drivers'));
+    exit;
+}
 sl_render('StaffEdit', ['id' => 'drivers', 'title' => 'Edit ' . $d['name'], 'board' => 'InviteStaff'], $d);

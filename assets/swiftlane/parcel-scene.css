@@ -19,3 +19,5 @@
 .b1-scene .sdx-scene img{height:150px;max-width:none}
 .b1-scene .sdx-scene.agent img{height:200px;width:auto;align-self:center;margin:0}
 .b1-scene .sdx-scene figcaption{position:static;max-width:none;box-shadow:none;background:transparent;transform:none;padding:10px 14px 0}
+/* the picture card stays white in the dark theme too, so the label keeps its dark green */
+.b1-scene .sdx-live{color:#137333!important}

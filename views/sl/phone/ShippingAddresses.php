@@ -5,6 +5,9 @@
  * (ajax/sl/shipping_addresses_ajax.php op=save / toggle / delete).
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once CDP_ROOT . '/helpers/sl_phone_tools.php';
+require_once CDP_ROOT . '/views/sl/data/phone_settings.php';
+require_once CDP_ROOT . '/views/sl/data/dev_phone.php'; // sl_phSetMore(): the "..." sheet of the settings screens
 $ajax = 'ajax/sl/shipping_addresses_ajax.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
@@ -22,10 +25,10 @@ $back = sl_route('ShippingAddresses');
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-settings.css')) ?>">
 <?php if (!$ed): ?>
-<?= sl_phoneTop('Shipping addresses', (int) $d['onCount'] . ' of ' . (int) $d['count'] . ' showing to customers', ['back' => sl_route('SettingsHub')], sl_phoneIcon('eye', 'See as customer', 'client_virtual_mail_box_addresses.php')) ?>
+<?= sl_phoneTop('Shipping addresses', (int) $d['onCount'] . ' of ' . (int) $d['count'] . ' showing to customers', ['back' => sl_route('SettingsHub')], sl_phSetMore('Open the full page', '', sl_phoneMayOpen('client_virtual_mail_box_addresses.php') ? [['icon' => 'eye', 'label' => 'See as customer', 'sub' => 'What customers see on their account', 'href' => 'client_virtual_mail_box_addresses.php']] : [])) ?>
 <main class="mx-body">
 <?php if (!$d['hasExtra']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Label, mode and the show/hide switch need the database upgrade 2026_11_06_messaging_settings.</span></div><?php endif; ?>
-<section class="mx-card mx-list">
+<section class="mx-card mx-list ph-wrap">
 <?php foreach ($d['rows'] as $r): $tag = $d['canEdit'] ? 'a' : 'div'; ?>
 <<?= $tag ?> class="mx-row"<?= $d['canEdit'] ? ' href="' . h(sl_route('ShippingAddresses', ['edit' => $r['id']])) . '"' : '' ?>><span class="mx-li"><i class="ic i-pin" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r['cc'] . ' · ' . $r['label']) ?></b><small><?= h($r['line'] . ($r['transit'] !== '' ? ' · ' . $r['transit'] : '')) ?></small></span><span class="mx-rr"><span class="sl-pill <?= $r['on'] ? 'delivered' : 'plain' ?>"><?= h($r['mode']) ?></span><?php if (!$r['on']): ?><small>Hidden</small><?php endif; ?></span></<?= $tag ?>>
 <?php endforeach; ?>
@@ -38,6 +41,7 @@ $back = sl_route('ShippingAddresses');
 <?= sl_phoneTop($ed['id'] ? 'Edit address' : 'New address', '', ['back' => $back]) ?>
 <form data-sl-form action="<?= h($ajax) ?>" method="post" data-ph-done="<?= h($back) ?>">
 <main class="mx-body">
+<?php include __DIR__ . '/_discard.php'; ?>
 <input type="hidden" name="op" value="save"><input type="hidden" name="id" value="<?= (int) $ed['id'] ?>">
 <section class="mx-card mx-form">
 <label class="mx-f"><small>Country</small><select class="mx-in" name="cdb_countries_id" required><option value="">Pick a country</option><?php foreach ($d['countries'] as $c): ?><option value="<?= (int) $c->id ?>"<?= (int) $c->id === (int) $ed['cdb_countries_id'] ? ' selected' : '' ?>><?= h($c->name) ?></option><?php endforeach; ?></select></label>
@@ -50,8 +54,8 @@ $back = sl_route('ShippingAddresses');
 <?php if ($ed['id'] && $d['hasExtra']): $cur = null; foreach ($d['rows'] as $r) if ($r['id'] === (int) $ed['id']) $cur = $r; ?>
 <section class="mx-card mx-tgs"><?= sl_mxToggle('Show to customers', 'Appears on every customer account right away', (bool) ($cur['on'] ?? true), $ajax, '', ['op' => 'toggle', 'id' => (int) $ed['id']]) ?></section>
 <?php endif; ?>
-<?php if ($ed['id']): ?><button class="mx-btn sec" type="button" data-sl-action="<?= h($ajax) ?>" data-p-op="delete" data-p-id="<?= (int) $ed['id'] ?>" data-sl-confirm="Delete this address? Customers stop seeing it.">Delete address</button><?php endif; ?>
+<?php if ($ed['id']): ?><button class="mx-btn bad" type="button" data-sl-action="<?= h($ajax) ?>" data-p-op="delete" data-p-id="<?= (int) $ed['id'] ?>" data-sl-confirm="Delete this address? Customers stop seeing it.">Delete address</button><?php endif; ?>
 </main>
 <div class="mx-foot ph-foot"><div class="mx-btns"><button class="mx-btn" type="submit"><?= $ed['id'] ? 'Save' : 'Save and show to customers' ?></button></div></div>
 </form>
-<?php endif; ?>
+<?php sl_phConfirmSheet(); endif; ?>

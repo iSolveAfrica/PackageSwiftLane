@@ -6,7 +6,8 @@
  * cdp_commOutboxDetail(); Retry, Cancel, Send again and Explain post to ajax/comms/outbox_ajax.php.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
-$slPhone['tab'] = 'Inbox';
+$slPhone['tab'] = 'Menu';
+include_once __DIR__ . '/_na_more.php';
 $slPhone['scripts'][] = 'dataJs/sl/phone/na.js';
 $f = $d['f'];
 $st = $d['stats'];
@@ -20,27 +21,38 @@ $detail = null;
 if ($d['open'] !== '' && $d['ready'] && preg_match('/^(log|queue|cs|dlv|in)-(\d+)$/', $d['open'], $m)) {
     try { $detail = cdp_commOutboxDetail($m[1], (int) $m[2]); } catch (Throwable $e) { $detail = null; }
 }
+$bars = fn(string $w) => na_daily('cdb_message_log', "SELECT DATE(created_at) d, COUNT(*) n FROM cdb_message_log WHERE created_at >= :f AND $w GROUP BY d"); // $w: fixed text above
+$opt = function (string $name, string $label, array $list, string $all) use ($f): string {
+    $o = '<label class="mx-f"><small>' . h($label) . '</small><select class="na-sel" name="' . $name . '"><option value="">' . h($all) . '</option>';
+    foreach ($list as $k => $l) $o .= '<option value="' . h((string) $k) . '"' . ((string) ($f[$name] ?? '') === (string) $k ? ' selected' : '') . '>' . h(is_array($l) ? ($l['label'] ?? $k) : (string) $l) . '</option>';
+    return $o . '</select></label>';
+};
+sl_phoneSheet('obf', 'Filter the outbox', '<form class="v2-shb" method="get" action="' . h(sl_route('CommsOutbox')) . '">'
+    . implode('', array_map(fn($k) => (string) ($f[$k] ?? '') !== '' && (string) $f[$k] !== '0' ? '<input type="hidden" name="' . $k . '" value="' . h((string) $f[$k]) . '">' : '', ['status', 'q', 'customer', 'campaign']))
+    . $opt('channel', 'Channel', $d['channels'], 'All channels') . $opt('origin', 'Where it came from', $d['origins'], 'Every origin') . $opt('source', 'Trigger', $d['sources'], 'Every trigger')
+    . '<div class="mx-two"><label class="mx-f"><small>From</small><input class="na-sel" type="date" name="from" value="' . h($f['from']) . '"></label><label class="mx-f"><small>To</small><input class="na-sel" type="date" name="to" value="' . h($f['to']) . '"></label></div>'
+    . '<div class="mx-btns"><button type="submit" class="mx-btn">Show messages</button><a class="mx-btn sec" href="' . h(sl_route('CommsOutbox')) . '">Clear the filters</a></div></form>');
 $pages = (int) ceil(min($d['total'], $d['maxPage'] * $d['per']) / max(1, $d['per']));
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-na.css')) ?>">
-<?= sl_phoneTop('Outbox', $d['defaultRange'] ? 'Last 30 days' : ($f['from'] || $f['to'] ? trim(h($f['from']) . ' – ' . h($f['to'])) : 'Every date'), ['back' => sl_route('CommsHub')], sl_phoneIcon('more', 'More actions', '#more')) ?>
+<?= sl_phoneTop('Outbox', $d['defaultRange'] ? 'Last 30 days' : ($f['from'] || $f['to'] ? trim(h($f['from']) . ' – ' . h($f['to'])) : 'Every date'), ['back' => sl_route('CommsHub')], (!empty($d['ready']) && !empty($d['exportUrl']) && cdp_canExportData() ? '<a class="mx-ib" href="' . h($d['exportUrl']) . '" download aria-label="Export CSV"><i class="ic i-download" aria-hidden="true"></i></a>' : '') . ($d['canCosts'] ? sl_phoneIcon('dollar', 'Message costs', $d['costsUrl']) : na_more([['icon' => 'user', 'label' => 'Customer history', 'href' => $d['historyUrl']]]))) ?>
 <main class="mx-body">
 <?php $naTab = 'commsoutbox'; include __DIR__ . '/_na_nav.php'; ?>
 <?php if (empty($d['ready'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The message tables could not be created. The database user needs the CREATE privilege once.</span></div><?php else: ?>
 <?php if (!empty($d['error'])): ?><div class="mx-ban warn" role="alert"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h($d['error']) ?></span></div><?php endif; ?>
 <section class="mx-k c2" aria-label="Messages">
-<a class="mx-kt" href="<?= h(sl_url(['status' => null, 'page' => null, 'open' => null])) ?>"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-send" aria-hidden="true"></i></span><small>Messages · <?= $d['defaultRange'] ? '30 days' : 'period' ?></small></div><b><?= sl_num((int) $st['total']) ?></b></a>
-<a class="mx-kt" href="<?= h($d['canCosts'] ? $d['costsUrl'] : '#') ?>"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-dollar" aria-hidden="true"></i></span><small>Cost</small></div><b><?= h($money($st['cost'])) ?></b></a>
-<a class="mx-kt" href="<?= h(sl_url(['status' => 'failed', 'page' => null, 'open' => null])) ?>"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-alert" aria-hidden="true"></i></span><small>Failed</small></div><b><?= sl_num((int) $st['failed']) ?></b><?php if ((int) $st['total']): ?><em class="<?= $st['failed'] ? 'down' : '' ?>"><?= h(number_format(100 * $st['failed'] / max(1, $st['total']), 1)) ?>%</em><?php endif; ?></a>
-<a class="mx-kt" href="<?= h(sl_url(['status' => 'waiting', 'page' => null, 'open' => null])) ?>"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-clock" aria-hidden="true"></i></span><small>Waiting</small></div><b><?= sl_num((int) $st['waiting']) ?></b><em>queued or quiet hours</em></a>
+<?= na_kpi('send', 'Messages · ' . ($d['defaultRange'] ? '30 days' : 'period'), sl_num((int) $st['total']), $bars("status IN ('sent','failed','skipped')"), '', sl_url(['status' => null, 'page' => null, 'open' => null])) ?>
+<?= na_kpi('dollar', 'Cost', $money($st['cost']), [], '', $d['canCosts'] ? $d['costsUrl'] : '', true) ?>
+<?= na_kpi('alert', 'Failed', sl_num((int) $st['failed']), $bars("status = 'failed'"), (int) $st['total'] ? number_format(100 * $st['failed'] / max(1, $st['total']), 1) . '%' : '', sl_url(['status' => 'failed', 'page' => null, 'open' => null]), false, $st['failed'] ? 'down' : '') ?>
+<?= na_kpi('clock', 'Waiting', sl_num((int) $st['waiting']), [], 'queued or quiet hours', sl_url(['status' => 'waiting', 'page' => null, 'open' => null])) ?>
 </section>
 <form class="mx-srch" method="get" action="<?= h(sl_route('CommsOutbox')) ?>"><?php foreach (['status', 'channel', 'origin', 'source', 'campaign', 'customer', 'from', 'to', 'range'] as $k): $v = $k === 'range' ? ($d['anyRange'] ? 'any' : '') : (string) ($f[$k] ?? ''); if ($v !== '' && $v !== '0'): ?><input type="hidden" name="<?= $k ?>" value="<?= h($v) ?>"><?php endif; endforeach; ?><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($f['q']) ?>" aria-label="Name, number, e-mail, tracking, text or error" placeholder="Name, number, e-mail, tracking, text or error"></label></form>
 <nav class="mx-seg" aria-label="Status"><?php foreach ($segs as $k => $l): $on = (string) $f['status'] === (string) $k; ?><a class="<?= $on ? 'on' : '' ?>" href="<?= h(sl_url(['status' => $k === '' ? null : $k, 'page' => null, 'open' => null])) ?>"<?= $on ? ' aria-current="true"' : '' ?>><?= h($l) ?><?= !empty($segN[$k]) ? ' ' . sl_num($segN[$k]) : '' ?></a><?php endforeach; ?></nav>
 <div class="mx-chips">
 <?php if ($d['defaultRange']): ?><a href="<?= h(sl_url(['range' => 'any', 'page' => null])) ?>">Last 30 days ×</a><?php elseif ($f['from'] || $f['to'] || $d['anyRange']): ?><a href="<?= h(sl_url(['from' => null, 'to' => null, 'range' => null, 'page' => null])) ?>"><?= $d['anyRange'] ? 'Every date' : h(trim($f['from'] . ' – ' . $f['to'])) ?> ×</a><?php endif; ?>
-<?php if ($f['channel'] !== ''): ?><a href="<?= h(sl_url(['channel' => null, 'page' => null])) ?>"><?= h($d['channels'][$f['channel']] ?? $f['channel']) ?> ×</a><?php else: ?><span>All channels</span><?php endif; ?>
-<?php if ($f['origin'] !== ''): ?><a href="<?= h(sl_url(['origin' => null, 'page' => null])) ?>"><?= h($d['origins'][$f['origin']] ?? $f['origin']) ?> ×</a><?php else: ?><span>Every origin</span><?php endif; ?>
-<?php if ($f['source'] !== ''): ?><a href="<?= h(sl_url(['source' => null, 'page' => null])) ?>"><?= h($d['sources'][$f['source']] ?? $f['source']) ?> ×</a><?php elseif ($f['campaign'] !== ''): ?><a href="<?= h(sl_url(['campaign' => null, 'page' => null])) ?>"><?= h($d['campaigns'][$f['campaign']] ?? 'Campaign') ?> ×</a><?php else: ?><span>Every trigger</span><?php endif; ?>
+<?php if ($f['channel'] !== ''): ?><a href="<?= h(sl_url(['channel' => null, 'page' => null])) ?>"><?= h($d['channels'][$f['channel']] ?? $f['channel']) ?> ×</a><?php else: ?><button type="button" data-sheet="obf" aria-haspopup="dialog">All channels</button><?php endif; ?>
+<?php if ($f['origin'] !== ''): ?><a href="<?= h(sl_url(['origin' => null, 'page' => null])) ?>"><?= h($d['origins'][$f['origin']] ?? $f['origin']) ?> ×</a><?php else: ?><button type="button" data-sheet="obf" aria-haspopup="dialog">Every origin</button><?php endif; ?>
+<?php if ($f['source'] !== ''): ?><a href="<?= h(sl_url(['source' => null, 'page' => null])) ?>"><?= h($d['sources'][$f['source']] ?? $f['source']) ?> ×</a><?php elseif ($f['campaign'] !== ''): ?><a href="<?= h(sl_url(['campaign' => null, 'page' => null])) ?>"><?= h($d['campaigns'][$f['campaign']] ?? 'Campaign') ?> ×</a><?php else: ?><button type="button" data-sheet="obf" aria-haspopup="dialog">Every trigger</button><?php endif; ?>
 <?php if ($d['customerName'] !== ''): ?><a href="<?= h(sl_url(['customer' => null, 'page' => null])) ?>"><?= h($d['customerName']) ?> ×</a><?php endif; ?>
 </div>
 <?php if ($d['rows']): ?>
@@ -74,8 +86,8 @@ $pages = (int) ceil(min($d['total'], $d['maxPage'] * $d['per']) / max(1, $d['per
 <?php endif; ?>
 <?php if ($d['canAct']): ?>
 <div class="mx-two">
-<?php if (!empty($dd['can_cancel'])): ?><button type="button" class="mx-btn sec" data-na-post="<?= h($ajax) ?>" data-p-action="cancel" data-p-ref="<?= h($dd['ref']) ?>" data-sl-confirm="Cancel this message? It will not be sent." data-sl-reload>Cancel</button><?php endif; ?>
-<?php if (!empty($dd['can_resend'])): ?><button type="button" class="mx-btn sec" data-na-post="<?= h($ajax) ?>" data-p-action="resend" data-p-ref="<?= h($dd['ref']) ?>" data-sl-confirm="Send this message again to the same address?" data-sl-reload>Send again</button><?php elseif ($d['canSend'] && (int) $dd['uid'] > 0): ?><a class="mx-btn sec" href="<?= h($d['sendUrl']) ?>?ids=<?= (int) $dd['uid'] ?>">Send a message</a><?php endif; ?>
+<?php if (!empty($dd['can_cancel'])): ?><button type="button" class="mx-btn sec" data-na-post="<?= h($ajax) ?>" data-p-action="cancel" data-p-ref="<?= h($dd['ref']) ?>" data-sl-yes="Cancel the message" data-sl-confirm="Cancel this message? It will not be sent." data-sl-reload>Cancel</button><?php endif; ?>
+<?php if (!empty($dd['can_resend'])): ?><button type="button" class="mx-btn sec" data-na-post="<?= h($ajax) ?>" data-p-action="resend" data-p-ref="<?= h($dd['ref']) ?>" data-sl-soft data-sl-confirm="Send this message again? It goes to the same address." data-sl-reload>Send again</button><?php elseif ($d['canSend'] && (int) $dd['uid'] > 0): ?><a class="mx-btn sec" href="<?= h($d['sendUrl']) ?>?ids=<?= (int) $dd['uid'] ?>">Send a message</a><?php endif; ?>
 </div>
 <div class="mx-btns">
 <?php if (!empty($dd['can_retry'])): ?><button type="button" class="mx-btn" data-na-post="<?= h($ajax) ?>" data-p-action="retry" data-p-ref="<?= h(!empty($dd['parent_ref']) ? $dd['parent_ref'] : $dd['ref']) ?>" data-p-confirm="1" data-sl-reload><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Retry now</button><?php endif; ?>
@@ -85,5 +97,4 @@ $pages = (int) ceil(min($d['total'], $d['maxPage'] * $d['per']) / max(1, $d['per
 </section>
 <?php elseif ($d['open'] !== ''): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>That message is no longer there.</span></div><?php endif; ?>
 <?php endif; ?>
-<?php include __DIR__ . '/_na_more.php'; ?>
 </main>

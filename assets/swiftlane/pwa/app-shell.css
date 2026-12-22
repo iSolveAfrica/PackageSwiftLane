@@ -6,22 +6,27 @@
 
 /* ---------- install screen (all widths: it only opens on phones) ---------- */
 html.pwa-gated, html.pwa-gated body { overflow: hidden; }
+.pwa-gate, .pwa-banner { --pwa-red: color-mix(in srgb, #EA1C24 92%, #000); --pwa-gold: #F6AD00; --pwa-gold-ink: #1B1505; }
 .pwa-gate { position: fixed; inset: 0; z-index: 10050; display: flex; flex-direction: column; overflow-y: auto; background: var(--bg, #f4f3ef);
   padding: max(28px, env(safe-area-inset-top)) 22px max(24px, env(safe-area-inset-bottom)); animation: pwa-in .28s cubic-bezier(.2,.7,.2,1); }
 .pwa-gate::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 46%; z-index: -1;
-  background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--accent, #6d7cf0) 20%, transparent), transparent 70%); }
+  background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--pwa-gold) 24%, transparent), transparent 70%); }
 .pwa-gate-body { width: 100%; max-width: 440px; margin: auto; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; position: relative; }
 .pwa-gate-icon { width: 88px; height: 88px; border-radius: 24px; box-shadow: 0 14px 34px rgba(20, 20, 30, .22); }
 .pwa-gate-eb { margin-top: 6px; font: 600 12px var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .pwa-gate h2 { margin: 0; font: 600 30px/1.1 var(--font); letter-spacing: -.03em; color: var(--ink); }
 .pwa-gate-lede { margin: 0; font-size: 16px; line-height: 1.5; color: var(--muted); max-width: 34ch; }
 .pwa-gate-perks { list-style: none; margin: 4px 0 0; padding: 0; width: 100%; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 20px; background: var(--card); overflow: hidden; text-align: left; }
-.pwa-gate-perks li { display: flex; flex-direction: column; padding: 12px 16px; border-top: 1px solid var(--line); }
+.pwa-gate-perks li { display: grid; grid-template-columns: 40px 1fr; column-gap: 12px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line); }
+.pwa-gate-perks i { grid-row: span 2; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--pwa-gold) 22%, var(--card)); color: color-mix(in srgb, var(--pwa-gold) 45%, var(--ink)); }
+.pwa-gate-perks b { align-self: end; }
+.pwa-gate-perks span { align-self: start; }
 .pwa-gate-perks li:first-child { border-top: 0; }
 .pwa-gate-perks b { font-size: 15px; font-weight: 600; color: var(--ink); }
 .pwa-gate-perks span { font-size: 13.5px; color: var(--muted); }
-.pwa-gate-btn { width: 100%; min-height: 56px; margin-top: 6px; border: 0; border-radius: 18px; background: var(--ink); color: var(--inverse, #fff); font: 600 17px var(--font); cursor: pointer;
+.pwa-gate-btn { width: 100%; min-height: 56px; margin-top: 6px; border: 0; border-radius: 18px; background: var(--pwa-red); color: #fff; font: 600 17px var(--font); cursor: pointer;
   box-shadow: 0 10px 26px rgba(20, 20, 30, .22); transition: transform .15s, opacity .15s; }
+.pwa-gate-btn.sec { background: var(--card); color: var(--ink); border: 1px solid var(--line-2, var(--line)); box-shadow: none; }
 .pwa-gate-btn:active { transform: scale(.98); }
 .pwa-gate-btn:disabled { opacity: .55; box-shadow: none; }
 .pwa-gate-note { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
@@ -29,9 +34,10 @@ html.pwa-gated, html.pwa-gated body { overflow: hidden; }
 .pwa-gate-steps { list-style: none; margin: 4px 0 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 8px; text-align: left; }
 .pwa-gate-steps li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); font-size: 15px; color: var(--ink); }
 .pwa-gate-st { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.pwa-gate-st svg { color: var(--accent-ink, #2a6df0); }
-.pwa-gate-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--inverse, #fff); font: 600 13px var(--font); }
-.pwa-gate-arrow { width: 0; height: 0; margin-top: 8px; border: 12px solid transparent; border-top-color: var(--ink); animation: pwa-bob 1.2s ease-in-out infinite; }
+.pwa-gate-st svg { color: var(--pwa-red); }
+html.sl-dark .pwa-gate-st svg { color: var(--pwa-gold); }
+.pwa-gate-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--pwa-gold); color: var(--pwa-gold-ink); font: 600 13px var(--font); }
+.pwa-gate-arrow { width: 0; height: 0; margin-top: 8px; border: 12px solid transparent; border-top-color: var(--pwa-red); animation: pwa-bob 1.2s ease-in-out infinite; }
 .pwa-gate-later { margin-top: 10px; min-height: 44px; border: 0; background: transparent; color: var(--muted); font: 500 14px var(--font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .pwa-gate-done { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .pwa-gate-tick { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: #23a26d; color: #fff; font-size: 36px; }
@@ -41,8 +47,8 @@ html.pwa-gated, html.pwa-gated body { overflow: hidden; }
 .pwa-banner .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .pwa-banner b { font-size: 14.5px; }
 .pwa-banner small { font-size: 12.5px; color: var(--muted); }
-.pwa-banner-go { min-height: 38px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--ink); color: var(--inverse, #fff); font: 600 14px var(--font); cursor: pointer; }
-.pwa-banner-x { width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 22px; cursor: pointer; }
+.pwa-banner-go { min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--pwa-red); color: #fff; font: 600 14px var(--font); cursor: pointer; }
+.pwa-banner-x { width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 22px; cursor: pointer; }
 @keyframes pwa-in { from { opacity: 0; transform: translateY(14px); } }
 @keyframes pwa-drop { from { opacity: 0; transform: translateY(-16px); } }
 @keyframes pwa-bob { 50% { transform: translateY(6px); } }

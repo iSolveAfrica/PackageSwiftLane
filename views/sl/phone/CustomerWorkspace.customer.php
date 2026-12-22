@@ -5,6 +5,7 @@
  * Writes go to ajax/sl/customer_workspace_ajax.php with the web page's field names (data-sl-form / data-sl-action).
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once __DIR__ . '/_cmore.php';
 $slPhone['nav'] = 'customer';
 $slPhone['tab'] = 'Menu';
 $ep = 'ajax/sl/customer_workspace_ajax.php';
@@ -14,10 +15,10 @@ $type = (string) ($acct->account_type ?? 'individual');
 $self = sl_route('CustomerWorkspace');
 $resLabel = ['shipments' => 'Shipments', 'billing' => 'Billing', 'support' => 'Support'];
 $resText = function (string $csv) use ($resLabel): string { $r = array_filter(explode(',', $csv)); return $r ? implode(', ', array_map(fn($x) => $resLabel[$x] ?? ucfirst($x), $r)) : 'No portal resources'; };
-$evIcon = function (string $a): string { $s = strtolower($a); return str_contains($s, 'accept') ? 'check' : (str_contains($s, 'contact') ? 'user' : (str_contains($s, 'location') || str_contains($s, 'address') ? 'pin' : (str_contains($s, 'account') ? 'briefcase' : 'activity'))); };
+$evIcon = function (string $a): string { $s = strtolower($a); return str_contains($s, 'accept') ? 'check' : (str_contains($s, 'contact') ? 'user' : (str_contains($s, 'location') || str_contains($s, 'address') ? 'pin' : (str_contains($s, 'account') ? 'shield' : 'activity'))); };
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cust-parcels.css')) ?>">
-<?= sl_phoneTop('Account details', '', ['back' => sl_route('MyAccount')], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_phoneTop('Account details', '', ['back' => sl_route('MyAccount')], sl_custMore('Account details')) ?>
 <main class="mx-body">
 <p class="mx-note">Contacts, saved destinations and account history.</p>
 <?php if (empty($d['ready'])): ?>
@@ -29,7 +30,7 @@ $evIcon = function (string $a): string { $s = strtolower($a); return str_contain
 <?php endforeach; ?>
 <?php if (!empty($d['delegations'])): ?>
 <?= sl_mxSec('Accounts shared with me') ?>
-<section class="mx-card mx-list"><?php foreach ((array) $d['delegations'] as $r): ?><a class="mx-row" href="customer_shared.php?contact=<?= (int) $r->id ?>"><span class="mx-li"><i class="ic i-briefcase" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r->company) ?></b><small><?= h($resText((string) $r->resources)) ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endforeach; ?></section>
+<section class="mx-card mx-list"><?php foreach ((array) $d['delegations'] as $r): ?><a class="mx-row" href="customer_shared.php?contact=<?= (int) $r->id ?>"><span class="mx-li"><i class="ic i-users" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r->company) ?></b><small><?= h($resText((string) $r->resources)) ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endforeach; ?></section>
 <?php endif; ?>
 <?= sl_mxSec('Account type') ?>
 <form class="mx-card mx-form b1-form" method="post" action="<?= h($ep) ?>" data-sl-form data-sl-reload><input type="hidden" name="op" value="account"><input type="hidden" name="customer_id" value="<?= $cid ?>"><input type="hidden" name="version" value="<?= (int) ($acct->version ?? 0) ?>">
@@ -40,7 +41,7 @@ $evIcon = function (string $a): string { $s = strtolower($a); return str_contain
 <?php if (!empty($d['contacts'])): ?>
 <section class="mx-card mx-list">
 <?php foreach ((array) $d['contacts'] as $r): $st = !$r->active ? ['plain', 'Inactive'] : ($r->portal_user_id ? ['delivered', 'Active'] : ['pending', 'Invited']); ?>
-<a class="mx-row" href="#ct-<?= (int) $r->id ?>"><span class="mx-ava"><?= h(sl_initials(trim($r->first_name . ' ' . $r->last_name) ?: '?')) ?></span><span class="mx-rm"><b><?= h(trim($r->first_name . ' ' . $r->last_name)) ?></b><small><?= h(trim(($r->position ? $r->position . ' · ' : '') . $resText((string) $r->resources))) ?></small><small class="mono"><?= h(implode(' · ', array_filter([$r->email, $r->phone]))) ?></small></span><span class="mx-rr"><span class="sl-pill <?= $st[0] ?>"><?= $st[1] ?></span></span></a>
+<button type="button" class="mx-row" data-sheet="ct-<?= (int) $r->id ?>" aria-haspopup="dialog"><span class="mx-ava"><?= h(sl_initials(trim($r->first_name . ' ' . $r->last_name) ?: '?')) ?></span><span class="mx-rm"><b><?= h(trim($r->first_name . ' ' . $r->last_name)) ?></b><small><?= h(trim(($r->position ? $r->position . ' · ' : '') . $resText((string) $r->resources))) ?></small><small class="mono"><?= h(implode(' · ', array_filter([$r->email, $r->phone]))) ?></small></span><span class="mx-rr"><span class="sl-pill <?= $st[0] ?>"><?= $st[1] ?></span></span></button>
 <?php endforeach; ?>
 </section>
 <?php else: ?>
@@ -48,13 +49,12 @@ $evIcon = function (string $a): string { $s = strtolower($a); return str_contain
 <?php endif; ?>
 <p class="mx-note">Contacts use their own customer login. Access starts only when the matching email accepts it; changing the email or permissions asks again.</p>
 <?php foreach ((array) $d['contacts'] as $r): ?>
-<section class="mx-card mx-sheet" id="ct-<?= (int) $r->id ?>"><div class="mx-grab" aria-hidden="true"></div><b class="mx-sht"><?= h(trim($r->first_name . ' ' . $r->last_name)) ?></b>
-<form class="mx-form b1-form" method="post" action="<?= h($ep) ?>" data-sl-form data-sl-reload><input type="hidden" name="op" value="contact_save"><input type="hidden" name="customer_id" value="<?= $cid ?>"><input type="hidden" name="id" value="<?= (int) $r->id ?>"><input type="hidden" name="version" value="<?= (int) $r->version ?>">
+<?php ob_start(); ?><form class="v2-shb b1-form" method="post" action="<?= h($ep) ?>" data-sl-form data-sl-reload><input type="hidden" name="op" value="contact_save"><input type="hidden" name="customer_id" value="<?= $cid ?>"><input type="hidden" name="id" value="<?= (int) $r->id ?>"><input type="hidden" name="version" value="<?= (int) $r->version ?>">
 <div class="mx-two"><label class="mx-f"><small>First name</small><div class="mx-in"><input name="first_name" required maxlength="100" value="<?= h($r->first_name) ?>"></div></label><label class="mx-f"><small>Last name</small><div class="mx-in"><input name="last_name" required maxlength="100" value="<?= h($r->last_name) ?>"></div></label></div>
 <label class="mx-f"><small>Email</small><div class="mx-in"><input type="email" name="email" required maxlength="190" value="<?= h($r->email) ?>"></div></label>
 <div class="mx-two"><label class="mx-f"><small>Phone</small><div class="mx-in"><input name="phone" maxlength="30" value="<?= h($r->phone) ?>"></div></label><label class="mx-f"><small>Position</small><div class="mx-in"><input name="position" maxlength="100" value="<?= h($r->position) ?>"></div></label></div>
 <div class="mx-tgs"><?php foreach ($resLabel as $k => $l): $on = in_array($k, explode(',', (string) $r->resources), true); ?><label class="mx-tg"><span class="mx-rm"><b><?= h($l) ?></b></span><input type="checkbox" name="resources[]" value="<?= h($k) ?>"<?= $on ? ' checked' : '' ?> class="b1-chk"></label><?php endforeach; ?></div>
-<div class="mx-btns"><button type="submit" class="mx-btn">Save contact</button><button type="button" class="mx-btn sec" data-sl-action="<?= h($ep) ?>" data-p-op="contact_toggle" data-p-customer_id="<?= $cid ?>" data-p-id="<?= (int) $r->id ?>" data-p-version="<?= (int) $r->version ?>" data-sl-confirm="<?= $r->active ? 'Revoke this contact’s access?' : 'Reactivate this contact? They must accept access again.' ?>" data-sl-reload><?= $r->active ? 'Deactivate / revoke access' : 'Reactivate' ?></button></div></form></section>
+<div class="mx-btns"><button type="submit" class="mx-btn">Save contact</button><button type="button" class="mx-btn sec<?= $r->active ? ' bad' : '' ?>" data-sl-action="<?= h($ep) ?>" data-p-op="contact_toggle" data-p-customer_id="<?= $cid ?>" data-p-id="<?= (int) $r->id ?>" data-p-version="<?= (int) $r->version ?>" data-sl-confirm="<?= $r->active ? 'Revoke this contact’s access?' : 'Reactivate this contact? They must accept access again.' ?>" data-sl-reload><?= $r->active ? 'Deactivate / revoke access' : 'Reactivate' ?></button></div></form><?php sl_phoneSheet('ct-' . (int) $r->id, trim($r->first_name . ' ' . $r->last_name), (string) ob_get_clean()); ?>
 <?php endforeach; ?>
 <?= sl_mxSec('Add contact') ?>
 <form class="b1-form" method="post" action="<?= h($ep) ?>" data-sl-form data-sl-reload><input type="hidden" name="op" value="contact_save"><input type="hidden" name="customer_id" value="<?= $cid ?>"><input type="hidden" name="id" value="0"><input type="hidden" name="version" value="0">
@@ -74,7 +74,7 @@ $evIcon = function (string $a): string { $s = strtolower($a); return str_contain
 <?php if (!empty($d['locations'])): ?>
 <section class="mx-card mx-list">
 <?php foreach ((array) $d['locations'] as $r): ?>
-<a class="mx-row" href="<?= $r->purpose === 'shipping' ? 'delivery_request.php?location=' . (int) $r->id : '#loc-' . (int) $r->id ?>"><span class="mx-li"><i class="ic <?= $r->purpose === 'billing' ? 'i-receipt' : 'i-pin' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r->label . ' · ' . $r->purpose . ($r->is_default ? ' · Default' : '')) ?></b><small><?= h($r->address) ?></small><?php if (trim((string) ($r->contact_name . $r->contact_phone . $r->instructions)) !== ''): ?><small class="mono"><?= h(implode(' · ', array_filter([$r->contact_name, $r->contact_phone, $r->instructions]))) ?></small><?php endif; ?></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
+<?php $ship = $r->purpose === 'shipping'; ?><<?= $ship ? 'a' : 'div' ?> class="mx-row"<?= $ship ? ' href="delivery_request.php?location=' . (int) $r->id . '"' : '' ?>><span class="mx-li"><i class="ic <?= $r->purpose === 'billing' ? 'i-receipt' : 'i-pin' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r->label . ' · ' . $r->purpose . ($r->is_default ? ' · Default' : '')) ?></b><small><?= h($r->address) ?></small><?php if (trim((string) ($r->contact_name . $r->contact_phone . $r->instructions)) !== ''): ?><small class="mono"><?= h(implode(' · ', array_filter([$r->contact_name, $r->contact_phone, $r->instructions]))) ?></small><?php endif; ?></span><?php if ($ship): ?><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i><?php endif; ?></<?= $ship ? 'a' : 'div' ?>>
 <?php endforeach; ?>
 </section>
 <?php else: ?>
@@ -103,5 +103,4 @@ $evIcon = function (string $a): string { $s = strtolower($a); return str_contain
 <a class="mx-row" href="<?= h(sl_route('FileSharing')) ?>"><span class="mx-li"><i class="ic i-folder" aria-hidden="true"></i></span><span class="mx-rm"><b>Shared files</b><small>Files the team shared with you</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
 <a class="mx-row" href="<?= h(sl_route('NoticeBoard')) ?>"><span class="mx-li"><i class="ic i-note" aria-hidden="true"></i></span><span class="mx-rm"><b>Notice board</b></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
 </section>
-<?php include __DIR__ . '/_cust_more.php'; ?>
 </main>

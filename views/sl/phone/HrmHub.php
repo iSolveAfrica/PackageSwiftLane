@@ -7,6 +7,7 @@
  * Data: $d from hrm.php (view, sections, badges, ready) + views/sl/data/phone_hrm.php (server-side, same helpers as the AJAX).
  */
 require_once CDP_ROOT . '/views/sl/data/phone_hrm.php';
+require_once __DIR__ . '/_g.php';
 $view = (string) ($d['view'] ?? 'dashboard');
 $sections = array_column((array) ($d['sections'] ?? []), 'label', 'key');
 $badges = (array) ($d['badges'] ?? []);
@@ -33,12 +34,19 @@ $subNav = function (string $on) use ($sections, $badges): string {
     }
     return $o . '</nav>';
 };
-$more = sl_phoneIcon('more', 'More actions', sl_route('ControlPanels'));
+$moreRows = [
+    ['icon' => 'user', 'label' => 'My profile and pay', 'href' => sl_route('StaffProfile')],
+    ['icon' => 'calendar', 'label' => 'My HR', 'sub' => 'My shifts, leave and pay', 'href' => 'my_hr.php'],
+    ['icon' => 'pin', 'label' => 'My check-in', 'href' => 'attendance.php?view=me'],
+    isset($sections['approvals']) ? ['icon' => 'check', 'label' => 'Approvals', 'sub' => ($badges['approvals'] ?? 0) ? (int) $badges['approvals'] . ' waiting' : '', 'href' => 'hrm.php?view=approvals'] : null,
+    isset($sections['settings']) ? ['icon' => 'cog', 'label' => 'HR settings', 'href' => 'hrm.php?view=settings'] : null,
+];
+sl_gHrAsk();
 $slPhone['scripts'][] = 'dataJs/sl/phone_hrm.js';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-hrm.css')) ?>">
 <?php if (empty($d['ready'])): ?>
-<?= sl_phoneTop('HR & Payroll', '', ['back' => sl_route('Main')], $more) ?>
+<?= sl_gTop('HR & Payroll', '', 'menu.php', $moreRows) ?>
 <main class="mx-body">
 <div class="mx-ban bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The HR &amp; Payroll tables could not be created. Run migrations/2026_11_30_hrm_payroll.sql (the database user needs the CREATE privilege).</span></div>
 </main>
@@ -47,10 +55,10 @@ $slPhone['scripts'][] = 'dataJs/sl/phone_hrm.js';
     $p = sl_phoneHrmPayroll((int) ($_GET['run'] ?? 0));
     $run = $p['run'];
     if (!$run): ?>
-<?= sl_phoneTop('Payroll', 'No payroll run yet', ['back' => 'hrm.php?view=dashboard'], $more) ?>
+<?= sl_gTop('Payroll', 'No payroll run yet', 'hrm.php?view=dashboard', $moreRows) ?>
 <main class="mx-body">
 <?= $subNav('payroll') ?>
-<?= sl_mxEmpty('dollar', 'No payroll run yet', 'Create the first run on a computer (HR & Payroll › Payroll): choose the month, pay group and USD rate, then compute.', isset($sections['payroll']) ? 'Open Payroll' : '', 'hrm.php?view=payroll') ?>
+<?= sl_mxEmpty('dollar', 'No payroll run yet', 'Create the first run on a computer (HR & Payroll › Payroll): choose the month, pay group and USD rate, then compute.') ?>
 </main>
 <?php return; endif;
     $status = (string) $run->status;
@@ -60,13 +68,13 @@ $slPhone['scripts'][] = 'dataJs/sl/phone_hrm.js';
     $step = (int) (['draft' => 1, 'approved' => 2, 'locked' => 3, 'rejected' => 1, 'reversed' => 3][$status] ?? 1);
     $export = fn(string $kind, string $f = 'csv') => 'ajax/hrm/hrm_ajax.php?action=export&kind=' . $kind . '&run_id=' . (int) $run->id . '&format=' . $f;
 ?>
-<?= sl_phoneTop('Payroll ' . sl_date($run->period . '-01', 'M Y'), $run->ref . ' · ' . $statusText, ['back' => 'hrm.php?view=dashboard'], $more) ?>
+<?= sl_gTop('Payroll ' . sl_date($run->period . '-01', 'M Y'), $run->ref . ' · ' . $statusText, 'hrm.php?view=dashboard', $moreRows) ?>
 <main class="mx-body">
 <section class="mx-k c2">
-<?= $kpi('dollar', 'Gross pay', sl_phGhs($p['gross'], true), (int) $run->headcount . ' employee' . ((int) $run->headcount === 1 ? '' : 's'), '', $p['sparkNet']) ?>
+<?= $kpi('dollar', 'Gross pay', sl_phGhs($p['gross'], true), (int) $run->headcount . ' employee' . ((int) $run->headcount === 1 ? '' : 's'), '', $p['sparkGross']) ?>
 <?= $kpi('card', 'Net pay', sl_phGhs($p['net'], true), $methodText, 'up', $p['sparkNet']) ?>
-<?= $kpi('receipt', 'Tax (PAYE)', sl_phGhs($p['paye'], true), 'due to GRA by ' . $p['dueDay'], 'warn', $p['sparkNet']) ?>
-<?= $kpi('shield', 'SSNIT', sl_phGhs($p['ssnit'], true), 'Tier 1 + Tier 2', '', $p['sparkNet']) ?>
+<?= $kpi('receipt', 'Tax (PAYE)', sl_phGhs($p['paye'], true), 'due to GRA by ' . $p['dueDay'], 'warn', $p['sparkPaye']) ?>
+<?= $kpi('shield', 'SSNIT', sl_phGhs($p['ssnit'], true), 'Tier 1 + Tier 2', '', $p['sparkSsnit']) ?>
 </section>
 <div class="nc-ref"><span class="mono"><?= h($run->ref) ?></span><span><?= h($run->pay_group_name ?: 'All employees') ?><?= $p['fx'] !== '' ? ' · USD rate ' . h($p['fx']) : '' ?></span></div>
 <ol class="mx-steps">
@@ -90,10 +98,10 @@ $slPhone['scripts'][] = 'dataJs/sl/phone_hrm.js';
 </section>
 <?= sl_mxSec('SSNIT contributions') ?>
 <section class="mx-card mx-kv">
-<div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Employee SSNIT</span><b><?= h(sl_phGhs($p['empSsnit'])) ?></b></div>
-<div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Employer SSNIT</span><b><?= h(sl_phGhs($p['employer'])) ?></b></div>
-<div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Tier 1 → SSNIT</span><b><?= h(sl_phGhs($p['tier1'])) ?></b></div>
-<div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Tier 2 → trustee</span><b><?= h(sl_phGhs($p['tier2'])) ?></b></div>
+<div><span><i class="ic ic-sm i-user" aria-hidden="true"></i>Employee SSNIT</span><b><?= h(sl_phGhs($p['empSsnit'])) ?></b></div>
+<div><span><i class="ic ic-sm i-warehouse" aria-hidden="true"></i>Employer SSNIT</span><b><?= h(sl_phGhs($p['erSsnit'])) ?></b></div>
+<div><span><i class="ic ic-sm i-shield" aria-hidden="true"></i>Tier 1 → SSNIT</span><b><?= h(sl_phGhs($p['tier1'])) ?></b></div>
+<div><span><i class="ic ic-sm i-layers" aria-hidden="true"></i>Tier 2 → trustee</span><b><?= h(sl_phGhs($p['tier2'])) ?></b></div>
 </section>
 <?= sl_mxSec('Variance check · ' . ($p['flagged'] ? count($p['flagged']) . ' of ' . count($p['slips']) . ' need a look' : 'nothing stands out')) ?>
 <?php if ($p['flagged']): ?>
@@ -117,9 +125,13 @@ $slPhone['scripts'][] = 'dataJs/sl/phone_hrm.js';
 <?php else: ?>
 <?= sl_mxEmpty('receipt', 'No payslips yet', 'This run has not been computed.') ?>
 <?php endif; ?>
+<?php if (!cdp_canExportData()): ?>
+<p class="mx-note">The payroll register and the return files are downloaded by an administrator.</p>
+<?php else: ?>
 <?= sl_mxSec('Downloads') ?>
 <section class="mx-card mx-list">
-<?= sl_mxRow('download', 'Payroll register', 'CSV · Excel · PDF', '<small><a class="mx-lnk" href="' . h($export('register', 'csv')) . '">CSV</a> · <a class="mx-lnk" href="' . h($export('register', 'xlsx')) . '">Excel</a> · <a class="mx-lnk" href="' . h($export('register', 'pdf')) . '">PDF</a></small>') ?>
+<?php sl_phoneSheet('register', 'Payroll register', implode('', array_map(fn($f) => sl_phoneSheetRow(['icon' => 'download', 'label' => $f[1], 'sub' => $f[2], 'attrs' => '', 'href' => $export('register', $f[0])]), [['csv', 'CSV', 'Opens in any spreadsheet'], ['xlsx', 'Excel', 'One row for each employee'], ['pdf', 'PDF', 'To print or sign']]))); ?>
+<button type="button" class="mx-row" data-sheet="register" aria-haspopup="dialog"><span class="mx-li"><i class="ic i-download" aria-hidden="true"></i></span><span class="mx-rm"><b>Payroll register</b><small>CSV · Excel · PDF</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></button>
 <?= sl_mxRow('download', 'GRA PAYE return', 'Monthly return', '', $export('paye')) ?>
 <?= sl_mxRow('download', 'SSNIT contributions', 'Tier 1 schedule', '', $export('ssnit')) ?>
 <?= sl_mxRow('download', 'Tier 2 / Tier 3', 'Grouped by trustee', '', $export('tier2')) ?>
@@ -130,17 +142,18 @@ $slPhone['scripts'][] = 'dataJs/sl/phone_hrm.js';
 <?php endif; ?>
 <?= sl_mxRow('book', 'GL journal', 'Posts to Accounting', '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>', $export('gl')) ?>
 </section>
+<?php endif; ?>
 <p class="mx-note">After approval: lock the run (payslips become final and loan repayments post), then e-mail every payslip as a password-protected PDF.</p>
 <div class="mx-btns">
 <?php if ($p['canApprove']): ?>
 <button type="button" class="mx-btn" data-hr-post="run_decide" data-p-id="<?= (int) $run->id ?>" data-p-decision="approve" data-hr-confirm="Approve <?= h($run->ref) ?>? Payslips can then be locked."><i class="ic ic-sm i-check" aria-hidden="true"></i>Approve run</button>
-<button type="button" class="mx-btn sec" data-hr-post="run_decide" data-p-id="<?= (int) $run->id ?>" data-p-decision="reject" data-hr-note="Why is this run rejected?" data-hr-note-field="note">Reject with a note</button>
+<button type="button" class="mx-btn bad" data-hr-post="run_decide" data-p-id="<?= (int) $run->id ?>" data-p-decision="reject" data-hr-note="Why is this run rejected?" data-hr-note-field="note">Reject with a note</button>
 <?php elseif ($p['canLock']): ?>
 <button type="button" class="mx-btn" data-hr-post="run_lock" data-p-id="<?= (int) $run->id ?>" data-hr-confirm="Lock <?= h($run->ref) ?>? Payslips become final and loan repayments are posted."><i class="ic ic-sm i-lock" aria-hidden="true"></i>Lock run</button>
 <?php elseif ($status === 'locked' && hr_can('payroll_lock')): ?>
 <button type="button" class="mx-btn" data-hr-post="email_payslips" data-p-id="<?= (int) $run->id ?>" data-hr-confirm="E-mail every payslip of <?= h($run->ref) ?> as a protected PDF?"><i class="ic ic-sm i-mail" aria-hidden="true"></i>E-mail payslips</button>
 <?php endif; ?>
-<a class="mx-btn sec" href="hrm.php?view=payroll">All payroll runs</a>
+<?php if (isset($_GET['run'])): ?><a class="mx-btn sec" href="hrm.php?view=payroll">Latest payroll run</a><?php endif; ?>
 </div>
 <?php if (count($p['runs']) > 1): ?>
 <?= sl_mxSec('Other runs') ?>
@@ -157,7 +170,7 @@ $slPhone['scripts'][] = 'dataJs/sl/phone_hrm.js';
     $tab = in_array($_GET['tab'] ?? '', ['requests', 'calendar', 'balances'], true) ? $_GET['tab'] : 'requests';
     $daysTxt = fn($n) => rtrim(rtrim(number_format((float) $n, 1), '0'), '.');
 ?>
-<?= sl_phoneTop('Leave', '', ['back' => 'hrm.php?view=dashboard'], $more) ?>
+<?= sl_gTop('Leave', '', 'hrm.php?view=dashboard', $moreRows) ?>
 <main class="mx-body">
 <section class="mx-k c2">
 <?= $kpi('hourglass', 'Waiting', (string) $L['pendingN'], 'for a decision', $L['pendingN'] ? 'warn' : '') ?>
@@ -171,7 +184,7 @@ $slPhone['scripts'][] = 'dataJs/sl/phone_hrm.js';
 <button type="button" role="tab" aria-selected="<?= $tab === 'balances' ? 'true' : 'false' ?>" class="<?= $tab === 'balances' ? 'on' : '' ?>" data-mx-panel="balances">Balances &amp; liability</button>
 </div>
 <div data-mx-panel-of="requests"<?= $tab !== 'requests' ? ' hidden' : '' ?>>
-<?= sl_mxSec('Waiting for a decision', $L['pendingN'] . ' request' . ($L['pendingN'] === 1 ? '' : 's')) ?>
+<?= sl_gSec('Waiting for a decision', $L['pendingN'] . ' request' . ($L['pendingN'] === 1 ? '' : 's')) ?>
 <?php if (!$L['requests']): ?>
 <?= sl_mxEmpty('check', 'Nothing waiting', $canDecide ? 'New requests from staff appear here for a decision.' : 'Requests from your team appear here.') ?>
 <?php endif; ?>
@@ -182,7 +195,7 @@ $slPhone['scripts'][] = 'dataJs/sl/phone_hrm.js';
 <?php if ($r['reason'] !== '' || $r['doc'] || !$r['paid']): ?><p class="nc-lrn"><?= h($r['reason']) ?><?= !$r['paid'] ? ($r['reason'] !== '' ? ' ' : '') . 'Unpaid: reduces the month’s pay.' : '' ?><?php if ($r['doc']): ?> <a class="mx-lnk" href="ajax/hrm/hrm_ajax.php?action=doc_download&id=<?= (int) $r['doc']['id'] ?>"><?= h($r['doc']['title']) ?></a><?php endif; ?></p><?php endif; ?>
 <?php if (!$r['mine']): ?>
 <div class="mx-two">
-<button type="button" class="mx-btn sec" data-hr-post="leave_decide" data-p-id="<?= (int) $r['id'] ?>" data-p-decision="reject" data-hr-note="Why is this request rejected?" data-hr-note-field="comment">Reject</button>
+<button type="button" class="mx-btn bad" data-hr-post="leave_decide" data-p-id="<?= (int) $r['id'] ?>" data-p-decision="reject" data-hr-note="Why is this request rejected?" data-hr-note-field="comment">Reject</button>
 <button type="button" class="mx-btn sec nc-ok" data-hr-post="leave_decide" data-p-id="<?= (int) $r['id'] ?>" data-p-decision="approve" data-hr-confirm="Approve <?= h($r['days']) ?> day(s) of <?= h($r['type']) ?> for <?= h($r['name']) ?>?"><i class="ic ic-sm i-check" aria-hidden="true"></i>Approve</button>
 </div>
 <?php else: ?>
@@ -190,6 +203,14 @@ $slPhone['scripts'][] = 'dataJs/sl/phone_hrm.js';
 <?php endif; ?>
 </section>
 <?php endforeach; ?>
+<?php if ($L['balances']): ?>
+<?= sl_mxSec('Annual leave balances', count($L['balances']) > 4 ? 'All' : '', count($L['balances']) > 4 ? 'hrm.php?view=leave&tab=balances' : '') ?>
+<section class="mx-card mx-mts">
+<?php foreach (array_slice($L['balances'], 0, 4) as $b): ?>
+<?= $trk($b['name'], $daysTxt($b['left']) . ' of ' . $daysTxt($b['of']) . ' days left', $b['pct'], $b['pct'] >= 60 ? 'ok' : ($b['pct'] <= 20 ? 'warn' : '')) ?>
+<?php endforeach; ?>
+</section>
+<?php endif; ?>
 </div>
 <div data-mx-panel-of="calendar"<?= $tab !== 'calendar' ? ' hidden' : '' ?>>
 <?php
@@ -247,15 +268,27 @@ $calRows = hr_leaveRequests(['status' => 'approved', 'from' => $month . '-01', '
 <?php if (!$L['holidays']): ?><?= sl_mxEmpty('star', 'No upcoming public holidays recorded', 'HR settings › Public holidays.') ?><?php endif; ?>
 </section>
 <div class="mx-btns">
-<?php if ($canDecide): ?><a class="mx-btn" href="hrm.php?view=leave#record"><i class="ic ic-sm i-plus" aria-hidden="true"></i>Record leave for an employee</a><?php endif; ?>
-<a class="mx-btn sec" href="<?= h(sl_route('StaffProfile')) ?>#leave">Apply for my leave</a>
+<?php
+$types = []; foreach ($L['types'] as $t) $types[(string) $t->id] = (string) $t->name;
+$isEmp = (int) cdp_opsVal("SELECT COUNT(*) FROM cdb_hr_employees WHERE user_id = :u", [':u' => $L['me']]) > 0;
+$leaveForm = fn(string $who) => '<form class="v2-shb" data-hr-post="leave_apply">' . $who . sl_gSel('Leave type', 'leave_type_id', $types, '', 'Choose') . '<div class="mx-two">' . sl_gIn('First day', 'start_date', 'date', hr_today()) . sl_gIn('Last day', 'end_date', 'date', hr_today()) . '</div>' . sl_gIn('Reason', 'reason', 'text', '', 'maxlength="250"')
+    . '<p class="mx-note">Weekends and public holidays are not counted. The request then follows the usual approval.</p><div class="mx-btns"><button type="submit" class="mx-btn">Send the request</button></div></form>';
+if ($types && hr_can('leave_approve')) {
+    $people = [];
+    foreach (cdp_opsQ("SELECT e.user_id, CONCAT(u.fname, ' ', u.lname) name FROM cdb_hr_employees e JOIN cdb_users u ON u.id = e.user_id WHERE e.status <> 'exited' ORDER BY u.fname, u.lname") ?: [] as $pp) $people[(string) $pp->user_id] = trim((string) $pp->name);
+    if ($people): sl_phoneSheet('leave-rec', 'Record leave', $leaveForm(sl_gSel('Employee', 'user_id', $people, '', 'Choose'))); ?>
+<button type="button" class="mx-btn" data-sheet="leave-rec" aria-haspopup="dialog"><i class="ic ic-sm i-plus" aria-hidden="true"></i>Record leave for an employee</button>
+<?php endif; }
+if ($types && $isEmp): sl_phoneSheet('leave-me', 'Apply for leave', $leaveForm('')); ?>
+<button type="button" class="mx-btn sec" data-sheet="leave-me" aria-haspopup="dialog">Apply for my leave</button>
+<?php endif; ?>
 </div>
 </main>
 <?php /* ================================================================ M-HrHub */ elseif ($view === 'dashboard' || $view === 'insights'):
     $H = sl_phoneHrmHub();
     $can = fn($k) => isset($sections[$k]);
 ?>
-<?= sl_phoneTop('HR & Payroll', '', ['back' => sl_route('Main')], $more) ?>
+<?= sl_gTop('HR & Payroll', '', 'menu.php', $moreRows) ?>
 <main class="mx-body">
 <section class="mx-k c2">
 <?= $kpi('users', 'Active employees', sl_num($H['headcount']), $H['joiners'] ? $H['joiners'] . ' joiner' . ($H['joiners'] === 1 ? '' : 's') . ' in 90 days' : ($H['leavers'] ? $H['leavers'] . ' left in 90 days' : 'no joiners in 90 days'), '', $H['sparkHead'], $can('employees') ? 'hrm.php?view=employees' : '') ?>
@@ -331,7 +364,7 @@ $calRows = hr_leaveRequests(['status' => 'approved', 'from' => $month . '-01', '
 </section>
 </main>
 <?php /* ================================================================ other sections: compact list */ else: ?>
-<?= sl_phoneTop((string) ($d['label'] ?? 'HR & Payroll'), (string) ($d['lede'] ?? ''), ['back' => 'hrm.php?view=dashboard'], $more) ?>
+<?= sl_gTop((string) ($d['label'] ?? 'HR & Payroll'), (string) ($d['lede'] ?? ''), 'hrm.php?view=dashboard', $moreRows) ?>
 <main class="mx-body">
 <?= $subNav($view) ?>
 <?php if ($view === 'my'): ?>

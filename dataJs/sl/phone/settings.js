@@ -3,9 +3,24 @@
 (function () {
   'use strict';
   /* .mx-sw[data-ph-confirm]: ask first; a "no" stops the switch (runs before mx.js, capture phase) */
+  var pass = null; // the control the person has just confirmed
   document.addEventListener('click', function (e) {
-    var sw = e.target.closest('.mx-sw[data-ph-confirm]');
-    if (sw && !confirm(sw.getAttribute('data-ph-confirm'))) { e.stopImmediatePropagation(); e.preventDefault(); }
+    var c = e.target.closest('.mx-sw[data-ph-confirm],[data-sl-action][data-sl-confirm]');
+    if (!c || c === pass) return;
+    var sw = c.hasAttribute('data-ph-confirm'), text = c.getAttribute(sw ? 'data-ph-confirm' : 'data-sl-confirm'), sheet = document.getElementById('sheet-ph-confirm');
+    if (!sheet) { if (sw && !confirm(text)) { e.stopImmediatePropagation(); e.preventDefault(); } return; }
+    e.stopImmediatePropagation(); e.preventDefault();
+    var yes = sheet.querySelector('[data-ph-yes]'), off = !sw || c.classList.contains('on');
+    sheet.querySelector('[data-ph-ask]').textContent = text;
+    yes.textContent = !sw ? (/^delete/i.test(text) ? 'Delete' : 'Remove') : (off ? 'Switch off' : 'Switch on');
+    yes.classList.toggle('bad', off);
+    yes.onclick = function () {
+      SL.sheetClose();
+      var ask = c.getAttribute('data-sl-confirm'); if (ask !== null) c.removeAttribute('data-sl-confirm');
+      pass = c; c.click(); pass = null;
+      if (ask !== null) c.setAttribute('data-sl-confirm', ask);
+    };
+    SL.sheet('ph-confirm', c);
   }, true);
   /* .mx-sw[data-ph-submit]: the switch writes its hidden input (data-input) and submits its form */
   document.addEventListener('mx:switch', function (e) {

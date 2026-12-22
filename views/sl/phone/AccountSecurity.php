@@ -5,6 +5,7 @@
  * ajax/sl/passkey_ajax.php through dataJs/sl/passkey.js + dataJs/sl/account_security_mx.js.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once __DIR__ . '/_desk.php';
 $dev = $d['dev']; $pk = $d['pk']; $devs = $d['devices'];
 $bio = (string) $dev['biometric'];
 $pkTitle = $bio . ' on this ' . $d['place'];
@@ -16,7 +17,8 @@ if ($pk !== null) { $slPhone['scripts'][] = 'dataJs/sl/passkey.js'; $slPhone['sc
 $back = sl_userIs('client') ? sl_route('MyAccount') : (sl_userIs('driver') ? sl_route('RiderAccount') : 'menu.php');
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-staff.css')) ?>">
-<?= sl_phoneTop('My account security', '', ['back' => $back]) ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-desk.css')) ?>">
+<?= sl_phoneTop('My account security', '', ['back' => $back], sl_userIs('client') || sl_userIs('driver') ? sl_phoneMore([['icon' => 'bell', 'label' => 'Notifications', 'href' => sl_route('Notifications')]]) : sl_deskMore()) ?>
 <main class="mx-body">
 <section class="mx-card mx-tgs sp-wrap">
 <?php if ($d['otp'] !== null): ?>
@@ -47,5 +49,6 @@ $back = sl_userIs('client') ? sl_route('MyAccount') : (sl_userIs('driver') ? sl_
   <button type="button" class="mx-btn sec" data-sl-action="ajax/sl/account_security_ajax.php" data-p-op="revoke_all_devices" data-sl-confirm="Forget all <?= count($devs) ?> remembered <?= count($devs) === 1 ? 'device' : 'devices' ?>? Each one, this one included, is asked for a sign-in code next time." data-sl-reload>Forget all remembered devices</button>
 <?php endif; ?>
 </div>
-<p class="mx-note">Sign-in alerts and ending a session on another device are not available yet. To lock someone out, change your password and forget their device here.</p>
+<section class="mx-card mx-list"><a class="mx-row" href="sessions.php"><span class="mx-li"><i class="ic i-phone" aria-hidden="true"></i></span><span class="mx-rm"><b>Signed-in devices</b><small>See where you are signed in</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a></section>
+<p class="mx-note">Sign-in alerts are not available yet. To sign another device out, check the list above, then change your password.</p>
 </main>

@@ -5,18 +5,29 @@
  * (approve / block / unblock) and ajax/sl/customer_profile_ajax.php (newsletter), as on the web page.
  */
 require_once CDP_ROOT . '/views/sl/data/phone_people.php';
-$slPhone['nav'] = 'none';
+require_once __DIR__ . '/_g.php';
+$slPhone['nav'] = 'staff';
 $parcels = (int) $d['nShip'] + (int) $d['nPkg'];
 $digits = preg_replace('/\D+/', '', (string) $d['phone']);
 $addr = $d['addresses'][0]['line'] ?? '';
 $owes = $d['finance'] && (float) $d['dueN'] > 0;
-$actions = $d['canEdit'] ? sl_phoneIcon('edit', 'Edit customer', 'customers_edit.php?user=' . (int) $d['id']) : '';
+$next = !empty($d['nextActions']['allowed']) ? $d['nextActions'] : null;
+$todo = $next['items'] ?? [];
+$rows = [
+    $d['canEdit'] ? ['icon' => 'edit', 'label' => 'Edit customer', 'href' => 'customers_edit.php?user=' . (int) $d['id']] : null,
+    ['icon' => 'users', 'label' => 'Contacts, addresses and groups', 'href' => 'customer_workspace.php?customer_id=' . (int) $d['id']],
+];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-people.css')) ?>">
-<?= sl_phoneTop($d['name'], '', ['back' => sl_route('Customers')], $actions) ?>
+<?= sl_gTop($d['name'], '', sl_route('Customers'), $rows) ?>
 <main class="mx-body">
-<?php include CDP_ROOT . '/views/sl/pages/partials/customer_next_actions.php'; ?>
-<a class="sl-btn ghost" href="customer_workspace.php?customer_id=<?= (int)$d['id'] ?>">Account contacts, addresses &amp; groups</a>
+<?php if ($todo): $a = $todo[0]; ?>
+<section class="mx-card v2-next" aria-label="Next step">
+  <a class="v2-nh" href="<?= h($a['href']) ?>"><span class="mx-li"><i class="ic i-<?= h($a['icon']) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($a['title']) ?></b><small><?= h($a['detail']) ?></small></span></a>
+  <a class="mx-btn" href="<?= h($a['href']) ?>"><?= h($a['label']) ?></a>
+</section>
+<?php endif; ?>
+<?php if (!empty($next['unavailable'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h(implode(', ', $next['unavailable'])) ?> could not be checked. Open this page again to retry.</span></div><?php endif; ?>
 <section class="mx-hero lt">
   <div class="mx-hk">Customer since <?= h($d['since']) ?> · <?= h($d['st'][0]) ?><span class="mx-tag"><?= h($d['locker']) ?></span></div>
   <b class="mx-hv"><?= sl_num($parcels) ?> parcel<?= $parcels === 1 ? '' : 's' ?></b>
@@ -36,14 +47,20 @@ $actions = $d['canEdit'] ? sl_phoneIcon('edit', 'Edit customer', 'customers_edit
   <a href="<?= h(sl_route('HandOut')) ?>"><span><i class="ic i-key" aria-hidden="true"></i></span><small>Codes</small></a>
 </section>
 <section class="mx-card mx-kv">
-  <div><span>Phone</span><b><?= h($d['phone']) ?></b></div>
-  <div><span>Email</span><b><?= h($d['mail'] ?: '—') ?></b></div>
-  <div><span>Locker ID</span><b><?= h($d['locker']) ?></b></div>
-  <div><span>Address</span><b><?= h($addr ?: 'No address on file') ?></b></div>
-  <div><span>Last parcel</span><b><?= h($d['lastShip']) ?></b></div>
-  <div><span>Last sign-in</span><b><?= h($d['lastLogin']) ?></b></div>
-  <?php if ($d['finance']): ?><div><span>Balance due</span><b><?= h($d['due']) ?></b></div><?php endif; ?>
+  <div><span><i class="ic ic-sm i-phone" aria-hidden="true"></i>Phone</span><b><?= h($d['phone']) ?></b></div>
+  <div><span><i class="ic ic-sm i-mail" aria-hidden="true"></i>Email</span><b><?= h($d['mail'] ?: '—') ?></b></div>
+  <div><span><i class="ic ic-sm i-key" aria-hidden="true"></i>Locker ID</span><b><?= h($d['locker']) ?></b></div>
+  <div><span><i class="ic ic-sm i-pin" aria-hidden="true"></i>Address</span><b><?= h($addr ?: 'No address on file') ?></b></div>
+  <div><span><i class="ic ic-sm i-box" aria-hidden="true"></i>Last parcel</span><b><?= h($d['lastShip']) ?></b></div>
+  <div><span><i class="ic ic-sm i-clock" aria-hidden="true"></i>Last sign-in</span><b><?= h($d['lastLogin']) ?></b></div>
+  <?php if ($d['finance']): ?><div><span><i class="ic ic-sm i-receipt" aria-hidden="true"></i>Balance due</span><b><?= h($d['due']) ?></b></div><?php endif; ?>
 </section>
+<?php if (count($todo) > 1): ?>
+<?= sl_mxSec('Also waiting') ?>
+<section class="mx-card mx-list">
+<?php foreach (array_slice($todo, 1, 4) as $a) echo sl_gGo($a['icon'], $a['title'], $a['label'], $a['href']); ?>
+</section>
+<?php endif; ?>
 <div class="mx-sec"><h2>Parcels</h2><a href="<?= h(sl_route('AirShipments', ['q' => $d['locker']])) ?>">All <?= sl_num($parcels) ?></a></div>
 <?php if ($d['moving']): ?>
 <section class="mx-card mx-list">
@@ -71,7 +88,7 @@ $actions = $d['canEdit'] ? sl_phoneIcon('edit', 'Edit customer', 'customers_edit
   <label class="mx-f"><small>Why block <?= h($d['name']) ?>?</small><select class="mx-in" name="reason" required><?php foreach (['Fake payment receipt', 'Abusive to staff', 'Unpaid over 90 days', 'Prohibited items', 'Duplicate account'] as $r): ?><option><?= h($r) ?></option><?php endforeach; ?></select></label>
   <div class="mx-tg"><span class="mx-rm"><b>Hold their parcels</b><small>At the warehouse until unblocked</small></span><button type="button" class="mx-sw on" role="switch" aria-checked="true" aria-label="Hold their parcels" data-input="#cp-hold"></button><input type="hidden" name="hold" id="cp-hold" value="1"></div>
   <div class="mx-tg"><span class="mx-rm"><b>Tell them by e-mail why</b></span><button type="button" class="mx-sw" role="switch" aria-checked="false" aria-label="Tell them by e-mail why" data-input="#cp-notify"></button><input type="hidden" name="notify" id="cp-notify" value="0"></div>
-  <div class="mx-btns"><button type="submit" class="mx-btn">Block customer</button></div>
+  <div class="mx-btns"><button type="submit" class="mx-btn bad">Block customer</button></div>
 </form>
 <script>
 (function(){var sw=document.getElementById('cp-block-sw'),f=document.getElementById('cp-block');if(!sw||!f)return;

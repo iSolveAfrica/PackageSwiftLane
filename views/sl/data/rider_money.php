@@ -35,6 +35,13 @@ function sl_rmOpen(string $title, string $sub = '', ?array $lead = null, string 
     return sl_mxScreenOpen($title, $sub, $lead, $actions, $wide);
 }
 
+function sl_rmKpi(string $icon, string $label, string $value, string $note = '', string $trend = '', array $series = []): string
+{
+    $k = sl_mxKpi($icon, $label, $value, $note, $trend);
+    return $series && !empty($GLOBALS['slRmPhone']) ? substr($k, 0, -6) . sl_phoneSpark($series) . '</div>' : $k;
+}
+
+/** Close the screen. */
 function sl_rmClose(): string
 {
     return !empty($GLOBALS['slRmPhone']) ? '</main>' : sl_mxScreenClose();
@@ -134,6 +141,7 @@ function sl_riderEarningsData($user, $core): array
         'total' => sl_money($total), 'prevTotal' => sl_money($prevTotal), 'hasPrev' => $prevTotal > 0, 'delta' => $prevTotal > 0 ? (int) round(($total - $prevTotal) / $prevTotal * 100) : 0,
         'n' => $n, 'nDelta' => $n - count($prev['trips']), 'avg' => $n ? sl_money($total / $n) : '—', 'gross' => sl_money($sum($cur['trips'], 'fee')), 'failed' => $cur['failed'], 'open' => $cur['open'],
         'activeDays' => count($byDay),
+        'dayN' => array_map(fn($i) => $byDay[date('Y-m-d', strtotime("$mon +$i day"))]['n'] ?? 0, range(0, 6)), 'dayV' => array_map(fn($i) => $byDay[date('Y-m-d', strtotime("$mon +$i day"))]['v'] ?? 0, range(0, 6)),
         'cols' => $cols, 'lines' => $lines, 'skipped' => $cur['skipped'], 'day' => $day, 'dayLabel' => $day !== '' ? sl_date($day, 'l j M') : '',
         'trips' => array_map('sl_rmTripRow', array_slice($list, 0, 40)), 'tripCount' => count($list), 'allHref' => sl_route('RiderEarnings', ['week' => $mon]),
         'owed' => sl_money($bal['owed']), 'owedRaw' => $bal['owed'], 'quest' => $quest,
@@ -166,6 +174,7 @@ function sl_riderWalletData($user, $core): array
     $id = $d['id'];
     $bal = sl_rmBalance($id);
     $history = [];
+    $payM = []; // paid per month, for the small bars
     $paidMonth = 0.0;
     $paidMonthN = 0;
     $monthStart = date('Y-m-01 00:00:00');
@@ -173,6 +182,7 @@ function sl_riderWalletData($user, $core): array
         foreach (sl_rows('SELECT * FROM cdb_rider_settlements WHERE driver_id = :d ORDER BY COALESCE(paid_at, created_at) DESC LIMIT 30', [':d' => $id]) as $s) {
             $paid = $s->status === 'paid';
             if ($paid && (string) $s->paid_at >= $monthStart) { $paidMonth += (float) $s->rider_share; $paidMonthN++; }
+            if ($paid) $payM[substr((string) $s->paid_at, 0, 7)] = ($payM[substr((string) $s->paid_at, 0, 7)] ?? 0) + (float) $s->rider_share;
             $history[] = ['sort' => (string) ($s->paid_at ?: $s->created_at), 'icon' => 'download', 'title' => 'Settlement', 'sub' => sl_date($s->period_start, 'j M') . ' – ' . sl_date($s->period_end, 'j M') . ' · ' . ((int) $s->deliveries + (int) $s->pickups) . ' trips' . ($paid ? ' · paid ' . sl_date($s->paid_at, 'D j M') : ''),
                 'ref' => 'ST-' . str_pad((string) (int) $s->id, 5, '0', STR_PAD_LEFT), 'pill' => $paid ? 'Paid' : 'Recorded, not paid yet', 'cls' => $paid ? 'paid' : 'pending', 'amount' => sl_money($s->rider_share), 'note' => (string) ($s->note ?? '')];
         }
@@ -181,6 +191,7 @@ function sl_riderWalletData($user, $core): array
     foreach ($requests as $r) {
         $x = sl_rmRequestRow($r);
         if ($r->status === 'paid' && (string) $r->paid_at >= $monthStart) { $paidMonth += (float) $r->amount; $paidMonthN++; }
+        if ($r->status === 'paid') $payM[substr((string) $r->paid_at, 0, 7)] = ($payM[substr((string) $r->paid_at, 0, 7)] ?? 0) + (float) $r->amount;
         $history[] = ['sort' => (string) ($r->paid_at ?: ($r->decided_at ?: $r->created_at)), 'icon' => 'send', 'title' => 'Payout request', 'sub' => 'Asked ' . $x['at'] . ($x['when'] !== '' ? ' · ' . $x['when'] : ''), 'ref' => 'PR-' . str_pad((string) $x['id'], 5, '0', STR_PAD_LEFT),
             'pill' => $x['label'], 'cls' => $x['cls'], 'amount' => $x['amount'], 'note' => $x['staffNote']];
     }
@@ -193,7 +204,7 @@ function sl_riderWalletData($user, $core): array
     }
     return $d + ['ready' => sl_tableExists('cdb_rider_payout_requests'), 'owed' => sl_money($bal['owed']), 'owedRaw' => $bal['owed'], 'available' => sl_money($avail), 'availableRaw' => $avail, 'availableInput' => number_format($avail, 2, '.', ''),
         'earned' => sl_money($bal['earned']), 'paid' => sl_money($bal['paid']), 'pending' => sl_money($bal['pending']), 'pendingRaw' => $bal['pending'], 'open' => $bal['open'] ? sl_rmRequestRow($bal['open']) : null,
-        'paidMonth' => sl_money($paidMonth), 'paidMonthN' => $paidMonthN, 'chips' => $chips, 'history' => array_slice($history, 0, 30), 'account' => sl_rmPayoutAccount($id), 'symbol' => (string) ($core->for_symbol ?? '')];
+        'paidSeries' => array_map(fn($i) => $payM[date('Y-m', strtotime(date('Y-m-01') . " -$i month"))] ?? 0, range(5, 0)), 'paidMonth' => sl_money($paidMonth), 'paidMonthN' => $paidMonthN, 'chips' => $chips, 'history' => array_slice($history, 0, 30), 'account' => sl_rmPayoutAccount($id), 'symbol' => (string) ($core->for_symbol ?? '')];
 }
 
 /** Quests with this rider's progress. state: live | soon | earned | missed. */
@@ -245,6 +256,7 @@ function sl_riderQuestsData($user, $core): array
         }
     }
     return $d + ['ready' => sl_tableExists('cdb_rider_quests'), 'quests' => sl_rmQuestRows($id), 'weekTrips' => count($wk['trips']), 'weekEarned' => sl_money(array_sum(array_column($wk['trips'], 'share'))), 'failed' => $wk['failed'], 'open' => $wk['open'],
+        'dayV' => array_map(fn($i) => array_sum(array_map(fn($t) => substr($t['at'], 0, 10) === date('Y-m-d', strtotime("$mon +$i day")) ? $t['share'] : 0, $wk['trips'])), range(0, 6)),
         'days' => $days, 'activeDays' => count($byDay), 'extra' => $extra, 'pct' => (float) $wk['pct']];
 }
 
@@ -307,7 +319,7 @@ function sl_riderShiftsData($user, $core): array
             'when' => $start <= $now ? 'On now · ends ' . date('H:i', $end) : ($s->day === $today ? 'Today' : ($s->day === date('Y-m-d', strtotime('+1 day')) ? 'Tomorrow' : date('l j M', $start))), 'startIso' => date('c', $start), 'soon' => $start > $now && $start - $now < 6 * 3600,
             'nav' => $s->hub !== '' ? sl_riderNavUrl($id, $s->hub) : '', 'sel' => $s->day === $sel];
     }
-    return $d + ['ready' => sl_tableExists('cdb_rider_shifts'), 'days' => $days, 'sel' => $sel, 'selLabel' => sl_date($sel, 'l j M'), 'selIsToday' => $sel === $today, 'rows' => $rows, 'weekHours' => $hours($weekMin), 'weekN' => $weekN, 'allHours' => $hours($allMin), 'allN' => count($rows),
+    return $d + ['ready' => sl_tableExists('cdb_rider_shifts'), 'dayM' => array_map(fn($x) => array_sum(array_map($mins, $byDay[$x['k']] ?? [])), $days), 'days' => $days, 'sel' => $sel, 'selLabel' => sl_date($sel, 'l j M'), 'selIsToday' => $sel === $today, 'rows' => $rows, 'weekHours' => $hours($weekMin), 'weekN' => $weekN, 'allHours' => $hours($allMin), 'allN' => count($rows),
         'hubs' => sl_rmHubs($d['me']), 'selCount' => count(array_filter($rows, fn($r) => $r['sel'])), 'minStart' => $sel === $today ? date('H:i') : '00:00'];
 }
 
@@ -408,8 +420,11 @@ function sl_rmPerformance(int $id, int $days = 90): array
         $doorFailed = (int) sl_scalar("SELECT COUNT(*) FROM cdb_delivery_events WHERE actor_id = :u AND state = 'failed' AND created_at >= :f", [':u' => $id, ':f' => $from . ' 00:00:00']);
     }
     $failed += $doorFailed;
-    return ['days' => $days, 'done' => $done, 'failed' => $failed, 'open' => $t['open'], 'finish' => $done + $failed > 0 ? sl_pct($done, $done + $failed) : null, 'handover' => $handover, 'handoverN' => $handoverN, 'trips' => $t['trips'],
-        'door' => count(array_filter($t['trips'], fn($x) => $x['k'] === 'd')), 'pickups' => count(array_filter($t['trips'], fn($x) => $x['kind'] === 'Pickup'))];
+    // Phone: a delivery is finished even when its fee could not be converted to the books' currency.
+    $doorSkip = !empty($t['skipped']) && function_exists('sl_isPhone') && sl_isPhone() ? (int) $t['skipped'] : 0;
+    $done += $doorSkip;
+    return ['days' => $days, 'done' => $done, 'failed' => $failed, 'open' => $t['open'], 'finish' => $done + $failed > 0 ? sl_pct($done, $done + $failed) : null, 'handover' => $handover, 'handoverN' => $handoverN, 'trips' => $t['trips'], 'moreAt' => $doorSkip ? $t['skippedAt'] : [],
+        'door' => $doorSkip + count(array_filter($t['trips'], fn($x) => $x['k'] === 'd')), 'pickups' => count(array_filter($t['trips'], fn($x) => $x['kind'] === 'Pickup'))];
 }
 
 function sl_rmMinutes(?float $m): string
@@ -430,18 +445,20 @@ function sl_riderRatingsData($user, $core): array
     $p = sl_rmPerformance($d['id'], 90);
     $bars = [];
     $byWeek = [];
-    foreach ($p['trips'] as $t) {
-        $k = date('Y-m-d', strtotime('monday this week', strtotime($t['at'])));
+    foreach (array_merge(array_column($p['trips'], 'at'), $p['moreAt']) as $at) {
+        $k = date('Y-m-d', strtotime('monday this week', strtotime($at)));
         $byWeek[$k] = ($byWeek[$k] ?? 0) + 1;
     }
     $max = max(1, max($byWeek ?: [0]));
     for ($i = 11; $i >= 0; $i--) {
         $k = date('Y-m-d', strtotime('monday this week -' . $i . ' week'));
         $n = $byWeek[$k] ?? 0;
+        $weekN[] = $n;
         $bars[] = ['h' => 'height:' . max(3, sl_pct($n, $max)) . '%', 't' => 'Week of ' . sl_date($k, 'j M') . ': ' . $n . ($n === 1 ? ' trip' : ' trips'), 'cls' => $i === 0 ? 'on' : ''];
     }
-    $lifetime = count(sl_rmTrips($d['id'], '2000-01-01', date('Y-m-d'))['trips']);
-    return $d + ['p' => $p, 'handover' => sl_rmMinutes($p['handover']), 'bars' => $bars, 'lifetime' => $lifetime, 'since' => sl_date($d['me']->created, 'M Y'), 'recent' => array_map('sl_rmTripRow', array_slice($p['trips'], 0, 5))];
+    $all = sl_rmTrips($d['id'], '2000-01-01', date('Y-m-d'));
+    $lifetime = count($all['trips']) + (function_exists('sl_isPhone') && sl_isPhone() ? $all['skipped'] : 0);
+    return $d + ['weekN' => $weekN, 'p' => $p, 'handover' => sl_rmMinutes($p['handover']), 'bars' => $bars, 'lifetime' => $lifetime, 'since' => sl_date($d['me']->created, 'M Y'), 'recent' => array_map('sl_rmTripRow', array_slice($p['trips'], 0, 5))];
 }
 
 function sl_riderAccountData($user, $core): array

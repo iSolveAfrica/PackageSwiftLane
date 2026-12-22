@@ -54,6 +54,7 @@ if ($op === 'scan' || $op === 'unscan') {
             if ($trk !== '' && ($code === $trk || preg_match('/(?:^|[^A-Z0-9])' . preg_quote($trk, '/') . '(?:[^A-Z0-9]|$)/', $code))) { $found = [$s, $p]; break 2; }
         }
         if (!$found) sl_json(['success' => false, 'match' => false, 'message' => mb_substr($code, 0, 40) . ' is not on one of your open jobs. Do not take it; check with the desk.']);
+        $wasAt = (string) sl_scalar('SELECT scanned_at FROM cdb_rider_scans WHERE user_id = :u AND module = :m AND order_id = :o', [':u' => $id, ':m' => $found[1]['module'], ':o' => $found[1]['id']], '');
         $db->cdp_query('INSERT INTO cdb_rider_scans (user_id, module, order_id, tracking, scanned_at) VALUES (:u, :m, :o, :t, :at) ON DUPLICATE KEY UPDATE scanned_at = VALUES(scanned_at)');
         $db->bind(':u', $id); $db->bind(':m', $found[1]['module']); $db->bind(':o', $found[1]['id']); $db->bind(':t', $found[1]['trk']); $db->bind(':at', date('Y-m-d H:i:s'));
         $db->cdp_execute();
@@ -68,7 +69,7 @@ if ($op === 'scan' || $op === 'unscan') {
     [$s, $p] = $found;
     $already = $op === 'scan' && $p['scanned'];
     $scanned = $s['scannedN'] + ($op === 'scan' ? ($p['scanned'] ? 0 : 1) : ($p['scanned'] ? -1 : 0));
-    sl_json(['success' => true, 'match' => true, 'on' => $op === 'scan', 'key' => $s['key'], 'parcel' => $p['module'] . ':' . $p['id'], 'trk' => $p['trk'], 'scanned' => $scanned, 'total' => count($s['parcels']), 'jobReady' => $scanned >= count($s['parcels']),
+    sl_json(['success' => true, 'match' => true, 'on' => $op === 'scan', 'key' => $s['key'], 'parcel' => $p['module'] . ':' . $p['id'], 'trk' => $p['trk'], 'scanned' => $scanned, 'total' => count($s['parcels']), 'jobReady' => $scanned >= count($s['parcels']), 'already' => $already, 'was_at' => $already && ($wasAt ?? '') !== '' ? sl_date($wasAt, substr($wasAt, 0, 10) === date('Y-m-d') ? 'H:i' : 'M j, H:i') : '',
         'message' => $op === 'unscan' ? $p['trk'] . ' unticked' : ($already ? $p['trk'] . ' was already ticked' : $p['trk'] . ' · ' . $s['name'] . ' · ticked')]);
 }
 sl_json(['success' => false, 'message' => 'Unknown operation'], 422);

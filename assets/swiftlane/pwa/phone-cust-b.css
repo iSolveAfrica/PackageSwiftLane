@@ -1,0 +1,75 @@
+/* Customer app, account / money / help screens: what the live screens need on top of phone-v2.css.
+   Links that filter by URL get the look of the design's buttons; every control is at least 44px high. */
+.mx .b3-chs a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);font:500 calc(13px*var(--ts,1)) var(--font);white-space:nowrap}
+.mx .b3-chs a.on{background:var(--ink);color:var(--inverse);border-color:var(--ink)}
+.mx .b3-pl a,.mx .b3-pl button,.mx .b3-pl label,.mx .b3-ph .b3-pl a,.mx .b3-x,.mx .b1-pf a,.mx .b1-lk{min-height:44px}
+.mx .b3-ph .b3-pl label{position:relative;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:999px;background:var(--bg);font:500 calc(13px*var(--ts,1)) var(--font);color:var(--ink);white-space:nowrap;cursor:pointer}
+.mx .b3-ph .b3-pl button{background:var(--bg);border-color:transparent}
+.mx .b3-ph .b3-pl button[disabled]{display:none}
+.mx .b3-pl button .ic{background:currentColor}
+.mx .mx-sec a,.mx .mx-sec button{min-height:44px;margin:-7px 0}
+.mx .mx-ban a,.mx .mx-note a,.mx .b3-lede a,.mx .b4-end p a{display:inline-flex;align-items:center;min-height:44px;margin:-13px 0;font-weight:600;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.mx .b3-ck li a,.mx .b3-ck li button,.mx .b3-idp .mx-lnk{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}
+.mx .b3-tkh a.mono{display:inline-flex;align-items:center;min-height:44px;margin:-12px 0}
+.mx .b4-toc a{display:inline-flex;align-items:center;min-height:44px}
+.mx .b4-auth-links a,.mx a.b4-logo,.mx .mx-lede a{display:inline-flex;align-items:center;min-height:44px}
+/* the whole overview tile is the link; the round arrow stays as its sign */
+.mx a.b2-ot{color:inherit}
+.mx .b2-of .b2-go{width:30px;height:30px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);flex:none}
+.mx .b2-of .b2-go .ic{transform:rotate(-45deg)}
+.mx a.b2-ot:active{transform:scale(.985)}
+.mx .b3-pcf b{overflow:hidden;text-overflow:ellipsis}
+.mx .nd-dl{min-height:44px}
+/* rows that open a sheet */
+.mx button.mx-row{width:100%;border-left:0;border-right:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.mx .v2-sheet .ap-pick{border:0;background:none;padding:4px 0 0}
+.mx .v2-sheet button[type=submit]{cursor:pointer}
+.mx .mx-in.mx-inp[type=date]{padding:0 10px;min-width:0}
+/* Mr. GEE's button sits above the screen's own round button */
+body.mx-page:has(.mx-fab) .kc{--kc-bottom:calc(164px + env(safe-area-inset-bottom))}
+/* status words keep their colours (the base rule of phone-v2.css is stronger than the site's variants) */
+.mx .sl-pill{box-shadow:none}
+.mx .mx-kt em.up{text-transform:none;letter-spacing:0;color:var(--green-ink)}
+/* switches made from a checkbox (Account details) */
+.mx form.b1-form:not(.mx-card):not(.v2-shb){display:flex;flex-direction:column;gap:12px}
+.mx input.b1-chk{appearance:none;-webkit-appearance:none;width:51px;height:31px;margin:0;border-radius:999px;border:0;background:var(--line-2);position:relative;cursor:pointer;flex:none;transition:background .18s}
+.mx input.b1-chk::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s}
+.mx input.b1-chk:checked{background:var(--green)}
+.mx input.b1-chk:checked::after{transform:translateX(20px)}
+.mx input.b1-chk:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.mx label.mx-tg{min-height:52px;cursor:pointer}
+.mx .b1-form select{appearance:none;-webkit-appearance:none}
+/* Open / Closed of a pre-alert */
+.mx .mx-fseg>span{flex:1;min-height:44px;border-radius:calc(12px*var(--rd,1));border:1px solid var(--line-2);background:var(--field);font:500 calc(13px*var(--ts,1)) var(--font);color:var(--muted);display:grid;place-items:center;padding:0 10px}
+.mx .mx-fseg>span.on{background:var(--ink);color:var(--inverse);border-color:var(--ink)}
+/* comfort sizes and room for long words */
+.mx .b3-ls a,.mx .b3-vote button,.mx .b3-mini.wide button{min-height:44px}
+.mx .b3-mini.wide{flex-wrap:wrap;border-radius:26px}.mx .b3-mini.wide button{flex:1 1 auto}
+.mx .b3-mini:not(.wide) button{min-height:44px}
+.mx .b3-add{width:100%}
+.mx .mx-sec>a{min-width:44px;justify-content:flex-end}
+.mx .b3-add{background:none}
+/* black progress on the dark background: light ink instead, so the bar can be seen */
+/* small status labels: the gold-label ink rule of phone-v2.css also hits the green, red, grey and dark ones */
+.mx.mx.mx.mx .b4-pill.ok,.mx.mx.mx.mx .b1-st.ok{color:var(--green-ink)}
+.mx.mx.mx.mx .b4-pill.bad,.mx.mx.mx.mx .b1-st.bad{color:var(--red-ink)}
+.mx.mx.mx.mx .b4-pill.gr,.mx.mx.mx.mx .b1-st.gr{color:var(--ink-2)}
+/* street drawing of a delivery, dark */
+.mx.dk .b2-dst rect[fill="#E9E6E0"]{fill:#1F1E1C}.mx.dk .b2-dst rect[fill="#DCE7D6"]{fill:#1C2A22}
+.mx.dk .b2-dst g[stroke="#F7F5F1"]{stroke:#2F2D2A}.mx.dk .b2-dst [stroke="#161615"]{stroke:#F2F1EE}.mx.dk .b2-dst circle[fill="#fff"]{fill:#1F1E1C}
+.mx.mx.mx.mx .b1-st.sky{color:var(--sky-ink)}
+/* The chat headset covered prices and switches. Help is in the top bar or the More sheet, so it only shows for an
+   unread answer (same rule as the first half of the customer app), and never over an open sheet. */
+/* two buttons side by side never push past the edge on a small phone */
+.mx .b1-pair>*{min-width:0;padding-left:10px;padding-right:10px}
+.mx select.mx-inp,.mx .b1-form select{padding-right:38px;text-overflow:ellipsis}
+.mx .b2-redb{border:0;width:100%}
+/* largest text sizes: step names, tile names and amounts stay whole words */
+.mx .b3-ring b{font-size:calc(13px*min(var(--ts,1),1.2));white-space:nowrap}
+.mx.tsx .tot em,.mx.tsx .b2-tl b{white-space:nowrap;overflow-wrap:normal}
+.mx.ts160 .b2-sp b,.mx.ts200 .b2-sp b{font-size:14px;overflow-wrap:normal;word-break:normal}
+.mx.ts160 .b2-sp small,.mx.ts200 .b2-sp small{font-size:13px}
+.mx.ts160 .b3-pp,.mx.ts200 .b3-pp,.mx.ts160 .b2-stt,.mx.ts200 .b2-stt{grid-template-columns:repeat(2,1fr)}
+.mx.ts160 .b2-pipe,.mx.ts200 .b2-pipe{grid-template-columns:repeat(2,1fr)}
+/* the label is a picture of the printed label: it keeps its size */
+.mx .b1-lbl{--ts:1}

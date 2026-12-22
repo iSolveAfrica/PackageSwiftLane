@@ -453,6 +453,11 @@ function sl_transactionsData($user, $core): array
     $per = 25;
     $where = 'x.at >= :f'; $binds = [':f' => $from];
     if ($q !== '') { $where .= " AND (x.ref LIKE :q OR x.pkgs LIKE :q OR CONCAT(u.fname,' ',u.lname) LIKE :q)"; $binds[':q'] = "%$q%"; }
+    // phone segments: ?by=momo|online|cash|bank, read from the gateway and method words
+    $how = "LOWER(CONCAT(COALESCE(x.gateway,''),' ',COALESCE(x.method,'')))";
+    $by = ['momo' => "$how REGEXP 'momo|mobile|hubtel'", 'cash' => "$how LIKE '%cash%'", 'bank' => "$how REGEXP 'bank|wire|transfer|cheque'", 'online' => "$how REGEXP 'card|paystack|stripe|paypal' AND $how NOT REGEXP 'momo|mobile'"];
+    $d['by'] = isset($by[$_GET['by'] ?? '']) ? (string) $_GET['by'] : '';
+    if ($d['by'] !== '') $where .= ' AND ' . $by[$d['by']];
     $count = (int) sl_scalar("SELECT COUNT(*) FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE $where", $binds);
     $rows = sl_rows("SELECT x.*, u.fname, u.lname FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE $where ORDER BY x.at DESC LIMIT " . (($page - 1) * $per) . ", $per", $binds);
     $d['rows'] = array_map(function ($r) {

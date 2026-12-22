@@ -7,6 +7,7 @@
  *   ajax/send_profile_phone_otp_ajax.php / verify_profile_phone_otp_ajax.php (WhatsApp code),
  *   ajax/save_profile_document_ajax.php (ID type, number and photos through sl_idDialogsHtml()).
  */
+require_once __DIR__ . '/_cmore.php';
 $slPhone['tab'] = 'Menu';
 $p = (array) ($d['profile'] ?? []);
 $r = $p['row'] ?? null;
@@ -29,10 +30,10 @@ if ($pk !== null) { $slPhone['scripts'][] = 'dataJs/sl/passkey.js'; }
 $cmShare = 'Security and ID';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-cust.css')) ?>">
-<?= sl_phoneTop('Security and ID', 'Keep your parcels safe', ['back' => sl_route('MyAccount')], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_phoneTop('Security and ID', 'Keep your parcels safe', ['back' => sl_route('MyAccount')], sl_custMore($cmShare)) ?>
 <main class="mx-body">
 <?php if ($items > 0): ?>
-<section class="b3-cd b3-sc1"><div class="b3-ch"><span class="mx-rm"><b><?= $done ?> of <?= $items ?> done</b><small><?= $todo ? 'Finish these so we can release parcels without delay' : 'Everything is in order' ?></small></span><span class="b3-ring" style="width:52px;height:52px" role="img" aria-label="Security <?= $pct ?>% complete"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--active)" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="#161615" stroke-width="6" stroke-linecap="round" stroke-dasharray="<?= $dash ?> 163.4" transform="rotate(-90 32 32)"/></svg><b><?= $pct ?>%</b></span></div>
+<section class="b3-cd b3-sc1"><div class="b3-ch"><span class="mx-rm"><b><?= $done ?> of <?= $items ?> done</b><small><?= $todo ? 'Finish these so we can release parcels without delay' : 'Everything is in order' ?></small></span><span class="b3-ring" style="width:52px;height:52px" role="img" aria-label="Security <?= $pct ?>% complete"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--active)" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="<?= $dash ?> 163.4" transform="rotate(-90 32 32)"/></svg><b><?= $pct ?>%</b></span></div>
 <div class="b3-pb lg"><i style="width:<?= $pct ?>%"></i></div>
 <ul class="b3-ck">
 <li class="<?= $check('phone') ? 'on' : '' ?>"><i aria-hidden="true"><?= $check('phone') ? '<i class="ic ic-sm i-check" aria-hidden="true"></i>' : '' ?></i><span>WhatsApp number verified</span><?php if (!$check('phone')): ?><a href="#wa">Verify</a><?php endif; ?></li>
@@ -72,7 +73,7 @@ $cmShare = 'Security and ID';
 <?php else: ?>
 <a class="b3-cd b3-rw" href="passkeys.php"><span class="mx-li"><i class="ic i-key" aria-hidden="true"></i></span><span class="mx-rm"><b>Not available yet</b><small>Fingerprint sign-in is not switched on for this system</small></span><span class="b3-lk">Details<i class="ic ic-sm i-right" aria-hidden="true"></i></span></a>
 <?php endif; ?>
-<div class="mx-sec"><h2>Remembered devices</h2><?php if (count($others) > 3): ?><button type="button" class="mx-lnk" data-pe-reveal="pe-more-dev">Show all <?= count($devs) ?></button><?php endif; ?></div>
+<div class="mx-sec" id="devices"><h2>Remembered devices</h2><?php if (count($others) > 3): ?><button type="button" class="mx-lnk" data-pe-reveal="pe-more-dev">Show all <?= count($devs) ?></button><?php endif; ?></div>
 <section class="mx-card mx-list">
 <div class="mx-row"><span class="mx-li"><i class="ic i-<?= $dev['form'] === 'desktop' ? 'monitor' : 'phone' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($dev['label']) ?></b><small><?= $current ? 'Remembered until ' . h($current['expires']) : 'This device is not remembered: a sign-in code is asked next time' ?></small></span><span class="b3-st ok">This <?= h($d['place']) ?></span></div>
 <?php foreach ($others as $i => $dv): ?>
@@ -91,7 +92,8 @@ $cmShare = 'Security and ID';
 <?php else: ?><section class="mx-card"><?= sl_mxEmpty('shield', 'No sign-ins recorded yet', 'Your recent sign-ins show here with the device and place.') ?></section><?php endif; ?>
 <a class="b3-lk wide" href="<?= h(sl_route('PasswordReset')) ?>">Not you? Change your password<i class="ic ic-sm i-right" aria-hidden="true"></i></a>
 <a class="b3-lk wide mut" href="close_account.php">Close account and download my data<i class="ic ic-sm i-right" aria-hidden="true"></i></a>
-<?php include __DIR__ . '/_cmore.php'; ?>
+<div class="mx-sec"><h2>Where you are signed in</h2></div>
+<section class="mx-card mx-list"><a class="mx-row" href="#devices"><span class="mx-li"><i class="ic i-monitor" aria-hidden="true"></i></span><span class="mx-rm"><b>Signed-in devices</b><small>Forget any device you don’t know</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a></section>
 </main>
 <?= $doc && function_exists('sl_idDialogsHtml') ? sl_idDialogsHtml($doc, ['canUpload' => true, 'endpoint' => 'ajax/save_profile_document_ajax.php', 'hidden' => ['id' => $id], 'fields' => ['front' => 'document_photo', 'back' => 'document_photo_back']]) : '' ?>
 <script>

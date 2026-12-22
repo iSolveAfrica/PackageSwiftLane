@@ -1,7 +1,7 @@
 <?php
 require_once CDP_ROOT . '/helpers/sl_mobile.php';
 $mobileLinks = sl_mobileLinks($user);
-if ($mobileLinks):
+if ($mobileLinks && !(isset($_GET['sheet']) && sl_self() === 'packing_list.php')):
 $mobilePath = sl_self();
 ?>
 <nav class="sl-mobile-nav" aria-label="<?= sl_mobileRole() === 'rider' ? 'Rider' : (sl_mobileRole() === 'customer' ? 'Customer' : 'Staff') ?> app" style="--nav-count:<?= count($mobileLinks) ?>">

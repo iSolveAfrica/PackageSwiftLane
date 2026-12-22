@@ -7,7 +7,7 @@
 .nb-mapmsg{display:block;padding:14px;color:var(--muted);font-size:12px}
 .nb-sharebtn{width:100%;border:0;background:transparent;font:inherit;text-align:left;cursor:pointer;color:inherit}
 .nb-craft [data-nb-bay]{cursor:pointer}
-.nb-craft [data-nb-bay].on rect{stroke:#D9792B;stroke-width:2}
+.nb-craft [data-nb-bay].on rect{stroke:#F6AD00;stroke-width:2}
 .nb-stops li[hidden],.nb-ck[hidden],.mx-row[hidden],.nb-ho[hidden],.nb-grp[hidden],.nb-pk[hidden],.nb-srr[hidden]{display:none}
 .nb-seg form{display:contents}
 .nb-posin{width:92px;text-align:center;border:1px solid var(--line-2)}
@@ -22,3 +22,4 @@
 .nb-tagbtn{font:inherit;cursor:pointer;background:transparent;border:1px solid var(--line-2);color:var(--ink)}
 .nb-sb[type=button]{font:inherit;cursor:pointer}
 .nb-seg.on span{font-weight:600}
+.mx-ban.info span>a{position:relative}.mx-ban.info span>a::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;margin-top:-22px}

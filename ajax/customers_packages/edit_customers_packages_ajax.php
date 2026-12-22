@@ -722,6 +722,8 @@ if (empty($errors)) {
             'status_id'    => (int) $_POST['status_courier'],
             'status_name'  => $add_status,
             'summary'      => 'Edited package ' . $fullshipment . ' — status ' . $add_status,
+            'changes'      => !$old_shipment ? null : ['total_order' => ['old' => (float) $old_shipment->total_order, 'new' => (float) ($total_envio ?? 0)],
+                'total_weight' => ['old' => (float) $old_shipment->total_weight, 'new' => (float) ($total_peso ?? 0)]], // before and now, for the customer's "Bill change" screen
             'meta'         => [
                 'estimated_eta' => cdp_sanitize($_POST['estimated_eta'] ?? ''),
                 'total_order'   => (float) ($total_envio ?? 0),

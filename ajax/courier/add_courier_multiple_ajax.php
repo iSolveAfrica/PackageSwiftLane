@@ -341,6 +341,9 @@ if (empty($errors)) {
 
             // Uniqueness: reserve each number server-side (see helpers/unique_ids.php).
             $next_order = cdp_uidClaim('order_no');
+            // The phone form gives every parcel its own carrier number; the web form has one for all.
+            $parcelTracking = trim((string) ($package->tracking ?? ''));
+            $parcelTracking = $parcelTracking !== '' ? mb_substr($parcelTracking, 0, 100) : (string) ($_POST['tracking_number'] ?? '');
 
             $is_pickup = false;
             $order_incomplete = 0;
@@ -354,6 +357,7 @@ if (empty($errors)) {
                 'order_datetime' =>  cdp_sanitize($date),
                 'sender_id' =>  cdp_sanitize(intval($_POST["sender_id"])),
                 'recipient_id' =>  cdp_sanitize(intval($_POST["recipient_id"])),
+                'recipient_type' => $_POST['recipient_type'],   // 'user' = the customer receives it: without it the id was read as somebody else's contact
                 'sender_address_id' =>  cdp_sanitize(intval($_POST["sender_address_id"])),
                 'recipient_address_id' =>  cdp_sanitize(intval($_POST["recipient_address_id"])),
                 'order_date' =>  date("Y-m-d H:i:s"),
@@ -460,6 +464,7 @@ if (empty($errors)) {
                 $update = cdp_updateCourierShipmentTotals($dataShipmentUpdateTotals);
 
                 $order_track = $code_prefix . $next_order;
+                $fullshipment = $order_track;   // the number written in the SMS and WhatsApp message
 
                 $dataTrack = array(
                     'user_id' =>  $_SESSION['userid'],
@@ -716,7 +721,8 @@ if (empty($errors)) {
                     // Manejo del error, por ejemplo, establecer una variable para mostrar un mensaje de error al usuario
                 }
 
-                cdp_insertPackageTracking($shipment_id, $_SESSION['userid'], $_POST['tracking_number'], $_POST['estimated_eta']);
+                cdp_insertPackageTracking($shipment_id, $_SESSION['userid'], $parcelTracking, trim((string) ($_POST['estimated_eta'] ?? '')) ?: null);   // an empty date made the insert fail and the number was lost
+                $saved_ids[] = (int) $shipment_id;
                 
                 $messages[] = $lang['message_ajax_success_add_shipment'];
             } else {
@@ -735,5 +741,6 @@ if (!empty($errors)) {
     echo json_encode([
         'success' => true,
         'messages' => $messages,
+        'ids' => $saved_ids ?? [],
     ]);
 }

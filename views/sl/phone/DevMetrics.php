@@ -2,7 +2,7 @@
 /** M-DevMetrics: host and request metrics for a range. Data: sl_dvxMetricsData (same as the web DevMetrics, ?range=). */
 require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['nav'] = 'dev';
-$slPhone['tab'] = 'Console';
+$slPhone['tab'] = 'Traces';
 $range = (string) ($d['range'] ?? '24h');
 $tile = [];
 foreach ($d['tiles'] ?? [] as $t) {
@@ -24,8 +24,9 @@ $bars = sl_phDevBars(array_column($pts, 'p95'), array_column($pts, 'label'), 7, 
 $slow = array_slice($d['slow'] ?? [], 0, 5);
 $slowMax = $slow ? max(1, max(array_map(fn($r) => (int) ($r['p95'] ?? $r['avg']), $slow))) : 1;
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
 <?= sl_phoneTop('Metrics', (string) ($d['host'] ?? ''), ['back' => sl_route('DevOverview')], sl_phDevMore()) ?>
-<main class="mx-body">
+<main class="mx-body ndp">
 <div class="mx-seg" role="group" aria-label="Range"><form method="get" style="display:contents">
 <?php foreach ($d['ranges'] ?? [] as $r): ?><button type="submit" name="range" value="<?= h($r['label']) ?>" class="<?= h($r['cls']) ?>" aria-pressed="<?= $r['cls'] ? 'true' : 'false' ?>"><?= h(str_replace(['h', 'd'], [' h', ' d'], $r['label'])) ?></button><?php endforeach; ?>
 </form></div>

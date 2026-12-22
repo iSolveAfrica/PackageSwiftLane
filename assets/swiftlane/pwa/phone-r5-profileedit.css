@@ -1,0 +1,16 @@
+/* My account security and the account of another person on a phone (views/sl/phone/ProfileEdit.staff.php). Tokens only. */
+.mx .r5p-sc{display:flex;flex-direction:column;gap:8px;padding:12px 16px 14px;border-top:1px solid var(--line)}
+.mx .r5p-sc>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}
+.mx .r5p-sc b{font-size:calc(15px*var(--ts,1));font-weight:600}
+.mx .r5p-sc small{font-size:calc(12px*var(--ts,1));color:var(--muted);line-height:1.4}
+.mx .r5p-pb{display:block;height:8px;border-radius:4px;background:var(--active);overflow:hidden}
+.mx .r5p-pb i{display:block;height:100%;border-radius:4px;background:var(--orange)}
+.mx .r5p-st{display:flex;flex-direction:column;gap:12px}
+.mx .r5p-none{padding:14px 16px;margin:0}
+.mx .r5p-kv{padding:0}
+.mx button.mx-row{width:100%;text-align:left}
+.mx #pe5-code{font-family:var(--mono);font-size:calc(20px*min(var(--ts,1),1.4));letter-spacing:.25em;text-align:center}
+:is(.ts160,.ts200) #pe5-sec .mx-row{flex-wrap:wrap}
+:is(.ts160,.ts200) #pe5-sec .mx-row .mx-rm{flex:1 1 calc(100% - 64px)}
+.mx #pe5-sec .mx-list>*+.mx-row{border-top:1px solid var(--line)}
+.mx #pe5-det .r3-adr .mx-two{grid-template-columns:1fr}

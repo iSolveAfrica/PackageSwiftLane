@@ -65,5 +65,7 @@ a.rd-sosb{text-decoration:none;color:#fff!important}
 .rc-to .mx-rm small,.rm-hist .mx-rm small:not(.mono){white-space:normal}
 /* the phone frame resets every link in .mx-body to inherit; give these components their design colours back */
 body.mx-page .mx-body.rm a.rc-day.on{color:var(--inverse)}
-body.mx-page .mx-body.rm .mx-sec a,body.mx-page .mx-body.rm .mxp-empty a.mx-lnk{color:var(--orange)}
+body.mx-page .mx-body.rm .mx-sec a,body.mx-page .mx-body.rm .mxp-empty a.mx-lnk{color:#855700}
+body.mx-page .mx.dk .mx-body.rm .mx-sec a,body.mx-page .mx.dk .mx-body.rm .mxp-empty a.mx-lnk{color:#F8B823}
+body.mx-page .rm-sos-off{background:var(--active);color:var(--ink)}
 .mxp .mxp-empty a.mx-lnk{color:var(--orange)}

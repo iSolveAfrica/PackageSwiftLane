@@ -7,6 +7,7 @@
  * insurance cover have no backend and are left out.
  */
 if (!isset($d)) { $d = []; }
+$ph = !empty($GLOBALS['slRmPhone']);
 $ajax = 'ajax/sl/rider_app_ajax.php';
 echo sl_rmOpen('Safety', 'Help is one tap away', ['back' => sl_route('RiderAccount')], $d['isRider'] ? sl_mxIcon('message', 'Help and contact', sl_route('RiderChat')) : '', true);
 if (!$d['isRider']) { echo sl_rmNotRider(), sl_rmClose(); return; }
@@ -27,7 +28,7 @@ $total = count($d['checklist']);
   <?php if ($d['plate'] !== ''): ?><span class="rd-gps rm-plate"><i class="ic ic-sm i-scooter" aria-hidden="true"></i> Your plate: <?= h($d['plate']) ?></span><?php endif; ?></div>
 </section>
 <?php if ($d['emergency'] !== '' || $d['dispatch'] || $c['set']): ?>
-<section class="mx-act c3 rm-act">
+<section class="mx-act <?= $ph ? 'c4' : 'c3' ?> rm-act">
   <?php if ($d['emergency'] !== ''): ?><a href="tel:<?= h($d['emergency']) ?>"><span><i class="ic i-alert" aria-hidden="true"></i></span><small>Emergency <?= h($d['emergency']) ?></small></a><?php endif; ?>
   <?php foreach (array_slice($d['dispatch'], 0, 2) as $x): ?><a href="<?= h($x['tel']) ?>"><span><i class="ic i-phone" aria-hidden="true"></i></span><small><?= h($x['label']) ?></small></a><?php endforeach; ?>
   <?php if ($c['set']): ?><a href="<?= h($c['tel']) ?>"><span><i class="ic i-user" aria-hidden="true"></i></span><small>Call <?= h(explode(' ', $c['name'])[0]) ?></small></a><?php endif; ?>
@@ -44,11 +45,13 @@ $total = count($d['checklist']);
   </div>
   <small class="mx-note" data-rm-locate-status role="status">Sends a map link of where your phone is at this moment. It is a single position, not live tracking, and nothing is stored.</small>
 </section>
+<?php ob_start(); ?>
 <section class="mx-card rd-chk" aria-label="Before you ride">
   <div class="rd-chkh"><span class="mx-li"><i class="ic i-scooter" aria-hidden="true"></i></span><span class="mx-rm"><b>Before you ride</b><small data-rm-chk-count><?= $done ?> of <?= $total ?> done today</small></span><span class="sl-pill <?= $done === $total ? 'delivered' : 'plain' ?>" data-rm-chk-pill><?= $done === $total ? 'Ready' : 'To do' ?></span></div>
   <ol><?php foreach ($d['checklist'] as $k => $label): $on = in_array($k, $d['checked'], true); ?><li class="<?= $on ? 'on' : '' ?>"><button type="button" class="rm-chk" role="checkbox" aria-checked="<?= $on ? 'true' : 'false' ?>" data-rm-chk="<?= h($k) ?>" data-rm-url="<?= h($ajax) ?>"<?= $d['ready'] ? '' : ' disabled' ?>><span><i class="ic ic-sm i-check" aria-hidden="true"></i></span><?= h($label) ?></button></li><?php endforeach; ?></ol>
   <small class="mx-note">Your own daily check. It resets every morning.</small>
 </section>
+<?php $chk = ob_get_clean(); if (!$ph) echo $chk; ?>
 </div>
 <div class="mxp-col">
 <div id="contact"></div>
@@ -67,14 +70,16 @@ $total = count($d['checklist']);
   <p class="mx-note">Only you see this contact in the app. Leave name and phone empty and save to remove it.</p>
 </form></section></details>
 <?php else: ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Emergency contacts are not set up on this system yet.</span></div><?php endif; ?>
+<?php if ($ph) echo $chk; ?>
 <?= sl_mxSec('Safety tips') ?>
 <section class="mx-card mx-list">
   <?= sl_mxRow('sun', 'Ride with lights on, day and night', 'Be seen from far away') ?>
   <?= sl_mxRow('pin', 'Meet at the gate, not inside', 'You never have to enter a home or office') ?>
   <?= sl_mxRow('cloud', 'Heavy rain? Stop and wait', 'Tell dispatch you are waiting it out', '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>', sl_route('RiderChat')) ?>
   <?= sl_mxRow('phone', 'Stop before you use the phone', 'Pull over to call, message or check the map') ?>
-</section>
-<p class="mx-note">Had an accident or a problem with a customer? Call dispatch. In-app incident reports, live trip sharing and insurance details are not available yet.</p>
+<?php if ($ph): ?>  <?= sl_mxRow('eye', 'Location sharing', 'When it is on and who sees it', '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>', 'rider_privacy.php') ?>
+<?php endif; ?></section>
+<p class="mx-note">Had an accident or a problem with a customer? Call dispatch.<?php if (!$ph): ?> In-app incident reports, live trip sharing and insurance details are not available yet.<?php endif; ?></p>
 </div>
 </div>
 <?= sl_rmClose() ?>

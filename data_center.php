@@ -10,5 +10,10 @@ $user = new User();
 $core = new Core();
 require_once 'helpers/sl_view.php';
 sl_gate(['main_dashboard_index', 'view_exec_dashboard', 'view_dashboard']);
+// Company-wide figures: riders and customers hold a dashboard permission of their own, so the role is checked too.
+if (sl_userIs('client') || sl_userIs('driver')) {
+    header('Location: error403.php');
+    exit;
+}
 require_once 'views/sl/data/data_center.php';
 sl_render('DataCenter', ['id' => 'datacenter', 'title' => 'Data Center', 'board' => 'DataCenter', 'wide' => true], sl_dataCenterData($user, $core));

@@ -30,7 +30,7 @@ function sl_cmReceiptData(int $uid, string $ref, $core): ?array
     ];
     $ghs = fn(float $usd, float $rate) => $rate > 0 ? sl_cmGhs($usd * $rate) : sl_money($usd);
     if ($kind === 'order') {
-        $o = sl_row('SELECT a.*, cc.name_com AS courier_name, ca.name AS category_name FROM cdb_add_order a LEFT JOIN cdb_courier_com cc ON cc.id = a.order_courier LEFT JOIN cdb_category ca ON ca.id = a.order_item_category WHERE a.order_id = :id AND a.sender_id = :u AND a.is_deleted = 0', [':id' => $id, ':u' => $uid]);
+        $o = sl_row('SELECT a.*, cc.name_com AS courier_name, ca.name_item AS category_name FROM cdb_add_order a LEFT JOIN cdb_courier_com cc ON cc.id = a.order_courier LEFT JOIN cdb_category ca ON ca.id = a.order_item_category WHERE a.order_id = :id AND a.sender_id = :u AND a.is_deleted = 0', [':id' => $id, ':u' => $uid]);
         if (!$o) return null;
         $paid = in_array((int) $o->status_invoice, [1, 19], true);
         $cons = (int) $o->is_consolidate > 0 ? sl_row('SELECT c.c_prefix, c.c_no FROM cdb_consolidate_detail co JOIN cdb_consolidate c ON c.consolidate_id = co.consolidate_id WHERE co.order_id = :id', [':id' => $id]) : null;
@@ -72,7 +72,7 @@ function sl_cmReceiptData(int $uid, string $ref, $core): ?array
     }
     // consolidated bill (GHS)
     if (!sl_tableExists('cdb_consolidate_customer_billing')) return null;
-    $b = sl_row('SELECT b.*, c.c_prefix, c.c_no, c.c_date, c.total_weight, c.order_item_category, cc.name_com AS courier_name, ca.name AS category_name FROM cdb_consolidate_customer_billing b LEFT JOIN cdb_consolidate c ON c.consolidate_id = b.consolidate_id LEFT JOIN cdb_courier_com cc ON cc.id = c.order_courier LEFT JOIN cdb_category ca ON ca.id = c.order_item_category WHERE b.consolidate_id = :id AND b.sender_id = :u', [':id' => $id, ':u' => $uid]);
+    $b = sl_row('SELECT b.*, c.c_prefix, c.c_no, c.c_date, c.total_weight, c.order_item_category, cc.name_com AS courier_name, ca.name_item AS category_name FROM cdb_consolidate_customer_billing b LEFT JOIN cdb_consolidate c ON c.consolidate_id = b.consolidate_id LEFT JOIN cdb_courier_com cc ON cc.id = c.order_courier LEFT JOIN cdb_category ca ON ca.id = c.order_item_category WHERE b.consolidate_id = :id AND b.sender_id = :u', [':id' => $id, ':u' => $uid]);
     if (!$b) return null;
     $paidSum = 0.0; $pay = null;
     if (sl_tableExists('cdb_fs_payments')) {

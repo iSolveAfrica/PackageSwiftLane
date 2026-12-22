@@ -6,7 +6,7 @@
  */
 require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['nav'] = 'dev';
-$slPhone['tab'] = '';
+$slPhone['tab'] = 'Menu';
 $s = $d['stats'];
 $tab = $d['tab'];
 $number = fn($v) => $v === null ? '—' : number_format((float) $v);

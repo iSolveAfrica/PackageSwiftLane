@@ -38,7 +38,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 case 'folder_new': $back['folder'] = fs_createFolder($folderId, (string) ($_POST['name'] ?? '')); $done = 'folder'; break;
                 case 'folder_rename': fs_renameFolder($id, (string) ($_POST['name'] ?? '')); $done = 'renamed'; break;
                 case 'folder_delete': $back['folder'] = fs_deleteFolder($id); $done = 'deleted'; break;
-                case 'upload': $n = count(fs_upload($folderId, $_FILES['files'] ?? [], (array) ($_POST['paths'] ?? []))); $done = 'uploaded'; break;
+                case 'upload': $upIds = fs_upload($folderId, $_FILES['files'] ?? [], (array) ($_POST['paths'] ?? [])); $done = 'uploaded'; break;
                 case 'version': fs_newVersion($id, $_FILES['file'] ?? null); $done = 'version'; $back['open'] = $id; break;
                 case 'file_rename': fs_renameFile($id, (string) ($_POST['name'] ?? '')); $done = 'renamed'; break;
                 case 'file_delete': fs_deleteFile($id); $done = 'deleted'; break;
@@ -81,7 +81,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $ret = (string) $_POST['return'];
                 if (preg_match('~^file_sharing\.php\?[\w=&%.\-+]*$~', $ret)) { header('Location: ' . $ret . '&done=' . $done); exit; }
             }
-            if ($fsAjax) { header('Content-Type: application/json'); echo json_encode(['ok' => true, 'url' => 'file_sharing.php?' . http_build_query($q)]); exit; }
+            if ($fsAjax) { header('Content-Type: application/json'); echo json_encode(['ok' => true, 'url' => 'file_sharing.php?' . http_build_query($q)] + ($op === 'upload' ? ['files' => array_map(fn($i) => ['id' => (int) $i, 'version' => (int) (fs_file((int) $i)['version_no'] ?? 1)], $upIds)] : [])); exit; }
             header('Location: file_sharing.php?' . http_build_query($q));
             exit;
         } catch (DomainException $e) {

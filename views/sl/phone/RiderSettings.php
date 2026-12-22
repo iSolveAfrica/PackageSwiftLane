@@ -1,7 +1,9 @@
 <?php
 if (($_GET['section'] ?? '') === 'quests' && !empty($d['ra'])) {
     $ra = $d['ra']; $phone = true; $slPhone['tab'] = 'Menu';
-    echo sl_phoneTop('Quests and SOS', '', ['back' => 'rider_settings.php']);
+    require_once CDP_ROOT . '/views/sl/phone/_desk.php';
+    echo '<link rel="stylesheet" href="' . h(cdp_asset('assets/swiftlane/pwa/phone-centres.css')) . '">';
+    echo sl_phoneTop('Quests and SOS', '', ['back' => 'rider_settings.php'], sl_deskMore([['icon' => 'sliders', 'label' => 'Rider fees', 'href' => 'rider_settings.php']]));
     echo '<main class="mx-body">';
     include CDP_ROOT . '/views/sl/pages/partials/rider_admin.php';
     echo '</main>';
@@ -13,6 +15,7 @@ if (($_GET['section'] ?? '') === 'quests' && !empty($d['ra'])) {
  * (op save + rule[id][amount|pct|active]; op add + new_type, new_label, new_amount, new_pct, new_areas; op delete + id).
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once CDP_ROOT . '/views/sl/phone/_desk.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
 $ro = $d['canEdit'] ? '' : ' disabled';
@@ -24,12 +27,13 @@ $pct = fn(array $r, string $label) => '<input class="mx-in pc-fee pc-pct" name="
 $del = fn(array $r) => $d['canEdit'] ? '<button type="button" class="mx-ib pc-btn" aria-label="Remove ' . h($r['label']) . '" data-sl-action="ajax/sl/rider_fees_ajax.php" data-p-op="delete" data-p-id="' . (int) $r['id'] . '" data-sl-confirm="Remove ' . h($r['label']) . '?" data-sl-reload><i class="ic ic-sm i-trash" aria-hidden="true"></i></button>' : '';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-centres.css')) ?>">
-<?= sl_phoneTop('Rider fees', 'Fee per job and the rider\'s share', ['back' => 'menu.php'], sl_phoneIcon('users', 'Split sheet', sl_route('Drivers'))) ?>
+<?= sl_phoneTop('Rider fees', 'Fee per job and the rider\'s share', ['back' => 'menu.php'], sl_deskMore(array_values(array_filter([sl_phoneMayOpen(sl_route('Drivers')) ? ['icon' => 'users', 'label' => 'Riders', 'href' => sl_route('Drivers')] : null, !empty($d['ra']) ? ['icon' => 'flag', 'label' => 'Quests and emergency number', 'href' => '?section=quests'] : null])))) ?>
 <?php if (!$d['ready']): ?>
 <main class="mx-body"><?= sl_mxEmpty('truck', 'Rider fee rules need the database upgrade', 'migrations/2026_11_06_people_staff.sql') ?></main>
 <?php return; endif; ?>
 <form data-sl-form data-sl-reload action="ajax/sl/rider_fees_ajax.php" method="post" class="pc-form" id="rf-save"><input type="hidden" name="op" value="save">
 <main class="mx-body">
+<?php require_once CDP_ROOT . '/helpers/delivery_service.php'; require_once CDP_ROOT . '/views/sl/data/delivery.php'; if (dl_manager($user) && !dl_agency() && $user->cdp_hasPermission(['manage_freight', 'manage_rider_fees'])): ?><section class="mx-card mx-list"><?= sl_mxRow('pin', 'Delivery zones and pricing', 'Zones, fees and offices for home delivery', '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>', 'delivery_settings.php') ?></section><?php endif; ?>
 <div class="mx-ban info"><i class="ic ic-sm i-<?= $d['canEdit'] ? 'edit' : 'lock' ?>" aria-hidden="true"></i><span><?= $d['canEdit'] ? 'Fees are editable. A zone fee replaces the base fee; the vehicle sets the rider\'s share. Settled periods keep their amounts.' : 'You can see the fee rules. Only people allowed to manage rider fees can change them.' ?></span></div>
 <?= sl_mxSec('Base fee') ?>
 <section class="mx-card mx-list pc-wrap">
@@ -56,19 +60,13 @@ $del = fn(array $r) => $d['canEdit'] ? '<button type="button" class="mx-ib pc-bt
 <?= sl_mxSec('Fee conditions · ' . (int) $d['condOn'] . ' of ' . count($d['conds']) . ' on') ?>
 <section class="mx-card mx-list pc-wrap">
 <?php foreach ($d['conds'] as $r): ?>
-<div class="mx-row"><button type="button" class="mx-sw<?= $r['active'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $r['active'] ? 'true' : 'false' ?>" aria-label="<?= h($r['label']) ?> on" data-input="#rf-on-<?= (int) $r['id'] ?>"<?= $ro ?>></button><input type="hidden" id="rf-on-<?= (int) $r['id'] ?>" name="rule[<?= (int) $r['id'] ?>][active]" value="<?= (int) $r['active'] ?>"><span class="mx-rm"><b><?= h($r['label']) ?></b><small><?= h($typeLabel[$r['type']] ?? $r['type']) ?><?= $r['type'] === 'per_km' ? ' · per km' : '' ?></small></span><span class="mx-rr pc-inl"><?= $amt($r, 'Amount for ' . $r['label']) ?><?= $del($r) ?></span></div>
+<div class="mx-row"><button type="button" class="pc-swb" role="switch" aria-checked="<?= $r['active'] ? 'true' : 'false' ?>" aria-label="<?= h($r['label']) ?> on" data-pc-sw="#rf-on-<?= (int) $r['id'] ?>"<?= $ro ?>><span class="mx-sw<?= $r['active'] ? ' on' : '' ?>" aria-hidden="true"></span></button><input type="hidden" id="rf-on-<?= (int) $r['id'] ?>" name="rule[<?= (int) $r['id'] ?>][active]" value="<?= (int) $r['active'] ?>"><span class="mx-rm"><b><?= h($r['label']) ?></b><small><?= h($typeLabel[$r['type']] ?? $r['type']) ?><?= $r['type'] === 'per_km' ? ' · per km' : '' ?></small></span><span class="mx-rr pc-inl"><?= $amt($r, 'Amount for ' . $r['label']) ?><?= $del($r) ?></span></div>
 <?php endforeach; ?>
 </section>
 <?php endif; ?>
-<?php if ($d['canEdit']): ?>
-<details class="mx-card mx-form" id="rf-add"><summary class="mx-lnk" style="min-height:44px;display:flex;align-items:center;cursor:pointer">Add a rule</summary>
-  <label class="mx-f"><small>Kind</small><select class="mx-in" name="new_type" form="rf-new"><option value="zone">Zone fee</option><option value="vehicle">Vehicle split</option><option value="extra">Extra charge</option><option value="bonus">Bonus</option><option value="penalty">Deduction</option><option value="per_km">Per km</option></select></label>
-  <label class="mx-f"><small>Name (zone or vehicle name must match the rider's)</small><input class="mx-in" name="new_label" form="rf-new" placeholder="e.g. East Legon" autocomplete="off"></label>
-  <label class="mx-f"><small>Amount</small><input class="mx-in" name="new_amount" form="rf-new" value="0" inputmode="decimal" autocomplete="off"></label>
-  <label class="mx-f"><small>Rider %</small><input class="mx-in" name="new_pct" form="rf-new" value="70" inputmode="decimal" autocomplete="off"></label>
-  <label class="mx-f"><small>Areas (zones only)</small><input class="mx-in" name="new_areas" form="rf-new" placeholder="Shiashie, Airport Res." autocomplete="off"></label>
-  <button class="mx-btn sec pc-btn" type="submit" form="rf-new">Add rule</button>
-</details>
+<?php if ($d['canEdit']): sl_phoneSheet('rule', 'Add a rule', '<form class="v2-shb pc-shf" data-sl-form data-sl-reload action="ajax/sl/rider_fees_ajax.php" method="post"><input type="hidden" name="op" value="add"><label class="mx-f"><small>Kind</small><select class="mx-in" name="new_type"><option value="zone">Zone fee</option><option value="vehicle">Vehicle split</option><option value="extra">Extra charge</option><option value="bonus">Bonus</option><option value="penalty">Deduction</option><option value="per_km">Per km</option></select></label><label class="mx-f"><small>Name, as on the rider’s record</small><input class="mx-in" name="new_label" required autocomplete="off"></label><div class="mx-two"><label class="mx-f"><small>Amount (' . h($cur) . ')</small><input class="mx-in" name="new_amount" value="0" inputmode="decimal" autocomplete="off"></label><label class="mx-f"><small>Rider %</small><input class="mx-in" name="new_pct" value="70" inputmode="decimal" autocomplete="off"></label></div><label class="mx-f"><small>Areas, for a zone</small><input class="mx-in" name="new_areas" placeholder="Separate with commas" autocomplete="off"></label><button class="mx-btn" type="submit">Add the rule</button></form>'); ?>
+<div class="mx-btns"><button type="button" class="mx-btn sec" data-sheet="rule" aria-haspopup="dialog">Add a rule</button></div>
+<script>document.addEventListener('click', function (e) { var b = e.target.closest('[data-pc-sw]'); if (!b || b.disabled) return; var on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(on)); b.firstElementChild.classList.toggle('on', on); document.querySelector(b.dataset.pcSw).value = on ? '1' : '0'; });</script>
 <?php endif; ?>
 <?php if ($d['log']): ?>
 <?= sl_mxSec('Recent changes') ?>
@@ -80,4 +78,3 @@ $del = fn(array $r) => $d['canEdit'] ? '<button type="button" class="mx-ib pc-bt
 </main>
 <?php if ($d['canEdit']): ?><div class="mx-foot pc-foot"><div class="mx-btns"><button type="submit" class="mx-btn pc-btn">Save changes</button></div></div><?php endif; ?>
 </form>
-<?php if ($d['canEdit']): ?><form id="rf-new" data-sl-form data-sl-reload action="ajax/sl/rider_fees_ajax.php" method="post" hidden><input type="hidden" name="op" value="add"></form><?php endif; ?>

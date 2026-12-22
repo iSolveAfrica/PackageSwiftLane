@@ -30,7 +30,7 @@
     bar.setAttribute('aria-label', 'Step ' + n + ' of 3');
     Array.prototype.forEach.call(bar.children, function (li, i) { li.className = i + 1 < n ? 'done' : (i + 1 === n ? 'cur' : ''); });
     go.hidden = n === 3; book.hidden = n !== 3;
-    go.innerHTML = (n === 1 ? 'Next: items' : 'Next: price') + '<i class="ic ic-sm i-right" aria-hidden="true"></i>';
+    go.innerHTML = (n === 1 ? 'Next: items' : 'Next: review') + '<i class="ic ic-sm i-right" aria-hidden="true"></i>';
     var body = f.querySelector('.mx-body'); if (body) body.scrollTop = 0;
     summary();
   }
@@ -39,7 +39,7 @@
       var miss = ['sender_address_id', 'recipient_id', 'recipient_address_id'].filter(function (k) { return !$('[name="' + k + '"]').value; });
       if (miss.length) { SL.toast(miss[0] === 'sender_address_id' ? 'Add an address in My account first' : 'Pick the recipient and their delivery address', true); return false; }
     }
-    if (n === 2) { flushTrack(); if (!items.length) { SL.toast('Add at least one item', true); return false; } }
+    if (n === 2) { flushTrack(); if (!items.length) { SL.toast('Add at least one item', true); return false; } if (!$('[name="order_pay_mode"]').value) { SL.toast($('[name="order_pay_mode"]').options.length > 1 ? 'Pick a payment method' : 'Booking is not open yet. Message us and we will book it for you.', true); return false; } }
     return true;
   }
   go.addEventListener('click', function () { if (check(step)) show(step + 1); });
@@ -143,7 +143,7 @@
     $('[data-pns-packages]').value = JSON.stringify(items);
     var total = Math.round(base * 100) / 100;
     var set = function (k, v) { f.querySelectorAll('[data-q="' + k + '"]').forEach(function (x) { x.textContent = v; }); };
-    set('w', (Math.round(w * 100) / 100) + ' ' + R.weight); set('rate', money(priceLb)); set('freight', money(base)); set('decl', money(decl)); set('total', money(total));
+    set('w', (Math.round(w * 100) / 100) + ' ' + R.weight); set('rate', money(priceLb)); set('freight', money(total)); set('decl', money(decl)); set('total', money(total));
     if (R.rate > 0) set('ghs', '₵' + (total * R.rate).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
   }
   function summary() {
@@ -151,13 +151,18 @@
     $('[data-pns-from]').textContent = from || 'No address saved yet';
     $('[data-pns-to]').textContent = to || 'Pick the recipient below';
     $('[data-pns-to-who]').textContent = who ? 'Recipient · ' + who : 'Recipient';
-    var city = function (s) { var p = String(s).split(',').map(trim).filter(Boolean); return p.length > 1 ? p[p.length - 2] + ', ' + p[p.length - 1] : (s || '—'); };
-    $('[data-pns-route]').innerHTML = esc(city(from)) + ' <i class="ic ic-sm i-arrow" aria-hidden="true"></i> ' + esc(city(to));
-    var svc = f.querySelector('[data-pns-radio="order_service_options"] .on b'); $('[data-pns-svc]').textContent = svc ? svc.textContent : 'Air';
-    var crSel = $('select[name="order_courier"]'), cr = crSel && crSel.selectedIndex >= 0 ? crSel.options[crSel.selectedIndex] : null; $('[data-pns-sum-courier]').textContent = cr && cr.value ? cr.textContent : '—';
-    $('[data-pns-sum-recip]').textContent = who ? who.split(/[·|(]/)[0].trim() : '—';
-    var q = items.reduce(function (a, i) { return a + i.qty; }, 0); $('[data-pns-sum-items]').textContent = q + (tracks.length ? ' · ' + tracks.length + ' box' + (tracks.length === 1 ? '' : 'es') : '');
+    // Review: every line as it will be sent; lines with nothing in them are left out.
+    var city = function (s) { var p = String(s).split(',').map(trim).filter(Boolean); return p.length > 1 ? p[p.length - 2] + ', ' + p[p.length - 1] : s; };
+    var svc = f.querySelector('[data-pns-radio="order_service_options"] .on b'), q = items.reduce(function (a, i) { return a + i.qty; }, 0);
+    var names = items.map(function (i) { return (i.description || 'Item') + (i.qty > 1 ? ' × ' + i.qty : ''); }), nf = 0; $$('[data-pns-files]').forEach(function (x) { nf += x.files.length; });
+    var rv = {
+      item: names.slice(0, 3).join(', ') + (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '') + (q ? ' · ' + q + (q === 1 ? ' piece' : ' pieces') : ''),
+      track: tracks.join(', '), from: city(from), to: who.split(/[·|(]/)[0].trim(), addr: to, svc: svc ? svc.textContent : '',
+      courier: label($('select[name="order_courier"]')), pay: label($('[name="order_pay_mode"]')), files: nf ? nf + (nf === 1 ? ' file' : ' files') : '', notes: trim($('[name="courier_notes"]').value)
+    };
+    Object.keys(rv).forEach(function (k) { $('[data-pns-rv="' + k + '"]').textContent = rv[k] || '—'; $('[data-pns-rv-row="' + k + '"]').hidden = !rv[k]; });
   }
+  f.addEventListener('click', function (e) { var b = e.target.closest('[data-pns-edit]'); if (b) show(parseInt(b.getAttribute('data-pns-edit'), 10)); });
 
   // ---- submit to the legacy endpoint ----
   var next = false, busy = false;

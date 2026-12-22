@@ -26,7 +26,12 @@ $seg = function (array $tabs, string $on): string {
     return $o . '</div>';
 };
 $fin = '<a class="nc-fin" href="module_controller.php"><i class="ic ic-sm i-sliders" aria-hidden="true"></i><span>Finance module · can be switched off in <b>Settings › Modules</b></span><i class="ic ic-sm i-right" aria-hidden="true"></i></a>';
-$more = sl_phoneIcon('more', 'More actions', sl_route('ControlPanels'));
+require_once __DIR__ . '/_g.php';
+$moreRows = [
+    !empty($d['build']) ? ['icon' => 'file', 'label' => 'Built invoices', 'href' => 'invoice_builder.php?view=built'] : null,
+    $manage ? ['icon' => 'layers', 'label' => 'Invoice templates', 'href' => 'invoice_builder.php?view=templates'] : null,
+    ['icon' => 'users', 'label' => 'Who owes you', 'href' => sl_route('AccountsReceivable')],
+];
 $flash = '';
 if (!empty($d['error'])) $flash .= '<div class="mx-ban bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>' . h((string) $d['error']) . '</span></div>';
 if (!empty($d['flash'])) $flash .= '<div class="mx-ban ok"><i class="ic ic-sm i-check" aria-hidden="true"></i><span>' . h((string) $d['flash']) . '</span></div>';
@@ -51,7 +56,7 @@ $logText = function (array $log): string {
 $dayLabel = fn(string $at) => sl_date($at, 'Y-m-d') === date('Y-m-d') ? 'Today' : (sl_date($at, 'Y-m-d') === date('Y-m-d', strtotime('-1 day')) ? 'Yesterday' : sl_date($at, 'j M'));
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-hrm.css')) ?>">
-<?= sl_phoneTop('Invoice Builder', ['build' => 'Build invoice', 'built' => isset($d['inv']) ? 'Invoice ' . $d['inv']['invoice_no'] : 'Built invoices', 'templates' => 'Invoice templates', 'template' => 'Edit template'][$view] ?? '', ['back' => $view === 'built' && isset($d['inv']) ? 'invoice_builder.php?view=built' : sl_route('BillingHub')], $more) ?>
+<?= sl_gTop('Invoice Builder', ['build' => '', 'built' => isset($d['inv']) ? 'Invoice ' . $d['inv']['invoice_no'] : 'Built invoices', 'templates' => 'Invoice templates', 'template' => 'Edit template'][$view] ?? '', $view === 'built' && isset($d['inv']) ? 'invoice_builder.php?view=built' : sl_route('BillingHub'), $moreRows) ?>
 <main class="mx-body">
 <?= $flash ?>
 <section class="mx-k c2">
@@ -77,9 +82,9 @@ $dayLabel = fn(string $at) => sl_date($at, 'Y-m-d') === date('Y-m-d') ? 'Today' 
 <?php if ($q !== ''): ?>
 <section class="mx-card mx-list">
 <?php if (!$results): ?><?= sl_mxEmpty('search', 'No shipments match “' . $q . '”', 'Try the tracking number, the customer’s name, locker or e-mail.') ?>
-<?php else: foreach ($results as $r): $val = $r['kind'] . ':' . $r['id']; $on = $val === $sel; ?>
+<?php else: usort($results, fn($a, $b) => (int) ($b['kind'] . ':' . $b['id'] === $sel) <=> (int) ($a['kind'] . ':' . $a['id'] === $sel)); foreach (array_slice($results, 0, 8) as $r): $val = $r['kind'] . ':' . $r['id']; $on = $val === $sel; ?>
 <?= sl_mxRow($r['kind'] === 'sea' ? 'ship' : 'plane', $r['track'] . ' · ' . $r['customer'], ($r['kind'] === 'sea' ? 'Sea package' : 'Air shipment') . ' · ' . $r['date'] . ' · ' . $r['total'], $on ? sl_pill('Selected', 'delivered') : sl_pill($r['status'][0], ['paid' => 'paid', 'due' => 'pending', 'overdue' => 'overdue'][$r['status'][1]] ?? 'plain') . '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>', $on ? '' : $qs . '&kind=' . $r['kind'] . '&order=' . (int) $r['id'], false, $on ? 'on' : '') ?>
-<?php endforeach; endif; ?>
+<?php endforeach; if (count($results) > 8): ?><p class="mx-note">Showing 8 of <?= count($results) ?>. Type more of the number or name.</p><?php endif; endif; ?>
 </section>
 <?php else: ?>
 <p class="mx-note">Search for a shipment to build its invoice. Amounts come from the shipment as billed; the invoice keeps the template version it was built with.</p>

@@ -2,14 +2,15 @@
 /** M-DevDeploy: recent deployments. Data: sl_dplDeploymentsData (same as the web DevDeployments). Writes: ajax/sl/dev_github_ajax.php (existing ops). */
 require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['nav'] = 'dev';
-$slPhone['tab'] = 'Console';
+$slPhone['tab'] = 'Menu';
 $al = $d['allowed'] ?? [];
 $gh = $d['gh'] ?? ['ready' => false];
 $head = $d['head'] ?? null;
 $sub = $head && !empty($head['hash']) ? (($head['branch'] ?: 'detached') . ' @ ' . substr((string) $head['hash'], 0, 7)) : (string) ($d['version'] ?? '');
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
 <?= sl_phoneTop('Deployments', $sub, ['back' => sl_route('DevOverview')], sl_phDevMore()) ?>
-<main class="mx-body">
+<main class="mx-body ndp">
 <?php if (($d['tab'] ?? 'pipeline') === 'database'): $lb = $d['lastBackup'] ?? null; ?>
 <section class="mx-card mx-kv">
 <div><span>Database</span><b><?= h((string) ($d['dbName'] ?? '')) ?></b></div>
@@ -24,7 +25,7 @@ $sub = $head && !empty($head['hash']) ? (($head['branch'] ?: 'detached') . ' @ '
 <?php if (empty($gh['ready'])): ?><div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>GitHub is not connected: this list shows the server's checkout and deployments recorded by hand.</span></div><?php endif; ?>
 <?php if (!empty($d['kpis'])): ?>
 <section class="mx-k c2">
-<?php foreach (array_slice($d['kpis'], 0, 4) as $kp): ?><a class="mx-kt" href="<?= h($kp['href']) ?>"><div class="mx-kh"><small><?= h($kp['l']) ?></small></div><b><?= h($kp['v'] . $kp['u']) ?></b></a><?php endforeach; ?>
+<?php foreach (array_slice($d['kpis'], 0, 4) as $n => $kp): ?><a class="mx-kt" href="<?= h($kp['href']) ?>"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-<?= ['check', 'rocket', 'alert', 'clock'][$n] ?>" aria-hidden="true"></i></span><small><?= h(str_ireplace('Total deployments', 'Deployments', $kp['l'])) ?></small></div><b><?= h($kp['v'] . $kp['u']) ?></b></a><?php endforeach; ?>
 </section>
 <?php endif; ?>
 <section class="mx-card mx-list">
@@ -33,8 +34,7 @@ $sub = $head && !empty($head['hash']) ? (($head['branch'] ?: 'detached') . ' @ '
 <?php endforeach; ?>
 <?php if (empty($d['table'])): ?><?= sl_mxEmpty('rocket', 'No deployments yet', 'Connect GitHub or record one by hand.') ?><?php endif; ?>
 </section>
-<details class="mx-card" style="padding:14px"><summary style="cursor:pointer;font-weight:600;min-height:28px">Record a deployment</summary>
-<form class="mx-form" data-sl-form data-sl-reload action="ajax/sl/dev_github_ajax.php" method="post" style="padding:12px 0 0"><input type="hidden" name="op" value="deploy_record">
+<?php ob_start(); ?><div class="v2-shb ndp"><form class="mx-form" data-sl-form data-sl-reload action="ajax/sl/dev_github_ajax.php" method="post"><input type="hidden" name="op" value="deploy_record">
 <label class="mx-f"><small>Environment</small><input class="mx-in" name="environment" value="production" required></label>
 <label class="mx-f"><small>Result</small><select class="mx-in" name="status"><option value="success">Success</option><option value="failure">Failed</option><option value="rolled_back">Rolled back</option></select></label>
 <label class="mx-f"><small>Version</small><input class="mx-in" name="version" value="<?= h((string) ($d['version'] ?? '')) ?>"></label>
@@ -43,7 +43,7 @@ $sub = $head && !empty($head['hash']) ? (($head['branch'] ?: 'detached') . ' @ '
 <label class="mx-f"><small>Duration (minutes)</small><input class="mx-in" name="duration_min" inputmode="decimal"></label>
 <label class="mx-f"><small>Deployed at</small><input class="mx-in" type="datetime-local" name="deployed_at" value="<?= h(date('Y-m-d\TH:i')) ?>"></label>
 <label class="mx-f"><small>Notes</small><input class="mx-in" name="notes" maxlength="500" placeholder="What was deployed"></label>
-<button type="submit" class="mx-btn">Record</button></form></details>
-<div class="mx-btns"><?php if (!empty($gh['ready']) && !empty($al['github'])): ?><button type="button" class="mx-btn" data-sl-action="ajax/sl/dev_github_ajax.php" data-p-op="gh_sync">Sync GitHub</button><?php endif; ?><?php if (!empty($al['database'])): ?><a class="mx-btn sec" href="<?= h(sl_url(['tab' => 'database', 'run' => null])) ?>">Database deploy</a><?php endif; ?></div>
+<button type="submit" class="mx-btn">Record</button></form></div><?php sl_phoneSheet('deploy', 'Record a deployment', ob_get_clean()); ?>
+<div class="mx-btns"><?php if (!empty($gh['ready']) && !empty($al['github'])): ?><button type="button" class="mx-btn" data-sl-action="ajax/sl/dev_github_ajax.php" data-p-op="gh_sync">Sync GitHub</button><?php endif; ?><button type="button" class="mx-btn<?= !empty($gh['ready']) && !empty($al['github']) ? ' sec' : '' ?>" data-sheet="deploy" aria-haspopup="dialog">Record a deployment</button><?php if (!empty($al['database'])): ?><a class="mx-btn sec" href="<?= h(sl_url(['tab' => 'database', 'run' => null])) ?>">Database deploy</a><?php endif; ?></div>
 <?php endif; ?>
 </main>

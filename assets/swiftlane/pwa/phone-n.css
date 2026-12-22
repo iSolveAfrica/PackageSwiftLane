@@ -1,0 +1,43 @@
+/* Phone screens: promotions, file access and upload, bulk add, payments to check, my week, one campaign. */
+.mx .n-stack{display:flex;flex-direction:column;gap:12px}
+.mx .n-stack[hidden]{display:none}
+.mx form.n-form{display:flex;flex-direction:column;gap:12px}
+.mx.mx.mx .v2-promo.n-pv{background:linear-gradient(120deg,rgba(0,0,0,.34),rgba(0,0,0,.34)),linear-gradient(120deg,var(--pa,#F26B3A),var(--pb,#E2457B));color:#fff}
+.mx.mx.mx .v2-promo.n-pv :is(small,s,b){color:#fff}
+.mx .v2-promo.n-pv>b{font-size:calc(20px*min(var(--ts,1),1.4));max-width:none;overflow-wrap:anywhere}
+.mx .n-cols button{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:1 1 30%}
+.mx .n-cols i{width:18px;height:18px;border-radius:6px;flex:none}
+.mx .n-wrap b,.mx .n-wrap small{white-space:normal;overflow-wrap:anywhere}
+.mx .mx-kv b{overflow-wrap:anywhere;min-width:0;text-align:right}
+.mx .fu-i .mx-trk{height:6px;margin-top:4px}
+.mx .fu-m small{white-space:normal}
+.mx input.n-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.mx .fu-drop{cursor:pointer}
+.mx .fu-drop:focus-within{outline:2px solid var(--orange);outline-offset:2px}
+.mx .v2-bkh b{font-weight:600}
+.mx.ts200 .n-cols button,.ts200 .n-cols button{flex:1 1 45%}
+.mx .n-box{width:24px;height:24px;accent-color:var(--orange);flex:none}
+.mx .n-fake{align-self:stretch;font-style:normal}
+.mx .fu-i .mx-ib{flex:none}
+.mx .n-wrap button.mx-row{width:100%;text-align:left}
+.mx .n-pad{padding:0 16px 8px}
+.mx .n-more>summary{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;list-style:none}
+.mx .n-more>summary::-webkit-details-marker{display:none}
+.mx .n-more>summary .mx-rm{flex:1}
+.mx .n-more>summary small{display:block;color:var(--mut)}
+.mx .n-more[open]>summary .i-down{transform:rotate(180deg)}
+.mx .n-chk{display:flex;align-items:center;gap:12px;min-height:44px}
+.mx button.mx-in.sel{width:100%;text-align:left;font:inherit;color:inherit}
+.mx #ba-f .mx-in.sel{min-width:0;overflow:hidden}
+.mx #ba-f .mx-in.sel>span,.mx #ba-f .mx-in.sel>select{flex:1;min-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mx #ba-f .mx-in.sel>select{height:100%;min-height:44px;padding:0;border:0;background:transparent;color:inherit;font-family:inherit;font-size:calc(15px*var(--ts,1));appearance:none;-webkit-appearance:none;box-shadow:none;outline-offset:4px}
+.mx #ba-f .mx-in.sel option{color:var(--ink);background:var(--card)}
+.mx .mx-kv b strong{font-weight:inherit}
+.mx .n-msg{white-space:normal;overflow-wrap:anywhere}
+.mx .n-msg b{display:block;margin-bottom:4px}
+/* typed and chosen words follow the text size too (16px is the floor: smaller makes iPhones zoom in) */
+.mx.mx #ba-f :is(input,select,textarea),.mx.mx .n-form :is(input:not([type=checkbox]):not([type=radio]),select,textarea),.mx.mx .n-stack select,.mx.mx #n-up select{font-size:max(16px,calc(15px*var(--ts,1)))!important}
+.mx.mx .n-form input[type="datetime-local"]{font-size:min(20px,max(16px,calc(15px*var(--ts,1))))!important}
+
+/* narrow phones: a tile label or amount wraps instead of being cut */
+@media(max-width:380px){body.mx-page .mx .mx-kh small{white-space:normal;overflow:visible;overflow-wrap:anywhere;letter-spacing:.02em;line-height:1.2}body.mx-page .mx .mx-k:not(.c3) .mx-kt>b{font-size:calc(19px*min(var(--ts,1),1.4))}}

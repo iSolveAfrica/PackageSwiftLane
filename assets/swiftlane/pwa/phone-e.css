@@ -1,0 +1,120 @@
+/* Operations phone screens (views/sl/phone/_e.php): what phone-v2.css does not have. Design tokens only. */
+body.mx-page .mx .mx-seg a{min-height:44px}
+body.mx-page .mx .mx-chips a,body.mx-page .mx .mx-chips button{min-height:44px;padding:0 14px;border-radius:99px;border:0;background:var(--active);font:500 calc(12.5px*var(--ts,1)) var(--font);color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+body.mx-page .mx .mx-chips a.on,body.mx-page .mx .mx-chips button.on{background:var(--ink);color:var(--inverse)}
+body.mx-page .mx .mx-chips a.mono{font-family:var(--mono)}
+body.mx-page .mx a.mx-kt{color:inherit;text-decoration:none}
+body.mx-page .mx .mx-kt b{overflow-wrap:anywhere}
+.e-form{display:flex;flex-direction:column;gap:14px}
+.e-sel{position:relative;display:block}
+.e-sel>.ic{position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted)}
+body.mx-page .mx .e-sel select.mx-in{appearance:none;-webkit-appearance:none;background-image:none;padding:0 36px 0 14px;min-height:48px;text-overflow:ellipsis}
+body.mx-page .mx input.mx-in{min-height:48px;padding:0 14px;appearance:none;-webkit-appearance:none}
+body.mx-page .mx input.mx-in[type=file]{padding:12px 14px;font-size:14px}
+body.mx-page .mx .mx-in:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.e-pg{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.e-pg a{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:calc(12px*var(--rd,1));border:1px solid var(--line-2);background:var(--card);font-size:calc(13px*var(--ts,1));font-weight:500}
+.e-pg small{font-size:calc(12px*var(--ts,1));color:var(--muted)}
+.sh-plain{background:var(--active);color:var(--ink-2);border-color:transparent}
+.sh-onway{background:var(--sky-bg);color:var(--sky-ink);border-color:transparent}
+.sh-paid{background:var(--green-bg);color:var(--green-ink);border-color:transparent}
+.sh-card{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.sh-top .mx-rm{min-width:0}
+.sh-meta span{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mx.dk .sh-line em{background:#F2F1EE}
+.sh-card.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.sh-card.on .mx-li{background:var(--ink);color:var(--inverse)}
+.e-pick{display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--panel);border-top:1px solid var(--line)}
+.e-pick>b{flex:1;font-size:calc(14px*var(--ts,1))}
+body.mx-page .mx .e-pick .mx-btn{flex:none;width:auto;min-width:0;min-height:44px;padding:0 14px;margin:0}
+.mx-row .mx-rm b{overflow-wrap:anywhere}
+body.mx-page .mx .mx-kv a{color:inherit}
+body.mx-page .mx .mx-ph img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.pa-card{position:relative}
+.pa-trk button{min-width:44px;min-height:44px;margin:-12px -12px -12px 0;border:0;background:none;color:var(--muted);display:grid;place-items:center;flex:none;position:relative;z-index:1}
+.pa-card>a.pa-name::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.pa-who>span:last-child{min-width:0}
+body.mx-page .mx .mx-act button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:12px 4px;border-radius:calc(16px*var(--rd,1));background:var(--card);border:1px solid var(--line);min-height:84px;text-align:center;color:inherit;font:inherit;width:100%}
+body.mx-page .mx .mx-kv a{display:inline-flex;align-items:center;min-height:44px;margin:-14px 0;text-align:right}
+/* a switch drawn on a real checkbox (.mx-sw look) */
+body.mx-page .mx input.e-sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;min-height:30px;border-radius:15px;border:0;background:var(--line-2);position:relative;flex:none;margin:0;cursor:pointer;padding:0}
+input.e-sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .15s}
+body.mx-page .mx input.e-sw:checked{background:var(--green)}
+input.e-sw:checked::after{left:23px}
+.mx.dk input.e-sw::after{background:var(--card)}
+input.e-sw:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+label.mx-tg{cursor:pointer}
+body.mx-page .mx .e-fseg a,body.mx-page .mx .e-fseg button{flex:1;min-height:44px;border-radius:calc(12px*var(--rd,1));border:1px solid var(--line-2);background:var(--field);font:500 calc(13px*var(--ts,1)) var(--font);color:var(--ink-2);padding:0 10px;display:inline-flex;align-items:center;justify-content:center}
+body.mx-page .mx .e-fseg .on{background:var(--ink);color:var(--inverse);border-color:var(--ink)}
+/* New shipment: sizes the older sheet leaves too small */
+body.mx-page .mx .mx-chipbtn{min-height:44px}
+body.mx-page .mx .mx-kv .mx-nsnum{min-height:44px}
+body.mx-page .mx .ns-chip-input{min-height:44px}
+body.mx-page .mx .mx-kv span .ic{flex:none}
+body.mx-page .mx .mx-sec a{min-height:44px;display:inline-flex;align-items:center;margin:-12px 0}
+button.mx-scan{border:0;font:inherit;width:100%;cursor:pointer}
+button.mx-scan b{font-size:calc(15px*var(--ts,1));font-weight:600}
+.mx-vf video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:10px}
+.e-find{display:flex;gap:8px;align-items:center}
+.e-find input{flex:1;min-width:0}
+body.mx-page .mx .e-find .mx-btn{flex:none;width:auto;padding:0 16px;min-height:48px}
+body.mx-page .mx .pa-card>a.pa-name{display:flex;align-items:center;min-height:44px;margin:-10px 0}
+[data-e-one][hidden]{display:none!important}
+.pa-card,.sh-card{min-width:0}
+body.mx-page .mx .mx-chips button:disabled{opacity:1;cursor:default}
+/* web panel shown inside a phone screen (add parcels to a consolidation) */
+body.mx-page .mx [data-load-plan] :is(button,a.sl-btn,input:not([type=checkbox]),select){min-height:44px}
+body.mx-page .mx [data-load-plan] input[type=checkbox]{width:22px;height:22px}
+body.mx-page .mx .nb-pk:has(.nb-posin){grid-template-columns:1fr auto 92px}
+body.mx-page .mx input.nb-posin{width:92px;min-width:92px;min-height:44px;text-align:center;font-size:16px;flex:none}
+body.mx-page .mx input.nb-posin::placeholder{font-size:13px}
+body.mx-page .mx .nb-pki a,body.mx-page .mx .nb-wtn a{display:inline-flex;align-items:center;min-height:44px;margin:-14px 0}
+body.mx-page .mx [data-load-plan]>:not(.cpk){display:none!important}
+button.mx-vf{border:0;padding:0;cursor:pointer;color:inherit}
+body.mx-page .mx .mx-lnk{min-height:44px;min-width:44px}
+body.mx-page .mx input.wh-scan-in{min-height:48px}
+/* towers and routes */
+body.mx-page .mx a.mx-mt,body.mx-page .mx a.nb-pipe,body.mx-page .mx a.nb-lch{min-height:44px}
+body.mx-page .mx a.mx-mt{display:flex;flex-direction:column;justify-content:center}
+body.mx-page .mx a.nb-pipe{align-items:center}
+body.mx-page .mx .nb-mode header .nb-lnk{min-height:44px}
+body.mx-page .mx .mx-note a{display:inline-flex;align-items:center;min-height:44px;margin:-14px 0;color:#855700}
+body.mx-page .mx.dk .mx-note a{color:#F8B823}
+body.mx-page .mx .nb-eta>a.sl-pill{position:relative}
+body.mx-page .mx .nb-eta>a.sl-pill::before{content:"";position:absolute;inset:-12px -8px;height:48px}
+body.mx-page .mx .mx-sec a{min-width:44px;justify-content:flex-end}
+body.mx-page .mx [data-nb-zoom]{width:44px;height:44px}
+body.mx-page .mx .nb-stgl.few{display:flex;justify-content:space-between;gap:12px}
+body.mx-page .mx .nb-stgl.few small:last-child{text-align:right}
+body.mx-page .mx .nb-stgl small,body.mx-page .mx .nb-lcn small{font-size:calc(11px*var(--ts,1))}
+body.mx-page .mx .e-fseg label{flex:1;min-height:44px;padding:4px 8px;border-radius:calc(12px*var(--rd,1));border:1px solid var(--line-2);background:var(--field);font:500 calc(13px*var(--ts,1))/1.25 var(--font);color:var(--ink);display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;position:relative}
+body.mx-page .mx .e-fseg label.on,body.mx-page .mx .e-fseg label:has(:checked){background:var(--ink);color:var(--inverse)}
+body.mx-page .mx .e-fseg label:focus-within{outline:2px solid var(--orange);outline-offset:2px}
+body.mx-page .mx .mx-seg label.nb-seg{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:calc(12px*var(--rd,1));border:1px solid var(--line);background:var(--card);font:500 calc(13px*var(--ts,1)) var(--font);color:var(--ink);white-space:nowrap;flex:none}
+body.mx-page .mx .mx-seg label.nb-seg.on{background:var(--ink);color:var(--inverse)}
+body.mx-page .mx .mx-seg label.nb-seg:focus-within{outline:2px solid var(--orange);outline-offset:2px}
+body.mx-page .mx .nb-map.nb-mapoff{background:var(--card)}
+body.mx-page .mx .nb-mapoff .nb-mapc{background:var(--active);color:var(--muted)}
+body.mx-page .mx button.nb-tag,body.mx-page .mx .nb-podk a{min-height:44px;display:inline-flex;align-items:center}
+body.mx-page .mx .e-mv{align-items:center;gap:8px}
+body.mx-page .mx .e-mv form{display:contents}
+/* large text (160% and 200%): rows wrap instead of squeezing */
+body.mx-page .mx:is(.ts160,.ts200) :is(.nb-pk,.nb-pk:has(.nb-posin)){grid-template-columns:1fr auto}
+body.mx-page .mx:is(.ts160,.ts200) .nb-pki{grid-column:1/-1}
+body.mx-page .mx:is(.ts160,.ts200) .nb-pkr{align-items:flex-start}
+body.mx-page .mx:is(.ts160,.ts200) .nb-pki small{white-space:normal}
+body.mx-page .mx:is(.ts160,.ts200) :is(.nb-grp header,.nb-flh,.nb-trh,.nb-trid,.nb-tkh,.nb-hoh,.nb-hom,.sh-top,.pa-foot,.pa-trk,.mx-hk){flex-wrap:wrap}
+body.mx-page .mx:is(.ts160,.ts200) :is(.nb-grp header,.nb-flh,.nb-trid,.sh-top,.pa-who) .mx-rm{flex:1 0 60%;min-width:0}
+body.mx-page .mx:is(.ts160,.ts200) .pa-foot>*{flex:1 0 100%}
+body.mx-page .mx:is(.ts160,.ts200) .nb-wtg{grid-template-columns:1fr 1fr}
+body.mx-page .mx:is(.ts160,.ts200) .nb-wtg small{white-space:normal}
+body.mx-page .mx:is(.ts160,.ts200) .nb-tally{grid-template-columns:1fr 1fr}
+body.mx-page .mx:is(.ts160,.ts200) .nb-lb{grid-template-columns:104px 1fr 64px}
+body.mx-page .mx:is(.ts160,.ts200) :is(.nb-igm,.nb-igg){grid-template-columns:24px repeat(18,minmax(0,1fr))}
+body.mx-page .mx:is(.ts160,.ts200) :is(.nb-igm small,.nb-igg small){font-size:11px}
+body.mx-page .mx:is(.ts160,.ts200) .nb-igf{flex-wrap:wrap}
+body.mx-page .mx .mx-hk .mx-tag{white-space:nowrap}
+body.mx-page .mx .nb-igg{grid-template-columns:24px repeat(18,minmax(0,1fr))}
+body.mx-page .mx:is(.ts160,.ts200) .pa-trk>.mono,body.mx-page .mx:is(.ts160,.ts200) .pa-trk>b{flex:1 1 70%}
+body.mx-page .mx:is(.ts160,.ts200) .nb-wtg{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.mx-page .mx:is(.ts160,.ts200) .nb-pkr .sl-pill{white-space:normal;height:auto}

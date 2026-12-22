@@ -53,7 +53,7 @@ function sl_phoneSeaContainers($user, int $limit = 3): array
     $scope = sl_opsScope('c');
     $rows = sl_rows("SELECT c.consolidate_id, c.c_prefix, c.c_no, c.status_courier, c.c_date, c.estimated_eta, c.order_courier, c.total_weight,
             (SELECT COUNT(*) FROM cdb_consolidate_packages_detail d WHERE d.consolidate_id = c.consolidate_id) AS n
-        FROM cdb_consolidate_packages c WHERE c.status_courier <> 21 $scope ORDER BY c.consolidate_id DESC LIMIT $limit");
+        FROM cdb_consolidate_packages c WHERE c.status_courier <> 21 $scope ORDER BY c.status_courier IN (8,12,15), c.status_courier NOT IN (3,5,7), c.consolidate_id DESC LIMIT $limit");
     $lines = [];
     foreach (sl_rows('SELECT id, name_com FROM cdb_courier_com') as $l) $lines[(int) $l->id] = (string) $l->name_com;
     $out = [];

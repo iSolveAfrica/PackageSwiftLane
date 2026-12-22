@@ -24,6 +24,12 @@ if (!$allowed) {
     header('Location: error403.php');
     exit;
 }
+require_once 'helpers/sl_device.php';
+if (sl_isPhone()) { // phone screen (views/sl/phone/LogCenter.php): server-side, one log at a time
+    require_once 'views/sl/data/log_center_phone.php';
+    sl_render('LogCenter', ['title' => 'Log centre', 'board' => ''], sl_logPhoneData($user, $allowed));
+    exit;
+}
 require_once 'views/sl/data/log_center.php';
 sl_render('LogCenter', [
     'id' => 'logcenter',

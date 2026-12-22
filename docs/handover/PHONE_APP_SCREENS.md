@@ -101,3 +101,28 @@ full map). New groups:
 
 The canvas's newer component CSS (na-, nb-, nc-, nd-, rv-, dk-) lives in assets/swiftlane/pwa/phone-design.css,
 loaded by views/sl/phone/_start.php on every phone screen.
+
+## Version 2 (branch `phone-view-v2`)
+
+The phone view now follows "Swift Lane Mobile App v2": logo gold `#F6AD00` and red `#EA1C24`, light and dark, 91 more
+screens, and a phone template for every page people use on a phone (no page falls back to the squeezed web markup,
+except print sheets, Excel files and the drag designers, which say so and link to `?view=web`).
+
+| What | Where |
+|---|---|
+| Version 2 look (generated from the design; do not edit by hand) | `assets/swiftlane/pwa/phone-v2.css` |
+| Shared additions: touch areas, dark tones, text sizes, promotion ribbon | `assets/swiftlane/pwa/phone-v2-app.css` |
+| Phone-only pages in the menus, each with its own page's permission rule | `helpers/sl_phone_tools.php` (`sl_phoneTools`, `sl_phoneMayOpen`) |
+| Staff bottom bar per role | `sl_phoneRoleBar()` in `helpers/sl_phone.php` |
+| Signed-in devices | `helpers/user_sessions.php`, `sessions.php`, `migrations/2026_12_24_user_sessions.sql` |
+| All screens with links | Settings › App Screens (`views/sl/data/app_screens.php`) |
+
+Deploy: apply `migrations/2026_12_22_carrier_logos.sql` and `2026_12_24_user_sessions.sql` (sign-in also works without
+the second one). Roll back: revert the commit; the extra table can stay, nothing else reads it.
+
+Not built because there is no server process for it: Refund, Import shipments.
+
+Access changes made with version 2 (computers too): customers can no longer open `customer_view.php`, `customers_edit.php`,
+the staff payment forms or the hand-over forms; `drivers_edit.php` opens riders only; the module and developer guards now also
+work inside `apps/<role>/app.php` (`sl_moduleRelPath()`); recipient addresses without a region or city are kept
+(`ajax/recipients/*`); `my_deliveries.php` also lists requests that wait for a price.

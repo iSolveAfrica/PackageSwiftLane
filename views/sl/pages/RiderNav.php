@@ -22,10 +22,11 @@ $turn = '<section class="rb-turn"><div class="rb-tmain"><span class="rb-tic"><i 
     . ($s['note'] !== '' ? '<div class="rb-tnext"><small>Note</small><span>' . h($s['note']) . '</span></div>' : '') . '</section>';
 if ($ph) {
     $slPhone['cls'] = 'rs-r rs-nohd';
-    $slPhone['nav'] = 'none';
     $slPhone['scripts'][] = 'dataJs/sl/rider_map.js';
-    echo ro_mapTop($embed, $s['nav'], 'To ' . $s['name'], $sub, sl_route('RiderQueue'), $chat, '', true);
+    echo ro_mapTop($embed, $s['nav'], 'To ' . $s['name'], $sub, sl_route('RiderQueue'), $chat, '', true, $s['geo'] ?? null);
+ $eta = $d['plan'] ?? null;
     echo $turn;
+    if ($s['km'] !== null || $eta) echo '<section class="mx-k ' . ($eta && $s['km'] !== null ? 'c3' : 'c2') . '">' . ($s['km'] !== null ? sl_mxKpi('route', 'Road', $s['km'] . ' km', 'to the door') : '') . ($eta ? sl_mxKpi('clock', 'Arrive', $eta['eta'], $eta['late'] ? 'may be late' : 'planned', $eta['late'] ? 'warn' : '') . sl_mxKpi('pin', 'Stop', $eta['seq'] . ' of ' . $eta['of'], $eta['window'] !== '' ? $eta['window'] : 'on your route') : sl_mxKpi('box', 'Parcels', (string) $s['n'], $s['scannedN'] . ' scanned')) . '</section>';
 } else {
     echo ro_open(false, 'To ' . $s['name'], $sub . ' · ' . $s['ref'], ['back' => sl_route('RiderQueue')], $chat);
     echo '<div class="mxp-grid"><div class="mxp-col">' . $turn . ro_map($embed, $s['kindTxt'], $s['nav'], 'Map of the stop address') . '</div><div class="mxp-col">';

@@ -62,6 +62,14 @@ if ($user->cdp_loginCheck() == true) {
         exit;
     }
 
+    require_once 'helpers/sl_view.php';
+    require_once 'helpers/sl_phone.php';
+    if (sl_phoneView('PackageForensics') !== '') {
+        require_once 'views/sl/data/phone_admin.php';
+        sl_render('PackageForensics', ['title' => 'Package trace', 'board' => ''], pa_packageTrace($user, $pf_q, $pf_lookup) + ['from' => $pf_from, 'to' => $pf_to, 'records' => count($pf_records), 'ghosts' => $pf_ghosts, 'attempts' => $pf_attempts, 'removals' => $pf_removals, 'prints' => $pf_prints, 'dupes' => $pf_dupes]);
+        exit;
+    }
+
     $pf_timeline = cdp_pfTimeline($pf_from, $pf_to, 2000);
     include('views/reports/package_forensics/package_forensics.php');
 

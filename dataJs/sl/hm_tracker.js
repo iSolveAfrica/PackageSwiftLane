@@ -153,7 +153,7 @@
     try {
       stopRec = rec({
         emit: function (e) { rr.push(e); rrBytes += 1; if (rr.length > 600) flush(); },
-        maskAllInputs: true, maskInputOptions: { password: true }, blockClass: 'hm-block', maskTextClass: 'hm-mask', ignoreClass: 'hm-ignore',
+        maskAllInputs: true, maskInputOptions: { password: true }, blockClass: 'hm-block', maskTextClass: 'hm-mask', maskTextSelector: '[contenteditable=""],[contenteditable="true"]', ignoreClass: 'hm-ignore',
         checkoutEveryNms: 60000, // a fresh full picture every minute: a live viewer can join at any time
         sampling: { mousemove: 80, scroll: 150, input: 'last', media: 800 }, inlineStylesheet: true, collectFonts: false, recordCanvas: false
       });

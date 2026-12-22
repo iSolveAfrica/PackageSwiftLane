@@ -4,14 +4,16 @@
  * web page: ajax/sl/send_prices_ajax.php with users[], channels[], subject, message (max 50 customers a send).
  */
 require_once CDP_ROOT . '/views/sl/data/phone_people.php';
+require_once __DIR__ . '/_g.php';
 $slPhone['nav'] = 'staff';
 $first = $d['rows'][0]['name'] ?? 'Customer';
 $fin = function_exists('cdp_financeEnabled') && cdp_financeEnabled();
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-people.css')) ?>">
-<?= sl_phoneTop('Send prices', '', ['back' => sl_route('BillingHub')], sl_phoneIcon('message', 'Message logs', sl_route('MessageLogs'))) ?>
+<?= sl_gTop('Send prices', '', sl_route('BillingHub'), [['icon' => 'message', 'label' => 'Message logs', 'sub' => 'What was sent and when', 'href' => sl_route('MessageLogs')]]) ?>
 <form data-sl-form action="ajax/sl/send_prices_ajax.php" method="post" id="sp-form" class="pp-form">
 <main class="mx-body">
+<?php include __DIR__ . '/_discard.php'; ?>
 <div class="mx-ban info"><i class="ic ic-sm i-sliders" aria-hidden="true"></i><span><?= $fin ? 'Finance is on. Switch it off in Settings › Modules to remove prices, bills and payments from every screen.' : 'Finance is off: prices are not part of the parcel workflow, but you can still send the price sheet.' ?></span></div>
 <?php if ($d['recent']): ?><div class="mx-ban ok"><i class="ic ic-sm i-check" aria-hidden="true"></i><span><?= (int) $d['recent'] ?> price messages sent in the last 7 days.</span></div><?php endif; ?>
 <section class="mx-card mx-form">

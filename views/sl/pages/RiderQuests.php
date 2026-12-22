@@ -5,15 +5,16 @@
  * Boost zones, tiers, streak pay and referrals have no backend and are left out.
  */
 if (!isset($d)) { $d = []; }
-echo sl_rmOpen('Quests', 'Extra pay on top of trips', ['back' => sl_route('RiderEarnings')], '', true);
+$ph = !empty($GLOBALS['slRmPhone']);
+echo sl_rmOpen('Quests', 'Extra pay on top of trips', ['back' => sl_route('RiderEarnings')], $ph ? sl_mxIcon('route', 'Route map', sl_route('RiderMap')) : '', true);
 if (!$d['isRider']) { echo sl_rmNotRider(), sl_rmClose(); return; }
 $icons = ['live' => 'flag', 'soon' => 'calendar', 'earned' => 'check', 'missed' => 'clock'];
 ?>
 <div class="mxp-grid">
 <div class="mxp-col">
 <section class="mx-k c2">
-  <?= sl_mxKpi('box', 'Trips this week', (string) $d['weekTrips'], $d['activeDays'] . ' of 7 days with trips', $d['weekTrips'] ? 'up' : '') ?>
-  <?= sl_mxKpi('dollar', 'Earned this week', $d['weekEarned'], 'Trip pay only') ?>
+  <?= sl_rmKpi('box', 'Trips this week', (string) $d['weekTrips'], $d['activeDays'] . ' of 7 days with trips', $d['weekTrips'] ? 'up' : '', array_column($d['days'], 'n')) ?>
+  <?= sl_rmKpi('dollar', 'Earned this week', $d['weekEarned'], 'Trip pay only', '', $d['dayV']) ?>
   <?= sl_mxKpi('route', 'Open jobs', (string) $d['open'], 'Each one counts when finished') ?>
   <?= sl_mxKpi('alert', 'Failed attempts', (string) $d['failed'], 'Do not count', $d['failed'] ? 'warn' : '') ?>
 </section>
@@ -45,7 +46,7 @@ $icons = ['live' => 'flag', 'soon' => 'calendar', 'earned' => 'check', 'missed' 
 <p class="mx-note">These are set by the office and applied when it settles your pay. They are not added to the totals in this app.</p>
 <?php endif; ?>
 <div class="mx-btns"><a class="mx-btn rs-amb" href="<?= h(sl_route('RiderQueue')) ?>"><i class="ic ic-sm i-box" aria-hidden="true"></i>Open my jobs</a><a class="mx-btn sec" href="<?= h(sl_route('RiderEarnings')) ?>">See this week’s earnings</a></div>
-<p class="mx-note">Peak-hour boosts, tiers, streak pay and referral rewards are not available yet.</p>
+<?php if (!$ph): ?><p class="mx-note">Peak-hour boosts, tiers, streak pay and referral rewards are not available yet.</p><?php endif; ?>
 </div>
 </div>
 <?= sl_rmClose() ?>

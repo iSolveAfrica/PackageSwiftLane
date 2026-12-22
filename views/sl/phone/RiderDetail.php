@@ -4,6 +4,7 @@
  * No writes here; settling stays on the web page (ajax/sl/rider_ajax.php).
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once CDP_ROOT . '/views/sl/phone/_desk.php';
 require_once CDP_ROOT . '/helpers/sl_phone_centres.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
@@ -14,15 +15,19 @@ foreach ($d['run'] as $k) if ($k['state'] === 'open') { $next = $k; break; }
 $tel = slpc_tel($d['phone']);
 $wa = slpc_wa($d['phone']);
 $week = slpc_riderDaily(7, (int) $d['id']);
-$acts = $d['canEdit'] ? sl_phoneIcon('edit', 'Edit rider', 'drivers_edit.php?user=' . (int) $d['id']) : '';
+$rows = [];
+if ($d['canEdit']) $rows[] = ['icon' => 'edit', 'label' => 'Edit rider', 'href' => 'drivers_edit.php?user=' . (int) $d['id']];
+if (sl_phoneMayOpen(sl_route('Drivers'))) $rows[] = ['icon' => 'users', 'label' => 'All riders', 'href' => sl_route('Drivers')];
+$acts = sl_deskMore($rows);
+$tone = $d['st'][1] === 'overdue' ? ' h-bad' : ($t['done'] > 0 && !$t['failed'] ? ' h-ok' : '');
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-centres.css')) ?>">
-<?= sl_phoneTop($d['name'], $d['veh'], ['back' => sl_route('Drivers')], $acts) ?>
+<?= sl_phoneTop($d['name'], $d['veh'], ['back' => sl_phoneMayOpen(sl_route('Drivers')) ? sl_route('Drivers') : 'menu.php'], $acts) ?>
 <main class="mx-body">
-<section class="mx-hero">
+<section class="mx-hero<?= $tone ?>">
   <div class="mx-hk">Today<?= $d['zone'] !== '—' ? ' · ' . h($d['zone']) : '' ?><span class="mx-tag"><?= h($d['st'][0]) ?></span></div>
   <b class="mx-hv"><?= (int) $t['done'] ?> of <?= (int) $t['assigned'] ?> delivered</b>
-  <small><?= $next ? 'Next: ' . h($next['addr']) : ($t['assigned'] ? 'Nothing left to do today' : 'No packages assigned today') ?></small>
+  <small><?= $next ? 'Next: ' . h($next['addr'] !== '—' && $next['addr'] !== '' ? $next['addr'] : $next['trk']) : ($t['assigned'] ? 'Nothing left to do today' : 'No packages assigned today') ?></small>
   <div class="mx-prog"><i style="width:<?= (int) sl_pct($t['done'], max(1, $t['assigned'])) ?>%"></i></div>
 </section>
 <section class="mx-act c4">
@@ -32,12 +37,12 @@ $acts = $d['canEdit'] ? sl_phoneIcon('edit', 'Edit rider', 'drivers_edit.php?use
   <a href="<?= h(sl_route('RiderDispatch')) ?>"<?= $d['canDispatch'] ? '' : ' aria-disabled="true" tabindex="-1"' ?>><span><i class="ic i-box" aria-hidden="true"></i></span><small>Assign</small></a>
 </section>
 <section class="mx-card mx-kv">
-  <div><span>Phone</span><b><?= h($d['phone']) ?></b></div>
-  <div><span>Vehicle</span><b><?= h($d['veh']) ?></b></div>
-  <div><span>Rider since</span><b><?= h($d['since']) ?></b></div>
-  <div><span>Done this month</span><b><?= (int) $m['done'] ?><?= $m['failed'] ? ' · ' . (int) $m['failed'] . ' failed' : '' ?></b></div>
-  <div><span>Earned this month</span><b><?= h(sl_money($m['rid'])) ?></b></div>
-  <div><span>Not yet settled</span><b><?= h($d['due'] ? $d['due']['txt'] : sl_money(0)) ?></b></div>
+  <div><span><i class="ic ic-sm i-phone" aria-hidden="true"></i>Phone</span><b><?= h($d['phone']) ?></b></div>
+  <div><span><i class="ic ic-sm i-truck" aria-hidden="true"></i>Vehicle</span><b><?= h($d['veh']) ?></b></div>
+  <div><span><i class="ic ic-sm i-calendar" aria-hidden="true"></i>Rider since</span><b><?= h($d['since']) ?></b></div>
+  <div><span><i class="ic ic-sm i-check" aria-hidden="true"></i>Done this month</span><b><?= (int) $m['done'] ?><?= $m['failed'] ? ' · ' . (int) $m['failed'] . ' failed' : '' ?></b></div>
+  <div><span><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Earned this month</span><b><?= h(sl_money($m['rid'])) ?></b></div>
+  <div><span><i class="ic ic-sm i-clock" aria-hidden="true"></i>Not yet settled</span><b><?= h($d['due'] ? $d['due']['txt'] : sl_money(0)) ?></b></div>
 </section>
 <section class="mx-card mx-bars">
   <div class="mx-bh"><b>Deliveries this week</b><small><?= (int) array_sum(array_column($week, 'n')) ?> in 7 days</small></div>

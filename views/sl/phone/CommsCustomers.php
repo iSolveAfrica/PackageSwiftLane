@@ -6,7 +6,8 @@
  * ajax/comms/outbox_ajax.php action=customers); preferences save with action=save_prefs.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
-$slPhone['tab'] = 'Inbox';
+$slPhone['tab'] = 'Menu';
+include_once __DIR__ . '/_na_more.php';
 $slPhone['scripts'][] = 'dataJs/sl/phone/na.js';
 $c = $d['customer'];
 $p = $d['prefs'] ?? [];
@@ -16,11 +17,23 @@ $sw = function (string $key, string $label) use ($p, $d): string {
     $on = !empty($p[$key]) && empty($p['opted_out_all']);
     return '<button type="button" class="mx-sw' . ($on ? ' on' : '') . '" role="switch" aria-checked="' . ($on ? 'true' : 'false') . '" aria-label="' . h($label) . '" data-cp-key="' . $key . '"' . ($d['canAct'] ? '' : ' disabled') . '></button>';
 };
-$dirIcon = fn($it) => $it['dir'] === 'in' ? ($it['channel'] === 'survey' ? 'i-star' : 'i-down') : ($it['dir'] === 'note' ? 'i-settings' : (in_array($it['status'], ['failed', 'skipped'], true) ? 'i-alert' : ($it['channel'] === 'email' ? 'i-mail' : 'i-up')));
+$dirIcon = fn($it) => $it['dir'] === 'in' ? ($it['channel'] === 'survey' ? 'i-star' : 'i-down') : ($it['dir'] === 'note' ? 'i-cog' : (in_array($it['status'], ['failed', 'skipped'], true) ? 'i-alert' : ($it['channel'] === 'email' ? 'i-mail' : 'i-up')));
+// Messages of this customer in each of the last eight weeks, from the history below.
+$hist = function (string $dir) use ($d): array {
+    $w = array_fill(0, 8, 0);
+    foreach ($d['items'] ?? [] as $it) {
+        $i = 7 - (int) floor((time() - strtotime((string) $it['at'])) / 604800);
+        if ($it['dir'] === $dir && $i >= 0 && $i < 8) $w[$i]++;
+    }
+    return $w;
+};
 $dirF = fn($it) => $it['dir'] === 'in' ? 'in' : ($it['dir'] === 'note' ? 'prefs' : (in_array($it['status'], ['failed', 'skipped'], true) ? 'problem' : 'sent'));
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-na.css')) ?>">
-<?= sl_phoneTop('Customer history', $c ? $c['name'] : 'Every message to and from one customer', ['back' => sl_route('CommsHub')], sl_phoneIcon('more', 'More actions', '#more')) ?>
+<?= sl_phoneTop('Customer history', $c ? $c['name'] : 'Every message to and from one customer', ['back' => sl_route('CommsHub')], na_more([
+    ['icon' => 'inbox', 'label' => 'Outbox', 'sub' => 'Every message', 'href' => $d['outboxUrl'] ?? sl_route('CommsOutbox')],
+    ['icon' => 'message', 'label' => 'WhatsApp inbox', 'href' => sl_route('CommsInbox')],
+])) ?>
 <main class="mx-body" data-na-scope>
 <?php $naTab = 'commscustomers'; include __DIR__ . '/_na_nav.php'; ?>
 <?php if (empty($d['ready'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The message tables could not be created. The database user needs the CREATE privilege once.</span></div><?php else: ?>
@@ -28,10 +41,10 @@ $dirF = fn($it) => $it['dir'] === 'in' ? 'in' : ($it['dir'] === 'note' ? 'prefs'
 <?php if (!empty($d['missing'])): ?><div class="mx-ban warn" role="alert"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>That customer was not found.</span></div><?php endif; ?>
 <?php if ($c): ?>
 <section class="mx-k c2" aria-label="Totals">
-<?= sl_mxKpi('send', 'Sent', sl_num($n['sent'])) ?>
-<?= sl_mxKpi('inbox', 'Received', sl_num($n['in'])) ?>
-<?= sl_mxKpi('alert', 'Problems', sl_num($n['problems']), $n['problems'] ? 'failed or not sent' : '', $n['problems'] ? 'warn' : '') ?>
-<?= sl_mxKpi('clock', 'Waiting', sl_num($n['waiting'])) ?>
+<?= na_kpi('send', 'Sent', sl_num($n['sent']), $hist('out')) ?>
+<?= na_kpi('inbox', 'Received', sl_num($n['in']), $hist('in')) ?>
+<?= na_kpi('alert', 'Problems', sl_num($n['problems']), [], $n['problems'] ? 'failed or not sent' : '', '', false, $n['problems'] ? 'warn' : '') ?>
+<?= na_kpi('clock', 'Waiting', sl_num($n['waiting'])) ?>
 </section>
 <?php endif; ?>
 <div class="mx-srch"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" data-cu-q="<?= h($d['ajax']) ?>" aria-label="Find a customer: name, locker, phone" placeholder="Find a customer: name, locker, phone" autocomplete="off"></label></div>
@@ -40,7 +53,7 @@ $dirF = fn($it) => $it['dir'] === 'in' ? 'in' : ($it['dir'] === 'note' ? 'prefs'
 <section class="mx-card na-cust"><div class="na-lc"><span class="mx-ava na-avl"><?= h($c['ini']) ?></span><div class="mx-rm"><b><?= h($c['name']) ?></b><small><?= h(implode(' · ', array_filter([$c['locker'] !== '' ? 'Locker ' . $c['locker'] : '', $c['phone'], $c['email']]))) ?: 'No phone or e-mail on file' ?></small></div></div>
 <div class="na-chips"><a href="<?= h($c['send']) ?>"><i class="ic ic-sm i-send" aria-hidden="true"></i>Send a message</a><a href="<?= h($c['outbox']) ?>"><i class="ic ic-sm i-archive" aria-hidden="true"></i>In the Outbox</a><a href="<?= h($c['profile']) ?>"><i class="ic ic-sm i-user" aria-hidden="true"></i>Profile</a></div></section>
 <div class="mx-sec"><h2>What they receive</h2><?php if (!empty($p['consent_at'])): ?><small>Consent <?= h(sl_ago($p['consent_at'])) ?><?= !empty($p['consent_source']) ? ' · ' . h(str_replace(['staff:', '_'], ['staff, ', ' '], $p['consent_source'])) : '' ?></small><?php endif; ?></div>
-<div data-cp-form data-cp-user="<?= (int) $c['id'] ?>" data-cp-ajax="<?= h($d['ajax']) ?>">
+<div class="na-stack" data-cp-form data-cp-user="<?= (int) $c['id'] ?>" data-cp-ajax="<?= h($d['ajax']) ?>">
 <section class="mx-card na-prefs na-p3"><span></span><b>WhatsApp</b><b>SMS</b><b>E-mail</b>
 <span>Shipment updates</span><?= $sw('whatsapp', 'Shipment updates WhatsApp') . $sw('sms', 'Shipment updates SMS') . $sw('email', 'Shipment updates e-mail') ?>
 <span>Offers and campaigns<small>Consent</small></span><?= $sw('mkt_whatsapp', 'Offers WhatsApp') . $sw('mkt_sms', 'Offers SMS') . $sw('mkt_email', 'Offers e-mail') ?>
@@ -83,5 +96,4 @@ $sub = array_filter([$it['channel_label'], $it['dir'] === 'in' ? ($it['channel']
 <?php endif; ?>
 <?php endif; ?>
 <?php endif; ?>
-<?php include __DIR__ . '/_na_more.php'; ?>
 </main>

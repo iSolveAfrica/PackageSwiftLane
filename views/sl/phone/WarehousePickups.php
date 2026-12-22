@@ -5,8 +5,8 @@
  * The waiting queue comes from the same module's sl_whReady() / sl_whRowsOut() (agency scope applied there).
  * ?tab=waiting|today|overdue picks the list; Today is the web page's own history list.
  */
-require_once CDP_ROOT . '/helpers/sl_mx.php';
-$slPhone['nav'] = 'staff';
+require_once __DIR__ . '/_e.php';
+$slPhone['nav'] = 'staff'; $slPhone['tab'] = 'Menu';
 $tab = in_array($_GET['tab'] ?? '', ['waiting', 'today', 'overdue'], true) ? (string) $_GET['tab'] : 'waiting';
 $ready = sl_whRowsOut(sl_whReady('', [], 500));
 $by = [];
@@ -36,7 +36,7 @@ $state = function (array $c): array {
 $tabs = [['waiting', 'Waiting ' . count($cust)], ['today', 'Today ' . (int) $d['todayTot']], ['overdue', 'Overdue ' . count($overdue)]];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-wh.css')) ?>">
-<?= sl_phoneTop('Warehouse pickups', '', ['back' => sl_route('Warehouse')], $d['canHand'] ? sl_phoneIcon('key', 'Hand out a parcel', sl_route('WarehouseDelivery')) : '') ?>
+<?= sl_eTop('Warehouse pickups', '', $user->cdp_hasPermission('warehouse_view') ? sl_route('Warehouse') : 'menu.php', array_filter([$d['canHand'] ? ['icon' => 'key', 'label' => 'Hand out a parcel', 'href' => sl_route('WarehouseDelivery')] : null, $d['canAging'] ? ['icon' => 'clock', 'label' => 'Waiting too long', 'href' => sl_route('PickupAging')] : null])) ?>
 <main class="mx-body">
 <nav class="mx-seg" aria-label="Show"><?php foreach ($tabs as [$k, $l]): ?><a class="<?= $tab === $k ? 'on' : '' ?>" href="<?= h(sl_url(['tab' => $k === 'waiting' ? null : $k, 'page' => null, 'days' => null, 'kind' => null])) ?>"<?= $tab === $k ? ' aria-current="page"' : '' ?>><?= h($l) ?></a><?php endforeach; ?></nav>
 <?php if ($tab === 'today'): ?>
@@ -46,7 +46,7 @@ $tabs = [['waiting', 'Waiting ' . count($cust)], ['today', 'Today ' . (int) $d['
 <a class="mx-row" href="<?= h($r['href']) ?>"><span class="mx-ava"><?= h($r['ini']) ?></span><span class="mx-rm"><b><?= h($r['cust']) ?></b><small><?= h($r['id']) ?> · <?= h($r['time']) ?> · <?= h($r['by']) ?></small></span><span class="mx-rr"><span class="sl-pill <?= $r['kc'] === 'ok' ? 'delivered' : 'onway' ?>"><?= h($r['kind']) ?></span><small><?= h($r['code']) ?></small></span></a>
 <?php endforeach; ?>
 </section>
-<?php else: ?><?= sl_mxEmpty('box', 'Nothing handed out today') ?><?php endif; ?>
+<?php else: ?><?= sl_phoneState('box', 'Nothing handed out today', 'Parcels show here as they leave the counter.', $d['canHand'] ? [['Hand out a parcel', sl_route('WarehouseDelivery')]] : []) ?><?php endif; ?>
 <?php elseif ($list): ?>
 <section class="mx-card mx-list">
 <?php foreach (array_slice($list, 0, 60) as $c): [$sl, $sc] = $state($c); $bays = array_keys($c['bays']); ?>
@@ -54,7 +54,7 @@ $tabs = [['waiting', 'Waiting ' . count($cust)], ['today', 'Today ' . (int) $d['
 <?php endforeach; ?>
 </section>
 <?php else: ?>
-<?= sl_mxEmpty('check', $tab === 'overdue' ? 'Nobody is overdue' : 'Nobody is waiting', 'Customers with parcels ready for pickup show here.') ?>
+<?= sl_phoneState('check', $tab === 'overdue' ? 'Nobody is overdue' : 'Nobody is waiting', 'Customers with parcels ready for pickup show here.', $tab === 'overdue' ? [['Show everyone waiting', sl_url(['tab' => null]), 1]] : []) ?>
 <?php endif; ?>
 <?php if ($d['canAging'] && $overdue): ?><div class="mx-btns"><a class="mx-btn" href="<?= h(sl_route('PickupAging')) ?>">Remind overdue customers</a></div><?php endif; ?>
 </main>

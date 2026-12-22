@@ -1,0 +1,44 @@
+/* Money and weight forms (views/sl/phone/ShipmentForm.php, NewPackage.php, ConsolidationEdit.php). Design tokens only. */
+.r2-form{display:contents}
+body.mx-page .mx .r2-form :is(.mx-f,.mx-card){min-width:0}
+.r2-hint{font-size:calc(12px*var(--ts,1));line-height:1.4;color:var(--muted)}
+.r2-pad{padding:4px 16px 12px}
+body.mx-page .mx button.r2-who{width:100%;text-align:left;font-family:var(--font);font-size:16px}
+.r2-who>span{flex:1;min-width:0}
+body.mx-page .mx .r2-form .sl-err{font-size:calc(12.5px*var(--ts,1));line-height:1.4}
+.r2-items table{border-collapse:collapse}
+body.mx-page .mx .r2-items tr:first-child{padding-top:0}
+body.mx-page .mx .r2-items tr{border-bottom:1px solid var(--line)}
+.r2-items .v2-bkh b,.r2-form .v2-bkh b{font-weight:600;font-size:calc(14px*var(--ts,1))}
+.r2-more>summary{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;list-style:none}
+.r2-more>summary::-webkit-details-marker{display:none}
+.r2-more>summary>.mx-rm{flex:1;min-width:0}
+.r2-more>summary>.i-down,.r2-pk>summary>.i-down{color:var(--muted);flex:none}
+.r2-more[open]>summary>.i-down,.r2-pk[open]>summary>.i-down{transform:rotate(180deg)}
+body.mx-page .mx .r2-more>:not(summary){margin-top:12px}
+.r2-file{position:relative;cursor:pointer}
+.r2-file .mx-rm small{overflow-wrap:anywhere}
+.r2-file:focus-within{outline:2px solid var(--ink);outline-offset:-2px}
+.r2-fl{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:44px}
+.r2-form .mx-kv small{color:var(--muted)}
+.r2-form .mx-kv>div>b{text-align:right;overflow-wrap:anywhere}
+body.mx-page .mx .r2-form .sl-carpick-q input{min-height:44px;font-size:16px}
+body.mx-page .mx .r2-form :is(.sl-dgt>span,.sl-dg-new){height:44px}
+body.mx-page .mx .v2-sheet :is([data-r2-found],#np-prel) .mx-row{width:100%;text-align:left;padding:8px 18px;min-height:58px}
+.v2-sheet [data-r2-found] small{overflow-wrap:anywhere;white-space:normal}
+/* packages inside a consolidation: one line each, its weights open under it */
+.r2-pk{border-top:1px solid var(--line)}
+.r2-pk:first-child{border-top:0}
+.r2-pk>summary{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;cursor:pointer;list-style:none}
+.r2-pk>summary::-webkit-details-marker{display:none}
+.r2-pk>summary>.mx-rm{flex:1;min-width:0}
+.r2-pk>summary .sl-pill{margin-top:4px}
+.r2-pk>summary:focus-visible,.r2-more>summary:focus-visible{outline:2px solid var(--ink);outline-offset:-2px;border-radius:12px}
+.r2-pkb{display:flex;flex-direction:column;gap:12px;padding:4px 14px 16px}
+.r2-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+/* large text */
+body.mx-page .mx:is(.ts160,.ts200) .r2-items tr{grid-template-columns:minmax(0,1fr)}
+:is(.ts160,.ts200) .r2-3{grid-template-columns:1fr}
+:is(.ts160,.ts200) .r2-pk>summary{flex-wrap:wrap}
+:is(.ts160,.ts200) .r2-pk>summary>.mx-rm{flex:1 1 60%}
+:is(.ts160,.ts200) .r2-form .mx-kv>div{flex-wrap:wrap}

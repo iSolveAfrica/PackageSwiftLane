@@ -97,9 +97,9 @@ function sl_phoneHrmHub(): array
     $rv = hr_rateValues(hr_today());
     $pct = fn($k, $d) => rtrim(rtrim((string) ($rv[$k] ?? $d), '0'), '.') . '%';
     $rates = [
-        ['info', 'Employee SSNIT', $pct('ssnit_employee', '5.5') . ' of basic'], ['info', 'Employer SSNIT', $pct('ssnit_employer', '13')],
-        ['info', 'Tier 1 → SSNIT', $pct('ssnit_tier1', '13.5') . ' of ' . rtrim(rtrim(number_format((float) ($rv['ssnit_employee'] ?? 5.5) + (float) ($rv['ssnit_employer'] ?? 13), 2), '0'), '.') . '%'],
-        ['info', 'Tier 2 → trustee', rtrim(rtrim(number_format(max(0, (float) ($rv['ssnit_employee'] ?? 5.5) + (float) ($rv['ssnit_employer'] ?? 13) - (float) ($rv['ssnit_tier1'] ?? 13.5)), 2), '0'), '.') . '%'],
+        ['user', 'Employee SSNIT', $pct('ssnit_employee', '5.5') . ' of basic'], ['warehouse', 'Employer SSNIT', $pct('ssnit_employer', '13')],
+        ['shield', 'Tier 1 → SSNIT', $pct('ssnit_tier1', '13.5') . ' of ' . rtrim(rtrim(number_format((float) ($rv['ssnit_employee'] ?? 5.5) + (float) ($rv['ssnit_employer'] ?? 13), 2), '0'), '.') . '%'],
+        ['layers', 'Tier 2 → trustee', rtrim(rtrim(number_format(max(0, (float) ($rv['ssnit_employee'] ?? 5.5) + (float) ($rv['ssnit_employer'] ?? 13) - (float) ($rv['ssnit_tier1'] ?? 13.5)), 2), '0'), '.') . '%'],
         ['card', 'PAYE', 'GRA graduated bands · 0–' . $pct('nonresident_rate', '35')], ['card', 'PAYE + SSNIT due', 'by the 15th'],
     ];
 
@@ -118,7 +118,7 @@ function sl_phoneHrmHub(): array
 
     return [
         'headcount' => (int) $k['headcount'], 'joiners' => (int) $k['joiners_90'], 'leavers' => (int) $k['leavers_90'],
-        'money' => $money, 'cost' => $lastRun ? (float) str_replace(',', '', $lastRun['gross']) * 100 + (float) str_replace(',', '', $lastRun['employer']) * 100 : null,
+        'money' => $money, 'cost' => $lastRun ? (float) str_replace(',', '', $lastRun['employer']) * 100 : null,
         'costLabel' => $lastRun ? sl_date($lastRun['label'] . '-01', 'M') . ' · employer cost' : 'no payroll run yet',
         'sparkCost' => sl_phSpark(array_map(fn($t) => (float) str_replace(',', '', $t['gross']), $trend)),
         'sparkHead' => sl_phSpark(array_map(fn($t) => (int) $t['headcount'], $trend)),
@@ -134,6 +134,7 @@ function sl_phoneHrmHub(): array
 function sl_phoneHrmPayroll(int $runId): array
 {
     $runs = hr_runs(24);
+    $series = fn(string $col) => sl_phSpark(array_reverse(array_map(fn($r) => (int) $r->$col, array_slice($runs, 0, 12))));
     if ($runId <= 0 && $runs) {
         foreach ($runs as $r) if (in_array($r->status, ['draft', 'approved'], true)) { $runId = (int) $r->id; break; }
         if ($runId <= 0) $runId = (int) $runs[0]->id;
@@ -142,10 +143,10 @@ function sl_phoneHrmPayroll(int $runId): array
     $out = ['runs' => $runs, 'run' => $run, 'me' => hr_uid()];
     if (!$run) return $out;
     $slips = hr_payslips($run->id);
-    $gross = (int) $run->total_gross; $net = (int) $run->total_net; $paye = (int) $run->total_paye; $ssnit = (int) $run->total_ssnit; $employer = (int) $run->total_employer;
-    $empSsnit = 0; $tier1 = 0; $tier2 = 0; $otherDed = 0; $byMethod = [];
+    $gross = (int) $run->total_gross; $net = (int) $run->total_net; $paye = (int) $run->total_paye; $ssnit = (int) $run->total_ssnit; $employer = max(0, (int) $run->total_employer - $gross); // total_employer is the whole cost: gross plus contributions
+    $empSsnit = 0; $erSsnit = 0; $tier1 = 0; $tier2 = 0; $otherDed = 0; $byMethod = [];
     foreach ($slips as $s) {
-        $empSsnit += (int) $s->ssnit_employee; $tier1 += (int) $s->tier1; $tier2 += (int) $s->tier2; $otherDed += (int) $s->other_deductions;
+        $empSsnit += (int) $s->ssnit_employee; $erSsnit += (int) $s->ssnit_employer; $tier1 += (int) $s->tier1; $tier2 += (int) $s->tier2; $otherDed += (int) $s->other_deductions;
         $byMethod[(string) ($s->pay_method ?: 'cash')] = true;
     }
     $totalCost = $gross + $employer;
@@ -166,11 +167,11 @@ function sl_phoneHrmPayroll(int $runId): array
     $preparedBy = $run->prepared_by ? cdp_opsUserName((int) $run->prepared_by) : '';
     $methods = array_keys($byMethod);
     sort($methods);
-    $out += ['slips' => $slips, 'gross' => $gross, 'net' => $net, 'paye' => $paye, 'ssnit' => $ssnit, 'employer' => $employer, 'empSsnit' => $empSsnit, 'tier1' => $tier1, 'tier2' => $tier2, 'otherDed' => $otherDed,
+    $out += ['slips' => $slips, 'gross' => $gross, 'net' => $net, 'paye' => $paye, 'ssnit' => $ssnit, 'employer' => $employer, 'empSsnit' => $empSsnit, 'erSsnit' => $erSsnit, 'tier1' => $tier1, 'tier2' => $tier2, 'otherDed' => $otherDed,
         'totalCost' => $totalCost, 'flagged' => $flagged, 'dueDay' => $dueDay, 'preparedBy' => $preparedBy, 'methods' => $methods,
         'canApprove' => hr_can('payroll_approve') && (int) $run->prepared_by !== hr_uid() && $run->status === 'draft',
         'canLock' => hr_can('payroll_lock') && $run->status === 'approved', 'canPrepare' => hr_can('payroll_prepare'),
-        'fx' => $run->fx_usd ? hr_fromPesewas($run->fx_usd) : '', 'sparkNet' => sl_phSpark(array_reverse(array_map(fn($r) => (int) $r->total_net, array_slice($runs, 0, 12))))];
+        'fx' => $run->fx_usd ? hr_fromPesewas($run->fx_usd) : '', 'sparkNet' => $series('total_net'), 'sparkGross' => $series('total_gross'), 'sparkPaye' => $series('total_paye'), 'sparkSsnit' => $series('total_ssnit')];
     return $out;
 }
 

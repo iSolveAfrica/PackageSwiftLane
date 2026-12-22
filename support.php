@@ -13,6 +13,7 @@ require_once 'helpers/support_king.php';
 $user = new User();
 $core = new Core();
 require_once 'helpers/sl_view.php';
+require_once 'helpers/sl_phone.php';
 sl_gate();
 if (cdp_csIsAgent($user)) {
     // Staff work cases from the desk; a link to a ticket goes straight to it.

@@ -7,6 +7,8 @@
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 $slPhone['nav'] = 'customer';
 $slPhone['tab'] = 'Parcels';
+require_once __DIR__ . '/_ca_more.php';
+if (in_array((int) ($d['raw'] ?? 0), [6, 32], true)) $d['st'] = 'Ready for pickup'; // the customer's word for the status
 $stage = max(1, min(5, (int) ($d['stage'] ?? 1)));
 $ready = in_array((int) ($d['raw'] ?? 0), [6, 32], true);
 $done = !empty($d['done']);
@@ -36,27 +38,31 @@ $icFor = function (string $t): string {
 };
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cust-parcels.css')) ?>">
+<?php require_once __DIR__ . '/_ca_more.php'; ?>
+<?= sl_caCss() ?>
 <?= sl_phoneTop((string) $d['trk'], '', ['back' => sl_route('SeaPackages')], sl_phoneIcon('help', 'Get help', 'support.php?about=package:' . (int) $d['id'])) ?>
 <main class="mx-body">
 <section class="mx-hero <?= h($hero) ?>"><div class="mx-hk">Sea · <?= h($what) ?><span class="mx-tag">Sea</span></div><b class="mx-hv"><?= h($done ? ($d['handLabel'] ?: 'Handed over') : ucfirst(strtolower((string) $d['st']))) ?></b><small>Step <?= $stage ?> of 5<?= ($d['registered'] ?? '') !== '' ? ' · registered ' . h($d['registered']) : '' ?><?= ($d['eta'] ?? 'Not set') !== 'Not set' ? ' · est. arrival ' . h($d['eta']) : '' ?></small><div class="mx-prog" role="img" aria-label="<?= $pct ?>% of the way"><i style="width:<?= max(4, $pct) ?>%"></i></div></section>
 <?php if ($ready && !$done): ?>
-<section class="b1-next"><div><span><i class="ic i-key" aria-hidden="true"></i></span><div><b>Ready for pickup: bring ID and code</b><small><?= h($hub !== '' && $hub !== '—' ? $hub . '. ' : '') ?>Someone else can collect with your code and their ID.</small></div></div><div class="b1-pair"><a class="b1-amb" href="<?= h(sl_route('PickupCodes')) ?>" style="min-height:48px;font-size:14px">Show code</a><a class="b1-wht" href="<?= h($deliverHref) ?>" style="min-height:48px;font-size:14px"><i class="ic ic-sm i-truck" aria-hidden="true"></i> Deliver to my door</a></div></section>
+<section class="b1-next"><div><span><i class="ic i-key" aria-hidden="true"></i></span><div><b>Ready for pickup: bring ID and code</b><small><?= h($hub !== '' && $hub !== '—' ? $hub . '. ' : '') ?>Someone else can collect with your code and their ID.</small></div></div><div class="b1-pair"><a class="b1-amb" href="get_parcel.php?id=<?= (int) $d['id'] ?>&amp;t=sea" style="min-height:48px;font-size:14px">Get my parcel</a><a class="b1-wht" href="<?= h($deliverHref) ?>" style="min-height:48px;font-size:14px"><i class="ic ic-sm i-truck" aria-hidden="true"></i> Deliver it</a></div></section>
 <?php elseif ($unpaid): ?>
 <section class="b1-next"><div><span><i class="ic i-receipt" aria-hidden="true"></i></span><div><b><?= h($d['total']) ?> to pay</b><small>Settle the bill so the package is released as soon as it is ready.</small></div></div><div class="b1-pair"><a class="b1-amb" href="add_payment_gateways_package.php?id_order=<?= (int) $d['id'] ?>" style="min-height:48px;font-size:14px"><i class="ic ic-sm i-card" aria-hidden="true"></i> Pay now</a><a class="b1-wht" href="<?= h($journey) ?>" style="min-height:48px;font-size:14px">Full journey</a></div></section>
 <?php elseif (!$done): ?>
-<section class="b1-next"><div><span><i class="ic i-ship" aria-hidden="true"></i></span><div><b>Next: <?= h($todo[0] ?? 'Ready for pickup') ?></b><small><?= ($d['eta'] ?? 'Not set') !== 'Not set' ? 'Estimated arrival ' . h($d['eta']) . '. ' : '' ?>We message you at every step.</small></div></div><div class="b1-pair"><a class="b1-amb" href="<?= h($journey) ?>" style="min-height:48px;font-size:14px">Full journey</a><a class="b1-wht" href="<?= h($deliverHref) ?>" style="min-height:48px;font-size:14px"><i class="ic ic-sm i-truck" aria-hidden="true"></i> Deliver to my door</a></div></section>
+<section class="b1-next"><div><span><i class="ic i-ship" aria-hidden="true"></i></span><div><b>Next: <?= h($todo[0] ?? 'Ready for pickup') ?></b><small><?= ($d['eta'] ?? 'Not set') !== 'Not set' ? 'Estimated arrival ' . h($d['eta']) . '. ' : '' ?>We message you at every step.</small></div></div><div class="b1-pair"><a class="b1-amb" href="<?= h($journey) ?>" style="min-height:48px;font-size:14px">Full journey</a><a class="b1-wht" href="<?= h($deliverHref) ?>" style="min-height:48px;font-size:14px"><i class="ic ic-sm i-truck" aria-hidden="true"></i> Deliver it</a></div></section>
 <?php endif; ?>
 <section class="b1-acts">
 <?php if (!empty($d['can']['label'])): ?><a href="print_label_package.php?id=<?= (int) $d['id'] ?>" target="_blank" rel="noopener"><span><i class="ic i-print" aria-hidden="true"></i></span>Label</a><?php endif; ?>
 <?php if (!empty($d['can']['print'])): ?><a href="print_invoice_package.php?id=<?= (int) $d['id'] ?>" target="_blank" rel="noopener"><span><i class="ic i-receipt" aria-hidden="true"></i></span>Invoice</a><?php endif; ?>
 <a class="<?= $ready && !$done ? 'amb' : '' ?>" href="<?= h(sl_route('PickupCodes')) ?>"><span><i class="ic i-key" aria-hidden="true"></i></span>Pickup code</a>
+<a href="<?= h(sl_route('MyPrint', ['items' => 'p' . (int) $d['id']])) ?>"><span><i class="ic i-send" aria-hidden="true"></i></span>Print or share</a>
+<?php if (cdp_financeEnabled()): require_once CDP_ROOT . '/views/sl/data/bill_change.php'; if (!empty(sl_billChangeData((int) $_SESSION['userid'], (int) $d['id'], 'sea')['change'])): ?><a class="amb" href="bill_change.php?id=<?= (int) $d['id'] ?>&amp;t=sea"><span><i class="ic i-alert" aria-hidden="true"></i></span>Bill changed</a><?php endif; endif; ?>
 <?php if ($unpaid): ?><a class="amb" href="add_payment_gateways_package.php?id_order=<?= (int) $d['id'] ?>"><span><i class="ic i-card" aria-hidden="true"></i></span>Pay now</a><?php else: ?><a class="off" href="#pk-pay"><span><i class="ic i-card" aria-hidden="true"></i></span><?= h($d['pay'] ?? 'Payment') ?></a><?php endif; ?>
 </section>
 <div class="b1-shd"><h2>Boxes</h2></div>
 <?php if (!empty($d['boxes'])): ?>
 <section class="b1-tb"><div class="b1-tr" style="grid-template-columns:22px 1fr 58px 64px"><span>#</span><span>Contents</span><span>Weight</span><span class="r">Declared</span></div>
 <?php foreach ((array) $d['boxes'] as $b): ?><div class="b1-tr" style="grid-template-columns:22px 1fr 58px 64px"><span><?= (int) $b['n'] ?></span><span><?= h($b['what'] !== '' ? $b['what'] : 'Box ' . (int) $b['n']) ?><small>Qty <?= h((string) ((float) $b['qty'] == (int) $b['qty'] ? (int) $b['qty'] : $b['qty'])) ?> · <?= h($b['dims']) ?><?= (float) $b['vol'] > 0 ? ' · ' . h($b['vol']) . ' m³' : '' ?></small></span><span class="r"><?= h($b['w']) ?></span><span class="r"><?= h($b['declared']) ?></span></div><?php endforeach; ?>
-<div class="b1-tr tot" style="grid-template-columns:22px 1fr 58px 64px"><span></span><span><?= $boxN ?> box<?= $boxN === 1 ? '' : 'es' ?><?= (float) ($d['vol'] ?? 0) > 0 ? ' · ' . h($d['vol']) . ' m³' : '' ?></span><span class="r"><?= h($d['weight']) ?></span><span class="r"><?= h(sl_money(array_sum(array_map(fn($b) => (float) preg_replace('/[^0-9.]/', '', (string) $b['declared']), (array) $d['boxes'])))) ?></span></div></section>
+<div class="b1-tr tot" style="grid-template-columns:22px 1fr 58px 64px"><span></span><span><?= $boxN ?> box<?= $boxN === 1 ? '' : 'es' ?><?= (float) ($d['vol'] ?? 0) > 0 ? ' · ' . h($d['vol']) . ' m³' : '' ?></span><span class="r"><?= h($d['weight']) ?></span><span class="r"><?= h(sl_money(array_sum(array_map(fn($b) => sl_caNum($b['declared']), (array) $d['boxes'])))) ?></span></div></section>
 <?php else: ?>
 <?= sl_mxEmpty('box', 'No box details yet', 'The warehouse adds contents and measurements when the package is received.') ?>
 <?php endif; ?>
@@ -67,13 +73,13 @@ $icFor = function (string $t): string {
 <?php if (($d['supplier'] ?? '—') !== '—'): ?><div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Supplier</span><b><?= h($d['supplier']) ?></b></div><?php endif; ?>
 <?php if (($d['postal'] ?? '—') !== '—'): ?><div><span><i class="ic ic-sm i-track" aria-hidden="true"></i>Supplier tracking</span><b class="mono"><?= h($d['postal']) ?></b></div><?php endif; ?>
 <?php if (($d['courier'] ?? '—') !== '—'): ?><div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Carrier</span><b class="sl-carmark"><?= cdp_carrierMark((int) ($d['courierId'] ?? 0), $d['courier'], 'xs') . h($d['courier']) ?> · sea freight</b></div><?php endif; ?>
-<?php if ((float) preg_replace('/[^0-9.]/', '', (string) ($d['price'] ?? '')) > 0): ?><div><span><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Purchase price</span><b><?= h($d['price']) ?></b></div><?php endif; ?>
+<?php if (sl_caNum($d['price'] ?? '') > 0): ?><div><span><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Purchase price</span><b><?= h($d['price']) ?></b></div><?php endif; ?>
 <div><span><i class="ic ic-sm i-calendar" aria-hidden="true"></i>Registered</span><b><?= h($d['registered'] ?? '') ?></b></div>
 </section>
 <?= sl_mxSec('Payment') ?>
 <section class="mx-card mx-kv" id="pk-pay">
 <div><span><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Total</span><b><?= h($d['total'] ?? '') ?></b></div>
-<?php foreach ((array) ($d['charges'] ?? []) as $c): if ((float) preg_replace('/[^0-9.]/', '', (string) $c[1]) <= 0) continue; ?><div><span><i class="ic ic-sm i-tag" aria-hidden="true"></i><?= h($c[0]) ?></span><b><?= h($c[1]) ?></b></div><?php endforeach; ?>
+<?php foreach ((array) ($d['charges'] ?? []) as $c): if (sl_caNum($c[1]) <= 0) continue; ?><div><span><i class="ic ic-sm i-tag" aria-hidden="true"></i><?= h($c[0]) ?></span><b><?= h($c[1]) ?></b></div><?php endforeach; ?>
 <div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Status</span><b><?= h($d['pay'] ?? '') ?></b></div>
 <?php if (($d['method'] ?? '—') !== '—'): ?><div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Method</span><b><?= h($d['method']) ?></b></div><?php endif; ?>
 <?php if (($d['paidOn'] ?? '—') !== '—'): ?><div><span><i class="ic ic-sm i-card" aria-hidden="true"></i>Paid on</span><b><?= h($d['paidOn']) ?></b></div><?php endif; ?>

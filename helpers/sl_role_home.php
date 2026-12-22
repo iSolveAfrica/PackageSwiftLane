@@ -30,7 +30,7 @@ function sl_roleHomeCatalog(): array
     return [
         'superadmin' => ['label' => 'Super Admin', 'dept' => 'Management', 'badge' => 'super-admin', 'icon' => 'shield', 'artboard' => 'M-HSuper',
             'rule' => 'user level with is_superadmin', 'blurb' => 'Sees every module, branch and setting; can view the app as any role.'],
-        'admin' => ['label' => 'Director', 'dept' => 'Management', 'badge' => 'director', 'icon' => 'briefcase', 'artboard' => 'M-HAdmin',
+        'admin' => ['label' => 'Director', 'dept' => 'Management', 'badge' => 'director', 'icon' => 'star', 'artboard' => 'M-HAdmin',
             'rule' => 'user level with is_admin, job role "administrator"', 'blurb' => 'Everything except Developer tools.'],
         'branch_manager' => ['label' => 'Branch manager', 'dept' => 'Branch', 'badge' => 'manager', 'icon' => 'warehouse', 'artboard' => 'M-HBranch',
             'rule' => 'staff job role "branch_manager"', 'blurb' => 'Branch-scoped: sees only the branch’s parcels, staff and till.'],

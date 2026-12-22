@@ -1,0 +1,36 @@
+/* Developer phone screens without a web twin (views/sl/phone/DevMore, DevShield, DevMirror, DevPostal, DevVoice, DevRelease, DevPerf, IsoReady). */
+.ndp .ph-kv b{overflow-wrap:anywhere;min-width:0}
+.ndp .ph-kv span{flex:none;max-width:60%}
+.ndp details.ph-more>summary{list-style:none;cursor:pointer}
+.ndp details.ph-more>summary::-webkit-details-marker{display:none}
+.ndp details.ph-more[open]>summary .mx-ch{transform:rotate(180deg)}
+.ndp .ph-in{display:flex;flex-direction:column;gap:10px;padding:2px 14px 14px;font-size:calc(13px*var(--ts,1));line-height:1.45;color:var(--ink-2)}
+.ndp .ph-in p{margin:0}
+.ndp .ph-in small,.ndp .ph-mono{font-size:calc(12px*var(--ts,1));color:var(--muted)}
+.ndp .ph-mono{font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.ndp .v2-chk.ph-sum{align-items:center;border-top:0;min-height:56px}
+.ndp details.ph-more+details.ph-more{border-top:1px solid var(--line)}
+.ndp .v2-chk>.sl-pill{flex:none;align-self:center}
+.ndp .ph-rb{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-top:1px solid var(--line);cursor:pointer}
+.ndp .ph-rb:first-child{border-top:0}
+.ndp .ph-rb[aria-pressed="true"]{cursor:default}
+.ndp .ph-pre{margin:0;padding:12px;border-radius:12px;background:var(--field);border:1px solid var(--line);font:calc(11.5px*var(--ts,1))/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;color:var(--ink-2)}
+.ndp ol.ph-ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.ndp .ph-in .mx-btn{width:100%}
+.ndp input[type=file].mx-in{padding:10px 12px;height:auto;min-height:48px}
+:is(.ts160,.ts200) .ndp .ph-kv div{flex-wrap:wrap}
+:is(.ts160,.ts200) .ndp .ph-kv span{max-width:100%}
+:is(.ts160,.ts200) .ndp .ph-kv b{text-align:left;flex:1 1 100%}
+:is(.ts160,.ts200) .ndp :is(.mx-row,.v2-chk){flex-wrap:wrap}
+:is(.ts160,.ts200) .ndp .mx-row>.mx-rm{flex:1 1 55%}
+:is(.ts160,.ts200) .ndp .v2-chk>span:nth-child(2){flex:1 1 60%!important}
+.ndp .mx-row .mx-rm small{white-space:normal;overflow:visible;-webkit-line-clamp:unset}
+.ndp .mx-row .mx-rm b{white-space:normal}
+.v2-shb.ndp .mx-form{padding:0}
+.v2-shb.ndp{display:flex;flex-direction:column;gap:12px}
+.v2-shb.ndp>.ph-kv{padding:4px 0;border:0;background:none}
+:is(.ts160,.ts200) .ndp .v2-chk>span:first-child:not(.v2-dm){flex:1 1 70%!important}
+:is(.ts160,.ts200) .ndp .mx-bc small{font-size:11px}
+
+/* narrow phones: a tile label or amount wraps instead of being cut */
+@media(max-width:380px){body.mx-page .mx .mx-kh small{white-space:normal;overflow:visible;overflow-wrap:anywhere;letter-spacing:.02em;line-height:1.2}}

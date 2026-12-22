@@ -1,0 +1,35 @@
+/* Staff delivery screens (running late, queues, offers, prices, zones): the few rules the phone kit and phone-centres.css do not have. */
+.ds-w .mx-rm b,.ds-w .mx-rm small{white-space:normal;overflow-wrap:anywhere}
+.ds-card{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.ds-card .mx-rch{display:flex;align-items:center;gap:12px}
+.ds-card .mx-rch .mx-rm b,.ds-card .mx-rch .mx-rm small{white-space:normal;overflow-wrap:anywhere}
+.ds-card .mx-rch .sl-pill{flex:none}
+.ds-card .mx-f{min-width:0}
+.ds-card .mx-btns{padding:0}
+.ds-card form{display:flex;flex-direction:column;gap:12px}
+.mx .ds-row{width:100%;text-align:left;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
+.ds-pick{cursor:pointer;position:relative}
+.ds-pick input{position:absolute;opacity:0;width:1px;height:1px}
+.ds-pick .dp-cb{flex:none}
+.ds-pick:has(input:checked) .dp-cb{background:var(--ink);border-color:var(--ink);color:var(--inverse)}
+.ds-pick:has(input:focus-visible){outline:2px solid var(--brand);outline-offset:-2px}
+.ds-all{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 16px}
+.ds-all b{flex:1}.ds-all small{color:var(--muted);font-size:calc(12.5px*var(--ts,1))}
+.ds-msg{padding:14px 16px}.ds-msg small{display:block;color:var(--muted);font-size:calc(12px*var(--ts,1))}
+.ds-msg p{margin:6px 0;line-height:1.5;font-size:calc(14px*var(--ts,1));overflow-wrap:anywhere}
+.ds-map .dz-map{background:var(--field)}
+.ds-map svg text{font:600 12px var(--font);fill:var(--ink)}
+.ds-map svg .lb{fill:var(--card)}
+.ds-map #dz-map{height:300px}
+.ds-map #dz-map+.dz-tools{bottom:auto;top:10px}
+.ds-map .dz-tools button{min-height:44px}
+.ds-trail polyline{fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.ds-trail .a{fill:var(--ink)}.ds-trail .b{fill:var(--brand)}
+.dz-label{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:var(--card);color:var(--ink);border:2px solid;border-radius:999px;padding:3px 10px;font:600 12px/1.3 var(--font);pointer-events:none}
+.dz-label.off{opacity:.55}
+.dz-empty{display:grid;place-items:center;height:100%;padding:24px;text-align:center;color:var(--muted)}
+.mx .ds-sum{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:600;font-size:calc(14px*var(--ts,1))}
+.ds-sum::-webkit-details-marker{display:none}
+details[open]>.ds-sum .i-down{transform:rotate(180deg)}
+.ds-adv{display:flex;flex-direction:column;gap:12px}
+.tsx.ts200 .ds-card .mx-two,.tsx.ts200 .ds-adv .mx-two,.tsx .mx-form .mx-two{grid-template-columns:1fr}

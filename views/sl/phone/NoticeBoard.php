@@ -6,7 +6,8 @@
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 require_once CDP_ROOT . '/helpers/notice_board.php';
-$slPhone['tab'] = 'Inbox';
+$slPhone['tab'] = 'Menu';
+include_once __DIR__ . '/_na_more.php';
 $slPhone['scripts'][] = 'dataJs/sl/phone/na.js';
 $mode = $d['mode'] ?? 'list';
 $manage = !empty($d['manage']);
@@ -15,7 +16,7 @@ $csrf = '<input type="hidden" name="_csrf_token" value="' . h(cdp_csrf_token()) 
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-na.css')) ?>">
 <?php if ($mode === 'view'): $n = $d['n']; ?>
-<?= sl_phoneTop('Notice', h(sl_date($n['created_at'], 'j M Y')), ['back' => 'notice_board.php']) ?>
+<?= sl_phoneTop('Notice', h(sl_date($n['created_at'], 'j M Y')), ['back' => 'notice_board.php'], na_more([], false)) ?>
 <main class="mx-body">
 <?php if ($d['flash'] ?? ''): ?><div class="mx-ban ok"><i class="ic ic-sm i-check" aria-hidden="true"></i><span><?= h($d['flash']) ?></span></div><?php endif; ?>
 <section class="mx-card na-note">
@@ -30,7 +31,7 @@ $csrf = '<input type="hidden" name="_csrf_token" value="' . h(cdp_csrf_token()) 
 <?php endif; ?>
 </section>
 <?php if ($manage): ?>
-<form method="post" class="mx-btns" onsubmit="return confirm('Delete this notice? People will no longer see it.')"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="<?= (int) $n['id'] ?>"><button type="submit" class="mx-btn sec"><i class="ic ic-sm i-trash" aria-hidden="true"></i>Delete notice</button></form>
+<form method="post" class="mx-btns" data-sl-yes="Delete notice" data-sl-confirm="Delete this notice? People no longer see it. This cannot be undone."><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="<?= (int) $n['id'] ?>"><button type="submit" class="mx-btn bad"><i class="ic ic-sm i-trash" aria-hidden="true"></i>Delete notice</button></form>
 <?php endif; ?>
 </main>
 <?php return; endif; ?>
@@ -42,18 +43,18 @@ $csrf = '<input type="hidden" name="_csrf_token" value="' . h(cdp_csrf_token()) 
 <form method="post" enctype="multipart/form-data" class="na-form" data-nb-phone style="display:contents">
 <?= $csrf ?>
 <section class="mx-card mx-form">
-<label class="mx-f"><small>Who is it for</small><input type="hidden" name="audience" value="<?= h($aud) ?>" id="nb-aud"><div class="mx-fseg" data-mx-pick="#nb-aud" role="radiogroup"><button type="button" data-value="staff" class="<?= $aud === 'staff' ? 'on' : '' ?>" aria-pressed="<?= $aud === 'staff' ? 'true' : 'false' ?>">To employees</button><button type="button" data-value="clients" class="<?= $aud === 'clients' ? 'on' : '' ?>" aria-pressed="<?= $aud === 'clients' ? 'true' : 'false' ?>">To clients</button></div></label>
-<label class="mx-f"><small>Notice heading *</small><input class="mx-inp" name="heading" maxlength="200" required value="<?= h($post['heading'] ?? '') ?>" placeholder="e.g. Office closed for the Christmas holiday"></label>
+<label class="mx-f"><small>Who is it for</small><input type="hidden" name="audience" value="<?= h($aud) ?>" id="nb-aud"><div class="mx-fseg" data-mx-pick="#nb-aud" role="group" aria-label="Who is it for"><button type="button" data-value="staff" class="<?= $aud === 'staff' ? 'on' : '' ?>" aria-pressed="<?= $aud === 'staff' ? 'true' : 'false' ?>">To employees</button><button type="button" data-value="clients" class="<?= $aud === 'clients' ? 'on' : '' ?>" aria-pressed="<?= $aud === 'clients' ? 'true' : 'false' ?>">To clients</button></div></label>
+<label class="mx-f"><small>Notice heading *</small><input class="mx-inp" name="heading" maxlength="200" required value="<?= h($post['heading'] ?? '') ?>" placeholder="What is it about?"></label>
 <label class="mx-f" data-nb-staff><small>Department</small><select class="mx-inp" name="role_id" data-nb-dept><option value="">All departments</option><?php foreach ($d['depts'] as $id => $nm): ?><option value="<?= (int) $id ?>" <?= (int) ($post['role_id'] ?? 0) === (int) $id ? 'selected' : '' ?>><?= h($nm) ?></option><?php endforeach; ?></select></label>
 <div class="mx-f" data-na-scope><small data-nb-pick-label><?= $aud === 'clients' ? 'Select clients' : 'Select employees' ?></small><small class="mx-fh" data-nb-none>Everyone — or tick people below</small>
 <div class="na-pick" data-nb-chips></div>
-<input class="mx-inp" type="search" data-na-q placeholder="Search names" aria-label="Search people" autocomplete="off" style="margin-top:6px">
-<div style="max-height:220px;overflow:auto;margin-top:6px;border:1px solid var(--line);border-radius:12px">
+<input class="mx-inp" type="search" data-na-q placeholder="Search names" aria-label="Search people" autocomplete="off" >
+<div class="na-plist">
 <?php foreach (['staff' => $d['staff'] ?? [], 'clients' => $d['clients'] ?? []] as $grp => $list): foreach ($list as $p): ?>
-<label class="mx-row" data-na-row data-nb-grp="<?= $grp ?>" data-nb-dept-of="<?= (int) ($p['dept'] ?? 0) ?>" <?= $grp !== $aud ? 'hidden' : '' ?>><input type="checkbox" name="recipients[]" value="<?= (int) $p['id'] ?>" <?= in_array((int) $p['id'], $picked, true) ? 'checked' : '' ?> style="width:20px;height:20px"><span class="mx-rm"><b><?= h($p['name']) ?></b></span></label>
+<label class="mx-row" data-na-row data-nb-grp="<?= $grp ?>" data-nb-dept-of="<?= (int) ($p['dept'] ?? 0) ?>" <?= $grp !== $aud ? 'hidden' : '' ?>><input type="checkbox" name="recipients[]" value="<?= (int) $p['id'] ?>" <?= in_array((int) $p['id'], $picked, true) ? 'checked' : '' ?>><span class="mx-rm"><b><?= h($p['name']) ?></b></span></label>
 <?php endforeach; endforeach; ?>
 </div></div>
-<label class="mx-f"><small>Notice details</small><textarea class="mx-inp" name="body_text" rows="5" placeholder="What people need to know. Blank lines start a new paragraph; lines starting with - become a list."><?= h(nb_text(nb_clean((string) ($post['body'] ?? '')))) ?></textarea><textarea name="body" hidden data-nb-body></textarea></label>
+<div class="mx-f"><small id="nb-dl">Notice details</small><div class="na-ed"><div class="na-tb" role="toolbar" aria-label="Formatting"><?php foreach ([['h3', 'Heading', 'H'], ['bold', 'Bold', '<b>B</b>'], ['italic', 'Italic', '<i>I</i>'], ['underline', 'Underline', '<u>U</u>'], ['strikeThrough', 'Strikethrough', '<s>S</s>'], ['insertOrderedList', 'Numbered list', '1.'], ['insertUnorderedList', 'Bullet list', '&bull;'], ['removeFormat', 'Clear formatting', '<i class="ic ic-sm i-x" aria-hidden="true"></i>']] as [$c, $l, $t]): ?><button type="button" data-nb-cmd="<?= $c ?>" aria-label="<?= $l ?>"><?= $t ?></button><?php endforeach; ?></div><div class="na-area na-rich" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="nb-dl" data-nb-area><?= nb_clean((string) ($post['body'] ?? '')) ?></div></div><small class="mx-fh">What people need to know</small><textarea name="body" hidden data-nb-body></textarea></div>
 <label class="na-drop"><i class="ic i-paperclip" aria-hidden="true"></i><span><b data-nb-file-t>Choose a file</b><small>PDF, image, Word, Excel, PowerPoint · up to 15 MB</small></span><input type="file" name="file" data-nb-file accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.pptx,.txt,.csv,.zip" hidden></label>
 </section>
 <section class="mx-card mx-tgs">
@@ -66,12 +67,13 @@ $csrf = '<input type="hidden" name="_csrf_token" value="' . h(cdp_csrf_token()) 
 (function(){var f=document.querySelector('[data-nb-phone]');if(!f)return;var aud=f.querySelector('#nb-aud'),dept=f.querySelector('[data-nb-dept]');
 function draw(){var a=aud.value,dv=Number(dept.value||0);f.querySelectorAll('[data-nb-staff]').forEach(function(n){n.hidden=a!=='staff';});f.querySelector('[data-nb-pick-label]').textContent=a==='staff'?'Select employees':'Select clients';
  f.querySelectorAll('[data-nb-grp]').forEach(function(r){var ok=r.getAttribute('data-nb-grp')===a&&(a!=='staff'||!dv||Number(r.getAttribute('data-nb-dept-of'))===dv);r.hidden=!ok;if(!ok)r.querySelector('input').checked=false;});chips();}
-function chips(){var c=f.querySelector('[data-nb-chips]');c.replaceChildren();var n=0;f.querySelectorAll('[data-nb-grp] input:checked').forEach(function(i){n++;var s=document.createElement('span');s.textContent=i.parentNode.textContent.trim()+' ×';s.addEventListener('click',function(){i.checked=false;chips();});c.append(s);});f.querySelector('[data-nb-none]').hidden=n>0;c.hidden=n===0;}
+function chips(){var c=f.querySelector('[data-nb-chips]');c.replaceChildren();var n=0;f.querySelectorAll('[data-nb-grp] input:checked').forEach(function(i){n++;var s=document.createElement('span');s.textContent=i.parentNode.textContent.trim()+' ×';s.setAttribute('role','button');s.tabIndex=0;s.setAttribute('aria-label','Remove '+i.parentNode.textContent.trim());s.addEventListener('click',function(){i.checked=false;chips();});c.append(s);});f.querySelector('[data-nb-none]').hidden=n>0;c.hidden=n===0;}
 aud.addEventListener('change',draw);dept.addEventListener('change',draw);f.addEventListener('change',function(e){if(e.target.matches('[data-nb-grp] input'))chips();});draw();
 var file=f.querySelector('[data-nb-file]');file.addEventListener('change',function(){f.querySelector('[data-nb-file-t]').textContent=file.files[0]?file.files[0].name:'Choose a file';});
-f.addEventListener('submit',function(){var t=f.elements.body_text.value.replace(/\r/g,''),esc=function(s){return s.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});};
- var html=t.split(/\n{2,}/).map(function(p){var lines=p.split('\n').filter(Boolean);if(lines.length&&lines.every(function(l){return /^\s*[-•*]\s+/.test(l);}))return '<ul>'+lines.map(function(l){return '<li>'+esc(l.replace(/^\s*[-•*]\s+/,''))+'</li>';}).join('')+'</ul>';return p.trim()?'<p>'+lines.map(esc).join('<br>')+'</p>':'';}).join('');
-f.querySelector('[data-nb-body]').value=html;});})();
+var area=f.querySelector('[data-nb-area]');
+f.querySelectorAll('[data-nb-cmd]').forEach(function(b){b.addEventListener('mousedown',function(e){e.preventDefault();});b.addEventListener('click',function(){var c=b.getAttribute('data-nb-cmd');area.focus();if(c==='h3')document.execCommand('formatBlock',false,'h3');else{document.execCommand(c);if(c==='removeFormat')document.execCommand('formatBlock',false,'p');}});});
+area.addEventListener('paste',function(e){e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text'));});
+f.addEventListener('submit',function(){f.querySelector('[data-nb-body]').value=area.textContent.trim()?area.innerHTML:'';});})();
 </script>
 </main>
 <?php return; endif; ?>
@@ -81,16 +83,24 @@ $rows = $d['rows'];
 $month = date('Y-m');
 $thisMonth = count(array_filter($rows, fn($n) => substr((string) $n['created_at'], 0, 7) === $month));
 $unread = count(array_filter($rows, fn($n) => empty($n['mine_read'])));
-$reads = array_sum(array_map(fn($n) => (int) $n['reads_n'], $rows));
+$hist = [];
+for ($i = 7; $i >= 0; $i--) { $m = date('Y-m', strtotime(date('Y-m-01') . " -$i months")); $hist[] = count(array_filter($rows, fn($n) => substr((string) $n['created_at'], 0, 7) === $m)); }
+$rates = []; $seen = $due = 0;
+if ($manage) foreach (array_slice(array_values(array_filter($rows, fn($n) => $n['audience'] !== 'clients')), 0, 12) as $n) { // people it was for who opened it
+    $tg = nb_targets($n);
+    if (!$tg) continue;
+    $rd = count(array_intersect($tg, array_map('intval', nb_q('SELECT user_id FROM cdb_notice_reads WHERE notice_id=?', [(int) $n['id']])->fetchAll(PDO::FETCH_COLUMN))));
+    $seen += $rd; $due += count($tg); array_unshift($rates, round(100 * $rd / count($tg)));
+}
 $filtered = ($d['q'] !== '' || $d['from'] !== '' || $d['to'] !== '');
-$actions = $manage ? sl_phoneIcon('plus', 'Add new notice', 'notice_board.php?new=1') . sl_phoneIcon('download', 'Export', sl_url(['export' => 'csv'])) : '';
+$actions = $manage ? sl_phoneIcon('plus', 'Add new notice', 'notice_board.php?new=1') . sl_phoneIcon('download', 'Export', sl_url(['export' => 'csv'])) : na_more([], false);
 ?>
 <?= sl_phoneTop('Notice board', '', ['back' => 'menu.php'], $actions) ?>
 <main class="mx-body" data-na-scope>
 <?php if ($d['flash'] ?? ''): ?><div class="mx-ban ok"><i class="ic ic-sm i-check" aria-hidden="true"></i><span><?= h($d['flash']) ?></span></div><?php endif; ?>
 <section class="mx-k c2" aria-label="Notices">
-<?= sl_mxKpi('note', 'Notices this month', sl_num($thisMonth), count($rows) . ' in all') ?>
-<?= $manage ? sl_mxKpi('eye', 'Read receipts', sl_num($reads), 'opens by employees and clients') : sl_mxKpi('eye', 'Unread', sl_num($unread), $unread ? 'waiting for you' : 'all read') ?>
+<?= na_kpi('note', 'Notices this month', sl_num($thisMonth), $hist, count($rows) . ' in all') ?>
+<?= $manage ? na_kpi('eye', 'Read rate', $due ? round(100 * $seen / $due) . '%' : '–', $rates, $due ? 'employees' : 'nothing sent to employees yet') : na_kpi('eye', 'Unread', sl_num($unread), [], $unread ? 'waiting for you' : 'all read') ?>
 </section>
 <form class="mx-srch" method="get" action="notice_board.php"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q']) ?>" aria-label="Search notices" placeholder="Search notices" data-na-q></label><?php if ($d['from'] !== ''): ?><input type="hidden" name="from" value="<?= h($d['from']) ?>"><?php endif; ?><?php if ($d['to'] !== ''): ?><input type="hidden" name="to" value="<?= h($d['to']) ?>"><?php endif; ?></form>
 <div class="mx-seg" role="tablist" data-na-seg><button type="button" role="tab" aria-selected="true" class="on" data-na-f="all">All</button><button type="button" role="tab" aria-selected="false" data-na-f="staff">Employees</button><button type="button" role="tab" aria-selected="false" data-na-f="clients">Clients</button><button type="button" role="tab" aria-selected="false" data-na-f="unread">Unread<?= $unread ? ' ' . $unread : '' ?></button></div>

@@ -7,7 +7,7 @@ require_once 'helpers/promos.php';
 $canEdit = !sl_userIs('client') && !sl_userIs('driver') && $user->cdp_hasPermission('manage_taxes_and_fees');
 $canView = $canEdit || (!sl_userIs('client') && !sl_userIs('driver') && $user->cdp_hasPermission(['view_tools', 'manage_freight']));
 if (!$canView) { header('Location: error403.php'); exit; }
-$want = $_GET['edit'] ?? '';
+$want = $_GET['edit'] ?? (isset($_GET['new']) ? 'new' : '');
 $edit = null;
 if ($canEdit && $want !== '') {
     cdp_promoEnsure();

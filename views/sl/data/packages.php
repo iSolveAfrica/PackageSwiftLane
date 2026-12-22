@@ -45,6 +45,7 @@ function sl_seaPackagesData($user, $core): array
         case 'warehouse': $where .= ' AND a.status_courier IN (1,2,4)'; break;
         case 'transit': $where .= ' AND a.status_courier IN (3,5,7,13)'; break;
         case 'ready': $where .= ' AND a.status_courier IN (6,32)'; break;
+        case 'delivered': // the control tower's name for the same group
         case 'done': $where .= ' AND a.status_courier IN (8,15)'; break;
         case 'unpaid': $where .= ' AND a.status_invoice <> 1'; break;
         case 'open': $where .= ' AND a.status_courier NOT IN (8,15,21)'; break;
@@ -93,7 +94,7 @@ function sl_seaPackagesData($user, $core): array
             'box' => $con ? $con['code'] : '—', 'boxId' => $con['id'] ?? 0,
             'items' => (int) $r->items ?: 1, 'what' => $r->contents ?: ($r->provider_purchase ?: '—'), 'supplier' => $r->provider_purchase ?: '', 'postal' => $r->tracking_purchase ?: '',
             'w' => (float) $r->total_weight > 0 ? sl_weight($r->total_weight) : '—', 'amt' => sl_money($r->total_order),
-            'pay' => $payL, 'payCls' => $payC, 'st' => sl_statusLabel($eff), 'stCls' => sl_statusClass($eff), 'inCon' => (bool) $con,
+            'pay' => $payL, 'payCls' => $payC, 'st' => sl_statusLabel($eff), 'stCls' => sl_statusClass($eff), 'inCon' => (bool) $con, 'stId' => (int) $eff,
             'prealert' => (int) $r->is_prealert === 1, 'driver' => sl_userName($drivers[(int) $r->driver_id] ?? null),
             'done' => $done, 'cancelled' => (int) $r->status_courier === 21, 'paid' => (int) $r->status_invoice === 1, 'verify' => (int) $r->status_invoice === 3, 'unpaid' => (int) $r->status_invoice === 2,
             'canEdit' => $can['edit'] && !$con && !$done && (int) $r->status_invoice !== 1,

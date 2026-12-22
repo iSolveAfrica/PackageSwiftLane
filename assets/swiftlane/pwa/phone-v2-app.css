@@ -1,0 +1,82 @@
+/* Small additions the live phone app needs on top of the design (phone-v2.css). Phone screens only. */
+body.mx-page .mx [hidden]{display:none!important}
+body.mx-page .v2-sheet{padding-bottom:max(26px,calc(env(safe-area-inset-bottom) + 12px))}
+body.mx-page .v2-sheet:focus{outline:none}
+body.mx-page .v2-net button{border:0;background:none;color:inherit;font:inherit;min-height:44px;padding:0 4px}
+body.mx-page a.mx-seg-a,body.mx-page .mx-seg a{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:calc(12px*var(--rd,1));border:1px solid var(--line);background:var(--card);color:var(--ink-2);font:500 calc(13px*var(--ts,1)) var(--font);white-space:nowrap}
+body.mx-page .mx-seg a.on{background:var(--ink);color:var(--inverse);border-color:var(--ink)}
+body.mx-page .mx-seg button{min-height:44px}
+body.mx-page .mx-tab b.mx-mc{box-shadow:none}
+body.mx-page .v2-rt i em.ic{width:12px;height:12px}
+body.mx-page .mx-ai-fab{background:var(--orange);color:#1B1505}
+body.mx-page .v2-err{margin:10px 0 0;color:var(--red-ink);font-size:calc(13px*var(--ts,1));line-height:1.4}
+
+/* ---- shared touch, sheet and text-size rules (one place for every phone screen) ---- */
+body.mx-page .mx .mx-sw::before{content:"";position:absolute;inset:-8px -6px}
+body.mx-page .mx .mx-sec a,body.mx-page .mx .mx-sec button{display:inline-flex;align-items:center;justify-content:flex-end;min-height:44px;min-width:44px;margin:-8px 0}
+body.mx-page .mx .mx-lnk{min-height:44px;min-width:44px}
+body.mx-page .mx .mx-kv .mx-lnk{display:inline-flex;align-items:center;margin:-12px 0}
+.mx .mx-tag{white-space:nowrap}
+body.mx-page .mx-msg small{font-size:calc(11px*var(--ts,1))}
+/* a closed sheet waits below the frame: never let focus or scrollIntoView pull the frame up */
+html.mx-html body.mx-page{overflow:clip!important}
+#sl-app.mx{overflow:clip}
+/* fields inside a sheet */
+.v2-shb .mx-in>input,.v2-shb .mx-in>select,.v2-shb .mx-in>textarea{flex:1;min-width:0;width:100%;min-height:46px;margin:0;padding:0;border:0;border-radius:0;outline:0;box-shadow:none;background:none;appearance:none;-webkit-appearance:none;font:inherit;color:inherit}
+.v2-shb .mx-in:focus-within{outline:2px solid var(--orange);outline-offset:1px}
+/* the floating chat and AI buttons: only when they have something to say, never over a sheet, a message bar or a + button */
+body.mx-page .kc[data-mode="dock"][data-open="0"] .kc-launch:has(.kc-badge[hidden]),
+body.mx-page:has(.v2-sheet.on) .kc[data-mode="dock"][data-open="0"] .kc-launch,
+body.mx-page:has(.v2-sheet.on) .mx-ai-fab,body.mx-page:has(.mx-foot) .mx-ai-fab{display:none}
+/* filter links in the chip row, progress bars in dark */
+.b1-chips a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line-2);background:var(--card);font-weight:500;font-size:calc(13px*var(--ts,1))}
+.b1-chips a.on{background:var(--accent-soft);border-color:var(--accent-soft);color:var(--tile-ink)}
+.mx.mx.dk .b1-pbar i:not(.amb,.ok,.bad),.mx.mx.dk .b3-pb i,.mx.mx.dk .b3-mob i:not(.ow){background:var(--ink)}
+/* large text: wrap instead of squeezing */
+.ts200 .mx-fseg{flex-wrap:wrap}.ts200 .mx-fseg button{flex:1 1 40%;min-width:0}
+:is(.ts160,.ts200) :is(.b1-pch,.b1-oh,.v2-nh,.b3-chn,.b3-th,.b1-pf,.b3-wkh,.b1-bar,.b2-ft,.mx-sec,.b1-shd,.cd-rd,.b1-drv,.b1-2h){flex-wrap:wrap}
+:is(.ts160,.ts200) :is(.b1-pch>div,.b1-oh>div,.v2-nh>.mx-rm,.b3-chn>.mx-rm,.b3-th>.mx-rm){flex:1 1 60%!important;min-width:0}
+:is(.ts160,.ts200) :is(.b1-pch,.b1-oh,.v2-nh)>:is(.b1-st,.mx-pill,.v2-pl,.sl-pill,em){flex:0 0 auto;max-width:100%;white-space:normal}
+:is(.ts160,.ts200) :is(.b1-bar,.b2-ft)>span{flex:1 1 100%}
+:is(.ts160,.ts200) :is(.b1-bar,.b2-ft)>:is(button,a){flex:1 1 100%}
+:is(.ts160,.ts200) .mx-foot :is(button,a) .ic{flex:none}
+:is(.ts160,.ts200) :is(.b1-grid3,.b1-g3,.cd-eta){grid-template-columns:1fr 1fr!important}
+:is(.ts160,.ts200) .cd-eta small{letter-spacing:0}
+:is(.ts160,.ts200) .cd-eta b{white-space:normal}
+:is(.ts160,.ts200) .cd-eta span:first-child{grid-column:1/-1}
+:is(.ts160,.ts200) [data-pns-rows]{overflow:hidden}
+:is(.ts160,.ts200) :is(.b4-cks,:has(>.b4-ck)){grid-template-columns:1fr!important}
+:is(.ts160,.ts200) .b3-ch{flex-wrap:wrap}
+:is(.ts160,.ts200) .b3-ch>.mx-rm{flex:1 1 60%}
+:is(.ts160,.ts200) .mx-body .b3-sg:has(>button){flex-wrap:wrap;height:auto;border-radius:16px}
+:is(.ts160,.ts200) .cd-hero :is(ol,ul){grid-template-columns:1fr 1fr!important;flex-wrap:wrap}
+:is(.ts160,.ts200) .b3-mini.wide{flex-wrap:wrap;height:auto;border-radius:16px}
+:is(.ts160,.ts200) .b3-mini.wide button{flex:1 1 40%}
+:is(.ts160,.ts200) .b3-ls{overflow-x:auto;border-radius:18px;justify-content:flex-start}
+:is(.ts160,.ts200) .b3-ls a{flex:0 0 auto;white-space:nowrap;border-radius:14px;padding:8px 12px}
+:is(.ts160,.ts200) .b3-rch{flex-wrap:wrap}
+:is(.ts160,.ts200) .b3-rch>.mx-rm{flex:1 1 60%;min-width:0}
+/* promotion ribbon on phones: one slim row in the app's own colours, full-size touch areas */
+.pr-mx{padding:0!important;flex:none}
+.pr-mx .pr-ribbon{display:grid;grid-template-columns:auto minmax(0,1fr) 44px;grid-template-areas:"o t x" "o l x";gap:0 12px;align-items:center;margin:0!important;padding:8px 4px 4px 12px;border-radius:18px;background:var(--accent-soft)!important;color:#1B1505!important;box-shadow:none;border:1px solid transparent}
+.pr-mx .pr-ribbon::after,.pr-mx .pr-ribbon .pr-tag,.pr-mx .pr-ribbon .pr-clock{display:none}
+.pr-mx .pr-ribbon .pr-offer{grid-area:o;background:var(--orange);color:#1B1505;padding:8px 10px;border-radius:12px;font-size:calc(13px*var(--ts,1));margin-bottom:4px}
+.pr-mx .pr-ribbon .grow{grid-area:t;font-size:calc(14px*var(--ts,1));padding-top:4px}
+.pr-mx .pr-ribbon a.pr-go{grid-area:l;display:inline-flex;align-items:center;min-height:44px;margin-top:-10px;color:#1B1505!important;font-size:calc(13px*var(--ts,1));padding-top:4px}
+.pr-mx .pr-ribbon button.pr-x{grid-area:x;width:44px;height:44px;background:none!important;color:#1B1505!important;font-size:22px}
+.v2-net a{flex:1;min-width:0;color:inherit}
+
+/* labels, fields, errors and pills that must follow the text size */
+.mx .mx-kh small{font-size:calc(11px*var(--ts,1))}
+@media (max-width:380px){.mx .mx-kh small{white-space:normal;overflow:visible}.mx .mx-kt>b{font-size:calc(19px*var(--ts,1))}}
+body.mx-page .mx .sl-err{color:var(--red-ink);font-size:calc(13px*var(--ts,1))}
+:is(.ts130,.ts160,.ts200) :is(input:not([type=checkbox]):not([type=radio]).mx-in,.mx-in>input,.mx-in>textarea,textarea.mx-in,select.mx-in,select.mx-inp,.mx-inp,.mx-srch input,.pd-in){font-size:calc(16px*var(--ts,1))!important;height:auto;min-height:48px}
+:is(.ts160,.ts200) .sl-pill{height:auto;min-height:24px;padding-top:3px;padding-bottom:3px;line-height:1.2}
+body.mx-page .mx :is(select.mx-in,.mx-fld>select):not([multiple]){appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A8983' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px;padding-right:34px}
+html.sl-dark body.mx-page .sl-toast.bad{background:#C8281F;color:#fff}
+.mx .pa-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px*var(--ts,1),100%),1fr));gap:8px;margin-top:10px}
+/* small round controls: 44px to the finger, same size to the eye */
+.mx :is(.la-ib,.ns-tchip-x){position:relative}
+.mx :is(.la-ib,.ns-tchip-x)::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+/* links inside notices, card heads and rows: 44px to the finger without moving the text */
+.mx :is(.mx-ban a:not(.mx-btn),.nd-ch>a,a.mono,a[href$="customer_contact_sample.php"]){display:inline-block;padding:14px 6px;margin:-14px -6px}

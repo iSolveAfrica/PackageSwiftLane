@@ -4,12 +4,13 @@
  * every status with its air and sea picture. Same form as the web page: op=save with air[id] / sea[id] to
  * ajax/sl/cargo_art_ajax.php; "Reset to defaults" is op=reset. The All / Air / Sea segments filter in the browser.
  */
+require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
 $artIcon = ['plane' => 'plane', 'packing' => 'box', 'loading' => 'layers', 'ship' => 'ship', 'yard' => 'warehouse', 'opened' => 'archive'];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
-<?= sl_phoneTop('Status pictures', '', ['back' => sl_route('SettingsHub')], sl_phoneIcon('more', 'Open the full page', sl_url(['view' => 'web']))) ?>
+<?= sl_phoneTop('Status pictures', '', ['back' => sl_route('SettingsHub')], sl_phSetMore()) ?>
 <form data-sl-form data-sl-reload action="ajax/sl/cargo_art_ajax.php" method="post" style="display:contents"><input type="hidden" name="op" value="save">
 <main class="mx-body ndp">
 <p class="mx-note">The picture a load plan shows for each shipment status. When a consolidation’s status changes, its picture changes with it.</p>

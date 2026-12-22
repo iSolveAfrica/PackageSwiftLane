@@ -5,13 +5,12 @@
  * like the web switch; while finance is off only the switch shows (as on the web page).
  */
 require_once CDP_ROOT . '/views/sl/data/phone_people.php';
+require_once __DIR__ . '/_g.php';
 $slPhone['nav'] = 'staff';
 $k = $d['kpis'] ?? [];
-$tile = function (array $t, string $note = '', string $cls = '') {
-    $sp = '';
-    foreach ($t['sp'] ?? [] as $i => $b) $sp .= '<i class="' . ($i === count($t['sp']) - 1 ? 'now' : '') . '" style="' . h($b['s']) . '"></i>';
-    return '<div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm ' . h($t['icon']) . '" aria-hidden="true"></i></span><small>' . h($t['l']) . '</small></div><b>' . h($t['v']) . '</b><em class="' . h($cls) . '">' . h($note !== '' ? $note : $t['s']) . '</em>' . ($sp !== '' ? '<div class="mx-sp" aria-hidden="true">' . $sp . '</div>' : '') . '</div>';
-};
+$sp = !empty($d['on']) ? sl_ppDays('(SELECT q.at AS day_at, q.usd FROM ' . sl_finPaymentsSql() . " q WHERE q.status IN ('success','manual','completed','approved','paid')) x WHERE 1 = 1", 'x.day_at', 'COALESCE(SUM(x.usd),0)') : [];
+$billed = !empty($d['on']) ? sl_ppDays('cdb_add_order o WHERE o.is_deleted = 0', 'o.order_date', 'COALESCE(SUM(o.total_order),0)') : [];
+$tiles = [[$billed, ''], [$sp, 'up'], [[], ''], [[], 'warn']];
 $links = [
     ['Transactions', 'activity', sl_route('Transactions'), 'view_transactions'],
     ['Receivable', 'receipt', sl_route('AccountsReceivable'), 'view_receivable_accounts'],
@@ -24,8 +23,11 @@ $links = [
 ];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-people.css')) ?>">
-<?= sl_phoneTop('Billing & finance', '', ['back' => 'menu.php'], $d['on'] ? sl_phoneIcon('grid', 'Financial sheet', 'financial_sheet_consolidation.php') : '') ?>
+<?= sl_gTop('Billing & finance', '', 'menu.php', $d['on'] ? [['icon' => 'receipt', 'label' => 'Financial sheet', 'sub' => 'Price, bill and clear parcels', 'href' => 'financial_sheet_consolidation.php'], ['icon' => 'card', 'label' => 'All payments', 'href' => sl_route('Payments')]] : []) ?>
 <main class="mx-body">
+<?php if (!$d['on'] && !$d['canSwitch']): ?>
+<section class="v2-wall"><span><i class="ic i-lock" aria-hidden="true"></i></span><b>Money tools are switched off</b><p>Finance is turned off for this workspace. Parcels and hand-outs keep working.</p><a class="mx-btn" href="<?= h(sl_route('Main')) ?>">Back to home</a></section>
+<?php endif; ?>
 <section class="mx-card mx-tgs pp-wrap">
 <?php if ($d['canSwitch']): ?>
   <?= sl_mxToggle('Finance module', $d['mNote'], (bool) $d['on'], 'ajax/sl/finance_switch_ajax.php', 'finance_enabled', [], empty($d['canSwitch'])) ?>
@@ -34,12 +36,9 @@ $links = [
 <?php endif; ?>
 </section>
 <?php if ($d['on']): ?>
-<?php if (sl_finRate() > 0): ?><div class="mx-fx"><i class="ic ic-sm i-globe" aria-hidden="true"></i><span><?= h($d['fees'][0]['v'] ?? '') ?></span><small>exchange rate</small></div><?php endif; ?>
+<?php if (sl_finRate() > 0): ?><div class="mx-fx"><i class="ic ic-sm i-globe" aria-hidden="true"></i><span>USD <b><?= number_format(sl_finRate(), 2) ?></b></span><small>GH₵ · rate in use</small></div><?php endif; ?>
 <section class="mx-k c2">
-  <?php if (isset($k[0])) echo $tile($k[0]); ?>
-  <?php if (isset($k[1])) echo $tile($k[1], '', 'up'); ?>
-  <?php if (isset($k[2])) echo $tile($k[2]); ?>
-  <?php if (isset($k[3])) echo $tile($k[3], '', 'warn'); ?>
+<?php foreach (array_slice($k, 0, 4) as $i => $t) echo sl_gKpi(preg_replace('/^i-/', '', $t['icon']), $t['l'], $t['v'], ['note' => $t['s'], 'tone' => $tiles[$i][1], 'spark' => $tiles[$i][0]]); ?>
 </section>
 <section class="mx-act c4">
 <?php foreach ($links as [$label, $icon, $href, $perm]): if ($perm !== null && !$user->cdp_hasPermission($perm)) continue; ?>

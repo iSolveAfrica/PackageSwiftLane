@@ -7,7 +7,8 @@
  * and editable for people with the API settings permission (acc.secrets); everyone else sees the state.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
-$slPhone['tab'] = 'Inbox';
+$slPhone['tab'] = 'Menu';
+include_once __DIR__ . '/_na_more.php';
 $slPhone['scripts'][] = 'dataJs/sl/phone/na.js';
 $acc = $d['acc'];
 $st = $d['status'];
@@ -29,7 +30,11 @@ $swHtml = function (string $label, bool $on, string $inputId = '', string $save 
 $money = fn($v) => trim(($co['currency'] ?? '') . ' ' . number_format((float) $v, 2));
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-na.css')) ?>">
-<?= sl_phoneTop('Message settings', 'Channels, rules, consent and the bot', ['back' => sl_route('CommsHub')], sl_phoneIcon('more', 'More actions', '#more')) ?>
+<?= sl_phoneTop('Message settings', 'Channels, rules, consent and the bot', ['back' => sl_route('CommsHub')], na_more([
+    ['icon' => 'bolt', 'label' => 'Automations', 'href' => sl_route('CommsAutomations')],
+    ['icon' => 'inbox', 'label' => 'Outbox', 'href' => sl_route('CommsOutbox')],
+    ...(sl_phoneMayOpen(sl_route('MessageCosts')) ? [['icon' => 'dollar', 'label' => 'Message costs', 'href' => sl_route('MessageCosts')]] : []),
+])) ?>
 <main class="mx-body">
 <?php $naTab = 'commssettings'; include __DIR__ . '/_na_nav.php'; ?>
 <?php if (empty($acc['view'])): ?>
@@ -39,10 +44,10 @@ $money = fn($v) => trim(($co['currency'] ?? '') . ' ' . number_format((float) $v
 <?php if ($d['demo']): ?><div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>Demo mode: settings are shown but not saved.</span></div><?php endif; ?>
 <?php if (!$r['enabled']): ?><div class="mx-ban warn"><i class="ic ic-sm i-pause" aria-hidden="true"></i><span>Automatic messages are paused. Switch them on under Sending rules.</span></div><?php endif; ?>
 <section class="mx-k c2" aria-label="Channels">
-<?= sl_mxKpi('wa', 'WhatsApp', $st['whatsapp']['state'], $st['whatsapp']['provider'], $st['whatsapp']['ok'] ? 'up' : ($st['whatsapp']['warn'] ? 'down' : '')) ?>
-<?= sl_mxKpi('sms', 'SMS', $st['sms']['state'], $st['sms']['provider'], $st['sms']['ok'] ? 'up' : ($st['sms']['warn'] ? 'down' : '')) ?>
-<?= sl_mxKpi('mail', 'E-mail', $st['email']['state'], $st['email']['provider'] . ($em['from'] !== '' ? ' · ' . $em['from'] : ''), $st['email']['ok'] ? 'up' : '') ?>
-<?= sl_mxKpi('dollar', 'Spent this month', $co['currency'] !== '' || $co['total'] > 0 ? $money($co['total']) : '—', $co['currency'] === '' ? 'no rates entered yet' : 'WhatsApp ' . number_format((float) $co['spent']['whatsapp'], 2) . ' · SMS ' . number_format((float) $co['spent']['sms'], 2)) ?>
+<?= na_kpi('wa', 'WhatsApp', $st['whatsapp']['state'], [], $st['whatsapp']['provider'], '', false, $st['whatsapp']['ok'] ? 'up' : ($st['whatsapp']['warn'] ? 'down' : '')) ?>
+<?= na_kpi('sms', 'SMS', $st['sms']['state'], [], $st['sms']['provider'], '', false, $st['sms']['ok'] ? 'up' : ($st['sms']['warn'] ? 'down' : '')) ?>
+<?= na_kpi('mail', 'E-mail', $st['email']['state'], [], $st['email']['provider'] . ($em['from'] !== '' ? ' · ' . $em['from'] : ''), '', false, $st['email']['ok'] ? 'up' : '') ?>
+<?= na_kpi('dollar', 'Spent this month', $co['currency'] !== '' || $co['total'] > 0 ? $money($co['total']) : 'No rates', [], $co['currency'] === '' ? 'no rates entered yet' : 'WhatsApp ' . number_format((float) $co['spent']['whatsapp'], 2) . ' · SMS ' . number_format((float) $co['spent']['sms'], 2), '', true) ?>
 </section>
 <div class="na-chips">
 <a href="#s-wa"><i class="ic ic-sm i-wa" aria-hidden="true"></i>WhatsApp</a><a href="#s-sms"><i class="ic ic-sm i-sms" aria-hidden="true"></i>SMS</a><a href="#s-mail"><i class="ic ic-sm i-mail" aria-hidden="true"></i>E-mail</a><a href="#s-rules"><i class="ic ic-sm i-bolt" aria-hidden="true"></i>Sending rules</a><a href="#s-consent"><i class="ic ic-sm i-shield" aria-hidden="true"></i>Consent and opt-out</a><a href="#king"><i class="ic ic-sm i-ai" aria-hidden="true"></i><?= h($kg['name']) ?> (WhatsApp bot)</a><a href="<?= h($co['url']) ?>"><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Costs</a><a href="#s-test"><i class="ic ic-sm i-send" aria-hidden="true"></i>Test send</a>
@@ -94,7 +99,7 @@ $money = fn($v) => trim(($co['currency'] ?? '') . ' ' . number_format((float) $v
 <section class="mx-card mx-form">
 <label class="mx-f"><small>From</small><div class="mx-in"><span><?= h(trim($em['from_name'] . ' <' . $em['from'] . '>')) ?: 'Not set' ?></span></div></label>
 <?php if ($em['mailer'] === 'SMTP'): ?><label class="mx-f"><small>SMTP server</small><div class="mx-in"><span class="mono"><?= $em['host'] !== '' ? h($em['host'] . ':' . $em['port'] . ($em['secure'] !== 'none' ? ' · ' . strtoupper($em['secure']) : '')) : 'Not set' ?></span></div></label><?php endif; ?>
-<p class="mx-note" style="margin:0"><?= $sec ? 'SMTP server, user and password are edited on the full page.' : 'E-mail server settings are changed by a super admin or someone with the API settings permission.' ?><?php if ($sec): ?> <a href="<?= h(sl_url(['view' => 'web'])) ?>#email">Open the full page</a><?php endif; ?></p>
+<p class="mx-note" style="margin:0"><?= $sec ? 'SMTP server, user and password are edited on the full page.' : 'E-mail server settings are changed by a super admin or someone with the API settings permission.' ?><?php if ($sec): ?> <a class="na-inl" href="<?= h(sl_url(['view' => 'web'])) ?>#email">Open the full page</a><?php endif; ?></p>
 </section>
 
 <div class="mx-sec" id="s-rules"><h2>Sending rules</h2><?php if ($r['last_run'] !== ''): ?><small>last run <?= h(sl_ago($r['last_run'])) ?></small><?php endif; ?></div>
@@ -123,11 +128,11 @@ $money = fn($v) => trim(($co['currency'] ?? '') . ' ' . number_format((float) $v
 <div><span>Agreed to offers</span><b>WhatsApp <?= sl_num((int) $cn['mkt']['whatsapp']) ?> · SMS <?= sl_num((int) $cn['mkt']['sms']) ?> · e-mail <?= sl_num((int) $cn['mkt']['email']) ?></b></div>
 <?php if ((int) $cn['unsub']): ?><div><span>Unsubscribed by link</span><b><?= sl_num((int) $cn['unsub']) ?></b></div><?php endif; ?>
 </section>
-<p class="mx-note">Change one customer's choices under <a href="<?= h($d['links']['customers']) ?>">Customer history</a>.</p>
+<p class="mx-note">Change one customer's choices under <a class="na-inl" href="<?= h($d['links']['customers']) ?>">Customer history</a>.</p>
 
 <div class="mx-sec" id="king"><h2><?= h($kg['name']) ?> · WhatsApp bot</h2><small><?= (int) $kg['today'] ?> replies today</small></div>
 <form class="mx-card na-form" method="post" action="<?= h($ajax) ?>" data-sl-form><?= $csrf ?><input type="hidden" name="action" value="save_king"><input type="hidden" name="bot_enabled" id="kg-on" value="<?= $kg['on'] ? '1' : '0' ?>">
-<div class="mx-tgs"><div class="mx-tg"><span class="mx-rm"><b>Answer customers on WhatsApp</b><small><?= !empty($kg['ai']['ok']) ? 'Replies to questions about shipments, balances and opening hours' : h($kg['name']) . ' is not set up yet · ' ?><?php if (empty($kg['ai']['ok'])): ?><a href="<?= h($d['links']['ai']) ?>">AI center</a><?php endif; ?></small></span><?= $swHtml('Answer customers on WhatsApp', $kg['on'], 'kg-on', '', [], $d['demo'] || empty($kg['ai']['ok'])) ?></div></div>
+<div class="mx-tgs"><div class="mx-tg"><span class="mx-rm"><b>Answer customers on WhatsApp</b><small><?= !empty($kg['ai']['ok']) ? 'Replies to questions about shipments, balances and opening hours' : h($kg['name']) . ' is not set up yet · ' ?><?php if (empty($kg['ai']['ok'])): ?><a class="na-inl" href="<?= h($d['links']['ai']) ?>">AI center</a><?php endif; ?></small></span><?= $swHtml('Answer customers on WhatsApp', $kg['on'], 'kg-on', '', [], $d['demo'] || empty($kg['ai']['ok'])) ?></div></div>
 <div class="mx-form" style="padding-top:0">
 <label class="mx-f"><small>Replies per day at most</small><input class="mx-inp" type="number" name="bot_daily_cap" min="0" max="100000" value="<?= (int) $kg['cap'] ?>"></label>
 <label class="mx-f"><small>Extra instructions</small><textarea class="mx-inp" name="bot_instructions" rows="3" placeholder="e.g. Never promise a delivery date; hand over to a person for complaints."><?= h($kg['instructions']) ?></textarea></label>
@@ -144,5 +149,4 @@ $money = fn($v) => trim(($co['currency'] ?? '') . ' ' . number_format((float) $v
 <p class="mx-note" style="margin:0">Each WhatsApp or SMS test costs a message; at most 10 an hour. The result shows in the Outbox.</p>
 </form>
 <?php endif; ?>
-<?php include __DIR__ . '/_na_more.php'; ?>
 </main>

@@ -108,8 +108,34 @@ switch ((string) ($_GET['notice'] ?? '')) {
 if (isset($_GET['idle'])) {
     $notice = 'You were signed out because there was no activity. Log in again to continue.';
 }
+// The session ended by itself (M-Expired, phone only): say why, sign in again and go back to the same page.
+// lib/User.php and helpers/hr_access.php leave the reason; "Not you? Switch account" (?form=1&other=1) forgets it.
+if (isset($_GET['other'])) {
+    unset($_SESSION['sl_ended']);
+}
+$ended = is_array($_SESSION['sl_ended'] ?? null) && time() - (int) ($_SESSION['sl_ended']['at'] ?? 0) < 86400 ? $_SESSION['sl_ended'] : [];
+$expired = !isset($_GET['other']) && !isset($_GET['form']) && !isset($_GET['notice']) && ($ended || isset($_GET['expired']) || isset($_GET['idle']) || ($_POST['view'] ?? '') === 'expired');
 require_once 'helpers/webauthn.php';
 $pics = sl_loginPicturesHtml('login', 'lg');
+if ($expired) {
+    require_once 'helpers/sl_device.php';
+}
+if ($expired && sl_isPhone()) {
+    $slBack = (string) ($_POST['next'] ?? $_GET['next'] ?? '');
+    $slBack = preg_match('#^[a-z0-9_./?=&%-]+$#i', $slBack) && strpos($slBack, '//') === false ? $slBack : '';
+    require_once 'views/sl/data/phone_personal.php';
+    sl_render('Expired', ['title' => 'You were signed out', 'board' => 'Login', 'plain' => true], [
+        'errors' => $errors,
+        'why' => (string) ($ended['why'] ?? (isset($_GET['idle']) ? 'idle' : '')),
+        'username' => $submittedUsername !== '' ? $submittedUsername : (string) ($ended['username'] ?? ''),
+        'known' => (string) ($ended['username'] ?? ''),
+        'remember' => !empty($_POST['remember_me']),
+        'next' => $slBack,
+        'back' => sl_ppPlace($slBack !== '' ? $slBack : (string) ($_SESSION['pwa_return'][defined('SL_PWA_ROLE') ? SL_PWA_ROLE : '']['target'] ?? '')),
+        'passkeys' => cdp_passkeysEnabled(),
+    ]);
+    exit;
+}
 sl_render('Login', ['title' => 'Log in', 'board' => 'Login', 'plain' => true, 'scripts' => ['dataJs/sl/auth.js', 'dataJs/sl/passkey.js'], 'styles' => ['assets/swiftlane/passkey.css']], [
     'errors' => $errors,
     'notice' => $notice,

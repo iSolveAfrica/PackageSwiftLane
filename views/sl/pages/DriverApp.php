@@ -31,7 +31,7 @@ if ($j || !empty($d['missingJob'])):
 <div class="mxp-col">
 <section class="mx-card rs-cust"><span class="mx-ava"><?= h(sl_initials($j['cust'])) ?></span><span class="mx-rm"><b><?= h($j['cust']) ?></b><small><?= $j['pickup'] ? 'Hands the parcel to you' : 'Receives the parcel' ?><?= $j['phone'] ? ' · ' . h($j['phone']) : '' ?></small></span><?php if ($nav !== ''): ?><a class="rs-rb" href="<?= h($nav) ?>" target="_blank" rel="noopener" aria-label="Directions in your maps app"><i class="ic i-route" aria-hidden="true"></i></a><?php endif; ?></section>
 <?php if ($tel !== '' || $wa !== ''): ?><div class="rs-pair"><?php if ($tel !== ''): ?><a class="mx-btn rs-amb" href="<?= h($tel) ?>"><i class="ic ic-sm i-phone" aria-hidden="true"></i>Call</a><?php endif; ?><?php if ($wa !== ''): ?><a class="mx-btn sec rs-out" href="<?= h($wa) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-message" aria-hidden="true"></i>WhatsApp</a><?php else: ?><a class="mx-btn sec rs-out" href="<?= h(sl_route('RiderNav', ['id' => 'o' . (int) $j['id']])) ?>"><i class="ic ic-sm i-pin" aria-hidden="true"></i>Address</a><?php endif; ?></div><?php endif; ?>
-<section class="ra-fx"><div><span><i class="ic ic-sm i-box" aria-hidden="true"></i></span><small>Weight</small><b><?= h($j['kg']) ?> kg</b></div><div><span><i class="ic ic-sm i-receipt" aria-hidden="true"></i></span><small>Delivery fee</small><b><?= h($j['fee']) ?></b></div><div><span><i class="ic ic-sm i-dollar" aria-hidden="true"></i></span><small>You get (<?= (int) $j['pct'] ?>%)</small><b><?= h($j['rid']) ?></b></div></section>
+<section class="ra-fx"><div><span><i class="ic ic-sm i-box" aria-hidden="true"></i></span><small>Weight</small><b><?= h($j['kg']) ?> <?= h($ph ? ro_unit() : 'kg') ?></b></div><div><span><i class="ic ic-sm i-receipt" aria-hidden="true"></i></span><small>Delivery fee</small><b><?= h($j['fee']) ?></b></div><div><span><i class="ic ic-sm i-dollar" aria-hidden="true"></i></span><small>You get (<?= (int) $j['pct'] ?>%)</small><b><?= h($j['rid']) ?></b></div></section>
 </div>
 <div class="mxp-col">
 <?php if ($j['state'] === 'open' && !$j['pickup']): ?>
@@ -112,12 +112,13 @@ if ($ph):
 endif; ?>
 <div class="mxp-grid">
 <div class="mxp-col">
+<?php if ($ph): ?><a class="v2-ws" href="<?= h(sl_route('RiderShifts')) ?>"><i class="ic ic-sm i-scooter" aria-hidden="true"></i><span><b>Rider</b><?= ($d['zone'] ?? '') !== '' ? ' · ' . h($d['zone']) : '' ?> · <?= $duty['online'] ? 'online' : 'offline' ?></span><i class="ic ic-sm i-right" aria-hidden="true"></i></a><?php endif; ?>
 <h2 class="rs-hl">Today’s deliveries<span><?= count($d['open']) ?> to go · <?= (int) $d['trips'] ?> done.</span></h2>
 <div class="rs-sr"><form class="rs-sp" method="get" action="<?= h(sl_route('RiderScan')) ?>" role="search"><i class="ic i-search" aria-hidden="true"></i><input name="q" aria-label="Check a tracking number against your jobs" placeholder="Check a tracking number" autocomplete="off" autocapitalize="characters" maxlength="60" enterkeyhint="search"></form><a class="rs-scan" href="<?= h(sl_route('RiderScan')) ?>" aria-label="Scan a parcel label"><i class="ic i-scan" aria-hidden="true"></i></a></div>
 <div class="mx-sec rs-sec"><h2>Delivery overview</h2><a href="<?= h(sl_route('RiderQueue')) ?>">See all</a></div>
 <section class="rs-ovw">
-<div class="rs-ot"><div class="rs-oth"><span class="rs-ob"><i class="ic i-box" aria-hidden="true"></i></span></div><b class="rs-ov"><?= (int) $d['trips'] ?></b><small>Deliveries today</small><div class="rs-vs"><span><?= $week ? (int) $week['yesterday']['n'] . ' yesterday' : count($d['open']) . ' to go' ?></span><a class="rs-go" href="<?= h(sl_route('RiderQueue')) ?>" aria-label="Open my jobs"><i class="ic ic-sm i-arrow" aria-hidden="true"></i></a></div></div>
-<div class="rs-ot"><div class="rs-oth"><span class="rs-ob"><i class="ic i-dollar" aria-hidden="true"></i></span></div><b class="rs-ov"><?= h($d['earnedTxt']) ?></b><small>Earned today</small><div class="rs-vs"><span><?= $week ? h($week['yesterday']['txt']) . ' yesterday' : 'Your share' ?></span><a class="rs-go" href="<?= h(sl_route('RiderEarnings')) ?>" aria-label="Open earnings"><i class="ic ic-sm i-arrow" aria-hidden="true"></i></a></div></div>
+<div class="rs-ot"><div class="rs-oth"><span class="rs-ob"><i class="ic i-box" aria-hidden="true"></i></span><?php if ($ph): ?><span class="rs-dd">Today</span><?php endif; ?></div><b class="rs-ov"><?= (int) $d['trips'] ?></b><small>Deliveries today</small><?php $vs = $week ? (int) $week['yesterday']['n'] . ' yesterday' : count($d['open']) . ' to go'; if ($ph): ?><a class="rs-vs" href="<?= h(sl_route('RiderQueue')) ?>" aria-label="Open my jobs, <?= h($vs) ?>"><span><?= h($vs) ?></span><span class="rs-go"><i class="ic ic-sm i-arrow" aria-hidden="true"></i></span></a><?php else: ?><div class="rs-vs"><span><?= h($vs) ?></span><a class="rs-go" href="<?= h(sl_route('RiderQueue')) ?>" aria-label="Open my jobs"><i class="ic ic-sm i-arrow" aria-hidden="true"></i></a></div><?php endif; ?></div>
+<div class="rs-ot"><div class="rs-oth"><span class="rs-ob"><i class="ic i-dollar" aria-hidden="true"></i></span><?php if ($ph): ?><span class="rs-dd">Today</span><?php endif; ?></div><b class="rs-ov"><?= h($d['earnedTxt']) ?></b><small>Earned today</small><?php $vs = $week ? $week['yesterday']['txt'] . ' yesterday' : 'Your share'; if ($ph): ?><a class="rs-vs" href="<?= h(sl_route('RiderEarnings')) ?>" aria-label="Open earnings, <?= h($vs) ?>"><span><?= h($vs) ?></span><span class="rs-go"><i class="ic ic-sm i-arrow" aria-hidden="true"></i></span></a><?php else: ?><div class="rs-vs"><span><?= h($vs) ?></span><a class="rs-go" href="<?= h(sl_route('RiderEarnings')) ?>" aria-label="Open earnings"><i class="ic ic-sm i-arrow" aria-hidden="true"></i></a></div><?php endif; ?></div>
 </section>
 <div class="rs-onw"><section class="ra-on<?= $duty['online'] ? '' : ' ro-off' ?>">
 <div class="ra-onh"><span class="ra-pulse" aria-hidden="true"></span><span class="mx-rm"><b><?= $duty['suspended'] ? 'Your account is suspended' : ($duty['online'] ? 'You’re online' : 'You’re offline') ?></b><small><?= $duty['suspended'] ? 'Contact the office' : ($duty['online'] ? 'Dispatch can send you jobs' : 'No new door deliveries until you go online') ?></small></span><?php if ($duty['since'] !== ''): ?><span class="ra-onm">since <?= h(sl_date($duty['since'], date('Y-m-d', strtotime($duty['since'])) === date('Y-m-d') ? 'H:i' : 'M j')) ?></span><?php endif; ?></div>
@@ -127,13 +128,7 @@ endif; ?>
 <?php if ($newN): $first = $d['new'][0]; ?>
 <a class="ra-ofs" href="<?= h($newN === 1 ? $first['offer'] : sl_route('RiderTasks')) ?>"><span class="mx-li"><i class="ic i-inbox" aria-hidden="true"></i></span><span class="mx-rm"><b><?= $newN === 1 ? 'New job · ' . h($first['payTxt']) : $newN . ' jobs to start' ?></b><small><?= h($first['name'] . ' · ' . ($first['addr'] ?: 'address not supplied')) ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
 <?php endif; ?>
-</div>
-<div class="mxp-col">
-<?php if ($week): ?>
-<section class="rs-wk"><div class="rs-wkh"><b>Weekly earnings overview</b><a class="rs-dd" href="<?= h(sl_route('RiderEarnings')) ?>"><?= h($week['total']) ?><i class="ic ic-sm i-right" aria-hidden="true"></i></a></div>
-<div class="rs-wkc"><div class="rs-y" aria-hidden="true"><?php for ($i = 4; $i >= 0; $i--): ?><small><?= h(sl_num($week['top'] * $i / 4)) ?></small><?php endfor; ?></div>
-<div class="rs-cols"><?php foreach ($week['days'] as $w): ?><a class="rs-bar <?= h($w['cls']) ?>" href="<?= h(sl_route('RiderEarnings')) ?>" aria-label="<?= h($w['date'] . ': ' . ($w['cls'] === 'fut' ? 'no trips yet' : $w['txt'] . ', ' . $w['n'] . ' trips')) ?>"><span style="height:<?= (int) $w['h'] ?>%"><?php if ($w['cls'] === 'now'): ?><span class="rs-tip" role="tooltip"><small><?= h($w['date']) ?></small><span><i>Earned</i><b><?= h($w['txt']) ?></b></span><span><i>Trips</i><b><?= (int) $w['n'] ?></b></span></span><?php endif; ?></span><small><?= h($w['day']) ?></small></a><?php endforeach; ?></div></div></section>
-<?php endif; ?>
+<?php ob_start(); ?>
 <div class="mx-sec rs-sec"><h2>Next stop</h2><a href="<?= h(sl_route('RiderMap')) ?>">Open map</a></div>
 <?php if ($next): ?>
 <section class="mx-card rs-cust"><span class="mx-ava"><?= h($next['ini']) ?></span><a class="mx-rm" href="<?= h($next['href']) ?>"><b><?= h($next['name']) ?></b><small><?= h($next['kindTxt'] . ' · ' . ($next['addr'] ?: 'address not supplied')) ?></small></a><?php if ($next['nav'] !== ''): ?><a class="rs-rb" href="<?= h($next['nav']) ?>" target="_blank" rel="noopener" aria-label="Directions in your maps app"><i class="ic i-route" aria-hidden="true"></i></a><?php endif; ?></section>
@@ -141,10 +136,22 @@ endif; ?>
 <?php else: ?>
 <?= sl_mxEmpty('check', 'You’re all caught up', 'Your next job appears here when dispatch assigns it.') ?>
 <?php endif; ?>
+<?php $nextHtml = ob_get_clean(); if ($ph) echo $nextHtml; ?>
+</div>
+<div class="mxp-col">
+<?php if ($week): ?>
+<section class="rs-wk"><div class="rs-wkh"><b>Weekly earnings overview</b><a class="rs-dd" href="<?= h(sl_route('RiderEarnings')) ?>"><?= h($week['total']) ?><i class="ic ic-sm i-right" aria-hidden="true"></i></a></div>
+<div class="rs-wkc"><div class="rs-y" aria-hidden="true"><?php for ($i = 4; $i >= 0; $i--): ?><small><?= h(sl_num($week['top'] * $i / 4)) ?></small><?php endfor; ?></div>
+<div class="rs-cols"><?php foreach ($week['days'] as $w): ?><<?= $ph ? 'span role="img"' : 'a href="' . h(sl_route('RiderEarnings')) . '"' ?> class="rs-bar <?= h($w['cls']) ?>" aria-label="<?= h($w['date'] . ': ' . ($w['cls'] === 'fut' ? 'no trips yet' : $w['txt'] . ', ' . $w['n'] . ' trips')) ?>"><span style="height:<?= (int) $w['h'] ?>%"><?php if ($w['cls'] === 'now'): ?><span class="rs-tip" role="tooltip"><small><?= h($w['date']) ?></small><span><i>Earned</i><b><?= h($w['txt']) ?></b></span><span><i>Trips</i><b><?= (int) $w['n'] ?></b></span></span><?php endif; ?></span><small><?= h($w['day']) ?></small></<?= $ph ? 'span' : 'a' ?>><?php endforeach; ?></div></div></section>
+<?php endif; ?>
+<?php $quest = $ph ? ($d['quest'] ?? null) : null; if ($quest): $on = (int) round(min(1, $quest['done'] / max(1, $quest['target'])) * 20); ?>
+<a class="ra-q" href="<?= h(sl_route('RiderQuests')) ?>"><div class="ra-qh"><span class="mx-li"><i class="ic i-flag" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($quest['title'] . ' · ' . $quest['done'] . '/' . $quest['target']) ?></b><small><?= (int) $quest['left'] ?> more trips to go</small></span><b class="ra-qv">+<?= h($quest['reward']) ?></b></div><div class="ra-qs" aria-hidden="true"><?php for ($i = 0; $i < 20; $i++): ?><i<?= $i < $on ? ' class="on"' : '' ?>></i><?php endfor; ?></div></a>
+<?php endif; ?>
+<?php if (!$ph) echo $nextHtml; ?>
 <a class="mx-card ra-en" href="<?= h(sl_route('RiderTasks')) ?>"><span class="mx-li"><i class="ic i-inbox" aria-hidden="true"></i></span><span class="mx-rm"><b>Task list</b><small><?= $newN ? $newN . ' assigned, not started' : 'Nothing waiting to start' ?></small></span><?php if ($newN): ?><span class="mx-cnt"><?= $newN ?></span><?php endif; ?><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
 <?php if ($shift): ?><a class="mx-card ra-en" href="<?= h(sl_route('RiderShifts')) ?>"><span class="mx-li"><i class="ic i-calendar" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($shift['when']) ?></b><small><?= h($shift['hub'] ?: 'Your next shift') ?></small></span><span class="sl-pill delivered">Booked</span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endif; ?>
 <?php if ($d['failed']): ?><a class="mx-card ra-en" href="<?= h(sl_route('RiderQueue')) ?>"><span class="mx-li"><i class="ic i-alert" aria-hidden="true"></i></span><span class="mx-rm"><b><?= count($d['failed']) ?> with dispatch</b><small>Failed attempts waiting for a decision</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endif; ?>
-<p class="mx-note">You keep <?= (int) $d['pct'] ?>% of the delivery fee on assigned shipments; door deliveries show your share on the job. Payouts are in <a href="<?= h(sl_route('RiderWallet')) ?>">Wallet</a>.</p>
+<p class="mx-note">You keep <?= (int) $d['pct'] ?>% of the delivery fee on assigned shipments; door deliveries show your share on the job. Payouts are in <?php if ($ph): ?>Wallet, in the menu<?php else: ?><a href="<?= h(sl_route('RiderWallet')) ?>">Wallet</a><?php endif; ?>.</p>
 </div>
 </div>
 <?= ro_close($ph) ?>

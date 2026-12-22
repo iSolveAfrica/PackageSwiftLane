@@ -1,0 +1,79 @@
+/* Planned route on the phone (views/sl/phone/RiderPlannedRoute.php, design M-RMap): what the phone kit has no class for. Tokens only. */
+.rr [hidden],.rr-dlg [hidden]{display:none!important}
+.rr-off{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:16px;background:var(--amber-bg);color:var(--amber-ink);font-size:13px}
+.rr-off span{flex:1;min-width:0}
+.rr-off button,.rr-inline-err button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);font:600 13px var(--font);cursor:pointer;flex:none}
+.mx:has([data-rr-offline]:not([hidden])) .v2-net{display:none}
+.rr-inline-err{display:flex;align-items:center;gap:10px;margin:0;padding:8px 8px 8px 14px;border-radius:14px;background:var(--red-bg);color:var(--red-ink);font-size:13px;grid-column:1/-1}
+.rr-inline-err span{flex:1}
+.ra-rmap .rr-map,.ra-rmap .slrm{height:100%;min-height:0;border:0;border-radius:0}
+.rr-map .slrm-host{background:var(--active)}
+.rr .slrm{--slrm-bg:var(--active);--slrm-grid:var(--line)}
+.rr .slrm-note{font-size:11px}
+.rr .leaflet-top.leaflet-left{left:auto;right:0}
+.rr .leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important}
+.rr-wait{display:grid;place-items:center;height:100%;color:var(--muted);font-size:13px}
+.ra-rsum{z-index:500;max-width:calc(100% - 90px);flex-wrap:wrap}
+.rr-stops,.rr-stats,.rr-load{display:flex;flex-direction:column;gap:inherit;min-width:0}
+.rr-stops,.rr-stats,.rr-load{gap:12px}
+.rr-pick{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer;min-width:0}
+.rr-pick .rr-m,.rr-pick .rr-r{display:flex;flex-direction:column;gap:1px;min-width:0}
+.rr-pick .rr-m{flex:1}
+.rr-pick .rr-r{align-items:flex-end;flex:none}
+.rr-pick .ra-lk{display:grid;place-items:center;color:var(--green-ink)}
+.ra-ns li.bad .ra-n{background:var(--red-bg);color:var(--red-ink)}
+.ra-ns li.bad em,.ra-ns li.bad .ra-lk{color:var(--red-ink)}
+.ra-ns li.is-sel .rr-m b{text-decoration:underline;text-decoration-color:var(--orange);text-decoration-thickness:2px;text-underline-offset:4px}
+.rr-card{scroll-margin-top:12px;display:flex;flex-direction:column}
+.rr-card[hidden]{display:none}
+.rr-card .rr-wide{grid-column:1/-1}
+.rr-card .mx-rcb span{overflow-wrap:anywhere;white-space:normal}
+.rr-card .rr-late{color:var(--red-ink);font-weight:600}
+.rr-card>.mx-act,.rr-card>.mx-btns,.rr-card>.mx-ban{margin:0 14px 14px}
+.rr-card>.mx-act a{box-shadow:none}
+.rr-card .rr-actions{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
+.rr-nav-google{display:none!important}
+html.rr-ios .rr-nav-google{display:flex!important}
+.rr-det{border-top:1px solid var(--line)}
+.rr-det summary{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;font-size:14px;font-weight:500;cursor:pointer;list-style:none}
+.rr-det summary::-webkit-details-marker{display:none}
+.rr-det summary small{color:var(--muted);flex:1}
+.rr-pk{display:flex;align-items:center;gap:8px;padding:0 14px}
+.rr-pk+.rr-pk{border-top:1px solid var(--line)}
+.rr-pk label{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:62px;cursor:pointer}
+.rr-pk input{width:26px;height:26px;flex:none;margin:0;accent-color:var(--orange)}
+.rr-pk small{white-space:normal}
+.rr-pk.ls-missing b{text-decoration:line-through;color:var(--red-ink)}
+.rr-pk.is-flash{background:var(--green-bg)}
+.rr-miss{min-height:44px;min-width:64px}
+.rr-msg{margin:0;font-size:13px;color:var(--muted)}
+.rr-msg:empty{display:none}
+.rr-msg.is-bad{color:var(--red-ink)}
+.rr-cam{display:flex;flex-direction:column;gap:8px}
+.rr-cam video{width:100%;max-height:260px;border-radius:18px;background:var(--ink);object-fit:cover}
+.rr button.mx-btn:disabled{opacity:.5}
+.rr-dlg{width:100%;max-width:560px;max-height:88dvh;margin:auto auto 0;border:0;border-radius:26px 26px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));background:var(--card);color:var(--ink);overflow:auto;font-family:var(--font)}
+.rr-dlg::backdrop{background:rgba(0,0,0,.45)}
+body.mx-page .rr-dlg form{display:flex;flex-direction:column;gap:12px}
+.rr-dlg h2{margin:0;font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.rr-dlg p{margin:0;font-size:13px;color:var(--muted)}
+.rr-dlg p.ro-bad{color:var(--red-ink)}
+.rr-dlg fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column}
+.rr-dlg legend,.rr-note span{font-size:12px;color:var(--muted);padding:0;margin-bottom:4px}
+.rr-dlg fieldset label{display:flex;align-items:center;gap:12px;min-height:46px;font-size:14px;border-bottom:1px solid var(--line);cursor:pointer}
+.rr-dlg fieldset input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--orange)}
+.rr-note{display:flex;flex-direction:column}
+.rr-note textarea.ro-in{min-height:64px}
+.rr-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rr-two .mx-btn{width:100%}
+.mx .rr-stops,.mx .rr-stats,.mx .rr-load{order:0}
+.rr-card>.mx-act,.rr-card>.mx-btns,.rr-card>.mx-ban{margin:12px 0 0}
+.rr-card .rr-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+html.rr-ios .rr-card .rr-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rr-card .rr-actions a{min-width:0}
+.rr-det{margin-top:12px}.rr-det summary{padding:0}.rr-det .mx-row{padding-left:0;padding-right:0}
+.rr .ro-code input{letter-spacing:0;font-family:var(--font);text-transform:none}
+.rr .mx-lnk{min-height:44px}
+.rr .mx-kt>em{white-space:normal}
+.rr-card .mx-rcb div:last-child:not(.rr-wide){grid-column:auto}
+body.mx-page .mx .ra-ns li.done .ra-n{color:#06281B}

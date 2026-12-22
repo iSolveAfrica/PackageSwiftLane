@@ -19,3 +19,11 @@
 .mx-web h1{font-size:24px;line-height:1.2;overflow-wrap:anywhere}
 /* the web shell's own top bar, side menu and phone bar are not on this screen */
 .mx-web .sl-top,.mx-web .sl-side,.mx-web .sl-rail,.mx-web .sl-mobile-nav{display:none!important}
+/* pickup time choices and the page trail are full-size touch areas here */
+.mx-web button.np-chip{height:auto;min-height:44px;padding:0 14px}
+.mx-web .sl-crumbs a,.mx-web nav[aria-label*=readcrumb] a{display:inline-flex;align-items:center;min-height:44px}
+.mx-web .sl-wrap>.row.mut.sm:first-child>a,.mx-web form>.row.mut.sm:first-child>a{display:inline-flex;align-items:center;min-height:44px}
+.mx-web .row.mut.sm>a:first-child{display:inline-flex;align-items:center;min-height:44px}.mx-web .sl-btn.sm{min-height:44px!important;height:auto!important}.mx-web a.sm.fw5{display:inline-flex;align-items:center;min-height:44px}
+/* large text: the buttons beside a page title go on their own lines instead of off the screen */
+.mx:is(.ts160,.ts200) .mx-web .sl-head .row,.mx-web:is(.ts160,.ts200) .sl-head .row{flex-wrap:wrap!important;max-width:100%}
+.mx:is(.ts160,.ts200) .mx-web .sl-head .sl-btn,.mx-web:is(.ts160,.ts200) .sl-head .sl-btn{height:auto;min-height:44px;white-space:normal}

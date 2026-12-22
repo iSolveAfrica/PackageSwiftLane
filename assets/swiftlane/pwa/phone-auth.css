@@ -31,3 +31,15 @@ body.mx-page .mx-body .mx-seg a.on{background:var(--ink);color:var(--inverse);bo
 .b1-dlv-r{display:flex;align-items:flex-start;gap:12px}
 .b1-dlv-r .mx-rm b{line-height:1.3}
 .b1-dlv .b3-cta{width:100%}
+body.mx-page .mx.mx.mx .mx-auth-hero a.mx-lnk{color:#fff;display:inline-flex;align-items:center;min-height:44px}
+body.mx-page .mx.mx.mx .pa-foot{display:flex;flex-direction:column;align-items:flex-start}
+/* the code box that is being filled: gold, as on the design */
+body.mx-page .mx-code span[style*="--ink"]{border-color:var(--orange)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--orange) 28%,transparent)!important}
+/* five step names under the bar: wrap instead of running into each other */
+body.mx-page .mx .b4-5l span{flex:1 1 0;min-width:0;white-space:normal;text-align:center;line-height:1.25}
+body.mx-page .mx .b4-5l span:first-child{text-align:left}body.mx-page .mx .b4-5l span:last-child{text-align:right}
+/* dark mode keeps the evening picture dark under its text */
+body.mx-page .mx.mx.dk .mx-auth-hero::after{background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(22,22,21,0) 45%,rgba(0,0,0,.45))}
+body.mx-page .mx a.pa-lnk{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+/* long tracking numbers wrap instead of running under the status pill */
+.b1-oid{overflow-wrap:anywhere}.b1-oh>.b1-st{flex:none}

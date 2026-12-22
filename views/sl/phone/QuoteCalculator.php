@@ -43,7 +43,9 @@ $vol = $r ? (float) str_replace(',', '', $r['vol']) : 0;
 $big = max($actual, $vol, 0.01);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-auth.css')) ?>">
-<?= sl_phoneTop('Get a quote', '', ['back' => $in ? sl_route('Main') : sl_route('PublicTracking')]) ?>
+<?php require_once __DIR__ . '/_ca_more.php'; ?>
+<?= sl_caCss() ?>
+<?= sl_phoneTop('Get a quote', '', ['back' => $in ? sl_route('Main') : sl_route('PublicTracking')], $in ? sl_caMore([], 'Shipping prices by weight') : sl_phoneIcon('user', 'Sign in', sl_route('Login'))) ?>
 <main class="mx-body">
 <form method="get" action="<?= h(sl_route('QuoteCalculator')) ?>" id="quote-form">
 <input type="hidden" name="cat" id="q-cat" value="<?= $cat ?>">
@@ -87,5 +89,5 @@ $big = max($actual, $vol, 0.01);
 <?php endif; ?>
 </main>
 <?php if ($r): ?>
-<div class="mx-foot"><div class="b2-ft"><span><small>Estimate · <?= h($svc) ?></small><b><?= h($r['total']) ?></b></span><?php if ($in): ?><a class="b2-cta" href="<?= h(sl_route('MyAccount')) ?>"><i class="ic ic-sm i-pin" aria-hidden="true"></i>My shipping address</a><?php else: ?><a class="b2-cta" href="<?= h(sl_route('SignUp')) ?>"><i class="ic ic-sm i-pin" aria-hidden="true"></i>Get a shipping address</a><?php endif; ?></div></div>
+<div class="mx-foot"><div class="b2-ft"><span><small>Estimate · <?= h($svc) ?></small><b><?= h($r['total']) ?></b></span><?php if ($in && !sl_userIs('client')): /* staff and riders have no shipping address of their own */ elseif ($in): ?><a class="b2-cta go" href="<?= h(sl_route('MyAccount')) ?>"><i class="ic ic-sm i-pin" aria-hidden="true"></i>My shipping address</a><?php else: ?><a class="b2-cta go" href="<?= h(sl_route('SignUp')) ?>"><i class="ic ic-sm i-pin" aria-hidden="true"></i>Get a shipping address</a><?php endif; ?></div></div>
 <?php endif; ?>

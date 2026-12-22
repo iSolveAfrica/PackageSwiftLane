@@ -9,7 +9,8 @@ $owingN = (int) ($d['owingN'] ?? 0);
 $owingGhs = (float) ($d['owingGhs'] ?? 0);
 $bills = (array) ($d['bills'] ?? []);
 $bars = (array) ($d['bars'] ?? []);
-$num = fn($s) => (float) preg_replace('/[^0-9.]/', '', (string) $s);
+require_once __DIR__ . '/_ca_more.php';
+$num = 'sl_caNum';
 $short = function (float $v): string {
     if ($v >= 1000) return rtrim(rtrim(number_format($v / 1000, 1), '0'), '.') . 'k';
     return (string) round($v);
@@ -19,8 +20,11 @@ $firstOwing = null;
 foreach ($bills as $b) { if (empty($b['settled'])) { $firstOwing = $b; break; } }
 $cur = $bars ? $bars[count($bars) - 1] : null;
 ?>
-<?= sl_phoneTop('Bills', '', ['avatar' => $me['ini'], 'href' => sl_route('MyAccount'), 'online' => true], sl_phoneIcon('search', 'Search', sl_route('LiveTracking')) . sl_phoneIcon('bell', 'Notifications', sl_route('MyNotifications'))) ?>
+<?php require_once __DIR__ . '/_ca_more.php'; ?>
+<?= sl_caCss() ?>
+<?= sl_phoneTop('My bills', '', ['avatar' => $me['ini'], 'href' => sl_route('MyAccount'), 'online' => true], sl_phoneIcon('search', 'Search', sl_route('LiveTracking')) . sl_phoneIcon('bell', 'Notifications', sl_route('MyNotifications'))) ?>
 <main class="mx-body">
+<div class="b2-lock"><i class="ic ic-sm i-user" aria-hidden="true"></i>Locker <b><?= h($d['locker'] ?? '') ?></b> · <?= h($d['name'] ?? $me['name']) ?><a href="<?= h(sl_route('MyAccount')) ?>"><i class="ic ic-sm i-pin" aria-hidden="true"></i>Addresses</a></div>
 <?php $per = (string) ($d['period'] ?? 'year'); $perName = $per === 'month' ? 'This month' : 'This year'; ?>
 <div class="b2-hr"><h2 class="b2-hl">My bills<span><?= $owingN > 0 ? h($owingN . ' to pay.') : 'All paid.' ?></span></h2>
 <form method="get" action="<?= h(sl_route('MyBills')) ?>" class="b2-perf"><input type="hidden" name="filter" value="<?= h($f) ?>"><div class="mx-seg b2-per" role="group" aria-label="Period"><?php foreach (['month' => 'This month', 'year' => 'This year'] as $k => $l): ?><button type="submit" name="period" value="<?= h($k) ?>" aria-pressed="<?= $per === $k ? 'true' : 'false' ?>" class="<?= $per === $k ? 'on' : '' ?>"><?= h($l) ?></button><?php endforeach; ?></div></form></div>
@@ -50,7 +54,7 @@ $cur = $bars ? $bars[count($bars) - 1] : null;
     $detail = $b['kind'] === 'order' ? sl_route('ShipmentDetail', ['id' => $b['oid']]) : '';
     $payHref = $b['kind'] === 'consol' && $canOnline ? sl_route('PayCheckout', ['cid' => $b['cid']]) : '';
 ?>
-<div class="mx-row"><span class="mx-li"><i class="ic i-receipt" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($b['no']) ?></b><small><?= h($b['sub']) ?><?= empty($b['settled']) && !empty($b['due']) ? ' · due ' . h($b['due']) : '' ?></small></span><span class="mx-rr"><b><?= h($b['money']) ?></b><span style="display:flex;gap:6px"><?php if ($detail !== ''): ?><a class="b2-st" href="<?= h($detail) ?>">Details</a><?php endif; ?><?php if (!empty($b['settled'])): ?><span class="b2-st ok">Paid</span><?php elseif ($payHref !== ''): ?><a class="b2-st am" href="<?= h($payHref) ?>">Pay now</a><?php else: ?><span class="b2-st am">Owing</span><?php endif; ?></span></span></div>
+<div class="mx-row"><span class="mx-li"><i class="ic i-receipt" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($b['no']) ?></b><small><?= h($b['sub']) ?><?= empty($b['settled']) && !empty($b['due']) ? ' · due ' . h($b['due']) : '' ?></small></span><span class="mx-rr"><b><?= h($b['money']) ?></b><span style="display:flex;gap:6px;align-items:center"><?php if ($detail !== ''): ?><a class="b2-st" href="<?= h($detail) ?>">Details</a><?php endif; ?><?php if (!empty($b['settled'])): ?><span class="b2-st ok">Paid</span><?php elseif ($payHref !== ''): ?><a class="b2-st am" href="<?= h($payHref) ?>">Pay now</a><?php else: ?><span class="b2-st am">Owing</span><?php endif; ?></span></span></div>
 <?php endforeach; ?>
 </section>
 <?php else: ?>
@@ -58,6 +62,6 @@ $cur = $bars ? $bars[count($bars) - 1] : null;
 <?php endif; ?>
 <a class="mx-card mx-row" href="support.php"><span class="mx-li"><i class="ic i-help" aria-hidden="true"></i></span><span class="mx-rm"><b>Question a charge</b><small>Wrong weight or price? Ask us</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
 <a class="mx-card mx-row" href="<?= h(sl_route('QuoteCalculator')) ?>"><span class="mx-li"><i class="ic i-tag" aria-hidden="true"></i></span><span class="mx-rm"><b>Check prices before you ship</b><small>Air, sea and express by weight</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
-<a class="mx-card mx-row" href="<?= h(sl_route('MyBills', ['filter' => 'settled'])) ?>"><span class="mx-li"><i class="ic i-activity" aria-hidden="true"></i></span><span class="mx-rm"><b>Payment history</b><small>Bills you have settled</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
+<a class="mx-card mx-row" href="<?= h('my_payments.php') ?>"><span class="mx-li"><i class="ic i-activity" aria-hidden="true"></i></span><span class="mx-rm"><b>Payment history</b><small>What you paid, with receipts</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
 <div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span><?php if ($canOnline): ?>How to pay: online with Mobile Money or card, or at the office with your tracking number. Parcels are released once the bill is paid.<?php elseif (empty($d['consolidated'])): ?>Online payment is available for consolidated bills once billing is set up. Until then, pay at the office or with your account manager.<?php elseif (empty($d['gateway'])): ?>Online payment is switched off right now. Please pay at the office.<?php else: ?>Your account cannot pay online. Ask us to enable it.<?php endif; ?></span></div>
 </main>

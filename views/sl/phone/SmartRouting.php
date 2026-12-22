@@ -7,7 +7,8 @@
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 require_once __DIR__ . '/_nb.php';
-$slPhone['tab'] = '';
+require_once __DIR__ . '/_e.php';
+$slPhone['tab'] = 'Menu';
 $ajax = $d['ajax'];
 $fin = !empty($d['finance']);
 $cur = (string) ($d['currency'] ?? '');
@@ -24,14 +25,16 @@ $groupLabels = ['onway' => 'On trip', 'loading' => 'Loading', 'waiting' => 'Wait
 $notes = (array) ($d['notes'] ?? []);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nb.css')) ?>">
+<?= sl_eCss() ?>
 <?php if ($view === 'route' && $det): /* ───────── M-RouteDetail: one rider's route ───────── */
 $rd = $det['rider']; $sm = $det['summary']; $load = $sm['load'] ?? null;
 $mapCfg = ['depot' => $d['json']['map']['depot'] ?? null, 'routes' => array_values(array_filter($d['json']['map']['routes'] ?? [], fn($mr) => (int) $mr['id'] === (int) $det['id'])), 'riders' => $det['pos'] ? [['id' => $rd['id'], 'name' => $rd['name'], 'lat' => $det['pos']['lat'], 'lng' => $det['pos']['lng'], 'color' => $rd['color'], 'status' => $det['status']]] : []];
 $stops = $det['stops'];
 $lateStops = array_filter($stops, fn($s) => $s['late']);
 $editable = !empty($det['editable']);
+$mov = array_values(array_map(fn($s) => (int) $s['id'], array_filter($stops, fn($s) => !empty($s['movable']))));
 ?>
-<?= sl_phoneTop('Route details', $rd['name'] . ' · ' . strtolower($d['dayWord']) . ' · ' . count($stops) . ' stop' . (count($stops) === 1 ? '' : 's'), ['back' => sl_url(['route' => null, 'rider' => $rd['id']])], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_phoneTop('Route details', $rd['name'] . ' · ' . (in_array($d['dayWord'], ['Today', 'Tomorrow', 'Yesterday'], true) ? strtolower($d['dayWord']) : $d['dayWord']) . ' · ' . count($stops) . ' stop' . (count($stops) === 1 ? '' : 's'), ['back' => sl_url(['route' => null, 'rider' => $rd['id']])], sl_phoneMore(sl_eMoreRows('Route details · ' . $rd['name']))) ?>
 <main class="mx-body">
 <section class="mx-k c2">
 <?= sl_nbKpi('route', 'Distance', h($sm['distance'] ?: '—'), !empty($sm['estimated']) ? 'estimated · straight line × road factor' : 'road distance', '') ?>
@@ -53,21 +56,22 @@ $editable = !empty($det['editable']);
 $k = trim(($s['done'] ? 'done' : 'open') . ($s['late'] ? ' late' : ''));
 $pillL = ['delivered' => ['Delivered', 'delivered'], 'failed' => ['Failed', 'overdue'], 'returned' => ['Returned', 'pending'], 'arrived' => ['Rider is here', 'transit'], 'pending' => ['Planned', 'plain']][$s['status']] ?? [ucfirst($s['status']), 'plain']; ?>
 <li class="nb-stop <?= $s['done'] ? 'done' : ($s['status'] === 'arrived' || $s['id'] === $curStop ? 'cur' : '') ?><?= $s['late'] ? ' late' : '' ?>" data-nb-k="<?= h($k) ?>"><span class="nb-sn"><?= $s['done'] ? '<i class="ic ic-sm i-' . ($s['status'] === 'delivered' ? 'check' : 'x') . '" aria-hidden="true"></i>' : (int) $s['seq'] ?></span>
-<div class="nb-sb2"><a class="nb-sh" href="<?= h(sl_route('DeliveryTracking', ['sel' => $s['request_id']])) ?>"><span class="mx-rm"><b><?= h($s['name']) ?></b><small><?= h(implode(' · ', array_filter([$s['area'] ?: $s['address'], '#' . $s['request_id'], $s['n'] ? $s['n'] . ' pc' : '']))) ?></small></span><span class="mx-rr"><span class="sl-pill <?= h($pillL[1]) ?>"><?= h($pillL[0]) ?></span><small><?= $s['done'] ? h($s['time']) : ($s['time'] !== '' ? 'ETA ' . h($s['time']) : '') ?></small></span></a>
+<div class="nb-sb2"><a class="nb-sh" href="<?= h(sl_route('DeliveryTracking', ['sel' => $s['request_id']])) ?>"><span class="mx-rm"><b><?= h($s['name']) ?></b><small><?= h(implode(' · ', array_filter([$s['area'] ?: $s['address'], (int) $s['request_id'] ? '#' . $s['request_id'] : '', $s['n'] ? $s['n'] . ' pc' : '']))) ?></small></span><span class="mx-rr"><span class="sl-pill <?= h($pillL[1]) ?>"><?= h($pillL[0]) ?></span><small><?= $s['done'] ? h($s['time']) : ($s['time'] !== '' ? 'ETA ' . h($s['time']) : '') ?></small></span></a>
 <?php if ($s['status'] === 'delivered'): ?><div class="nb-pod"><div class="nb-podh"><i class="ic ic-sm i-check" aria-hidden="true"></i><b>Proof of delivery</b><small>Delivered <?= h($s['time']) ?><?= $s['hasNote'] ? ' · note on file' : '' ?></small></div><div class="nb-podk"><span><a href="<?= h(sl_route('DeliveryTracking', ['sel' => $s['request_id']])) ?>">Open the delivery for the photo, signature and code</a></span></div></div><?php endif; ?>
 <?php if ($s['status'] === 'failed' && $s['fail'] !== ''): ?><div class="nb-tags"><span class="nb-tag bad"><?= h($s['fail']) ?></span></div><?php endif; ?>
 <?php if ($s['status'] === 'arrived'): ?><div class="nb-tags"><span class="nb-tag cur">Rider is at this stop</span></div><?php endif; ?>
 <?php if ($s['late'] || $s['window'] !== ''): ?><div class="nb-tags"><?php if ($s['late']): ?><span class="nb-tag bad">Late</span><?php endif; ?><?php if ($s['window'] !== ''): ?><span class="nb-tag">Asked <?= h($s['window']) ?></span><?php endif; ?></div><?php endif; ?>
-<?php if ($editable && $s['removable']): ?><div class="nb-tags"><button type="button" class="nb-tag nb-tagbtn" data-sl-action="<?= h($ajax) ?>" data-p-op="remove_stop" data-p-route_id="<?= (int) $det['id'] ?>" data-p-stop_id="<?= (int) $s['id'] ?>" data-sl-confirm="Take <?= h($s['name']) ?> off this route? The delivery waits for a rider again." data-sl-reload>Remove from route</button></div><?php endif; ?>
+<?php if ($editable && $s['movable'] && count($mov) > 1): $mi = array_search((int) $s['id'], $mov, true); ?><div class="nb-tags e-mv"><?php foreach ([['up', -1, 'earlier'], ['down', 1, 'later']] as [$ic, $by, $w]): if (!isset($mov[$mi + $by])) continue; $ord = $mov; $ord[$mi] = $mov[$mi + $by]; $ord[$mi + $by] = $mov[$mi]; ?><form data-sl-form data-sl-reload method="post" action="<?= h($ajax) ?>"><input type="hidden" name="op" value="reorder"><input type="hidden" name="route_id" value="<?= (int) $det['id'] ?>"><?php foreach ($ord as $oid): ?><input type="hidden" name="stop_ids[]" value="<?= (int) $oid ?>"><?php endforeach; ?><button type="submit" class="mx-ib" aria-label="Visit <?= h($s['name']) ?> <?= $w ?>"><i class="ic ic-sm i-<?= $ic === 'up' ? 'up' : 'down' ?>" aria-hidden="true"></i></button></form><?php endforeach; ?><?php if ($s['removable']): ?><button type="button" class="nb-tag nb-tagbtn" data-sl-action="<?= h($ajax) ?>" data-p-op="remove_stop" data-p-route_id="<?= (int) $det['id'] ?>" data-p-stop_id="<?= (int) $s['id'] ?>" data-sl-confirm="Take <?= h($s['name']) ?> off this route? The delivery waits for a rider again." data-sl-reload>Remove from route</button><?php endif; ?></div>
+<?php elseif ($editable && $s['removable']): ?><div class="nb-tags"><button type="button" class="nb-tag nb-tagbtn" data-sl-action="<?= h($ajax) ?>" data-p-op="remove_stop" data-p-route_id="<?= (int) $det['id'] ?>" data-p-stop_id="<?= (int) $s['id'] ?>" data-sl-confirm="Take <?= h($s['name']) ?> off this route? The delivery waits for a rider again." data-sl-reload>Remove from route</button></div><?php endif; ?>
 </div></li>
 <?php endforeach; ?>
 <?php if (!$stops): ?><li class="nb-stop"><span class="nb-sn">0</span><div class="nb-sb2"><div class="nb-sh"><span class="mx-rm"><b>No stops yet</b><small>Add a waiting delivery below.</small></span></div></div></li><?php endif; ?>
 </ol>
-<p class="mx-note"><?= $editable ? 'Stops run in the order shown; "Optimise order" asks the route engine for the shortest order and updates the arrival times.' : 'This route is finished or in the past: it can be looked at but not changed.' ?></p>
+<p class="mx-note"><?= $editable ? 'Use the arrows to change the order; "Optimise order" asks the route engine for the shortest order and updates the arrival times.' : 'This route is finished or in the past: it can be looked at but not changed.' ?></p>
 <section class="mx-act c4">
 <?php if ($editable): ?><button type="button" data-sl-action="<?= h($ajax) ?>" data-p-op="reoptimise" data-p-route_id="<?= (int) $det['id'] ?>" data-sl-reload><span><i class="ic i-wand" aria-hidden="true"></i></span><small>Optimise order</small></button><?php endif; ?>
 <?php if ($editable && $d['hold']): ?><a href="#addstop"><span><i class="ic i-plus" aria-hidden="true"></i></span><small>Add a stop</small></a><?php endif; ?>
-<a href="<?= h(sl_route('RiderDetail', ['id' => $rd['id']])) ?>"><span><i class="ic i-user" aria-hidden="true"></i></span><small>View rider</small></a>
+<?php if (sl_phoneMayOpen(sl_route('RiderDetail'))): ?><a href="<?= h(sl_route('RiderDetail', ['id' => $rd['id']])) ?>"><span><i class="ic i-user" aria-hidden="true"></i></span><small>View rider</small></a><?php endif; ?>
 <?php if ($editable): ?><button type="button" data-sl-action="<?= h($ajax) ?>" data-p-op="send_route" data-p-route_id="<?= (int) $det['id'] ?>" data-sl-confirm="Send this route to <?= h($rd['name']) ?> now?" data-sl-reload><span><i class="ic i-send" aria-hidden="true"></i></span><small>Send to rider</small></button><?php endif; ?>
 </section>
 <?php if ($editable && !empty($det['canChangeRider']) && $det['others']): ?>
@@ -92,7 +96,6 @@ $pillL = ['delivered' => ['Delivered', 'delivered'], 'failed' => ['Failed', 'ove
 <?php if (!$det['sent'] && !$det['saved'] && $det['status'] === 'planned'): ?><li><span class="mx-td"><i class="ic ic-sm i-clock" aria-hidden="true"></i></span><div><b>Not sent to the rider yet</b><small>Use "Send to rider" when the order is right.</small></div></li><?php endif; ?>
 </ol></section>
 <div class="mx-btns"><?php if ($editable): ?><button type="button" class="mx-btn" data-sl-action="<?= h($ajax) ?>" data-p-op="reoptimise" data-p-route_id="<?= (int) $det['id'] ?>" data-sl-reload><i class="ic ic-sm i-wand" aria-hidden="true"></i>Optimise order</button><?php endif; ?><a class="mx-btn sec" href="<?= h(sl_route('RiderTracking', ['rider' => $rd['id']])) ?>">Track live</a></div>
-<?= sl_nbMore('Route details · ' . $rd['name']) ?>
 </main>
 <?php else: /* ───────── M-SmartRoute: routing overview / riders and vehicles ───────── */
 $ridersView = $view === 'riders';
@@ -108,7 +111,7 @@ $legend .= '<span><i style="background:#A9A8A2"></i>Waiting (' . count($d['hold'
 $filterKey = (string) ($_GET['g'] ?? 'all');
 $waitingPcs = array_sum(array_column($d['hold'], 'n'));
 ?>
-<?= sl_phoneTop('Smart Routing', $d['dayWord'] . ' · ' . sl_date($d['date'], 'D j M'), ['back' => 'menu.php'], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_phoneTop('Smart Routing', $d['dayWord'] . ' · ' . sl_date($d['date'], 'D j M'), ['back' => 'menu.php'], sl_phoneMore(sl_eMoreRows('Smart Routing'))) ?>
 <main class="mx-body">
 <?php if (empty($d['ready'])): ?>
 <?= sl_mxEmpty('route', 'Smart Routing is not ready', 'Its tables could not be created. Ask a developer to run the delivery migrations.') ?>
@@ -134,7 +137,7 @@ $waitingPcs = array_sum(array_column($d['hold'], 'n'));
 <?php endforeach; ?>
 </section>
 <?php else: ?>
-<?= sl_mxEmpty('scooter', 'No riders set up', 'Add riders (drivers) and their vehicles first.', 'Riders', sl_route('Drivers')) ?>
+<?= sl_mxEmpty('scooter', 'No riders set up', 'Add riders (drivers) and their vehicles first.', sl_phoneMayOpen(sl_route('Drivers')) ? 'Riders' : '', sl_route('Drivers')) ?>
 <?php endif; ?>
 <?php if ($ridersView && $rv && $rv['sel']): $s = $rv['sel']; $veh = $s['vehicle']; ?>
 <?= sl_mxSec($s['name'] . ' · ' . ($s['now']['heading'] ?? 'No route today')) ?>
@@ -143,7 +146,7 @@ $waitingPcs = array_sum(array_column($d['hold'], 'n'));
 <?php endif; ?>
 <?php if ($s['earlier']): ?><section class="mx-card mx-list"><?php foreach ($s['earlier'] as $e): ?><a class="mx-row" href="<?= h($e['url']) ?>"><span class="mx-li"><i class="ic i-calendar" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($e['date']) ?></b><small><?= (int) $e['stops'] ?> stops · <?= (int) $e['packages'] ?> packages · <?= h($e['from']) ?> → <?= h($e['to']) ?> · <?= h($e['distance']) ?></small></span></a><?php endforeach; ?></section><?php endif; ?>
 <?php if (!empty($s['stats']['cats'])): ?><section class="mx-card mx-mts"><?php foreach ($s['stats']['cats'] as $c): ?><div class="mx-mt"><div><span><?= h($c['label']) ?></span><b><?= h($c['dur']) ?></b></div><span class="mx-trk"><i class="or" style="width:<?= max(2, (int) $c['pct']) ?>%"></i></span></div><?php endforeach; ?></section><p class="mx-note"><?= h($s['stats']['total']) ?> working time · <?= h($s['stats']['distance']) ?> · <?= (int) $s['stats']['delivered'] ?> delivered · <?= (int) $s['stats']['failed'] ?> failed (<?= h($s['ranges'][array_search(true, array_column($s['ranges'], 'on'))]['title'] ?? 'last 7 days') ?>)</p><?php endif; ?>
-<div class="mx-btns" style="flex-direction:row"><?php if ($s['tel'] !== ''): ?><a class="mx-btn sec" style="flex:1" href="<?= h($s['tel']) ?>">Call</a><?php endif; ?><?php if ($s['wa'] !== ''): ?><a class="mx-btn sec" style="flex:1" href="<?= h($s['wa']) ?>">WhatsApp</a><?php endif; ?><a class="mx-btn sec" style="flex:1" href="<?= h($s['history']) ?>">History</a></div>
+<div class="mx-btns" style="flex-direction:row"><?php if ($s['tel'] !== ''): ?><a class="mx-btn sec" style="flex:1" href="<?= h($s['tel']) ?>">Call</a><?php endif; ?><?php if ($s['wa'] !== ''): ?><a class="mx-btn sec" style="flex:1" href="<?= h($s['wa']) ?>">WhatsApp</a><?php endif; ?><?php if (sl_phoneMayOpen($s['history'])): ?><a class="mx-btn sec" style="flex:1" href="<?= h($s['history']) ?>">History</a><?php endif; ?></div>
 <?php endif; ?>
 <?php if (!$d['isPast']): ?>
 <?= sl_mxSec('Create route') ?>
@@ -173,6 +176,5 @@ $waitingPcs = array_sum(array_column($d['hold'], 'n'));
 <div class="mx-btns"><a class="mx-btn sec" href="<?= h(sl_route('DeliveryDispatch')) ?>">Open delivery requests</a></div>
 <?php endif; ?>
 <?php endif; ?>
-<?= sl_nbMore('Smart Routing') ?>
 </main>
 <?php endif; ?>

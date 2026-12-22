@@ -7,7 +7,8 @@
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 require_once __DIR__ . '/_nb.php';
-$slPhone['tab'] = '';
+require_once __DIR__ . '/_e.php';
+$slPhone['tab'] = 'Menu';
 $tc = $d['tc'];
 $items = $tc['items'];
 $riders = (array) $d['riders'];
@@ -30,7 +31,7 @@ if (is_file(CDP_ROOT . '/helpers/route_planner.php')) {
         try { foreach (rp_fleetState(date('Y-m-d'), dl_agency())['riders'] as $fr) $fleet[(int) $fr['id']] = $fr; } catch (Throwable $e) { $fleet = []; }
     }
 }
-$colors = ['#D9792B', '#2F7FC8', '#0EAD78', '#7A5FBF', '#C98A2B', '#E5484D'];
+$colors = ['#F6AD00', '#2F7FC8', '#0EAD78', '#7A5FBF', '#C98A2B', '#E5484D'];
 $rows = []; $i = 0; $live = 0; $offline = 0; $pings = [];
 foreach ($riders as $rid => $r) {
     $jobs = $byRider[$rid]['jobs'] ?? [];
@@ -62,10 +63,11 @@ $tallyBar = [['loading', 'Loading', '#C98A2B'], ['onroute', 'On Route', '#2F7FC8
 $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], SL_NB_SCRIPTS);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nb.css')) ?>">
-<?= sl_phoneTop('Rider live tracking', '', ['back' => 'menu.php'], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_eCss() ?>
+<?= sl_phoneTop('Rider live tracking', '', ['back' => 'menu.php'], sl_phoneMore(sl_eMoreRows('Rider live tracking'))) ?>
 <main class="mx-body">
 <section class="mx-k c2">
-<?= sl_nbKpi('scooter', 'Riders live', $fleet ? sl_num($live) : sl_num(count($rows)), $fleet ? ($offline ? $offline . ' offline' : 'all pinging') : 'with jobs · no GPS pings yet') ?>
+<?= sl_nbKpi('scooter', 'Riders live', $fleet ? sl_num($live) : sl_num(count($rows)), $fleet ? ($offline ? $offline . ' offline' : ($live ? 'all pinging' : 'no rider app pings yet')) : 'with jobs · no GPS pings yet') ?>
 <?= sl_nbKpi('truck', 'Jobs on the road', sl_num($tally['loading'] + $tally['onroute'] + $tally['late']), $tally['done'] . ' arrived today') ?>
 <?= sl_nbKpi('clock', 'Delayed', $delayed ? '<span class="nb-r">' . sl_num($delayed) . '</span>' : '0', $delayed ? implode(' · ', array_slice(array_map(fn($r) => explode(' ', $r['name'])[0], array_filter($rows, fn($r) => $r['st'][0] === 'Delayed')), 0, 2)) : 'nobody is late', $delayed ? 'down' : '') ?>
 <?= sl_nbKpi('activity', 'Avg ping', $avgPing === null ? '—' : ($avgPing < 60 ? $avgPing . ' s' : ($avgPing < 3600 ? (int) round($avgPing / 60) . ' min' : (int) round($avgPing / 3600) . ' h')), $avgPing === null ? 'no rider app pings' : 'since the last position') ?>
@@ -84,7 +86,7 @@ $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], SL_NB_SCRIPTS);
 <?php endif; ?>
 <?php if ($selRow): $jobs = $selRow['jobs']; ?>
 <span id="route"></span>
-<?= sl_mxSec($selRow['name'] . ' · route', 'Rider detail', sl_route('RiderDetail', ['id' => $selRow['id']])) ?>
+<?= sl_mxSec($selRow['name'] . ' · route', sl_phoneMayOpen(sl_route('RiderDetail')) ? 'Rider detail' : '', sl_route('RiderDetail', ['id' => $selRow['id']])) ?>
 <?php if ($jobs): ?>
 <section class="mx-card"><ol class="mx-tl">
 <?php foreach ($jobs as $n => $j): $c = $cls($j); ?><li class="<?= $c === 'done' ? 'done' : ($c === 'onroute' || $c === 'late' ? 'cur' : '') ?>"><span class="mx-td"><i class="ic ic-sm <?= $c === 'done' ? 'i-check' : ($c === 'loading' ? 'i-warehouse' : 'i-scooter') ?>" aria-hidden="true"></i></span><div><b>Stop <?= $n + 1 ?> · <?= h($j['customer']) ?><?= $j['where'] !== '' ? ', ' . h($j['where']) : '' ?></b><small><?= h($j['arrived'] ? 'Arrived · ' . $j['st'] : ($j['late'] ? 'Running late · ETA ' . $j['eta'] : $j['st'] . ' · ETA ' . $j['eta'])) ?></small></div></li><?php endforeach; ?>
@@ -104,5 +106,4 @@ $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], SL_NB_SCRIPTS);
 <?php if ($tc['shown'] < $tc['total']): ?><p class="mx-note">Newest <?= sl_num($tc['shown']) ?> of <?= sl_num($tc['total']) ?> records. Pick a rider or a filter to narrow.</p><?php endif; ?>
 <?php if (!$fleet): ?><p class="mx-note">Positions and battery appear when riders use the rider app with location on.</p><?php endif; ?>
 <div class="mx-btns"><a class="mx-btn" href="<?= h(sl_route('RiderDispatch')) ?>">Open dispatch board</a><a class="mx-btn sec" href="<?= h(sl_route('LiveTracking')) ?>">Freight tracking</a></div>
-<?= sl_nbMore('Rider live tracking') ?>
 </main>

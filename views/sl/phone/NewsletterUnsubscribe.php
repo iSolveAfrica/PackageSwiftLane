@@ -4,6 +4,7 @@
  * States: confirm (GET with a valid signed link), done (after the POST), bad link. The POST keeps the page's own
  * fields (e, t); re-subscribing is done from the notification preferences.
  */
+require_once __DIR__ . '/_cmore.php';
 $slPhone['nav'] = 'none';
 $slPhone['cls'] = 'mx-bare';
 global $core;

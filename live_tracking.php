@@ -11,6 +11,11 @@ $user = new User();
 $core = new Core();
 require_once 'helpers/sl_view.php';
 sl_gate();
+require_once 'helpers/sl_device.php';
+if (sl_isPhone() && sl_userIs('driver')) { // The rider app has its own map.
+    header('Location: rider_route.php');
+    exit;
+}
 require_once 'views/sl/data/track_console.php';
 $client = sl_userIs('client');
 $source = $client ? 'mine' : 'all';

@@ -1,0 +1,10 @@
+/* Add / edit recipient (staff phone): only what phone-v2.css and phone-r3.css have no rule for. Tokens only. */
+.mx .mx-f>label>small{font-size:calc(12px*var(--ts,1));color:var(--muted);font-weight:500}
+.mx .rf-own{display:inline-flex;align-items:center;min-height:44px;margin:-12px 0;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.mx .rf-none{padding:14px 16px;margin:0}
+.mx .rf-again{align-self:flex-start;min-height:44px;padding:0 14px;border:1px solid var(--line-2);border-radius:12px;background:none;color:var(--ink);font:500 calc(13px*var(--ts,1)) var(--font);cursor:pointer}
+.mx #rf-form .mx-in[aria-invalid=true]{border-color:var(--red-ink)}
+.mx #rf-form select[aria-busy=true]{opacity:.6}
+.mx #rf-form .mx-f{scroll-margin:16px}
+/* the raised middle button of the bar stays clear of the save button */
+body.mx-page .mx #rf-form .pp-foot{padding-bottom:16px}

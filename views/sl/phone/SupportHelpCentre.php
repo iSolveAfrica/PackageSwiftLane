@@ -16,16 +16,17 @@ $catIcon = function (string $c): string {
     foreach (['storage' => 'clock', 'invoice' => 'receipt', 'bill' => 'receipt', 'pay' => 'receipt', 'warehouse' => 'warehouse', 'prohibit' => 'ban', 'pickup' => 'calendar', 'deliver' => 'route', 'account' => 'user', 'ship' => 'box', 'custom' => 'shield'] as $k => $ic) if (strpos($c, $k) !== false) return $ic;
     return 'book';
 };
+require_once __DIR__ . '/_cmore.php';
 $slPhone['tab'] = 'Menu';
 $cmShare = 'Help centre';
 $sub = (int) ($hp['total'] ?? 0) > 0 ? sl_num((int) $hp['total']) . ' articles' : 'Answers from our team';
 ?>
-<?= sl_phoneTop('Help centre', $sub, ['back' => 'support.php'], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_phoneTop('Help centre', $sub, ['back' => 'support.php'], sl_custMore($cmShare)) ?>
 <main class="mx-body">
 <nav class="b3-ls" aria-label="Sections"><a href="support.php">Chat</a><a href="support.php?view=requests">My requests</a><a class="on" href="support.php?view=help" aria-current="page">Help</a></nav>
 <form class="b3-sr" method="get" action="support.php" role="search"><input type="hidden" name="view" value="help"><label class="b3-sp"><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($q) ?>" aria-label="Search help" placeholder="Search help articles" enterkeyhint="search"></label></form>
 <?php if ($cats): ?>
-<div class="b3-pl"><?php foreach ($cats as $c): ?><a href="<?= h('support.php?view=help&q=' . urlencode($c)) ?>"<?= strcasecmp($c, $q) === 0 ? ' class="on"' : '' ?>><i class="ic ic-sm i-<?= h($catIcon($c)) ?>" aria-hidden="true"></i><?= h($c) ?></a><?php endforeach; ?></div>
+<div class="b3-pl"><?php foreach ($cats as $c): ?><a href="<?= h('support.php?view=help&q=' . urlencode($c)) ?>"<?= strcasecmp($c, $q) === 0 ? ' class="on"' : '' ?>><i class="ic ic-sm i-<?= h($catIcon($c)) ?>" aria-hidden="true"></i><?= h(ucfirst($c)) ?></a><?php endforeach; ?></div>
 <?php endif; ?>
 <?php if (empty($d['ready'])): ?>
 <?= sl_mxEmpty('alert', 'Help is not available right now', 'Please try again in a few minutes.') ?>
@@ -35,7 +36,7 @@ $sub = (int) ($hp['total'] ?? 0) > 0 ? sl_num((int) $hp['total']) . ' articles' 
 <?= sl_mxEmpty('book', 'No help articles yet', 'Our team is writing them. Until then, ask us in the chat and a person replies.', 'Chat with us', 'support.php') ?>
 <?php endif; ?>
 <?php foreach ($hits as $i => $a): ?>
-<details class="b3-cd b3-art" id="kb<?= (int) $a['id'] ?>"<?= $i === 0 ? ' open' : '' ?>><summary><span class="mx-li"><i class="ic i-<?= h($catIcon((string) $a['category'])) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($a['title']) ?></b><small><?= h(trim(((string) $a['category'] !== '' ? $a['category'] . ' · ' : '') . $read($a))) ?></small></span><i class="ic ic-sm i-down" aria-hidden="true"></i></summary>
+<details class="b3-cd b3-art" id="kb<?= (int) $a['id'] ?>"<?= $i === 0 ? ' open' : '' ?>><summary><span class="mx-li"><i class="ic i-<?= h($catIcon((string) $a['category'])) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($a['title']) ?></b><small><?= h(trim(((string) $a['category'] !== '' ? ucfirst((string) $a['category']) . ' · ' : '') . $read($a))) ?></small></span><i class="ic ic-sm i-down" aria-hidden="true"></i></summary>
 <div class="b3-artb"><?= nl2br(h(strip_tags((string) $a['body']))) ?></div>
 <div class="b3-vote" data-kb="<?= (int) $a['id'] ?>"><small>Was this helpful?</small><button type="button" data-kb-vote="1"><i class="ic ic-sm i-thumb" aria-hidden="true"></i>Yes</button><button type="button" data-kb-vote="0"><i class="ic ic-sm i-x" aria-hidden="true"></i>No</button><?php if ((int) ($a['helpful'] ?? 0) > 0): ?><em><?= sl_num((int) $a['helpful']) ?> found this helpful</em><?php endif; ?></div>
 </details>
@@ -46,7 +47,6 @@ $sub = (int) ($hp['total'] ?? 0) > 0 ? sl_num((int) $hp['total']) . ' articles' 
 <?php endif; ?>
 <p class="b3-cap">Still stuck? <?= $hours !== '' ? 'A person replies ' . h($hours) . '.' : 'A person replies in the chat.' ?></p>
 <div class="b3-row2"><a class="b3-cta" href="support.php"><i class="ic ic-sm i-message" aria-hidden="true"></i>Chat with us</a><a class="b3-gh" href="support.php?view=new"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New request</a></div>
-<?php include __DIR__ . '/_cmore.php'; ?>
 </main>
 <script>
 document.addEventListener('click', function (e) {

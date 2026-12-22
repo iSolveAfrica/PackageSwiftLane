@@ -8,12 +8,14 @@ $nw = (array) ($d['new'] ?? []);
 $cats = (array) ($nw['categories'] ?? []);
 $ents = (array) ($nw['entities'] ?? []);
 $pre = $nw['entity'] ?? null;
+require_once __DIR__ . '/_cmore.php';
 $slPhone['nav'] = 'none';
 $cmShare = 'New support request';
 $firstCat = $pre ? (in_array($pre['type'], ['package'], true) ? 'warehouse' : 'shipment') : '';
 ?>
-<?= sl_phoneTop('New request', '', ['back' => 'support.php?view=requests'], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_phoneTop('New request', '', ['back' => 'support.php?view=requests'], sl_custMore($cmShare, [], true)) ?>
 <main class="mx-body">
+<?php include __DIR__ . '/_discard.php'; ?>
 <?php if (empty($d['ready'])): ?>
 <?= sl_mxEmpty('alert', 'Requests are not available right now', 'Please try again in a few minutes.', 'Back', 'support.php') ?>
 <?php else: ?>
@@ -34,10 +36,9 @@ $firstCat = $pre ? (in_array($pre['type'], ['package'], true) ? 'warehouse' : 's
 <p class="b3-cap">Requests about a parcel open with it filled in. Lost, damaged and delivery problems go to our claims team.</p>
 </form>
 <?php endif; ?>
-<?php include __DIR__ . '/_cmore.php'; ?>
 </main>
 <?php if (!empty($d['ready'])): ?>
-<div class="mx-foot"><div class="b3-ft"><button class="mx-btn" type="submit" form="tn-form" id="tn-send"><i class="ic ic-sm i-send" aria-hidden="true"></i>Send request</button></div></div>
+<div class="mx-foot"><div class="b3-ft"><button class="mx-btn go" type="submit" form="tn-form" id="tn-send"><i class="ic ic-sm i-send" aria-hidden="true"></i>Send request</button></div></div>
 <script>
 (function () {
   var EP = 'ajax/support/customer_ajax.php', form = document.getElementById('tn-form'), tokens = [], busy = 0;

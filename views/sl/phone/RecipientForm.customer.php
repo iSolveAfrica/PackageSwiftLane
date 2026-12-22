@@ -39,11 +39,14 @@ if (!$rows) $rows = [$blank];
 $name = $edit ? trim($r->fname . ' ' . $r->lname) : '';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-cust.css')) ?>">
-<?= sl_phoneTop($edit ? 'Edit recipient' : 'New recipient', $edit ? $name : '', ['back' => $list]) ?>
+<?php require_once __DIR__ . '/_ca_more.php'; ?>
+<?= sl_caCss() ?>
+<?= sl_phoneTop($edit ? 'Edit recipient' : 'New recipient', $edit ? $name : '', ['back' => $list], sl_caMore([['icon' => 'users', 'label' => 'All recipients', 'href' => $list]], 'Recipients')) ?>
 <form id="rf-form" autocomplete="off" data-edit="<?= $edit ? 1 : 0 ?>" data-original="<?= $edit ? h($r->email) : '' ?>" data-list="<?= h($list) ?>">
 <?php if ($edit): ?><input type="hidden" name="recipient_id" value="<?= (int) $r->id ?>"><input type="hidden" name="original_email" value="<?= h($r->email) ?>"><?php endif; ?>
 <input type="hidden" name="phone" value="<?= $edit ? h($r->phone) : '' ?>">
 <main class="mx-body">
+<?php include __DIR__ . '/_discard.php'; ?>
 <div class="mx-sec"><h2>Contact</h2></div>
 <section class="mx-card mx-form">
 <div class="mx-two"><label class="mx-f"><small>First name</small><input class="mx-in mx-inp" name="fname" required autocomplete="given-name" value="<?= $edit ? h($r->fname) : '' ?>"></label><label class="mx-f"><small>Last name</small><input class="mx-in mx-inp" name="lname" required autocomplete="family-name" value="<?= $edit ? h($r->lname) : '' ?>"></label></div>
@@ -62,7 +65,7 @@ $name = $edit ? trim($r->fname . ' ' . $r->lname) : '';
 <p class="b3-cap">You can delete a recipient only when they have no parcels. <?= h($r->fname) ?> has <?= $parcels ?>.</p>
 <?php endif; ?>
 </main>
-<div class="mx-foot"><div class="b3-ft"><a class="b3-gh" href="<?= h($list) ?>">Cancel</a><button class="mx-btn" type="submit"><?= $edit ? 'Save recipient' : 'Add recipient' ?></button></div></div>
+<div class="mx-foot"><div class="b3-ft"><a class="b3-gh" href="<?= h($list) ?>">Cancel</a><button class="mx-btn go" type="submit"><?= $edit ? 'Save recipient' : 'Add recipient' ?></button></div></div>
 </form>
 <script>
 (function () {

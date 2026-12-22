@@ -50,4 +50,13 @@ if (($_GET['format'] ?? '') === 'csv') {
     fclose($out);
     exit;
 }
+// ?sheet=1 on a phone: the printable sheet itself (the phone screen's Print button); without it a phone gets the app screen, a computer this same page.
+if (isset($_GET['sheet'])) {
+    $slPage = ['id' => 'consol', 'title' => 'Packing list ' . $d['code'], 'board' => 'PackingList', 'plain' => true, 'theme' => '', 'actions' => '', 'styles' => [], 'scripts' => []];
+    include CDP_ROOT . '/views/sl/inc/plain_start.php';
+    echo '<style>@media (max-width:640px){.pl-facts{grid-template-columns:1fr 1fr!important}.pl-facts dd{overflow-wrap:anywhere}}</style>';
+    include CDP_ROOT . '/views/sl/pages/PackingList.php';
+    include CDP_ROOT . '/views/sl/inc/plain_end.php';
+    exit;
+}
 sl_render('PackingList', ['id' => 'consol', 'title' => 'Packing list ' . $d['code'], 'board' => 'PackingList', 'plain' => true], $d);

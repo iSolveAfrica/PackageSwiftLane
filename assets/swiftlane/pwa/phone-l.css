@@ -1,0 +1,39 @@
+/* Management phone screens: hubs, approvals, master report, data centre, forensics. Only what the design's stylesheet has no class for. */
+.mx .lx-kb{font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-appearance:none;appearance:none}
+.mx .lx-kb b,.mx .lx-kb em{display:block}
+.mx #lx-controls{display:flex;flex-direction:column;gap:inherit}
+.mx #lx-controls,.mx [data-lx-group]:not(section){display:flex;flex-direction:column;gap:14px}
+.mx #lx-controls [hidden],.mx [data-lx-group][hidden]{display:none}
+.mx .lx-ans{white-space:pre-wrap;overflow-wrap:anywhere;font-size:calc(14px*var(--ts,1));line-height:1.5;color:var(--ink-2)}
+.mx .lx-ans small{display:block;margin-top:8px;color:var(--muted);font-size:calc(12px*var(--ts,1))}
+.mx .lx-err{color:var(--red-ink);font-size:calc(13px*var(--ts,1));margin:0}
+.mx .lx-in{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.mx .mx-tl small,.mx .mx-tl b,.mx .mx-rm b,.mx .mx-rm small,.mx .mx-kv b{overflow-wrap:anywhere}
+.mx .mx-row .mx-rm b{white-space:normal}
+.mx .mx-row .mx-rm small{white-space:normal}
+.mx .lx-day{margin:0;padding:14px 16px 2px;font-size:calc(12px*var(--ts,1));color:var(--muted);font-weight:500}
+.mx .mx-tl li.warn .mx-td{background:var(--amber-bg);color:var(--amber-ink)}
+.mx .lx-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mx .lx-2>*{min-width:0}
+.mx .lx-ftr>summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 16px;cursor:pointer;list-style:none;font-weight:500;font-size:calc(14px*var(--ts,1))}
+.mx .lx-ftr>summary::-webkit-details-marker{display:none}
+.mx .lx-ftr[open]>summary .ic{transform:rotate(180deg)}
+.mx .lx-bar{position:sticky;bottom:8px;z-index:3}
+.mx .lx-bar .mx-btn{box-shadow:0 6px 20px rgba(0,0,0,.18)}
+:is(.ts160,.ts200) .lx-2{grid-template-columns:1fr}
+.mx .lx-a{display:flex;align-items:center;min-height:44px;margin:-10px 0 -8px;color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-2,var(--line))}
+.mx .lx-form{display:flex;flex-direction:column;gap:14px;margin-top:6px}
+.mx .pr-col{display:flex;flex-direction:column;gap:14px}
+.mx .pr-col[hidden],.mx [data-pr] [hidden]{display:none}
+.mx .pr-h{margin:0;font-size:calc(17px*var(--ts,1));font-weight:600}
+.mx [data-pr-addbox],.mx [data-pr-delbox]{display:flex;flex-direction:column;gap:10px}
+.mx .lx-bar{bottom:calc(86px + env(safe-area-inset-bottom))}
+.mx .v2-heat span{white-space:nowrap}
+:is(.ts160,.ts200) .v2-heat{grid-template-columns:max-content repeat(12,1fr)}
+.mx .lx-in .mx-in.area{height:auto;padding:0}
+.mx .lx-in textarea{display:block;width:100%;min-height:92px;padding:12px 14px;border:0;outline-offset:-2px;border-radius:inherit;background:none;color:inherit;font:inherit;font-size:calc(16px*var(--ts,1));resize:vertical;box-sizing:border-box}
+/* an odd last tile fills its row */
+.mx-k.c2.l-odd>:last-child:nth-child(odd){grid-column:1/-1}
+
+/* narrow phones: a tile label or amount wraps instead of being cut */
+@media(max-width:380px){body.mx-page .mx .mx-kh small{white-space:normal;overflow:visible;overflow-wrap:anywhere;letter-spacing:.02em;line-height:1.2}}

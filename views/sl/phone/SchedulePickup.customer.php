@@ -11,10 +11,13 @@ $me = $d['me'] ?? null;
 $tomorrow = (string) ($d['today'] ?? date('Y-m-d', strtotime('+1 day')));
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-cust.css')) ?>">
-<?= sl_phoneTop('Request a pickup', '', ['back' => sl_route('Pickups')]) ?>
+<?php require_once __DIR__ . '/_ca_more.php'; ?>
+<?= sl_caCss() ?>
+<?= sl_phoneTop('Request a pickup', '', ['back' => sl_route('Pickups')], sl_caMore([['icon' => 'truck', 'label' => 'My pickups', 'href' => sl_route('Pickups')]], 'Request a pickup')) ?>
 <form data-sl-form action="ajax/sl/pickup_ajax.php" method="post" id="sp-form">
 <input type="hidden" name="op" value="create"><input type="hidden" name="window" id="sp-window" value="<?= h($wins[1] ?? ($wins[0] ?? '')) ?>"><input type="hidden" name="kind" id="sp-kind" value="collect"><input type="hidden" name="packages" id="sp-pk" value="[]"><input type="hidden" name="repeat" id="sp-repeat" value=""><input type="hidden" name="notify_whatsapp" value="1">
 <main class="mx-body">
+<?php include __DIR__ . '/_discard.php'; ?>
 <div class="mx-f"><small id="sp-kind-l">Type</small><div class="mx-fseg" id="sp-kinds" role="radiogroup" aria-labelledby="sp-kind-l"><button type="button" class="on" role="radio" aria-checked="true" data-k="collect">Collect from me</button><button type="button" role="radio" aria-checked="false" data-k="deliver">Deliver to me</button></div></div>
 <div class="mx-sec"><h2>Where and when</h2></div>
 <section class="mx-card mx-form">
@@ -31,7 +34,7 @@ $tomorrow = (string) ($d['today'] ?? date('Y-m-d', strtotime('+1 day')));
 <div class="mx-ban ok"><i class="ic ic-sm i-message" aria-hidden="true"></i><span>You get a WhatsApp with the time window; the pickup code comes with the ready message.</span></div>
 <section class="mx-card mx-list"><a class="mx-row" href="<?= h(sl_route('Pickups')) ?>"><span class="mx-li"><i class="ic i-truck" aria-hidden="true"></i></span><span class="mx-rm"><b>My pickups</b><small>Upcoming and past pickups</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a></section>
 </main>
-<div class="mx-foot"><div class="b2-ft"><span><small id="sp-sum"></small><b id="sp-count">1 parcel</b></span><button type="submit" class="b2-cta"><i class="ic ic-sm i-truck" aria-hidden="true"></i>Request pickup</button></div></div>
+<div class="mx-foot"><div class="b2-ft"><span><small id="sp-sum"></small><b id="sp-count">1 parcel</b></span><button type="submit" class="b2-cta go"><i class="ic ic-sm i-truck" aria-hidden="true"></i>Request pickup</button></div></div>
 </form>
 <script>
 (function () {

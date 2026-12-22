@@ -1,63 +1,70 @@
 <?php
 /**
- * M-NotifCtl: which system event tells customers on which channel (notification_center.php).
- * List state: events by group with their channels. ?event=key opens one event: channel switches and its template text.
- * Writes: ajax/sl/notification_rules_ajax.php (op toggle / save / test), the same as the web page.
+ * M-NotifCtl: what customers are told, and by which channel (notification_center.php). Same catalogue as Automations
+ * (views/sl/data/comms_automations.php). A row opens its text in the Notification studio; switches live in Automations.
  */
-$ajax = 'ajax/sl/notification_rules_ajax.php';
-$open = isset($_GET['event']) && isset($d['cur']['key']) && $_GET['event'] === $d['cur']['key'];
-$chL = ['em' => ['email', 'Email'], 'wa' => ['whatsapp', 'WhatsApp'], 'sm' => ['sms', 'SMS']];
-$icons = ['Shipments' => 'box', 'Payments' => 'dollar', 'Pickups' => 'key', 'Account' => 'user', 'Warehouse' => 'archive'];
-$canEdit = !empty($d['canEdit']);
+require_once CDP_ROOT . '/helpers/sl_mx.php';
+$slPhone['tab'] = 'Menu';
+include_once __DIR__ . '/_na_more.php';
+$isAdmin = !empty($d['isAdmin']);
+$chL = ['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'Email'];
+$gIcon = ['statuses' => 'track', 'reminders' => 'clock', 'delivery' => 'truck', 'surveys' => 'star', 'account' => 'user', 'shipments' => 'box', 'payments' => 'dollar', 'pickups' => 'key', 'security' => 'lock'];
+$tIcon = function (string $key, string $label, string $gid) use ($gIcon): string {
+    foreach (['payment|invoice|balance|bill|money' => 'dollar', 'pickup|code|claim|locker' => 'key', 'arriv|deliver|driver|rider' => 'truck', 'reminder|storage|fee' => 'clock', 'account|welcome|sign' => 'user', 'password|login|one-time' => 'lock', 'survey' => 'star', 'document|customs' => 'file', 'status' => 'track'] as $re => $i) {
+        if (preg_match('/' . $re . '/i', $key . ' ' . $label)) return $i;
+    }
+    return $gIcon[$gid] ?? 'box';
+};
+$groups = [];
+foreach ((array) ($d['catalogue'] ?? []) as $g) {
+    $rows = [];
+    foreach ($g['triggers'] as $t) {
+        if ($t['engine'] === 'custom' || !empty($t['unassigned'])) continue;
+        $on = [];
+        if ($t['key'] === 'status:*') {
+            $n = (int) ($t['summary']['on'] ?? 0);
+            $line = $n . ' of ' . (int) ($t['summary']['total'] ?? 0) . ' statuses send a message';
+            $isOn = $n > 0;
+            $href = $d['statusesUrl'];
+        } else {
+            foreach ($chL as $c => $l) if (!empty($t['rules'][$c]) && empty($t['missing'][$c]) && in_array($c, (array) $t['channels'], true)) $on[] = $l;
+            $isOn = (bool) $on;
+            $line = $on ? implode(' · ', $on) : 'No channel is switched on';
+            $href = $t['engine'] === 'comms' ? sl_route('NotifyStudio', ['key' => $t['key']]) : sl_route('CommsAutomations') . '#other';
+        }
+        $rows[] = ['icon' => $tIcon((string) $t['key'], (string) $t['label'], (string) $g['id']), 'label' => $t['label'], 'line' => $line, 'on' => $isOn, 'href' => $href];
+    }
+    if ($rows) $groups[] = ['id' => 'nc-' . preg_replace('/[^a-z0-9]/', '', strtolower((string) $g['id'])), 'label' => preg_replace('/\s*\(old screens\)$/', '', (string) $g['label']), 'rows' => $rows];
+}
+$short = fn(string $l) => ['Shipment and package statuses' => 'Statuses'][$l] ?? $l;
+$s = cdp_commSettings();
+$qs = (string) ($s['quiet_start'] ?? '');
+$qe = (string) ($s['quiet_end'] ?? '');
+$hr = fn(string $t) => $t !== '' && strtotime($t) ? date(substr($t, 3, 2) === '00' ? 'g a' : 'g:i a', strtotime($t)) : '';
+$quiet = $hr($qs) !== '' && $hr($qe) !== '' && $qs !== $qe;
 ?>
-<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-msg.css')) ?>">
-<?php if (!$open): ?>
-<?= sl_phoneTop('Notification control', '', ['back' => 'menu.php'], sl_phoneIcon('more', 'Open the full page', sl_url(['view' => 'web']))) ?>
-<main class="mx-body" data-mx-scope>
-<?php if (empty($d['ready'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Per-channel switches need a database upgrade. Until then every channel stays on.</span></div><?php endif; ?>
-<div class="mx-srch"><form method="get" role="search"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q'] ?? '') ?>" aria-label="Search notifications" placeholder="Search <?= (int) ($d['total'] ?? 0) ?> notifications"></label></form></div>
-<?php if (count($d['groups']) > 1): ?>
-<div class="mx-seg" role="tablist" data-mx-seg><?php foreach ($d['groups'] as $i => $g): ?><button type="button" role="tab" data-mx-panel="g<?= $i ?>" class="<?= $i === 0 ? 'on' : '' ?>" aria-pressed="<?= $i === 0 ? 'true' : 'false' ?>"><?= h($g['label']) ?> <?= (int) $g['count'] ?></button><?php endforeach; ?></div>
-<?php endif; ?>
-<?php foreach ($d['groups'] as $i => $g): ?>
-<div class="mx-sec" data-mx-panel-of="g<?= $i ?>"<?= $i === 0 ? '' : ' hidden' ?>><h2>When to tell customers · <?= h($g['label']) ?></h2></div>
-<section class="mx-card mx-list" data-mx-panel-of="g<?= $i ?>"<?= $i === 0 ? '' : ' hidden' ?>>
-<?php foreach ($g['items'] as $e):
-    $on = [];
-    foreach ($chL as $short => [$ch, $label]) if ($e[$short] === 'on') $on[] = $label;
-?>
-<a class="mx-row" href="<?= h(sl_url(['event' => $e['key'], 'q' => null])) ?>"><span class="mx-li"><i class="ic i-<?= h($icons[$g['label']] ?? 'bell') ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($e['name']) ?></b><small><?= $on ? h(implode(' · ', $on)) : 'No channel' ?></small></span><span class="mx-rr"><?= $on ? sl_pill('On', 'delivered') : sl_pill('Off', 'plain') ?></span></a>
-<?php endforeach; ?>
-</section>
-<?php endforeach; ?>
-<?php if (!$d['groups']): ?><div class="mx-ban info"><i class="ic ic-sm i-search" aria-hidden="true"></i><span>No notification matches “<?= h($d['q']) ?>”.</span></div><?php endif; ?>
-<section class="mx-card mx-list">
-<a class="mx-row" href="<?= h(sl_route('NotifyStudio')) ?>"><span class="mx-li"><i class="ic i-send" aria-hidden="true"></i></span><span class="mx-rm"><b>Notification studio</b><small>What every status sends</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
-<a class="mx-row" href="<?= h(sl_route('MessageTemplates')) ?>"><span class="mx-li"><i class="ic i-file" aria-hidden="true"></i></span><span class="mx-rm"><b>SMS &amp; WhatsApp templates</b></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
-</section>
-</main>
-<?php else: $cur = $d['cur']; $rowOn = []; foreach ($d['tabs'] as $t) $rowOn[$t['key']] = $t['on'] === 'on'; ?>
-<?php $slPhone['nav'] = 'none'; ?>
-<?= sl_phoneTop($cur['name'], $cur['group'] . ' · ' . $cur['sent'] . ' sent this month', ['back' => sl_url(['event' => null, 'channel' => null, 'tpl' => null])]) ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-na.css')) ?>">
+<?= sl_phoneTop('Notification control', '', ['back' => sl_route('CommsHub')], na_more([
+    ['icon' => 'bolt', 'label' => 'Automations', 'sub' => 'Switch channels on and off', 'href' => sl_route('CommsAutomations')],
+    ['icon' => 'send', 'label' => 'Notification studio', 'sub' => 'Change the words', 'href' => sl_route('NotifyStudio')],
+], false)) ?>
 <main class="mx-body">
-<p class="mx-note"><?= h($cur['desc']) ?> Sent <?= h($cur['when']) ?>.</p>
-<section class="mx-card mx-tgs">
-<?php foreach ($d['tabs'] as $t): ?>
-<div class="mx-tg"><span class="mx-rm"><b><?= h($t['label']) ?></b><small><?= h($d['health'][$t['key']]['state'] ?? '') ?></small></span><button type="button" class="mx-sw<?= $rowOn[$t['key']] ? ' on' : '' ?>" role="switch" aria-checked="<?= $rowOn[$t['key']] ? 'true' : 'false' ?>" aria-label="<?= h($t['label']) ?> for <?= h($cur['name']) ?>"<?= $canEdit ? ' data-sl-save="' . h($ajax) . '" data-p-op="toggle" data-p-event="' . h($cur['key']) . '" data-p-channel="' . h($t['key']) . '"' : ' disabled aria-disabled="true"' ?>></button></div>
+<?php if (empty($d['ready'])): ?>
+<?= sl_phoneState('alert', 'Messages are not set up yet', 'The message tables could not be created. A developer needs to give the database user the CREATE right once.', [['Communications', sl_route('CommsHub')]], 'warn') ?>
+<?php else: ?>
+<?php if (empty($d['master'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-pause" aria-hidden="true"></i><span>Automatic messages are paused. Status messages still go out from the shipment screens.</span></div><?php endif; ?>
+<div class="mx-seg" role="tablist" aria-label="Kind of message" data-v2-tabs><?php foreach ($groups as $i => $g): ?><button type="button" role="tab" id="<?= h($g['id']) ?>-t" aria-controls="<?= h($g['id']) ?>" aria-selected="<?= $i ? 'false' : 'true' ?>" class="<?= $i ? '' : 'on' ?>"><?= h($short($g['label'])) ?></button><?php endforeach; ?></div>
+<div class="mx-sec"><h2>When to tell customers</h2></div>
+<?php foreach ($groups as $i => $g): ?>
+<section class="mx-card mx-list" id="<?= h($g['id']) ?>" role="tabpanel" aria-labelledby="<?= h($g['id']) ?>-t"<?= $i ? ' hidden' : '' ?>>
+<?php foreach ($g['rows'] as $x): ?>
+<a class="mx-row" href="<?= h($x['href']) ?>"><span class="mx-li"><i class="ic i-<?= h($x['icon']) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($x['label']) ?></b><small><?= h($x['line']) ?></small></span><span class="mx-rr"><?= sl_pill($x['on'] ? 'On' : 'Off', $x['on'] ? 'delivered' : 'plain') ?></span></a>
 <?php endforeach; ?>
 </section>
-<label class="mx-f"><small>Message for</small><div class="mx-fseg"><?php foreach ($d['tabs'] as $t): ?><a class="<?= h($t['cls']) ?>" href="<?= h($t['href']) ?>"<?= $t['cls'] ? ' aria-current="true"' : '' ?>><?= h($t['label']) ?></a><?php endforeach; ?></div></label>
-<section class="mx-card pm-wa"><div class="mx-msg"><p><?= $d['subjectPrev'] !== '' && $d['isEmail'] ? '<b>' . h($d['subjectPrev']) . '</b>' . "\n" : '' ?><?= h($d['bodyPrev'] !== '' ? $d['bodyPrev'] : 'No template linked to this channel yet.') ?></p><small>Preview for <?= h($d['sample']['name']) ?></small></div></section>
-<form id="pm-nc" data-sl-form action="<?= h($ajax) ?>" method="post" data-sl-reload>
-<input type="hidden" name="op" value="save"><input type="hidden" name="event" value="<?= h($cur['key']) ?>"><input type="hidden" name="channel" value="<?= h($d['channel']) ?>">
-<section class="mx-card mx-form">
-<label class="mx-f"><small>Template used</small><span class="pm-sel"><select class="mx-in" name="template_id" onchange="location.href=<?= h(json_encode(sl_url(['event' => $cur['key'], 'channel' => $d['channel']]) . '&tpl=')) ?>+this.value"<?= $canEdit ? '' : ' disabled' ?>><option value="0">— none linked —</option><?php foreach ($d['templates'] as $t): ?><option value="<?= (int) $t['id'] ?>"<?= (int) $t['id'] === (int) $d['templateId'] ? ' selected' : '' ?>><?= h($t['name']) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
-<?php if ($d['isEmail']): ?><label class="mx-f"><small>Subject</small><input class="mx-in" name="subject" value="<?= h($d['subject']) ?>"<?= $canEdit ? '' : ' readonly' ?>></label><?php endif; ?>
-<label class="mx-f"><small>Message<?= $d['bodyIsHtml'] ? ' (HTML)' : '' ?></small><textarea class="mx-in" name="body" rows="6" data-pm-body<?= $canEdit ? '' : ' readonly' ?>><?= h($d['body']) ?></textarea></label>
-<p class="mx-note"><?= h($d['counter']) ?> · <?= h($d['channelNote']) ?></p>
+<?php endforeach; ?>
+<section class="mx-card mx-list">
+<<?= $isAdmin ? 'a class="mx-row" href="' . h($d['settingsUrl']) . '#rules"' : 'div class="mx-row"' ?>><span class="mx-li"><i class="ic i-moon" aria-hidden="true"></i></span><span class="mx-rm"><b>Quiet hours<?= $quiet ? ' ' . h($hr($qs) . ' – ' . $hr($qe)) : '' ?></b><small>Hold messages that are not urgent</small></span><span class="mx-rr"><?= sl_pill($quiet ? 'On' : 'Off', $quiet ? 'delivered' : 'plain') ?></span></<?= $isAdmin ? 'a' : 'div' ?>>
+<a class="mx-row" href="<?= h(sl_route('CommsCustomers')) ?>"><span class="mx-li"><i class="ic i-users" aria-hidden="true"></i></span><span class="mx-rm"><b>Customers choose their channels</b><small>In their own settings. Open one customer to see or change it.</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
 </section>
-<div class="mx-chips"><?php foreach ($d['vars'] as $v): ?><button type="button" data-pm-var="<?= h($v['label']) ?>"><?= h($v['label']) ?></button><?php endforeach; ?></div>
-<?php if ($canEdit): ?><div class="mx-btns"><button class="mx-btn" type="submit"><?= h($d['saveLabel']) ?></button><button class="mx-btn sec" type="button" data-pm-test="<?= h($ajax) ?>" data-p-op="test" data-p-event="<?= h($cur['key']) ?>" data-p-channel="<?= h($d['channel']) ?>">Send me a test</button></div><?php endif; ?>
-</form>
+<?php endif; ?>
 </main>
-<?php $slPhone['scripts'][] = 'dataJs/sl/phone/msg.js'; endif; ?>

@@ -6,6 +6,7 @@
  * changes stay on the website (the masked key is never shown in full).
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
+require_once __DIR__ . '/_desk.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
 $slPhone['scripts'][] = 'dataJs/sl/ai_center.js';
@@ -15,9 +16,14 @@ $unans = count($st['unanswered']);
 $okPct = $total ? (int) round(($total - $unans) / $total * 100) : 0;
 $ideas = array_values(array_filter($d['ideas'], fn($i) => in_array($i['status'] ?? 'new', ['new', 'planned'], true)));
 $king = cdp_kingName();
+$gee = [];
+if (sl_deskPage('csai') !== '') $gee[] = ['message', 'Replies to customers', 'Drafts and answers in support', sl_deskPage('csai')];
+if (sl_deskPage('automations') !== '') $gee[] = ['bolt', 'Automations', 'What the system does by itself', sl_deskPage('automations')];
+$gee[] = ['cpu', 'AI models and voice', 'Which model does what, and how it sounds', 'ai_models.php'];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-centres.css')) ?>">
-<?= sl_phoneTop('AI automation center', $d['providerLabel'] . ' · ' . ($d['configured'] ? 'on' : 'off'), ['back' => 'menu.php'], $d['canManage'] ? sl_phoneIcon('cog', 'Provider settings', 'ai_center.php?view=web#settings') : '') ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-desk.css')) ?>">
+<?= sl_phoneTop('AI automation center', $d['providerLabel'] . ' · ' . ($d['configured'] ? 'on' : 'off'), ['back' => 'menu.php'], sl_deskMore($d['canManage'] ? [['icon' => 'cog', 'label' => 'Provider settings', 'sub' => 'On the full website', 'href' => 'ai_center.php?view=web#settings']] : [])) ?>
 <main class="mx-body">
 <?php if (!$d['configured']): ?>
 <div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><b>Provider not configured.</b> <?= $d['hasKey'] ? 'A key is saved but the assistant is switched off.' : 'No API key is saved.' ?> Nothing here calls a model until a super admin sets it up on the website.</span></div>
@@ -57,5 +63,13 @@ $king = cdp_kingName();
 <?php endforeach; ?>
 </section>
 <?php endif; ?>
-<div class="mx-btns"><a class="mx-btn" href="<?= h(sl_route('StaffAI')) ?>">Ask <?= h($king) ?> anything</a></div>
+<?php require_once CDP_ROOT . '/helpers/sl_phone_tools.php'; if (sl_phoneMayOpen(sl_route('StaffAI'))): ?><div class="mx-btns"><a class="mx-btn" href="<?= h(sl_route('StaffAI')) ?>">Ask <?= h($king) ?> anything</a></div><?php endif; ?>
+<?php if ($gee): ?>
+<?= sl_mxSec($king) ?>
+<section class="mx-card mx-list">
+<?php foreach ($gee as [$gi, $gt, $gs, $gh]): ?>
+<a class="mx-row" href="<?= h($gh) ?>"><span class="mx-li"><i class="ic i-<?= $gi ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($gt) ?></b><small><?= h($gs) ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
+<?php endforeach; ?>
+</section>
+<?php endif; ?>
 </main>

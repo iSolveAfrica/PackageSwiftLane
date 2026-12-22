@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         }
         if (in_array($action,['bank_map','bank_void','rule_auto'],true) && !acc_allowed($user,'accounting_bank')) throw new DomainException('Banking permission is required.');
         $_SESSION['accounting_notice']=acc_dispatch($s,$action,$_POST);
-        header('Location: accounting.php?view='.rawurlencode($view),true,303);exit;
+        header('Location: '.($accBack ?? 'accounting.php?view='.rawurlencode($view)),true,303);exit;   // $accBack: set by expenses_bills.php
     } catch (DomainException | InvalidArgumentException $e) {
         $error=$e->getMessage();
     } catch (Throwable $e) {
@@ -86,5 +86,5 @@ $d=['service'=>$s,'view'=>$view,'pages'=>$pages,'from'=>$from,'to'=>$to,'error'=
 unset($_SESSION['accounting_notice']);
 foreach (['prepare','post','bank','settings'] as $permission) $d['can'][$permission]=acc_allowed($user,'accounting_'.$permission);
 header('Cache-Control: private, no-store');
-sl_render('Accounting', ['id'=>'accounting','title'=>$pages[$view].' · Accounting','board'=>'Accounting',
+sl_render($accRender ?? 'Accounting', ['id'=>'accounting','title'=>$pages[$view].' · Accounting','board'=>'Accounting',
     'accounting_view'=>$view,'wide'=>true,'navCollapsed'=>true,'styles'=>['assets/swiftlane/accounting.css'],'scripts'=>['dataJs/sl/accounting.js']],$d);

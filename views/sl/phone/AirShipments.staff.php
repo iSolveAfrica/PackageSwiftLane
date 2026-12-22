@@ -1,43 +1,65 @@
 <?php
-/** M-Air: Air shipments on a staff phone. $d = views/sl/data/shipments.php sl_airShipmentsData() (GET q, filter, status, page). */
-require_once CDP_ROOT . '/helpers/sl_mx.php';
-$me = sl_phoneMe();
-$slPhone['tab'] = 'Shipments';
-$unread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0', [':u' => (int) $_SESSION['userid']]);
+/**
+ * M-Air: Air shipments on a staff phone. $d = views/sl/data/shipments.php sl_airShipmentsData() (GET q, filter, status, page).
+ * Tap and hold a card (or "Select several") picks shipments for one status change or one rider:
+ * ajax/sl/shipment_action_ajax.php op=status_bulk | driver, the web list's own bulk forms.
+ */
+require_once __DIR__ . '/_e.php';
+require_once CDP_ROOT . '/views/sl/data/track_console.php';
+$slPhone['tab'] = 'Queue';
+$slPhone['scripts'][] = 'dataJs/sl/phone/pick_cards.js';
+$scope = sl_opsScope('a');
+$base = "cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier <> 14 $scope";
+$n = sl_row("SELECT SUM(a.status_courier IN (1,2,4,10)) AS warehouse, SUM(a.status_courier IN (3,5,7,13,28,29,30)) AS transit, SUM(a.status_courier IN (6,32)) AS ready FROM $base");
+// Parcels inside consolidations due in Accra today (their estimated arrival date).
+$land = sl_rows("SELECT CONCAT(c.c_prefix, c.c_no) AS code, COUNT(*) AS n FROM cdb_consolidate c JOIN cdb_consolidate_detail x ON x.consolidate_id = c.consolidate_id JOIN cdb_add_order a ON a.order_id = x.order_id WHERE a.is_deleted = 0 AND c.estimated_eta = CURDATE() AND c.status_courier NOT IN (8,15,21) $scope GROUP BY c.consolidate_id, c.c_prefix, c.c_no");
+$landN = array_sum(array_map(fn($r) => (int) $r->n, $land));
+$money = cdp_financeEnabled() && (!function_exists('cdp_canViewMoney') || cdp_canViewMoney('dashboard'));
+$due = $money ? (float) sl_scalar("SELECT COALESCE(SUM(a.total_order),0) FROM $base AND a.status_invoice IN (2,23) AND a.status_courier <> 21") : 0;
 $m = array_column($d['metrics'], 'v', 'label');
-$cnt = ['all' => $d['all'], 'open' => $m['Open / in progress'] ?? null, 'delivered' => $m['Delivered'] ?? null, 'unpaid' => $d['unpaid'], 'consol' => $m['In consolidations'] ?? null, 'pickup' => null];
-$pages = max(1, (int) ceil($d['count'] / max(1, $d['per'])));
-$keep = array_filter(['q' => $d['q'], 'status' => $d['status'] ?: null, 'period' => $d['period'] !== 'all' ? $d['period'] : null, 'driver' => $d['driver'] ?: null]);
+$url = fn(string $f) => sl_route('AirShipments', array_filter(['q' => $d['q'], 'status' => $d['status'] ?: null, 'period' => $d['period'] !== 'all' ? $d['period'] : null, 'driver' => $d['driver'] ?: null, 'filter' => $f !== 'all' ? $f : null]));
+$tabs = [];
+foreach ([['all', 'All', $d['all']], ['warehouse', 'At warehouse', $n->warehouse ?? 0], ['transit', 'In flight', $n->transit ?? 0], ['customs', 'Customs', $d['customs']], ['ready', 'Ready', $n->ready ?? 0], ['delivered', 'Delivered', null],
+    ['open', 'Open', $m['Open / in progress'] ?? 0], ['unpaid', 'Unpaid', $d['unpaid']], ['consol', 'Consolidated', $m['In consolidations'] ?? 0], ['pickup', 'Pick-ups', null], ['nocarrier', 'No carrier number', $d['noCarrier']]] as [$f, $l, $c]) {
+    if ($f === 'nocarrier' && !$c && $d['filter'] !== $f) continue;
+    $tabs[] = [$l . ($c !== null ? ' ' . sl_num($c) : ''), $url($f), $d['filter'] === $f];
+}
+$lane = sl_tcLanes()['air'];
+$canPick = $d['canSelect'] && ($d['canStatus'] || $d['canAssign']);
+$pickable = $canPick && array_filter($d['rows'], fn($r) => $r['selectable']);
 ?>
-<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-ops.css')) ?>">
-<?= sl_phoneTop('Air shipments', sl_num($d['count']) . ' shown · ' . sl_num($d['month']) . ' this month', ['avatar' => $me['ini'], 'href' => sl_route('Workspace'), 'online' => true], sl_phoneIcon('search', 'Search', sl_route('LockerSearch')) . sl_phoneIcon('bell', 'Notifications', sl_route('Notifications'), $unread)) ?>
+<?= sl_eTopMe('Air shipments') ?>
 <main class="mx-body">
-<form method="get" action="<?= h(sl_route('AirShipments')) ?>" role="search" class="mx-formcontents">
-<?php if ($d['filter'] !== 'all'): ?><input type="hidden" name="filter" value="<?= h($d['filter']) ?>"><?php endif; ?>
-<div class="mx-srch"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q']) ?>" aria-label="Tracking, carrier number, name or locker" placeholder="Tracking, carrier number, name or locker" autocomplete="off" enterkeyhint="search"></label><?php if ($user->cdp_hasPermission(['package_intake', 'add_package'])): ?><a class="mx-ib" href="<?= h(sl_route('PackageIntake')) ?>" aria-label="Scan"><i class="ic i-scan" aria-hidden="true"></i></a><?php endif; ?></div>
-</form>
-<nav class="mx-seg" aria-label="Show">
-<?php foreach ($d['filters'] as $f): $on = $d['filter'] === $f['f']; ?><a class="mx-segl<?= $on ? ' on' : '' ?>" href="<?= h(sl_route('AirShipments', $keep + ($f['f'] === 'all' ? [] : ['filter' => $f['f']]))) ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= h($f['label']) ?><?= isset($cnt[$f['f']]) && $cnt[$f['f']] !== null ? ' ' . sl_num($cnt[$f['f']]) : '' ?></a><?php endforeach; ?>
-</nav>
+<form method="get" action="<?= h(sl_route('AirShipments')) ?>" role="search" class="mx-srch"><?php if ($d['filter'] !== 'all'): ?><input type="hidden" name="filter" value="<?= h($d['filter']) ?>"><?php endif; ?><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q']) ?>" aria-label="Tracking, AWB, name or locker" placeholder="Tracking, AWB, name or locker" autocomplete="off" enterkeyhint="search"></label><?php if ($user->cdp_hasPermission(['package_intake', 'add_package'])): ?><a class="mx-ib" href="<?= h(sl_route('PackageIntake')) ?>" aria-label="Scan"><i class="ic i-scan" aria-hidden="true"></i></a><?php endif; ?></form>
+<?= sl_eSeg($tabs) ?>
 <section class="mx-k c2">
-<a class="mx-kt" href="<?= h(sl_route('AirShipments', ['filter' => 'customs'])) ?>"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-shield" aria-hidden="true"></i></span><small>Held / customs</small></div><b><?= h(sl_num($d['customs'])) ?></b><em class="<?= $d['noCarrier'] ? 'warn' : '' ?>"><?= h(sl_num($d['noCarrier'])) ?> without carrier no.</em></a>
-<a class="mx-kt" href="<?= h(sl_route('AirShipments', ['filter' => 'unpaid'])) ?>"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-receipt" aria-hidden="true"></i></span><small>Unpaid</small></div><b><?= h(sl_num($d['unpaid'])) ?></b><em class="<?= $d['unpaid'] ? 'warn' : '' ?>">awaiting payment</em></a>
+<?= sl_eKpi('plane', 'Lands today', sl_num($landN), ['note' => $land ? $land[0]->code . (count($land) > 1 ? ' and ' . (count($land) - 1) . ' more' : '') : 'no consolidation due', 'href' => sl_route('Consolidations', ['mode' => 'air'])]) ?>
+<?= sl_eKpi('receipt', 'Unpaid', sl_num($d['unpaid']), ['note' => $money && $due > 0 ? sl_money($due) : 'awaiting payment', 'tone' => $d['unpaid'] ? 'warn' : '', 'href' => sl_route('AirShipments', ['filter' => 'unpaid']), 'spark' => sl_eDays("$base AND a.status_invoice IN (2,23) AND a.status_courier <> 21", 'a.order_date')]) ?>
 </section>
 <?php if ($d['rows']): ?>
-<section class="mx-card mx-list">
-<?php foreach ($d['rows'] as $r): ?>
-<a class="mx-row" href="<?= h(sl_route('ShipmentDetail', ['id' => $r['id']])) ?>"><span class="mx-rm"><b><?= h($r['track'] . ' · ' . $r['name']) ?></b><small><?= h(implode(' · ', array_filter([$r['dest'] !== '—' ? $r['dest'] : '', $r['kg'] !== '—' ? $r['kg'] : '', $r['date']]))) ?></small><?php if ($r['orig'] !== ''): ?><small class="mono">Original: <?= h($r['orig']) ?></small><?php endif; ?><small class="mono"><?= h($r['from'] !== '' ? 'Locker ' . $r['from'] : ($r['pay'] . ' · ' . $r['total'])) ?></small></span><span class="mx-rr"><span class="sl-pill <?= h($r['stCls']) ?>"><?= h(ucfirst(strtolower($r['st']))) ?></span></span></a>
-<?php endforeach; ?>
+<section class="sh-list" id="e-cards"<?= $pickable ? ' data-pick-cards' : '' ?>>
+<?php foreach ($d['rows'] as $r):
+    $st = (int) $r['stId'];
+    echo sl_eCard(['href' => sl_route('ShipmentDetail', ['id' => $r['id']]), 'icon' => 'plane', 'trk' => $r['track'], 'name' => $r['name'], 'st' => sl_eSt($r['st']), 'cls' => $r['stCls'],
+        'pct' => in_array($st, [12, 21], true) ? null : (int) round(sl_tcProgress($st, $r['day'], null) * 100), 'lane' => $lane,
+        'meta' => [['box', $r['kg']], ['pin', $r['dest']], $r['orig'] !== '' ? ['file', explode(', ', $r['orig'])[0], 1] : ['key', $r['from'] !== '' ? 'Locker ' . $r['from'] : '', 1], in_array($r['payCls'], ['pending', 'overdue'], true) ? ['receipt', $r['pay'] . ($money ? ' · ' . $r['total'] : '')] : ['', '']],
+        'attrs' => $r['selectable'] ? 'data-pick="' . $r['id'] . '"' : null]);
+endforeach; ?>
 </section>
-<?php if ($pages > 1): ?>
-<div class="mx-btns" style="flex-direction:row">
-<?php if ($d['page'] > 1): ?><a class="mx-btn sec" style="flex:1" href="<?= h(sl_url(['page' => $d['page'] - 1])) ?>">Previous</a><?php endif; ?>
-<?php if ($d['page'] < $pages): ?><a class="mx-btn sec" style="flex:1" href="<?= h(sl_url(['page' => $d['page'] + 1])) ?>">Next</a><?php endif; ?>
-</div>
-<p class="mx-note">Page <?= (int) $d['page'] ?> of <?= (int) $pages ?></p>
-<?php endif; ?>
+<?= sl_ePager((int) $d['count'], (int) $d['per'], (int) $d['page']) ?>
+<?php if ($pickable): ?><p class="mx-note">Tap and hold a card to select several and update them in one go.</p><div class="mx-btns"><button type="button" class="mx-btn sec" data-pick-start>Select several</button></div><?php endif; ?>
 <?php else: ?>
-<?= sl_mxEmpty('plane', 'No shipments here', $d['q'] !== '' ? 'Nothing matches “' . $d['q'] . '”.' : 'Try another filter.', 'Show all', sl_route('AirShipments')) ?>
+<?= sl_phoneState('plane', 'No shipments here', $d['q'] !== '' ? 'Nothing matches “' . $d['q'] . '”.' : 'Nothing is at this stage right now.', [['Show all shipments', sl_route('AirShipments'), 1]]) ?>
 <?php endif; ?>
 </main>
 <?php if ($d['canAdd']): ?><a class="mx-fab" href="<?= h(sl_route('NewShipment')) ?>" aria-label="New shipment"><i class="ic i-plus" aria-hidden="true"></i></a><?php endif; ?>
+<?php if ($pickable): ?>
+<div class="e-pick" id="e-pick" hidden><b aria-live="polite" data-pick-count>0 selected</b><button type="button" class="mx-btn sec" data-pick-stop>Cancel</button><button type="button" class="mx-btn" data-sheet="pick" aria-haspopup="dialog">Update</button></div>
+<?php
+$form = '<div class="v2-shb">';
+if ($d['canStatus']) $form .= '<form class="e-form" data-sl-form data-sl-reload action="ajax/sl/shipment_action_ajax.php" method="post"><input type="hidden" name="op" value="status_bulk"><input type="hidden" name="ids" data-pick-ids>'
+    . sl_eSel('New status', 'status_courier', '<option value="">Choose a status</option>' . sl_eOpts(array_filter($d['statuses'], fn($s) => !cdp_isHandedOver($s->id)), 'mod_style'), true) . '<label class="mx-f"><small>Note for the customer</small><input class="mx-in" name="comments" maxlength="250" placeholder="Optional"></label><button type="submit" class="mx-btn">Update status</button></form>';
+if ($d['canAssign']) $form .= '<form class="e-form" data-sl-form data-sl-reload action="ajax/sl/shipment_action_ajax.php" method="post"><input type="hidden" name="op" value="driver"><input type="hidden" name="ids" data-pick-ids>'
+    . sl_eSel('Rider', 'driver_id', '<option value="">Choose a rider</option>' . implode('', array_map(fn($r) => '<option value="' . (int) $r->id . '">' . h(trim($r->fname . ' ' . $r->lname)) . '</option>', $d['drivers'])), true) . '<button type="submit" class="mx-btn sec">Assign rider</button></form>';
+sl_phoneSheet('pick', 'Update selected', $form . '</div>');
+endif; ?>

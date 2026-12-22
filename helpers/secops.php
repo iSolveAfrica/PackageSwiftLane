@@ -196,10 +196,16 @@ function sl_shieldBoards(): array
     return $b;
 }
 
-/** The Shield view id of a board ('p-' + its menu key), or '' when the board is not in the Shield. */
+/**
+ * The Shield view id of a board ('p-' + its menu key), or '' when the board is not in the Shield.
+ * On a phone always '': the Shield is a computer page, so there every developer page opens as its own phone
+ * screen (sl_render still asks for the password of the protected area).
+ */
 function sl_shieldViewOf(string $board): string
 {
     static $map = null;
+    require_once __DIR__ . '/sl_device.php';
+    if (sl_isPhone()) return '';
     if ($map === null) {
         $map = [];
         foreach (sl_secopsMenu(true) as [$group, $items]) foreach ($items as $it) if ($it[2] !== 'DevConsole') $map[$it[2]] = 'p-' . $it[0];

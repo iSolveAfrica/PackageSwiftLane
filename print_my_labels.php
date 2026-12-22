@@ -1,7 +1,7 @@
 <?php
 /**
  * Print labels for several parcels at once, air and sea mixed (customer batch printing, my_print.php).
- * ?items=a12,p5 (or items[]=...) · &size=46|12 · &copies=1..10. Max 100 parcels.
+ * ?items=a12,p5 (or items[]=...) · &size=46|12 · &copies=1..10 · &nophone=1. Max 100 parcels.
  * Customers get only their own parcels (sl_labelFor scope); staff need print_label.
  */
 require_once 'loader.php';
@@ -17,6 +17,7 @@ if (is_array($_GET['items'] ?? null)) $_GET['items'] = sl_printItemsQuery($items
 $opt = sl_labelOptions();
 $size = (string) ($_GET['size'] ?? ($opt['big']['size'] === '12' ? '12' : '46')) === '12' ? '12' : '46';
 $d = sl_printBatchLabels($items, $size);
+if (!empty($_GET['nophone'])) $d['o']['phone'] = 0; // the person printing left the phone number off these copies
 if ($d['labels']) {
     cdp_activityLogDocument();
     $done = [];

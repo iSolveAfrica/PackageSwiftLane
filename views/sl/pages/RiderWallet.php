@@ -6,8 +6,9 @@
  * "cash on hand" block is left out.
  */
 if (!isset($d)) { $d = []; }
+$ph = !empty($GLOBALS['slRmPhone']);
 $ajax = 'ajax/sl/rider_app_ajax.php';
-echo sl_rmOpen('Wallet', 'Paid by the office', ['back' => sl_route('RiderEarnings')], $d['isRider'] ? sl_mxIcon('message', 'Help and contact', sl_route('RiderChat')) : '', true);
+echo sl_rmOpen('Wallet', 'Paid by the office', ['back' => sl_route('RiderEarnings')], $d['isRider'] ? ($ph ? sl_mxIcon('chart', 'Earnings by week', sl_route('RiderEarnings')) . sl_mxIcon('help', 'Help and contact', sl_route('RiderChat')) : sl_mxIcon('message', 'Help and contact', sl_route('RiderChat'))) : '', true);
 if (!$d['isRider']) { echo sl_rmNotRider(), sl_rmClose(); return; }
 $a = $d['account'];
 $o = $d['open'];
@@ -21,7 +22,7 @@ $o = $d['open'];
 <section class="mx-k c2">
   <?= sl_mxKpi('trend', 'Earned in total', $d['earned'], 'Your share of finished trips') ?>
   <?= sl_mxKpi('check', 'Paid in total', $d['paid'], 'Settlements and payouts') ?>
-  <?= sl_mxKpi('calendar', 'Paid this month', $d['paidMonth'], $d['paidMonthN'] . ($d['paidMonthN'] === 1 ? ' payment' : ' payments'), $d['paidMonthN'] ? 'up' : '') ?>
+  <?= sl_rmKpi('calendar', 'Paid this month', $d['paidMonth'], $d['paidMonthN'] . ($d['paidMonthN'] === 1 ? ' payment' : ' payments'), $d['paidMonthN'] ? 'up' : '', $d['paidSeries']) ?>
   <?= sl_mxKpi('clock', 'Payout request', $o ? $o['amount'] : 'None', $o ? $o['label'] : 'Nothing waiting', $o ? 'warn' : '') ?>
 </section>
 <?php if (!$d['ready']): ?>
@@ -41,7 +42,7 @@ $o = $d['open'];
   <label class="mx-f"><small>Amount<?= $d['symbol'] !== '' ? ' (' . h($d['symbol']) . ')' : '' ?></small><input class="mx-in rm-amount" id="rm-amount" name="amount" inputmode="decimal" autocomplete="off" required value="<?= h($d['availableInput']) ?>" aria-describedby="rm-amount-help"></label>
   <?php if (count($d['chips']) > 1): ?><div class="rc-chips" data-mx-pick="#rm-amount" role="group" aria-label="Quick amounts"><?php foreach ($d['chips'] as $i => $c): ?><button type="button" class="rc-chip<?= $i === 0 ? ' on' : '' ?>" data-value="<?= h($c['v']) ?>" aria-pressed="<?= $i === 0 ? 'true' : 'false' ?>"><?= h($c['l']) ?></button><?php endforeach; ?></div><?php endif; ?>
   <label class="mx-f"><small>Note to the office (optional)</small><input class="mx-in" name="note" maxlength="255" placeholder="For example: please pay before Friday"></label>
-  <div class="rc-to"><span class="rc-momo"><i class="ic i-<?= $a['method'] === 'bank' ? 'card' : ($a['method'] === 'cash' ? 'dollar' : 'phone') ?>" aria-hidden="true"></i></span><span class="mx-rm"><?php if ($a['set']): ?><b><?= h($a['label'] . ($a['provider'] !== '' ? ' · ' . $a['provider'] : '') . ($a['masked'] !== '' ? ' · ' . $a['masked'] : '')) ?></b><small><?= h($a['name'] !== '' ? $a['name'] : 'Collect from the office') ?></small><?php else: ?><b>No payout account saved</b><small><a class="mx-lnk" href="<?= h(sl_route('RiderAccount')) ?>#payout">Add one in Account</a> so the office knows where to pay</small><?php endif; ?></span></div>
+  <div class="rc-to"><span class="rc-momo"><i class="ic i-<?= $a['method'] === 'bank' ? 'card' : ($a['method'] === 'cash' ? 'dollar' : 'phone') ?>" aria-hidden="true"></i></span><span class="mx-rm"><?php if ($a['set']): ?><b><?= h($a['label'] . ($a['provider'] !== '' ? ' · ' . $a['provider'] : '') . ($a['masked'] !== '' ? ' · ' . $a['masked'] : '')) ?></b><small><?= h($a['name'] !== '' ? $a['name'] : 'Collect from the office') ?></small><?php else: ?><b>No payout account saved</b><small><?php if ($ph): ?>Add one below so the office knows where to pay<?php else: ?><a class="mx-lnk" href="<?= h(sl_route('RiderAccount')) ?>#payout">Add one in Account</a> so the office knows where to pay<?php endif; ?></small><?php endif; ?></span></div>
   <button type="submit" class="mx-btn rs-amb"><i class="ic ic-sm i-send" aria-hidden="true"></i>Send payout request</button>
   <p class="mx-note" id="rm-amount-help">This sends a request to the office. No money moves automatically: staff pay you and mark it paid.</p>
 </form></section>
@@ -64,7 +65,8 @@ $o = $d['open'];
 <?php else: ?>
 <?= sl_mxEmpty('download', 'No payouts yet', 'Settlements the office records and your payout requests are listed here.') ?>
 <?php endif; ?>
-<div class="mx-ban info"><i class="ic ic-sm i-shield" aria-hidden="true"></i><span>Money question? <a class="mx-lnk" href="<?= h(sl_route('RiderChat')) ?>">Contact the office</a>. Nobody from the office will ever ask for your mobile money PIN.</span></div>
+<div class="mx-ban info"><i class="ic ic-sm i-shield" aria-hidden="true"></i><span>Money question? <?php if (!$ph): ?><a class="mx-lnk" href="<?= h(sl_route('RiderChat')) ?>">Contact the office</a>. <?php else: ?>Ask the office. <?php endif; ?>Nobody from the office will ever ask for your mobile money PIN.</span></div>
+<?php if ($ph): ?><div class="mx-btns"><a class="mx-btn sec" href="<?= h(sl_route('RiderChat')) ?>"><i class="ic ic-sm i-message" aria-hidden="true"></i>Contact the office</a></div><?php endif; ?>
 </div>
 </div>
 <?= sl_rmClose() ?>

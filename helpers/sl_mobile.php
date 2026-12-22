@@ -31,10 +31,18 @@ function sl_mobileLinks($user): array
     ];
     if (sl_mobileRole() !== 'customer') {
         if (sl_bodyRole() !== 'staff') return [];
-        // Staff on a phone: the artifact's tab bar (Home, Shipments, Inbox, Assistant, Panels), same as helpers/sl_phone.php.
-        require_once __DIR__ . '/sl_phone.php';
-        $links = array_map(fn($t) => [$t[0], $t[1], $t[2]], sl_phoneTabs('staff'));
-        return $links;
+        // Staff on a phone: the artifact's tab bar (Home, Shipments, Inbox, Assistant, Panels).
+        // The web pages keep this bar for narrow windows and tablets; the phone app has its own (sl_phoneTabs()).
+        require_once __DIR__ . '/sl_nav.php';
+        $can = fn($p) => isset($user) && $user->cdp_hasPermission($p);
+        $nav = fn($k) => function_exists('sl_navAllowed') && sl_navAllowed($k, []);
+        return [
+            ['Home', 'grid', sl_route('Main')],
+            $can('view_shipment_list') ? ['Shipments', 'plane', sl_route('AirShipments')] : ['Search', 'search', sl_route('LockerSearch')],
+            $nav('cs:agent') ? ['Inbox', 'ticket', sl_route('CsInbox')] : ($nav('ops:staff') ? ['Inbox', 'message', sl_route('CommsInbox')] : ['Alerts', 'bell', sl_route('Notifications')]),
+            $nav('ai:use') ? ['Assistant', 'spark', sl_route('StaffAI')] : ['Scan', 'scan', $can(['package_intake', 'add_package']) ? sl_route('PackageIntake') : sl_route('LockerSearch')],
+            ['Panels', 'layers', sl_route('ControlPanels')],
+        ];
     }
     // Customer app (design: M-CHome tab bar): Home, Parcels, Track raised in the middle, Bills (or Support when
     // finance is off), then the full menu, which also holds the account, pickup codes and settings.

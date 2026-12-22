@@ -7,11 +7,12 @@
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 $slPhone['scripts'][] = 'dataJs/sl/cs_common.js';
 $slPhone['scripts'][] = 'dataJs/sl/phone/cs_desk.js';
+include_once __DIR__ . '/_cs_more.php';
 $admin = !empty($d['isAdmin']);
 $free = array_values(array_filter($d['templates'], fn($t) => !$t['added']));
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-desk.css')) ?>">
-<?= sl_phoneTop('Ticket rules', '', ['back' => sl_route('CsInbox')], sl_phoneIcon('cog', 'Support settings', sl_route('CsChannels'))) ?>
+<?= sl_phoneTop('Ticket rules', '', ['back' => sl_route('CsInbox')], cs_more('CsRules')) ?>
 <main class="mx-body">
 <?php if ($d['rules']): ?>
 <section class="mx-card mx-list">
@@ -24,13 +25,11 @@ $free = array_values(array_filter($d['templates'], fn($t) => !$t['added']));
 <?php else: ?>
 <?= sl_mxEmpty('filter', 'Helpdesk not installed', 'Ask an administrator to run the support migration.') ?>
 <?php endif; ?>
-<?php if ($admin && $d['ready']): ?><div class="mx-btns"><button type="button" class="mx-btn" data-sl-open="pd-tpl">New rule</button></div><?php endif; ?>
+<?php if ($admin && $d['ready']): ?><div class="mx-btns"><button type="button" class="mx-btn" data-sheet="pd-tpl" aria-haspopup="dialog">New rule</button></div><?php endif; ?>
 </main>
 <?php if ($admin && $d['ready']): ?>
-<div class="sl-dialog pd-sheet" id="pd-tpl" hidden><div role="dialog" aria-label="New rule">
-<h2>New rule from a template</h2><p class="pd-note">Each template is added ready to use; change its details on the computer.</p>
-<?php if ($free): ?><section class="mx-card mx-list"><?php foreach ($free as $tp): ?><button type="button" class="mx-row" style="width:100%;background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer" data-cs-action="rule_template" data-cs-url="ajax/support/admin_ajax.php" data-p-key="<?= h($tp['key']) ?>" data-cs-reload><span class="mx-li"><i class="ic <?= h($tp['icon']) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($tp['name']) ?></b><small><?= h($tp['sub']) ?></small></span><i class="ic ic-sm mx-ch i-plus" aria-hidden="true"></i></button><?php endforeach; ?></section>
-<?php else: ?><?= sl_mxEmpty('check', 'Every template is added', 'Build a custom rule on the computer.') ?><?php endif; ?>
-<button type="button" class="mx-btn sec" data-sl-close>Cancel</button>
-</div></div>
+<?php ob_start(); ?><div class="v2-shb"><p class="pd-note">A ready-made rule is added switched off. Switch it on when it is right for you.</p>
+<?php if ($free): ?><section class="mx-card mx-list"><?php foreach ($free as $tp): ?><button type="button" class="mx-row pd-rowb" data-cs-action="rule_template" data-cs-url="ajax/support/admin_ajax.php" data-p-key="<?= h($tp['key']) ?>" data-cs-reload><span class="mx-li"><i class="ic <?= h($tp['icon']) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($tp['name']) ?></b><small class="pd-wrap"><?= h($tp['sub']) ?></small></span><i class="ic ic-sm mx-ch i-plus" aria-hidden="true"></i></button><?php endforeach; ?></section>
+<?php else: ?><p class="mx-note">Every ready-made rule is added.</p><?php endif; ?>
+<a class="mx-btn sec" href="<?= h(sl_url(['view' => 'web'])) ?>">Build my own rule</a></div><?php sl_phoneSheet('pd-tpl', 'New rule', ob_get_clean()); ?>
 <?php endif; ?>

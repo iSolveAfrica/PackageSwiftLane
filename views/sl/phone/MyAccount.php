@@ -3,6 +3,7 @@
  * M-CMyAccount "My account": the customer's overview (my_account.php). $d['home'] = sl_userHomeData() plus the
  * extras my_account.php adds (money this year, favourite route, open requests). The full menu is customer_menu.php.
  */
+require_once __DIR__ . '/_cmore.php';
 $slPhone['tab'] = 'Menu';
 $hm = (array) ($d['home'] ?? []);
 $fin = !empty($hm['finance']);
@@ -20,24 +21,30 @@ $filters = ['' => 'All', 'parcel' => 'Parcels', 'money' => 'Money', 'msg' => 'Me
 $rows = (array) ($hm['rows'] ?? []);
 $billedY = (float) ($hm['billedYear'] ?? 0); $paidY = (float) ($hm['paidYear'] ?? 0); $owedY = (float) ($hm['owedYear'] ?? 0);
 $paidPct = sl_pct($paidY, max(1, $billedY)); $owedPct = min(100 - $paidPct, sl_pct($owedY, max(1, $billedY)));
+$since = $mv($hm['since'] ?? $d['since']);
+if (preg_match('/^[A-Za-z]+ \d{4}$/', (string) $since)) $since = date('M Y', strtotime('1 ' . $since));   // "September 2026" does not fit its third of the card
 $cmShare = 'My account · ' . $d['name'];
+$ap = fn(string $v, string $cls, string $l, string $s): string => '<button type="button" class="ap-o" role="radio" aria-checked="false" data-v2-theme-set="' . $v . '"><span class="ap-ph ' . $cls . '" aria-hidden="true"><i></i><i></i><i></i><em></em></span><b>' . $l . '</b><small>' . $s . '</small></button>';
+sl_phoneSheet('appearance', 'Appearance', '<div class="v2-shb"><p class="mx-note">Pick how the app looks on this phone. The change applies to every screen at once.</p><section class="ap-pick" role="radiogroup" aria-label="Appearance">'
+    . $ap('light', 'lt', 'Light', 'Warm paper') . $ap('dark', 'dk2', 'Dark', 'Easy at night') . $ap('auto', 'au', 'Match phone', 'Follows the phone setting') . '</section></div>');
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-cust.css')) ?>">
-<?= sl_phoneTop('My account', $locker !== '' ? 'Locker ' . $locker : '', ['back' => 'customer_menu.php'], '<a class="mx-ib" href="#more" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></a>') ?>
+<?= sl_phoneTop('My account', $locker !== '' ? 'Locker ' . $locker : '', ['back' => 'customer_menu.php'], sl_custMore($cmShare)) ?>
 <main class="mx-body">
+<button type="button" class="mx-card mx-row" data-sheet="appearance" aria-haspopup="dialog"><span class="mx-li"><i class="ic i-moon" aria-hidden="true"></i></span><span class="mx-rm"><b>Appearance</b><small>Light, dark or match the phone</small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></button>
 <h2 class="b3-hl">Welcome back,<span><?= h(sl_phoneMe()['first'] ?: $d['name']) ?>.</span></h2>
 <p class="b3-lede"><?php if ($locker !== ''): ?>Locker <b class="mono"><?= h($locker) ?></b> · <?php endif; ?><?= h(date('F Y')) ?></p>
 <div class="b3-pl"><?php if ($fin): ?><a href="<?= h(sl_route('MyBills')) ?>"><i class="ic ic-sm i-receipt" aria-hidden="true"></i>My bills</a><?php endif; ?><a href="<?= h(sl_route('LiveTracking')) ?>"><i class="ic ic-sm i-route" aria-hidden="true"></i>Track</a><?php if (!empty($hm['canPrealert'])): ?><a href="prealert_add.php"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New pre-alert</a><?php endif; ?></div>
 <section class="b3-kp">
 <a class="" href="<?= h(sl_route('MyParcels')) ?>"><b><?= (int) ($hm['month'] ?? 0) ?></b><small>Shipments</small><em><?php $dm = (int) ($hm['month'] ?? 0) - (int) ($hm['prevMonth'] ?? 0); echo $dm === 0 ? 'same as ' : ($dm > 0 ? '↑ ' . $dm . ' vs ' : '↓ ' . abs($dm) . ' vs '), h(date('M', strtotime('first day of last month'))); ?></em></a>
-<a class="" href="<?= h(sl_route('MyParcels')) ?>"><b><?= h(($hm['monthKg'] ?? '0') . ' ' . $kg) ?></b><small>Weight</small><em>this month</em></a>
+<a class="" href="<?= h(sl_route('MyParcels')) ?>"><b><?= h((string) ($hm['monthKg'] ?? '0')) ?></b><small>Weight, <?= h($kg) ?></small><em>this month</em></a>
 <a class="<?= (int) ($hm['ready'] ?? 0) > 0 ? 'ok' : '' ?>" href="<?= h(sl_route('PickupCodes')) ?>"><b><?= (int) ($hm['atWh'] ?? 0) ?> / <?= (int) ($hm['ready'] ?? 0) ?></b><small>Hub / ready</small><em><?= (int) ($hm['ready'] ?? 0) > 0 ? 'Bring ID' : 'Nothing waiting' ?></em></a>
 <?php if ($fin): ?><a class="<?= (int) ($hm['dueN'] ?? 0) > 0 ? 'warn' : '' ?>" href="<?= h(sl_route('MyBills')) ?>"><b><?= h($hm['dueMoney'] ?? $money(0)) ?></b><small>Balance due</small><em><?= (int) ($hm['dueN'] ?? 0) ?> bill<?= (int) ($hm['dueN'] ?? 0) === 1 ? '' : 's' ?></em></a>
 <?php else: ?><a class="" href="<?= h(sl_route('MyParcels')) ?>"><b><?= (int) ($hm['delivered'] ?? 0) ?></b><small>Delivered</small><em>all time</em></a><?php endif; ?>
 </section>
-<section class="b3-cd b3-pc"><div class="b3-pch"><span class="b3-av lg"<?= !empty($hm['avatar']) ? ' style="background-image:url(\'' . h($hm['avatar']) . '\');background-size:cover;color:transparent"' : '' ?>><?= h($d['ini']) ?></span><span class="mx-rm"><b><?= h($d['name']) ?></b><small><?= h($mv($hm['email'] ?? $d['email'])) ?></small><span class="b3-me2"><?php if (!empty($hm['idVerified'])): ?><span class="b3-st ok">ID verified</span><?php else: ?><a class="b3-st am" href="<?= h(sl_route('AccountSecurity')) ?>">Add your ID</a><?php endif; ?></span></span><span class="b3-ring" style="width:64px;height:64px" role="img" aria-label="Profile <?= $complete ?>% complete"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--active)" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="#161615" stroke-width="6" stroke-linecap="round" stroke-dasharray="<?= $dash ?> 163.4" transform="rotate(-90 32 32)"/></svg><b><?= $complete ?>%</b></span></div>
-<div class="b3-pcf"><span><small>Member since</small><b><?= h($mv($hm['since'] ?? $d['since'])) ?></b></span><span><small>Last active</small><b><?= h($mv($hm['lastLogin'] ?? '')) ?></b></span><span><small>Last shipment</small><b><?= h($mv($hm['lastShip'] ?? '')) ?></b></span></div>
-<div class="b3-pl"><a href="support.php"><i class="ic ic-sm i-message" aria-hidden="true"></i>Message us</a><a href="<?= h(sl_route('UserHome')) ?>"><i class="ic ic-sm i-image" aria-hidden="true"></i>Photo and name</a><a href="<?= h(sl_route('AccountSecurity')) ?>"><i class="ic ic-sm i-lock" aria-hidden="true"></i>Password</a></div></section>
+<section class="b3-cd b3-pc"><div class="b3-pch"><span class="b3-av lg"<?= !empty($hm['avatar']) ? ' style="background-image:url(\'' . h($hm['avatar']) . '\');background-size:cover;color:transparent"' : '' ?>><?= h($d['ini']) ?></span><span class="mx-rm"><b><?= h($d['name']) ?></b><small><?= h($mv($hm['email'] ?? $d['email'])) ?></small><span class="b3-me2"><?php if (!empty($hm['idVerified'])): ?><span class="b3-st ok">ID verified</span><?php else: ?><a class="b3-st am" href="<?= h(sl_route('AccountSecurity')) ?>">Add your ID</a><?php endif; ?></span></span><span class="b3-ring" style="width:64px;height:64px" role="img" aria-label="Profile <?= $complete ?>% complete"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--active)" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="<?= $dash ?> 163.4" transform="rotate(-90 32 32)"/></svg><b><?= $complete ?>%</b></span></div>
+<div class="b3-pcf"><span><small>Member since</small><b><?= h($since) ?></b></span><span><small>Last active</small><b><?= h($mv($hm['lastLogin'] ?? '')) ?></b></span><span><small>Last shipment</small><b><?= h($mv($hm['lastShip'] ?? '')) ?></b></span></div>
+<div class="b3-pl"><a href="support.php"><i class="ic ic-sm i-message" aria-hidden="true"></i>Message us</a><a href="my_photo.php"><i class="ic ic-sm i-image" aria-hidden="true"></i>Photo and name</a><a href="<?= h(sl_route('AccountSecurity')) ?>"><i class="ic ic-sm i-lock" aria-hidden="true"></i>Password</a></div></section>
 <div class="mx-sec"><h2>My details</h2><a href="customers_profile_edit.php?edit=1">Edit</a></div>
 <section class="mx-card mx-kv">
 <div><span><i class="ic ic-sm i-key" aria-hidden="true"></i>Locker</span><b class="mono"><?= h($mv($locker)) ?></b></div>
@@ -75,5 +82,4 @@ $cmShare = 'My account · ' . $d['name'];
 <?php foreach (array_slice($rows, 0, 5) as $r): ?>
 <a class="b3-tr" href="<?= h($r['href']) ?>"><span class="mono"><?= h($r['id']) ?></span><span><?= h($r['from'] !== '—' ? $r['from'] : $r['mode'] . ' · ' . $r['w']) ?></span><span><span class="b3-st <?= h($r['cls'] === 'delivered' ? 'ok' : ($r['cls'] === 'overdue' ? 'bad' : ($r['cls'] === 'transit' ? 'air' : ''))) ?>"><?= h($r['st']) ?></span></span></a>
 <?php endforeach; if (!$rows): ?><div class="b3-tr"><span class="mut" style="grid-column:1/-1">No shipments yet.</span></div><?php endif; ?></section>
-<?php include __DIR__ . '/_cmore.php'; ?>
 </main>

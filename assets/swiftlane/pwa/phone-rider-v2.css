@@ -1,0 +1,75 @@
+/* Rider app on the phone, version 2: sizes and small layouts the phone kit has no class for (phone templates only, never the web pages). */
+.mx.rs-r .mx-sec a,.mx.rs-r .mx-sec button.mx-lnk{min-height:44px;display:inline-flex;align-items:center;min-width:44px;justify-content:flex-end;margin:-8px 0}
+.mx.rs-r a.rs-dd{min-height:44px}
+.mx.rs-r span.rs-dd{height:28px;cursor:default}
+.mx.rs-r .rs-vs{min-height:44px;color:inherit}
+.mx.rs-r .rs-vs .rs-go{display:grid;width:32px;height:32px}
+.mx.rs-r a.mx-rm{min-height:44px;justify-content:center;color:inherit}
+.mx.rs-r .mx-mctl .mx-ib{width:44px;height:44px}
+.mx.rs-r .rs-bar:nth-child(-n+3) .rs-tip{right:auto;left:-14px}
+.mx.rs-r .rs-cols>span.rs-bar{display:flex}
+.mx.rs-r .rs-cols>span.rs-bar>span{display:block}
+.mx.rs-r .rs-hl{overflow-wrap:anywhere}
+.mx.rs-r .ra-ns em{max-width:96px;text-align:right}
+.mx.rs-r .mx-kt>em{white-space:normal}
+.mx.rs-r .ro-stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+.mx.rs-r .ro-stack[hidden],.mx.rs-r .ro-find[hidden],.mx.rs-r .ro-out,.mx.rs-r [data-v2-item][hidden],.mx.rs-r .mx-ib b[hidden]{display:none}
+.mx.rs-r .ra-sw2 button{min-height:44px;border:0;border-radius:12px;background:transparent;font:500 calc(14px*var(--ts,1)) var(--font);color:var(--ink-2);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.mx.rs-r .ra-sw2 button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 4px rgba(22,22,21,.1)}
+.mx.rs-r .ro-find{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted)}
+.mx.rs-r .ro-find input{flex:1;min-width:0;min-height:44px;border:0;background:none;outline:0;font:16px var(--font);color:var(--ink)}
+.mx.rs-r .ro-find:focus-within{border-color:var(--ink)}
+.mx.rs-r .v2-shb.ro-stack{gap:14px}
+.mx.rs-r .ro-code input{letter-spacing:0;text-transform:none}
+.mx.rs-r .rs-tl em{max-width:120px;overflow-wrap:anywhere}
+.mx.rs-r .ro-live{position:absolute;inset:0;height:auto;min-height:0;border:0;border-radius:0}
+.mx.rs-r .ro-map{position:relative}
+.mx.rs-r .slrm{--slrm-bg:var(--active);--slrm-grid:var(--line)}
+.mx.rs-r .rs-mtop .slrm-note{display:none}
+.mx.rs-r .rs-mtop .leaflet-control-container .leaflet-control-zoom{display:none}
+.mx.rs-r .rs-fh,.mx.rs-r .rs-mtag,.mx.rs-r .rs-mtop .mx-mctl{z-index:500}
+.mx.rs-r .rs-mtop{isolation:isolate;z-index:0}
+.mx.rs-r .rs-sheet{z-index:1;position:relative}
+.mx.rs-r .rs-oid span{white-space:normal;flex-wrap:wrap;overflow-wrap:anywhere}
+.mx.rs-r .rs-oid .rs-st{white-space:nowrap;flex:none}
+.mx.rs-r .mx-foot{padding:10px 16px 26px}
+.mx.rs-r .mx-foot .ra-ofoot{width:100%}
+.mx.rs-r .mx-k .mx-kt>b{font-size:calc(18px*min(var(--ts,1),1.4));white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+.mx.rs-r .rr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mx.rs-r .ro-s3{grid-template-columns:repeat(3,1fr)}
+.mx.rs-r .rb-codew .ro-in{margin-top:8px}
+.mx.rs-r .ro-share{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}
+.mx.rs-r .ro-share .mx-rm{min-width:150px}
+.mx.rs-r .ro-share .mx-btn{width:auto;padding:0 16px;min-height:44px;font-size:calc(13px*var(--ts,1))}
+.mx.rs-r .ro-share small{white-space:normal}
+/* one known point and no map tiles: the grid with the pin in the middle */
+.mx.rs-r .ro-live.one[data-map-provider=schematic] .slrm-svg{display:none}
+.mx.rs-r .ro-live.one[data-map-provider=schematic] .slrm-host{background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/28px 28px}
+.mx.rs-r .ro-live.one[data-map-provider=schematic]::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border-radius:50%;background:radial-gradient(circle,#fff 0 4px,transparent 5px),var(--brand);border:3px solid #fff;box-shadow:0 0 0 8px color-mix(in srgb,var(--brand) 18%,transparent)}
+.mx.rs-r .v2-res[hidden],.mx.rs-r .v2-rest[hidden],.mx.rs-r .mxp-col[hidden],.mx.rs-r [data-rm-tool][hidden],.mx.rs-r [data-rm-pinned][hidden]{display:none}
+.mx.rs-r button.rm-app{width:100%;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.mx.rs-r .rd-sw button{min-height:44px}
+.mx.rs-r .rm-msg>summary{display:flex;align-items:center;gap:8px;min-height:44px;font-size:calc(13px*var(--ts,1));font-weight:500;cursor:pointer;list-style:none}
+.mx.rs-r .rm-msg>summary::-webkit-details-marker{display:none}
+.mx.rs-r .rm-msg>summary .i-down{margin-left:auto;color:var(--muted)}
+.mx.rs-r .rm-msg[open]>summary .i-down{transform:rotate(180deg)}
+.mx.rs-r .rm-msg .rd-qrs{flex-wrap:nowrap;overflow-x:auto;margin:0 -4px;padding:2px 4px;scrollbar-width:none}
+.mx.rs-r .rm-msg a.rd-qr{white-space:nowrap;min-height:44px}
+.mx.rs-r .rm-msg .mx-note{display:block;margin:8px 0}
+.mx.rs-r .rd-pf .mx-rm small{display:flex;align-items:center;gap:5px;white-space:normal}
+.mx.rs-r .mx-kv span>.ic{color:var(--muted);margin-right:8px;flex:none}
+.mx.rs-r .mx-kv span:has(>.ic){display:inline-flex;align-items:center}
+.mx.rs-r .rm-days{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
+.mx.rs-r .rm-days .rc-day{flex:0 0 48px}
+.mx.rs-r .rc-wk>span.mx-ib{flex:0 0 44px;display:grid;place-items:center}
+.mx.rs-r .rs-ov{white-space:normal;overflow-wrap:anywhere;font-size:calc(22px*min(var(--ts,1),1.3));line-height:1.15}
+.mx.rs-r button.rc-chip,.mx.rs-r .rm-seg button{min-height:44px}
+/* readable text on the rider cards */
+body.mx-page .mx.rs-r .rs-hl span{color:var(--muted)}
+body.mx-page .mx.rs-r .ra-ns li.done .ra-n{color:#06281B}
+
+/* narrow phones: a tile label or amount wraps instead of being cut */
+@media(max-width:380px){body.mx-page .mx .mx-kh small{white-space:normal;overflow:visible;overflow-wrap:anywhere;letter-spacing:.02em;line-height:1.2}}
+
+/* one very long word in a detail line breaks instead of leaving the card */
+body.mx-page .mx .mx-kv>div>b{min-width:0;overflow-wrap:anywhere}

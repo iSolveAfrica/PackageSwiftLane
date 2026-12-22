@@ -14,11 +14,10 @@ if (function_exists('sl_userIs') && sl_userIs('client')) {
         $slPhoneBody = preg_match('/<main\b[^>]*\bmx-body\b[^>]*>/', $slPhoneBody) ? preg_replace('/(<main\b[^>]*\bmx-body\b[^>]*>)/', '$1' . str_replace(['\\', '$'], ['\\\\', '\\$'], $slPromo), $slPhoneBody, 1) : $slPromo . $slPhoneBody;
     }
 }
-$slNav = $slPhone['nav'] !== '' ? $slPhone['nav'] : sl_phoneNavFor();
+$slNav = $slPhone['nav'] !== '' ? $slPhone['nav'] : sl_phoneTabSetFor();
+if ($slNav === 'staff') $slNav = sl_phoneTabSetFor(); // administrators keep the management bar on staff screens
 $slCls = trim('mx ' . $slPhone['cls'] . ($slNav === 'dev' ? ' dk' : '') . ($slNav === 'rider' && strpos($slPhone['cls'], 'rs-r') === false ? ' rs-r' : ''));
 ?>
-<div class="<?= h($slCls) ?>" id="sl-app"><?= $slPhoneBody ?><?= $slNav !== 'none' ? sl_phoneNav($slNav, (string) $slPhone['tab']) : '' ?></div>
-<?php include CDP_ROOT . '/views/sl/inc/app_install.php'; ?>
 <?php
 // AI on the phone screens, as on the web pages: staff with AI access get "Ask Mr. GEE" about the screen they are on
 // (views/sl/inc/ai_page.php); customers get Mr. GEE, the customer care chat (views/sl/inc/king_chat.php), except on
@@ -32,19 +31,30 @@ if ($slIsClient && $slNav !== 'none' && sl_self() !== 'support.php' && ($slPhone
     require_once CDP_ROOT . '/helpers/support.php';
     $slPhoneKing = function_exists('cdp_csIsCustomer') && cdp_csIsCustomer($user);
 }
+?>
+<?php
+// "Offline" strip: shown by dataJs/sl/phone/v2.js only while the phone has no connection.
+$slNet = $slSignedIn ? '<div class="v2-net" role="status"><i class="ic ic-sm i-cloud" aria-hidden="true"></i><a href="sync.php">No connection. Showing what was last loaded</a><button type="button" data-v2-retry><b>Try again</b></button></div>' : '';
+if ($slNet !== '') $slPhoneBody = preg_replace('/(<main\b)/', str_replace(['\\', '$'], ['\\\\', '\\$'], $slNet) . '$1', $slPhoneBody, 1);
+$slMoreAi = $slPhoneAi && isset($GLOBALS['slPhoneMore']);
+?>
+<div class="<?= h($slCls) ?>" id="sl-app"<?= $slNav === 'dev' ? ' data-force-dark' : '' ?>><script>(function(e,d){try{if(d.classList.contains('sl-dark'))e.classList.add('dk');var g=function(k){return localStorage.getItem('sl-pf-'+k)},t=g('ts');if(/^(130|160|200)$/.test(t||''))e.className+=' tsx ts'+t;if(g('mo')==='off')e.classList.add('mo-off');if(g('gl')==='on')e.classList.add('glare')}catch(x){}})(document.getElementById('sl-app'),document.documentElement)</script><?= $slPhoneBody ?><?= $slNav !== 'none' ? sl_phoneNav($slNav, (string) $slPhone['tab']) : '' ?><?= sl_phoneSheetsHtml($slMoreAi) ?></div>
+<?php include CDP_ROOT . '/views/sl/inc/app_install.php'; ?>
+<?php
 if ($slPhoneAi || $slPhoneKing): ?><link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ai.css')) ?>"><?php endif;
 if ($slPhoneAi):
     $slPage['board'] = $slPhoneBoard;
     $slFirst = sl_phoneMe()['first'];
     $slIsClient = false;
     include CDP_ROOT . '/views/sl/inc/ai_page.php'; ?>
-<button type="button" class="mx-ai-fab" data-sl-ai aria-label="Ask <?= h(cdp_kingName()) ?> about this screen" title="Ask <?= h(cdp_kingName()) ?> about this screen"><i class="ic i-ai" aria-hidden="true"></i></button>
+<?php if (!$slMoreAi): ?><button type="button" class="mx-ai-fab" data-sl-ai aria-label="Ask <?= h(cdp_kingName()) ?> about this screen" title="Ask <?= h(cdp_kingName()) ?> about this screen"><i class="ic i-ai" aria-hidden="true"></i></button><?php endif; ?>
 <?php endif;
 if ($slPhoneKing) { $kcMode = 'dock'; include CDP_ROOT . '/views/sl/inc/king_chat.php'; }
 ?>
 <div id="sl-toast" class="sl-toast" role="status" aria-live="polite" hidden></div>
 <script src="<?= h(cdp_asset('assets/swiftlane/swiftlane.js')) ?>"></script>
 <script src="<?= h(cdp_asset('dataJs/sl/mx.js')) ?>"></script>
+<script src="<?= h(cdp_asset('dataJs/sl/phone/v2.js')) ?>"></script>
 <?php if (!empty($slPhoneAi)): ?><script src="<?= h(cdp_asset('dataJs/sl/ai_page.js')) ?>"></script><?php endif; ?>
 <?php foreach (array_unique(array_merge((array) ($slPage['phoneScripts'] ?? []), (array) $slPhone['scripts'])) as $slJs): ?>
 <script src="<?= h(cdp_asset($slJs)) ?>"></script>

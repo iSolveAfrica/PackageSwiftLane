@@ -3,6 +3,7 @@
  * M-CSlot (delivery_schedule.php): the delivery time link. Only the design's "link closed" state is live: delivery
  * bookings are retired and nothing books a window any more (see the controller). Data: ref, booked, phone, email, signedIn.
  */
+require_once __DIR__ . '/_cmore.php';
 $slPhone['nav'] = 'none';
 $slPhone['cls'] = 'mx-bare';
 $tel = preg_replace('/[^\d+]/', '', (string) $d['phone']);

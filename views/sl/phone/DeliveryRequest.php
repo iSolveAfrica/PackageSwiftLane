@@ -20,7 +20,9 @@ $preModule = in_array((string) ($_GET['module'] ?? ''), ['air', 'sea'], true) ? 
 $modeText = ['zone' => 'one price for each delivery zone', 'kilometre' => 'priced on the road distance', 'package' => 'priced per parcel'][$c['default_mode']] ?? '';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pages/CustomerApp.css')) ?>">
-<?= sl_phoneTop('Deliver to my door', '', ['back' => $r ? sl_route('DeliveryRequest') : sl_route('Main')], sl_phoneIcon('tag', 'Delivery prices', sl_route('DeliveryPricing'))) ?>
+<?php require_once __DIR__ . '/_ca_more.php'; ?>
+<?= sl_caCss() ?>
+<?= sl_phoneTop('Deliver to my door', $r && in_array($r->state, ['awaiting_price', 'quoted'], true) ? 'Request DL-' . (int) $r->id : '', ['back' => $r ? sl_route('DeliveryRequest') : sl_route('Main')], sl_caMore([['icon' => 'tag', 'label' => 'Delivery prices', 'href' => sl_route('DeliveryPricing')], ['icon' => 'truck', 'label' => 'My deliveries', 'href' => sl_route('DeliveryDone')]], 'Door delivery')) ?>
 <main class="mx-body ca">
 <?php if (empty($d['ready'])): ?>
 <?= sl_mxEmpty('truck', 'Door delivery is not available yet', 'We have not opened delivery to your door. You can still collect your parcels with a pickup code.', 'See my pickup codes', sl_route('PickupCodes')) ?>
@@ -28,32 +30,15 @@ $modeText = ['zone' => 'one price for each delivery zone', 'kilometre' => 'price
 <?php return; endif; ?>
 <?php if (!empty($d['notFound'])): ?><div class="mx-ban bad" role="alert"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>We could not find that delivery on your account.</span></div><?php endif; ?>
 
-<?php if ($r && $r->state === 'quoted'): $b = json_decode((string) $r->breakdown_json, true) ?: []; $expired = strtotime((string) $r->expires_at) <= time(); ?>
-<div class="mx-btns"><a class="mx-btn sec" href="customer_workspace.php">Save destination</a><?php if($r):?><a class="mx-btn sec" href="delivery_request.php?repeat=<?= (int)$r->id ?>">Use destination again</a><?php endif;?></div>
-<section class="mx-card mx-intro"><b>Confirm your delivery price</b><p>Check the drop-off point and the price. No rider is sent until you approve.</p></section>
-<section class="mx-card dp-addr"><span class="mx-li"><i class="ic i-pin" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r->address) ?></b><small><?= h(number_format($r->distance_m / 1000, 1)) ?> km by road<?= !empty($b['zone_name']) ? ' · ' . h($b['zone_name']) : '' ?></small></span></section>
-<section class="mx-card mx-kv">
-<div><span>Contact</span><b><?= h($r->contact_name) ?> · <?= h($r->contact_phone) ?></b></div>
-<?php if ($r->instructions !== ''): ?><div><span>Note for the rider</span><b><?= h($r->instructions) ?></b></div><?php endif; ?>
-<div><span>Packages</span><b><?= count(json_decode((string) $r->parcel_json, true) ?: []) ?></b></div>
-<?php if ((int) ($b['base_cents'] ?? 0) > 0): ?><div><span>Base fee</span><b><?= h(dl_money((int) $b['base_cents'], $r->currency)) ?></b></div><?php endif; ?>
-<?php if (isset($b['variable_cents'])): ?><div><span>Delivery fee (<?= h(number_format($r->distance_m / 1000, 1)) ?> km)</span><b><?= h(dl_money((int) $b['variable_cents'], $r->currency)) ?></b></div><?php endif; ?>
-<div><span><b>Total</b></span><b><?= h(dl_money((int) $r->amount_cents, $r->currency)) ?></b></div>
-</section>
-<?php if ($expired): ?>
-<div class="mx-ban warn" role="status"><i class="ic ic-sm i-clock" aria-hidden="true"></i><span>This price expired at <?= h(sl_date($r->expires_at, 'M j, H:i')) ?>. Get a new price to continue.</span></div>
-<a class="mx-btn" href="<?= h(sl_route('DeliveryRequest')) ?>">Get a new price</a>
-<?php else: ?>
-<form class="ca-quote" data-sl-form data-sl-redirect data-dl-done="<?= h(sl_route('DeliveryDone', ['id' => (int) $r->id])) ?>" method="post" action="ajax/sl/delivery_ajax.php"><input type="hidden" name="op" value="approve"><input type="hidden" name="id" value="<?= (int) $r->id ?>">
-<button class="mx-btn" type="submit">Request delivery · <?= h(dl_money((int) $r->amount_cents, $r->currency)) ?></button></form>
-<a class="mx-btn sec" href="<?= h(sl_route('DeliveryRequest')) ?>">Change location or parcels</a>
-<p class="mx-note">This price is held until <?= h(sl_date($r->expires_at, 'H:i')) ?>. You pay the delivery fee when the parcel reaches you; it is separate from your shipping bill. See <a class="mx-lnk" href="<?= h(sl_route('DeliveryPricing')) ?>">how delivery pricing works</a>.</p>
-<?php endif; ?>
+<?php if ($r && in_array($r->state, ['awaiting_price', 'quoted'], true)): /* M-CDelivQuote: waiting for the office's price, or a price to approve */ ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-j.css')) ?>">
+<?php require_once __DIR__ . '/_j_delivery.php'; ?>
+<?= j_dlRequest($r, ['action' => 'ajax/sl/delivery_ajax.php', 'hidden' => '<input type="hidden" name="id" value="' . (int) $r->id . '">', 'done' => sl_route('DeliveryDone', ['id' => (int) $r->id]), 'first' => ucfirst(mb_strtolower((string) strtok(trim((string) ($userData->fname ?? '')), ' '))), 'again' => $r->pricing_mode === 'direct' ? '' : sl_route('DeliveryRequest'), 'open' => !empty($c['enabled']), 'signedIn' => true]) ?>
 
 <?php elseif ($r): ?>
 <a class="mx-card mx-row" href="<?= h(sl_route('DeliveryDone', ['id' => (int) $r->id])) ?>"><span class="mx-li"><i class="ic i-truck" aria-hidden="true"></i></span><span class="mx-rm"><b>Delivery #<?= (int) $r->id ?> · <?= h($stateLabel[$r->state] ?? ucfirst($r->state)) ?></b><small><?= h($r->address) ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
-<?php if ($r->state === 'awaiting_price'): ?><p class="mx-note">We are working out the price for this delivery. You will get a message with the price, and you approve it before a rider is sent.</p><?php endif; ?>
 <a class="mx-btn" href="<?= h(sl_route('DeliveryDone', ['id' => (int) $r->id])) ?>">Open delivery status</a>
+<div class="mx-btns"><a class="mx-btn sec" href="customer_workspace.php">Save destination</a><a class="mx-btn sec" href="delivery_request.php?repeat=<?= (int)$r->id ?>">Use destination again</a></div>
 
 <?php elseif (empty($c['enabled'])): ?>
 <?= sl_mxEmpty('truck', 'Door delivery is paused', 'We are not taking delivery requests right now. You can still collect your parcels with a pickup code.', 'Message support', 'support.php') ?>
@@ -91,18 +76,18 @@ $modeText = ['zone' => 'one price for each delivery zone', 'kilometre' => 'price
 <label class="mx-f"><small>Landmark or gate note for the rider</small><textarea class="mx-in" name="instructions" maxlength="500" rows="3" placeholder="E.g. blue gate opposite the pharmacy"></textarea></label>
 </section>
 <div class="mx-sec"><h2>3 · Price</h2><a href="<?= h(sl_route('DeliveryPricing')) ?>">How pricing works</a></div>
-<button type="submit" class="mx-btn" id="dl-quote-button" disabled>Get delivery price</button>
+<button type="submit" class="mx-btn go" id="dl-quote-button" disabled>Get delivery price</button>
 <p class="mx-note">We work out the price from the road distance to your pin (<?= h($modeText) ?>, in <?= h($c['currency']) ?>). You see it and approve it before a rider is sent. See <a class="mx-lnk" href="<?= h(sl_route('DeliveryPricing')) ?>">how delivery pricing works</a>.</p>
 </form>
 <?php if(!empty($d['repeatLocation'])):$repeat=$d['repeatLocation'];?><div data-dl-repeat data-place="<?= h($repeat->place_id) ?>" data-name="<?= h($repeat->contact_name) ?>" data-phone="<?= h($repeat->contact_phone) ?>" data-instructions="<?= h($repeat->instructions) ?>"></div><?php endif;?>
 <div id="dl-map-config" data-browser-key="<?= h(getenv('CDP_GOOGLE_MAPS_BROWSER_KEY') ?: $c['browser_key']) ?>" data-country="<?= h($c['country']) ?>" data-origin="<?= h($c['origin_place_id']) ?>"></div>
 <?php endif; ?>
 
-<?php if ($d['requests'] && !($r && $r->state === 'quoted')): ?>
+<?php if ($d['requests'] && !($r && in_array($r->state, ['awaiting_price', 'quoted'], true))): ?>
 <div class="mx-sec"><h2>My deliveries</h2><a href="<?= h(sl_route('DeliveryDone')) ?>">All</a></div>
 <section class="mx-card mx-list">
 <?php foreach (array_slice($d['requests'], 0, 5) as $q): ?>
-<a class="mx-row" href="<?= h(sl_route('DeliveryDone', ['id' => (int) $q->id])) ?>"><span class="mx-li"><i class="ic i-truck" aria-hidden="true"></i></span><span class="mx-rm"><b>Delivery #<?= (int) $q->id ?></b><small><?= h(dl_money((int) $q->amount_cents, $q->currency)) ?> · <?= h($q->address) ?></small></span><span class="mx-rr"><span class="sl-pill <?= h($statePill[$q->state] ?? 'plain') ?>"><?= h($stateLabel[$q->state] ?? ucfirst($q->state)) ?></span></span></a>
+<a class="mx-row" href="<?= h(sl_route(in_array($q->state, ['awaiting_price', 'quoted'], true) ? 'DeliveryRequest' : 'DeliveryDone', ['id' => (int) $q->id])) ?>"><span class="mx-li"><i class="ic i-truck" aria-hidden="true"></i></span><span class="mx-rm"><b>Delivery #<?= (int) $q->id ?></b><small><?= $q->state === 'awaiting_price' ? '' : h(dl_money((int) $q->amount_cents, $q->currency)) . ' · ' ?><?= h($q->address) ?></small></span><span class="mx-rr"><span class="sl-pill <?= h($statePill[$q->state] ?? 'plain') ?>"><?= h($stateLabel[$q->state] ?? ucfirst($q->state)) ?></span></span></a>
 <?php endforeach; ?>
 </section>
 <?php endif; ?>

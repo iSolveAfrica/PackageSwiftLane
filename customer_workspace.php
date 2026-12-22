@@ -14,6 +14,7 @@ if($ready){
  $d['events']=$s->sql('SELECT e.*,u.fname,u.lname FROM cdb_customer_workspace_events e LEFT JOIN cdb_users u ON u.id=e.actor_id WHERE e.customer_id=? ORDER BY e.id DESC LIMIT 100',[$id])->fetchAll(PDO::FETCH_OBJ);
  if(sl_tableExists('cdb_delivery_requests'))$d['requests']=$s->sql('SELECT id,address,contact_name FROM cdb_delivery_requests WHERE customer_id=? AND place_id <> \'\' ORDER BY id DESC LIMIT 50',[$id])->fetchAll(PDO::FETCH_OBJ);
  if(!$client){
+  $d['name']=trim(implode(' ',(array)$s->sql('SELECT fname,lname FROM cdb_users WHERE id=?',[$id])->fetch(PDO::FETCH_NUM)));
   $d['groups']=$s->sql('SELECT * FROM cdb_customer_groups ORDER BY name')->fetchAll(PDO::FETCH_OBJ);
   $d['members']=$s->sql('SELECT group_id FROM cdb_customer_group_members WHERE customer_id=?',[$id])->fetchAll(PDO::FETCH_COLUMN);
   $agency='';$args=[$id,$owner->email,$id];$scope=cdp_getAgencyContext();if(!empty($scope['is_restricted'])){$agency=' AND agency_id=?';$args[]=(int)$scope['agency_id'];}
