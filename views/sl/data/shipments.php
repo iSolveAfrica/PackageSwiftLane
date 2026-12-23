@@ -277,7 +277,7 @@ function sl_airShipmentsData($user, $core): array
     $list = [];
     foreach ($rows as $r) {
         $track = $r->order_prefix . $r->order_no;
-        $eff = cdp_getEffectiveStatus($r->order_no, $r->status_courier, $r->is_consolidate);
+        $eff = sl_shownEff($r->order_no, $r->status_courier, $r->is_consolidate);
         $s = $senders[(int) $r->sender_id] ?? null;
         $rc = $recips[(int) $r->order_id] ?? null;
         $a = $addr[$track] ?? null;
@@ -341,7 +341,7 @@ function sl_shipmentLoad(int $id): ?array
     $items = sl_rows('SELECT * FROM cdb_add_order_item WHERE order_id = :id', [':id' => $id]);
     $events = sl_rows('SELECT t.*, s.mod_style, s.color, o.name_off FROM cdb_courier_track t LEFT JOIN cdb_styles s ON s.id = t.status_courier LEFT JOIN cdb_offices o ON o.id = t.office_id WHERE t.order_track = :t ORDER BY t.t_date ASC, t.id ASC', [':t' => $track]);
     $carrier = sl_carrierTrackingFor([$id])[$id] ?? null;
-    $eff = cdp_getEffectiveStatus($o->order_no, $o->status_courier, $o->is_consolidate);
+    $eff = sl_shownEff($o->order_no, $o->status_courier, $o->is_consolidate);
     $driver = (int) $o->driver_id > 0 ? sl_row('SELECT id, fname, lname, phone, vehiclecode, enrollment, avatar FROM cdb_users WHERE id = :id', [':id' => (int) $o->driver_id]) : null;
     $files = sl_rows('SELECT id, url, name, date_file, file_type FROM cdb_order_files WHERE order_id = :id AND is_consolidate = 0 ORDER BY id DESC', [':id' => $id]);
     $courier = sl_row('SELECT name_com FROM cdb_courier_com WHERE id = :id', [':id' => (int) $o->order_courier]);
@@ -528,7 +528,7 @@ function sl_shipmentDetailData($user, $core, int $id): array
         'offices' => $client ? [] : sl_rows('SELECT id, name_off FROM cdb_offices ORDER BY name_off'),
         'countries' => $client ? [] : sl_rows('SELECT id, name FROM cdb_countries ORDER BY name'),
         'drivers' => $client ? [] : sl_rows('SELECT id, fname, lname FROM cdb_users WHERE userlevel = 3 AND active = 1 ORDER BY fname'),
-        'office' => (int) $o->origin_off, 'statusId' => (int) $o->status_courier,
+        'office' => (int) $o->origin_off, 'shownId' => (int) $s['eff']->status_id, 'statusId' => $client ? (int) $s['eff']->status_id : (int) $o->status_courier, // staff: its own, for the status form
         'publicUrl' => 'track.php?order_track=' . rawurlencode($s['track']),
     ];
     return $d + sl_shipmentDetailCharts($s, $step);

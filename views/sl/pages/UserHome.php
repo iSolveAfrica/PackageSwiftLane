@@ -59,7 +59,7 @@ $seg = [(int) sl_get($d, 'atWh'), (int) sl_get($d, 'ready'), (int) sl_get($d, 'i
               <div class="sl-card sl-metric"><div class="sl-ml"><span>My shipments</span></div><div class="big"><?= (int) sl_get($d, 'total') ?></div><div class="sl-ticks n"><i style="width:<?= sl_pct(sl_get($d, 'month'), $total) ?>%"></i></div><div class="sl-mf"><?= $monthDelta >= 0 ? '▲ ' : '▼ ' ?><?= abs($monthDelta) ?> vs last month</div></div>
               <div class="sl-card sl-metric"><div class="sl-ml"><span>This month</span></div><div class="big"><?= (int) sl_get($d, 'month') ?></div><div class="sl-ticks n"><i style="width:<?= sl_pct(sl_get($d, 'month'), $total) ?>%"></i></div><div class="sl-mf"><?= sl_v($d, 'monthKg') ?> <?= h($GLOBALS['core']->weight_p ?? 'kg') ?> shipped</div></div>
               <div class="sl-card sl-metric"><div class="sl-ml"><span>At warehouse</span></div><div class="big"><?= (int) sl_get($d, 'atWh') ?></div><div class="sl-ticks y"><i style="width:<?= sl_pct(sl_get($d, 'atWh'), $total) ?>%"></i></div><div class="sl-mf"><?= (int) sl_get($d, 'ready') ?> ready for pickup</div></div>
-              <?php if ($fin): ?><a class="sl-card sl-metric" href="<?= sl_route('MyBills') ?>" style="color:inherit"><div class="sl-ml"><span>Balance due</span></div><div class="big"><?= sl_v($d, 'dueMoney') ?></div><div class="sl-ticks r"><i style="width:<?= sl_pct(sl_get($d, 'dueN'), $total) ?>%"></i></div><div class="sl-mf"><?= (int) sl_get($d, 'dueN') ?> invoice<?= (int) sl_get($d, 'dueN') === 1 ? '' : 's' ?><?= sl_get($d, 'dueDate') ? ' · due ' . sl_v($d, 'dueDate') : '' ?></div></a><?php endif; ?>
+              <?php if ($fin): ?><a class="sl-card sl-metric" href="<?= sl_route('MyBills') ?>" style="color:inherit"><div class="sl-ml"><span>Balance due</span></div><div class="big"><?= sl_v($d, 'dueMoney') ?></div><?= sl_get($d, 'dueAlso') ? '<small class="mut">and ' . h(sl_get($d, 'dueAlso')) . '</small>' : '' ?><div class="sl-ticks r"><i style="width:<?= sl_pct(sl_get($d, 'dueN'), $total) ?>%"></i></div><div class="sl-mf"><?= (int) sl_get($d, 'dueN') ?> invoice<?= (int) sl_get($d, 'dueN') === 1 ? '' : 's' ?><?= sl_get($d, 'dueDate') ? ' · due ' . sl_v($d, 'dueDate') : '' ?></div></a><?php endif; ?>
             </div>
 
             <section class="sl-card">
@@ -86,7 +86,7 @@ $seg = [(int) sl_get($d, 'atWh'), (int) sl_get($d, 'ready'), (int) sl_get($d, 'i
               <?php if ($fin): ?><section class="sl-card col"><div class="up row g6"><i class="ic ic-sm i-receipt" aria-hidden="true"></i>My account</div>
                 <div class="ur-stat"><span class="up">Billed to date</span><b><?= sl_v($d, 'billed') ?></b></div>
                 <div class="ur-stat"><span class="up">Paid to date</span><b><?= sl_v($d, 'paid') ?></b></div>
-                <div class="ur-stat"><span class="up">Balance owed</span><b style="color:var(--red-ink)"><?= sl_v($d, 'dueMoney') ?></b></div>
+                <div class="ur-stat"><span class="up">Balance owed</span><b style="color:var(--red-ink)"><?= sl_v($d, 'dueMoney') ?><?= sl_get($d, 'dueAlso') ? ' ' . h(sl_get($d, 'dueAlso')) : '' ?></b></div>
               </section><?php endif; ?>
               <section class="sl-card col"><div class="up row g6"><i class="ic ic-sm i-grid" aria-hidden="true"></i>At a glance</div>
                 <div class="ur-stat"><span class="up">Total weight shipped</span><b><?= sl_v($d, 'totalKg') ?> <span class="mut" style="font-size:15px"><?= h($GLOBALS['core']->weight_p ?? 'kg') ?></span></b></div>

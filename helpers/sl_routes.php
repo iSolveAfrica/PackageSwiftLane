@@ -104,6 +104,8 @@ function sl_routes(): array
         'RecipientsMine'   => 'recipients_list.php',
         'Drivers'          => 'drivers_list.php',
         'DeliveryRequest' => 'delivery_request.php',
+        'MyDeliveries' => 'my_deliveries.php',
+        'MyPayments' => 'my_payments.php',
         'DeliveryDispatch' => 'delivery_dispatch.php',
         'DeliverySettings' => 'delivery_settings.php',
         'DeliveryJob' => 'delivery_job.php',

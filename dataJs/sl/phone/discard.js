@@ -159,6 +159,7 @@
     function edit(e) { if (!e.isTrusted) return; r.touched = true; r.sent = false; touch(r); }
     f.addEventListener('input', edit); f.addEventListener('change', edit);
     f.addEventListener('click', function (e) { if (e.target.closest('[data-value],.mx-sw,[role=radio],[role=switch]')) edit(e); });
+    f.addEventListener('click', function (e) { if (e.isTrusted && e.target.closest('[data-pm-var]')) { r.touched = true; r.sent = false; touch(r); } }); // a word button types for the person
     f.addEventListener('submit', function () { r.at = Date.now(); r.sentSnap = JSON.stringify(plain(f)); if (r.touched && !r.found) keep(r); r.sent = true; clearTimeout(r.back); r.back = setTimeout(function () { r.sent = false; }, 20000); });
     f.addEventListener('sl:done', function (e) { var j = e.detail || {}; if (j.success === true || j.status === 'success') { drop(r); r.base = snap(f); r.touched = false; r.sent = false; } else r.sent = false; });
   });

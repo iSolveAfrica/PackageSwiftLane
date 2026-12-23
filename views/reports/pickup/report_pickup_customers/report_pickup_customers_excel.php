@@ -198,7 +198,7 @@ if ($numrows > 0) {
 		$html .= '<td>' . $row->order_prefix . $row->order_no . '</td>';
 		$html .= '<td>' . $row->order_date . '</td>';
 		$html .= '<td>' . $sender_data->fname . ' ' . $sender_data->lname . '</td>';
-		$html .= '<td>' . $address_order->sender_country . '-' . $address_order->sender_city . '</td>';
+		$html .= '<td>' . ($address_order->sender_country ?? '') . '-' . ($address_order->sender_city ?? '') . '</td>';
 		$html .= '<td>' . cdp_getEffectiveStatus($row->order_no, $row->status_courier, $row->is_consolidate ?? null)->mod_style . '</td>';
 		$html .= '<td>' . $row->total_weight . '</td>';
 		if ($show_money) {

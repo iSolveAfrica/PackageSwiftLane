@@ -244,7 +244,7 @@ $fecha = str_replace('-', '/', $fecha);
                         <td><?php echo $row->order_prefix . $row->order_no; ?></td>
                         <td><?php echo $row->order_date; ?></td>
                         <td><?php echo $sender_data->fname . ' ' . $sender_data->lname; ?></td>
-                        <td><?php echo $address_order->sender_country . ' ' . $address_order->sender_city; ?></td>
+                        <td><?php echo ($address_order->sender_country ?? '') . ' ' . ($address_order->sender_city ?? ''); ?></td>
                         <td><?php echo cdp_getEffectiveStatus($row->order_no, $row->status_courier, $row->is_consolidate ?? null)->mod_style; ?></td>
                         <td><?php echo  $row->total_weight; ?></td>
                         <?php if ($show_money) { ?>

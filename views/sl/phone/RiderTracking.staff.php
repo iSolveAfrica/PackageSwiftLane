@@ -47,9 +47,10 @@ foreach ($riders as $rid => $r) {
     $veh = $f ? ucfirst((string) ($f['vehicle_type'] ?? '')) : '';
     $next = $f['next_stop']['label'] ?? '';
     $nextEta = !empty($f['next_eta']) ? date('H:i', strtotime($f['next_eta'])) : '';
-    $sub = array_filter([$veh, (int) $r['n'] . ' job' . ((int) $r['n'] === 1 ? '' : 's'), $late ? count($late) . ' late' : ($next !== '' ? 'next stop ' . $next . ($nextEta !== '' ? ' · ' . $nextEta : '') : '')]);
+    $dr = (int) ($r['door'] ?? 0);
+    $sub = array_filter([$veh, (int) $r['n'] || !$dr ? (int) $r['n'] . ' job' . ((int) $r['n'] === 1 ? '' : 's') : '', $dr ? $dr . ($dr === 1 ? ' door delivery' : ' door deliveries') : '', $late ? count($late) . ' late' : ($next !== '' ? 'next stop ' . $next . ($nextEta !== '' ? ' · ' . $nextEta : '') : '')]);
     $rows[] = ['id' => $rid, 'name' => $r['name'] ?: 'Rider #' . $rid, 'ini' => sl_initials($r['name'] ?: '?'), 'color' => $st[0] === 'Offline' ? '#A9A8A2' : $colors[$i++ % 6], 'sub' => implode(' · ', $sub), 'st' => $st,
-        'bat' => $f['battery'] ?? null, 'ping' => $ping ? sl_ago($ping) : '', 'pos' => $f['pos'] ?? null, 'jobs' => $jobs, 'phone' => $byRider[$rid]['phone'] ?? ''];
+        'bat' => $f['battery'] ?? null, 'ping' => $ping ? sl_ago($ping) : '', 'pos' => $f['pos'] ?? null, 'jobs' => $jobs, 'door' => $dr, 'phone' => $byRider[$rid]['phone'] ?? ''];
 }
 $selRow = null;
 foreach ($rows as $r) if ($r['id'] === $sel) $selRow = $r;
@@ -100,7 +101,7 @@ $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], SL_NB_SCRIPTS);
 <?php endforeach; ?>
 </div>
 <?php else: ?>
-<?= sl_mxEmpty('route', 'No jobs match this filter for ' . $selRow['name']) ?>
+<?= $selRow['door'] ? sl_mxEmpty('home', $selRow['door'] . ($selRow['door'] === 1 ? ' door delivery' : ' door deliveries'), '', sl_phoneMayOpen(sl_route('DeliveryDispatch')) ? 'Open deliveries' : '', sl_route('DeliveryDispatch')) : sl_mxEmpty('route', 'No jobs match this filter for ' . $selRow['name']) ?>
 <?php endif; ?>
 <?php endif; ?>
 <?php if ($tc['shown'] < $tc['total']): ?><p class="mx-note">Newest <?= sl_num($tc['shown']) ?> of <?= sl_num($tc['total']) ?> records. Pick a rider or a filter to narrow.</p><?php endif; ?>

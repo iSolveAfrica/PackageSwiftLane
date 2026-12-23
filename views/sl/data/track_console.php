@@ -161,12 +161,13 @@ function sl_tcRiders($user): array
         $out[(int) $r->driver_id] = ['id' => (int) $r->driver_id, 'name' => '', 'n' => (int) $r->n];
     }
     foreach (sl_usersById(array_keys($out)) as $id => $u) $out[$id]['name'] = sl_userName($u);
-    // the job count of Riders and Dispatch, door deliveries too
+    // on the road, and door deliveries: those have no tracked record, so they are counted beside the jobs of this list
     require_once CDP_ROOT . '/views/sl/data/riders.php';
     $today = date('Y-m-d');
     foreach (sl_rdStats($today, $today, null, false) as $id => $s) {
-        if (isset($out[$id])) $out[$id] = ['n' => $s['left'], 'road' => $s['road']] + $out[$id];
-        elseif ($s['left'] && (int) $s['rider']->active) $out[$id] = ['id' => $id, 'name' => $s['rider']->name, 'n' => $s['left'], 'road' => $s['road']];
+        $extra = ['road' => $s['road'], 'door' => (int) ($s['door']['open'] ?? 0)];
+        if (isset($out[$id])) $out[$id] += $extra;
+        elseif ($s['left'] && (int) $s['rider']->active) $out[$id] = ['id' => $id, 'name' => $s['rider']->name, 'n' => 0] + $extra;
     }
     uasort($out, fn($a, $b) => $b['n'] <=> $a['n']);
     return $out;
@@ -292,12 +293,13 @@ function sl_trackConsoleData($user, $core, string $source = 'shipments', int $li
         elseif ($want !== '' && $mode !== $want) continue;
         if ($f === 'con' && $kind !== 'consolidation') continue;
         $eta = sl_columnExists($tbl, 'estimated_eta') ? 'a.estimated_eta' : 'NULL';
-        $statusW = $f === 'done' ? 'a.status_courier IN (8,15)' : ($f === 'ready' ? 'a.status_courier IN (6,32)' : ($q !== '' ? 'a.status_courier <> 21' : $openW));
+        $sc = $detail ? 'a.status_courier' : sl_shownStatusSql('a', $kind === 'package'); // the status the rows show
+        $statusW = $f === 'done' ? "$sc IN (8,15)" : ($f === 'ready' ? "$sc IN (6,32)" : ($q !== '' ? "$sc <> 21" : $openW));
         // 'late' = not yet arrived (stage < 4) and past ETA, with or without a search term;
         // matches the per-item $late rule and the Overview "running late" brief count
-        if ($f === 'loading') $statusW = 'a.status_courier NOT IN (3,5,7,2,4,6,32,8,15,21,12)';
-        if ($f === 'transit') $statusW = 'a.status_courier IN (3,5,7)';
-        if ($f === 'late') $statusW = 'a.status_courier NOT IN (6,32,8,15,21,12)' . ($eta === 'NULL' ? ' AND 1 = 0' : " AND $eta IS NOT NULL AND $eta < CURDATE()");
+        if ($f === 'loading') $statusW = "$sc NOT IN (3,5,7,2,4,6,32,8,15,21,12)";
+        if ($f === 'transit') $statusW = "$sc IN (3,5,7)";
+        if ($f === 'late') $statusW = "$sc NOT IN (6,32,8,15,21,12)" . ($eta === 'NULL' ? ' AND 1 = 0' : " AND $eta IS NOT NULL AND $eta < CURDATE()");
         $b = [];
         $qW = '';
         if ($q !== '') {

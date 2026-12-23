@@ -68,7 +68,7 @@ $pack = $it['kind'] === 'package' && $user->cdp_hasPermission('track_package') &
 if ($pack && cdp_isHandedOver($pack)) $pack = 0;
 $form = $ship && !empty($ship['canTrack']) ? 'air' : ($pack ? 'sea' : '');
 $quick = [3 => ['In transit', $it['mode'] === 'sea' ? 'ship' : 'plane'], 4 => ['Warehouse', 'warehouse'], 6 => ['Ready', 'check'], 7 => ['Out for delivery', 'truck'], 28 => ['Held', 'alert']];
-$now = $form === 'air' ? (int) $ship['statusId'] : $pack;
+$now = $form === 'air' ? (int) ($ship['shownId'] ?? $ship['statusId']) : $pack;
 $stat = $form === 'air' ? $ship['statuses'] : ($form ? sl_rows('SELECT id, mod_style FROM cdb_styles ORDER BY mod_style') : []);
 if ($form === 'sea') $stat = array_filter($stat, fn($s) => !cdp_isHandedOver((int) $s->id));
 $have = array_map(fn($s) => (int) $s->id, $stat);

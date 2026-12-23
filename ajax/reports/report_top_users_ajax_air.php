@@ -82,7 +82,7 @@ switch ($page) {
                 INNER JOIN cdb_users AS b
                     ON b.id = a.sender_id
                 WHERE
-                    a.status_invoice = 1
+                    a.status_invoice IN (1,19)
                     $sWhere
                 ORDER BY
                     a.total_order DESC

@@ -62,10 +62,33 @@ function sl_statusLabel($id): string
     return isset($m[(int) $id]) ? str_replace('_', ' ', $m[(int) $id]->mod_style) : '—';
 }
 
-/** The status a parcel is shown with on every screen: its load's while it travels in one, else its own (cdp_getEffectiveStatus()). */
+/**
+ * The status a parcel is shown with on every screen (same object as cdp_getEffectiveStatus()): its load's while it travels
+ * in one. Its own once it has left the load (at the counter, with a rider) and once the load itself is closed.
+ */
+function sl_shownEff($orderNo, $status, $inCon = null, bool $sea = false)
+{
+    $e = cdp_getEffectiveStatus((string) $orderNo, (int) $status, $inCon, $sea);
+    if ((int) $e->status_id !== (int) $status && (in_array((int) $status, [6, 7, 14], true) || in_array((int) $e->status_id, [8, 12, 15, 16, 21], true))) {
+        $own = cdp_getStyleById((int) $status);
+        $e->status_id = (int) $status;
+        $e->inherits = false;
+        $e->mod_style = (string) ($own->mod_style ?? '');
+        $e->color = !empty($own->color) ? (string) $own->color : '#f2b21b';
+    }
+    return $e;
+}
+
 function sl_shownStatus($orderNo, $status, bool $sea = false): int
 {
-    return (int) cdp_getEffectiveStatus((string) $orderNo, (int) $status, null, $sea)->status_id;
+    return (int) sl_shownEff($orderNo, $status, null, $sea)->status_id;
+}
+
+/** The same rule in SQL, so that filters and counts agree with the rows. */
+function sl_shownStatusSql(string $a = 'a', bool $sea = false): string
+{
+    $eff = cdp_effectiveStatusSql($a, $sea);
+    return "(CASE WHEN $a.status_courier IN (6,7,14) OR $eff IN (8,12,15,16,21) THEN $a.status_courier ELSE $eff END)";
 }
 
 /** Payment pill for status_invoice (1 paid, 2 pending, 3 to verify, 23 unpaid). */

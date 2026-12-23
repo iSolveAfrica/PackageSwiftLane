@@ -101,7 +101,7 @@ foreach ($items as $i => $it) {
     $tally[$cls === 'late' ? 'late' : $cls]++;
 }
 $first = $items[0]['key'] ?? '';
-$riders = (array) ($d['riders'] ?? []);
+$riders = array_filter((array) ($d['riders'] ?? []), fn($r) => $r['n'] > 0); // door deliveries have their own page
 $riderSel = (int) ($d['riderSel'] ?? 0);
 $lede = $rider
     ? 'The deliveries assigned to you right now, on one map. Tap a job to see its route, then call or message the customer.'

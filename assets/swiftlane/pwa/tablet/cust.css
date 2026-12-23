@@ -1,6 +1,5 @@
 /* Customer screens on a tablet (views/sl/tablet/*, _cust.php): pictures of what is inside, route map, choice cards, tabs, price lines. */
 /* the promo strip sits between the bar and the screen */
-body.mx-page .tb.tn .tm>.pr-mx{order:-1;flex:none;margin:0 24px 14px}
 body.mx-page .tb.tn .tm>.tt{order:-2}
 body.mx-page .tb.tn .tm:has(>.cu-home,>.cu-rwp)>.pr-mx{display:none}
 /* what is inside: a picture chosen from the words of the item */

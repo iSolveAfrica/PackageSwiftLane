@@ -180,7 +180,7 @@ if ($numrows > 0) {
 		$html .= '<td>' . cdp_consolidationRef($row, 'consolidate_packages') . '</td>';
 		$html .= '<td>' . $row->c_date . '</td>';
 		$html .= '<td>' . $sender_data->fname . ' ' . $sender_data->lname . '</td>';
-		$html .= '<td>' . $address_order->sender_country . '-' . $address_order->sender_city . '</td>';
+		$html .= '<td>' . ($address_order->sender_country ?? '') . '-' . ($address_order->sender_city ?? '') . '</td>';
 		$html .= '<td>' . $row->mod_style . '</td>';
 		$html .= '<td>' . $row->total_weight . '</td>';
 		if ($show_money) {

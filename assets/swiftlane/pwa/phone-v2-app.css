@@ -109,5 +109,5 @@ body.mx-page .mx-ai-fab .ic{width:28px;height:28px;background:#1F1A17}
 /* viewing as another person: a strip above the screen, so it covers nothing */
 .mx-page .v2-as{flex:none;margin:max(8px,env(safe-area-inset-top)) 12px 0;padding:6px 6px 6px 14px;align-items:center;border-radius:16px}.mx-page .v2-as span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body.mx-page .mx .v2-as.mx-ban a:not(.mx-btn){flex:none;margin:0;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:#D3151D;color:#fff;font-weight:600;text-decoration:none}
 body.mx-page .v2-as~.mx-top{padding-top:10px}.mx-page .v2-as .ic{margin:0}.mx:has(>.v2-as):has(.b1-trk) .mx-top{top:calc(64px + env(safe-area-inset-top))}
-body.mx-page .tb .v2-as{order:-9;margin:12px 24px 0}body.mx-page .tf>.tm>.v2-as{position:sticky;top:12px;z-index:7}body.mx-page .tf>.tm:has(>.v2-as)>.mx-top{top:68px}
+body.mx-page .tb .v2-as{order:-9;margin:12px 24px 0}body.mx-page .tf>.tm>.v2-as{position:sticky;top:0;margin-top:0;box-shadow:0 -14px 0 14px var(--bg);z-index:7}body.mx-page .tf>.tm:has(>.v2-as)>.mx-top{top:56px}
 body.mx-page #hp-scroll.mx-body{max-height:none!important} /* the chat fills the phone screen */

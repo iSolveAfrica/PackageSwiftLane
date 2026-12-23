@@ -222,7 +222,7 @@ $fecha = str_replace('-', '/', $fecha);
                     $address_order = $db->cdp_registro();
 
 
-                    if ($row->status_invoice == 1) {
+                    if ($row->status_invoice == 1 || $row->status_invoice == 19) {
                         $text_status = $lang['invoice_paid'];
                         $label_class = "label-success";
                     } else if ($row->status_invoice == 0 || $row->status_invoice == 2) {
@@ -231,6 +231,9 @@ $fecha = str_replace('-', '/', $fecha);
                     } else if ($row->status_invoice == 3) {
                         $text_status = $lang['verify_payment'];
                         $label_class = "label-info";
+                    } else {
+                        $text_status = 'Unpaid';
+                        $label_class = "label-danger";
                     }
 
 
@@ -266,7 +269,7 @@ $fecha = str_replace('-', '/', $fecha);
                         <td><?php echo $row->order_prefix . $row->order_no; ?></td>
                         <td><?php echo $row->order_date; ?></td>
                         <td><?php echo $sender_data->fname . ' ' . $sender_data->lname; ?></td>
-                        <td><?php echo $address_order->sender_country . ' ' . $address_order->sender_city; ?></td>
+                        <td><?php echo ($address_order->sender_country ?? '') . ' ' . ($address_order->sender_city ?? ''); ?></td>
                         <td>
                             <?php
                             if ($package_prealert != null) {

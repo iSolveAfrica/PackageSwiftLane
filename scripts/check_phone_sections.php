@@ -20,7 +20,7 @@ foreach (sl_phoneSections() as $k => $s) {
     }
 }
 // Pages that keep the person's own bar: home, your own pages, and pages of customers, riders, developers or everybody.
-$own = '/^(index|dashboard_roles|menu|my_\w+|workspace|ai_assistant|notifications_list|appearance|comfort|sessions|passkeys|sync|switch_workspace|account_security|customers_profile_edit|close_account|privacy\w*|error\w+|dev_\w+|iso_readiness|message_costs|rider_(?!detail|dispatch|settings|sla|tracking)\w+|customer_(menu|notifications|shared)|support|survey|track|cotizar|login\w*|auth-\w+|forgot-\w+|sign-up|terms|link_gone|newsletter_unsubscribe|comms_preferences|delivery_(offer|schedule)|pay_checkout|payment_return|pickup_codes|get_parcel|hr_signin|print_\w+|waybill_print|recipients_list|approvals)\.php$/';
+$own = '/^(index|logout|dashboard_roles|menu|my_\w+|workspace|ai_assistant|notifications_list|appearance|comfort|sessions|passkeys|sync|switch_workspace|account_security|customers_profile_edit|close_account|privacy\w*|error\w+|dev_\w+|iso_readiness|message_costs|rider_(?!detail|dispatch|settings|sla|tracking)\w+|customer_(menu|notifications|shared)|support|survey|track|cotizar|login\w*|auth-\w+|forgot-\w+|sign-up|terms|link_gone|newsletter_unsubscribe|comms_preferences|delivery_(offer|schedule)|pay_checkout|payment_return|pickup_codes|get_parcel|hr_signin|print_\w+|waybill_print|recipients_list|approvals)\.php$/';
 foreach (glob('*.php') as $f) {
     if (isset($seen[$f]) || preg_match($own, $f)) continue;
     if (!preg_match_all("/(?:sl_render|cdp_opsRender)\\(\\s*'(\\w+)'/", (string) file_get_contents($f), $m)) continue;

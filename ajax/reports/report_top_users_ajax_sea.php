@@ -79,7 +79,7 @@ switch ($page) {
                 INNER JOIN cdb_users AS b
                     ON b.id = a.sender_id
                 WHERE
-                    a.status_invoice = 1
+                    a.status_invoice IN (1,19)
                     $sWhere
                 GROUP BY
                     b.id, b.lname, b.fname, b.avatar, b.username, b.email,
@@ -445,7 +445,7 @@ switch ($page) {
             FROM cdb_add_order AS cp
             WHERE
             cp.sender_id       = {$topShipper->sender_id}
-            AND cp.status_invoice = 1 $cpScope";
+            AND cp.status_invoice IN (1,19) $cpScope";
         break;
 }
 
@@ -471,7 +471,7 @@ switch ($page) {
             FROM cdb_add_order AS cp
             WHERE
             cp.sender_id       = {$topShipper->sender_id}
-            AND cp.status_invoice = 1 $cpScope
+            AND cp.status_invoice IN (1,19) $cpScope
             ORDER BY cp.order_date DESC
             LIMIT $offset, $per_page";
         break;

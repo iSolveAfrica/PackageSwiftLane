@@ -125,3 +125,5 @@ body.mx-page .tb .pn[hidden]{display:none}body.mx-page .tb .tb-up{justify-conten
 body.mx-page .tb.pt:not(.sm) .sp3{grid-template-rows:minmax(230px,1fr) auto}
 /* no access: the message keeps its height and the screen scrolls */
 body.mx-page .tb.pt .tc.fit:has(>.so-na){overflow:hidden auto}body.mx-page .tb.pt .tc.fit>.so-na{flex:1 0 auto;grid-template-rows:minmax(max-content,1fr) auto}
+body.mx-page .tb.tn .tm>.pr-mx{order:-1;flex:none;margin:0 24px 14px}
+body.mx-page .tf .mx-body form>.mx-chips{margin-bottom:12px}

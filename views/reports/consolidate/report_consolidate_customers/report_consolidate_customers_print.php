@@ -230,7 +230,7 @@ $fecha = str_replace('-', '/', $fecha);
                         <td><?php echo cdp_consolidationRefHtml($row, 'consolidate'); ?></td>
                         <td><?php echo $row->c_date; ?></td>
                         <td><?php echo $sender_data->fname . ' ' . $sender_data->lname; ?></td>
-                        <td><?php echo $address_order->sender_country . ' ' . $address_order->sender_city; ?></td>
+                        <td><?php echo ($address_order->sender_country ?? '') . ' ' . ($address_order->sender_city ?? ''); ?></td>
                         <td><?php echo $row->mod_style; ?></td>
                         <td><?php echo  $row->total_weight; ?></td>
                         <?php if ($show_money) { ?>

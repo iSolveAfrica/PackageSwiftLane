@@ -174,7 +174,7 @@ if ($numrows > 0) {
 		$address_order = $db->cdp_registro();
 
 
-		if ($row->status_invoice == 1) {
+		if ($row->status_invoice == 1 || $row->status_invoice == 19) {
 			$text_status = $lang['invoice_paid'];
 			$label_class = "label-success";
 		} else if ($row->status_invoice == 0 || $row->status_invoice == 2) {
@@ -183,6 +183,9 @@ if ($numrows > 0) {
 		} else if ($row->status_invoice == 3) {
 			$text_status = $lang['verify_payment'];
 			$label_class = "label-info";
+		} else {
+			$text_status = 'Unpaid';
+			$label_class = "label-danger";
 		}
 
 		$weight = $row->total_weight;
@@ -213,7 +216,7 @@ if ($numrows > 0) {
 		$html .= '<td>' . $row->order_prefix . $row->order_no . '</td>';
 		$html .= '<td>' . $row->order_date . '</td>';
 		$html .= '<td>' . $sender_data->fname . ' ' . $sender_data->lname . '</td>';
-		$html .= '<td>' . $address_order->sender_country . '-' . $address_order->sender_city . '</td>';
+		$html .= '<td>' . ($address_order->sender_country ?? '') . '-' . ($address_order->sender_city ?? '') . '</td>';
 		$html .= '<td>' . cdp_getEffectiveStatus($row->order_no, $row->status_courier, $row->is_consolidate ?? null, true)->mod_style . '</td>';
 		$html .= '<td>' . $row->total_weight . '</td>';
 		if ($show_money) {

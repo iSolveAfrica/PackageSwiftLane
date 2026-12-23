@@ -69,7 +69,14 @@ function sl_finPaymentsSql(): string
             'Manual' AS gateway, COALESCE(pm.label, 'Manual') AS method, c.total AS usd, 0 AS fee_usd, 'success' AS status, 0 AS refunded,
             'USD' AS currency, c.total AS amount_raw, CONCAT(o.order_prefix, o.order_no) AS pkgs, 'shipment' AS entity, c.order_id AS entity_id, c.number_reference AS gw_ref, c.id_charge AS row_id
             FROM cdb_charges_order c LEFT JOIN cdb_add_order o ON o.order_id = c.order_id LEFT JOIN cdb_payment_methods pm ON pm.id = c.payment_type";
-    return '(' . implode(' UNION ALL ', $parts) . ')';
+    $u = '(' . implode(' UNION ALL ', $parts) . ')';
+    // a branch sees the payments of its own parcels and loads
+    $ag = sl_navAgencyWhere('a');
+    if ($ag === '') return $u;
+    return "(SELECT z.* FROM $u z WHERE (z.entity = 'consolidation' AND z.entity_id > 0 AND z.entity_id IN (SELECT a.consolidate_id FROM cdb_consolidate a WHERE 1 = 1 $ag))
+        OR EXISTS (SELECT 1 FROM cdb_add_order a WHERE CONCAT(a.order_prefix, a.order_no) = z.pkgs $ag)
+        OR EXISTS (SELECT 1 FROM cdb_customers_packages a WHERE CONCAT(a.order_prefix, a.order_no) = z.pkgs $ag)
+        OR EXISTS (SELECT 1 FROM cdb_consolidate a WHERE CONCAT(a.c_prefix, a.c_no) = z.pkgs $ag))";
 }
 
 function sl_finRange(string $r): array
@@ -254,12 +261,13 @@ function sl_recordPaymentData($user, $core, string $type = 'shipment'): array
 }
 
 /** Every bill, open or paid: columns id, inv, sender_id, issued, due_date, amt, status_invoice, payment_date, kind. */
-function sl_arBillsSql(): string
+function sl_arBillsSql(bool $any = false): string
 {
+    $inv = $any ? '' : ' AND a.status_invoice IN (23,19)'; // $any: every bill with a total, also new ones that wait for payment
     $agency = sl_navAgencyWhere('a');
-    return "(SELECT a.order_id AS id, CONCAT(a.order_prefix, a.order_no) AS inv, a.sender_id, a.order_date AS issued, a.due_date, a.total_order AS amt, a.status_invoice, a.payment_date, 'shipment' AS kind FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier <> 21 AND a.status_invoice IN (23,19) $agency
-        UNION ALL SELECT a.order_id, CONCAT(a.order_prefix, a.order_no), a.sender_id, a.order_date, NULL, a.total_order, a.status_invoice, a.payment_date, 'package' FROM cdb_customers_packages a WHERE a.status_invoice IN (23,19) $agency
-        UNION ALL SELECT a.consolidate_id, CONCAT(a.c_prefix, a.c_no), a.sender_id, a.c_date, NULL, a.total_order, a.status_invoice, a.payment_date, 'consolidation' FROM cdb_consolidate a WHERE a.status_invoice IN (23,19) $agency)";
+    return "(SELECT a.order_id AS id, CONCAT(a.order_prefix, a.order_no) AS inv, a.sender_id, a.order_date AS issued, a.due_date, a.total_order AS amt, a.status_invoice, a.payment_date, 'shipment' AS kind FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier <> 21$inv $agency
+        UNION ALL SELECT a.order_id, CONCAT(a.order_prefix, a.order_no), a.sender_id, a.order_date, NULL, a.total_order, a.status_invoice, a.payment_date, 'package' FROM cdb_customers_packages a WHERE a.status_courier <> 21$inv $agency
+        UNION ALL SELECT a.consolidate_id, CONCAT(a.c_prefix, a.c_no), a.sender_id, a.c_date, NULL, a.total_order, a.status_invoice, a.payment_date, 'consolidation' FROM cdb_consolidate a WHERE a.status_courier <> 21$inv $agency)";
 }
 
 /** Open and late bills: n, amt, late, late_amt (late = past the due date, or past the issue date when there is none). */
@@ -526,7 +534,7 @@ function sl_billingHubData($user, $core): array
     if (!$d['canSwitch']) $d['mNote'] = trim(($d['mNote'] ?? '') . ' Switched on or off by a developer in the Module Controller.');
     $u = sl_finPaymentsSql();
     $monthStart = date('Y-m-01');
-    $billedM = (float) sl_scalar('SELECT COALESCE(SUM(x.amt),0) FROM ' . sl_arBillsSql() . ' x WHERE x.issued >= :m', [':m' => $monthStart]);
+    $billedM = (float) sl_scalar('SELECT COALESCE(SUM(x.amt),0) FROM ' . sl_arBillsSql(true) . ' x WHERE x.issued >= :m AND x.amt > 0', [':m' => $monthStart]);
     $recvM = (float) sl_scalar("SELECT COALESCE(SUM(x.usd),0) FROM $u x WHERE x.at >= :m AND x.status IN ('success','manual','completed','approved','paid')", [':m' => $monthStart]);
     $open = sl_arOpen(); // the same bills as Accounts receivable
     $unpriced = sl_tableExists('cdb_add_order_item') && sl_columnExists('cdb_add_order_item', 'priced_at') ? (int) sl_scalar("SELECT COUNT(DISTINCT i.order_id) FROM cdb_add_order_item i JOIN cdb_add_order a ON a.order_id = i.order_id WHERE i.priced_at IS NULL AND a.is_deleted = 0 AND a.status_courier NOT IN (8,15,21)") : 0;
