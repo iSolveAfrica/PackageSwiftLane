@@ -34,7 +34,8 @@
     <?php if (empty($slAiPopup) && $slCanAskAI): ?><a class="sl-ai-top" href="<?= h(sl_route('StaffAI')) ?>" title="Ask <?= h(cdp_kingName()) ?>"><i class="ic ic-sm i-ai" aria-hidden="true"></i><span>Ask <?= h(cdp_kingName()) ?></span></a><?php endif; ?>
     <a class="sl-ib sl-bell" aria-label="Notifications<?= $slUnread ? ', ' . $slUnread . ' unread' : '' ?>" href="<?= h(sl_route($slIsClient ? 'MyNotifications' : 'Notifications')) ?>"><i class="ic i-bell" aria-hidden="true"></i><?php if ($slUnread): ?><b class="sl-bell-n"><?= $slUnread > 99 ? '99+' : $slUnread ?></b><?php endif; ?></a>
     <button class="sl-ib" type="button" aria-label="Switch theme" data-sl-theme><i class="ic i-sun" aria-hidden="true"></i></button>
-    <?php if ($slPrimary): ?><a class="sl-btn" href="<?= h($slPrimary['href']) ?>"><?= h($slPrimary['label']) ?></a><?php endif; ?>
+    <?php if ($slPrimary): ?><a class="sl-btn<?= $slNewAir ? ' ghost' : '' ?>" href="<?= h($slPrimary['href']) ?>"><?= h($slPrimary['label']) ?></a><?php endif; ?>
+    <?php if ($slNewAir): ?><a class="sl-btn sl-newair" href="<?= h($slNewAir) ?>" title="New Air Shipment"><i class="ic ic-sm i-plane" aria-hidden="true"></i><span>New Air Shipment</span></a><?php endif; ?>
     <details class="uptop"><summary aria-label="Your profile and settings, <?= h($slName) ?>"><?= $slPic(34) ?><span class="up-nm"><?= h($slFirst) ?></span><i class="ic ic-sm i-down" aria-hidden="true"></i></summary><div class="pop" role="menu">
 <a class="up-me" href="<?= h($slProfileUrl) ?>"><?= $slPic(48) ?><span class="col" style="min-width:0"><b><?= h($slName) ?></b><small><?= h($slSub) ?></small><small class="mono"><?= h($userData->email ?? '') ?></small></span></a>
 <div class="up-st"><span class="row g6 sm"><span class="ld" style="width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block"></span>Available</span><a class="sm fw5" href="<?= h($slProfileUrl) ?>">Edit profile</a></div>
@@ -79,22 +80,31 @@
         <?php if ($slHasSupport): ?><a href="<?= h($slHelpUrl) ?>"><i class="ic i-help" aria-hidden="true"></i><span>Get help</span></a><?php endif; ?>
         <a href="logout.php" class="danger"><i class="ic i-logout" aria-hidden="true"></i><span>Sign out</span></a>
       </nav>
-      <a class="me-card" href="<?= h($slProfileUrl) ?>" aria-label="Signed in as <?= h($slName) ?><?= $slSub ? ', ' . h($slSub) : '' ?>. Open your profile">
-        <?= $slPic(44) ?>
-        <span class="grow col" style="min-width:0"><b><?= h($slName) ?></b><small><?= h($slSub) ?></small></span>
-        <i class="ic ic-sm i-more mut" aria-hidden="true"></i>
-      </a>
       <?php if ($slIsClient): ?>
       <a class="me-sub" href="<?= h(sl_route('Main')) ?>"><i class="ic ic-sm i-phone" aria-hidden="true"></i>My shipping dashboard</a>
       <?php elseif (sl_navAllowed('cs:agent', [])): ?>
-      <a class="me-sub" href="<?= h(sl_route('CsInbox')) ?>"><i class="ic ic-sm i-ticket" aria-hidden="true"></i>Customer service<span class="sl-tag"><?= (int) $slOpenTickets ?> open</span></a>
+      <a class="me-sub" href="<?= h(sl_route('CsInbox')) ?>"><i class="ic ic-sm i-ticket" aria-hidden="true"></i>Customer service</a>
       <?php endif; ?>
+      <div class="sl-side-foot">
+        <button type="button" class="sl-side-back" data-sl-back aria-label="Go back to the previous page" title="Go back"><i class="ic i-left" aria-hidden="true"></i></button>
+        <a class="me-card" href="<?= h($slProfileUrl) ?>" aria-label="Signed in as <?= h($slName) ?><?= $slSub ? ', ' . h($slSub) : '' ?>. Open your profile">
+          <?= $slPic(44) ?>
+          <span class="grow col" style="min-width:0"><b><?= h($slName) ?></b><small><?= h($slSub) ?></small></span>
+          <i class="ic ic-sm i-more mut" aria-hidden="true"></i>
+        </a>
+      </div>
     </aside>
     <script>/* keep the menu exactly where it was between pages (no jump back to the top) */
     (function(){var s=document.getElementById('sl-navigation');if(!s)return;var k='sl-side-y';
       try{var y=sessionStorage.getItem(k);if(y!==null)s.scrollTop=+y;else{var a=s.querySelector('[aria-current=page],.is-on');if(a&&a.offsetTop>s.clientHeight-80)s.scrollTop=a.offsetTop-s.clientHeight/3;}}catch(e){}
       function save(){try{sessionStorage.setItem(k,String(s.scrollTop));}catch(e){}}
-      s.addEventListener('click',save,true);addEventListener('pagehide',save);})();</script>
+      s.addEventListener('click',save,true);addEventListener('pagehide',save);
+      /* the menu and the icon strip always reach the bottom of the screen, also while the header scrolls away */
+      var b=s.parentNode,q=0;function fit(){q=0;b.style.setProperty('--side-top',Math.max(12,Math.round(b.getBoundingClientRect().top))+'px');}
+      function ask(){if(!q)q=requestAnimationFrame(fit);}fit();addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);
+      var hd=b.parentNode.querySelector('.sl-top');if(hd&&window.ResizeObserver)new ResizeObserver(ask).observe(hd);
+      /* back: the page before this one, or the dashboard when there is none on this site */
+      var bk=s.querySelector('[data-sl-back]');if(bk)bk.addEventListener('click',function(){if(history.length>1&&document.referrer.indexOf(location.origin+'/')===0)history.back();else location.href=<?= json_encode($slHome, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;});})();</script>
 
 <?php
     // Restricted zones (Dev & Sec, Finance, Command Centers): hazard tape, amber frame and accents (assets/swiftlane/zone.css)

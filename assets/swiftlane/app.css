@@ -118,8 +118,8 @@ form.sl-inline{display:contents}
 }
 /* Keep navigation within the viewport while the dashboard scrolls. */
 @media(min-width:901px){
- .sl-app .sl-side{position:sticky;top:12px;align-self:flex-start;height:auto;max-height:calc(100dvh - 24px);overflow-y:auto;flex-shrink:0}
- .sl-app .sl-rail{position:sticky;top:12px;align-self:flex-start;height:calc(100dvh - 24px)}
+ .sl-app .sl-side{position:sticky;top:12px;align-self:flex-start;height:calc(100dvh - var(--side-top,56px) - 12px);overflow-y:auto;flex-shrink:0}
+ .sl-app .sl-rail{position:sticky;top:12px;align-self:flex-start;height:calc(100dvh - var(--side-top,56px) - 12px)}
 }
 /* Developer log surfaces follow the current application theme. */
 .sl-app .term,.sl-app .code,.sl-app .tail{background:var(--card);color:var(--ink);border-color:var(--line)}

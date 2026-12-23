@@ -587,6 +587,16 @@ textarea.sl-in{height:96px;padding:10px 12px;resize:vertical}
 .me-sub{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;border-radius:12px;font-size:15px;color:var(--ink-2)}
 .me-sub:hover{background:var(--hover);color:var(--ink)}
 .me-sub .sl-tag{margin-left:auto}
+/* Foot of the side menu: back button and profile, held at the bottom of the screen on every page. */
+.sl-app .sl-side>*{flex-shrink:0}
+.sl-side-foot{position:sticky;bottom:-12px;z-index:2;display:flex;align-items:stretch;gap:8px;margin:auto -4px -12px;padding:20px 4px 12px;background:linear-gradient(180deg,transparent,var(--panel) 18px)}
+.sl-side-foot .me-card{flex:1;min-width:0;margin:0;padding:10px}
+.sl-side-foot .me-card b{font-weight:400}
+.sl-side-back{flex:none;width:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);cursor:pointer}
+.sl-side-back:hover{background:var(--hover)}
+.sl-side-back:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.sl-top .sl-newair{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex:none}
+@media (max-width:900px){.sl-side-foot{position:static;margin-bottom:0;background:none}.sl-app .sl-top>.sl-newair{display:grid!important;place-items:center;width:44px;height:44px;padding:0;border-radius:12px}.sl-top .sl-newair span{display:none}}
 
 /* ---------- collapsible menu + phone header ---------- */
 .nav-tg{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
@@ -596,7 +606,7 @@ textarea.sl-in{height:96px;padding:10px 12px;resize:vertical}
   .nav-tg:checked ~ .sl-body .sl-side{display:none}
   /* the menu is pinned beside the page and scrolls on its own, so clicking an item never
      throws the page (or the menu) back to the top */
-  .sl-side{position:sticky;top:12px;align-self:flex-start;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .sl-side{position:sticky;top:12px;align-self:flex-start;height:calc(100vh - var(--side-top,56px) - 12px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 }
 @media (max-width:900px){
   .sl-app .sl-rail{display:none}
@@ -757,7 +767,7 @@ textarea.sl-in{height:96px;padding:10px 12px;resize:vertical}
 .sl-nav a.sl-nav-drill .sl-nav-chev{margin-left:auto;flex:none}
 .sl-nav a.sl-nav-drill .cnt+.sl-nav-chev{margin-left:6px}
 .sl-nav a.sl-nav-drill.has-active{font-weight:500}
-.sl-side.is-drilled>:not(.sl-drill):not(.nav-x):not(.me-card){display:none}
+.sl-side.is-drilled>:not(.sl-drill):not(.nav-x):not(.sl-side-foot){display:none}
 .sl-drill{display:flex;flex-direction:column;gap:6px;animation:sl-drill-in .18s ease-out}
 .sl-drill[hidden]{display:none}
 .sl-drill-back{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;height:34px;padding:0 10px;border:0;border-radius:var(--r-sm);background:none;color:var(--ink-2);font:inherit;font-size:14px;cursor:pointer}
@@ -810,9 +820,10 @@ tr.cs-row[data-href]{cursor:pointer}tr.cs-row[data-href]:hover>td{background:var
 .sl-ngl[data-group="shipping"],.sl-drill[data-group="shipping"]{--g:var(--g-shipping)}
 .sl-ngl[data-group="account"],.sl-drill[data-group="account"]{--g:var(--g-account)}
 /* Back: full width, always visible at the top of a section */
-.sl-side .sl-drill-back{position:sticky;top:0;z-index:2;align-self:stretch;width:100%;height:44px;padding:0 12px;gap:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:15px;font-weight:600;justify-content:flex-start;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.sl-side .sl-drill-back{position:sticky;top:0;z-index:2;align-self:stretch;width:100%;height:44px;padding:0 12px;gap:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:15px;font-weight:400;justify-content:flex-start;box-shadow:0 2px 8px rgba(0,0,0,.04)}
 .sl-side .sl-drill-back:hover{background:var(--hover)}
 .sl-side .sl-drill-hd{font-size:17px;padding:10px 8px 12px}
+.sl-side .sl-drill-hd b{font-weight:400}
 .sl-side .sl-drill-hd small{font-size:12.5px;font-weight:400}
 .sl-drill[data-group] .sl-drill-ic{background:var(--g);color:#fff}
 .sl-drill[data-group] .sl-drill-ic .ic{background:#fff}
@@ -820,7 +831,7 @@ tr.cs-row[data-href]{cursor:pointer}tr.cs-row[data-href]:hover>td{background:var
 .sl-side .sl-drill-list{gap:2px}
 .sl-side .sl-drill-list a{height:auto;min-height:44px;padding:8px 12px;font-size:15.5px;gap:12px;border-radius:10px}
 .sl-side .sl-drill-list a .ic{width:18px;height:18px}
-.sl-side .sl-drill-list a.is-active{font-weight:600}
+.sl-side .sl-drill-list a.is-active,.sl-side .sl-drill-list a.has-active{font-weight:400}
 .sl-side .sl-drill-list .sl-nav-drill .sl-nav-chev{margin-left:auto;color:var(--muted)}
 .sl-side .sl-drill-list .sl-nav-drill .cnt+.sl-nav-chev{margin-left:6px}
 /* Inside Swift Lane Shield (helpers/sl_view.php sets the same sl-embed class): also no zone tape or phone tab bar */

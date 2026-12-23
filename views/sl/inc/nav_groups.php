@@ -12,13 +12,9 @@ $groupKeys = ['Operations'=>'ops','Delivery & Riders'=>'riders','Air Shipping'=>
 $slProtGroups = ['Developer', 'Dev & Sec', 'Finance & Accounting'];
 $slZoneGroups = ['Dev & Sec', 'Finance & Accounting', 'Command Centers'];
 
-/** One link (a page). */
-$slNavLink = function (array $it, bool $withCount2 = true): string {
-    $cnt = '';
-    if ($it['c1'] !== '') {
-        $cnt = '<span class="cnt ' . h($it['ok'] ?? '') . '">' . h($it['c1']) . ($withCount2 && ($it['c2'] ?? '') !== '' ? ' <em>' . h($it['c2']) . '</em>' : '') . '</span>';
-    }
-    return '<a href="' . h($it['href']) . '" class="' . h($it['cls']) . '" data-shortcut-id="' . h($it['id']) . '"' . ($it['cls'] ? ' aria-current="page"' : '') . '><i class="ic ' . h($it['icon']) . '" aria-hidden="true"></i><span>' . h($it['label']) . '</span>' . $cnt . '</a>';
+/** One link (a page). No counts: the menu shows names only. */
+$slNavLink = function (array $it): string {
+    return '<a href="' . h($it['href']) . '" class="' . h($it['cls']) . '" data-shortcut-id="' . h($it['id']) . '"' . ($it['cls'] ? ' aria-current="page"' : '') . '><i class="ic ' . h($it['icon']) . '" aria-hidden="true"></i><span>' . h($it['label']) . '</span></a>';
 };
 
 // Which panel opens on load: the sub-menu holding this page, else its menu.
@@ -43,7 +39,7 @@ if (!empty($GLOBALS['slSideTakeover'])) $slDrillStart = (string) $GLOBALS['slSid
     <nav class="sl-nav sl-drill-list" aria-label="<?= h($g['label']) ?>">
       <?php foreach ($g['items'] as $it): ?>
         <?php if (!empty($it['children'])): ?>
-        <a href="<?= h($it['children'][0]['href']) ?>" class="sl-nav-drill<?= !empty($it['act']) ? ' has-active' : '' ?>" data-drill-open="i-<?= h($it['id']) ?>" aria-haspopup="true"><i class="ic <?= h($it['icon']) ?>" aria-hidden="true"></i><span><?= h($it['label']) ?></span><?php if ($it['c1'] !== ''): ?><span class="cnt"><?= h($it['c1']) ?></span><?php endif; ?><i class="ic ic-sm i-right sl-nav-chev" aria-hidden="true"></i></a>
+        <a href="<?= h($it['children'][0]['href']) ?>" class="sl-nav-drill<?= !empty($it['act']) ? ' has-active' : '' ?>" data-drill-open="i-<?= h($it['id']) ?>" aria-haspopup="true"><i class="ic <?= h($it['icon']) ?>" aria-hidden="true"></i><span><?= h($it['label']) ?></span><i class="ic ic-sm i-right sl-nav-chev" aria-hidden="true"></i></a>
         <?php else: ?>
         <?= $slNavLink($it) ?>
         <?php endif; ?>
@@ -55,7 +51,7 @@ if (!empty($GLOBALS['slSideTakeover'])) $slDrillStart = (string) $GLOBALS['slSid
     <button type="button" class="sl-drill-back" data-drill-back="g<?= $gi ?>"><i class="ic ic-sm i-left" aria-hidden="true"></i><span>Back to <?= h($g['label']) ?></span></button>
     <div class="sl-drill-hd"><span class="sl-drill-ic"><i class="ic <?= h($it['icon']) ?>" aria-hidden="true"></i></span><span class="col"><b><?= h($it['label']) ?></b><small class="mut"><?= h($g['label']) ?></small></span></div>
     <nav class="sl-nav sl-drill-list" aria-label="<?= h($it['label']) ?>">
-      <?php foreach ($it['children'] as $ch): ?><?= $slNavLink($ch, false) ?><?php endforeach; ?>
+      <?php foreach ($it['children'] as $ch): ?><?= $slNavLink($ch) ?><?php endforeach; ?>
     </nav>
   </section>
   <?php endforeach; ?>
