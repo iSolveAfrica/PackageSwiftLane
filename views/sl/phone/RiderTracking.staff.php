@@ -104,6 +104,5 @@ $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], SL_NB_SCRIPTS);
 <?php endif; ?>
 <?php endif; ?>
 <?php if ($tc['shown'] < $tc['total']): ?><p class="mx-note">Newest <?= sl_num($tc['shown']) ?> of <?= sl_num($tc['total']) ?> records. Pick a rider or a filter to narrow.</p><?php endif; ?>
-<?php if (!$fleet): ?><p class="mx-note">Positions and battery appear when riders use the rider app with location on.</p><?php endif; ?>
 <div class="mx-btns"><a class="mx-btn" href="<?= h(sl_route('RiderDispatch')) ?>">Open dispatch board</a><a class="mx-btn sec" href="<?= h(sl_route('LiveTracking')) ?>">Freight tracking</a></div>
 </main>

@@ -23,7 +23,6 @@ $b = (array) ($d['breakdown'] ?? []);
 <svg viewBox="0 0 360 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="120" fill="#E9E6E0"/><rect x="230" y="10" width="70" height="40" rx="8" fill="#DCE7D6"/><rect x="20" y="70" width="60" height="38" rx="8" fill="#DCE7D6"/><g stroke="#F7F5F1" stroke-width="7"><path d="M0 60H360M120 0V120M250 0V120"/></g><g stroke="#F7F5F1" stroke-width="3"><path d="M0 25H360M0 95H360M60 0V120M190 0V120M310 0V120"/></g><polyline points="40,95 120,95 120,60 250,60 250,32" fill="none" stroke="#161615" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="95" r="7" fill="#fff" stroke="#161615" stroke-width="3"/><path d="M250 6c-7 0-12 5-12 12 0 9 12 20 12 20s12-11 12-20c0-7-5-12-12-12z" fill="#F6AD00"/><circle cx="250" cy="18" r="4.5" fill="#fff"/></svg>
 <div class="b2-dstb"><span class="mx-li"><i class="ic i-pin" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r->address) ?></b><?php if ($r->instructions !== ''): ?><small><?= h($r->instructions) ?></small><?php endif; ?></span><a class="b2-nav" href="<?= h($d['mapUrl']) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-route" aria-hidden="true"></i>Navigate</a></div>
 </section>
-<p class="mx-note">Navigate opens Google Maps with this address.</p>
 <?= sl_mxSec('Contact') ?>
 <section class="mx-card mx-kv">
 <div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Contact</span><b><?= h($r->contact_name) ?></b></div>
@@ -66,9 +65,8 @@ $b = (array) ($d['breakdown'] ?? []);
 </section>
 <?php else: ?><?= sl_mxEmpty('box', 'Parcel details are not available', 'The parcels of this request are no longer on your account.') ?><?php endif; ?>
 <?php if ($d['surveyUrl'] !== ''): $score = (int) ($d['surveyScore'] ?? 0); ?>
-<section class="b2-rate"><b><?= !empty($d['surveyDone']) ? 'Thanks for rating this delivery' : 'Rate this delivery' ?></b><small class="mx-note">Your rating goes to our customer survey and helps riders.</small>
+<section class="b2-rate"><b><?= !empty($d['surveyDone']) ? 'Thanks for rating this delivery' : 'Rate this delivery' ?></b>
 <div class="b2-stars"><?php for ($i = 1; $i <= 5; $i++): ?><a class="<?= $i <= $score ? 'on' : '' ?>" href="<?= h($d['surveyUrl']) ?>" aria-label="<?= $i ?> star<?= $i === 1 ? '' : 's' ?>"><i class="ic i-star" aria-hidden="true"></i></a><?php endfor; ?></div></section>
 <?php endif; ?>
 <div class="b2-row2"><a class="b2-gh" href="<?= h($d['helpUrl']) ?>"><i class="ic ic-sm i-help" aria-hidden="true"></i>Get help</a><?php if ($d['receiptUrl'] !== ''): ?><a class="b2-gh" href="<?= h($d['receiptUrl']) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-receipt" aria-hidden="true"></i>Receipt</a><?php endif; ?></div>
-<p class="mx-note">Get help opens a support request about this delivery's parcel.</p>
 </main>

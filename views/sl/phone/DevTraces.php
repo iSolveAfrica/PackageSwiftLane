@@ -40,6 +40,5 @@ $tiles = [
 <?php endforeach; ?>
 <?php if (!$rows): ?><?= sl_mxEmpty('activity', 'No recorded requests match these filters', 'The recorder keeps the last 24 hours.') ?><?php endif; ?>
 </section>
-<div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>Measured application request spans. Cross-service spans need an OpenTelemetry integration; they are not guessed from logs.</span></div>
 <div class="mx-btns"><button type="submit" form="tr-form" class="mx-btn"><i class="ic ic-sm i-filter" aria-hidden="true"></i>Apply filters</button><a class="mx-btn sec" href="<?= h(sl_route('DevMetrics')) ?>">Metrics</a></div>
 </main>

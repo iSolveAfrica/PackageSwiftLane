@@ -32,5 +32,4 @@ $trend = fn(string $t): string => strpos($t, 'first') === 0 ? 'first payments' :
 <?php else: ?>
 <section class="mx-card"><?= sl_mxEmpty('receipt', 'No payments in this period', $d['q'] !== '' ? 'Nothing matches “' . $d['q'] . '”.' : 'Payments you make online or at the office show up here.', 'See my bills', sl_route('MyBills')) ?></section>
 <?php endif; ?>
-<p class="mx-note">Only your own payments are shown here.</p>
 </main>

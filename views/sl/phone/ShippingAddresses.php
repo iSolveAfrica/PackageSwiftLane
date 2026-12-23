@@ -34,7 +34,6 @@ $back = sl_route('ShippingAddresses');
 <?php endforeach; ?>
 <?php if (!$d['rows']): ?><?= sl_mxEmpty('pin', 'No shipping addresses yet', 'Add the warehouses customers ship their parcels to.') ?><?php endif; ?>
 </section>
-<p class="mx-note">“LOCKER ID” in an address is replaced with each customer's locker number.</p>
 <?php if ($d['canEdit']): ?><div class="mx-btns"><a class="mx-btn" href="<?= h(sl_route('ShippingAddresses', ['edit' => 'new'])) ?>">Add address</a></div><?php endif; ?>
 </main>
 <?php else: $slPhone['nav'] = 'none'; ?>

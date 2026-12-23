@@ -16,7 +16,7 @@ if (!function_exists('rk_top')) {
         return sl_phoneTop($title, $sub, ['back' => $back], sl_phoneMore(array_merge($rows, [
             ['icon' => 'home', 'label' => 'Home', 'href' => sl_route('RiderHome')],
             ['icon' => 'shield', 'label' => 'Safety help', 'href' => sl_route('RiderSafety')],
-            ['icon' => 'menu', 'label' => 'Everything', 'href' => sl_route('RiderAccount')],
+            ['icon' => 'menu', 'label' => 'Menu', 'href' => sl_route('RiderAccount')],
         ]))) . '<main class="mx-body" id="sl-main" tabindex="-1">';
     }
 

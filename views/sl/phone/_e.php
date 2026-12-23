@@ -20,7 +20,7 @@ if (!function_exists('sl_eTop')) {
             ['icon' => 'grid', 'label' => 'Home', 'href' => sl_route('Main')],
             ['icon' => 'search', 'label' => 'Smart search', 'href' => sl_route('LockerSearch')],
             ['icon' => 'bell', 'label' => 'Notifications', 'href' => sl_route('Notifications')],
-            ['icon' => 'more', 'label' => 'Everything', 'href' => sl_phoneMenuUrl()],
+            ['icon' => 'more', 'label' => 'Menu', 'href' => sl_phoneMenuUrl()],
             ['icon' => 'send', 'label' => 'Share', 'attrs' => 'data-mx-share="" data-title="' . h($title) . '" data-sheet-close'],
         ];
     }

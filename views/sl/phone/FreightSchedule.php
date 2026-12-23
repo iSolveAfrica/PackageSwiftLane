@@ -33,6 +33,5 @@ if (!empty($d['ready']) && sl_tableExists('cdb_waybills')) foreach (sl_rows("SEL
 <?php if ($grp[$show]): ?>
 <section class="mx-card mx-list"><?php foreach ($grp[$show] as $r): ?><a class="mx-row" href="<?= h($r['href']) ?>"><span class="mx-li"><i class="ic <?= h($r['icon']) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r['n'] . ' · ' . $r['route']) ?></b><small><?= $show === 'dep' ? 'Leaves ' . h($r['dep']) . ' · cut-off ' . h($r['cut']) : ($r['status'] === 'arrived' ? 'Landed ' : 'Lands ') . h($r['eta']) ?></small><small<?= isset($awb[$r['id']]) ? ' class="mono"' : '' ?>><?= h(isset($awb[$r['id']]) ? 'AWB ' . $awb[$r['id']] : $r['fill'] . ' booked') ?></small></span><span class="mx-rr"><span class="sl-pill <?= h($r['pc']) ?>"><?= h($r['st']) ?></span></span></a><?php endforeach; ?></section>
 <?php else: ?><?= sl_phoneState($show === 'sea' ? 'ship' : 'plane', ['arr' => 'Nothing is landing', 'dep' => 'Nothing is leaving', 'sea' => 'Nothing at sea'][$show], 'Flights and sailings on the schedule show up here.', [['Open the freight hub', sl_route('FreightHub'), 1]]) ?><?php endif; ?>
-<div class="mx-ban info"><i class="ic ic-sm i-ai" aria-hidden="true"></i><span>Arrival times are predicted from the carrier's ETA and how late this route has been on its last trips.</span></div>
 <?php endif; ?>
 </main>

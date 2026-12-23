@@ -114,7 +114,6 @@ $offices = array_values(array_filter(array_map(fn($b) => (string) ($b['name'] ??
 <?php else: ?>
 <?= sl_mxEmpty('calendar', 'No attendance days yet', 'Your days appear here once you check in.') ?>
 <?php endif; ?>
-<p class="mx-note">When office sign-in is on, the app asks you to sign in for work before it opens. A double tap is not a check-out.</p>
 </main>
 <?php /* ================================================================ M-Attendance */ elseif ($v === 'today'):
     $st = array_count_values(array_map(fn($s) => $s['day']['status'] ?? 'pending', $d['staff']));

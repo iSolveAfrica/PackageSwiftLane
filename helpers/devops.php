@@ -90,6 +90,11 @@ if (!function_exists('cdp_devQ')) {
         if ($ok !== null) {
             return $ok;
         }
+        // The menu asks this on every page: when all five tables are there, no CREATE is sent (it would wait on table locks).
+        $have = cdp_devOne("SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('cdb_dev_access', 'cdb_dev_metrics', 'cdb_dev_alerts', 'cdb_dev_deploys', 'cdb_dev_state')");
+        if ($have && (int) $have->n === 5) {
+            return $ok = true;
+        }
         $t = ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
         $sql = [
             "CREATE TABLE IF NOT EXISTS cdb_dev_access (

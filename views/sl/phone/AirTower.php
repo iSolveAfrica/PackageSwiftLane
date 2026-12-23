@@ -107,7 +107,6 @@ $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], ['dataJs/sl/phone
 </section>
 <?php if ($ops): ?>
 <?= sl_mxSec('Operations · air and sea') ?>
-<p class="mx-note">The live pipeline for both modes, side by side.</p>
 <?php foreach ($ops as $key => $o): ?>
 <section class="mx-card nb-mode">
 <header><span class="mx-li"><i class="ic <?= h($o['icon']) ?>" aria-hidden="true"></i></span><b><?= h($o['label']) ?></b><?= $key === 'air' ? '<span class="sl-pill plain">This tower</span>' : '<a class="nb-lnk" href="' . h($o['tower']) . '">Control tower<i class="ic ic-sm i-right" aria-hidden="true"></i></a>' ?></header>

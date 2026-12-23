@@ -47,7 +47,6 @@ $tabs = ['lines' => 'Lines', 'repeat' => 'Repeating', 'where' => 'Where and when
 
 <div class="v2-rest" role="tabpanel" id="sy-repeat" aria-labelledby="sy-t-repeat" hidden>
 <?php if ($d['recurring']): ?><section class="mx-card mx-list r4-log r4-wrap"><?php foreach ($d['recurring'] as $g): ?><button type="button" class="mx-row" aria-haspopup="dialog" data-r4-info="<?= h(json_encode(['title' => 'Happened ' . (int) $g['n'] . ((int) $g['n'] === 1 ? ' time' : ' times'), 'rows' => [['First', $g['first']], ['Last', $g['last']], ['Where', $g['src']]], 'text' => $g['msg']], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"><span class="mx-rm"><b class="r4-msg"><?= h($g['msg']) ?></b><small>Last <?= h($g['last']) ?> · <?= h($g['src']) ?></small></span><span class="mx-rr"><b><?= (int) $g['n'] ?>×</b><?php if ($g['status'][0] === 'New'): ?><?= sl_pill('New', 'overdue') ?><?php endif; ?></span></button><?php endforeach; ?></section>
-<p class="mx-note">The same error or warning counted together, newest first.</p>
 <?php else: ?><section class="mx-card"><?= sl_mxEmpty('check', 'Nothing repeats', 'No errors or warnings in this period.') ?></section><?php endif; ?>
 </div>
 
@@ -65,7 +64,6 @@ $tabs = ['lines' => 'Lines', 'repeat' => 'Repeating', 'where' => 'Where and when
 <?= sl_mxSec('Backup') ?>
 <section class="mx-card mx-list"><?php $bt = $bk ? 'Last one ' . sl_ago($bk['time']) : 'No backup on this server'; $bs = $bk ? sl_fileSize((int) $bk['size']) : ''; require_once CDP_ROOT . '/helpers/sl_phone_tools.php'; echo $user->cdp_is_Admin() && sl_phoneMayOpen('backup.php') ? sl_mxRow('database', $bt, $bs, '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>', 'backup.php') : sl_mxRow('database', $bt, $bs); ?></section>
 <?= sl_mxSec('Jobs that run by themselves') ?>
-<p class="mx-note"><?= (int) $d['cronOk'] ?> of <?= (int) $d['cronN'] ?> have left a record. No record does not always mean it did not run: some jobs do not write one.</p>
 <section class="mx-card mx-list ph-wrap r4-wrap"><?php foreach ($d['cron'] as $c): ?><div class="mx-row"><span class="mx-li"><i class="ic i-clock" aria-hidden="true"></i></span><span class="mx-rm r4-full"><b><?= h(ucfirst(str_replace(['_', '.php'], [' ', ''], $c['name']))) ?></b><small><?= h(trim(($c['sched'] !== '—' ? ucfirst($c['sched']) . ' · ' : '') . ($c['last'] === 'no record' ? 'no record' : 'last ' . $c['last']))) ?></small></span><span class="mx-rr"><?= sl_pill($c['status'][1] === 'warn' ? 'No record' : $c['status'][0], $c['status'][1] === 'ok' ? 'delivered' : ($c['status'][1] === 'bad' ? 'overdue' : '')) ?></span></div><?php endforeach; ?></section>
 </div>
 </main>

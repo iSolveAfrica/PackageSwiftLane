@@ -105,7 +105,6 @@ $recordRows = function (array $records, string $icon, string $empty) {
 <?php endforeach; ?>
 </section>
 <?php endif; ?>
-<p class="mx-note">Recorded results, not autonomous fixes or scanner output. Evidence registration does not change your repositories.</p>
 <div class="mx-btns"><a class="mx-btn" href="#record-evidence" onclick="document.getElementById('record-evidence').open=true"><i class="ic ic-sm i-plus" aria-hidden="true"></i>Record evidence</a><a class="mx-btn sec" href="<?= h(sl_route('DevSecurity')) ?>">ISO 27001 evidence</a></div>
 <?php include CDP_ROOT . '/views/sl/phone/partials/dev_evidence_form.php'; ?>
 <?php if (!empty($d['history'])): ?>

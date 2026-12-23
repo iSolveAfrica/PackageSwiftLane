@@ -49,7 +49,6 @@ $rest = array_slice($groups, 3, null, true);
 <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-check" aria-hidden="true"></i></span><small>Live pages</small></div><b><?= $live ?></b><em class="<?= $live === $total ? 'up' : '' ?>"><?= $live === $total ? 'all built' : ($total - $live) . ' to build' ?></em></div>
 </section>
 <section class="mx-card mx-list"><div class="mx-row"><span class="mx-li"><i class="ic i-<?= $dev['form'] === 'desktop' ? 'monitor' : 'phone' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b>You are on <?= h($dev['label']) ?></b><small><?= !empty($dev['standalone']) ? 'Installed app' : 'Browser · the app installs from ' . h($dev['browserLabel']) ?></small></span></div></section>
-<p class="mx-note">Each page opens as a phone screen on a phone, full screen in the installed app, and as a wider page on a computer. Customer and rider screens open when that person signs in, and some screens need another access level or open from a record.</p>
 <div class="mx-srch"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" aria-label="Find a screen or page" placeholder="Find a screen or page" data-mx-menu-q></label></div>
 <?php foreach ($first as $label => $rows): ?>
 <div data-mx-menu-group>

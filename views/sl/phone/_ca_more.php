@@ -13,7 +13,7 @@ if (!function_exists('sl_caMore')) {
             ['icon' => 'search', 'label' => 'Track a parcel', 'href' => sl_route(sl_userIs('driver') ? 'PublicTracking' : 'LiveTracking')],
             ['icon' => 'bell', 'label' => 'Notifications', 'href' => sl_route('MyNotifications')],
             ['icon' => 'ai', 'label' => 'Ask ' . (function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE'), 'sub' => 'Help and support', 'href' => sl_phoneHelpUrl()],
-            ['icon' => 'more', 'label' => 'Everything', 'href' => sl_phoneMenuUrl()],
+            ['icon' => 'more', 'label' => 'Menu', 'href' => sl_phoneMenuUrl()],
         ]);
         if ($share !== null) {
             $rows[] = ['icon' => 'send', 'label' => 'Share', 'attrs' => 'data-mx-share="' . h((string) ($_SERVER['REQUEST_URI'] ?? '')) . '" data-text="' . h($share) . '" data-sheet-close'];

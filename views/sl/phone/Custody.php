@@ -28,5 +28,5 @@ foreach (array_reverse($c['chain']) as $e) $say[] = sl_date($e['at'], 'j M Y H:i
 <?php endif; ?>
 <section class="mx-card mx-kv"><?= sl_eKv('box', 'Weight', h($c['w'])) ?><?= sl_eKv('warehouse', 'Bay', h($c['bay'] !== '' ? $c['bay'] : 'None')) ?></section>
 <?php if ($now): ?><div class="mx-btns"><button type="button" class="mx-btn sec" data-mx-share="" data-title="<?= h('Custody trail ' . $c['id']) ?>" data-text="<?= h(implode("\n", $say)) ?>"><i class="ic ic-sm i-send" aria-hidden="true"></i>Share this record</button></div>
-<p class="mx-note">Built from tracking updates, warehouse scans and the hand-out log. Times are when each step was recorded.</p><?php endif; ?>
+<?php endif; ?>
 </main>

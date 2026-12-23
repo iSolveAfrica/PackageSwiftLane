@@ -20,7 +20,6 @@ $evIcon = function (string $a): string { $s = strtolower($a); return str_contain
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cust-parcels.css')) ?>">
 <?= sl_phoneTop('Account details', '', ['back' => sl_route('MyAccount')], sl_custMore('Account details')) ?>
 <main class="mx-body">
-<p class="mx-note">Contacts, saved destinations and account history.</p>
 <?php if (empty($d['ready'])): ?>
 <div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Account extensions are not available until the database upgrade is applied. Ask support if this persists.</span></div>
 <?php else: ?>
@@ -47,7 +46,6 @@ $evIcon = function (string $a): string { $s = strtolower($a); return str_contain
 <?php else: ?>
 <?= sl_mxEmpty('users', 'No contacts yet', 'Add someone who collects parcels or sees your bills; they sign in with their own account.') ?>
 <?php endif; ?>
-<p class="mx-note">Contacts use their own customer login. Access starts only when the matching email accepts it; changing the email or permissions asks again.</p>
 <?php foreach ((array) $d['contacts'] as $r): ?>
 <?php ob_start(); ?><form class="v2-shb b1-form" method="post" action="<?= h($ep) ?>" data-sl-form data-sl-reload><input type="hidden" name="op" value="contact_save"><input type="hidden" name="customer_id" value="<?= $cid ?>"><input type="hidden" name="id" value="<?= (int) $r->id ?>"><input type="hidden" name="version" value="<?= (int) $r->version ?>">
 <div class="mx-two"><label class="mx-f"><small>First name</small><div class="mx-in"><input name="first_name" required maxlength="100" value="<?= h($r->first_name) ?>"></div></label><label class="mx-f"><small>Last name</small><div class="mx-in"><input name="last_name" required maxlength="100" value="<?= h($r->last_name) ?>"></div></label></div>

@@ -33,7 +33,7 @@ $slPhone['tab'] = 'Menu';
 <?php endforeach; ?>
 </section>
 <?php endif; ?>
-<?php if ($d['canEdit']): ?><div class="mx-btns"><a class="mx-btn" href="<?= h(sl_route('Automations', ['view' => 'web'])) ?>">New automation</a></div><p class="mx-note">Opens the full builder (website view).</p><?php endif; ?>
+<?php if ($d['canEdit']): ?><div class="mx-btns"><a class="mx-btn" href="<?= h(sl_route('Automations', ['view' => 'web'])) ?>">New automation</a></div><?php endif; ?>
 <?php endif; ?>
 <?php if (sl_navAllowed('cs:manage', [])): ?>
 <div class="mx-sec"><h2>Support</h2></div>

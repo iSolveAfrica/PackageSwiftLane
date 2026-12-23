@@ -180,6 +180,5 @@ $notifUrl = sl_route('MyNotifications');
 <button type="button" class="mx-sw<?= $prefs['announce_whatsapp'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $prefs['announce_whatsapp'] ? 'true' : 'false' ?>" aria-label="Announcements by WhatsApp" data-ic-pref="announce_whatsapp"></button>
 <button type="button" class="mx-sw<?= $prefs['announce_email'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $prefs['announce_email'] ? 'true' : 'false' ?>" aria-label="Announcements by e-mail" data-ic-pref="announce_email"></button>
 </section>
-<p class="mx-note">Messages always arrive here in Chat. Voice notes and videos can be sent in any chat.</p>
 <?php if (cdp_opsRank($user) >= 2 || $user->cdp_hasPermission(['push_notifications', 'manage_newsletter', 'view_message_logs'])): /* the rule of comms_center.php */ ?><a class="mx-card mx-row" href="<?= h(sl_route('CommsCenter')) ?>"><span class="mx-li"><i class="ic i-send" aria-hidden="true"></i></span><span class="mx-rm"><b>Communication center</b><small>Staff announcements and team channels</small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a><?php endif; ?>
 </main>

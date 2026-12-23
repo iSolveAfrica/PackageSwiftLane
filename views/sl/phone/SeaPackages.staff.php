@@ -26,7 +26,6 @@ if ($user->cdp_hasPermission('view_package_list')) $rows[] = ['icon' => 'activit
 <?= sl_eKpi('ship', 'On water', sl_num($k['transit'] ?? 0), ['note' => $next ? $next->code . ' due ' . sl_date($next->estimated_eta, 'M j') : 'no arrival date set', 'href' => $url('transit'), 'spark' => sl_eDays("cdb_customers_packages a WHERE a.status_courier IN (3,5,7,13) $scope", 'a.order_date')]) ?>
 <?= sl_eKpi('box', 'This month', sl_weight($monthW, 0), ['spark' => sl_eDays("cdb_customers_packages a WHERE 1 = 1 $scope", 'a.order_date', 'SUM(a.total_weight)')]) ?>
 </section>
-<?php if ($admin): ?><div class="mx-ban info"><i class="ic ic-sm i-ship" aria-hidden="true"></i><span>Sea is optional. Turn it off in Settings › Modules if you only ship by air.</span></div><?php endif; ?>
 <form method="get" action="<?= h(sl_route('SeaPackages')) ?>" role="search" class="mx-srch"><?php if ($d['filter'] !== 'all'): ?><input type="hidden" name="filter" value="<?= h($d['filter']) ?>"><?php endif; ?><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q']) ?>" aria-label="Package, store tracking or customer" placeholder="Package, tracking or customer" autocomplete="off" enterkeyhint="search"></label><?php if ($user->cdp_hasPermission(['package_intake', 'add_package'])): ?><a class="mx-ib" href="<?= h(sl_route('PackageIntake')) ?>" aria-label="Scan"><i class="ic i-scan" aria-hidden="true"></i></a><?php endif; ?></form>
 <?= sl_eSeg($tabs) ?>
 <?php if ($d['rows']): ?>
@@ -36,7 +35,7 @@ if ($user->cdp_hasPermission('view_package_list')) $rows[] = ['icon' => 'activit
     'attrs' => !$r['done'] && !$r['cancelled'] ? 'data-pick="' . $r['id'] . '"' : null]); ?>
 </section>
 <?= sl_ePager((int) $d['count'], (int) $d['per'], (int) $d['page']) ?>
-<?php if ($pickable): ?><p class="mx-note">Tap and hold a card to select several and update them in one go.</p><div class="mx-btns"><button type="button" class="mx-btn sec" data-pick-start>Select several</button></div><?php endif; ?>
+<?php if ($pickable): ?><div class="mx-btns"><button type="button" class="mx-btn sec" data-pick-start>Select several</button></div><?php endif; ?>
 <?php else: ?>
 <?= sl_phoneState('ship', 'No packages here', $d['q'] !== '' ? 'Nothing matches “' . $d['q'] . '”.' : 'Nothing is at this stage right now.', [['Show all packages', sl_route('SeaPackages'), 1]]) ?>
 <?php endif; ?>

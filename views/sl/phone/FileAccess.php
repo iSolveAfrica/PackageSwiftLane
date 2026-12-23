@@ -24,7 +24,6 @@ $more = [$d['canDownload'] && $f['vid'] ? ['icon' => 'download', 'label' => 'Dow
 <?php foreach ($d['roles'] as $r): ?><div class="mx-row"><span class="mx-li"><i class="ic i-shield" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r['name']) ?></b><small><?= sl_num($r['n']) ?> <?= $r['n'] === 1 ? 'person' : 'people' ?> · manage every file</small></span></div><?php endforeach; ?>
 <?php foreach ($d['rows'] as $r): ?><div class="mx-row"><span class="mx-li"><i class="ic i-<?= $r['role'] ? 'users' : 'user' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r['name']) ?></b><small><?= ($r['role'] ? sl_num($r['n']) . ' ' . ($r['n'] === 1 ? 'person' : 'people') . ' · ' : '') . 'can ' . h(implode(', ', $r['can'])) ?></small></span></div><?php endforeach; ?>
 </section>
-<p class="mx-note">Team access is the same for every file. <?= $d['canSettings'] ? 'Change it for a role or a person in File sharing settings.' : 'An administrator sets it.' ?></p>
 
 <div class="mx-sec"><h2>Links to this file</h2><small><?= count($live) ?> on</small></div>
 <?php if (!$d['shares']): ?><?= sl_mxEmpty('link', 'No links yet', 'Only your team can open this file.') ?><?php else: ?>

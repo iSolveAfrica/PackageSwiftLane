@@ -29,5 +29,4 @@ $radius = (int) ($d['radius'] ?? 50);
 <p class="nc-geot" id="hrs_msg" role="status" aria-live="polite">Hello <?= h((string) ($d['name'] ?? '')) ?>. To start work, confirm you are at your office. Your phone will ask to share your location once.</p>
 <?php if ($names): ?><p class="nc-geot">Sign-in works within <b><?= $radius ?> m</b> of <?= h(implode(', ', $names)) ?>.</p><?php endif; ?>
 </section>
-<p class="mx-note">When office sign-in is on, the app asks you to sign in for work here before it opens. Your check-ins and the last 14 days are under HR &amp; Payroll › Attendance › My check-in.</p>
 </main>

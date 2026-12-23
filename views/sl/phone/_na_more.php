@@ -11,7 +11,7 @@ if (!function_exists('na_more')) {
     {
         $rows = sl_phoneMayRows($rows);
         $rows[] = ['icon' => 'bell', 'label' => 'Notifications', 'href' => sl_route('MyNotifications')];
-        $rows[] = ['icon' => 'grid', 'label' => 'Everything', 'sub' => 'The full menu', 'href' => sl_phoneMenuUrl()];
+        $rows[] = ['icon' => 'grid', 'label' => 'Menu', 'href' => sl_phoneMenuUrl()];
         $rows[] = ['icon' => 'send', 'label' => 'Share this screen', 'attrs' => 'data-na-share data-sheet-close'];
         if ($web) $rows[] = ['icon' => 'ext', 'label' => 'Open the full page', 'sub' => 'The computer version', 'href' => sl_url(['view' => 'web'])];
         return sl_phoneMore($rows);

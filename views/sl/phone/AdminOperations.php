@@ -1,12 +1,25 @@
 <?php
-/** M-AOps: Operations, one of the managers' five places. $d: views/sl/data/phone_admin.php pa_operations(). */
+/** M-AOps: Shipments, the middle one of the managers' five places. $d: views/sl/data/phone_admin.php pa_operations(). */
 require_once __DIR__ . '/_l.php';
 $slPhone['nav'] = 'admin';
-$slPhone['tab'] = 'Operations';
+$slPhone['tab'] = 'Shipments';
+require_once __DIR__ . '/_charts.php';
+$slPhone['scripts'][] = 'dataJs/sl/phone/charts.js';
 $nl = count($d['landing']);
 ?>
-<?= sl_lTop('Operations', $d['scope'], sl_route('Main'), [$d['report'] ? ['icon' => 'chart', 'label' => 'Master report', 'sub' => 'Parcels in, out and late', 'href' => 'master_report.php'] : [], ['icon' => 'check', 'label' => 'Approvals', 'sub' => 'Waiting for your decision', 'href' => 'approvals.php']]) ?>
+<?= sl_lTop('Shipments', $d['scope'], sl_route('Main'), [$d['report'] ? ['icon' => 'chart', 'label' => 'Master report', 'sub' => 'Parcels in, out and late', 'href' => 'master_report.php'] : [], ['icon' => 'check', 'label' => 'Approvals', 'sub' => 'Waiting for your decision', 'href' => 'approvals.php']]) ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-ops.css')) ?>">
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-home.css')) ?>">
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-desk.css')) ?>">
 <main class="mx-body">
+<?php (function (array $d, array $ph) use ($user) { // its own variables, so $d of this screen stays as it is
+    $opNoWeek = true;
+    foreach (['queues', 'cards'] as $k) $d[$k] = array_filter($d[$k] ?? [], fn($x) => ($x['href'] ?? '') === '' || sl_phoneMayOpen($x['href']));
+    $d['queueTotal'] = array_sum(array_map(fn($q) => (int) str_replace(',', '', (string) $q['n']), $d['queues']));
+    include __DIR__ . '/_operation.php';
+})($d['ov'], $d['ph']); ?>
+<?= sl_phoneChartDeck($d['charts'], 'Coming in and going out') ?>
+<?= sl_gSec('Watch') ?>
 <section class="mx-k c2">
 <?= sl_gKpi('alert', 'Late', sl_num($d['late']), ['note' => $d['late'] ? $d['lateNote'] : 'nothing past its date', 'tone' => $d['late'] ? 'warn' : 'up', 'href' => $d['late'] ? $d['lateHref'] : '']) ?>
 <?php if ($d['freight']): ?>

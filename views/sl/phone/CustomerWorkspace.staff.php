@@ -75,7 +75,6 @@ $rows = [
 <section class="mx-card"><?= sl_mxEmpty('users', 'No contacts yet', $edit ? 'Add someone who collects parcels or sees the bills of this customer.' : 'Nobody else is recorded on this account.') ?></section>
 <?php endif; ?>
 <?php if ($edit): ?><button type="button" class="mx-btn sec" data-sheet="cw-contact" data-cw-contact="{}" aria-haspopup="dialog"><i class="ic ic-sm i-plus" aria-hidden="true"></i>Add contact</button><?php endif; ?>
-<p class="mx-note">Contacts use their own customer login. Access starts when the person with that e-mail accepts it<?= $biz ? '' : ', which is possible once the account type is Business' ?>.</p>
 
 <?= str_replace('class="mx-sec"', 'class="mx-sec" id="cw-places"', sl_gSec('Saved destinations')) ?>
 <?php if ($places): ?>
@@ -89,7 +88,6 @@ $rows = [
 <section class="mx-card"><?= sl_mxEmpty('pin', 'No saved destinations yet', $edit && !$d['requests'] ? 'A destination is saved from a delivery quote. This customer has no quote with a verified address yet.' : 'A destination is saved from a verified delivery quote.') ?></section>
 <?php endif; ?>
 <?php if ($edit && $d['requests']): ?><button type="button" class="mx-btn sec" data-sheet="cw-newplace" aria-haspopup="dialog"><i class="ic ic-sm i-plus" aria-hidden="true"></i>Save a destination</button><?php endif; ?>
-<p class="mx-note">Delivery pricing is checked again each time a destination is used.</p>
 
 <?= str_replace('class="mx-sec"', 'class="mx-sec" id="cw-groups"', sl_gSec('Customer groups')) ?>
 <?php if ($d['groups']): ?>

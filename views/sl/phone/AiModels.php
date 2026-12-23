@@ -46,7 +46,7 @@ $skip = ['provider', 'model', 'audience', 'suggest_pages', 'enabled', 'voice_nam
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-o.css')) ?>">
 <?= sl_phoneTop('AI models', $d['on'] ? '' : $d['king'] . ' is switched off', ['back' => 'ai_center.php'], sl_deskMore([['icon' => 'cpu', 'label' => 'AI center', 'sub' => 'Questions, ideas and what it knows', 'href' => 'ai_center.php']] + ($can ? [1 => ['icon' => 'key', 'label' => 'Keys and more settings', 'sub' => 'Full page', 'href' => 'ai_center.php?view=web#settings']] : []))) ?>
 <main class="mx-body">
-<div class="mx-ban info"><i class="ic ic-sm i-lock" aria-hidden="true"></i><span>Keys stay on the server. This phone never sees them.<?= $can ? '' : ' Only a super admin can change these settings.' ?></span></div>
+<?php if (!$can): ?><div class="mx-ban info"><i class="ic ic-sm i-lock" aria-hidden="true"></i><span>Only a super admin can change these settings.</span></div><?php endif; ?>
 <?= sl_mxSec('Which model does what') ?>
 <section class="mx-card mx-list o-wrap">
 <?php foreach ($d['jobs'] as $fn => $j) echo $row('am-' . $fn . '-s', $j['icon'], $j['label'], $j['now'], $pill[$j['state']]); ?>
@@ -61,7 +61,6 @@ $skip = ['provider', 'model', 'audience', 'suggest_pages', 'enabled', 'voice_nam
 <div class="mx-f"><small id="am-v">Voice</small><input type="hidden" name="voice_name" id="am-voice" value="<?= h($k['voice_name']) ?>"><div class="mx-fseg" role="group" aria-labelledby="am-v" data-mx-pick="#am-voice"><?php foreach ($voices as $v): $on = $v === $k['voice_name']; ?><button type="button" data-value="<?= h($v) ?>" class="<?= $on ? 'on' : '' ?>" aria-pressed="<?= $on ? 'true' : 'false' ?>"<?= $dis ?>><?= h($presets[$v]['label']) ?></button><?php endforeach; ?></div></div>
 <div class="mx-f"><small id="am-t">Tone</small><input type="hidden" name="voice_tone" id="am-tone" value="<?= h($k['voice_tone']) ?>"><div class="mx-fseg" role="group" aria-labelledby="am-t" data-mx-pick="#am-tone"><?php foreach ($toneIds as $v): $on = $v === $k['voice_tone']; ?><button type="button" data-value="<?= h($v) ?>" class="<?= $on ? 'on' : '' ?>" aria-pressed="<?= $on ? 'true' : 'false' ?>"<?= $dis ?>><?= h($tones[$v]['label']) ?></button><?php endforeach; ?></div></div>
 <label class="mx-f"><small>Language it listens for</small><select class="mx-in mx-inp" name="voice_lang"<?= $dis ?>><?php foreach ($langs as $v => $l): ?><option value="<?= h($v) ?>"<?= $v === $k['voice_lang'] ? ' selected' : '' ?>><?= h($l) ?></option><?php endforeach; ?></select></label>
-<p class="mx-note">Woman and Man speak English with a Ghanaian accent when a voice service is connected. Each person can choose their own voice in the chat.</p>
 </section>
 <div class="mx-btns"><button type="button" class="mx-btn sec" id="am-play"><i class="ic ic-sm i-play" aria-hidden="true"></i><span>Play a sample</span></button></div>
 <?= sl_mxSec('Limits') ?>
@@ -72,7 +71,6 @@ $skip = ['provider', 'model', 'audience', 'suggest_pages', 'enabled', 'voice_nam
 <?php $sp = $k['suggest_pages'] === '1'; ?>
 <div class="mx-tg"><span class="mx-rm"><b>Suggest new pages</b><small>Files an idea when many people ask for the same thing</small></span><input type="hidden" name="suggest_pages" id="am-sp" value="<?= $sp ? 1 : 0 ?>"><button type="button" class="mx-sw<?= $sp ? ' on' : '' ?>" role="switch" aria-checked="<?= $sp ? 'true' : 'false' ?>" aria-label="Suggest new pages" data-input="#am-sp"<?= $dis ?>></button></div>
 </section>
-<p class="mx-note"><?= h($d['king']) ?> only sees what the person asking may see, balances included.</p>
 <?php if ($can): ?><div class="mx-btns"><button type="submit" class="mx-btn">Save</button></div><?php endif; ?>
 </form>
 </main>

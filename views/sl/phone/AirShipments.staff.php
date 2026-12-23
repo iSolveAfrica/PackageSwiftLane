@@ -48,7 +48,7 @@ $pickable = $canPick && array_filter($d['rows'], fn($r) => $r['selectable']);
 endforeach; ?>
 </section>
 <?= sl_ePager((int) $d['count'], (int) $d['per'], (int) $d['page']) ?>
-<?php if ($pickable): ?><p class="mx-note">Tap and hold a card to select several and update them in one go.</p><div class="mx-btns"><button type="button" class="mx-btn sec" data-pick-start>Select several</button></div><?php endif; ?>
+<?php if ($pickable): ?><div class="mx-btns"><button type="button" class="mx-btn sec" data-pick-start>Select several</button></div><?php endif; ?>
 <?php else: ?>
 <?= sl_phoneState('plane', 'No shipments here', $d['q'] !== '' ? 'Nothing matches “' . $d['q'] . '”.' : 'Nothing is at this stage right now.', [['Show all shipments', sl_route('AirShipments'), 1]]) ?>
 <?php endif; ?>

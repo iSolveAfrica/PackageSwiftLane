@@ -38,6 +38,5 @@ $stTxt = fn(array $r): string => $r['open'] ? ($r['lateBy'] > 0 ? 'Overdue' : ($
 </div>
 <?php endforeach; endif; ?>
 <?php if ($pages > 1): ?><nav class="mx-two" aria-label="Pages"><?php if ($d['page'] > 1): ?><a class="mx-btn sec" href="<?= h(sl_url(['page' => $d['page'] - 1])) ?>">Previous</a><?php else: ?><span></span><?php endif; ?><?php if ($d['page'] < $pages): ?><a class="mx-btn sec" href="<?= h(sl_url(['page' => $d['page'] + 1])) ?>">Next · page <?= $d['page'] + 1 ?> of <?= $pages ?></a><?php endif; ?></nav><?php endif; ?>
-<p class="mx-note">A pre-alert links itself when a package with the same tracking is registered. Pre-alerts close on their own after <?= (int) ($d['closeDays'] ?? 30) ?> days overdue.</p>
 </main>
 <?php if (!empty($d['canAdd'])): ?><a class="mx-fab" href="prealert_add.php" aria-label="New pre-alert"><i class="ic i-plus" aria-hidden="true"></i></a><?php endif; ?>

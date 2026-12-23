@@ -14,7 +14,6 @@ $fin = function_exists('cdp_financeEnabled') && cdp_financeEnabled();
 <form data-sl-form action="ajax/sl/send_prices_ajax.php" method="post" id="sp-form" class="pp-form">
 <main class="mx-body">
 <?php include __DIR__ . '/_discard.php'; ?>
-<div class="mx-ban info"><i class="ic ic-sm i-sliders" aria-hidden="true"></i><span><?= $fin ? 'Finance is on. Switch it off in Settings › Modules to remove prices, bills and payments from every screen.' : 'Finance is off: prices are not part of the parcel workflow, but you can still send the price sheet.' ?></span></div>
 <?php if ($d['recent']): ?><div class="mx-ban ok"><i class="ic ic-sm i-check" aria-hidden="true"></i><span><?= (int) $d['recent'] ?> price messages sent in the last 7 days.</span></div><?php endif; ?>
 <section class="mx-card mx-form">
   <label class="mx-f"><small>To</small><select class="mx-in" aria-label="Customers to send to" onchange="location.href=this.value"><?php foreach ($d['quick'] as $s): ?><option value="<?= h(sl_url(['segment' => $s['f']])) ?>"<?= $s['cls'] === 'on' ? ' selected' : '' ?>><?= h($s['label']) ?> (<?= (int) $s['n'] ?>)</option><?php endforeach; ?></select></label>

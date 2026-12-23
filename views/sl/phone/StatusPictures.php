@@ -13,7 +13,6 @@ $artIcon = ['plane' => 'plane', 'packing' => 'box', 'loading' => 'layers', 'ship
 <?= sl_phoneTop('Status pictures', '', ['back' => sl_route('SettingsHub')], sl_phSetMore()) ?>
 <form data-sl-form data-sl-reload action="ajax/sl/cargo_art_ajax.php" method="post" style="display:contents"><input type="hidden" name="op" value="save">
 <main class="mx-body ndp">
-<p class="mx-note">The picture a load plan shows for each shipment status. When a consolidation’s status changes, its picture changes with it.</p>
 <div class="mx-seg" role="tablist" aria-label="Mode">
 <?php foreach (['all' => 'All statuses ' . count($d['rows']), 'air' => 'Air', 'sea' => 'Sea'] as $k => $l): ?><button type="button" role="tab" aria-selected="<?= $k === 'all' ? 'true' : 'false' ?>" class="<?= $k === 'all' ? 'on' : '' ?>" data-sp-mode="<?= $k ?>"><?= h($l) ?></button><?php endforeach; ?>
 </div>
@@ -27,7 +26,6 @@ $artIcon = ['plane' => 'plane', 'packing' => 'box', 'loading' => 'layers', 'ship
 <?php endforeach; ?>
 <?php if (!$d['rows']): ?><?= sl_mxEmpty('image', 'No shipment status yet', 'Statuses are set up under Settings › Shipment statuses.') ?><?php endif; ?>
 </section>
-<p class="mx-note">New statuses get a picture from the words in their name (for example “Accepted by airline” shows the loading picture) until you choose one here.</p>
 <div class="mx-btns"><button type="submit" class="mx-btn" style="border:0;cursor:pointer;font-family:inherit"><i class="ic ic-sm i-check" aria-hidden="true"></i>Save pictures</button><button type="button" class="mx-btn sec" data-sl-action="ajax/sl/cargo_art_ajax.php" data-p-op="reset" data-sl-confirm="Put every status back to its default picture?" data-sl-reload style="cursor:pointer;font-family:inherit">Reset to defaults</button></div>
 </main>
 </form>

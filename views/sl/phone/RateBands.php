@@ -11,7 +11,6 @@ if ($e && $d['canEdit']):
 echo sl_phoneTop('Route prices', $d['count'] . ' price band' . ($d['count'] === 1 ? '' : 's'), ['back' => sl_route('Tariffs')], $d['canEdit'] ? sl_phoneIcon('plus', 'Add route price', 'rate_bands.php?edit=new') : ''); ?>
 <main class="mx-body">
 <?php if ($d['editMissing']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>That route price no longer exists.</span></div><?php endif; ?>
-<div class="mx-ban info"><i class="ic ic-sm i-dollar" aria-hidden="true"></i><span>The rate calculator charges these prices per <?= h($d['unit']) ?>. Where none matches it uses the standard freight price<?= $d['standard'] !== '' ? ' (' . h($d['standard']) . ')' : '' ?>.</span></div>
 <?php if (!$d['routes']): ?><?= sl_mxEmpty('route', 'No route prices yet', 'Every route is quoted at the standard freight price.', $d['canEdit'] ? 'Add route price' : '', 'rate_bands.php?edit=new') ?><?php endif; ?>
 <?php foreach ($d['routes'] as $r): ?>
 <?= sl_mxSec($r['title'], $d['canEdit'] ? 'Add band' : '', $d['canEdit'] ? 'rate_bands.php?edit=new' : '') ?>

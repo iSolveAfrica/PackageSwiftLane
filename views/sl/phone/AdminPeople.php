@@ -1,12 +1,12 @@
 <?php
-/** M-APeople: People, one of the managers' five places. $d: views/sl/data/phone_admin.php pa_people(). */
+/** M-APeople: People, opened from Management. $d: views/sl/data/phone_admin.php pa_people(). */
 require_once __DIR__ . '/_l.php';
 $slPhone['nav'] = 'admin';
-$slPhone['tab'] = 'People';
+$slPhone['tab'] = 'Management';
 foreach ($d['awayList'] as $a) $awayRows = ($awayRows ?? '') . sl_lRow('user', $a->name, $a->type . ' · back after ' . sl_date($a->end_date, 'D j M'));
 if ($d['awayList']) sl_phoneSheet('away', 'Away today', $awayRows);
 ?>
-<?= sl_lTop('People', $d['scope'], sl_route('Main'), [['icon' => 'check', 'label' => 'Approvals', 'sub' => 'Waiting for your decision', 'href' => 'approvals.php'], sl_deskPage('staffhub') !== '' ? ['icon' => 'warehouse', 'label' => 'Staff and branches', 'sub' => 'Shifts, tasks and transfers', 'href' => sl_deskPage('staffhub')] : []]) ?>
+<?= sl_lTop('People', $d['scope'], 'admin_controls.php', [['icon' => 'check', 'label' => 'Approvals', 'sub' => 'Waiting for your decision', 'href' => 'approvals.php'], sl_deskPage('staffhub') !== '' ? ['icon' => 'warehouse', 'label' => 'Staff and branches', 'sub' => 'Shifts, tasks and transfers', 'href' => sl_deskPage('staffhub')] : []]) ?>
 <main class="mx-body">
 <section class="mx-k c2">
 <?= $d['on'] !== null ? sl_gKpi('users', 'On shift', sl_num($d['on']), ['note' => 'of ' . sl_num($d['total']) . ($d['late'] ? ' · ' . sl_num($d['late']) . ' late' : ''), 'tone' => $d['late'] ? 'warn' : '', 'href' => sl_deskPage('attendance')]) : sl_gKpi('users', 'Active staff', sl_num($d['total']), ['note' => 'nobody clocks in yet', 'href' => sl_deskPage('staff')]) ?>

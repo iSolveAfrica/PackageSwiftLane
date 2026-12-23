@@ -17,7 +17,6 @@ $showing = count($o['order']) - count($o['hide']);
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
 <?= sl_phoneTop('Receipt Studio', $l ? 'Previewing ' . $l['track'] : 'Sample receipt', ['back' => sl_route('SettingsHub')], sl_phSetMore()) ?>
 <main class="mx-body ndp">
-<p class="mx-note">Choose what the package receipt shows. Drag sections into order, switch off what you don’t need, preview live.</p>
 <?php if (!$canEdit): ?><div class="mx-ban warn"><i class="ic ic-sm i-lock" aria-hidden="true"></i><span>You can preview receipts. Changing the layout needs the Settings (view_tools) permission.</span></div><?php endif; ?>
 <?php if ($d['q'] !== '' && !$l): ?><div class="mx-ban warn"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>No shipment matches “<?= h($d['q']) ?>”. Showing a sample receipt.</span></div><?php endif; ?>
 <nav class="mx-seg" aria-label="Preview state"><?php foreach (['paid' => 'Paid receipt', 'due' => 'Not paid receipt'] as $v => $t): ?><a class="<?= $d['as'] === $v ? 'on' : '' ?>" href="<?= h(sl_url(['as' => $v])) ?>"<?= $d['as'] === $v ? ' aria-current="page"' : '' ?>><?= h($t) ?></a><?php endforeach; ?></nav>

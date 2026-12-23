@@ -35,5 +35,4 @@ $data = array_map(fn($s) => ['on' => !empty($s['on']), 'std' => $s['url'] === ''
 </div>
 <?php endforeach; ?>
 <section class="mx-card mx-kv"><div><span><i class="ic ic-sm i-image" aria-hidden="true"></i>Best size</span><b>1920 px wide or more</b></div><div><span><i class="ic ic-sm i-upload" aria-hidden="true"></i>Largest file</span><b><?= h(rtrim(rtrim(number_format($max / 1048576, 1), '0'), '.')) ?> MB</b></div><div><span><i class="ic ic-sm i-layers" aria-hidden="true"></i>Pictures</span><b><?= count($slides) ?> of 8</b></div></section>
-<p class="mx-note">Big photos are made smaller on this phone before they are sent.</p>
 </main>

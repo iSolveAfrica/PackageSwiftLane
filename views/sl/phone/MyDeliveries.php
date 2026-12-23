@@ -44,6 +44,5 @@ $card = function (array $r): string {
 <?php endforeach; ?>
 </section>
 <?php endif; endif; ?>
-<p class="mx-note">States: Quoted, Pending, Assigned, On the way, Delivered, Failed, Cancelled. Active ones open live tracking.</p>
 <?php if (!empty($d['paused'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-clock" aria-hidden="true"></i><span>Door delivery is paused at the moment. Your parcels stay safe at the hub; collect them with your <a class="mx-lnk" href="<?= h(sl_route('PickupCodes')) ?>">pickup code</a>.</span></div><?php endif; ?>
 </main>

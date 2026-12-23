@@ -47,5 +47,4 @@ foreach ([['ready', true], ['active', false]] as [$k, $isReady]) {
 <section class="b2-empty"><span class="b2-oi"><i class="ic i-key" aria-hidden="true"></i></span><b>No codes yet</b><small>A code appears here when a parcel is ready at the hub. Collected or expired codes are removed automatically.</small><a class="b2-gh" href="<?= h(sl_route('LiveTracking')) ?>"><i class="ic ic-sm i-route" aria-hidden="true"></i>Track my parcels</a></section>
 <?php endif; ?>
 <div class="b2-lk"><a href="delivery_request.php"><i class="ic ic-sm i-truck" aria-hidden="true"></i>Request delivery</a><a href="my_deliveries.php"><i class="ic ic-sm i-layers" aria-hidden="true"></i>My deliveries</a><a href="support.php?q=I%20need%20help%20with%20my%20pickup%20code"><i class="ic ic-sm i-help" aria-hidden="true"></i>Need help with a code?</a></div>
-<p class="mx-note">A code stops working once the parcels are handed over.</p>
 </main>

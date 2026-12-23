@@ -111,3 +111,20 @@ document.addEventListener('formdata', function (e) {
   var names = new Set(Array.prototype.map.call(f.querySelectorAll('input[type="file"][name]'), function (i) { return i.name; }));
   names.forEach(function (n) { var got = e.formData.getAll(n).filter(function (x) { return x && x.name; }); if (!got.length) return; e.formData.delete(n); got.forEach(function (x) { e.formData.append(n, x); }); });
 }, true);
+
+/* A tapped tab answers at once: it lights up and a thin line runs along the top until the next screen arrives. */
+(function () {
+  'use strict';
+  var bar = null, was = null, timer = 0;
+  function reset() { clearTimeout(timer); if (bar) { bar.remove(); bar = null; } if (was) { was.now.classList.remove('on'); if (was.old) was.old.classList.add('on'); was = null; } }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.mx-tab a[href]');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank' || a.getAttribute('href').charAt(0) === '#') return;
+    reset();
+    var old = document.querySelector('.mx-tab a.on');
+    if (old !== a) { if (old) old.classList.remove('on'); a.classList.add('on'); was = { old: old, now: a }; }
+    bar = document.createElement('div'); bar.className = 'v2-go'; bar.setAttribute('aria-hidden', 'true'); document.body.appendChild(bar);
+    timer = setTimeout(reset, 15000); /* the page never came: back to how it was */
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) reset(); });
+})();

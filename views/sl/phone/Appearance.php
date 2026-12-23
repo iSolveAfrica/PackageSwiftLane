@@ -4,7 +4,6 @@ $role = sl_ppRole();
 $app = ['staff' => ['user', 'Staff app'], 'customer' => ['box', 'Customer app'], 'rider' => ['truck', 'Rider app']]; ?>
 <?= sl_phoneTop('Appearance', 'Light, dark or match the phone', ['back' => sl_ppHome()], sl_phoneMore(sl_ppMore('appearance.php'))) ?>
 <main class="mx-body">
-<section class="mx-card mx-intro"><b>Light or dark, your choice</b><p>Pick how Swift Lane looks on this phone. The change applies to every screen at once.</p></section>
 <section class="mx-card ap-pick" role="radiogroup" aria-label="Appearance">
 <?php foreach ([['light', 'lt', 'Light', 'Warm paper'], ['dark', 'dk2', 'Dark', 'Easy at night'], ['auto', 'au', 'Match phone', 'Follows the phone setting']] as [$v, $c, $t, $s]): ?>
 <button type="button" class="ap-o" data-v2-theme-set="<?= $v ?>" role="radio" aria-checked="false"><span class="ap-ph <?= $c ?>" aria-hidden="true"><i></i><i></i><i></i><em></em></span><b><?= h($t) ?></b><small><?= h($s) ?></small></button>

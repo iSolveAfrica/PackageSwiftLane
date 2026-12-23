@@ -34,7 +34,6 @@ $chatBase = sl_url(['view' => 'web', 'chat' => null]) . (strpos(sl_url(['view' =
 <button type="button" role="tab" aria-selected="false" data-ww-filter="mine">Assigned to me<em data-ww-count="mine"></em></button>
 </div>
 <section class="mx-card mx-list" data-ww-list data-ww-ajax="<?= h($u['ajax']) ?>" data-ww-chat="<?= h($chatBase) ?>" aria-live="polite"><div class="mxp-empty">Loading chats…</div></section>
-<p class="mx-note">A chat opens the full conversation screen; replies, media and the customer side panel live there.</p>
 <div class="mx-sec"><h2>Quick replies</h2><?php if ($d['isAdmin']): ?><a href="<?= h(sl_url(['view' => 'web'])) ?>#quick">Edit</a><?php endif; ?></div>
 <?php if ($qr): ?><div class="mx-chips"><?php foreach ($qr as $r): ?><button type="button" data-na-copy="<?= h($r['body']) ?>" title="<?= h(mb_substr($r['body'], 0, 200)) ?>"><?= h($r['title']) ?></button><?php endforeach; ?></div>
 <p class="mx-note">Tap one to copy it. {first_name}, {locker}, {balance} and {tracking} are filled from the customer of the chat when it is sent from the conversation.</p>

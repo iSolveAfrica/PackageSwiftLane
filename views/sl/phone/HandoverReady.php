@@ -42,7 +42,7 @@ $title = $d['show'] === 'ready' ? 'Ready to hand over' : ($d['show'] === 'bay' ?
 <?php endforeach; ?></section>
 <?php if (count($d['groups']) > 200): ?><p class="mx-note">Showing the 200 longest waiting customers of <?= count($d['groups']) ?>. Search to find another.</p><?php endif; ?>
 <?php endif; ?>
-<?php if (sl_wpMay('pickup_aging.php') && $n['past']): ?><div class="mx-btns"><a class="mx-btn" href="<?= h(sl_route('PickupAging')) ?>"><i class="ic ic-sm i-send" aria-hidden="true"></i>Remind the ones past the period</a></div><p class="mx-note">Opens Pickup ageing, where you check the list before anything is sent.</p><?php endif; ?>
+<?php if (sl_wpMay('pickup_aging.php') && $n['past']): ?><div class="mx-btns"><a class="mx-btn" href="<?= h(sl_route('PickupAging')) ?>"><i class="ic ic-sm i-send" aria-hidden="true"></i>Remind the ones past the period</a></div><?php endif; ?>
 <?php if ($d['canMove'] && $d['bays']):
     $o = ''; foreach ($d['bays'] as $b) $o .= '<option>' . h($b) . '</option>';
     sl_phoneSheet('bay', 'Move to a bay', '<form class="v2-shb e-form" data-sl-form data-sl-reload action="ajax/sl/warehouse_ajax.php" method="post"><input type="hidden" name="op" value="move"><input type="hidden" name="module"><input type="hidden" name="id">' . sl_eSel('Parcel', 'pick', '') . sl_eSel('New bay', 'bay', $o, true) . '<div class="mx-btns"><button type="submit" class="mx-btn">Move it</button><button type="button" class="mx-btn sec" data-sheet-close>Leave it</button></div></form>'); ?>

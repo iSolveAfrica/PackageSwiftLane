@@ -101,8 +101,6 @@ if ($edit) sl_phoneSheet('r3-adel', 'Delete this address?', '<div class="v2-shb"
 <div class="r3-ph"><span class="mx-ava"><?= h(sl_initials($name)) ?></span><span class="mx-rm"><b><?= h($name) ?></b><small><?= h($plain($r->phone)) ?></small></span></div>
 <div class="mx-kv"><?= sl_gKv('user', 'Address book of', $ownerName === '' ? '—' : ($ownerUrl !== '' ? '<a class="rf-own" href="' . h($ownerUrl) . '">' . h($ownerName) . '</a>' : h($ownerName))) ?><?= sl_gKv('box', 'Parcels', (string) $parcels) ?></div>
 </section>
-<?php else: ?>
-<div class="mx-ban info"><i class="ic ic-sm i-users" aria-hidden="true"></i><span>A person or business that parcels are sent to. This recipient is saved in your own address book.</span></div>
 <?php endif; ?>
 <?= sl_gSec('Recipient') ?>
 <section class="mx-card mx-form">
@@ -118,7 +116,6 @@ if ($edit) sl_phoneSheet('r3-adel', 'Delete this address?', '<div class="v2-shb"
 <template data-rf-tpl><?= $row($blank, 'KEY', 0) ?></template>
 <button type="button" class="r3-more" data-rf-add>Add <?= $rows ? 'another' : 'an' ?> address</button>
 </section>
-<p class="mx-note">Region and city can stay open when they are not known.</p>
 </main>
 <div class="mx-foot pp-foot"><div class="mx-btns"><button type="submit" class="mx-btn"><?= $edit ? 'Save changes' : 'Add recipient' ?></button></div></div>
 </form>

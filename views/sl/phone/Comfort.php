@@ -20,5 +20,4 @@ $slPhone['tab'] = 'Menu'; ?>
 <div class="v2-chk"><span class="v2-dm add"><i class="ic ic-sm i-check" aria-hidden="true"></i></span><span><b><?= h($t) ?></b><small><?= h($s) ?></small></span></div>
 <?php endforeach; ?>
 </section>
-<p class="mx-note">These choices are kept on this phone and apply to every screen.</p>
 </main>

@@ -18,7 +18,7 @@ sl_deskAppearance();
 <div class="v2-rest" id="ss-idle">
 <?php if ($d['often']): ?><?= sl_mxSec('You often change') ?>
 <section class="mx-card mx-list o-wrap"><?php foreach ($d['often'] as $x) echo sl_mxRow($x['icon'], $x['t'], 'Changed ' . sl_num($x['n']) . ' times in the last 6 months', '', $x['href']); ?></section>
-<?php else: ?><p class="mx-note">Type what you want to change, such as dark, logo or exchange rate. Settings you change often will show here.</p><?php endif; ?>
+<?php endif; ?>
 <?php if ($hub): ?><section class="mx-card mx-list"><?= sl_mxRow('cog', 'All settings', 'Every group, one under the other', '', $hub) ?></section><?php endif; ?>
 </div>
 <script type="application/json" id="ss-data"><?= json_encode($d['rows'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>

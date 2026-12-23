@@ -77,7 +77,6 @@ $vars = array_values(array_filter(array_keys((array) ($tv['tags'][$ch] ?? sl_caS
 </form>
 <?php endif; ?>
 </section>
-<p class="mx-note">The in-app line shows in the notification bell, which staff also see, so it never carries the pickup code.</p>
 <?php endif; ?>
 <?php if ($canEdit && $rows): ?><div class="mx-btns"><a class="mx-btn sec" href="<?= h(sl_url(['view' => 'web'])) ?>"><i class="ic ic-sm i-spark" aria-hidden="true"></i>Redraft all with <?= h($d['ai']['name'] ?? 'Mr. GEE') ?> (full page)</a></div><?php endif; ?>
 <?php endif; ?>

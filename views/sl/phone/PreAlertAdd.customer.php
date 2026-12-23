@@ -22,7 +22,6 @@ $copy = $a ? trim(implode("\n", array_filter([$a['recipient'] ?? '', $a['address
 <div data-pa-steps><div data-pa-s="1"><?= sl_phoneSteps(['Details', 'Review'], 0) ?></div><div data-pa-s="2" hidden><?= sl_phoneSteps(['Details', 'Review'], 1) ?></div></div>
 <div class="pc-step" data-pa-step="1">
 <h2 class="b2-hl">Tell us what<span>is coming.</span></h2>
-<div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>Pre-alert a parcel and we match it the moment the carrier delivers it, so it ships faster and avoids customs holds.</span></div>
 <?php if ($a): ?>
 <button type="button" class="mx-card mx-row pc-btnrow" data-sl-copy="<?= h($copy) ?>" aria-label="Copy the warehouse address"><span class="mx-li"><i class="ic i-pin" aria-hidden="true"></i></span><span class="mx-rm"><b>Ship it to <?= h(trim(($a['city'] ?? '') ?: ($a['label'] ?? 'our warehouse'))) ?></b><small><?= h(trim(rtrim((string) ($a['address1'] ?? ''), ' ·,') . ', ' . ($a['city'] ?? '') . ' ' . ($a['zip'] ?? ''), ', ')) ?> · <?= h($a['address2'] ?? '') ?></small></span><i class="ic ic-sm mx-ch i-copy" aria-hidden="true"></i></button>
 <?php endif; ?>
@@ -37,7 +36,6 @@ $copy = $a ? trim(implode("\n", array_filter([$a['recipient'] ?? '', $a['address
 </section>
 <div class="mx-sec"><h2>Invoice</h2></div>
 <label class="b2-up pc-btnrow"><span class="mx-li"><i class="ic i-upload" aria-hidden="true"></i></span><span class="mx-rm"><b data-pa-file>Attach invoice</b><small>PDF or photo · needed for customs</small></span><span class="b2-st am">Required</span><input type="file" name="file_invoice" accept=".pdf,image/*" class="pc-vh" data-pa-fileinput></label>
-<div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>When a parcel is registered with the same carrier tracking number, this pre-alert is linked automatically.</span></div>
 <section class="mx-card mx-list"><a class="mx-row" href="<?= h(sl_route('PreAlerts')) ?>"><span class="mx-li"><i class="ic i-inbox" aria-hidden="true"></i></span><span class="mx-rm"><b>See all pre-alerts</b><small><?= $openN ?> open<?= $overN ? ' · ' . $overN . ' overdue' : '' ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a></section>
 </div>
 <div class="pc-step" data-pa-step="2" hidden>

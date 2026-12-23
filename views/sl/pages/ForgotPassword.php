@@ -18,7 +18,7 @@ $step = (int) sl_get($d, 'step', 1);
         <div class="row between mut sm"><span class="<?= $step === 1 ? 'fw5' : '' ?>" <?= $step === 1 ? 'style="color: var(--ink)"' : '' ?>>Email</span><span class="<?= $step === 2 ? 'fw5' : '' ?>" <?= $step === 2 ? 'style="color: var(--ink)"' : '' ?>>Verify code</span><span>New password</span></div>
       </div>
       <?php if ($step === 1): ?>
-      <div class="col g6"><h1 style="font-size: 28px; font-weight: 500; letter-spacing: -.015em"><?= sl_v($d, 'heading', 'Forgot your password?') ?></h1><p class="mut">Enter the email of your account. We send a 6-digit code to it (and to your WhatsApp when it is on file). It expires in 5 minutes.</p></div>
+      <div class="col g6"><h1 style="font-size: 28px; font-weight: 500; letter-spacing: -.015em"><?= sl_v($d, 'heading', 'Forgot your password?') ?></h1></div>
       <?php if (sl_get($d, 'notice')): ?><div class="sl-banner info" role="status"><i class="ic ic-sm i-info" aria-hidden="true"></i><span><?= sl_v($d, 'notice') ?></span></div><?php endif; ?>
       <form class="col g16" data-sl-legacy-form action="ajax/forgot-password-ajax.php" method="post" id="forgotPassword">
         <div class="sl-banner" data-sl-msg style="display:none"></div>
@@ -26,7 +26,6 @@ $step = (int) sl_get($d, 'step', 1);
         <button class="sl-btn block" type="submit" style="height: 46px"><?= sl_v($d, 'button', 'Send me a code') ?></button>
       </form>
       <div class="row between sm"><a href="<?= sl_route('SignUp') ?>" class="mut">No account yet? Sign up</a><a href="<?= sl_route('Login') ?>" class="row g6 fw5"><i class="ic ic-sm i-left" aria-hidden="true"></i>Back to log in</a></div>
-      <div class="sl-banner info"><i class="ic i-info" aria-hidden="true"></i><span>At most 5 codes every 30 minutes per account. Codes are single use.</span></div>
       <?php else: ?>
       <div class="col g6"><h1 style="font-size: 28px; font-weight: 500; letter-spacing: -.015em">Check your email<?= sl_get($d, 'hasPhone') ? ' or WhatsApp' : '' ?></h1><p class="mut">We sent a 6-digit code to your account contact. It expires in 5 minutes.</p></div>
       <?php if (sl_get($d, 'message')): ?><div class="sl-banner ok" role="status"><i class="ic ic-sm i-check" aria-hidden="true"></i><span><?= sl_v($d, 'message') ?></span></div><?php endif; ?>
@@ -46,11 +45,9 @@ $step = (int) sl_get($d, 'step', 1);
         <span class="mut">Didn’t get it? <button type="submit" name="resend" value="1" id="resendBtn" class="fw5" style="background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit" <?= sl_get($d, 'canResend') ? '' : 'disabled' ?>>Resend code</button> <span data-sl-countdown="<?= (int) sl_get($d, 'countdownEnd', 0) ?>" data-sl-countdown-btn="#resendBtn" hidden></span></span>
         <a href="<?= sl_route('Login') ?>" class="row g6 fw5"><i class="ic ic-sm i-left" aria-hidden="true"></i>Back to log in</a>
       </form>
-      <div class="sl-banner info"><i class="ic i-info" aria-hidden="true"></i><span>Your email and phone number are partly hidden to keep your account private.</span></div>
       <?php endif; ?>
     </div>
   </div>
   <div class="art fs" aria-label="Pictures and tips" style="<?= h($pics['style'] ?? '') ?>" data-sl-slides="<?= (int) ($pics['n'] ?? 0) ?>" data-sl-every="<?= (int) ($pics['every'] ?? 6) ?>"><div aria-hidden="true" style="position:absolute;inset:0"><?= $pics['bgs'] ?? '' ?></div><div class="fs-dim" aria-hidden="true"></div>
 <div class="fs-top"><span class="up" style="color:rgba(255,255,255,.75)">Account security</span><a href="<?= sl_route('PublicTracking') ?>" style="color:#fff">Track a package →</a></div>
-<div class="fs-cap"><div class="fs-caps"><div><span class="fs-ic"><i class="ic i-mail" aria-hidden="true"></i></span><span class="up" style="color:rgba(255,255,255,.7)">Step 1</span><h2>Enter the code we sent you</h2><span style="opacity:.8;max-width:460px">One-time codes are single use and expire in 5 minutes.</span></div><div><span class="fs-ic"><i class="ic i-key" aria-hidden="true"></i></span><span class="up" style="color:rgba(255,255,255,.7)">Step 2</span><h2>Choose a new password</h2><span style="opacity:.8;max-width:460px">At least 8 characters with a number and a symbol.</span></div><div><span class="fs-ic"><i class="ic i-shield" aria-hidden="true"></i></span><span class="up" style="color:rgba(255,255,255,.7)">Stay safe</span><h2><?= sl_v($d, 'site') ?> never asks for your code</h2><span style="opacity:.8;max-width:460px">Do not share it with anyone, even our staff.</span></div></div><div class="fs-dots"><i></i><i></i><i></i></div></div></div>
 </div>

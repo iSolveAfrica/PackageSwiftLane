@@ -85,3 +85,16 @@ html.sl-dark body.mx-page .sl-toast.bad{background:#C8281F;color:#fff}
 .mx-html .ic.i-ai{-webkit-mask:url("gee-headset.png") center/contain no-repeat;mask:url("gee-headset.png") center/contain no-repeat}
 body.mx-page .mx-ai-fab{background:linear-gradient(160deg,#F9C240,#F6AD00);color:#1F1A17;box-shadow:0 10px 24px -8px rgba(246,173,0,.6)}
 body.mx-page .mx-ai-fab .ic{width:28px;height:28px;background:#1F1A17}
+
+/* loading line after a tab is tapped (dataJs/sl/phone/v2.js) */
+.v2-go{position:fixed;left:0;right:0;top:env(safe-area-inset-top);height:3px;z-index:200;pointer-events:none;background:#F6AD00;transform-origin:0 50%;animation:v2go 6s cubic-bezier(.1,.7,.2,1) forwards}
+@keyframes v2go{from{transform:scaleX(.08)}to{transform:scaleX(.95)}}
+@media (prefers-reduced-motion:reduce){.v2-go{animation:none;transform:scaleX(.5)}}
+
+/* your name in the app bar (sl_phoneMeTop) and at the top of your profile */
+.v2-me{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px;color:inherit;text-decoration:none}
+.v2-me .mx-ttl{display:block}.v2-me .mx-ttl small{display:block}
+.v2-men{display:block;font-size:calc(20px*min(var(--ts,1),1.4));font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v2-who{display:flex;align-items:center;gap:14px;padding:4px 2px}.v2-who .mx-av{width:56px;height:56px;font-size:18px;flex:none}
+.v2-who b{display:block;font-size:calc(20px*min(var(--ts,1),1.4));font-weight:600;line-height:1.25}.v2-who small{display:block;margin-top:2px;color:var(--muted);font-size:calc(14px*var(--ts,1))}
+#ak-now b{white-space:normal;overflow:visible}

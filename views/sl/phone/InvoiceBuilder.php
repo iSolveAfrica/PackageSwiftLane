@@ -86,8 +86,6 @@ $dayLabel = fn(string $at) => sl_date($at, 'Y-m-d') === date('Y-m-d') ? 'Today' 
 <?= sl_mxRow($r['kind'] === 'sea' ? 'ship' : 'plane', $r['track'] . ' · ' . $r['customer'], ($r['kind'] === 'sea' ? 'Sea package' : 'Air shipment') . ' · ' . $r['date'] . ' · ' . $r['total'], $on ? sl_pill('Selected', 'delivered') : sl_pill($r['status'][0], ['paid' => 'paid', 'due' => 'pending', 'overdue' => 'overdue'][$r['status'][1]] ?? 'plain') . '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>', $on ? '' : $qs . '&kind=' . $r['kind'] . '&order=' . (int) $r['id'], false, $on ? 'on' : '') ?>
 <?php endforeach; if (count($results) > 8): ?><p class="mx-note">Showing 8 of <?= count($results) ?>. Type more of the number or name.</p><?php endif; endif; ?>
 </section>
-<?php else: ?>
-<p class="mx-note">Search for a shipment to build its invoice. Amounts come from the shipment as billed; the invoice keeps the template version it was built with.</p>
 <?php endif; ?>
 <form method="post" action="<?= h($qs) ?>" id="ib-build" data-ib-build>
 <?= $csrf ?><input type="hidden" name="op" value="build"><?php if ($sel !== ''): ?><input type="hidden" name="order" value="<?= h($sel) ?>"><?php endif; ?>
@@ -191,7 +189,6 @@ $dayLabel = fn(string $at) => sl_date($at, 'Y-m-d') === date('Y-m-d') ? 'Today' 
 <?= sl_mxRow('file', $t['name'], ($t['pub'] ? 'v' . (int) $t['pub'] . ' published' : 'no published version') . ((int) $t['ver'] > (int) $t['pub'] ? ' · v' . (int) $t['ver'] . ' draft' : '') . ' · ' . (int) $t['used'] . ' invoice' . ((int) $t['used'] === 1 ? '' : 's') . (!$t['active'] ? ' · inactive' : ''), $t['pub'] ? sl_pill('Published', 'delivered') : sl_pill('Draft', 'pending'), 'invoice_builder.php?view=template&id=' . (int) $t['id']) ?>
 <?php endforeach; endif; ?>
 </section>
-<p class="mx-note">Editing a template (colours, columns, logo, notes) needs a larger screen. Opening one here shows its details and a preview.</p>
 <?php /* ================================================================ template editor: computer only */ else: $t = (array) ($d['t'] ?? []); ?>
 <div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>The template editor is built for a computer. <?= !empty($t['id']) ? 'You can preview this template here.' : 'Open Invoice Builder › Templates on a computer to create one.' ?></span></div>
 <?php if (!empty($t['id'])): ?>

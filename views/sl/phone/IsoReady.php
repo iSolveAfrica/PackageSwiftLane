@@ -69,7 +69,6 @@ $ctlRow = function (string $id) use ($annex, $d): string {
 <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-<?= $i ?>" aria-hidden="true"></i></span><small><?= h($t) ?></small></div><b><?= h($v) ?></b><em class="<?= $cl ?>"><?= h($n) ?></em></div>
 <?php endforeach; ?>
 </section>
-<section class="mx-card mx-intro"><b>ISO/IEC 27001:2022, this platform only</b><p>Shows how this platform meets each Annex A control: the policy, the evidence and who owns it. It is a readiness view, not a certificate<?= $d['policy']['certified'] ? '. The certificate below was recorded by an administrator.' : ', until an administrator records one.' ?></p></section>
 <?= sl_mxSec('Certification status') ?>
 <?= sl_phdKv(array_values(array_filter([
     ['shield', 'Certificate', $d['policy']['certified'] ? 'Recorded: ' . ($m['certificate number'] ?? $m['certificate'] ?? '') : 'Not certified'],

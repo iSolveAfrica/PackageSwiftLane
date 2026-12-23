@@ -30,7 +30,6 @@ $size = (string) ($d['labelSize'] ?? '46');
 <?php if (!empty($d['prealert'])): $pa = $d['prealert']; ?>
 <div class="mx-ban ok"><i class="ic ic-sm i-link" aria-hidden="true"></i><span>Linked to your pre-alert PA-<?= (int) $pa['id'] ?><?= $pa['shop'] !== '' || $pa['tracking'] !== '' ? ' · ' . h(trim($pa['shop'] . ' ' . $pa['tracking'])) : '' ?>. We match it when the box arrives.</span></div>
 <?php endif; ?>
-<p class="mx-note">We message you when it reaches the warehouse, when it flies and when it is ready for you.</p>
 </main>
 <script>
 (function () {

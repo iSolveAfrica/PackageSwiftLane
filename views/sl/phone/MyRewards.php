@@ -31,7 +31,6 @@ $rate = fn(float $r) => rtrim(rtrim(number_format($r, 2), '0'), '.');
 <?php endforeach; ?>
 </section>
 <p class="mx-note">Points are applied by our team, not in the app yet. <a class="mx-lnk" href="support.php">Message support</a> to use them.</p>
-<p class="mx-note">Rewards come off your next bill once our team confirms them.</p>
 <div class="mx-sec"><h2>How you earn</h2></div>
 <section class="mx-card mx-list">
 <?php if ($d['rateAir'] > 0): ?><?= sl_mxRow('plane', 'Air shipments', $rate($d['rateAir']) . ' point' . ($d['rateAir'] == 1 ? '' : 's') . ' for every ' . $d['unit'] . ' on a delivered shipment') ?><?php endif; ?>

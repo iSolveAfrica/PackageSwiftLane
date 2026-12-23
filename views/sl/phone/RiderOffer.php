@@ -13,7 +13,7 @@ if (!empty($d['isRider']) && empty($d['stop'])):
     /* M-ROfferLost: the job is no longer mine (finished, cancelled or given to another rider; we do not say who). Then what
        is still mine to start. No countdown and no acceptance rate: jobs here are assigned, they do not expire. */
     $slPhone['tab'] = 'Jobs';
-    echo sl_phoneTop('Job not available', '', ['back' => sl_route('RiderQueue')], sl_phoneMore([['icon' => 'home', 'label' => 'Home', 'href' => sl_route('RiderHome')], ['icon' => 'shield', 'label' => 'Safety help', 'href' => sl_route('RiderSafety')], ['icon' => 'menu', 'label' => 'Everything', 'href' => sl_route('RiderAccount')]]));
+    echo sl_phoneTop('Job not available', '', ['back' => sl_route('RiderQueue')], sl_phoneMore([['icon' => 'home', 'label' => 'Home', 'href' => sl_route('RiderHome')], ['icon' => 'shield', 'label' => 'Safety help', 'href' => sl_route('RiderSafety')], ['icon' => 'menu', 'label' => 'Menu', 'href' => sl_route('RiderAccount')]]));
 ?>
 <main class="mx-body" id="sl-main" tabindex="-1">
 <?= sl_phoneState('clock', 'This job is no longer yours', 'It was finished, cancelled or given to another rider.') ?>

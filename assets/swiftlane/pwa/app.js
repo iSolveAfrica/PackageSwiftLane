@@ -84,10 +84,7 @@
     const icon = el('img', 'pwa-gate-icon'); icon.src = meta.dataset.icon || ''; icon.alt = ''; icon.width = 88; icon.height = 88;
     const eb = el('span', 'pwa-gate-eb', 'Get the app');
     const h = el('h2', null, 'Install ' + name + ' on your ' + (/^(Android|This)/.test(deviceName) ? 'phone' : deviceName)); h.id = 'pwa-gate-title';
-    const p = el('p', 'pwa-gate-lede', role === 'rider' ? 'Your stops, navigation and handovers open full screen, straight from your home screen.' : (role === 'staff' ? 'Every screen of the system, full screen on your phone: shipments, warehouse, consolidations, customers and reports.' : 'Track parcels, see pickup codes, pay bills and chat with us, full screen from your home screen.'));
-    const perks = el('ul', 'pwa-gate-perks');
-    [['Opens in one tap', 'like any app on your ' + (ipad ? 'iPad' : 'phone'), 'M13 3 5 14h6l-1 7 8-11h-6l1-7Z'], ['Full screen', 'no browser bars, more room for your ' + (role === 'customer' ? 'parcels' : 'work'), 'M8 3H4v4M16 3h4v4M8 21H4v-4M16 21h4v-4'], ['Stays signed in', 'same account as the website', 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3']].forEach(x => { const li = el('li'); li.innerHTML = '<i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + x[2] + '"/></svg></i><b>' + x[0] + '</b><span>' + x[1] + '</span>'; perks.append(li); });
-    body.append(icon, eb, h, p, perks);
+    body.append(icon, eb, h);
     // Steps for this exact browser come from the server (helpers/sl_device.php); the browser corrects the one
     // thing a User-Agent hides: an iPad that says it is a Mac.
     const copyLink = label => {
@@ -126,7 +123,7 @@
   function bannerOpen(installed) {
     if (document.getElementById('pwa-banner')) return;
     const b = el('div', 'pwa-banner'); b.id = 'pwa-banner';
-    b.innerHTML = '<img alt="" width="36" height="36"><span class="grow"><b></b><small>Faster, full screen, from your home screen</small></span><button type="button" class="pwa-banner-go">Install</button><button type="button" class="pwa-banner-x" aria-label="Not now">×</button>';
+    b.innerHTML = '<img alt="" width="36" height="36"><span class="grow"><b></b></span><button type="button" class="pwa-banner-go">Install</button><button type="button" class="pwa-banner-x" aria-label="Not now">×</button>';
     b.querySelector('img').src = meta.dataset.icon || ''; b.querySelector('b').textContent = name;
     if (installed) { b.querySelector('small').textContent = 'Installed: open it from your home screen'; b.querySelector('.pwa-banner-go').remove(); }
     b.querySelector('.pwa-banner-go').addEventListener('click', () => { b.remove(); openGate(); });

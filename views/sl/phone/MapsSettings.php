@@ -21,7 +21,6 @@ $blurb = ['google' => 'Road, satellite and terrain maps, live traffic. Needs an 
 <form class="ms" data-sl-form data-sl-reload action="ajax/sl/maps_settings_ajax.php" method="post" autocomplete="off" id="ms-form" style="display:contents">
 <input type="hidden" name="op" value="save">
 <main class="mx-body ndp">
-<p class="mx-note">One mapping system for the whole platform. Route planning, rider routes, tracking, deliveries and address fields all follow these settings.</p>
 <?php if ($c['providerSet'] === 'google' && $c['browserKey'] === '' && !$d['envBrowser']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Google Maps is chosen but no browser key is saved. Maps show OpenStreetMap until you add one.</span></div><?php endif; ?>
 <?= sl_mxSec('Map provider') ?>
 <section class="nd-opts" role="radiogroup" aria-label="Map provider">
@@ -58,7 +57,6 @@ $blurb = ['google' => 'Road, satellite and terrain maps, live traffic. Needs an 
 </section>
 <?= sl_mxSec('Tracking') ?>
 <section class="mx-card mx-tgs"><div class="mx-tg"><span class="mx-rm"><b>Real map in live tracking</b><small>Live tracking console and consolidation routes</small></span><button type="button" class="mx-sw<?= $c['trackingReal'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $c['trackingReal'] ? 'true' : 'false' ?>" aria-label="Real map in live tracking" data-input="#ms-track"></button><input type="hidden" name="tracking_real" id="ms-track" value="<?= $c['trackingReal'] ? '1' : '0' ?>"></div></section>
-<p class="mx-note">Delivery requests always use Google Maps, because delivery prices are worked out from Google-verified addresses.</p>
 <div class="mx-btns"><button class="mx-btn" type="submit" style="border:0;cursor:pointer;font-family:inherit"><i class="ic ic-sm i-check" aria-hidden="true"></i>Save map settings</button></div>
 </main>
 </form>

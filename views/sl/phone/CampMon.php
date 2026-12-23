@@ -37,7 +37,7 @@ if ($d['logs']) $more[] = ['icon' => 'inbox', 'label' => 'Every message', 'sub' 
 <?php if ($st !== 'scheduled'): ?><?= sl_mxSec('So far') ?>
 <section class="mx-card mx-mts"><?php foreach ($bars as [$l, $v, $k]): ?><div class="mx-mt"><div><span><?= $l ?></span><b><?= sl_num($v) ?></b></div><span class="mx-trk"><i class="<?= $k ?>" style="width:<?= min(100, (int) round($v / $all * 100)) ?>%"></i></span></div><?php endforeach; ?></section><?php endif; ?>
 <section class="mx-card mx-kv"><?= sl_gKv('users', 'Who', h($c['audience'])) ?><?= sl_gKv('message', 'How', h($chN)) ?><?php if ($c['excluded']): ?><?= sl_gKv('ban', 'Left out', sl_num($c['excluded']) . ' without consent or an address') ?><?php endif; ?><?php if ($c['createdBy'] !== ''): ?><?= sl_gKv('user', 'Written by', h($c['createdBy'])) ?><?php endif; ?></section>
-<?php foreach ($c['channels'] as $x) if ($x['key'] === 'sms' && !$x['trackDelivered']): ?><p class="mx-note">SMS sends no receipt: sent means the network took it.</p><?php endif; ?>
+<?php foreach ($c['channels'] as $x) if ($x['key'] === 'sms' && !$x['trackDelivered']): ?><?php endif; ?>
 <?php if ($c['fails']): ?>
 <?= sl_mxSec('Why ' . sl_num($t['failed']) . ' failed') ?>
 <section class="mx-card mx-list n-wrap"><?php foreach ($c['fails'] as $f): ?><?= sl_mxRow($chI[$f['channel']] ?? 'alert', $f['error'], $chL[$f['channel']] ?? $f['channel'], '<b>' . sl_num($f['n']) . '</b>') ?><?php endforeach; ?></section>

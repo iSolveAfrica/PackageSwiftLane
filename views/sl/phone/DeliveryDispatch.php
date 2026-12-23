@@ -49,7 +49,6 @@ $dest = 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($r-
   <label class="mx-f"><small>Delivery price (<?= h($r->currency) ?>)</small><input class="mx-in" name="amount" inputmode="decimal" pattern="\d{1,7}(\.\d{1,2})?" placeholder="0.00" required autocomplete="off"></label>
   <label class="mx-f"><small>Note to the customer (optional)</small><input class="mx-in" name="note" maxlength="160" autocomplete="off"></label>
   <button class="mx-btn pc-btn" type="submit">Send the price</button>
-  <p class="mx-note">The customer gets the price on their delivery link and can approve it there.</p>
 </form>
 <?php endif; ?>
 <?php if (in_array($r->state, ['pending', 'assigned', 'failed'], true)): ?>
@@ -88,7 +87,6 @@ $dest = 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($r-
 <?php if (!$cands): ?><?= sl_mxEmpty('check', $oq !== '' ? 'Nobody matches' : 'Nobody to offer delivery to', $oq !== '' ? 'Try another name or number.' : 'Every ready parcel already has a delivery or is marked for collection.', 'Back to requests', 'delivery_dispatch.php') ?>
 <?php else: ?>
 <form method="post" action="ajax/sl/delivery_ajax.php" data-sl-form data-sl-reload data-dl-offers><input type="hidden" name="op" value="offer_send"><input type="hidden" name="id" value="0">
-<div class="mx-ban info"><i class="ic ic-sm i-send" aria-hidden="true"></i><span>Each customer gets a personal link to pick a location, see the price and approve it.</span></div>
 <?= sl_mxSec('Send on') ?>
 <div class="pc-ch" role="group" aria-label="Send on"><?php foreach (DL_OFFER_CHANNELS as $ch => $label): ?><label><input type="checkbox" name="channels[]" value="<?= h($ch) ?>" checked><span><?= h($label) ?></span></label><?php endforeach; ?></div>
 <div class="mx-sec"><h2><?= count($cands) ?> customers</h2><label class="pc-all"><input type="checkbox" data-dl-all>Select all</label></div>
@@ -114,7 +112,6 @@ $dest = 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($r-
 <?php else: ?>
 <?= sl_mxEmpty('truck', 'No delivery requests in this view', 'Requests customers send from the app appear here.') ?>
 <?php endif; ?>
-<div class="mx-ban info"><i class="ic ic-sm i-truck" aria-hidden="true"></i><span>Requests come from customers in the app. Fees use the delivery pricing rules.</span></div>
 <?php endif; ?>
 </main>
 <?php endif; ?>

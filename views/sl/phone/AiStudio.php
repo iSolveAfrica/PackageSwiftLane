@@ -31,7 +31,6 @@ sl_phoneSheet('ph', $has ? 'Change photo' : 'Add a photo', '<div class="v2-shb">
 <form id="jp-photo" action="<?= h($d['avatarEndpoint']) ?>" method="post" enctype="multipart/form-data" hidden data-no-discard><input type="hidden" name="id" value="<?= (int) $d['uid'] ?>"></form>
 <?= sl_mxSec('Your icon') ?>
 <section class="mx-card v2-avs jp-avs" role="radiogroup" aria-label="Icon"><?php foreach ($d['icons'] as $i): ?><label class="v2-avp"><input type="radio" name="jp-icon" value="<?= h($i['key']) ?>" aria-label="<?= h($i['label']) ?>"<?= $i['key'] === $cur['key'] ? ' checked' : '' ?>><?= $face($i) ?></label><?php endforeach; ?><span class="mx-note jp-il" data-jp-iconname><?= h($cur['label']) ?></span></section>
-<p class="mx-note">Used in the top bar, chat and receipts.</p>
 <?= sl_mxSec('Your details') ?>
 <form id="st-name" class="v2-rest" data-sl-form data-sl-reload action="ajax/sl/profile_studio_ajax.php" method="post">
 <input type="hidden" name="op" value="profile">

@@ -27,7 +27,6 @@ $today = date('Y-m-d');
 <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-<?= h($icon) ?>" aria-hidden="true"></i></span><small><?= h($t) ?></small></div><b><?= h($v) ?></b><em class="<?= h($cls) ?>"><?= h($note) ?></em></div>
 <?php endforeach; ?>
 </section>
-<div class="mx-ban info"><i class="ic ic-sm i-shield" aria-hidden="true"></i><span>An evidence and applicability register, not certification. ISO/IEC 27001:2022 · <?= count($d['controls']) ?> Annex A controls.</span></div>
 <?= sl_mxSec('Runtime security signals') ?>
 <section class="mx-card mx-list">
 <div class="mx-row"><span class="mx-li"><i class="ic i-lock" aria-hidden="true"></i></span><span class="mx-rm"><b>HTTPS request observed</b></span><span class="mx-rr"><span class="sl-pill <?= $d['https']['request'] ? 'delivered' : 'pending' ?>"><?= $d['https']['request'] ? 'Yes' : 'No' ?></span></span></div>
@@ -35,13 +34,11 @@ $today = date('Y-m-d');
 <div class="mx-row"><span class="mx-li"><i class="ic i-shield" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($hd['name']) ?></b><small><?= h($hd['purpose']) ?></small></span><span class="mx-rr"><span class="sl-pill <?= $hd['status'] === 'set' ? 'delivered' : ($hd['status'] === 'https' ? 'plain' : 'pending') ?>"><?= h($hd['status'] === 'https' ? 'https only' : $hd['status']) ?></span></span></div>
 <?php endforeach; ?>
 </section>
-<p class="mx-note">Point-in-time observations. Headers injected by a proxy or CDN are not visible to PHP.</p>
 <?= sl_mxSec('Continuity evidence') ?>
 <section class="mx-card mx-kv">
 <div><span>Local backup files observed</span><b><?= (int) $d['backup']['count'] ?></b></div>
 <div><span>Latest local backup</span><b><?= $d['backup']['latest_at'] ? h(date('j M Y H:i', (int) $d['backup']['latest_at'])) : 'Not observed' ?></b></div>
 </section>
-<p class="mx-note">A backup file does not prove it can be restored. Link restore tests to A.8.13 and continuity to A.5.30.</p>
 <div class="mx-sec"><h2>Statement of applicability</h2><span><?= (int) $c['not_applicable'] ?> excluded</span></div>
 <div class="mx-srch"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" aria-label="Filter control, owner or status" placeholder="Filter control, owner or status" data-mx-menu-q></label></div>
 <section class="mx-card mx-list" data-mx-menu-group>

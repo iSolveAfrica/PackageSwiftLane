@@ -191,6 +191,25 @@ function pa_people($user): array
 }
 
 /* ------------------------------------------------------------------ Controls */
+/** Top of the Management screen: what waits for a decision, the places managers open most, support and people charts. */
+function pa_management($user): array
+{
+    require_once CDP_ROOT . '/views/sl/data/phone_charts.php';
+    $k = [];
+    if (pa_mayApprove($user)) {
+        $n = (sl_tableExists('cdb_staff_approvals') ? pa_val("SELECT COUNT(*) FROM cdb_staff_approvals WHERE status = 'pending'") : 0)
+            + (sl_tableExists('cdb_hr_leave_requests') ? pa_val("SELECT COUNT(*) FROM cdb_hr_leave_requests WHERE status IN ('pending_manager','pending_hr','pending')") : 0);
+        $k[] = ['check', 'Approvals', sl_num($n), ['note' => $n ? 'waiting for you' : 'nothing waiting', 'tone' => $n ? 'warn' : 'up', 'href' => 'approvals.php']];
+    }
+    if (sl_navAllowed('cs:agent', []) && sl_tableExists('cdb_cs_tickets')) {
+        $n = pa_val("SELECT COUNT(*) FROM cdb_cs_tickets WHERE status NOT IN ('resolved','closed') AND merged_into IS NULL");
+        $late = pa_val("SELECT COUNT(*) FROM cdb_cs_tickets WHERE status NOT IN ('resolved','closed') AND merged_into IS NULL AND sla_resolve_due < NOW()");
+        $k[] = ['ticket', 'Open tickets', sl_num($n), ['note' => $late ? sl_num($late) . ' past the promised time' : ($n ? 'all in time' : 'all answered'), 'tone' => $late ? 'warn' : 'up', 'href' => sl_route('CsInbox')]];
+    }
+    $t = [['admin_people.php', 'users', 'People']];
+    foreach ([['tickets', 'ticket', 'Support'], ['cust', 'user', 'Customers'], ['masterview', 'gauge', 'Master view'], ['fin', 'dollar', 'Finance'], ['reports', 'chart', 'Reports'], ['staffhub', 'warehouse', 'Branches'], ['perm', 'shield', 'Permissions']] as $x) $t[] = $x;
+    return ['scope' => pa_scopeName(), 'kpi' => $k, 'tiles' => pa_tiles($t), 'charts' => sl_phoneCharts($user, ['support', 'people', 'customers'])];
+}
 function pa_controls($user): array
 {
     require_once CDP_ROOT . '/helpers/devops.php';
@@ -204,7 +223,13 @@ function pa_controls($user): array
 
     if (($u = sl_deskPage('forensics')) !== '') {
         require_once CDP_ROOT . '/helpers/forensics.php';
-        try { $sc = fx_findingScore(fx_findings(date('Y-m-d', strtotime('monday last week')), date('Y-m-d'))); $n = $sc['counts']['bad']; } catch (Throwable $e) { $sc = null; $n = 0; }
+        // the full check reads every table; the score on this row may be ten minutes old, the Forensics page itself is always fresh
+        $key = 'pa_fx_' . (int) ($_SESSION['userid'] ?? 0);
+        $sc = ($_SESSION[$key]['at'] ?? 0) > time() - 600 ? $_SESSION[$key]['sc'] : null;
+        if ($sc === null) {
+            try { $r = fx_findingScore(fx_findings(date('Y-m-d', strtotime('monday last week')), date('Y-m-d'))); $sc = ['health' => $r['health'], 'counts' => ['bad' => $r['counts']['bad']]]; $_SESSION[$key] = ['at' => time(), 'sc' => $sc]; } catch (Throwable $e) { $sc = null; }
+        }
+        $n = $sc['counts']['bad'] ?? 0;
         $d['watch'][] = ['search', 'Forensics', $sc ? 'Integrity score ' . $sc['health'] : 'Trace any package or person', $u, $n ? [sl_num($n) . ' serious', 'overdue'] : null, 'audit investigate trace fraud'];
     }
     if (($u = sl_deskPage('monitor')) !== '') {

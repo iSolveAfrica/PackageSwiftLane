@@ -143,7 +143,6 @@ $slPhone['scripts'][] = 'dataJs/sl/phone_hrm.js';
 <?= sl_mxRow('book', 'GL journal', 'Posts to Accounting', '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>', $export('gl')) ?>
 </section>
 <?php endif; ?>
-<p class="mx-note">After approval: lock the run (payslips become final and loan repayments post), then e-mail every payslip as a password-protected PDF.</p>
 <div class="mx-btns">
 <?php if ($p['canApprove']): ?>
 <button type="button" class="mx-btn" data-hr-post="run_decide" data-p-id="<?= (int) $run->id ?>" data-p-decision="approve" data-hr-confirm="Approve <?= h($run->ref) ?>? Payslips can then be locked."><i class="ic ic-sm i-check" aria-hidden="true"></i>Approve run</button>

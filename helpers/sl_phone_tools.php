@@ -173,6 +173,12 @@ function sl_phoneTagEnd(string $href): string
     return $href !== '' && sl_phoneMayOpen($href) ? 'a' : 'div';
 }
 
+/** The settings of your profile (views/sl/phone/Workspace.php): sl_phoneOwnTools() plus account security. */
+function sl_phoneProfileTools(): array
+{
+    return array_merge(sl_phoneOwnTools(), [['Account security', 'Password and fingerprint', 'lock', sl_route('AccountSecurity'), 'password fingerprint sign-in']]);
+}
+
 /** Rows every signed-in person has: how the app looks, reads and keeps up. [label, note, icon, url, words] */
 function sl_phoneOwnTools(): array
 {

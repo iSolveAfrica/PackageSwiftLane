@@ -31,7 +31,6 @@ $edit = fn(string $group, string $label) => '<div class="mx-btns"><a class="mx-b
     foreach ($d['freight'] as $r) echo $row(['icon' => $r['icon'] === 'plane' ? $ic : $r['icon'], 's' => str_replace(', air and sea', '', $r['s'])] + $r);
     foreach ($own as $r) echo $row($r);
     foreach ($d['charges'] as $r) echo $row($r); ?></section>
-  <p class="mx-note"><?= $own ? 'The public rate calculator quotes from the route prices.' : 'No ' . $mode . ' route prices are set, so every route uses the freight price.' ?> 0% means the charge is not applied.</p>
   <?php if ($can['taxes']) echo $edit('taxes', 'Edit rates'); ?>
 </div>
 <?php endforeach; ?>

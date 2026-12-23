@@ -15,7 +15,7 @@ $list = function (array $rows): string {
     return $o . '</section>';
 };
 ?>
-<?= sl_eTop('My queue', $d['scope'], sl_route('Main'), [['icon' => 'user', 'label' => 'My workspace', 'sub' => 'Tasks, shifts and requests', 'href' => sl_route('Workspace')], ['icon' => 'refresh', 'label' => 'Refresh', 'href' => 'my_queue.php']]) ?>
+<?= sl_eTop('My queue', $d['scope'], sl_route('Main'), [['icon' => 'user', 'label' => 'My profile', 'sub' => 'Tasks, shifts and requests', 'href' => sl_route('Workspace')], ['icon' => 'refresh', 'label' => 'Refresh', 'href' => 'my_queue.php']]) ?>
 <?= sl_wmCss() ?>
 <main class="mx-body">
 <div class="mx-seg" role="tablist" aria-label="My queue" data-v2-tabs><?php foreach ($tabs as $k => [$l, $rows]): ?><button type="button" role="tab" aria-controls="q-<?= $k ?>" aria-selected="<?= $k === 'now' ? 'true' : 'false' ?>" class="<?= $k === 'now' ? 'on' : '' ?>"><?= $l ?> <?= count($rows) ?></button><?php endforeach; ?></div>

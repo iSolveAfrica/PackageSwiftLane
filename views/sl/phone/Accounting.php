@@ -141,8 +141,6 @@ $docPill = function (array $doc): string {
 <a href="accounting.php?view=transactions"><span><i class="ic i-activity" aria-hidden="true"></i></span><small>Transactions</small></a>
 <a href="<?= h(sl_route('FinancialOverview')) ?>"><span><i class="ic i-dollar" aria-hidden="true"></i></span><small>Overview</small></a>
 </section>
-<p class="mx-note"><i class="ic ic-sm i-lock" aria-hidden="true"></i> Finance asks for your password again every 15 minutes.</p>
-<p class="mx-note">Ledger in GH₵ (GHS). USD amounts keep their original currency and the rate saved when entered.</p>
 </main>
 <?php /* ================================================================ M-AcctBank · banking family */ elseif (in_array($view, ['banking', 'reconcile', 'rules', 'transfers'], true)):
     $b = sl_phoneAccBanking($s, $dash, $to);

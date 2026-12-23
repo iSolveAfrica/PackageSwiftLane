@@ -62,7 +62,6 @@ $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], ['dataJs/sl/phone
 <?php endif; ?>
 <?php if ($d['all']): ?>
 <?= sl_mxSec('Who handed out · ' . strtolower($d['rangeL'])) ?>
-<p class="mx-note">Tap a name to see only their hand-outs.</p>
 <?php if ($d['staffRows']): ?>
 <section class="mx-card nb-stfs">
 <?php foreach ($d['staffRows'] as $s): ?>

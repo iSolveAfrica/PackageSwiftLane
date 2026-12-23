@@ -48,7 +48,6 @@ $modeText = ['zone' => 'one price for each delivery zone', 'kilometre' => 'price
 <a class="cd-top" href="<?= h(sl_route('DeliveryPricing')) ?>"><span class="cd-ti"><i class="ic i-tag" aria-hidden="true"></i></span><span class="mx-rm"><b>How delivery is priced</b><small><?= h(ucfirst($modeText)) ?></small></span><span class="cd-lnk">Prices<i class="ic ic-sm i-right" aria-hidden="true"></i></span></a>
 
 <?php else: $modules = array_keys($d['parcels']); ?>
-<section class="mx-card mx-intro"><b>Packages ready for delivery</b><p>Tick what you want brought to you, then drop the pin where the rider should stop.</p></section>
 <a class="cd-top" href="<?= h(sl_route('DeliveryPricing')) ?>"><span class="cd-ti"><i class="ic i-truck" aria-hidden="true"></i></span><span class="mx-rm"><b><?= (int) $nReady ?> parcel<?= $nReady === 1 ? '' : 's' ?> ready at the hub</b><small><?= h(ucfirst($modeText)) ?></small></span><span class="cd-lnk">Prices<i class="ic ic-sm i-right" aria-hidden="true"></i></span></a>
 <form id="dl-quote" class="ca-quote" data-sl-form data-sl-redirect method="post" action="ajax/sl/delivery_ajax.php">
 <input type="hidden" name="op" value="quote"><input type="hidden" name="place_id" id="dl-place"><input type="hidden" name="mode" value="<?= h($c['default_mode']) ?>">

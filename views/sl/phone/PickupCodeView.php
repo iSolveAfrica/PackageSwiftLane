@@ -9,7 +9,7 @@ $v = $d['view'] ?? null;
 echo '<link rel="stylesheet" href="' . h(cdp_asset('assets/swiftlane/pwa/phone-j.css')) . '">';
 echo sl_phoneTop('Pickup code', '', ['back' => sl_route('PickupCodes')], sl_phoneMore([
     ['icon' => 'home', 'label' => 'Home', 'href' => sl_route('Main')], ['icon' => 'key', 'label' => 'All my codes', 'href' => sl_route('PickupCodes')],
-    ['icon' => 'help', 'label' => 'Get help', 'href' => 'support.php?q=' . rawurlencode('I need help with my pickup code')], ['icon' => 'menu', 'label' => 'Everything', 'href' => 'customer_menu.php']]));
+    ['icon' => 'help', 'label' => 'Get help', 'href' => 'support.php?q=' . rawurlencode('I need help with my pickup code')], ['icon' => 'menu', 'label' => 'Menu', 'href' => 'customer_menu.php']]));
 if (!$v):
     echo '<main class="mx-body">' . sl_phoneState('key', 'This code is not in use', 'It was used, replaced or has expired. Your live codes are in one list.', [['My pickup codes', sl_route('PickupCodes')]], 'bad') . '</main>';
     return;

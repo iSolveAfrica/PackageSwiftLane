@@ -12,7 +12,6 @@ echo sl_phoneTop('Running late', 'Planned times today', ['back' => sl_deskPage('
 ?>
 <main class="mx-body" id="sl-main" tabindex="-1">
 <section class="mx-k c2"><?= sl_mxKpi('alert', 'Late now', (string) $d['lateRiders'], 'of ' . ds_n($d['out'], 'rider') . ' out', $d['lateRiders'] ? 'down' : 'up') ?><?= sl_mxKpi('clock', 'On time', $pct === null ? '—' : $pct . '%', $d['done'] ? $d['onTime'] . ' of ' . $d['done'] . ' today' : 'none done yet', $pct === null ? '' : ($pct >= 90 ? 'up' : 'warn')) ?><?= sl_mxKpi('clock', 'Avg delay', $d['late'] ? ds_ago($avg) : '—', $d['late'] ? 'open late stops' : 'nothing late', $d['late'] ? 'warn' : '') ?><?= sl_mxKpi('truck', 'Delivered', (string) $d['kpis']['delivered_today'], $d['kpis']['failed_today'] ? $d['kpis']['failed_today'] . ' failed today' : 'today', $d['kpis']['failed_today'] ? 'down' : '') ?></section>
-<section class="mx-card mx-intro"><b>Running-late alerts</b><p>A stop is late when it is more than <?= (int) $s['late_min'] ?> minutes behind its planned time and still open. Call the rider or the customer before they call you.</p></section>
 <?php if ($d['late']): ?>
 <div class="mx-sec"><h2>Late stops</h2><small><?= count($d['late']) ?></small></div>
 <section class="mx-card mx-list ds-w">
@@ -40,7 +39,6 @@ echo sl_phoneTop('Running late', 'Planned times today', ['back' => sl_deskPage('
 <div class="mx-sec"><h2>Who should take the next job</h2><a href="delivery_dispatch.php?id=<?= (int) $q->id ?>">Assign</a></div>
 <p class="mx-note">Delivery #<?= (int) $q->id ?> to <?= h(ds_area($q->address)) ?></p>
 <section class="mx-card mx-list ds-w"><?php foreach ($d['next']['best'] as $i => $c): ?><div class="mx-row"><span class="mx-ava"><?= h(sl_initials($c['name'])) ?></span><span class="mx-rm"><b><?= h($c['name']) ?></b><small><?= h(ds_n($c['stops'], 'stop') . ' left' . ($c['nearby'] !== null ? ' · nearest ' . $c['nearby'] . ' km away' : '')) ?></small></span><span class="mx-rr"><?php if ($i === 0): ?><?= ds_pill('delivered', 'Best') ?><?php endif; ?><small>Score <?= (int) round($c['score']) ?></small></span></div><?php endforeach; ?></section>
-<p class="mx-note">Lower is better: 3 points for each stop left, plus the distance in km.</p>
 <?php endif; ?>
 <div class="mx-btns"><a class="mx-btn" href="dispatch_queues.php?tab=late">Open the late queue</a><?php if ($d['planner']): ?><a class="mx-btn sec" href="route_planner.php">Edit the time limits</a><?php endif; ?></div>
 <p class="mx-note">Each door delivery needs the customer’s code and a photo. A delivery that is on the way must be recalled before another rider can take it.</p>

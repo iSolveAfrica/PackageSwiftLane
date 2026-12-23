@@ -32,7 +32,6 @@ $opts = function (array $rows, string $labelKey, $cur, string $empty = ''): stri
 <input type="hidden" name="tariff_mode" value="1">
 <div class="mx-prog" style="background:var(--active)" aria-hidden="true"><i data-e-prog style="width:33%"></i></div>
 <nav class="mx-seg" aria-label="Steps" data-e-steps><a class="on" href="#ns-s1">1 Customer</a><a href="#ns-s2">2 Package</a><a href="#ns-s3">3 Notify</a></nav>
-<div class="mx-ban info"><i class="ic ic-sm i-sliders" aria-hidden="true"></i><span>Defaults loaded from Settings and your saved choices. Change any of them below. Number <b data-ns-prefix><?= h($d['prefix']) ?></b><b data-ns-number><?= h($d['nextNo']) ?></b> is reserved when you save.</span></div>
 
 <div class="mx-sec" id="ns-s1"><h2>Customer</h2></div>
 <section class="mx-card mx-form">

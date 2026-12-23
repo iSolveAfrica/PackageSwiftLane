@@ -91,7 +91,6 @@ $pgNames = ['login' => 'Log in', 'register' => 'Register', 'forgot' => 'Forgot',
 </div>
 <?php endforeach; ?>
 </section>
-<small class="ph-ls-hint">Tap a picture to replace it. Tick the pages it shows on. Captions, order and delete are on the desktop page.</small>
 <style>
 .ph-ls-up{position:relative;display:flex;align-items:center;gap:12px;padding:14px;border-style:dashed}
 .ph-ls-up input[type=file]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}

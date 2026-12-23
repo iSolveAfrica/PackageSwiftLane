@@ -104,7 +104,6 @@ $periodNames = ['7' => '7 days', '30' => '30 days', '90' => 'Quarter', '365' => 
 <button type="button" class="mx-sw<?= !empty($f['active']) ? ' on' : '' ?>" role="switch" aria-checked="<?= !empty($f['active']) ? 'true' : 'false' ?>" aria-label="<?= h($f['name']) ?>"<?= $d['canEdit'] ? ' data-sl-save="ajax/comms/surveys_ajax.php" data-p-action="form_toggle" data-p-id="' . (int) $f['id'] . '"' : ' disabled' ?>></button></div>
 <?php endforeach; ?>
 </section>
-<p class="mx-note">A survey that is on invites the customer after the statuses listed. Questions, wording and delays are edited in the builder on the full page.</p>
 <?php else: ?>
 <?= sl_mxEmpty('star', 'No survey yet', 'Create one on the full page: pick the questions and the statuses that trigger the invitation.', $d['canEdit'] ? 'Create a survey' : '', sl_url(['view' => 'web', 'tab' => 'forms'])) ?>
 <?php endif; ?>

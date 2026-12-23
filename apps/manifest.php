@@ -4,7 +4,7 @@ $role=SL_PWA_ROLE;$rider=$role==='rider';$staff=$role==='staff';
 header('Content-Type: application/manifest+json');header('Cache-Control: public, max-age=3600');header('X-Content-Type-Options: nosniff');
 echo json_encode([
  'id'=>rtrim(str_replace('\\','/',dirname((string)$_SERVER['SCRIPT_NAME'])),'/').'/','name'=>$staff?'Swift Lane Staff':($rider?'Swift Lane Rider':'Swift Lane — My Parcels'),'short_name'=>$staff?'SL Staff':($rider?'SL Rider':'Swift Lane'),
- 'description'=>$staff?'Shipments, packages, consolidations, the warehouse, customers and reports: the whole Swift Lane system as an app.':($rider?'Your delivery run: assigned stops, navigation, contact and secure handover.':'Your parcels, delivery requests, pickup codes, bills and support in one place.'),
+ 'description'=>'Swift Lane',
  'start_url'=>'app.php/'.($rider?'driver_app.php':'index.php').'?launch=pwa','scope'=>'./',
  'display'=>'standalone','display_override'=>['standalone','minimal-ui'],'background_color'=>'#F3F2EF','theme_color'=>'#F3F2EF','lang'=>'en',
  'icons'=>array_merge(array_map(fn($size)=>['src'=>'../../assets/swiftlane/pwa/'.$role.'-'.$size.'.png','sizes'=>$size.'x'.$size,'type'=>'image/png','purpose'=>'any'],[192,512]),[['src'=>'../../assets/swiftlane/pwa/'.$role.'-maskable.png','sizes'=>'512x512','type'=>'image/png','purpose'=>'maskable']]),

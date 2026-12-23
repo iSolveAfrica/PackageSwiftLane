@@ -57,7 +57,6 @@ $opts = function (array $rows, $cur): string {
 <p class="mx-note">Declared value <b class="mono" data-ix-declared>0.00</b> · estimated <b data-p="total">—</b><?php if ($d['rates']['rate'] > 0): ?> (<span data-p="ghs">—</span>)<?php endif; ?></p>
 <label class="mx-fld"><span>Notes</span><input name="notes" maxlength="500" placeholder="Box dented, opened by customs…"></label>
 <div class="mx-btns"><button type="submit" class="mx-btn"><?= $d['canLabel'] ? 'Check and print label' : 'Check and receive' ?></button><?php if ($d['canLabel']): ?><button type="submit" class="mx-btn sec" data-e-nolabel>Check without label</button><?php endif; ?><button type="button" class="mx-btn sec" data-ix-new>Clear</button></div>
-<p class="mx-note">The customer gets a WhatsApp and SMS that it arrived; the pickup code goes out when it is ready.</p>
 </section>
 <div class="v2-rest" data-ic hidden tabindex="-1" aria-label="Intake check">
 <section class="mx-card mx-mts" data-ic-day hidden><div class="mx-mt"><div><span>Pre-alerts due today, received</span><b></b></div><span class="mx-trk"><i></i></span></div></section>

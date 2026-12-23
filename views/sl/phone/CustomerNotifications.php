@@ -69,7 +69,6 @@ $sw = fn(bool $on, string $label, string $attrs) => '<button type="button" class
 <?php foreach (array_slice($hist, 0, 20) as $event): ?><div class="mx-row"><span class="mx-rm"><b><?= h($event->summary) ?></b><small><?= h(sl_date($event->created_at, 'M j, Y H:i')) ?></small></span></div><?php endforeach; ?>
 </details>
 <?php endif; ?>
-<p class="mx-note">Changes save as soon as you make them.</p>
 </main>
 <div class="mx-foot"><div class="b3-ft"><a class="mx-btn go" href="<?= h($cnBack) ?>">Done</a></div></div>
 

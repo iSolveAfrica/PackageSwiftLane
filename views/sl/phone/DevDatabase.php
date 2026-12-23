@@ -49,7 +49,6 @@ $tiles = [
 <?php endif; ?>
 <?= sl_mxSec('Run pending migrations') ?>
 <section class="mx-card nd-pad nd-col">
-<p class="mx-note">Oldest first, stops at the first error. One backup is taken before the first file.</p>
 <form method="post" style="display:contents" onsubmit="return confirm('Run <?= (int) $pending ?> pending migration(s) on <?= h($d['db']) ?>?')"><?= $csrf ?><input type="hidden" name="op" value="run_all">
 <label class="nd-chk<?= $d['privateOk'] ? '' : ' off' ?>"><input type="checkbox" name="backup" value="1" checked<?= $d['privateOk'] ? '' : ' disabled' ?>><span>Back up the database first<?php if (!$d['privateOk']): ?><small>Needs the private folder</small><?php endif; ?></span></label>
 <?php if (!$unlocked): ?><label class="mx-f"><small>Your password</small><input class="mx-in" type="password" name="password" required placeholder="••••••••" autocomplete="current-password"></label><?php else: ?><p class="mx-note">Unlocked until <?= h(date('H:i', $unlocked)) ?>. No password needed.</p><?php endif; ?>

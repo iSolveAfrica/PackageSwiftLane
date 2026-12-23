@@ -39,7 +39,6 @@ $cur = $rotate ? ($done ? 3 : 2) : 3;
 <?php endif; ?>
 <div class="mx-btns"><button class="go mx-btn b4-b" type="submit" id="pw-submit">Save new password</button></div>
 </form>
-<?php if ((int) ($d['period'] ?? 0) > 0): ?><p class="mx-note">You’re reminded 7 days before and on the day it expires. Expired passwords must be changed before you can use <?= h($d['site'] ?? 'Swift Lane') ?>.</p><?php endif; ?>
 <?php else: ?>
 <section class="b4-end ok" role="status"><span class="b4-endi"><i class="ic i-check" aria-hidden="true"></i></span><b>Password updated</b><p>Use it next time you sign in.<?= !empty($d['signedOut']) ? ' Other devices were signed out.' : '' ?><?= ($d['nextDue'] ?? '') !== '' ? ' Next change due ' . h($d['nextDue']) . '.' : '' ?></p></section>
 <div class="mx-btns"><a class="mx-btn" href="<?= h($d['continue'] ?? sl_route('Login')) ?>">Continue</a></div>

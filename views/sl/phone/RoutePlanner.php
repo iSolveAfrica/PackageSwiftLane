@@ -74,7 +74,6 @@ $mapCfg = ['depot' => $d['map']['depot'], 'routes' => $d['map']['routes'], 'ride
 <?php elseif ($hold): ?><div class="mx-ban info"><i class="ic ic-sm i-route" aria-hidden="true"></i><span>No draft plan yet. Auto-allocate shares the <?= count($hold) ?> waiting deliver<?= count($hold) === 1 ? 'y' : 'ies' ?> between the riders on duty; you see the plan before anything is assigned.</span></div><?php endif; ?>
 <?php if ($issues): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Plan out of date: <?= h(implode('; ', $issues['msgs'])) ?>. Re-run auto-allocate<?= $block ? ' before confirming' : '' ?>.</span></div><?php endif; ?>
 <?= sl_mxSec('Rider load and capacity') ?>
-<p class="mx-note">The fullest dimension decides: weight, volume or parcel count.</p>
 <?php $shownR = array_values(array_filter($riders, fn($r) => $r['planUnits'] || $r['routeId'] || !in_array($r['status'], ['off', 'suspended'], true))); ?>
 <?php if ($shownR): foreach ($shownR as $r): $veh = $r['vehicle']; $nStops = count($r['planUnits']) ?: (int) $r['progress']['total']; ?>
 <section class="mx-card nb-lc<?= $r['over'] ? ' over' : '' ?>">
@@ -94,7 +93,6 @@ $mapCfg = ['depot' => $d['map']['depot'], 'routes' => $d['map']['routes'], 'ride
 <section class="mx-card mx-kv"><div><span><i class="ic ic-sm i-route" aria-hidden="true"></i>Distance saved vs nearest first</span><b><?= $imp > 0 ? round($imp, 1) . '%' : '—' ?></b></div><div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Late stops fixed</span><b><?= (int) $lateFixed ?></b></div><div><span><i class="ic ic-sm i-route" aria-hidden="true"></i>Distances</span><b><?= ($d['provider'] ?? 'estimate') === 'google' ? 'Road distances' : 'Estimated · straight line × road factor' ?></b></div><div><span><i class="ic ic-sm i-layers" aria-hidden="true"></i>Plan</span><b><?= $issues ? 'Out of date' : 'Up to date' ?><?= $plan['created'] ? ' · ' . h($plan['created']) : '' ?></b></div></section>
 <?php endif; ?>
 <?= sl_mxSec('Suggested rider assignments') ?>
-<p class="mx-note">Suggestions use the straight-line distance to a stop already in the draft plan. Dispatch confirms every assignment.</p>
 <?php if ($suggest): ?>
 <section class="mx-card nb-ais0">
 <?php foreach ($suggest as $sg): $u = $sg['u']; $r = $sg['rider']; ?>
@@ -172,7 +170,6 @@ $mapCfg = ['depot' => $d['map']['depot'], 'routes' => $d['map']['routes'], 'ride
 <?php if (!empty($sf)): ?>
 <section class="mx-card mx-kv"><div><span><i class="ic ic-sm i-route" aria-hidden="true"></i>Goal</span><b><?= ($sf['fill_mode'] ?? 'fill') === 'balance' ? 'Balance work' : 'Fewest riders, fullest loads' ?></b></div><?php foreach ((array) ($sf['fields'] ?? []) as $fd): ?><div><span><i class="ic ic-sm i-clock" aria-hidden="true"></i><?= h(trim((string) $fd[1], '…')) ?></span><b><?= h((string) $fd[2]) ?></b></div><?php endforeach; ?></section>
 <?php endif; ?>
-<p class="mx-note"><?= !empty($d['canSettings']) ? 'Settings are edited on a computer: the planner page has the full form (start places, speeds and vehicle defaults).' : 'Settings apply to every agency and are changed by head-office managers on a computer.' ?></p>
 <?php endif; ?>
 <?php endif; ?>
 </main>

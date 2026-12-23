@@ -20,7 +20,6 @@ if ($user->cdp_hasPermission('manage_api_settings')) {
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-desk.css')) ?>">
 <?= sl_phoneTop('Payment gateways', $d['rangeLabel'], ['back' => 'menu.php'], sl_deskMore($d['canRecord'] ? [['icon' => 'plus', 'label' => 'Record a payment', 'href' => sl_route('RecordPayment')]] : [])) ?>
 <main class="mx-body">
-<div class="mx-ban info"><i class="ic ic-sm i-dollar" aria-hidden="true"></i><span>Part of Finance. Hidden everywhere when Finance is switched off.</span></div>
 <div class="mx-seg" role="tablist" aria-label="Period">
 <?php foreach ($d['ranges'] as $r): ?>  <a role="tab" aria-selected="<?= $r['cls'] === 'on' ? 'true' : 'false' ?>" class="<?= h($r['cls']) ?>" href="<?= h(sl_url(['range' => $r['f'], 'page' => null])) ?>"><?= h($r['label']) ?></a>
 <?php endforeach; ?>

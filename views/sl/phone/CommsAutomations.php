@@ -73,7 +73,6 @@ $editUrl = fn($key) => sl_url(['view' => 'web', 'edit' => $key]);
 </div>
 <?php endforeach; ?>
 <div data-na-empty hidden><?= sl_mxEmpty('bolt', 'No trigger matches') ?></div>
-<p class="mx-note">The old template list now lives here: Edit on a trigger opens its text. Survey invitations are set in Surveys.<?= $d['workerLast'] !== '' ? ' Worker ran ' . h(date('M j, H:i', strtotime($d['workerLast']))) . '.' : ' The message worker has not run yet.' ?></p>
 <div class="na-chips"><a href="<?= h($d['statusesUrl'] ?? sl_route('CommsStatuses')) ?>"><i class="ic ic-sm i-track" aria-hidden="true"></i>Status messages</a><a href="<?= h(sl_route('CommsSurveys')) ?>"><i class="ic ic-sm i-star" aria-hidden="true"></i>Surveys</a><a href="<?= h(sl_route('MessageTemplates')) ?>"><i class="ic ic-sm i-file" aria-hidden="true"></i>Templates</a><?php if ($isAdmin): ?><a href="<?= h($d['settingsUrl'] ?? sl_route('CommsSettings')) ?>"><i class="ic ic-sm i-cog" aria-hidden="true"></i>Settings</a><?php endif; ?></div>
 <?php endif; ?>
 </main>

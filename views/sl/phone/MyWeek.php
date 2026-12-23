@@ -35,7 +35,7 @@ $go = '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>';
 <?php endif; ?>
 <?php if ($d['money'] && $d['emp']): ?>
 <?= sl_mxSec('Payslips') ?>
-<?php if ($d['slips']): ?><section class="mx-card mx-list"><?php foreach ($d['slips'] as $i => $p): ?><?= sl_mxRow('file', sl_date($p->period . '-01', 'F Y') . ' payslip', $p->payment_status === 'paid' ? 'Paid' : 'Final · payment not marked yet', $go, 'ajax/hrm/hrm_ajax.php?action=payslip_pdf&id=' . (int) $p->id) ?><?php endforeach; ?></section><p class="mx-note">Only you and payroll can open these.</p>
+<?php if ($d['slips']): ?><section class="mx-card mx-list"><?php foreach ($d['slips'] as $i => $p): ?><?= sl_mxRow('file', sl_date($p->period . '-01', 'F Y') . ' payslip', $p->payment_status === 'paid' ? 'Paid' : 'Final · payment not marked yet', $go, 'ajax/hrm/hrm_ajax.php?action=payslip_pdf&id=' . (int) $p->id) ?><?php endforeach; ?></section>
 <?php else: ?><?= sl_mxEmpty('file', 'No payslips yet', 'Each one shows here once payroll closes the month.') ?><?php endif; ?>
 <?php endif; ?>
 </main>

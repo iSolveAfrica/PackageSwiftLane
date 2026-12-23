@@ -36,7 +36,6 @@ echo $link('file', $one['paid'] ? 'Receipt to print' : 'Invoice to print', 'Prin
 <div class="mx-sec"><h2>Before you print</h2></div>
 <section class="mx-card mx-tgs"><div class="mx-tg"><span class="mx-rm"><b>Hide my phone number</b><small>Leaves it off the big label</small></span><button type="button" class="mx-sw" role="switch" aria-checked="false" aria-label="Hide my phone number" data-jr-hide></button></div></section>
 <div class="mx-btns"><button type="button" class="mx-btn" data-mx-share="<?= h($full) ?>" data-title="Track <?= h($one['id']) ?>" data-text="Track parcel <?= h($one['id']) ?>"><i class="ic ic-sm i-send" aria-hidden="true"></i>Share the tracking link</button><button type="button" class="mx-btn sec" data-sl-copy="<?= h($full) ?>"><i class="ic ic-sm i-copy" aria-hidden="true"></i>Copy the link</button></div>
-<p class="mx-note">A label opens in a new page with a Print button. To keep a PDF, choose "Save as PDF" in your phone's print window.</p>
 </main>
 <script>document.addEventListener('click',function(e){var b=e.target.closest('[data-jr-hide]');if(!b)return;var on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',String(on));b.classList.toggle('on',on);document.querySelectorAll('a[href*="print_my_labels.php"]').forEach(function(a){var u=a.getAttribute('href').replace('&nophone=1','');a.setAttribute('href',on?u+'&nophone=1':u)})});</script>
 <?php return; endif;

@@ -22,7 +22,6 @@ foreach ($Z as $i => $z) {
     elseif ($z['radius'] && $z['lat'] !== null) { $dy = $z['radius'] / 111.32; $dx = $dy / max(0.1, cos(deg2rad($z['lat']))); array_push($lat, $z['lat'] - $dy, $z['lat'] + $dy); array_push($lng, $z['lng'] - $dx, $z['lng'] + $dx); $shapes[] = $i; }
 }
 ?>
-<section class="mx-card mx-intro"><b><?= $key ? 'Draw your delivery zones' : 'Your delivery zones' ?></b><p><?= $key ? 'Drag a box or draw around an area, set the price and save. Tap a zone in the list to change or move it.' : 'A customer inside a zone pays its price. Drawing on a map needs a Google Maps key; until then, set a zone as a circle or by place names.' ?></p></section>
 <div class="ds-map">
 <?php if ($key): ?>
 <div id="dz-config" data-browser-key="<?= h($d['mapKey']) ?>" data-country="<?= h($c['country']) ?>" data-currency="<?= h($cur) ?>" hidden></div>

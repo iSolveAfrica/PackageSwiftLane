@@ -54,8 +54,10 @@ function sl_phoneTabs(string $set): array
             return [['Home', 'home', sl_route('Main'), ''], ['Parcels', 'box', sl_route('MyParcels'), ''], ['Track', 'route', sl_route('LiveTracking'), 'mid'], $fin ? ['Bills', 'receipt', sl_route('MyBills'), ''] : ['Help', 'help', 'support.php', ''], ['Menu', 'menu', 'customer_menu.php', 'menu']];
         case 'dev':
             return [['Health', 'activity', sl_route('DevOverview'), ''], ['Services', 'server', sl_route('DevServices'), ''], ['Alerts', 'alert', sl_route('DevAlerts'), 'mid'], ['Traces', 'route', sl_route('DevTraces'), ''], ['Menu', 'menu', 'dev_more.php', 'menu']];
-        case 'admin':
-            return [['Overview', 'home', sl_route('Main'), ''], ['Operations', 'plane', 'admin_operations.php', ''], ['People', 'users', 'admin_people.php', 'mid'], ['Controls', 'sliders', 'admin_controls.php', ''], ['Menu', 'menu', 'menu.php', 'menu']];
+        case 'admin': // shipments in the middle; people, support and controls are inside Management
+            require_once __DIR__ . '/sl_nav.php';
+            return [['Overview', 'home', sl_route('Main'), ''], ['Management', 'sliders', 'admin_controls.php', ''], ['Shipments', 'box', 'admin_operations.php', 'mid'],
+                sl_navAllowed('ai:use', []) ? [cdp_kingName(), 'ai', sl_route('StaffAI'), ''] : (sl_navAllowed('cs:agent', []) ? ['Support', 'ticket', sl_route('CsInbox'), ''] : ['Alerts', 'bell', sl_route('Notifications'), '']), ['Menu', 'menu', 'menu.php', 'menu']];
         case 'staff':
             require_once __DIR__ . '/sl_nav.php';
             $nav = fn($k) => function_exists('sl_navAllowed') && sl_navAllowed($k, []);
@@ -136,7 +138,7 @@ function sl_phoneNav(string $set, string $current = ''): string
     if (!$tabs) return '';
     // Tab names used by screens made before version 2.
     $old = ['customer' => [], 'rider' => ['Home' => 'Today', 'Earnings' => 'Menu', 'Account' => 'Menu', 'Scan' => 'Jobs'], 'dev' => ['Console' => 'Health', 'Logs' => 'Menu', 'Issues' => 'Alerts'],
-        'staff' => ['Shipments' => 'Queue', 'Assistant' => 'Menu', 'Panels' => 'Menu', 'Search' => 'Scan'], 'admin' => ['Home' => 'Overview', 'Shipments' => 'Operations', 'Queue' => 'Operations', 'Scan' => 'Operations', 'Inbox' => 'Operations', 'Panels' => 'Controls', 'Assistant' => 'Menu', 'Alerts' => 'Overview']];
+        'staff' => ['Shipments' => 'Queue', 'Assistant' => 'Menu', 'Panels' => 'Menu', 'Search' => 'Scan'], 'admin' => ['Home' => 'Overview', 'Operations' => 'Shipments', 'Queue' => 'Shipments', 'Scan' => 'Shipments', 'Inbox' => 'Management', 'Panels' => 'Management', 'People' => 'Management', 'Controls' => 'Management', 'Assistant' => 'Menu', 'Alerts' => 'Overview']];
     $here = basename(strtok((string) ($_SERVER['SCRIPT_NAME'] ?? ''), '?'));
     $labels = array_column($tabs, 0);
     foreach ($tabs as $t) {
@@ -254,6 +256,22 @@ function sl_phoneTop(string $title, string $sub = '', ?array $lead = null, strin
     }
     $out .= '<div class="mx-ttl"><h1>' . h($title) . '</h1>' . ($sub !== '' ? '<small>' . h($sub) . '</small>' : '') . '</div>';
     return $out . $actions . '</header>';
+}
+
+/** Good morning, Good afternoon or Good evening. */
+function sl_phoneGreet(): string
+{
+    return (int) date('G') < 12 ? 'Good morning' : ((int) date('G') < 17 ? 'Good afternoon' : 'Good evening');
+}
+
+/**
+ * App bar of the staff home and menu: your name, "Good morning · Super Admin", and the actions.
+ * The picture and the name both open your profile (workspace.php).
+ */
+function sl_phoneMeTop(string $sub, string $actions = ''): string
+{
+    $me = sl_phoneMe();
+    return '<header class="mx-top"><a class="v2-me" href="' . h(sl_route('Workspace')) . '" aria-label="' . h($me['first'] . ', my profile') . '"><span class="mx-av" aria-hidden="true">' . h($me['ini']) . '<i></i></span><span class="mx-ttl"><b class="v2-men" role="heading" aria-level="1">' . h($me['first']) . '</b><small><span data-sl-greet>' . h(sl_phoneGreet()) . '</span>' . ($sub !== '' ? ' · ' . h($sub) : '') . '</small></span></a>' . $actions . '</header>';
 }
 
 /** Icon button for the app bar; $badge > 0 shows the red count. */

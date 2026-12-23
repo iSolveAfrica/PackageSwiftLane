@@ -14,7 +14,7 @@ function sl_deskMore(array $first = [], array $skip = []): string
         'home' => ['icon' => 'grid', 'label' => 'Home', 'href' => sl_route('Main')],
         'search' => ['icon' => 'search', 'label' => 'Smart search', 'href' => sl_route('LockerSearch')],
         'notifs' => ['icon' => 'bell', 'label' => 'Notifications', 'href' => sl_route('Notifications')],
-        'menu' => ['icon' => 'menu', 'label' => 'Everything', 'href' => sl_phoneMenuUrl()],
+        'menu' => ['icon' => 'menu', 'label' => 'Menu', 'href' => sl_phoneMenuUrl()],
     ];
     if (sl_userIs('driver')) { // riders have their own home and no staff search
         $std['home']['href'] = sl_route('RiderHome');

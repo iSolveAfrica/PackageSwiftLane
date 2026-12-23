@@ -1,6 +1,6 @@
 <?php
 /**
- * M-Workspace: My workspace on a phone. The web page fills itself from ajax/staffops/staffops_ajax.php?action=workspace;
+ * M-Workspace: your profile on a phone, opened from your name: "My work" (shift, tasks, numbers, what you did) and "Settings" (?tab=settings). The web page fills itself from ajax/staffops/staffops_ajax.php?action=workspace;
  * the phone screen prints the same data (cdp_staffWorkspace(), the signed-in person's own workspace) and posts its
  * buttons to the same endpoint (dataJs/sl/phone/workspace.js).
  */
@@ -9,8 +9,22 @@ require_once __DIR__ . '/_desk.php';
 require_once CDP_ROOT . '/helpers/staff_workspace.php';
 require_once CDP_ROOT . '/helpers/sl_nav.php';
 $slPhone['tab'] = 'Home';
+require_once CDP_ROOT . '/helpers/sl_role_home.php';
+require_once CDP_ROOT . '/helpers/sl_phone_tools.php';
+$member = !empty($d['member']); // on the staff list; a partner agency has the settings only
+$tab = !$member || ($_GET['tab'] ?? '') === 'settings' ? 'settings' : 'work';
+$me = sl_phoneMe();
 $slPhone['scripts'][] = 'dataJs/sl/phone/workspace.js';
-$ws = !empty($d['ready']) ? cdp_staffWorkspace() : null;
+$ws = $tab === 'work' && !empty($d['ready']) ? cdp_staffWorkspace() : null;
+$roleL = sl_roleHomeCatalog()[sl_roleHomeDetect($user, $user->cdp_getUserData())['key']]['label'] ?? 'Staff';
+// "View the app as another role": only whether there is somebody to view as; departments.php finds the people.
+$roles = false;
+if (sl_userIs('superadmin') || sl_userIs('admin')) {
+    require_once CDP_ROOT . '/helpers/rbac.php';
+    $lvl = (int) ($_SESSION['imp_original_userlevel'] ?? $user->userlevel);
+    foreach (sl_rows('SELECT DISTINCT userlevel FROM cdb_users WHERE active = 1 AND id <> :me', [':me' => (int) $user->uid]) as $r) if ($roles = cdp_canViewAs($lvl, (int) $r->userlevel)) break;
+}
+if ($tab === 'settings') sl_deskAppearance();
 $o = fn($x, $k, $def = '') => is_object($x) ? ($x->$k ?? $def) : (is_array($x) ? ($x[$k] ?? $def) : $def);
 $hm = fn($t) => substr((string) $t, 0, 5);
 $s = $ws['shift'] ?? null;
@@ -28,9 +42,21 @@ $kIcon = function (string $l): string { // icon of a figure, by what it counts
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-ops.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-desk.css')) ?>">
-<?= sl_phoneTop('My workspace', $ws ? $ws['me']['role_label'] . ($ws['me']['branch_names'] ? ' · ' . implode(', ', $ws['me']['branch_names']) : '') : '', ['back' => sl_route('Main')], sl_deskMore([], ['home'])) ?>
+<?= sl_phoneTop('My profile', '', ['back' => sl_route('Main')], sl_phoneIcon('bell', 'Notifications', sl_route('Notifications'))) ?>
 <main class="mx-body">
-<?php if (!$ws): ?>
+<section class="v2-who"><span class="mx-av" aria-hidden="true"><?= h($me['ini']) ?><i></i></span><div class="mx-rm"><b><?= h($me['name']) ?></b><small><?= h($roleL . ($ws && $ws['me']['branch_names'] ? ' · ' . implode(', ', $ws['me']['branch_names']) : '')) ?></small></div></section>
+<?php if ($member): ?><nav class="mx-seg" aria-label="My profile"><?php foreach (['work' => 'My work', 'settings' => 'Settings'] as $k => $l): ?><a<?= $tab === $k ? ' class="on" aria-current="true"' : '' ?> href="<?= h(sl_route('Workspace') . ($k === 'settings' ? '?tab=settings' : '')) ?>"><?= $l ?></a><?php endforeach; ?></nav><?php endif; ?>
+<?php if ($tab === 'settings'): ?>
+<section class="mx-card mx-list">
+<button type="button" class="mx-row dsk-b" data-sheet="appearance" aria-haspopup="dialog"><span class="mx-li"><i class="ic i-moon" aria-hidden="true"></i></span><span class="mx-rm"><b>Appearance</b><small>Light, dark or match the phone</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></button>
+<?php if (sl_navAllowed('ai:use', [])): ?><button type="button" class="mx-row dsk-b" data-sl-ai><span class="mx-li"><i class="ic i-ai" aria-hidden="true"></i></span><span class="mx-rm"><b>Ask <?= h(cdp_kingName()) ?></b></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></button><?php endif; ?>
+<?php foreach (sl_phoneProfileTools() as [$l, $sub, $ic, $u]): if ($u === 'appearance.php') continue; ?><a class="mx-row" href="<?= h($u) ?>"><span class="mx-li"><i class="ic i-<?= h($ic) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($l) ?></b><small><?= h($sub) ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
+<?php endforeach; ?>
+<?php if ($roles): ?><a class="mx-row" href="departments.php"><span class="mx-li"><i class="ic i-users" aria-hidden="true"></i></span><span class="mx-rm"><b>View the app as another role</b><small>People below your own rank</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endif; ?>
+<a class="mx-row" href="index.php?view=web"><span class="mx-li"><i class="ic i-globe" aria-hidden="true"></i></span><span class="mx-rm"><b>View the full website</b><small>The computer layout, on this phone</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
+</section>
+<section class="mx-card mx-list"><a class="mx-row bad" href="logout.php"><span class="mx-li"><i class="ic i-logout" aria-hidden="true"></i></span><span class="mx-rm"><b>Sign out</b></span></a></section>
+<?php elseif (!$ws): ?>
 <?= sl_mxEmpty('alert', 'The workspace is not ready', 'The staff tables could not be created. An administrator needs to finish the setup.') ?>
 <?php else: ?>
 <?php if ($kpis): ?>
@@ -71,6 +97,14 @@ $kIcon = function (string $l): string { // icon of a figure, by what it counts
 </section>
 <?php else: ?>
 <?= sl_mxEmpty('check', 'No open tasks', 'Tasks your manager gives you show up here.') ?>
+<?php endif; ?>
+<?php if (!empty($me2['recent'])): ?>
+<div class="mx-sec"><h2>What I did</h2></div>
+<section class="mx-card mx-list">
+<?php foreach (array_slice($me2['recent'], 0, 8) as $a): ?>
+<div class="mx-row<?= $a['ok'] ? '' : ' bad' ?>"><span class="mx-li"><i class="ic i-<?= $a['ok'] ? 'check' : 'alert' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h(ucfirst($a['what'])) ?></b><?php $sub = implode(' · ', array_filter([$a['on'], $a['ok'] ? '' : 'Did not go through', $a['times'] > 1 ? $a['times'] . ' times' : ''])); if ($sub !== ''): ?><small><?= h($sub) ?></small><?php endif; ?></span><span class="mx-rr"><small><?= h(sl_ago($a['at'])) ?></small></span></div>
+<?php endforeach; ?>
+</section>
 <?php endif; ?>
 <?php foreach ($ws['panels'] as $p): if (empty($p['table']['rows']) && empty($p['links']) && empty($p['note']) && ($p['action'] ?? '') !== 'driver_arriving') continue; ?>
 <div class="mx-sec"><h2><?= h($p['title']) ?></h2></div>
@@ -124,7 +158,5 @@ $kIcon = function (string $l): string { // icon of a figure, by what it counts
 <?php foreach (array_slice($ws['requests'], 0, 8) as $a): $rs = (string) $o($a, 'status'); ?><div class="mx-row"><span class="mx-rm"><b><?= h($o($a, 'title')) ?></b></span><span class="mx-rr"><span class="sl-pill <?= $rs === 'approved' ? 'delivered' : ($rs === 'rejected' ? 'overdue' : 'pending') ?>"><?= h(ucfirst($rs)) ?></span></span></div><?php endforeach; ?>
 </section>
 <?php endif; ?>
-<div class="mx-sec"><h2>Your account</h2></div>
-<section class="mx-card mx-list"><a class="mx-row" href="<?= h(sl_route('AccountSecurity')) ?>"><span class="mx-li"><i class="ic i-lock" aria-hidden="true"></i></span><span class="mx-rm"><b>Password and sign-in</b><small>Fingerprint and remembered devices</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a></section>
 <?php endif; ?>
 </main>

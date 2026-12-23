@@ -28,7 +28,6 @@ $tile = fn(string $ic, string $l, string $v, string $note, string $cls, array $s
 <?= $tile('folder', 'Shared with you', sl_num(count($rows)), 'File' . (count($rows) === 1 ? '' : 's'), '', $weeks) ?>
 <?= $tile('download', 'Can download', sl_num($active), 'Active link' . ($active === 1 ? '' : 's'), $active > 0 ? 'up' : '', $weeksOn) ?>
 </section>
-<p class="mx-note">Files our team has shared with you. Each link follows the rules the sender set: expiry, number of downloads, password.</p>
 <?php if ($rows): ?>
 <section class="mx-card mx-list">
 <?php foreach ($rows as $r): [$pc, $pl] = $pill[$r['eff']] ?? ['plain', ucfirst((string) $r['eff'])]; $can = $r['eff'] === 'active' && !empty($d['canDownload']); ?>

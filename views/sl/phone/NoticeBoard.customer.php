@@ -49,6 +49,5 @@ $tile = fn(string $ic, string $l, string $v, string $note, string $cls, array $s
 <?php if (!empty($open['file_name'])): ?><a class="nd-att" href="notice_board.php?file=<?= (int) $open['id'] ?>" target="_blank" rel="noopener"><span class="mx-li"><i class="ic i-file" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($open['file_name']) ?></b><small>Open attachment</small></span><i class="ic ic-sm mx-ch i-download" aria-hidden="true"></i></a><?php endif; ?>
 <div class="nd-rr"><i class="ic ic-sm i-check" aria-hidden="true"></i><span>Marked as read at <b><?= h(date('H:i')) ?></b> · the team can see you opened it</span></div></section>
 <?php endif; ?>
-<p class="mx-note">Notices also arrive by WhatsApp or e-mail, following your notification settings.</p>
 <div class="mx-btns"><a class="mx-btn" href="<?= h(sl_route('CustomerNotifications')) ?>">Notification settings</a><a class="mx-btn sec" href="<?= h(sl_route('Main')) ?>">Back to home</a></div>
 </main>

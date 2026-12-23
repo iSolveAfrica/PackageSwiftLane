@@ -14,7 +14,7 @@ if (!function_exists('sl_custMore')) {
             ['icon' => 'bell', 'label' => 'Notifications', 'href' => sl_route('MyNotifications')],
             $gee ? ['icon' => 'ai', 'label' => 'Ask ' . (function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE'), 'sub' => 'Customer care chat', 'href' => sl_phoneHelpUrl()]
                  : ['icon' => 'help', 'label' => 'Help and support', 'href' => sl_phoneHelpUrl()],
-            ['icon' => 'menu', 'label' => 'Everything', 'href' => sl_phoneMenuUrl()],
+            ['icon' => 'menu', 'label' => 'Menu', 'href' => sl_phoneMenuUrl()],
             ['icon' => 'send', 'label' => 'Share', 'attrs' => 'data-sheet-close data-mx-share="' . h((string) ($_SERVER['REQUEST_URI'] ?? '')) . '" data-text="' . h($share) . '"'],
         ]));
     }

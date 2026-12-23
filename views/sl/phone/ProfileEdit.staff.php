@@ -161,7 +161,6 @@ if ($d['passkeys'] !== null) {
 <?php endforeach; ?>
 <button type="button" class="r3-more" data-r3-more hidden>Show more</button>
 </section>
-<p class="mx-note">These browsers skip the sign-in code for 60 days.</p>
 <button type="button" class="mx-btn bad" data-sheet="pe5-forget-all" aria-haspopup="dialog">Forget all devices</button>
 <?php else: ?>
 <section class="mx-card"><?= sl_mxEmpty('monitor', 'No remembered devices', 'A device shows here after you choose “Remember this device” at sign-in.') ?></section>

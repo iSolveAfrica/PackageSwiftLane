@@ -44,7 +44,6 @@ $place = 'pattern="[A-Za-z0-9_\-]{5,255}" title="Letters, numbers, - and _ only"
 <section class="mx-card mx-form">
 <div class="mx-two"><?= r4_input('base', 'Base fee per trip', $money('base'), $rate) ?><?= r4_input('minimum', 'Lowest fee per trip', $money('minimum'), $rate) ?></div>
 <div class="mx-two"><?= r4_input('per_km', 'Each road kilometre', $money('per_km'), $rate) ?><?= r4_input('per_package', 'Each parcel', $money('per_package'), $rate) ?></div>
-<p class="mx-note">Price = base fee + the zone, kilometre or parcel fee, never below the lowest fee. A price a customer already approved does not change.</p>
 </section>
 <?= sl_mxSec('Limits') ?>
 <section class="mx-card mx-form">
@@ -53,7 +52,7 @@ $place = 'pattern="[A-Za-z0-9_\-]{5,255}" title="Letters, numbers, - and _ only"
 <div class="mx-two"><?= r4_input('currency', 'Currency code', (string) $c['currency'], 'maxlength="3" pattern="[A-Za-z]{3}" title="Three letters, such as GHS" autocapitalize="characters" required') ?><?= r4_input('country', 'Country code', (string) $c['country'], 'maxlength="2" pattern="[A-Za-z]{2}" title="Two letters, such as GH" autocapitalize="characters" required') ?></div>
 </section>
 <?= sl_mxSec('When a parcel is ready') ?>
-<section class="mx-card mx-form"><p class="mx-note">A customer can ask for a delivery when the parcel has one of these statuses. Statuses named "Ready for" or "Ready at" always count.</p>
+<section class="mx-card mx-form">
 <div class="mx-chips" role="group" aria-label="Ready statuses" data-mx-pick="#r4-ready" data-mx-multi><?php foreach ($names as $id => $n): $is = in_array($id, $ready, true); ?><button type="button" data-value="<?= $id ?>" class="<?= $is ? 'on' : '' ?>" aria-pressed="<?= $is ? 'true' : 'false' ?>"><?= h($n) ?></button><?php endforeach; ?></div>
 <input type="hidden" name="ready_statuses" id="r4-ready" value="<?= h(implode(',', $ready)) ?>">
 <?php if ($gone): ?><p class="mx-note"><?= $gone === 1 ? 'One saved status no longer exists. It is' : $gone . ' saved statuses no longer exist. They are' ?> left out when you save.</p><?php endif; ?></section>

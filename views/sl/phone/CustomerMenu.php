@@ -32,7 +32,7 @@ $sub = trim(($d['locker'] !== '' ? 'Locker ' . $d['locker'] : '') . ($d['tier'] 
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pages/CustomerApp.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-cust.css')) ?>">
 <?= sl_caCss() ?>
-<?= sl_phoneTop('Everything', trim($d['name'] . ($d['locker'] !== '' ? ' · ' . $d['locker'] : '')), ['avatar' => $d['ini'], 'href' => sl_route('MyAccount'), 'online' => true], sl_phoneIcon('search', 'Track a parcel', sl_route('PublicTracking')) . sl_phoneIcon('bell', 'Notifications', sl_route('MyNotifications'), (int) $d['unread'])) ?>
+<?= sl_phoneTop('Menu', trim($d['name'] . ($d['locker'] !== '' ? ' · ' . $d['locker'] : '')), ['avatar' => $d['ini'], 'href' => sl_route('MyAccount'), 'online' => true], sl_phoneIcon('search', 'Track a parcel', sl_route('PublicTracking')) . sl_phoneIcon('bell', 'Notifications', sl_route('MyNotifications'), (int) $d['unread'])) ?>
 <main class="mx-body">
 <div class="mx-srch v2-find"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" data-cm-q aria-label="Search help, bills, parcels" placeholder="Search help, bills, parcels…" autocomplete="off" enterkeyhint="search"></label></div>
 <div class="v2-res" data-cm-found hidden><p class="mx-note" role="status" data-cm-count></p><section class="mx-card mx-list" data-cm-list></section>

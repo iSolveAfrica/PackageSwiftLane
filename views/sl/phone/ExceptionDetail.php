@@ -52,6 +52,5 @@ foreach ($x['staff'] as $s) $o .= '<option value="' . (int) $s['id'] . '"' . ((i
 sl_phoneSheet('own', 'Who takes care of it', '<form class="v2-shb e-form" data-sl-form data-sl-reload action="' . $EP . '" method="post"><input type="hidden" name="op" value="assign">' . $hid . sl_eSel('Person', 'owner_id', $o, true) . '<div class="mx-btns"><button type="submit" class="mx-btn">Give it to them</button></div></form>');
 sl_phoneSheet('note', 'Add a note', '<form class="v2-shb e-form" data-sl-form data-sl-reload action="' . $EP . '" method="post"><input type="hidden" name="op" value="note">' . $hid . '<label class="mx-f"><small>What happened</small><textarea class="mx-in area" name="note" rows="4" maxlength="2000" required style="width:100%;font-size:16px;padding:12px 14px"></textarea></label><div class="mx-btns"><button type="submit" class="mx-btn">Save the note</button></div></form>');
 ?>
-<p class="mx-note">Notes are for staff. Changing the status here does not message a customer.</p>
 <?php else: ?><p class="mx-note">You can read this record. Changing it needs the right to manage freight.</p><?php endif; ?>
 </main>

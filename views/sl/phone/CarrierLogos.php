@@ -39,7 +39,6 @@ $r = $d['fit'];
 <?php if (!$d['carriers']): ?><?= sl_phoneState('truck', 'No carriers yet', 'Add the shipping companies you work with first.', [['Shipping companies', $d['catalog']]]) ?><?php else: ?>
 <section class="v2-lgp"><?php foreach ($d['carriers'] as $x): $txt = $x['name'] . ' · ' . $words[$x['source'][0]]; ?><?php if ($can): ?><a href="carrier_logo_settings.php?fit=<?= (int) $x['id'] ?>"><span class="v2-logo"><?= $logo($x) ?></span><?= h($txt) ?></a><?php else: ?><div><span class="v2-logo"><?= $logo($x) ?></span><?= h($txt) ?></div><?php endif; ?><?php endforeach; ?></section>
 <?php if ($can): ?><div class="mx-btns"><button type="button" class="mx-btn" data-sheet="cl-add" aria-haspopup="dialog"><i class="ic ic-sm i-upload" aria-hidden="true"></i>Add a logo</button></div><?php endif; ?>
-<p class="mx-note">Logos show where staff pick a carrier and wherever a carrier is listed.</p>
 <?php endif; ?>
 </main>
 <?php

@@ -48,5 +48,4 @@ $in = '<span class="mx-li"><i class="ic i-' . ($s['mobile'] ? 'phone' : 'monitor
 </section>
 <section class="mx-card mx-list"><a class="mx-row" href="<?= h(sl_route('PasswordReset')) ?>"><span class="mx-li"><i class="ic i-key" aria-hidden="true"></i></span><span class="mx-rm"><b>Don’t recognise one?</b><small>Change your password as well</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a></section>
 <?php endif; ?>
-<p class="mx-note">A device leaves this list when it signs out, or after <?= max(1, (int) round(((int) ini_get('session.gc_maxlifetime') ?: 28800) / 3600)) ?> hours without use.</p>
 </main>

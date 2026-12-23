@@ -37,7 +37,7 @@ if ($k === 'binned' && ($d['canRestore'] || $d['canPurge'])) sl_phoneSheet('binr
     . ($d['canPurge'] ? '<a class="mx-btn sec" href="recycle_bin.php" data-rb-purge><i class="ic ic-sm i-trash" aria-hidden="true"></i>Delete for good</a>' : '<button type="button" class="mx-btn sec" data-sheet-close>Close</button>') . '</div></div>');
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-q.css')) ?>">
-<?= sl_phoneTop('Recycle bin', '', ['back' => sl_userIs('admin') ? 'admin_controls.php' : 'menu.php'], sl_phoneMore([['icon' => 'home', 'label' => 'Home', 'href' => sl_route('Main')], ['icon' => 'menu', 'label' => 'Everything', 'href' => 'menu.php']])) ?>
+<?= sl_phoneTop('Recycle bin', '', ['back' => sl_userIs('admin') ? 'admin_controls.php' : 'menu.php'], sl_phoneMore([['icon' => 'home', 'label' => 'Home', 'href' => sl_route('Main')], ['icon' => 'menu', 'label' => 'Menu', 'href' => 'menu.php']])) ?>
 <main class="mx-body">
 <nav class="mx-seg" aria-label="Which records"><?php foreach (['binned' => 'In the bin', 'restored' => 'Restored', 'purged' => 'Gone'] as $s => $l): ?><a href="<?= h($url(['status' => $s])) ?>"<?= $s === $k ? ' class="on" aria-current="page"' : '' ?>><?= $l ?><?= (int) $st[$s] ? ' ' . number_format((int) $st[$s]) : '' ?></a><?php endforeach; ?></nav>
 <?php if ($st['binned'] + $st['restored'] + $st['purged'] > 5 || $f['q'] !== ''): ?><form class="mx-srch" method="get" action="recycle_bin.php" role="search"><input type="hidden" name="status" value="<?= h($k) ?>"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($f['q']) ?>" aria-label="Search the bin" placeholder="Number, name or who deleted it" autocomplete="off" enterkeyhint="search"></label></form><?php endif; ?>

@@ -42,7 +42,6 @@ usort($chk, fn($a, $b) => ['e' => 0, 'w' => 1, '' => 2][$a['d']] <=> ['e' => 0, 
   <<?= $href !== '' ? 'a href="' . h($href) . '"' : 'div' ?> class="mx-row"><span class="mx-li"><i class="ic i-<?= $p['on'] ? 'lock' : 'alert' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($p['t']) ?></b><small><?= h($plain((string) $p['d'])) ?></small></span><span class="mx-rr"><span class="sl-pill <?= $p['on'] ? 'delivered' : 'plain' ?>"><?= $p['on'] ? 'On' : 'Off' ?></span></span></<?= $href !== '' ? 'a' : 'div' ?>>
 <?php endforeach; ?>
 </section>
-<p class="mx-note">These show the real settings. Tap one to change it where it lives.</p>
 <?php if ($d['recent']): ?>
 <?= sl_mxSec('Recent sign-ins', $d['logsHref'] !== '' ? 'All' : '', $d['logsHref']) ?>
 <section class="mx-card mx-list pc-wrap">

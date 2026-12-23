@@ -15,7 +15,8 @@ require_once __DIR__ . '/overview_hero.php'; // sl_ovScalar() shared with the he
 function sl_overviewData($user, $core, $userData): array
 {
     $d = [];
-    $d['insights'] = sl_overviewChartsData($user);
+    $phone = function_exists('sl_isPhone') && sl_isPhone(); // the phone home has its own charts and no profile card
+    $d['insights'] = $phone ? [] : sl_overviewChartsData($user);
     $uid = (int) $_SESSION['userid'];
     $agency = sl_navAgencyWhere('a');
     $hasApprove = sl_columnExists('cdb_users', 'approve');
@@ -323,7 +324,7 @@ function sl_overviewData($user, $core, $userData): array
     // ── Top of the page: view bar, "you" card, today cards, freight ────────
     require_once __DIR__ . '/overview_hero.php';
     $d['view'] = sl_ovView($user);
-    $d['profile'] = sl_ovProfile($user, $userData, $d['view']);
+    $d['profile'] = $phone ? [] : sl_ovProfile($user, $userData, $d['view']);
     $d['cards'] = sl_ovCards($user, $d['view']);
     if (cdp_financeEnabled() && cdp_canViewMoney($user, 'dashboard')) {
         $rv = $d['revenue'];

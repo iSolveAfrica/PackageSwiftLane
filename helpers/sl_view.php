@@ -307,8 +307,12 @@ function sl_scalar(string $sql, array $binds = [], $default = 0)
 /** True if a table exists (optional modules created by migrations). */
 function sl_tableExists(string $table): bool
 {
-    static $cache = [];
-    if (!isset($cache[$table])) {
+    static $cache = null;
+    if ($cache === null) { // one read of every table name instead of one question per table (a menu asks about 20)
+        $cache = [];
+        foreach (sl_rows('SELECT TABLE_NAME AS t FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()') as $r) $cache[(string) $r->t] = true;
+    }
+    if (!isset($cache[$table])) { // not in the list: ask once, in case it was made during this request
         $cache[$table] = (int) sl_scalar('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :t', [':t' => $table]) > 0;
     }
     return $cache[$table];

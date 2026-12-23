@@ -8,7 +8,7 @@ $slPhone['scripts'][] = 'dataJs/sl/phone/monitor.js';
 $past = !empty($d['past']);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-q.css')) ?>">
-<?= sl_phoneTop('Activity monitor', $d['user'] ? $d['name'] : '', ['back' => $d['user'] ? 'monitor.php' : 'admin_controls.php'], sl_phoneMore([['icon' => 'home', 'label' => 'Home', 'href' => sl_route('Main')], ['icon' => 'file', 'label' => 'Log centre', 'href' => 'log_center.php'], ['icon' => 'phone', 'label' => 'Everything', 'href' => 'menu.php']])) ?>
+<?= sl_phoneTop('Activity monitor', $d['user'] ? $d['name'] : '', ['back' => $d['user'] ? 'monitor.php' : 'admin_controls.php'], sl_phoneMore([['icon' => 'home', 'label' => 'Home', 'href' => sl_route('Main')], ['icon' => 'file', 'label' => 'Log centre', 'href' => 'log_center.php'], ['icon' => 'phone', 'label' => 'Menu', 'href' => 'menu.php']])) ?>
 <main class="mx-body" data-mon data-user="<?= (int) $d['user'] ?>">
 <?php if (!$d['ok']): ?>
 <?= sl_phoneState('alert', 'The monitor has no tables yet', 'The database user needs the right to create tables once. Ask whoever runs the server.', [['Back to controls', 'admin_controls.php', true]], 'bad') ?>
