@@ -13,7 +13,7 @@ $t = $d['cur'] ?? null;
 $editing = !empty($d['isEdit']) && $t && (isset($_GET['id']) || !empty($d['new']));
 $tabs = array_values(array_filter($d['tabs'], fn($x) => $x['k'] !== 'default'));
 usort($tabs, fn($a, $b) => array_search($a['k'], ['whatsapp', 'sms', 'email'], true) <=> array_search($b['k'], ['whatsapp', 'sms', 'email'], true));
-$icon = ['whatsapp' => 'message', 'sms' => 'sms', 'email' => 'mail'][$tab] ?? 'file';
+$icon = ['whatsapp' => 'whatsapp', 'sms' => 'sms', 'email' => 'mail'][$tab] ?? 'file';
 $title = ['whatsapp' => 'SMS & WhatsApp', 'sms' => 'SMS & WhatsApp', 'email' => 'Email templates', 'default' => 'Default templates'][$tab] ?? 'Templates';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-msg.css')) ?>">

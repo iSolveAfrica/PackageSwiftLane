@@ -74,26 +74,44 @@ $addOpen = !empty($d['adding']);
   <?php if (!$rows): ?>
   <div class="cpk-empty"><span class="sl-tile"><i class="ic <?= $sea ? 'i-ship' : 'i-plane' ?>" aria-hidden="true"></i></span><b>No packages on board yet</b><span class="mut sm"><?= $canEdit ? 'Use “Add packages” to put waiting parcels in this consolidation.' : 'Packages appear here as they are added.' ?></span></div>
   <?php else: ?>
-  <div class="cpk-list">
-    <div class="cpk-cols" aria-hidden="true"><span>Package</span><span>Contents</span><span class="r">Pcs</span><span class="r">Weight</span><span>Status</span><span>Position</span><span></span></div>
+  <?php $canOut = array_filter($rows, fn($r) => !empty($r['canDel'])); ?>
+  <?php if ($canOut): ?>
+  <div class="cpk-bulk"><label><input type="checkbox" data-cpk-pickall><span data-cpk-pn>Select packages to take out</span></label><button type="button" class="sl-btn ghost sm cpk-outb" data-cpk-outsel disabled><i class="ic ic-sm i-trash" aria-hidden="true"></i>Take out selected</button></div>
+  <?php endif; ?>
+  <div class="cpk-list<?= $canOut ? ' pick' : '' ?>">
+    <div class="cpk-cols" aria-hidden="true"><?php if ($canOut): ?><span></span><?php endif; ?><span>Package</span><span>Contents</span><span class="r">Pcs</span><span class="r">Weight</span><span>Status</span><span>Position</span><span></span></div>
     <?php foreach ($groups as $g): ?>
     <div class="cpk-group" data-cpk-group>
       <div class="cpk-gh"><span class="sl-av sm"><?= h($g['ini']) ?></span><b><?= h($g['name']) ?></b><?php if ($g['lock'] !== ''): ?><span class="mono mut sm"><?= h($g['lock']) ?></span><?php endif; ?><span class="cpk-gm"><?= count($g['rows']) ?> package<?= count($g['rows']) === 1 ? '' : 's' ?> · <?= h($fmtW($g['w'])) ?></span></div>
       <?php foreach ($g['rows'] as $r): $p = $positionMap[(int) $r['oid']] ?? null; $last = $r['hist'][0] ?? null; ?>
       <div class="cpk-row <?= h($r['cls'] ?? '') ?>" data-text="<?= h(strtolower(($r['name'] ?? '') . ' ' . ($r['lock'] ?? '') . ' ' . $r['id'] . ' ' . ($r['post'] ?? '') . ' ' . ($r['what'] ?? ''))) ?>">
+        <?php if ($canOut): ?><span class="cpk-ck"><?php if (!empty($r['canDel'])): ?><input type="checkbox" value="<?= (int) $r['oid'] ?>" data-cpk-pick data-name="<?= h($r['id']) ?>" aria-label="Select <?= h($r['id']) ?>"><?php endif; ?></span><?php endif; ?>
         <span class="cpk-id"><a class="mono" href="<?= h($r['href']) ?>"><?= h($r['id']) ?></a><?php if (($r['post'] ?? '—') !== '—'): ?><small class="mono" title="Carrier tracking"><?= h($r['post']) ?></small><?php endif; ?></span>
         <span class="cpk-what"><?= h($r['what'] ?? '—') ?></span>
         <span class="r mono"><?= (int) ($r['pcs'] ?? 0) ?: '—' ?></span>
         <span class="r cpk-w"><b class="mono"><?= h($r['w']) ?></b><?php if ((float) ($r['vn'] ?? 0) > 0): ?><small class="mono"><?= h($r['v']) ?> vol</small><?php endif; ?></span>
         <span class="cpk-st"><span class="sl-pill <?= h($r['stC'] ?? '') ?>"><?= h($r['stL'] ?? '') ?></span><?php if ($last): ?><small title="<?= h($last['t'] . ($last['c'] !== '' ? ' · ' . $last['c'] : '')) ?>"><?= h($last['at']) ?></small><?php endif; ?></span>
         <span class="cpk-pos" data-load-label="<?= (int) $r['oid'] ?>"><?= $p ? h($p['bay'] . '-' . $p['row'] . '-' . $p['tier']) : 'Unplaced' ?></span>
-        <span class="cpk-act"><?php if (!empty($r['canDel'])): ?><button type="button" class="sl-ib sm" aria-label="Take <?= h($r['id']) ?> out of <?= h($d['code']) ?>" title="Take out of this consolidation" data-sl-action="ajax/sl/consolidation_ajax.php" data-p-op="remove_item" data-p-id="<?= (int) $d['cid'] ?>" data-p-type="<?= h($d['type']) ?>" data-p-order="<?= (int) $r['oid'] ?>" data-sl-confirm="Take <?= h($r['id']) ?> (<?= h($r['name'] ?? '') ?>) out of <?= h($d['code']) ?>? It goes back to the warehouse list." data-sl-reload><i class="ic ic-sm i-x" aria-hidden="true"></i></button><?php endif; ?></span>
+        <span class="cpk-act"><?php if (!empty($r['canDel'])): ?><button type="button" class="sl-ib sm" aria-label="Take <?= h($r['id']) ?> out of <?= h($d['code']) ?>" title="Take out of this consolidation" data-cpk-out="<?= (int) $r['oid'] ?>"><i class="ic ic-sm i-x" aria-hidden="true"></i></button><?php endif; ?></span>
       </div>
       <?php endforeach; ?>
     </div>
     <?php endforeach; ?>
     <div class="cpk-empty sm" data-cpk-none hidden>No package on board matches.</div>
   </div>
+  <?php endif; ?>
+  <?php if (!empty($canOut)): ?>
+  <dialog class="cpk-dlg" id="cpk-out" aria-labelledby="cpk-out-h">
+    <form data-sl-form action="ajax/sl/consolidation_ajax.php" method="post">
+      <input type="hidden" name="op" value="remove_items"><input type="hidden" name="id" value="<?= (int) $d['cid'] ?>"><input type="hidden" name="type" value="<?= h($d['type']) ?>"><input type="hidden" name="ids" value="" data-cpk-outids>
+      <h3 id="cpk-out-h" data-cpk-outh>Take out of <?= h($d['code']) ?></h3>
+      <p class="mut sm mono" data-cpk-outl></p>
+      <label class="sl-field"><span class="sl-lab">New status</span><span class="sl-sel native"><select name="status_courier" required><option value="">Choose a status</option><?php foreach ($d['poolStatuses'] ?? [] as $s): ?><option value="<?= (int) $s->id ?>"<?= (int) $s->id === 4 ? ' selected' : '' ?>><?= h(str_replace('_', ' ', $s->mod_style)) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
+      <label class="sl-field"><span class="sl-lab">Note (optional, shown in tracking)</span><input class="sl-in" name="comments" maxlength="200"></label>
+      <p class="mut sm">It goes back to the waiting list with this status and can join another consolidation.</p>
+      <div class="row g8"><button type="submit" class="sl-btn cpk-go">Take out</button><button type="button" class="sl-btn ghost" data-cpk-outx>Cancel</button></div>
+    </form>
+  </dialog>
   <?php endif; ?>
 </section>
 

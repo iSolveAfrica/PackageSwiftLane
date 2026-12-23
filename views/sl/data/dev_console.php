@@ -123,7 +123,7 @@ function sl_dcTools($user): array
 function sl_dcComponents(): array
 {
     $icon = ['web' => 'ph-browser', 'api' => 'ph-plugs-connected', 'clients' => 'ph-device-mobile', 'db' => 'ph-database', 'storage' => 'ph-hard-drives', 'cron' => 'ph-arrows-clockwise',
-        'outbox' => 'ph-paper-plane-tilt', 'email' => 'ph-envelope-simple', 'sms' => 'ph-chat-text', 'whatsapp' => 'ph-whatsapp-logo', 'payments' => 'ph-credit-card',
+        'outbox' => 'ph-paper-plane-tilt', 'email' => 'ph-envelope-simple', 'sms' => 'ph-device-mobile', 'whatsapp' => 'ph-whatsapp-logo', 'payments' => 'ph-credit-card',
         'ai' => 'ph-sparkle', 'github' => 'ph-git-branch', 'backups' => 'ph-archive'];
     $out = [];
     foreach (sl_dcTry(fn() => sl_dvxComponents()) as $k => $c) {

@@ -35,6 +35,6 @@ if ($cust) {
 <?php if ($s['canVote']): ?>
 <div class="mx-two" id="gs-ask"<?= $s['vote'] !== '' ? ' hidden' : '' ?>><button type="button" class="mx-btn sec" data-gs-vote="1" data-id="<?= (int) $s['id'] ?>"><i class="ic ic-sm i-thumb" aria-hidden="true"></i>Helpful</button><button type="button" class="mx-btn sec" data-gs-vote="0" data-id="<?= (int) $s['id'] ?>"><i class="ic ic-sm i-flag" aria-hidden="true"></i>Not right</button></div>
 <div class="mx-ban ok" id="gs-ok" role="status"<?= $s['vote'] === 'up' ? '' : ' hidden' ?>><i class="ic ic-sm i-check" aria-hidden="true"></i><span>Thanks. That helps the next answer.</span></div>
-<?php require_once CDP_ROOT . '/helpers/sl_phone_tools.php'; ?><div class="v2-rest" id="gs-no"<?= $s['vote'] === 'down' ? '' : ' hidden' ?>><div class="mx-ban info" role="status"><i class="ic ic-sm i-user" aria-hidden="true"></i><span>Saved. Our support team checks the answers marked not right.</span></div><a class="mx-btn sec" href="<?= h(sl_phoneHelpUrl()) ?>"><i class="ic ic-sm i-message" aria-hidden="true"></i>Talk to a person</a></div>
+<?php require_once CDP_ROOT . '/helpers/sl_phone_tools.php'; ?><div class="v2-rest" id="gs-no"<?= $s['vote'] === 'down' ? '' : ' hidden' ?>><div class="mx-ban info" role="status"><i class="ic ic-sm i-user" aria-hidden="true"></i><span>Saved. Our support team checks the answers marked not right.</span></div><a class="mx-btn sec" href="<?= h(sl_phoneHelpUrl()) ?>"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Talk to a person</a></div>
 <?php endif; ?>
 </main>

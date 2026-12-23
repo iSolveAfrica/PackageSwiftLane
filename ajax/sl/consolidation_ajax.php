@@ -5,7 +5,7 @@
  * (head insert, detail rows, is_consolidate flag, cdp_notifyConsolidationPackageSenders, ETA, files)
  * and reuses cdp_deleteConsolidate(+Packages), cdp_updateConsolidateDelete(+Packages), cdp_updateDriverConsolidate(+Packages).
  *
- * POST op=create | add_items | remove_item | delete | driver ; type=air|sea
+ * POST op=create | add_items | remove_item | remove_items | delete | driver ; type=air|sea
  */
 require_once __DIR__ . '/../../loader.php';
 require_once __DIR__ . '/../../helpers/ajax_guard.php';
@@ -158,19 +158,39 @@ switch ($op) {
         sl_json(['success' => true, 'message' => count($pkgs) . ' package(s) added']);
         break;
 
-    case 'remove_item':
+    case 'remove_item': // one package (order) ...
+    case 'remove_items': // ... or several (ids). Each gets the chosen status first, so it goes back to the waiting list with it.
         require_permission($M['p']['edit']);
         $c = slc_head($M, (int) ($_POST['id'] ?? 0));
-        $oid = (int) ($_POST['order'] ?? 0);
-        $row = sl_row("SELECT d.detail_id, a.status_courier, a.order_prefix, a.order_no FROM {$M['detail']} d LEFT JOIN {$M['orders']} a ON a.order_id = d.order_id WHERE d.consolidate_id = :c AND d.order_id = :o", [':c' => (int) $c->consolidate_id, ':o' => $oid]);
-        if (!$row) sl_json(['success' => false, 'message' => 'That package is not in this consolidation'], 404);
-        if (cdp_isHandedOver($row->status_courier)) sl_json(['success' => false, 'message' => 'A handed-over package stays on the packing list'], 409);
+        $cid = (int) $c->consolidate_id;
+        $code = $c->c_prefix . $c->c_no;
+        if (cdp_isHandedOver($c->status_courier) || (int) $c->status_courier === 21) sl_json(['success' => false, 'message' => 'This consolidation is closed'], 409);
+        $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', (string) ($_POST['ids'] ?? $_POST['order'] ?? ''))))));
+        if (!$ids) sl_json(['success' => false, 'message' => 'Pick at least one package'], 422);
+        $status = (int) ($_POST['status_courier'] ?? 0);
+        if (!in_array($status, array_map(fn($x) => (int) $x->id, sl_conPoolStatuses()), true)) sl_json(['success' => false, 'message' => 'Choose the status the package goes back with', 'errors' => ['status_courier' => 'Required']], 422);
+        $label = sl_statusLabel($status);
+        $note = mb_substr(trim((string) ($_POST['comments'] ?? '')), 0, 200);
+        $rows = sl_rows("SELECT d.order_id AS oid, a.order_id, a.status_courier, a.order_prefix, a.order_no, a.origin_off FROM {$M['detail']} d JOIN {$M['orders']} a ON a.order_id = d.order_id WHERE d.consolidate_id = :c AND d.order_id IN (" . implode(',', $ids) . ') GROUP BY a.order_id', [':c' => $cid]);
+        if (count($rows) !== count($ids)) sl_json(['success' => false, 'message' => 'A picked package is no longer in this consolidation. Reload the page.'], 409);
+        foreach ($rows as $row) if (cdp_isHandedOver($row->status_courier)) sl_json(['success' => false, 'message' => $row->order_prefix . $row->order_no . ' is handed over and stays on the packing list'], 409);
+        require_once CDP_ROOT . '/helpers/delivery_service.php';
         $db = new Conexion;
-        $db->cdp_query("DELETE FROM {$M['detail']} WHERE consolidate_id = :c AND order_id = :o"); $db->bind(':c', (int) $c->consolidate_id); $db->bind(':o', $oid); $db->cdp_execute();
-        $db->cdp_query("UPDATE {$M['orders']} SET is_consolidate = 0 WHERE order_id = :o"); $db->bind(':o', $oid); $db->cdp_execute();
-        slc_recalcWeight($M, (int) $c->consolidate_id);
-        cdp_activityLog(['module' => 'consolidations', 'action' => 'remove_item', 'action_label' => 'Removed package', 'verb' => 'update', 'outcome' => 'ok', 'summary' => $row->order_prefix . $row->order_no . ' taken out of ' . $c->c_prefix . $c->c_no, 'entity_type' => $M['module'], 'entity_id' => (int) $c->consolidate_id, 'entity_label' => $c->c_prefix . $c->c_no]);
-        sl_json(['success' => true, 'message' => $row->order_prefix . $row->order_no . ' removed']);
+        $names = [];
+        foreach ($rows as $row) {
+            $oid = (int) $row->order_id; $track = $row->order_prefix . $row->order_no; $prev = (int) $row->status_courier;
+            $db->cdp_query("UPDATE {$M['orders']} SET status_courier = :s, is_consolidate = 0 WHERE order_id = :o"); $db->bind(':s', $status); $db->bind(':o', $oid);
+            if (!$db->cdp_execute()) sl_json(['success' => false, 'message' => $track . ' could not be updated; nothing more was taken out'], 500);
+            $db->cdp_query("DELETE FROM {$M['detail']} WHERE consolidate_id = :c AND order_id = :o"); $db->bind(':c', $cid); $db->bind(':o', $oid); $db->cdp_execute();
+            cdp_insertCourierShipmentTrack(['user_id' => $uid, 'order_id' => $oid, 'order_track' => $track, 't_date' => date('Y-m-d H:i:s'), 'status_courier' => $status, 'comments' => $note !== '' ? $note : 'Status updated', 'office' => (int) $row->origin_off]);
+            cdp_activityLogStatus($M['sea'] ? 'packages' : 'shipments', $M['sea'] ? 'package' : 'shipment', $oid, $track, $status, $label, sl_statusLabel($prev));
+            if ($prev !== $status) dl_queueReady($M['mode'], $oid, $status, $label);
+            $names[] = $track;
+        }
+        slc_recalcWeight($M, $cid);
+        $n = count($names);
+        cdp_activityLog(['module' => 'consolidations', 'action' => 'remove_item', 'action_label' => $n === 1 ? 'Removed package' : 'Removed packages', 'verb' => 'update', 'outcome' => 'ok', 'summary' => mb_substr(implode(', ', $names), 0, 200) . ' taken out of ' . $code . ' as ' . $label . ($note !== '' ? ': ' . $note : ''), 'entity_type' => $M['module'], 'entity_id' => $cid, 'entity_label' => $code]);
+        sl_json(['success' => true, 'message' => ($n === 1 ? $names[0] : $n . ' packages') . ' taken out of ' . $code . ' · ' . $label]);
         break;
 
     case 'delete':

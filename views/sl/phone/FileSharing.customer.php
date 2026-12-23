@@ -40,5 +40,5 @@ $tile = fn(string $ic, string $l, string $v, string $note, string $cls, array $s
 <?= sl_mxEmpty('folder', 'Nothing shared with you yet', 'Invoices, photos and documents our team shares with you appear here.') ?>
 <?php endif; ?>
 <div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>A used or expired link cannot be opened again. Ask support for a new one.</span></div>
-<div class="mx-btns"><a class="mx-btn" href="support.php"><i class="ic ic-sm i-message" aria-hidden="true"></i>Ask for a new link</a><a class="mx-btn sec" href="<?= h(sl_route('MyAccount')) ?>">My account</a></div>
+<div class="mx-btns"><a class="mx-btn" href="support.php"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Ask for a new link</a><a class="mx-btn sec" href="<?= h(sl_route('MyAccount')) ?>">My account</a></div>
 </main>

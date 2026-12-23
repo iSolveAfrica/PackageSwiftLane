@@ -15,7 +15,7 @@ $chatBase = sl_url(['view' => 'web', 'chat' => null]) . (strpos(sl_url(['view' =
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-na.css')) ?>">
 <?= sl_phoneTop('WhatsApp screen', 'Your company number inside Swift Lane', ['back' => $u['home']], na_more([
-    ['icon' => 'message', 'label' => 'WhatsApp inbox', 'sub' => 'Chats handled by the assistant and your team', 'href' => sl_route('CommsInbox')],
+    ['icon' => 'whatsapp', 'label' => 'WhatsApp inbox', 'sub' => 'Chats handled by the assistant and your team', 'href' => sl_route('CommsInbox')],
     ['icon' => 'inbox', 'label' => 'Outbox', 'sub' => 'What was sent', 'href' => sl_route('CommsOutbox')],
 ])) ?>
 <main class="mx-body">
@@ -43,7 +43,7 @@ $chatBase = sl_url(['view' => 'web', 'chat' => null]) . (strpos(sl_url(['view' =
 <a href="<?= h(sl_route('CsInbox')) ?>"><span><i class="ic i-ticket" aria-hidden="true"></i></span><small>Open ticket</small></a>
 <a href="<?= h($d['isAdmin'] ? $u['settings'] . '#king' : $u['settings']) ?>"><span><i class="ic i-ai" aria-hidden="true"></i></span><small><?= h($d['king']) ?> bot<?= !empty($d['botEnabled']) ? ' · on' : '' ?></small></a>
 <?php if ($d['isAdmin']): ?><a href="<?= h(sl_url(['view' => 'web'])) ?>#contacts"><span><i class="ic i-users" aria-hidden="true"></i></span><small>Contacts &amp; export</small></a><?php endif; ?>
-<a href="<?= h($u['inbox']) ?>"><span><i class="ic i-message" aria-hidden="true"></i></span><small>WhatsApp inbox</small></a>
+<a href="<?= h($u['inbox']) ?>"><span><i class="ic i-whatsapp" aria-hidden="true"></i></span><small>WhatsApp inbox</small></a>
 </section>
 <?php endif; ?>
 </main>

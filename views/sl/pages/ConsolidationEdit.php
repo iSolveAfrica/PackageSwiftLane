@@ -4,9 +4,8 @@
  * docs/handover/artifact-source/NewConsolidation.dc.html / ConsolidationDetail.dc.html).
  * Used by consolidate_edit.php and consolidate_package_edit.php. Data: views/sl/data/ops_forms.php
  * (sl_consolEditData). Posts the old form's fields to the page itself; the old view's
- * handler runs unchanged (views/sl/handlers/consolidate*_edit.php). Removing a row takes
- * the package out (the handler rewrites the detail rows from what is posted); packages are
- * added on the consolidation page. Client: dataJs/sl/ops_forms.js.
+ * handler runs unchanged (views/sl/handlers/consolidate*_edit.php). Packages are
+ * added and taken out on the consolidation page, where taking one out asks for its new status. Client: dataJs/sl/ops_forms.js.
  * No payment method or other money here: consolidation billing is in Finance.
  */
 if (!isset($d)) { $d = []; }
@@ -33,7 +32,7 @@ $opt = function (array $rows, $cur, string $lab) { $o = ''; foreach ($rows as $r
       <div class="row between" style="padding:16px 20px"><h2 class="sl-ct">Packages inside</h2><span class="sl-badge" data-ce-count><?= count($d['items']) ?></span></div>
       <div class="sl-tw"><table class="sl-table ce-pk"><thead><tr><th>Package</th><th class="num">Weight</th><th class="num">L</th><th class="num">W</th><th class="num">H</th><th class="num">Vol. wt</th><th></th></tr></thead>
       <tbody data-ce-rows>
-      <?php foreach ($d['items'] as $it): ?><tr data-ce-row><td class="mono"><input type="hidden" name="order_id[]" value="<?= (int) $it['order_id'] ?>"><input type="hidden" name="prefix[]" value="<?= h($it['prefix']) ?>"><input type="hidden" name="order_no_item[]" value="<?= h($it['no']) ?>"><span class="ce-pk-id"><?= h($it['prefix'] . $it['no']) ?></span><span class="ce-pk-sub"><span class="sm"><?= h($it['owner']) ?></span><span class="sl-pill <?= h($it['pc']) ?>"><?= h($it['st']) ?></span></span></td><td class="num"><input class="sl-in mono" name="weight[]" value="<?= h($it['weight']) ?>" inputmode="decimal" aria-label="Weight"></td><td class="num"><input class="sl-in mono" name="length[]" value="<?= h($it['length']) ?>" inputmode="decimal" aria-label="Length" data-ce-dim></td><td class="num"><input class="sl-in mono" name="width[]" value="<?= h($it['width']) ?>" inputmode="decimal" aria-label="Width" data-ce-dim></td><td class="num"><input class="sl-in mono" name="height[]" value="<?= h($it['height']) ?>" inputmode="decimal" aria-label="Height" data-ce-dim></td><td class="num"><input class="sl-in mono" name="weight_vol[]" value="<?= h($it['weight_vol']) ?>" inputmode="decimal" aria-label="Volumetric weight"></td><td><button type="button" class="sl-ib sm" aria-label="Take out" data-ce-rm><i class="ic i-x" aria-hidden="true"></i></button></td></tr><?php endforeach; ?>
+      <?php foreach ($d['items'] as $it): ?><tr data-ce-row><td class="mono"><input type="hidden" name="order_id[]" value="<?= (int) $it['order_id'] ?>"><input type="hidden" name="prefix[]" value="<?= h($it['prefix']) ?>"><input type="hidden" name="order_no_item[]" value="<?= h($it['no']) ?>"><span class="ce-pk-id"><?= h($it['prefix'] . $it['no']) ?></span><span class="ce-pk-sub"><span class="sm"><?= h($it['owner']) ?></span><span class="sl-pill <?= h($it['pc']) ?>"><?= h($it['st']) ?></span></span></td><td class="num"><input class="sl-in mono" name="weight[]" value="<?= h($it['weight']) ?>" inputmode="decimal" aria-label="Weight"></td><td class="num"><input class="sl-in mono" name="length[]" value="<?= h($it['length']) ?>" inputmode="decimal" aria-label="Length" data-ce-dim></td><td class="num"><input class="sl-in mono" name="width[]" value="<?= h($it['width']) ?>" inputmode="decimal" aria-label="Width" data-ce-dim></td><td class="num"><input class="sl-in mono" name="height[]" value="<?= h($it['height']) ?>" inputmode="decimal" aria-label="Height" data-ce-dim></td><td class="num"><input class="sl-in mono" name="weight_vol[]" value="<?= h($it['weight_vol']) ?>" inputmode="decimal" aria-label="Volumetric weight"></td><td><a class="sl-ib sm" href="<?= h($d['detail']) ?>&amp;out=<?= (int) $it['order_id'] ?>#packages" aria-label="Take <?= h($it['prefix'] . $it['no']) ?> out" title="Take out: choose its new status"><i class="ic i-x" aria-hidden="true"></i></a></td></tr><?php endforeach; ?>
       </tbody></table></div>
       <?php if (!$d['items']): ?><div class="sl-empty">No packages in this consolidation.</div><?php endif; ?>
     </section>
@@ -48,8 +47,6 @@ $opt = function (array $rows, $cur, string $lab) { $o = ''; foreach ($rows as $r
 <script>
 (function () {
   var f = document.getElementById('ce-form'), meter = <?= json_encode($d['meter']) ?>;
-  function count() { var n = f.querySelectorAll('[data-ce-row]').length; f.querySelector('[data-ce-total]').value = n; f.querySelector('[data-ce-count]').textContent = n; }
-  f.addEventListener('click', function (e) { var b = e.target.closest('[data-ce-rm]'); if (!b) return; if (!confirm('Take this package out of the consolidation when you save?')) return; b.closest('tr').remove(); count(); });
   f.addEventListener('input', function (e) { if (!e.target.matches('[data-ce-dim]') || !meter) return; var tr = e.target.closest('tr'), g = function (n) { return parseFloat(tr.querySelector('[name="' + n + '[]"]').value) || 0; }; tr.querySelector('[name="weight_vol[]"]').value = (g('length') * g('width') * g('height') / meter).toFixed(2); });
 })();
 </script>

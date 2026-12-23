@@ -22,7 +22,7 @@ foreach ($me2['day'] ?? [] as $k) if (count($kpis) < 4) $kpis[] = $k;
 $navIcon = [];
 foreach (sl_navResolve('') as $g) foreach ($g['items'] as $it) foreach (array_merge([$it], $it['children'] ?? []) as $x) $navIcon[strtok($x['href'], '?#')] ??= $x['icon'];
 $kIcon = function (string $l): string { // icon of a figure, by what it counts
-    foreach (['whatsapp' => 'message', 'ticket' => 'ticket', 'assigned' => 'ticket', 'task' => 'check', 'late' => 'alert', 'overdue' => 'alert', 'hours' => 'clock', 'shift' => 'users', 'scan' => 'scan', 'hand' => 'key', 'notif' => 'bell', 'paid' => 'dollar', 'payment' => 'dollar', 'owe' => 'dollar', 'balance' => 'dollar', 'route' => 'truck', 'deliver' => 'truck', 'shelf' => 'warehouse', 'arriv' => 'plane', 'approval' => 'send'] as $w => $i) if (stripos($l, $w) !== false) return $i;
+    foreach (['whatsapp' => 'whatsapp', 'ticket' => 'ticket', 'assigned' => 'ticket', 'task' => 'check', 'late' => 'alert', 'overdue' => 'alert', 'hours' => 'clock', 'shift' => 'users', 'scan' => 'scan', 'hand' => 'key', 'notif' => 'bell', 'paid' => 'dollar', 'payment' => 'dollar', 'owe' => 'dollar', 'balance' => 'dollar', 'route' => 'truck', 'deliver' => 'truck', 'shelf' => 'warehouse', 'arriv' => 'plane', 'approval' => 'send'] as $w => $i) if (stripos($l, $w) !== false) return $i;
     return 'box';
 };
 ?>

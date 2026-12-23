@@ -35,7 +35,7 @@ $seg = [(int) sl_get($d, 'atWh'), (int) sl_get($d, 'ready'), (int) sl_get($d, 'i
                 <div><div class="up">Last shipment</div><div class="fw5 sm"><?= sl_v($d, 'lastShip') ?></div></div>
               </div>
               <div class="row g8 wrap">
-                <a class="sl-btn sm ghost grow" href="support.php"><i class="ic ic-sm i-message" aria-hidden="true"></i>Message us</a>
+                <a class="sl-btn sm ghost grow" href="support.php"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Message us</a>
                 <a class="sl-btn sm ghost grow" href="<?= sl_route('AiStudio') ?>"><i class="ic ic-sm i-user" aria-hidden="true"></i>Photo and name</a>
                 <a class="sl-btn sm ghost grow" href="<?= sl_route('PasswordReset') ?>" id="password"><i class="ic ic-sm i-lock" aria-hidden="true"></i>Password</a>
               </div>

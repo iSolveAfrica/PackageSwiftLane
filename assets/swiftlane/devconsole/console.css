@@ -76,3 +76,13 @@ tr.click:hover td{background:color-mix(in srgb,var(--rf-accent) 7%,transparent)}
 .view.is-page .ready .pg-load{display:none}
 .view.is-page .pg-load i{display:inline-block;animation:pgspin 1s linear infinite}
 @keyframes pgspin{to{transform:rotate(360deg)}}
+/* Menu badges: one line, one size. Red needs attention, green is fine, grey is only a count. */
+.nav-item .nav-tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-item .tag{flex:none;display:grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:700;line-height:1;white-space:nowrap}
+.nav-item .tag[hidden]{display:none}
+.nav-item .tag.bad{background:var(--rf-bad);color:var(--rf-surface)}
+.nav-item .tag.ok{background:var(--rf-ok);color:var(--rf-surface)}
+.nav-item .tag.ico{width:20px;padding:0;background:none}
+.nav-item .tag.ico i{font-size:21px}
+.nav-item .tag.ico.bad{color:var(--rf-bad)}
+.nav-item .tag.ico.ok{color:var(--rf-ok)}

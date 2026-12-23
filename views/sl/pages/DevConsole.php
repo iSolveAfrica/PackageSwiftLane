@@ -104,7 +104,7 @@ foreach (($sl_dcPages ?? []) as [$group, $rows]) {
 <?php foreach ($nav as $group => $items): ?>
     <div class="nav-label"><?= h($group) ?></div>
 <?php foreach ($items as [$id, $ic, $label]): ?>
-    <button class="nav-item" data-go="<?= h($id) ?>"><i class="ph <?= h($ic) ?>"></i><?= h($label) ?><span class="tag n" data-tag="<?= h($id) ?>" hidden></span></button>
+    <button class="nav-item" data-go="<?= h($id) ?>"><i class="ph <?= h($ic) ?>"></i><span class="nav-tx"><?= h($label) ?></span><span class="tag n" role="img" data-tag="<?= h($id) ?>" hidden></span></button>
 <?php endforeach; ?>
 <?php endforeach; ?>
 <?php foreach (($sl_dcPages ?? []) as [$group, $rows]): ?>

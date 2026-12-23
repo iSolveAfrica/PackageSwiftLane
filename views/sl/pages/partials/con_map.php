@@ -92,7 +92,7 @@ $chip = function (float $x, float $y, string $k, string $val, string $anchor) us
   <?php else: ?><p class="mut sm">No tracking events recorded for this package yet.</p><?php endif; ?>
   <div class="cdm-pacts">
     <a class="sl-btn" href="<?= h($r['href']) ?>"><i class="ic ic-sm i-eye" aria-hidden="true"></i>Open package</a>
-    <?php if ($r['canDel']): ?><button type="button" class="sl-btn ghost" style="color:var(--red-ink)" data-sl-action="ajax/sl/consolidation_ajax.php" data-p-op="remove_item" data-p-id="<?= (int) $d['cid'] ?>" data-p-type="<?= h($d['type']) ?>" data-p-order="<?= (int) $r['oid'] ?>" data-sl-confirm="Take <?= h($r['id']) ?> out of <?= h($d['code']) ?>?" data-sl-reload><i class="ic ic-sm i-x" aria-hidden="true"></i>Remove from <?= h($d['code']) ?></button><?php endif; ?>
+    <?php if ($r['canDel']): ?><button type="button" class="sl-btn ghost" style="color:var(--red-ink)" data-cpk-out="<?= (int) $r['oid'] ?>"><i class="ic ic-sm i-x" aria-hidden="true"></i>Remove from <?= h($d['code']) ?></button><?php endif; ?>
   </div>
 </template>
 <?php endforeach; ?>

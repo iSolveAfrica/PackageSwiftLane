@@ -25,13 +25,13 @@ $tile = function (string $icon, string $label, string $value, string $note, stri
 <?php if (empty($d['ready'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The helpdesk tables are missing. Ask an administrator to run the support upgrade.</span></div><?php endif; ?>
 <section class="mx-k c2">
 <?= $tile('ticket', 'Open tickets', (string) ($k[0]['v'] ?? '0'), $breached > 0 ? $breached . ' past SLA' : '', 'warn', $k[0]['sp'] ?? [], sl_route('CsInbox')) ?>
-<?= $tile('message', 'WhatsApp waiting', sl_num($waWaiting), '', '', [], sl_route('CommsInbox')) ?>
+<?= $tile('whatsapp', 'WhatsApp waiting', sl_num($waWaiting), '', '', [], sl_route('CommsInbox')) ?>
 <?= $tile('clock', 'First reply', (string) ($k[1]['v'] ?? '—'), (string) ($k[1]['s'] ?? ''), 'up', $k[1]['sp'] ?? [], sl_route('CsReports')) ?>
 <?= $tile('star', 'Happy · CSAT', (string) ($k[3]['v'] ?? '—'), (string) ($k[3]['s'] ?? ''), '', $k[3]['sp'] ?? [], sl_route('CsReports', ['section' => 'csat'])) ?>
 </section>
 <section class="mx-act c4">
 <a href="<?= h(sl_route('CsInbox')) ?>"><span><i class="ic i-ticket" aria-hidden="true"></i></span><small>Tickets</small></a>
-<a href="<?= h(sl_route('CommsInbox')) ?>"><span><i class="ic i-message" aria-hidden="true"></i></span><small>WhatsApp</small></a>
+<a href="<?= h(sl_route('CommsInbox')) ?>"><span><i class="ic i-whatsapp" aria-hidden="true"></i></span><small>WhatsApp</small></a>
 <a href="<?= h(sl_route('CsPlaybook')) ?>"><span><i class="ic i-book" aria-hidden="true"></i></span><small>Playbooks</small></a>
 <a href="<?= h(sl_route('CsAI')) ?>"><span><i class="ic i-ai" aria-hidden="true"></i></span><small>AI replies</small></a>
 </section>

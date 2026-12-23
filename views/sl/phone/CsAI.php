@@ -30,7 +30,7 @@ $sw = function (string $key, bool $on, string $label, bool $enabled) use ($s) {
 </section>
 <section class="mx-card mx-list">
 <a class="mx-row" href="<?= h(sl_route('CsPlaybook')) ?>"><span class="mx-li"><i class="ic i-book" aria-hidden="true"></i></span><span class="mx-rm"><b>Knowledge it uses</b><small><?= (int) ($d['kbPublished'] ?? 0) ?> published article<?= (int) ($d['kbPublished'] ?? 0) === 1 ? '' : 's' ?><?php $pbn = sl_tableExists('cdb_cs_canned') ? (int) sl_scalar('SELECT COUNT(*) FROM cdb_cs_canned', [], 0) : 0; if ($pbn): ?> · <?= $pbn ?> playbook<?= $pbn === 1 ? '' : 's' ?><?php endif; ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
-<a class="mx-row" href="support.php"><span class="mx-li"><i class="ic i-message" aria-hidden="true"></i></span><span class="mx-rm"><b>Try it</b><small>Chat as a customer</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
+<a class="mx-row" href="support.php"><span class="mx-li"><i class="ic i-headset" aria-hidden="true"></i></span><span class="mx-rm"><b>Try it</b><small>Chat as a customer</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
 </section>
 <?php if ($d['runs']): ?>
 <?= sl_mxSec('Recent runs') ?>

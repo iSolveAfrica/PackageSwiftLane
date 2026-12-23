@@ -149,6 +149,7 @@ function sl_consolidationDetailData($user, $core, int $id, string $type): ?array
     ];
     // the "Add packages" panel is on the page whenever the consolidation is open (a search widens it to 1000)
     $d['avail'] = $canEdit ? sl_conAvailable($M, $d['q'], $d['adding'] ? 1000 : 300, $M['sea'] ? -1 : (int) ($c->is_dangerous_good ?? 0)) : [];
+    $d['poolStatuses'] = $canEdit ? sl_conPoolStatuses() : [];
     $d['noAvail'] = $d['adding'] && !$d['avail'];
     // the "other mode" chip: the latest consolidation of the other mode the user may see
     $om = sl_conMode($M['sea'] ? 'air' : 'sea');
@@ -236,6 +237,12 @@ function sl_newConsolidationData($user, $core, string $type): array
 function sl_conStatuses(array $statuses, int $keep = 0): array
 {
     return array_values(array_filter($statuses, fn($s) => !in_array((int) $s->id, [17, 18, 19, 23], true) || (int) $s->id === $keep));
+}
+
+/** Statuses a package may take when it leaves a consolidation: only those that keep it in the list of packages waiting to be consolidated (sl_conAvailable). */
+function sl_conPoolStatuses(): array
+{
+    return array_values(array_filter(sl_conStatuses(sl_rows('SELECT id, mod_style FROM cdb_styles ORDER BY mod_style')), fn($s) => !in_array((int) $s->id, [8, 12, 13, 14, 15, 21], true) && !cdp_isHandedOver($s->id)));
 }
 
 /** Prefix of a new consolidation's code. Air: the consolidation prefix setting. Sea: "C" + origin country (e.g. CUS, CCN). */

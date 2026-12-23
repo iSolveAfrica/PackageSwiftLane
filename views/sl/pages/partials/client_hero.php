@@ -59,6 +59,6 @@ $yearN = max(1, (int) $d['year']);
     <a href="<?= h(sl_route('PickupCodes')) ?>"><i class="ic ic-sm i-key" aria-hidden="true"></i>Pickup codes</a>
     <?php if ($d['canBills']): ?><a href="<?= h(sl_route('MyBills')) ?>"><i class="ic ic-sm i-card" aria-hidden="true"></i>Pay bills<?= $d['dueN'] ? ' <b>' . (int) $d['dueN'] . '</b>' : '' ?></a><?php endif; ?>
     <a href="<?= h(sl_route('PublicTracking')) ?>"><i class="ic ic-sm i-route" aria-hidden="true"></i>Track a parcel</a>
-    <a href="support.php"><i class="ic ic-sm i-message" aria-hidden="true"></i>Get help</a>
+    <a href="support.php"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Get help</a>
   </div>
 </section>

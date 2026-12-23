@@ -166,7 +166,7 @@ function sl_dsTraffic(): array
         ['k' => 'payments', 'n' => 'Payments recorded', 'v' => $c('cdb_fs_payments', '', [], 'recorded_at'), 'to' => 'db', 'ic' => 'ph-coins'],
         ['k' => 'checkouts', 'n' => 'Online checkouts started', 'v' => $c('cdb_fs_payment_intents', ''), 'to' => 'payments', 'ic' => 'ph-credit-card'],
         ['k' => 'gwevents', 'n' => 'Gateway callbacks', 'v' => $c('cdb_fs_payment_events', ''), 'to' => 'payments', 'ic' => 'ph-arrows-left-right'],
-        ['k' => 'messages', 'n' => 'Messages sent', 'v' => $c('cdb_message_log', ''), 'to' => 'messaging', 'ic' => 'ph-chat-text'],
+        ['k' => 'messages', 'n' => 'Messages sent', 'v' => $c('cdb_message_log', ''), 'to' => 'messaging', 'ic' => 'ph-envelope-simple'],
         ['k' => 'apiin', 'n' => 'API calls in', 'v' => $c('cdb_api_request_log', "direction = 'in'"), 'to' => 'api', 'ic' => 'ph-plugs'],
         ['k' => 'apiout', 'n' => 'API calls out', 'v' => $c('cdb_api_request_log', "direction = 'out'"), 'to' => 'external', 'ic' => 'ph-link'],
         ['k' => 'logins', 'n' => 'Sign-ins', 'v' => $c('cdb_activity_log', "verb = 'login'"), 'to' => 'web', 'ic' => 'ph-user-check'],

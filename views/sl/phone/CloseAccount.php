@@ -18,7 +18,7 @@ $canAsk = !empty($d['ready']) && !$open && !$sent;
 <?php if (($d['error'] ?? '') !== ''): ?><div class="mx-ban bad" role="alert"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h($d['error']) ?></span></div><?php endif; ?>
 <section class="b4-card"><div class="b4-two"><span class="mx-li"><i class="ic i-download" aria-hidden="true"></i></span><span class="mx-rm"><b>Download my data</b><small>Parcels, payments and messages as a ZIP</small></span></div>
 <?php if (!empty($d['dataExport'])): ?><button class="mx-btn b4-b sec" type="button"><i class="ic ic-sm i-archive" aria-hidden="true"></i>Prepare my ZIP</button>
-<?php else: ?><p class="mx-note">Not available in the app yet. Ask us and we send your data by e-mail to <?= h($d['email'] ?: 'your address') ?>.</p><a class="mx-btn b4-b sec" href="support.php?view=new"><i class="ic ic-sm i-message" aria-hidden="true"></i>Ask for my data</a><?php endif; ?>
+<?php else: ?><p class="mx-note">Not available in the app yet. Ask us and we send your data by e-mail to <?= h($d['email'] ?: 'your address') ?>.</p><a class="mx-btn b4-b sec" href="support.php?view=new"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Ask for my data</a><?php endif; ?>
 </section>
 <?php if ($blocking > 0): ?>
 <section class="b4-block"><div class="b4-bh"><i class="ic ic-sm i-alert" aria-hidden="true"></i><b>Finish these first</b><span class="b4-pill bad sm"><?= $blocking ?> open</span></div>

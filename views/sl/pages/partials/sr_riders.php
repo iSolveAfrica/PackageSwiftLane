@@ -48,7 +48,7 @@ $srVeh = [
     <header class="sr-rvhead">
       <?= $srAv($s, 'lg') ?>
       <div class="grow"><h2 class="sr-h2"><?= h($s['name']) ?></h2><span class="mut">ID: <?= (int) $s['id'] ?><?= $s['zone'] ? ' · ' . h($s['zone']) : '' ?> · <?= h($s['stLabel']) ?></span></div>
-      <?php if ($s['wa']): ?><a class="sr-round" href="<?= h($s['wa']) ?>" target="_blank" rel="noopener" aria-label="Message <?= h($s['name']) ?> on WhatsApp" title="Message on WhatsApp"><i class="ic ic-sm i-message" aria-hidden="true"></i></a><?php endif; ?>
+      <?php if ($s['wa']): ?><a class="sr-round" href="<?= h($s['wa']) ?>" target="_blank" rel="noopener" aria-label="Message <?= h($s['name']) ?> on WhatsApp" title="Message on WhatsApp"><i class="ic ic-sm i-whatsapp" aria-hidden="true"></i></a><?php endif; ?>
       <?php if ($s['tel']): ?><a class="sr-round" href="<?= h($s['tel']) ?>" aria-label="Call <?= h($s['name']) ?>" title="Call <?= h($s['phone']) ?>"><i class="ic ic-sm i-phone" aria-hidden="true"></i></a><?php endif; ?>
       <a class="sr-round" href="<?= h($s['history']) ?>" aria-label="Open <?= h($s['name']) ?>'s full rider profile" title="Rider profile"><i class="ic ic-sm i-more" aria-hidden="true"></i></a>
     </header>

@@ -36,7 +36,7 @@ require_once __DIR__ . '/_ca_more.php';
 <div data-pf-body<?= $none ? ' style="opacity:.5"' : '' ?>>
 <div class="mx-sec"><h2>Shipment updates by</h2></div>
 <section class="mx-card mx-tgs">
-<?= $sw('whatsapp', 'WhatsApp', !empty($p['whatsapp']), 'message', (string) ($d['phone'] ?? '')) ?>
+<?= $sw('whatsapp', 'WhatsApp', !empty($p['whatsapp']), 'whatsapp', (string) ($d['phone'] ?? '')) ?>
 <?= $sw('sms', 'SMS', !empty($p['sms']), 'sms', (string) ($d['phone'] ?? '')) ?>
 <?= $sw('email', 'E-mail', !empty($p['email']), 'mail', (string) ($d['email'] ?? '')) ?>
 </section>
@@ -53,7 +53,7 @@ require_once __DIR__ . '/_ca_more.php';
 <?php endforeach; ?>
 </div></section>
 </div>
-<div class="b4-wa"><i class="ic ic-sm i-message" aria-hidden="true"></i><span>Reply <b>STOP</b> on WhatsApp to stop messages, <b>START</b> to resume.</span></div>
+<div class="b4-wa"><i class="ic ic-sm i-whatsapp" aria-hidden="true"></i><span>Reply <b>STOP</b> on WhatsApp to stop messages, <b>START</b> to resume.</span></div>
 <div class="mx-btns"><button type="submit" class="mx-btn b4-b go"><i class="ic ic-sm i-check" aria-hidden="true"></i>Save preferences</button></div>
 </form>
 <?php endif; ?>

@@ -35,7 +35,7 @@
     <a class="sl-ib sl-bell" aria-label="Notifications<?= $slUnread ? ', ' . $slUnread . ' unread' : '' ?>" href="<?= h(sl_route($slIsClient ? 'MyNotifications' : 'Notifications')) ?>"><i class="ic i-bell" aria-hidden="true"></i><?php if ($slUnread): ?><b class="sl-bell-n"><?= $slUnread > 99 ? '99+' : $slUnread ?></b><?php endif; ?></a>
     <button class="sl-ib" type="button" aria-label="Switch theme" data-sl-theme><i class="ic i-sun" aria-hidden="true"></i></button>
     <?php if ($slPrimary): ?><a class="sl-btn<?= $slNewAir ? ' ghost' : '' ?>" href="<?= h($slPrimary['href']) ?>"><?= h($slPrimary['label']) ?></a><?php endif; ?>
-    <?php if ($slNewAir): ?><a class="sl-btn sl-newair" href="<?= h($slNewAir) ?>" title="New Air Shipment"><i class="ic ic-sm i-plane" aria-hidden="true"></i><span>New Air Shipment</span></a><?php endif; ?>
+    <?php if ($slNewAir): ?><a class="sl-btn sl-newair" href="<?= h($slNewAir) ?>" aria-label="New Air Shipment"><i class="ic i-plane" aria-hidden="true"></i><span class="na-tip" aria-hidden="true">New Air Shipment</span></a><?php endif; ?>
     <details class="uptop"><summary aria-label="Your profile and settings, <?= h($slName) ?>"><?= $slPic(34) ?><span class="up-nm"><?= h($slFirst) ?></span><i class="ic ic-sm i-down" aria-hidden="true"></i></summary><div class="pop" role="menu">
 <a class="up-me" href="<?= h($slProfileUrl) ?>"><?= $slPic(48) ?><span class="col" style="min-width:0"><b><?= h($slName) ?></b><small><?= h($slSub) ?></small><small class="mono"><?= h($userData->email ?? '') ?></small></span></a>
 <div class="up-st"><span class="row g6 sm"><span class="ld" style="width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block"></span>Available</span><a class="sm fw5" href="<?= h($slProfileUrl) ?>">Edit profile</a></div>
@@ -68,7 +68,7 @@
       <?php if (function_exists('sl_displayCurrency') && !sl_userIs('client')): $slGhs = sl_displayCurrency() === 'GHS'; ?><button type="button" class="sl-ccy-rail<?= $slGhs ? ' is-on on' : '' ?>" role="switch" aria-checked="<?= $slGhs ? 'true' : 'false' ?>" aria-label="Show amounts in <?= $slGhs ? 'USD' : 'GHS' ?>" title="Showing <?= $slGhs ? 'GHS' : 'USD' ?> · click to show <?= $slGhs ? 'USD' : 'GHS' ?>" data-sl-action="ajax/sl/display_currency_ajax.php" data-sl-reload><span class="ccy-pill" aria-hidden="true"><b class="<?= $slGhs ? '' : 'act' ?>">USD</b><b class="<?= $slGhs ? 'act' : '' ?>">GHS</b></span></button><?php endif; ?>
       <?php endif; ?>
       <div class="sl-shortcuts" data-shortcuts-user="<?= (int) $_SESSION['userid'] ?>" aria-label="My shortcuts"><span class="sl-shortcuts-caption">Pinned</span><div class="sl-shortcuts-list"></div><span class="sl-shortcuts-hint">Drop here</span></div>
-      <a class="me-pic" href="<?= h($slProfileUrl) ?>" aria-label="Your profile, <?= h($slName) ?>" style="width:34px;height:34px;margin-top:auto;font-size:14px;<?= $slPicStyle ?>"><?= $slAvatar ? '' : h($slInitials) ?></a>
+      <a class="me-pic" href="<?= h($slProfileUrl) ?>" data-me-open aria-haspopup="dialog" aria-expanded="false" aria-label="Quick links, <?= h($slName) ?>" style="width:34px;height:34px;margin-top:auto;font-size:14px;<?= $slPicStyle ?>"><?= $slAvatar ? '' : h($slInitials) ?></a>
     </div>
     <aside class="sl-side" id="sl-navigation" aria-label="<?= $slIsClient ? 'Customer navigation' : 'Main navigation' ?>">
       <div class="nav-x"><span class="fw5">Menu</span><button class="sl-ib" type="button" data-sl-nav aria-controls="sl-navigation" aria-expanded="true" aria-label="Close the menu"><i class="ic i-x" aria-hidden="true"></i></button></div>
@@ -86,8 +86,7 @@
       <a class="me-sub" href="<?= h(sl_route('CsInbox')) ?>"><i class="ic ic-sm i-ticket" aria-hidden="true"></i>Customer service</a>
       <?php endif; ?>
       <div class="sl-side-foot">
-        <button type="button" class="sl-side-back" data-sl-back aria-label="Go back to the previous page" title="Go back"><i class="ic i-left" aria-hidden="true"></i></button>
-        <a class="me-card" href="<?= h($slProfileUrl) ?>" aria-label="Signed in as <?= h($slName) ?><?= $slSub ? ', ' . h($slSub) : '' ?>. Open your profile">
+        <a class="me-card" href="<?= h($slProfileUrl) ?>" data-me-open aria-haspopup="dialog" aria-expanded="false" aria-label="Signed in as <?= h($slName) ?><?= $slSub ? ', ' . h($slSub) : '' ?>. Open quick links">
           <?= $slPic(44) ?>
           <span class="grow col" style="min-width:0"><b><?= h($slName) ?></b><small><?= h($slSub) ?></small></span>
           <i class="ic ic-sm i-more mut" aria-hidden="true"></i>
@@ -102,9 +101,41 @@
       /* the menu and the icon strip always reach the bottom of the screen, also while the header scrolls away */
       var b=s.parentNode,q=0;function fit(){q=0;b.style.setProperty('--side-top',Math.max(12,Math.round(b.getBoundingClientRect().top))+'px');}
       function ask(){if(!q)q=requestAnimationFrame(fit);}fit();addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);
-      var hd=b.parentNode.querySelector('.sl-top');if(hd&&window.ResizeObserver)new ResizeObserver(ask).observe(hd);
-      /* back: the page before this one, or the dashboard when there is none on this site */
-      var bk=s.querySelector('[data-sl-back]');if(bk)bk.addEventListener('click',function(){if(history.length>1&&document.referrer.indexOf(location.origin+'/')===0)history.back();else location.href=<?= json_encode($slHome, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;});})();</script>
+      var hd=b.parentNode.querySelector('.sl-top');if(hd&&window.ResizeObserver)new ResizeObserver(ask).observe(hd);})();</script>
+<?php
+    // Quick links behind the profile card: the main menus this person may open, or, when there are only a few menus, their pages.
+    $slQuick = [];
+    foreach (['Finance & Accounting', 'Finance', 'Dev & Sec', 'Developer', 'Air Shipping', 'Sea Shipping', 'Warehouse', 'Delivery & Riders', 'Command Centers', 'People', 'Insights', 'Settings'] as $slQl) {
+        foreach ($slNav as $g) {
+            if ($g['label'] === $slQl && !empty($g['items'][0]['href'])) $slQuick[] = [$g['items'][0]['href'], 'i-' . ($groupIcons[$slQl] ?? 'grid'), $slQl, $groupKeys[$slQl] ?? 'ops'];
+        }
+    }
+    if (count($slQuick) < 3) {
+        $slQuick = [];
+        foreach ($slNav as $g) foreach ($g['items'] as $it) $slQuick[] = [$it['href'], $it['icon'], $it['label'], $groupKeys[$g['label']] ?? 'ops'];
+    }
+?>
+    <div class="sl-mepop" id="sl-mepop" popover role="dialog" aria-label="Quick links" hidden>
+      <div class="mp-h">Quick links</div>
+      <nav class="mp-g" aria-label="Quick links">
+        <?php foreach (array_slice($slQuick, 0, 8) as [$slQh, $slQi, $slQt, $slQg]): ?><a class="mp-l" data-group="<?= h($slQg) ?>" href="<?= h($slQh) ?>"><span class="sl-group-icon"><i class="ic <?= h($slQi) ?>" aria-hidden="true"></i></span><span><?= h($slQt) ?></span></a><?php endforeach; ?>
+      </nav>
+      <div class="mp-f">
+        <a href="<?= h($slProfileUrl) ?>"><i class="ic ic-sm i-user" aria-hidden="true"></i>My profile</a>
+        <a class="out" href="logout.php"><i class="ic ic-sm i-logout" aria-hidden="true"></i>Log out</a>
+      </div>
+    </div>
+    <script>/* the profile card and the small picture on the icon strip open the quick links; without popover support they stay links to the profile */
+    (function(){var p=document.getElementById('sl-mepop');if(!p||!p.showPopover)return;p.hidden=false;var by=null,was=false;
+      document.querySelectorAll('[data-me-open]').forEach(function(a){
+        /* a press outside closes the pop-up before the click arrives: remember it was open, so a second click closes it */
+        a.addEventListener('pointerdown',function(){was=p.matches(':popover-open')&&by===a;});
+        a.addEventListener('click',function(e){if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();if(was){was=false;if(p.matches(':popover-open'))p.hidePopover();return;}
+          by=a;if(!p.matches(':popover-open'))p.showPopover();var r=a.getBoundingClientRect(),w=p.offsetWidth;
+          p.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';p.style.bottom=Math.max(8,innerHeight-r.top+8)+'px';p.style.maxHeight=Math.max(160,r.top-16)+'px';
+          if(e.detail===0){var f=p.querySelector('a');if(f)f.focus();}});});
+      p.addEventListener('toggle',function(e){if(by)by.setAttribute('aria-expanded',e.newState==='open'?'true':'false');});
+      addEventListener('resize',function(){if(p.matches(':popover-open'))p.hidePopover();});})();</script>
 
 <?php
     // Restricted zones (Dev & Sec, Finance, Command Centers): hazard tape, amber frame and accents (assets/swiftlane/zone.css)

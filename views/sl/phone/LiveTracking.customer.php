@@ -40,7 +40,7 @@ $stCls = fn($it) => !empty($it['arrived']) ? 'ok' : (!empty($it['late']) ? 'bad'
 <?php if (!$hist): ?><li class="cur"><i></i><div><b><?= h($first['st']) ?></b><small>Registered <?= h($first['created']) ?></small></div></li><?php endif; ?>
 <?php if (empty($first['arrived'])): ?><li class="todo"><i></i><div><b>Arrives</b><small><?= ($first['eta'] ?? 'Not set') !== 'Not set' ? 'Expected ' . h($first['eta']) : 'No ETA yet' ?></small></div><em><?= h((string) ($first['to']['city'] ?? '')) ?></em></li><?php endif; ?>
 </ol>
-<div class="b1-pair"><a class="b1-amb" href="<?= h($first['href']) ?>"><i class="ic ic-sm i-box" aria-hidden="true"></i>Open record</a><a class="b1-wht" href="support.php?q=<?= rawurlencode('Help with ' . $first['code']) ?>"><i class="ic ic-sm i-message" aria-hidden="true"></i>Chat support</a></div></section>
+<div class="b1-pair"><a class="b1-amb" href="<?= h($first['href']) ?>"><i class="ic ic-sm i-box" aria-hidden="true"></i>Open record</a><a class="b1-wht" href="support.php?q=<?= rawurlencode('Help with ' . $first['code']) ?>"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Chat support</a></div></section>
 </div>
 <?php endif; ?>
 <div class="b1-pad">

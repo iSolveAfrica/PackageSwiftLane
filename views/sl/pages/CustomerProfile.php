@@ -62,7 +62,7 @@ $heads = ['ship' => ['Tracking', 'Date', 'Destination', 'Weight', 'Amount', 'Sta
           <div class="ovh-chips">
             <a href="<?= h(sl_url(['tab' => 'ship', 'page' => null, 'k' => null, 'n' => null])) ?>"><i class="ic ic-sm i-box" aria-hidden="true"></i>Last shipment <b><?= h($d['lastShip']) ?></b></a>
             <a href="<?= h(sl_url(['tab' => 'all', 'k' => 'account', 'n' => null])) ?>#everything"><i class="ic ic-sm i-shield" aria-hidden="true"></i>Last sign-in <b><?= h($d['lastLogin']) ?></b><?= $d['lastDevice'] ? ' · ' . h($d['lastDevice']) : '' ?></a>
-            <a href="<?= h(sl_route('CsCustomer', ['id' => $d['id']])) ?>"><i class="ic ic-sm i-message" aria-hidden="true"></i>Open support <b><?= (int) $d['openTickets'] ?></b></a>
+            <a href="<?= h(sl_route('CsCustomer', ['id' => $d['id']])) ?>"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Open support <b><?= (int) $d['openTickets'] ?></b></a>
             <a href="<?= h(sl_route('AirShipments', ['q' => $d['locker']])) ?>"><i class="ic ic-sm i-route" aria-hidden="true"></i>All their shipments</a>
           </div>
         </section>

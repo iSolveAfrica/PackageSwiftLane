@@ -49,5 +49,5 @@ $j = $j ?? $d;
 <label class="mx-f"><small>Note</small><div class="mx-in area"><textarea name="note" maxlength="500" rows="3" placeholder="What happened (optional)"></textarea></div></label>
 <div class="mx-btns"><button type="submit" class="mx-btn">Log dispute</button></div></form>
 <?php else: ?>
-<section class="mx-card mx-list"><a class="mx-row" href="<?= h($j['supportHref']) ?>"><span class="mx-li"><i class="ic i-message" aria-hidden="true"></i></span><span class="mx-rm"><b>Status looks wrong?</b><small>Tell our team about this package; they check it for you</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a></section>
+<section class="mx-card mx-list"><a class="mx-row" href="<?= h($j['supportHref']) ?>"><span class="mx-li"><i class="ic i-headset" aria-hidden="true"></i></span><span class="mx-rm"><b>Status looks wrong?</b><small>Tell our team about this package; they check it for you</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a></section>
 <?php endif; ?>

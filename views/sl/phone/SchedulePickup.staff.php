@@ -70,7 +70,7 @@ $rows = [
 </details>
 
 <?= sl_mxSec('Customer is told') ?>
-<section class="mx-card mx-tgs"><?= r2_tg('message', 'notify_whatsapp', 'WhatsApp', 'Date and time window', true) ?></section>
+<section class="mx-card mx-tgs"><?= r2_tg('whatsapp', 'notify_whatsapp', 'WhatsApp', 'Date and time window', true) ?></section>
 <p class="mx-note">The pickup code goes out later, with the ready message, when the parcels can be collected.</p>
 </main>
 <div class="mx-foot"><div class="b2-ft"><span><small id="r5-sum"></small><b id="r5-count" aria-live="polite"></b></span><button type="submit" class="b2-cta go"><i class="ic ic-sm i-truck" aria-hidden="true"></i>Book pickup</button></div></div>

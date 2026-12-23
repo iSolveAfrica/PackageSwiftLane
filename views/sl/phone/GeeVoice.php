@@ -38,7 +38,7 @@ $say = $d['asks'][0]['q'] ?? '';
 <section class="mx-card mx-list">
 <button type="button" class="mx-row o-row-btn" data-voice-settings aria-haspopup="dialog"><span class="mx-li"><i class="ic i-phone" aria-hidden="true"></i></span><span class="mx-rm"><b>Voice</b><small id="gv-voice"><?= h($d['voice']) ?></small></span><span class="mx-rr"><b>Change</b></span></button>
 <?php if ($cust): ?>
-<a class="mx-row" href="support.php"><span class="mx-li"><i class="ic i-message" aria-hidden="true"></i></span><span class="mx-rm"><b>Talk to a person</b><small><?= h($d['person']) ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
+<a class="mx-row" href="support.php"><span class="mx-li"><i class="ic i-headset" aria-hidden="true"></i></span><span class="mx-rm"><b>Talk to a person</b><small><?= h($d['person']) ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
 <?php else: ?>
 <a class="mx-row" href="ai_assistant.php"><span class="mx-li"><i class="ic i-message" aria-hidden="true"></i></span><span class="mx-rm"><b>Open the full chat</b><small>Earlier chats and longer answers</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
 <?php endif; ?>

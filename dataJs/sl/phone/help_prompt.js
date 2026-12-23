@@ -23,10 +23,10 @@
     ov.setAttribute('aria-labelledby', 'hp-t');
     ov.innerHTML = '<div class="hp-card">'
       + '<button type="button" class="hp-x" aria-label="Close"><i class="ic ic-sm i-x" aria-hidden="true"></i></button>'
-      + '<span class="hp-ic"><i class="ic i-message" aria-hidden="true"></i></span>'
+      + '<span class="hp-ic"><i class="ic i-headset" aria-hidden="true"></i></span>'
       + '<h2 id="hp-t">Need any help?</h2>'
       + '<p>We are here if you have a question about a parcel, a bill or your address.</p>'
-      + '<a class="hp-yes" href="' + href.replace(/"/g, '&quot;') + '"><i class="ic ic-sm i-message" aria-hidden="true"></i>Yes, chat with us</a>'
+      + '<a class="hp-yes" href="' + href.replace(/"/g, '&quot;') + '"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Yes, chat with us</a>'
       + '<button type="button" class="hp-no">No thanks</button>'
       + '</div>';
     var last = document.activeElement;

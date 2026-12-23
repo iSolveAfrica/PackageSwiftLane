@@ -66,7 +66,7 @@ $o = $d['open'];
 <?= sl_mxEmpty('download', 'No payouts yet', 'Settlements the office records and your payout requests are listed here.') ?>
 <?php endif; ?>
 <div class="mx-ban info"><i class="ic ic-sm i-shield" aria-hidden="true"></i><span>Money question? <?php if (!$ph): ?><a class="mx-lnk" href="<?= h(sl_route('RiderChat')) ?>">Contact the office</a>. <?php else: ?>Ask the office. <?php endif; ?>Nobody from the office will ever ask for your mobile money PIN.</span></div>
-<?php if ($ph): ?><div class="mx-btns"><a class="mx-btn sec" href="<?= h(sl_route('RiderChat')) ?>"><i class="ic ic-sm i-message" aria-hidden="true"></i>Contact the office</a></div><?php endif; ?>
+<?php if ($ph): ?><div class="mx-btns"><a class="mx-btn sec" href="<?= h(sl_route('RiderChat')) ?>"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Contact the office</a></div><?php endif; ?>
 </div>
 </div>
 <?= sl_rmClose() ?>

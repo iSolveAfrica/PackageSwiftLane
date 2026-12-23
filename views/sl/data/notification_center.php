@@ -57,7 +57,7 @@ function sl_notificationCenterData($user, $core): array
     }
     $d['cur'] = ['key' => $curKey, 'group' => $cur['group'], 'when' => $cur['when'], 'name' => $cur['name'], 'desc' => $cur['desc'], 'audience' => $cur['audience'], 'sent' => sl_num($sent)];
     $d['tabs'] = [];
-    foreach (['email' => ['E-mail', 'i-mail'], 'sms' => ['SMS', 'i-sms'], 'whatsapp' => ['WhatsApp', 'i-message']] as $ch => $meta) {
+    foreach (['email' => ['E-mail', 'i-mail'], 'sms' => ['SMS', 'i-sms'], 'whatsapp' => ['WhatsApp', 'i-whatsapp']] as $ch => $meta) {
         $d['tabs'][] = ['key' => $ch, 'label' => $meta[0], 'icon' => $meta[1], 'cls' => $ch === $channel ? 'on' : '', 'sel' => $ch === $channel ? 'true' : 'false',
             'on' => ($rules[$curKey][$ch]['enabled'] ?? true) ? 'on' : '', 'href' => sl_url(['event' => $curKey, 'channel' => $ch])];
     }

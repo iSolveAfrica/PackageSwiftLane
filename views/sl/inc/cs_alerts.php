@@ -8,7 +8,7 @@ $csaCfg = ['url' => 'ajax/support/desk_ajax.php', 'ticket' => sl_route('CsTicket
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/cs_alerts.css')) ?>">
 <aside class="csa" id="csa" aria-label="Customer chats" hidden>
-  <div class="csa-top"><b><i class="ic ic-sm i-message" aria-hidden="true"></i>Customer chats <em data-csa-n></em></b>
+  <div class="csa-top"><b><i class="ic ic-sm i-headset" aria-hidden="true"></i>Customer chats <em data-csa-n></em></b>
     <button type="button" class="csa-desk" data-csa-desk hidden>Desktop alerts</button>
     <button type="button" class="csa-mute" data-csa-mute aria-pressed="false"><i class="ic ic-sm i-bell" aria-hidden="true"></i><span>Sound on</span></button></div>
   <div class="csa-list" data-csa-list></div>
