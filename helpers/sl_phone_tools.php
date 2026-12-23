@@ -179,6 +179,19 @@ function sl_phoneProfileTools(): array
     return array_merge(sl_phoneOwnTools(), [['Account security', 'Password and fingerprint', 'lock', sl_route('AccountSecurity'), 'password fingerprint sign-in']]);
 }
 
+/** The Settings group of the menu for the signed-in person: [label, icon, url]. */
+function sl_phoneCompanySettings(): array
+{
+    require_once __DIR__ . '/sl_phone_sections.php';
+    $open = sl_phoneOpenPages();
+    $rows = [];
+    foreach (sl_navStaff() as $g) if ($g['label'] === 'Settings') foreach ($g['items'] as $it) {
+        $u = $it['href'] ?? sl_route($it['board']);
+        if (isset($open[(string) strtok($u, '?#')])) $rows[] = [$it['label'], $it['icon'], $u];
+    }
+    return $rows;
+}
+
 /** Rows every signed-in person has: how the app looks, reads and keeps up. [label, note, icon, url, words] */
 function sl_phoneOwnTools(): array
 {

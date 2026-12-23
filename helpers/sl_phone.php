@@ -19,6 +19,7 @@
  */
 require_once __DIR__ . '/sl_device.php';
 require_once __DIR__ . '/sl_routes.php';
+require_once __DIR__ . '/sl_phone_sections.php';
 
 /** Phone template file for a view, or '' when the view has none (the web page is shown then). */
 function sl_phoneView(string $view): string
@@ -53,10 +54,10 @@ function sl_phoneTabs(string $set): array
             $fin = function_exists('cdp_financeEnabled') && cdp_financeEnabled() && $can('view_my_bills');
             return [['Home', 'home', sl_route('Main'), ''], ['Parcels', 'box', sl_route('MyParcels'), ''], ['Track', 'route', sl_route('LiveTracking'), 'mid'], $fin ? ['Bills', 'receipt', sl_route('MyBills'), ''] : ['Help', 'help', 'support.php', ''], ['Menu', 'menu', 'customer_menu.php', 'menu']];
         case 'dev':
-            return [['Health', 'activity', sl_route('DevOverview'), ''], ['Services', 'server', sl_route('DevServices'), ''], ['Alerts', 'alert', sl_route('DevAlerts'), 'mid'], ['Traces', 'route', sl_route('DevTraces'), ''], ['Menu', 'menu', 'dev_more.php', 'menu']];
-        case 'admin': // shipments in the middle; people, support and controls are inside Management
+            return [['Health', 'activity', sl_route('DevOverview'), ''], ['Logs', 'file', sl_route('DevLogs'), ''], ['Alerts', 'alert', sl_route('DevAlerts'), 'mid'], ['Tools', 'grid', 'dev_more.php', ''], ['Menu', 'menu', 'menu.php', 'menu']];
+        case 'admin': // shipments in the middle; people, support and controls are inside Manage
             require_once __DIR__ . '/sl_nav.php';
-            return [['Overview', 'home', sl_route('Main'), ''], ['Management', 'sliders', 'admin_controls.php', ''], ['Shipments', 'box', 'admin_operations.php', 'mid'],
+            return [['Overview', 'home', sl_route('Main'), ''], ['Manage', 'sliders', 'admin_controls.php', ''], ['Shipments', 'box', 'admin_operations.php', 'mid'],
                 sl_navAllowed('ai:use', []) ? [cdp_kingName(), 'ai', sl_route('StaffAI'), ''] : (sl_navAllowed('cs:agent', []) ? ['Support', 'ticket', sl_route('CsInbox'), ''] : ['Alerts', 'bell', sl_route('Notifications'), '']), ['Menu', 'menu', 'menu.php', 'menu']];
         case 'staff':
             require_once __DIR__ . '/sl_nav.php';
@@ -65,7 +66,7 @@ function sl_phoneTabs(string $set): array
             return [
                 ['Home', 'home', sl_route('Main'), ''],
                 ['Queue', 'layers', 'my_queue.php', ''],
-                ['Scan', 'scan', 'scan.php', 'mid'],
+                $nav('view_shipment_list') ? ['Shipments', 'box', sl_route('AirShipments'), 'mid'] : ['Notices', 'bell', sl_route('NoticeBoard'), 'mid'],
                 $nav('ops:staff') ? ['Inbox', 'message', sl_route('CommsInbox'), ''] : ($nav('cs:agent') ? ['Inbox', 'message', sl_route('CsInbox'), ''] : ['Alerts', 'bell', sl_route('Notifications'), '']),
                 ['Menu', 'menu', 'menu.php', 'menu'],
             ];
@@ -88,29 +89,27 @@ function sl_phoneRoleBar(): array
     require_once __DIR__ . '/sl_nav.php';
     try {
         $role = (string) (sl_roleHomeDetect($user, $userData ?? null)['key'] ?? '');
-        $open = []; // pages this person may open (the permission and module checks of the menu)
-        foreach (sl_navResolve('') as $g) foreach ($g['items'] ?? [] as $it) foreach (array_merge([$it], $it['children'] ?? []) as $x) $open[(string) strtok((string) ($x['href'] ?? ''), '?#')] = true;
+        $open = sl_phoneOpenPages(); // the permission and module checks of the menu
     } catch (Throwable $e) {
         return $bar;
     }
     $t = fn($label, $icon, $url, $kind = '') => isset($open[(string) strtok($url, '?#')]) ? [$label, $icon, $url, $kind] : null;
     $home = ['Home', 'home', sl_route('Main'), ''];
     $queue = ['Queue', 'layers', 'my_queue.php', ''];
-    $scan = ['Scan', 'scan', 'scan.php', 'mid'];
     $menu = ['Menu', 'menu', 'menu.php', 'menu'];
     $chat = $t('Chat', 'message', sl_route('InternalChat')) ?? ['Alerts', 'bell', sl_route('Notifications'), ''];
     $bars = [
         'branch_manager' => [$queue, $t('Hand out', 'key', sl_route('HandOut'), 'mid'), $chat],
         'operations' => [$queue, $t('Tower', 'gauge', 'courier_list.php?panel=tower', 'mid'), $chat],
-        'warehouse' => [$t('Hand out', 'key', sl_route('HandOut')) ?? $queue, $scan, $chat],
+        'warehouse' => [$t('Hand out', 'key', sl_route('HandOut')) ?? $queue, $t('Intake', 'inbox', sl_route('PackageIntake'), 'mid'), $chat],
         'dispatch' => [$queue, $t('Dispatch', 'route', sl_route('RiderDispatch'), 'mid'), $chat],
         'customer_service' => [$queue, $t('Desk', 'ticket', sl_route('CsInbox'), 'mid'), $t('WhatsApp', 'whatsapp', sl_route('CommsInbox')) ?? $chat],
         'finance' => [$queue, $t('Books', 'receipt', sl_route('Accounting'), 'mid'), $chat],
         'cashier' => [$t('Payments', 'activity', sl_route('Transactions')) ?? $queue, $t('Take pay', 'plus', sl_route('RecordPayment'), 'mid'), $t('Hand out', 'key', sl_route('HandOut')) ?? $chat],
         'hr' => [$queue, $t('Attend', 'clock', 'attendance.php', 'mid'), $chat],
-        'agent' => [$t('Shipments', 'plane', sl_route('AirShipments')) ?? $queue, $scan, $chat],
+        'agent' => [$queue, $t('Shipments', 'box', sl_route('AirShipments'), 'mid'), $chat],
     ];
-    if (isset($bars[$role])) $bar = [$home, $bars[$role][0], $bars[$role][1] ?? $scan, $bars[$role][2], $menu];
+    if (isset($bars[$role])) $bar = [$home, $bars[$role][0], $bars[$role][1] ?? $t('Shipments', 'box', sl_route('AirShipments'), 'mid') ?? ['Notices', 'bell', sl_route('NoticeBoard'), 'mid'], $bars[$role][2], $menu];
     return $bar;
 }
 
@@ -131,24 +130,28 @@ function sl_phoneTabSetFor(): string
     return (function_exists('sl_userIs') && (sl_userIs('superadmin') || sl_userIs('admin'))) ? 'admin' : 'staff';
 }
 
-/** The design's tab bar (.mx-tab): two places, the raised middle button, one place, then Menu in its pill. */
+/** The design's tab bar (.mx-tab): two places, the raised middle button, one place, then Menu in its pill. Staff screens: the places of their section. */
 function sl_phoneNav(string $set, string $current = ''): string
 {
-    $tabs = sl_phoneTabs($set);
+    $here = basename(strtok((string) ($_SERVER['SCRIPT_NAME'] ?? ''), '?'));
+    // A staff screen shows the places of its own section (helpers/sl_phone_sections.php).
+    [$sec, $from] = in_array($set, ['staff', 'admin'], true) ? sl_phoneSectionOf($here) : ['', ''];
+    $tabs = $sec !== '' ? sl_phoneSectionTabs($sec) : [];
+    if ($tabs) $current = ''; else [$sec, $tabs] = ['', sl_phoneTabs($set)];
     if (!$tabs) return '';
     // Tab names used by screens made before version 2.
-    $old = ['customer' => [], 'rider' => ['Home' => 'Today', 'Earnings' => 'Menu', 'Account' => 'Menu', 'Scan' => 'Jobs'], 'dev' => ['Console' => 'Health', 'Logs' => 'Menu', 'Issues' => 'Alerts'],
-        'staff' => ['Shipments' => 'Queue', 'Assistant' => 'Menu', 'Panels' => 'Menu', 'Search' => 'Scan'], 'admin' => ['Home' => 'Overview', 'Operations' => 'Shipments', 'Queue' => 'Shipments', 'Scan' => 'Shipments', 'Inbox' => 'Management', 'Panels' => 'Management', 'People' => 'Management', 'Controls' => 'Management', 'Assistant' => 'Menu', 'Alerts' => 'Overview']];
-    $here = basename(strtok((string) ($_SERVER['SCRIPT_NAME'] ?? ''), '?'));
+    $old = ['customer' => [], 'rider' => ['Home' => 'Today', 'Earnings' => 'Menu', 'Account' => 'Menu', 'Scan' => 'Jobs'], 'dev' => ['Console' => 'Health', 'Services' => 'Health', 'Traces' => 'Tools', 'Issues' => 'Alerts', 'Menu' => 'Tools'],
+        'staff' => ['Shipments' => 'Queue', 'Assistant' => 'Menu', 'Panels' => 'Menu', 'Search' => 'Menu', 'Scan' => 'Menu'], 'admin' => ['Home' => 'Overview', 'Operations' => 'Shipments', 'Queue' => 'Shipments', 'Scan' => 'Shipments', 'Inbox' => 'Manage', 'Panels' => 'Manage', 'People' => 'Manage', 'Controls' => 'Manage', 'Assistant' => 'Menu', 'Alerts' => 'Overview']];
     $labels = array_column($tabs, 0);
     foreach ($tabs as $t) {
         if (basename(strtok($t[2], '?#')) === $here) { $current = $t[0]; break; }
     }
+    if ($sec !== '' && $current === '') foreach ($tabs as $t) if ($t[2] === $from) { $current = $t[0]; break; }
     if ($current !== '' && !in_array($current, $labels, true)) {
         $current = $old[$set][$current] ?? $current;
         if (!in_array($current, $labels, true)) $current = ['Inbox' => in_array('WhatsApp', $labels, true) ? 'WhatsApp' : '', 'Queue' => 'Shipments', 'Scan' => 'Hand out'][$current] ?? '';
     }
-    $out = '<nav class="mx-tab" aria-label="Main">';
+    $out = '<nav class="mx-tab" aria-label="' . h($sec !== '' ? sl_phoneSections()[$sec]['name'] : 'Main') . '">';
     foreach ($tabs as $t) {
         $on = $t[0] === $current;
         $ic = '<i class="ic i-' . h($t[1]) . '" aria-hidden="true"></i>';
@@ -185,13 +188,50 @@ function sl_phoneMore(array $rows = []): string
     return '<button class="mx-ib" type="button" data-sheet="more" aria-haspopup="dialog" aria-label="More actions"><i class="ic i-more" aria-hidden="true"></i></button>';
 }
 
+/** The Dark mode switch of a sheet. */
+function sl_phoneDarkRow(): string
+{
+    return '<button class="mx-row mx-thr" type="button" role="switch" aria-checked="false" data-v2-theme aria-label="Dark mode"><span class="mx-li"><i class="ic i-moon" aria-hidden="true"></i></span><span class="mx-rm"><b>Dark mode</b><small data-v2-theme-label>Off</small></span><span class="mx-sw" aria-hidden="true"></span></button>';
+}
+
+/** Your own page: the workspace of staff, the account of customers and riders. */
+function sl_phoneMyUrl(): string
+{
+    if (sl_userIs('client')) return sl_route('MyAccount');
+    return sl_userIs('driver') ? sl_route('RiderAccount') : sl_route('Workspace');
+}
+
+/**
+ * Your picture at the end of the app bar. It slides your profile in over the screen: your page, settings, alerts, home, the menu
+ * and Sign out. '' when signed out or when this is your own page.
+ */
+function sl_phoneMeButton(): string
+{
+    if (empty($_SESSION['userid']) || basename(strtok((string) ($_SERVER['SCRIPT_NAME'] ?? ''), '?')) === sl_phoneMyUrl()) return '';
+    if (!isset($GLOBALS['slPhoneSheets']['me'])) {
+        require_once __DIR__ . '/sl_phone_tools.php';
+        $me = sl_phoneMe();
+        $staff = !sl_userIs('client') && !sl_userIs('driver');
+        $rows = [['icon' => 'user', 'label' => $staff ? 'My profile' : 'My account', 'sub' => $staff ? 'Shift, tasks and what I did' : '', 'href' => sl_phoneMyUrl()]];
+        if ($staff) $rows[] = ['icon' => 'cog', 'label' => 'Settings', 'sub' => 'Appearance, security, devices and more', 'href' => sl_route('Workspace') . '?tab=settings'];
+        else foreach ([['lock', 'Account security', sl_route('AccountSecurity')], ['eye', 'Reading and comfort', 'comfort.php']] as [$i, $l, $u]) $rows[] = ['icon' => $i, 'label' => $l, 'href' => $u];
+        $rows[] = ['icon' => 'bell', 'label' => 'Alerts', 'href' => sl_userIs('client') ? sl_route('MyNotifications') : sl_route('Notifications')];
+        $rows[] = ['icon' => 'home', 'label' => sl_phoneTabSetFor() === 'admin' ? 'Overview' : 'Home', 'href' => sl_userIs('driver') ? sl_route('RiderHome') : sl_route('Main')];
+        if (sl_phoneMenuUrl() !== sl_phoneMyUrl()) $rows[] = ['icon' => 'menu', 'label' => 'Menu', 'href' => sl_phoneMenuUrl()];
+        $html = '<div class="v2-who v2-whos"><span class="mx-av" aria-hidden="true">' . h($me['ini']) . '<i></i></span><div class="mx-rm"><b>' . h($me['name']) . '</b></div></div>' . implode('', array_map('sl_phoneSheetRow', $rows)) . sl_phoneDarkRow()
+            . sl_phoneSheetRow(['icon' => 'logout', 'label' => 'Sign out', 'href' => 'logout.php', 'bad' => true]);
+        sl_phoneSheet('me', 'My profile', $html);
+    }
+    return '<button type="button" class="mx-av v2-meb" data-sheet="me" aria-haspopup="dialog" aria-label="My profile">' . h(sl_phoneMe()['ini']) . '</button>';
+}
+
 /** Markup of every sheet asked for on this screen. $ai: add "Ask Mr. GEE about this screen". */
 function sl_phoneSheetsHtml(bool $ai = false): string
 {
     if (isset($GLOBALS['slPhoneMore'])) {
         $rows = implode('', array_map('sl_phoneSheetRow', $GLOBALS['slPhoneMore']));
         if ($ai) $rows .= sl_phoneSheetRow(['icon' => 'ai', 'label' => 'Ask ' . (function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE'), 'sub' => 'About this screen', 'attrs' => 'data-sl-ai data-sheet-close']);
-        $rows .= '<button class="mx-row mx-thr" type="button" role="switch" aria-checked="false" data-v2-theme aria-label="Dark mode"><span class="mx-li"><i class="ic i-moon" aria-hidden="true"></i></span><span class="mx-rm"><b>Dark mode</b><small data-v2-theme-label>Off</small></span><span class="mx-sw" aria-hidden="true"></span></button>';
+        $rows .= sl_phoneDarkRow();
         $GLOBALS['slPhoneSheets']['more'] = ['More', $rows];
     }
     $sheets = $GLOBALS['slPhoneSheets'] ?? [];
@@ -249,13 +289,19 @@ function sl_phoneSpark(array $values): string
 function sl_phoneTop(string $title, string $sub = '', ?array $lead = null, string $actions = ''): string
 {
     $out = '<header class="mx-top">';
+    $mine = sl_phoneMeButton(); // your picture is always last in the bar; $lead['avatar'] is used only where there is no profile sheet
     if (isset($lead['back'])) {
         $out .= '<a class="mx-ib" href="' . h($lead['back']) . '" data-mx-back aria-label="Back"><i class="ic i-left" aria-hidden="true"></i></a>';
-    } elseif (isset($lead['avatar'])) {
+    } elseif (isset($lead['avatar']) && $mine === '') {
         $out .= '<a class="mx-av" href="' . h($lead['href'] ?? '#') . '" aria-label="My account">' . h($lead['avatar']) . (!empty($lead['online']) ? '<i aria-hidden="true"></i>' : '') . '</a>';
     }
     $out .= '<div class="mx-ttl"><h1>' . h($title) . '</h1>' . ($sub !== '' ? '<small>' . h($sub) . '</small>' : '') . '</div>';
-    return $out . $actions . '</header>';
+    // Room for the title: with two or more buttons the bell gives way. The profile sheet lists Alerts, and unread ones put a dot on the picture.
+    if ($mine !== '' && substr_count($actions, 'class="mx-ib"') >= 2 && preg_match('~<a class="mx-ib" href="[^"]*" aria-label="(?:Notifications|Alerts)[^"]*">.*?</a>~s', $actions, $bell)) {
+        $actions = str_replace($bell[0], '', $actions);
+        if (strpos($bell[0], '<b') !== false) $mine = str_replace(['aria-label="My profile"', '</button>'], ['aria-label="My profile, new alerts"', '<i class="v2-dot" aria-hidden="true"></i></button>'], $mine);
+    }
+    return $out . $actions . $mine . '</header>';
 }
 
 /** Good morning, Good afternoon or Good evening. */

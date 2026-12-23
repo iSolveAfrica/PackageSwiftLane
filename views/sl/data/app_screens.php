@@ -271,7 +271,7 @@ function sl_appScreens(): array
         ['New · riders, dispatch and home delivery', 'M-DelivZones', 'Delivery zones', 'delivery_zones.php', 'staff'],
         ['New · management, approvals and checks', 'M-AOps', 'Shipments', 'admin_operations.php', 'staff'],
         ['New · management, approvals and checks', 'M-APeople', 'People', 'admin_people.php', 'staff'],
-        ['New · management, approvals and checks', 'M-AControls', 'Management', 'admin_controls.php', 'staff'],
+        ['New · management, approvals and checks', 'M-AControls', 'Manage', 'admin_controls.php', 'staff'],
         ['New · management, approvals and checks', 'M-Approvals', 'Approvals', 'approvals.php', 'staff'],
         ['New · management, approvals and checks', 'M-PermDiff', 'Permissions, review step', 'users_list.php', 'staff'],
         ['New · management, approvals and checks', 'M-MasterRep', 'Master report', 'master_report.php', 'staff'],

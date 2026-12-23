@@ -25,8 +25,11 @@ if (!function_exists('sl_phoneChartDeck')) {
         $data = ['type' => $c['type'], 'pre' => $c['pre'] ?? '', 'avg' => !empty($c['avg']), 'good' => $c['good'] ?? 'up', 's' => array_map(fn($s) => ['n' => $s[0], 'c' => $s[1], 'v' => $s[2]], $c['series'])];
         $key = '';
         if (count($c['series']) > 1) foreach ($c['series'] as $i => $s) $key .= '<span><i class="c' . (int) $s[1] . '"></i>' . h($s[0]) . ' <b data-pc-k="' . $i . '"></b></span>';
+        $curve = $c['type'] === 'curve'; // the main chart: smooth lines, taller, with today, a usual day and the best day under it
+        $key = $key !== '' ? '<div class="pc-k">' . $key . '</div>' : '';
         return '<article class="mx-card pc-card' . (!empty($c['half']) ? ' half' : '') . '" data-pc-chart="' . h(json_encode($data, JSON_UNESCAPED_UNICODE)) . '" data-title="' . h($c['title']) . '">' . sl_phoneChartHead($c)
-            . '<div class="pc-v"><strong data-pc-n>&nbsp;</strong><small data-pc-t></small></div><div class="pc-plot" data-pc-plot tabindex="0" role="group"></div><div class="pc-x" aria-hidden="true"><span data-pc-a></span><span>Today</span></div>' . ($key !== '' ? '<div class="pc-k">' . $key . '</div>' : '') . '</article>';
+            . '<div class="pc-v"><strong data-pc-n>&nbsp;</strong><small data-pc-t></small></div>' . ($curve ? $key : '') . '<div class="pc-plot' . ($curve ? ' tall' : '') . '" data-pc-plot tabindex="0" role="group"></div><div class="pc-x" aria-hidden="true"><span data-pc-a></span><span>Today</span></div>'
+            . ($curve ? '<div class="pc-3"><div><small>Today so far</small><b data-pc-td></b></div><div><small>Usual day</small><b data-pc-av></b></div><div><small data-pc-bl>Best day</small><b data-pc-bs></b></div></div>' : $key) . '</article>';
     }
 
     /** One bar split into the stages the open shipments are in, each with its own row. */

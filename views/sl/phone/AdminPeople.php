@@ -1,8 +1,8 @@
 <?php
-/** M-APeople: People, opened from Management. $d: views/sl/data/phone_admin.php pa_people(). */
+/** M-APeople: People, opened from Manage. $d: views/sl/data/phone_admin.php pa_people(). */
 require_once __DIR__ . '/_l.php';
 $slPhone['nav'] = 'admin';
-$slPhone['tab'] = 'Management';
+$slPhone['tab'] = 'Manage';
 foreach ($d['awayList'] as $a) $awayRows = ($awayRows ?? '') . sl_lRow('user', $a->name, $a->type . ' · back after ' . sl_date($a->end_date, 'D j M'));
 if ($d['awayList']) sl_phoneSheet('away', 'Away today', $awayRows);
 ?>

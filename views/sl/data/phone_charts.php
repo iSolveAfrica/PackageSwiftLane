@@ -21,7 +21,7 @@ function sl_phoneCharts($user, array $ids): array
             $s = [];
             if ($air) $s[] = ['Air', 1, $day("SELECT DATE(a.order_date) d, COUNT(*) n FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.is_pickup = 0 AND a.order_date >= :from $agency GROUP BY DATE(a.order_date)")];
             if ($sea) $s[] = ['Sea', 2, $day("SELECT DATE(a.order_date) d, COUNT(*) n FROM cdb_customers_packages a WHERE a.order_date >= :from $agency GROUP BY DATE(a.order_date)")];
-            return $s ? ['icon' => 'box', 'title' => 'Shipments', 'type' => 'stack', 'series' => $s, 'href' => $open($air ? sl_route('AirShipments') : sl_route('SeaPackages'))] : null;
+            return $s ? ['icon' => 'box', 'title' => 'Shipments', 'type' => 'curve', 'series' => $s, 'href' => $open($air ? sl_route('AirShipments') : sl_route('SeaPackages'))] : null;
         },
         'delivered' => function () use ($air, $agency, $day, $open) {
             if (!$air) return null;

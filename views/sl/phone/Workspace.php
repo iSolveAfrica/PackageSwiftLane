@@ -55,6 +55,11 @@ $kIcon = function (string $l): string { // icon of a figure, by what it counts
 <?php if ($roles): ?><a class="mx-row" href="departments.php"><span class="mx-li"><i class="ic i-users" aria-hidden="true"></i></span><span class="mx-rm"><b>View the app as another role</b><small>People below your own rank</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endif; ?>
 <a class="mx-row" href="index.php?view=web"><span class="mx-li"><i class="ic i-globe" aria-hidden="true"></i></span><span class="mx-rm"><b>View the full website</b><small>The computer layout, on this phone</small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
 </section>
+<?php $co = sl_phoneCompanySettings(); if ($co): ?>
+<div class="mx-sec"><h2>Company settings</h2><a href="settings_search.php">Find</a></div>
+<section class="mx-card mx-list"><?php foreach ($co as [$l, $ic, $u]): ?><a class="mx-row" href="<?= h($u) ?>"><span class="mx-li"><i class="ic i-<?= h($ic) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($l) ?></b></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endforeach; ?></section>
+<?php endif; ?>
+<section class="mx-card mx-list"><a class="mx-row" href="menu.php"><span class="mx-li"><i class="ic i-menu" aria-hidden="true"></i></span><span class="mx-rm"><b>Menu</b></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a></section>
 <section class="mx-card mx-list"><a class="mx-row bad" href="logout.php"><span class="mx-li"><i class="ic i-logout" aria-hidden="true"></i></span><span class="mx-rm"><b>Sign out</b></span></a></section>
 <?php elseif (!$ws): ?>
 <?= sl_mxEmpty('alert', 'The workspace is not ready', 'The staff tables could not be created. An administrator needs to finish the setup.') ?>

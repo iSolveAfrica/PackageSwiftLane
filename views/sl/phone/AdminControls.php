@@ -1,13 +1,13 @@
 <?php
 /**
- * M-AControls: Management, one of the managers' five places: what waits for a decision, support, people, and the controls. $d: views/sl/data/phone_admin.php pa_controls().
+ * M-AControls: Manage, one of the managers' five places: what waits for a decision, support, people, and the controls. $d: views/sl/data/phone_admin.php pa_controls().
  * The Finance switch saves through ajax/sl/finance_switch_ajax.php, for a developer with the Modules section only (the
  * endpoint's own rule); everyone else sees whether it is on. The search finds every page of the Settings menu.
  */
 require_once __DIR__ . '/_l.php';
 require_once CDP_ROOT . '/views/sl/data/phone_settings.php';
 $slPhone['nav'] = 'admin';
-$slPhone['tab'] = 'Management';
+$slPhone['tab'] = 'Manage';
 require_once __DIR__ . '/_charts.php';
 $slPhone['scripts'][] = 'dataJs/sl/phone/charts.js';
 $slPhone['scripts'][] = 'dataJs/sl/phone/settings.js';
@@ -16,7 +16,7 @@ $f = $d['finance'];
 if ($d['canSwitch']) sl_phoneSheet('ph-confirm', $f ? 'Switch Finance off?' : 'Switch Finance on?', '<div class="v2-shb"><p class="mx-note" data-ph-ask></p><div class="mx-btns"><button type="button" class="mx-btn' . ($f ? ' bad' : '') . '" data-ph-yes>Continue</button><button type="button" class="mx-btn sec" data-sheet-close>Keep it as it is</button></div></div>');
 $ask = $f ? 'Prices, bills and payments disappear for everyone, customers included, at once. Nothing is deleted.' : 'Prices, bills and payments show again for everyone who may see them, customers included.';
 ?>
-<?= sl_lTop('Management', $d['scope'], sl_route('Main')) ?>
+<?= sl_lTop('Manage', $d['scope'], sl_route('Main')) ?>
 <main class="mx-body">
 <?php if ($d['kpi']): ?><section class="mx-k c2"><?php foreach ($d['kpi'] as [$ic, $l, $v, $o]) echo sl_gKpi($ic, $l, $v, $o); ?></section><?php endif; ?>
 <?= sl_lTiles($d['tiles']) ?>

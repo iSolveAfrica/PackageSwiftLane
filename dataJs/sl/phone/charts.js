@@ -3,13 +3,16 @@
   'use strict';
   var KEY = 'sl-pc-days', MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var num = function (n) { return Math.round(n).toLocaleString('en-US'); }, sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+  // a smooth line through the points that never goes above or below the figures it joins
+  function curve(p) { return p.reduce(function (d, a, i) { if (!i) return a[0].toFixed(1) + ' ' + a[1].toFixed(1); var b = p[i - 1], x = ((a[0] + b[0]) / 2).toFixed(1); return d + 'C' + x + ' ' + b[1].toFixed(1) + ' ' + x + ' ' + a[1].toFixed(1) + ' ' + a[0].toFixed(1) + ' ' + a[1].toFixed(1); }, ''); }
+  var uid = 0;
   document.querySelectorAll('[data-pc]').forEach(function (deck) {
     var end = deck.getAttribute('data-end').split('-').map(Number), days = 14, cards = [];
     try { days = [7, 14, 30].indexOf(+localStorage.getItem(KEY)) >= 0 ? +localStorage.getItem(KEY) : 14; } catch (e) {}
     function date(i) { var d = new Date(end[0], end[1] - 1, end[2] - (days - 1 - i)); return DAY[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()]; }
 
     deck.querySelectorAll('[data-pc-chart]').forEach(function (el) {
-      var c = JSON.parse(el.getAttribute('data-pc-chart')), plot = el.querySelector('[data-pc-plot]'), n = el.querySelector('[data-pc-n]'), t = el.querySelector('[data-pc-t]'), at = -1, geo = null;
+      var c = JSON.parse(el.getAttribute('data-pc-chart')), plot = el.querySelector('[data-pc-plot]'), id = 'pcg' + (++uid) + '-', smooth = c.type === 'curve', n = el.querySelector('[data-pc-n]'), t = el.querySelector('[data-pc-t]'), at = -1, geo = null;
       var cut = function (s, back) { return s.v.slice(s.v.length - days * (back + 1), s.v.length - days * back); };
       // the figure on top: "New tickets" for two lines, the sum for stacked parts
       var top = c.type === 'lines' ? [c.s[0]] : c.s;
@@ -34,9 +37,14 @@
         el.querySelector('[data-pc-a]').textContent = date(0);
         var lab = el.getAttribute('data-title') + ', last ' + days + ' days. ' + c.s.map(function (s, k) { return s.n + ' ' + num(sum(S[k])); }).join(', ') + '. Use the arrow keys to read each day.';
         plot.setAttribute('aria-label', lab);
+        if (smooth) {
+          var T = S[0].map(function (v, i) { return sum(S.map(function (s) { return s[i]; })); }), full = T.slice(0, -1), hi = full.indexOf(Math.max.apply(null, full));
+          el.querySelector('[data-pc-td]').textContent = num(T[days - 1]); el.querySelector('[data-pc-av]').textContent = num(sum(full) / full.length);
+          el.querySelector('[data-pc-bl]').textContent = full[hi] ? 'Best, ' + date(hi).slice(4) : 'Best day'; el.querySelector('[data-pc-bs]').textContent = num(full[hi]);
+        }
         if (!max) { geo = null; plot.innerHTML = '<svg aria-hidden="true"><line class="g" x1="0" x2="' + W + '" y1="' + (H - .5) + '" y2="' + (H - .5) + '"/><text class="no" x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle">None in this period</text></svg>'; return; }
         var step = W / days, y = function (v) { return (H - 8) * v / max; }, x = stack ? function (i) { return step * (i + .5); } : function (i) { return 5 + (W - 10) * i / (days - 1); };
-        (H > 100 ? [0, .5, 1] : [0]).forEach(function (g) { var yy = Math.round(H - y(max * g)) - .5; h += '<line class="g" x1="0" x2="' + W + '" y1="' + yy + '" y2="' + yy + '"/>'; });
+        (smooth ? [0, 1 / 3, 2 / 3, 1] : H > 100 ? [0, .5, 1] : [0]).forEach(function (g) { var yy = Math.round(H - y(max * g)) - .5; h += '<line class="g" x1="0" x2="' + W + '" y1="' + yy + '" y2="' + yy + '"/>'; });
         if (stack) {
           var bw = Math.min(24, Math.max(4, step - 3));
           for (i = 0; i < days; i++) {
@@ -50,8 +58,9 @@
             }
           }
         } else S.forEach(function (s, k) {
-          var p = s.map(function (v, i) { return x(i).toFixed(1) + ' ' + (H - y(v)).toFixed(1); }).join('L');
-          if (S.length === 1) h += '<path class="a c' + c.s[k].c + '" d="M' + p + 'L' + x(days - 1) + ' ' + H + 'L' + x(0) + ' ' + H + 'Z"/>';
+          var p = smooth ? curve(s.map(function (v, i) { return [x(i), H - y(v)]; })) : s.map(function (v, i) { return x(i).toFixed(1) + ' ' + (H - y(v)).toFixed(1); }).join('L');
+          if (smooth) h += '<linearGradient id="' + id + k + '" x1="0" y1="0" x2="0" y2="1"><stop class="c' + c.s[k].c + '" offset="0" stop-opacity=".34"/><stop class="c' + c.s[k].c + '" offset="1" stop-opacity=".02"/></linearGradient><path class="ga" fill="url(#' + id + k + ')" d="M' + p + 'L' + x(days - 1) + ' ' + H + 'L' + x(0) + ' ' + H + 'Z"/>';
+          else if (S.length === 1) h += '<path class="a c' + c.s[k].c + '" d="M' + p + 'L' + x(days - 1) + ' ' + H + 'L' + x(0) + ' ' + H + 'Z"/>';
           h += '<path class="l c' + c.s[k].c + '"' + (first ? ' pathLength="1"' : '') + ' d="M' + p + '"/>';
         });
         plot.innerHTML = '<svg aria-hidden="true"><g class="' + (first ? 'in' : '') + '">' + h + '</g><g data-cur></g></svg>';
