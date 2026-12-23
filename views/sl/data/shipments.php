@@ -207,9 +207,11 @@ function sl_airShipmentsData($user, $core): array
     $driver = (int) ($_GET['driver'] ?? 0);
     $period = (string) ($_GET['period'] ?? 'all');
     $filter = (string) ($_GET['filter'] ?? 'all');
+    $goods = in_array($_GET['goods'] ?? '', ['dg', 'normal'], true) ? (string) $_GET['goods'] : ''; // dangerous goods, non-dangerous goods, or both
     $page = max(1, (int) ($_GET['page'] ?? 1));
     $per = in_array((int) ($_GET['per'] ?? 25), [25, 50, 100], true) ? (int) ($_GET['per'] ?? 25) : 25;
     $where = "a.is_deleted = 0 AND a.status_courier <> 14 $scope";
+    if ($goods !== '') $where .= ' AND COALESCE(a.is_dangerous_good, 0) = ' . ($goods === 'dg' ? 1 : 0);
     $binds = [];
     if ($q !== '') {
         $like = '%' . $q . '%';
@@ -295,13 +297,14 @@ function sl_airShipmentsData($user, $core): array
             'dest' => $dest, 'kg' => (float) $r->total_weight > 0 ? sl_weight($r->total_weight) : '—', 'total' => sl_money($r->total_order),
             'pay' => $payLabel, 'payCls' => $payCls, 'payMethod' => $pay[(int) $r->order_payment_method] ?? '',
             'st' => str_replace('_', ' ', $eff->mod_style ?: ($statusMap[(int) $r->status_courier]->mod_style ?? '—')), 'stCls' => sl_statusClass($eff->status_id), 'stColor' => $eff->color, 'stId' => (int) $eff->status_id,
-            'badges' => $badges, 'selectable' => !cdp_isHandedOver($r->status_courier) && (int) $r->status_courier !== 21,
+            'badges' => $badges, 'dg' => (int) $r->is_dangerous_good === 1, 'selectable' => !cdp_isHandedOver($r->status_courier) && (int) $r->status_courier !== 21,
             'driver_id' => (int) $r->driver_id, 'stId' => (int) $eff->status_id, 'day' => (string) $r->order_date,
             'acts' => sl_shipmentActions($user, $r, $client),
         ];
     }
     $d['rows'] = $list;
-    $d['count'] = $count; $d['page'] = $page; $d['per'] = $per; $d['q'] = $q; $d['status'] = $status; $d['driver'] = $driver; $d['period'] = $period; $d['filter'] = $filter;
+    $d['count'] = $count; $d['page'] = $page; $d['per'] = $per; $d['q'] = $q; $d['status'] = $status; $d['driver'] = $driver; $d['period'] = $period; $d['filter'] = $filter; $d['goods'] = $goods;
+    $d['goodsTabs'] = ['' => 'All goods', 'dg' => 'Dangerous', 'normal' => 'Non-dangerous'];
     $d['statuses'] = sl_rows('SELECT id, mod_style FROM cdb_styles ORDER BY mod_style');
     $d['drivers'] = $client ? [] : sl_rows('SELECT id, fname, lname FROM cdb_users WHERE userlevel = 3 AND active = 1 ORDER BY fname');
     $d['filters'] = [['f' => 'all', 'label' => 'All'], ['f' => 'open', 'label' => 'Open'], ['f' => 'delivered', 'label' => 'Delivered'], ['f' => 'unpaid', 'label' => 'Unpaid'], ['f' => 'consol', 'label' => 'Consolidated'], ['f' => 'pickup', 'label' => 'Pick-ups']];

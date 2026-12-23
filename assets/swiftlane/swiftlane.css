@@ -606,8 +606,10 @@ textarea.sl-in{height:96px;padding:10px 12px;resize:vertical}
 .mp-f a.out{color:var(--red-ink)}
 .mp-l:focus-visible,.mp-f a:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 @media (prefers-reduced-motion:reduce){.sl-mepop:popover-open{animation:none}}
-.sl-top .sl-newair{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex:none}
-@media (max-width:900px){.sl-side-foot{position:static;margin-bottom:0;background:none}.sl-app .sl-top>.sl-newair{display:grid!important;place-items:center;width:44px;height:44px;padding:0;border-radius:12px}.sl-top .sl-newair span{display:none}}
+.sl-app .sl-top>.sl-newair{position:relative;display:grid!important;place-items:center;flex:none;width:44px;height:44px;padding:0;border-radius:12px}
+.sl-newair .na-tip{position:absolute;top:calc(100% + 8px);right:0;z-index:60;padding:7px 11px;border-radius:9px;background:var(--ink);color:var(--inverse);font-size:13px;font-weight:400;line-height:1.2;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .12s;pointer-events:none}
+.sl-newair:hover .na-tip,.sl-newair:focus-visible .na-tip{opacity:1;visibility:visible}
+@media (max-width:900px){.sl-side-foot{position:static;margin-bottom:0;background:none}}
 
 /* ---------- collapsible menu + phone header ---------- */
 .nav-tg{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
@@ -947,3 +949,11 @@ tr.cs-row[data-href]{cursor:pointer}tr.cs-row[data-href]:hover>td{background:var
 .sl-dgb{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px 0 8px;border-radius:999px;background:var(--red-bg);color:var(--red-ink);font-size:13.5px;white-space:nowrap}
 @media (pointer:coarse){.sl-dgt>span,.sl-dg-new{height:40px;padding-left:12px;padding-right:15px}.sl-dg .sl-dg-new input{height:36px;font-size:16px}}
 @media (forced-colors:active){.sl-dgt>input:checked+span{outline:2px solid Highlight}.sl-dg.on{border-width:3px}}
+/* Dangerous goods in a list: the whole row (or phone card) is red */
+.sl-table tr.is-dg>td,.sl-table tr.is-dg>td.as-dots{background:color-mix(in srgb,var(--red) 13%,var(--card))}
+.sl-table tr.is-dg:hover>td,.sl-table tr.is-dg:hover>td.as-dots{background:color-mix(in srgb,var(--red) 20%,var(--card))}
+.sl-table tr.is-dg>td:first-child{box-shadow:inset 4px 0 0 var(--red)}
+.sl-table .is-dg .dg-b{color:var(--red-ink)}
+body a.sh-card[data-isdg]:not(.on),body .b1-pc.is-dg{background:color-mix(in srgb,var(--red) 11%,var(--card));border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+/* Profile initials always read against their disc, light or dark */
+.sl-app .me-pic,.sl-app [class] .me-pic{color:var(--inverse)!important}

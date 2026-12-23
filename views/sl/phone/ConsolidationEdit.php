@@ -11,7 +11,6 @@ array_push($slPhone['scripts'], 'dataJs/sl/ops_forms.js', 'dataJs/sl/phone/ship_
 $s = $d['sum']; $v = $d['vals']; $n = count($d['items']); $unit = (string) ($core->weight_p ?? 'lb'); $dim = (string) ($core->units ?? 'in');
 $add = $d['detail'] . (strpos($d['detail'], '?') === false ? '?' : '&') . 'add=1#packages';
 $dec = 'inputmode="decimal" autocomplete="off"';
-sl_phoneSheet('ce-out', 'Take it out?', '<div class="v2-shb"><p class="mx-note"><b data-ce-outname></b> leaves this consolidation when you save. It stays in the system and can be added again.</p><div class="mx-btns"><button type="button" class="mx-btn bad" data-ce-outgo>Take it out</button><button type="button" class="mx-btn sec" data-sheet-close>Keep it</button></div></div>');
 ?>
 <?= r2_top('Edit consolidation', $s['track'], $d['back'], [['icon' => 'plus', 'label' => 'Add packages', 'href' => $add], ['icon' => 'layers', 'label' => 'Open ' . $s['track'], 'sub' => 'Without saving', 'href' => $d['back']]]) ?>
 <form data-ops-form id="ce-form" class="r2-form" action="<?= h($d['action']) ?>" method="post" enctype="multipart/form-data" data-ok="<?= h($d['back']) ?>" data-meter="<?= h((string) $d['meter']) ?>" data-unit="<?= h($unit) ?>" data-max="<?= (int) ini_get('max_input_vars') ?>">
@@ -38,7 +37,7 @@ sl_phoneSheet('ce-out', 'Take it out?', '<div class="v2-shb"><p class="mx-note">
 <div class="r2-pkb"><input type="hidden" name="order_id[]" value="<?= (int) $it['order_id'] ?>"><input type="hidden" name="prefix[]" value="<?= h($it['prefix']) ?>"><input type="hidden" name="order_no_item[]" value="<?= h($it['no']) ?>">
 <div class="mx-two"><?= r2_in('Weight (' . $unit . ')', 'weight[]', (string) $it['weight'], $dec, '', 'mono') ?><?= r2_in('Weight by size', 'weight_vol[]', (string) $it['weight_vol'], $dec, '', 'mono') ?></div>
 <div class="r2-3"><?= r2_in('Length (' . $dim . ')', 'length[]', (string) $it['length'], $dec . ' data-ce-dim', '', 'mono') ?><?= r2_in('Width (' . $dim . ')', 'width[]', (string) $it['width'], $dec . ' data-ce-dim', '', 'mono') ?><?= r2_in('Height (' . $dim . ')', 'height[]', (string) $it['height'], $dec . ' data-ce-dim', '', 'mono') ?></div>
-<button type="button" class="mx-btn bad" data-sheet="ce-out" data-value="" aria-haspopup="dialog" data-name="<?= h($id) ?>">Take it out</button></div></details>
+<a class="mx-btn bad" href="<?= h($d['detail']) ?>&amp;add=1&amp;out=<?= (int) $it['order_id'] ?>#packages">Take it out</a></div></details>
 <?php endforeach; ?>
 </section>
 <p class="mx-note" data-ce-none hidden></p>

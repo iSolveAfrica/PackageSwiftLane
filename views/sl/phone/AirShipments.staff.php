@@ -17,7 +17,7 @@ $landN = array_sum(array_map(fn($r) => (int) $r->n, $land));
 $money = cdp_financeEnabled() && (!function_exists('cdp_canViewMoney') || cdp_canViewMoney('dashboard'));
 $due = $money ? (float) sl_scalar("SELECT COALESCE(SUM(a.total_order),0) FROM $base AND a.status_invoice IN (2,23) AND a.status_courier <> 21") : 0;
 $m = array_column($d['metrics'], 'v', 'label');
-$url = fn(string $f) => sl_route('AirShipments', array_filter(['q' => $d['q'], 'status' => $d['status'] ?: null, 'period' => $d['period'] !== 'all' ? $d['period'] : null, 'driver' => $d['driver'] ?: null, 'filter' => $f !== 'all' ? $f : null]));
+$url = fn(string $f) => sl_route('AirShipments', array_filter(['q' => $d['q'], 'status' => $d['status'] ?: null, 'period' => $d['period'] !== 'all' ? $d['period'] : null, 'driver' => $d['driver'] ?: null, 'goods' => $d['goods'] ?: null, 'filter' => $f !== 'all' ? $f : null]));
 $tabs = [];
 foreach ([['all', 'All', $d['all']], ['warehouse', 'At warehouse', $n->warehouse ?? 0], ['transit', 'In flight', $n->transit ?? 0], ['customs', 'Customs', $d['customs']], ['ready', 'Ready', $n->ready ?? 0], ['delivered', 'Delivered', null],
     ['open', 'Open', $m['Open / in progress'] ?? 0], ['unpaid', 'Unpaid', $d['unpaid']], ['consol', 'Consolidated', $m['In consolidations'] ?? 0], ['pickup', 'Pick-ups', null], ['nocarrier', 'No carrier number', $d['noCarrier']]] as [$f, $l, $c]) {
@@ -30,8 +30,9 @@ $pickable = $canPick && array_filter($d['rows'], fn($r) => $r['selectable']);
 ?>
 <?= sl_eTopMe('Air shipments') ?>
 <main class="mx-body">
-<form method="get" action="<?= h(sl_route('AirShipments')) ?>" role="search" class="mx-srch"><?php if ($d['filter'] !== 'all'): ?><input type="hidden" name="filter" value="<?= h($d['filter']) ?>"><?php endif; ?><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q']) ?>" aria-label="Tracking, AWB, name or locker" placeholder="Tracking, AWB, name or locker" autocomplete="off" enterkeyhint="search"></label><?php if ($user->cdp_hasPermission(['package_intake', 'add_package'])): ?><a class="mx-ib" href="<?= h(sl_route('PackageIntake')) ?>" aria-label="Scan"><i class="ic i-scan" aria-hidden="true"></i></a><?php endif; ?></form>
+<form method="get" action="<?= h(sl_route('AirShipments')) ?>" role="search" class="mx-srch"><?php if ($d['filter'] !== 'all'): ?><input type="hidden" name="filter" value="<?= h($d['filter']) ?>"><?php endif; ?><?php if ($d['goods'] !== ''): ?><input type="hidden" name="goods" value="<?= h($d['goods']) ?>"><?php endif; ?><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q']) ?>" aria-label="Tracking, AWB, name or locker" placeholder="Tracking, AWB, name or locker" autocomplete="off" enterkeyhint="search"></label><?php if ($user->cdp_hasPermission(['package_intake', 'add_package'])): ?><a class="mx-ib" href="<?= h(sl_route('PackageIntake')) ?>" aria-label="Scan"><i class="ic i-scan" aria-hidden="true"></i></a><?php endif; ?></form>
 <?= sl_eSeg($tabs) ?>
+<?= sl_eSeg(array_map(fn($g, $l) => [$l, sl_url(['goods' => $g ?: null, 'page' => null]), $g === $d['goods']], array_keys($d['goodsTabs']), $d['goodsTabs']), 'Dangerous goods') ?>
 <section class="mx-k c2">
 <?= sl_eKpi('plane', 'Lands today', sl_num($landN), ['note' => $land ? $land[0]->code . (count($land) > 1 ? ' and ' . (count($land) - 1) . ' more' : '') : 'no consolidation due', 'href' => sl_route('Consolidations', ['mode' => 'air'])]) ?>
 <?= sl_eKpi('receipt', 'Unpaid', sl_num($d['unpaid']), ['note' => $money && $due > 0 ? sl_money($due) : 'awaiting payment', 'tone' => $d['unpaid'] ? 'warn' : '', 'href' => sl_route('AirShipments', ['filter' => 'unpaid']), 'spark' => sl_eDays("$base AND a.status_invoice IN (2,23) AND a.status_courier <> 21", 'a.order_date')]) ?>
@@ -42,8 +43,8 @@ $pickable = $canPick && array_filter($d['rows'], fn($r) => $r['selectable']);
     $st = (int) $r['stId'];
     echo sl_eCard(['href' => sl_route('ShipmentDetail', ['id' => $r['id']]), 'icon' => 'plane', 'trk' => $r['track'], 'name' => $r['name'], 'st' => sl_eSt($r['st']), 'cls' => $r['stCls'],
         'pct' => in_array($st, [12, 21], true) ? null : (int) round(sl_tcProgress($st, $r['day'], null) * 100), 'lane' => $lane,
-        'meta' => [['box', $r['kg']], ['pin', $r['dest']], $r['orig'] !== '' ? ['file', explode(', ', $r['orig'])[0], 1] : ['key', $r['from'] !== '' ? 'Locker ' . $r['from'] : '', 1], in_array($r['payCls'], ['pending', 'overdue'], true) ? ['receipt', $r['pay'] . ($money ? ' · ' . $r['total'] : '')] : ['', '']],
-        'attrs' => $r['selectable'] ? 'data-pick="' . $r['id'] . '"' : null]);
+        'meta' => [$r['dg'] ? ['alert', 'Dangerous goods'] : ['', ''], ['box', $r['kg']], ['pin', $r['dest']], $r['orig'] !== '' ? ['file', explode(', ', $r['orig'])[0], 1] : ['key', $r['from'] !== '' ? 'Locker ' . $r['from'] : '', 1], in_array($r['payCls'], ['pending', 'overdue'], true) ? ['receipt', $r['pay'] . ($money ? ' · ' . $r['total'] : '')] : ['', '']],
+        'attrs' => trim(($r['selectable'] ? 'data-pick="' . $r['id'] . '"' : '') . ($r['dg'] ? ' data-isdg' : '')) ?: null]);
 endforeach; ?>
 </section>
 <?= sl_ePager((int) $d['count'], (int) $d['per'], (int) $d['page']) ?>

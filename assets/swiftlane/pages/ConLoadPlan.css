@@ -19,7 +19,18 @@
 
 /* picture + totals | details + progress */
 .ccv-over{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.9fr);gap:16px;align-items:start}
-.ccv-hero,.ccv-card,.cpk,.clp-editor,.cpk-docs{border:1px solid var(--line);border-radius:18px;background:var(--card);min-width:0}
+.ccv-hero,.ccv-card,.cpk,.clp-editor,.cpk-list.pick .cpk-cols,.cpk-list.pick .cpk-row{grid-template-columns:20px minmax(150px,1.1fr) minmax(0,1.6fr) 48px 100px minmax(140px,1fr) 80px 36px}
+.cpk-ck{display:grid;place-items:center}.cpk-ck input,.cpk-bulk input{width:18px;height:18px;margin:0;accent-color:var(--ink);cursor:pointer}
+.cpk-row.on{background:color-mix(in srgb,var(--red) 9%,var(--card))}
+.cpk-bulk{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:4px 10px;border-radius:12px;background:var(--active)}
+.cpk-bulk label{display:flex;align-items:center;gap:12px;min-height:36px;font-size:14px;cursor:pointer}
+.cpk-outb:not(:disabled){color:var(--red-ink)}
+.cpk-dlg{width:min(440px,calc(100vw - 24px));padding:0;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.28)}
+.cpk-dlg::backdrop{background:rgba(10,10,14,.45)}
+dialog.cpk-dlg[open] form[data-sl-form]{display:flex;flex-direction:column;gap:14px;padding:20px}
+.cpk-dlg h3,.cpk-dlg p{margin:0}.cpk-dlg h3{font-size:18px;font-weight:500}.cpk-dlg .mono{max-height:92px;overflow:auto;overflow-wrap:anywhere}
+dialog.cpk-dlg .sl-btn.cpk-go{background:var(--red-ink);border-color:var(--red-ink);color:var(--card)}
+.cpk-docs{border:1px solid var(--line);border-radius:18px;background:var(--card);min-width:0}
 .ccv-hero{display:flex;flex-direction:column;gap:14px;padding:16px}
 .ccv-art{margin:0;position:relative;border-radius:14px;display:grid;place-items:center}
 .ccv-art img{display:block;width:100%;height:auto;max-height:320px;object-fit:contain}
@@ -139,3 +150,5 @@ html.sl-dark .ccv-art.blend{background:#fff}html.sl-dark .ccv-art.blend img{mix-
 .ccv-art.tall img{max-height:340px;width:auto;max-width:100%}
 .ccv-art figcaption.late{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
 .ccv-art figcaption.late .ccv-dot{background:var(--red)}
+@media (max-width:1100px){.cpk-list.pick .cpk-row{grid-template-columns:20px minmax(0,1fr) auto auto;grid-template-areas:"ck id w act" "ck what st st" "ck pos pos pos"}.cpk-row .cpk-ck{grid-area:ck;align-self:start;padding-top:3px}}
+@media (max-width:640px){.cpk-list.pick .cpk-row{grid-template-areas:"ck id w act" "ck what what what" "ck st st st" "ck pos pos pos"}}
