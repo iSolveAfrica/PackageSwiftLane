@@ -2,6 +2,7 @@
 
 require_once("../../loader.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
+require_once(__DIR__ . '/../../helpers/report_access.php');
 require_once(__DIR__ . '/../../helpers/handover.php');
 // This endpoint had no login check: it served customer names, packages and
 // amounts to anyone who called it. Same permission as its page (report_top_users_sea.php).
@@ -12,6 +13,7 @@ $db       = new Conexion;
 $user     = new User;
 $core     = new Core;
 $userData = $user->cdp_getUserData();
+$show_money = cdp_reportShowMoney($user);
 
 $range = cdp_sanitize($_REQUEST['range'] ?? '');
 $page  = cdp_sanitize($_REQUEST['page']  ?? '');
@@ -156,6 +158,7 @@ function renderUserCard($row, $lang) {
 }
 
 function renderShipmentDetails($table_page, $total_pages, $adjacents, $shipments, $lang, $core, $userData) {
+    global $show_money;
     ?>
     <div class="table-responsive">
         <table id="zero_config" class="table table-condensed table-hover table-striped custom-table-checkbox">
@@ -165,7 +168,9 @@ function renderShipmentDetails($table_page, $total_pages, $adjacents, $shipments
                     <th><b><?php echo $lang['left46'];?></b></th>
                     <th><b><?php echo $lang['ddate'];?></b></th>
                     <th><b><?php echo $lang['ldestination'];?></b></th>
+                    <?php if ($show_money) { ?>
                     <th><b><?php echo $lang['ship-all5'];?></b></th>
+                    <?php } ?>
                     <th><b><?php echo $lang['global-3'];?></b></th>
                     <th></th>
                 </tr>
@@ -256,10 +261,12 @@ function renderShipmentDetails($table_page, $total_pages, $adjacents, $shipments
                                 ?>
                             </td>
                             
+                            <?php if ($show_money) { ?>
                             <td>
                                 <b><?php echo $core->currency; ?></b>
                                 <?php echo cdb_money_format($row->total_order); ?>
                             </td>
+                            <?php } ?>
                             
                             <td>
                                 <span class="label label-large <?php echo $label_class; ?>">

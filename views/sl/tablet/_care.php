@@ -13,7 +13,7 @@ if (!function_exists('ca_open')) {
     /** False when a customer, parcel or package belongs to a branch this person does not see: their page would answer "not found". */
     function ca_sees(string $type, int $id): bool
     {
-        $of = ['customer' => ['cdb_users', 'agency_id', 'id'], 'shipment' => ['cdb_add_order', 'agency', 'order_id'], 'pickup' => ['cdb_add_order', 'agency', 'order_id'], 'package' => ['cdb_customers_packages', 'agency', 'order_id']][$type] ?? null;
+        $of = ['customer' => ['cdb_users', 'agency_id', 'id'], 'shipment' => ['cdb_add_order', 'agency', 'order_id'], 'pickup' => ['cdb_add_order', 'agency', 'order_id'], 'consolidation' => ['cdb_consolidate', 'agency', 'consolidate_id'], 'package' => ['cdb_customers_packages', 'agency', 'order_id']][$type] ?? null;
         $ctx = $of && function_exists('cdp_getAgencyContext') ? cdp_getAgencyContext() : [];
         if (empty($ctx['is_restricted'])) return true;
         return (int) sl_scalar("SELECT {$of[1]} FROM {$of[0]} WHERE {$of[2]} = :i", [':i' => $id], 0) === (int) ($ctx['agency_id'] ?? 0);

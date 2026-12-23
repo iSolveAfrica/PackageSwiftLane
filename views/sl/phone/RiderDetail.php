@@ -27,7 +27,7 @@ $tone = $d['st'][1] === 'overdue' ? ' h-bad' : ($t['done'] > 0 && !$t['failed'] 
 <section class="mx-hero<?= $tone ?>">
   <div class="mx-hk">Today<?= $d['zone'] !== '—' ? ' · ' . h($d['zone']) : '' ?><span class="mx-tag"><?= h($d['st'][0]) ?></span></div>
   <b class="mx-hv"><?= (int) $t['done'] ?> of <?= (int) $t['assigned'] ?> delivered</b>
-  <small><?= $next ? 'Next: ' . h($next['addr'] !== '—' && $next['addr'] !== '' ? $next['addr'] : $next['trk']) : ($t['assigned'] ? 'Nothing left to do today' : 'No packages assigned today') ?></small>
+  <small><?= $next ? 'Next: ' . h($next['addr'] !== '—' && $next['addr'] !== '' ? $next['addr'] : $next['trk']) : ($t['open'] ? (int) $t['open'] . ' still to do' : ($t['assigned'] ? 'Nothing left to do today' : 'No packages assigned today')) ?></small>
   <div class="mx-prog"><i style="width:<?= (int) sl_pct($t['done'], max(1, $t['assigned'])) ?>%"></i></div>
 </section>
 <section class="mx-act c4">

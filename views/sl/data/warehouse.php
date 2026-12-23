@@ -44,7 +44,7 @@ function sl_whReady(string $where = '', array $binds = [], int $limit = 200, int
     foreach (array_keys($binds) as $k) { $airQ = str_replace($k, $k . 'a', $airQ); $seaQ = str_replace($k, $k . 's', $seaQ); }
     $u = "($airQ) UNION ALL ($seaQ)";
     if ($count) return (int) sl_scalar("SELECT COUNT(*) FROM ($u) x", $b2);
-    return sl_rows("SELECT * FROM ($u) x ORDER BY COALESCE(ready_at, order_date) ASC LIMIT $offset, $limit", $b2);
+    return sl_rows("SELECT * FROM ($u) x ORDER BY COALESCE(ready_at, order_date) ASC, module, order_id LIMIT $offset, $limit", $b2);
 }
 
 /** Customer search condition for alias a (name, locker, phone, tracking). */

@@ -174,7 +174,7 @@ function acc_dispatch(SwiftAccounting $s,string $action,array $v): string
             case 'rebill_run':
                 $date=sl_accountingDate(acc_text($v,'date',10,date('Y-m-d')));
                 $run='RB-'.date('Ymd-His');
-                $rows=acc_rebillSelect($s->query("SELECT r.*,d.amount,d.expense_account,d.description,d.party FROM cdb_acc_rebill r JOIN cdb_acc_documents d ON d.id=r.document_id WHERE r.status='eligible' FOR UPDATE")->fetchAll(PDO::FETCH_ASSOC));
+                $rows=acc_rebillSelect($s->query("SELECT r.*,d.amount,d.expense_account,d.description,d.party FROM cdb_acc_rebill r JOIN cdb_acc_documents d ON d.id=r.document_id WHERE r.status='eligible' AND d.status='posted' FOR UPDATE")->fetchAll(PDO::FETCH_ASSOC));
                 if (!$rows) return 'Nothing to bill: every billable expense has already been billed.';
                 $receivable=$s->code('1100');$n=0;$total=0;
                 foreach ($rows as $r) {
@@ -265,7 +265,9 @@ function acc_dispatch(SwiftAccounting $s,string $action,array $v): string
             case 'bill_payment_void':
                 $s->voidBillPayment($id,acc_text($v,'date',10),acc_text($v,'reason'));return 'Bill payment voided and the supplier balance restored.';
             case 'document_void':
-                $s->voidDocument($id,acc_text($v,'date',10),acc_text($v,'reason'));return 'Document voided with a linked correcting journal.';
+                $s->voidDocument($id,acc_text($v,'date',10),acc_text($v,'reason'));
+                $s->query("DELETE FROM cdb_acc_rebill WHERE document_id=? AND status='eligible'",[$id]); // a void expense is no longer billable
+                return 'Document voided with a linked correcting journal.';
             case 'check_void':
                 $check=$s->query('SELECT * FROM cdb_acc_checks WHERE id=? FOR UPDATE',[$id])->fetch(PDO::FETCH_ASSOC);
                 if (!$check) throw new DomainException('Check not found.');

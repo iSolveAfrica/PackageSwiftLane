@@ -28,7 +28,7 @@ function sl_catalogData($user, string $key, array $cat): array
     }
     $count = (int) sl_scalar("SELECT COUNT(*) FROM `$t` WHERE $where", $b);
     $order = $cat['order'];
-    $rows = sl_rows("SELECT * FROM `$t` WHERE $where ORDER BY `$order` LIMIT " . (($page - 1) * $per) . ", $per", $b);
+    $rows = sl_rows("SELECT * FROM `$t` WHERE $where ORDER BY `$order`, `id` LIMIT " . (($page - 1) * $per) . ", $per", $b);
     $lookups = [];
     foreach ($fields as $col => $f) {
         if ($f[1] === 'lookup') {

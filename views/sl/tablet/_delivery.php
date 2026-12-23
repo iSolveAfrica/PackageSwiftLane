@@ -17,7 +17,7 @@ if (!function_exists('sl_opDelTop')) {
             ['icon' => 'layers', 'label' => 'Dispatch queues', 'href' => 'dispatch_queues.php'], ['icon' => 'route', 'label' => 'Dispatch board', 'href' => sl_route('RiderDispatch')], ['icon' => 'clock', 'label' => 'Running late', 'href' => 'rider_sla.php'], ['icon' => 'pin', 'label' => 'Routes', 'href' => 'route_planner.php'],
             $boss ? ['icon' => 'sliders', 'label' => 'Delivery settings', 'href' => 'delivery_settings.php'] : null, $boss ? ['icon' => 'dollar', 'label' => 'Rider fees', 'href' => sl_route('RiderSettings')] : null,
         ]))));
-        return '<link rel="stylesheet" href="' . h(cdp_asset('assets/swiftlane/pwa/tablet/ops.css')) . '">' . sl_tabletTop('Deliveries', $sub, '<nav class="op-seg" aria-label="Deliveries">' . $o . '</nav>' . sl_tabletIcon('more', 'More actions', '', 'data-sheet="more" aria-haspopup="dialog"'));
+        return '<link rel="stylesheet" href="' . h(cdp_asset('assets/swiftlane/pwa/tablet/ops.css')) . '">' . sl_tabletTop('Delivery requests', $sub, '<nav class="op-seg" aria-label="Delivery requests">' . $o . '</nav>' . sl_tabletIcon('more', 'More actions', '', 'data-sheet="more" aria-haspopup="dialog"'));
     }
     function sl_opDelPill(string $st): string
     {

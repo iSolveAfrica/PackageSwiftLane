@@ -81,7 +81,7 @@ if (is_file(CDP_ROOT . '/helpers/loyalty.php')) {
       <div class="ovh-kpi"><span class="ovh-kl">Parcels this year</span><b><?= sl_num($d['year']) ?></b><span class="ovh-ku">air shipments + sea packages</span></div>
       <div class="ovh-kpi"><span class="ovh-kl">Delivered this year</span><b><?= sl_num($d['deliveredYear']) ?><small>/<?= sl_num($d['year']) ?></small></b><span class="ovh-meter" role="img" aria-label="<?= (int) $d['deliveredYear'] ?> of <?= (int) $d['year'] ?> delivered"><i style="width:<?= sl_pct($d['deliveredYear'], $yearN) ?>%"></i></span></div>
       <div class="ovh-kpi"><span class="ovh-kl">On the way</span><b><?= sl_num($d['onWay']) ?></b><span class="ovh-ku"><?= sl_num($d['atWh']) ?> at the warehouse</span></div>
-      <?php if ($d['finance']): ?><div class="ovh-kpi"><span class="ovh-kl">Balance due</span><b class="<?= $d['dueN'] ? 'co-bad' : '' ?>"><?= h($d['dueMoney']) ?></b><span class="ovh-ku"><?= $d['dueN'] ? (int) $d['dueN'] . ' unpaid' . ($d['dueDate'] ? ' · due ' . h($d['dueDate']) : '') : 'all paid' ?></span></div>
+      <?php if ($d['finance']): ?><div class="ovh-kpi"><span class="ovh-kl">Balance due</span><b class="<?= $d['dueN'] ? 'co-bad' : '' ?>"><?= h($d['dueMoney']) ?></b><span class="ovh-ku"><?= $d['dueN'] ? ($d['dueAlso'] !== '' ? h($d['dueAlso']) . ' · ' : '') . (int) $d['dueN'] . ' unpaid' . ($d['dueDate'] ? ' · due ' . h($d['dueDate']) : '') : 'all paid' ?></span></div>
       <?php else: ?><div class="ovh-kpi"><span class="ovh-kl">Ready for pickup</span><b><?= sl_num($d['ready']) ?></b><span class="ovh-ku">waiting for you</span></div><?php endif; ?>
     </div>
 

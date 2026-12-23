@@ -62,6 +62,12 @@ function sl_statusLabel($id): string
     return isset($m[(int) $id]) ? str_replace('_', ' ', $m[(int) $id]->mod_style) : '—';
 }
 
+/** The status a parcel is shown with on every screen: its load's while it travels in one, else its own (cdp_getEffectiveStatus()). */
+function sl_shownStatus($orderNo, $status, bool $sea = false): int
+{
+    return (int) cdp_getEffectiveStatus((string) $orderNo, (int) $status, null, $sea)->status_id;
+}
+
 /** Payment pill for status_invoice (1 paid, 2 pending, 3 to verify, 23 unpaid). */
 function sl_payPill($statusInvoice): array
 {

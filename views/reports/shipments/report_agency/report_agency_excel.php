@@ -32,6 +32,8 @@ header("Cache-Control: private", false);
 
 
 $db = new Conexion;
+require_once(dirname(__DIR__, 4) . '/helpers/report_access.php');
+$show_money = cdp_reportShowMoney($user);
 
 $status_courier = intval($_REQUEST['status_courier']);
 $range = $_REQUEST['range'];
@@ -121,13 +123,13 @@ $html = '
 				<th><b>' . $lang['lorigin'] . '</b></th>
 				<th><b>' . $lang['lstatusshipment'] . '</b></th>
                 <th><b>' . $lang['report-text52'] . '</b></th>
-                <th><b>' . $lang['report-text43'] . '</b></th>
+                ' . ($show_money ? '<th><b>' . $lang['report-text43'] . '</b></th>
                 <th><b>' . $lang['report-text44'] . '</b></th>
                 <th><b>' . $lang['report-text48'] . '</b></th>
                 <th><b>' . $lang['report-text49'] . '</b></th>
                 <th><b>' . $lang['report-text51'] . '</b></th>
                 <th><b>' . $lang['report-text50'] . '</b></th>
-                <th><b>' . $lang['report-text42'] . '</b></th>
+                <th><b>' . $lang['report-text42'] . '</b></th>' : '') . '
 				<th><b></b></th>
 			</tr>';
 
@@ -160,14 +162,18 @@ if ($numrows > 0) {
 		$status_style_consolidate = $db->cdp_registro();
 
 
-		if ($row->status_invoice == 1) {
+		$status_invoice = (int) $row->status_invoice;
+		if (in_array($status_invoice, [1, 19], true)) {
 			$text_status = $lang['invoice_paid'];
 			$label_class = "label-success";
-		} else if ($row->status_invoice == 2) {
+		} else if (in_array($status_invoice, [0, 2], true)) {
 			$text_status = $lang['invoice_pending'];
 			$label_class = "label-warning";
-		} else if ($row->status_invoice == 3) {
+		} else if ($status_invoice === 3) {
 			$text_status = $lang['invoice_due'];
+			$label_class = "label-danger";
+		} else {
+			$text_status = 'Unpaid';
 			$label_class = "label-danger";
 		}
 
@@ -200,17 +206,19 @@ if ($numrows > 0) {
 		$html .= '<td>' . $row->order_prefix . $row->order_no . '</td>';
 		$html .= '<td>' . $row->order_date . '</td>';
 		$html .= '<td>' . $sender_data->fname . ' ' . $sender_data->lname . '</td>';
-		$html .= '<td>' . $address_order->sender_country . '-' . $address_order->sender_city . '</td>';
+		$html .= '<td>' . ($address_order ? $address_order->sender_country . '-' . $address_order->sender_city : '') . '</td>';
 		$html .= '<td>' . cdp_getEffectiveStatus($row->order_no, $row->status_courier, $row->is_consolidate ?? null)->mod_style . '</td>';
 		$html .= '<td>' . $row->total_weight . '</td>';
-		$html .= '<td>' . cdb_money_format_bar($row->sub_totalcdb_money_format) . '</td>';
-		$html .= '<td>' . cdb_money_format_bar($row->total_tax_discount) . '</td>';
-		$html .= '<td>' . cdb_money_format_bar($row->total_tax_insurance) . '</td>';
-		$html .= '<td>' . cdb_money_format_bar($row->total_tax_custom_tariffis) . '</td>';
-		$html .= '<td>' . cdb_money_format_bar($row->total_tax) . '</td>';
-		$html .= '<td>' . cdb_money_format_bar($row->total_declared_value) . '</td>';
+		if ($show_money) {
+			$html .= '<td>' . cdb_money_format_bar($row->sub_total) . '</td>';
+			$html .= '<td>' . cdb_money_format_bar($row->total_tax_discount) . '</td>';
+			$html .= '<td>' . cdb_money_format_bar($row->total_tax_insurance) . '</td>';
+			$html .= '<td>' . cdb_money_format_bar($row->total_tax_custom_tariffis) . '</td>';
+			$html .= '<td>' . cdb_money_format_bar($row->total_tax) . '</td>';
+			$html .= '<td>' . cdb_money_format_bar($row->total_declared_value) . '</td>';
 
-		$html .= '<td>' . cdb_money_format_bar($row->total_order) . '</td>';
+			$html .= '<td>' . cdb_money_format_bar($row->total_order) . '</td>';
+		}
 		$html .= '<td>' . $text_status . '</td>';
 		$html .= '</tr>';
 	}
@@ -219,14 +227,16 @@ if ($numrows > 0) {
 	$html .= '<td><b>' . $lang['report-text53'] . '</td> </b>';
 	$html .= '<td  colspan="5"></td>';
 	$html .= '<td><b>' . $sumador_weight . ' </b></td>';
-	$html .= '<td><b>' . cdb_money_format_bar($sumador_subtotal) . ' </b></td>';
-	$html .= '<td><b>' . cdb_money_format_bar($sumador_discount) . ' </b></td>';
-	$html .= '<td><b>' . cdb_money_format_bar($sumador_insurance) . ' </b></td>';
-	$html .= '<td><b>' . cdb_money_format_bar($sumador_c_tariff) . ' </b></td>';
-	$html .= '<td><b>' . cdb_money_format_bar($sumador_tax) . ' </b></td>';
-	$html .= '<td><b>' . cdb_money_format_bar($sumador_declared_tax) . ' </b></td>';
+	if ($show_money) {
+		$html .= '<td><b>' . cdb_money_format_bar($sumador_subtotal) . ' </b></td>';
+		$html .= '<td><b>' . cdb_money_format_bar($sumador_discount) . ' </b></td>';
+		$html .= '<td><b>' . cdb_money_format_bar($sumador_insurance) . ' </b></td>';
+		$html .= '<td><b>' . cdb_money_format_bar($sumador_c_tariff) . ' </b></td>';
+		$html .= '<td><b>' . cdb_money_format_bar($sumador_tax) . ' </b></td>';
+		$html .= '<td><b>' . cdb_money_format_bar($sumador_declared_tax) . ' </b></td>';
 
-	$html .= '<td><b>' . cdb_money_format_bar($sumador_total) . ' </b></td>';
+		$html .= '<td><b>' . cdb_money_format_bar($sumador_total) . ' </b></td>';
+	}
 	$html .= '<td></td>';
 	$html .= '</tr>';
 }

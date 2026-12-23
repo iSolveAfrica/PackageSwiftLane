@@ -52,7 +52,7 @@ $sum = ['qty' => 0];
 <?php endif; ?>
 <?php if ($p['files']): ?>
 <div class="b1-shd"><h2>Photos and documents</h2></div>
-<div class="b1-thumbs"><?php foreach (array_slice((array) $p['files'], 0, 8) as $f): ?><a href="<?= h($f['url']) ?>" target="_blank" rel="noopener"><i class="ic <?= !empty($f['img']) ? 'i-image' : 'i-file' ?>" aria-hidden="true"></i><small><?= h(mb_strimwidth((string) $f['name'], 0, 14, '…')) ?></small></a><?php endforeach; ?></div>
+<div class="b1-thumbs"><?php foreach (array_slice((array) $p['files'], 0, 8) as $f): ?><a href="<?= h(preg_match('#^(?:https?:|/)#i', (string) $f['url']) ? $f['url'] : cdp_asset($f['url'])) ?>" target="_blank" rel="noopener"><i class="ic <?= !empty($f['img']) ? 'i-image' : 'i-file' ?>" aria-hidden="true"></i><small><?= h(mb_strimwidth((string) $f['name'], 0, 14, '…')) ?></small></a><?php endforeach; ?></div>
 <?php endif; ?>
 <?= sl_mxSec('Payment') ?>
 <section class="mx-card mx-kv" id="cp-pay"><?php foreach ((array) $p['pay'] as $kv): if ((string) $kv[1] === '' || $kv[1] === '—') continue; ?><div><span><i class="ic ic-sm i-<?= $kvIc[$kv[0]] ?? 'info' ?>" aria-hidden="true"></i><?= h($kv[0]) ?></span><b><?= h($kv[1]) ?></b></div><?php endforeach; ?></section>

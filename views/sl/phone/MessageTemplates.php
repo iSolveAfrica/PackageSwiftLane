@@ -22,7 +22,23 @@ $title = ['whatsapp' => 'SMS & WhatsApp', 'sms' => 'SMS & WhatsApp', 'email' => 
 <?= sl_phoneTop(!empty($d['new']) ? 'New WhatsApp template' : $t['name'], !empty($d['new']) ? '' : 'Template #' . (int) $t['id'], ['back' => $listUrl],
     $d['isWa'] && empty($d['new']) ? '<button type="button" class="mx-ib" aria-label="Delete this template" data-sl-action="' . h($ajax) . '" data-p-op="delete" data-p-kind="whatsapp" data-p-id="' . (int) $t['id'] . '" data-sl-yes="Delete the template" data-sl-confirm="Delete this WhatsApp template? Messages that use it have no text any more."><i class="ic i-trash" aria-hidden="true"></i></button>' : '') ?>
 <main class="mx-body">
-<?php include __DIR__ . '/_discard.php'; ?><main class="mx-body">
+<?php include __DIR__ . '/_discard.php'; ?><section class="mx-card pm-wa"><div class="mx-msg"><p data-pm-preview><?= h($d['preview']) ?></p><small>Preview · <?= h($d['sample']['name']) ?></small></div></section>
+<form id="pm-tpl" data-sl-form action="<?= h($ajax) ?>" method="post"<?= !empty($d['new']) ? '' : ' data-sl-reload' ?>>
+<input type="hidden" name="op" value="<?= !empty($d['new']) ? 'add' : 'save' ?>"><input type="hidden" name="kind" value="<?= h($tab) ?>"><input type="hidden" name="id" value="<?= (int) $t['id'] ?>">
+<section class="mx-card mx-form">
+<label class="mx-f"><small>Template title</small><input class="mx-in" name="name" value="<?= h($t['name']) ?>" required></label>
+<label class="mx-f"><small><?= $d['isWa'] ? 'Description' : 'Subject' ?></small><input class="mx-in" name="subject" value="<?= h($t['subject']) ?>"></label>
+<label class="mx-f"><small>Message<?= $d['isHtml'] ? ' (HTML)' : '' ?></small><textarea class="mx-in" name="body" rows="<?= $d['isHtml'] ? 10 : 6 ?>" data-pm-body data-pm-fill="tpl"<?= $d['isHtml'] ? ' style="font-family:var(--mono);font-size:14px"' : '' ?>><?= h($d['body']) ?></textarea></label>
+<p class="mx-note"><span data-pm-count><?= h($d['countLabel']) ?></span><?= $d['costLabel'] !== '' ? ' · ' . h($d['costLabel']) : '' ?><?= $d['help'] ? ' · ' . h(sl_msgPlain($d['help'])) : '' ?></p>
+</section>
+<div class="mx-chips"><?php foreach ($d['vars'] as $v): ?><button type="button" data-pm-var="<?= h($v['k']) ?>"><?= h($v['k']) ?></button><?php endforeach; ?></div>
+<div class="mx-btns"><button class="mx-btn" type="submit"><?= !empty($d['new']) ? 'Add template' : 'Save template' ?></button><?php if (empty($d['new'])): ?><button class="mx-btn sec" type="button" data-pm-test="<?= h($ajax) ?>" data-p-op="test">Send me a test</button><?php endif; ?></div>
+</form>
+<script type="application/json" id="pm-sample"><?= json_encode(['name' => $d['sample']['name'], 'first' => $d['sample']['first'], 'locker' => $d['sample']['locker'], 'site' => $core->site_name ?? 'Swift Lane', 'sms' => $tab === 'sms'], JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+</main>
+<?php else: ?>
+<?= sl_phoneTop($title, '', ['back' => sl_route('CommsHub')], na_more()) ?>
+<main class="mx-body">
 <nav class="mx-seg" aria-label="Template type"><?php foreach ($tabs as $x): $x['cls'] = $x['k'] === $tab ? 'on' : ''; ?><a class="<?= h($x['cls']) ?>" href="<?= h($x['href']) ?>"<?= $x['cls'] ? ' aria-current="page"' : '' ?>><?= h($x['k'] === 'default' ? 'Default' : $x['label']) ?> <?= (int) $x['n'] ?></a><?php endforeach; ?></nav>
 <?php if (!empty($d['isDef'])): ?>
 <form id="pm-def" data-sl-form action="<?= h($ajax) ?>" method="post"><input type="hidden" name="op" value="defaults">

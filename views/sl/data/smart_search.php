@@ -80,9 +80,10 @@ function sl_smartSearchData($user, $core): array
             $ww = "$w AND a.is_pickup = $pk";
             $n = (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE $ww", $b);
             $items = [];
-            foreach (sl_rows("SELECT a.order_id, CONCAT(a.order_prefix, a.order_no) AS code, a.status_courier, a.order_date, a.total_weight, a.sender_id FROM cdb_add_order a WHERE $ww ORDER BY (CONCAT(a.order_prefix, a.order_no) = :x) DESC, a.order_id DESC LIMIT $lim", $b + [':x' => $q]) as $r) $items[] = $r;
+            foreach (sl_rows("SELECT a.order_id, a.order_no, CONCAT(a.order_prefix, a.order_no) AS code, a.status_courier, a.order_date, a.total_weight, a.sender_id FROM cdb_add_order a WHERE $ww ORDER BY (CONCAT(a.order_prefix, a.order_no) = :x) DESC, a.order_id DESC LIMIT $lim", $b + [':x' => $q]) as $r) $items[] = $r;
             $us = sl_usersById(array_map(fn($r) => $r->sender_id, $items));
-            $items = array_map(fn($r) => ['t' => $r->code, 's' => sl_userName($us[(int) $r->sender_id] ?? null) . ' · ' . sl_weight($r->total_weight) . ' · ' . sl_date($r->order_date, 'M j'), 'st' => sl_statusLabel($r->status_courier), 'cls' => sl_statusClass($r->status_courier),
+            cdp_prefetchConsolidations(array_map(fn($r) => $r->order_no, $items));
+            $items = array_map(fn($r) => ['t' => $r->code, 's' => sl_userName($us[(int) $r->sender_id] ?? null) . ' · ' . sl_weight($r->total_weight) . ' · ' . sl_date($r->order_date, 'M j'), 'st' => sl_statusLabel(sl_shownStatus($r->order_no, $r->status_courier)), 'cls' => sl_statusClass(sl_shownStatus($r->order_no, $r->status_courier)),
                 'href' => sl_route('ShipmentDetail', ['id' => (int) $r->order_id]), 'track' => sl_route('LiveTracking', ['q' => $r->code]), 'exact' => strcasecmp($r->code, $q) === 0, 'mono' => true], $items);
             $add($key, $label, $icon, $items, $n);
         }
@@ -92,10 +93,11 @@ function sl_smartSearchData($user, $core): array
         $w = "1 = 1$scope AND (CONCAT(a.order_prefix, a.order_no) LIKE :a OR a.tracking_purchase LIKE :b OR a.provider_purchase LIKE :c)";
         $b = [':a' => $like, ':b' => $like, ':c' => $like];
         $n = (int) sl_scalar("SELECT COUNT(*) FROM cdb_customers_packages a WHERE $w", $b);
-        $rows = sl_rows("SELECT a.order_id, CONCAT(a.order_prefix, a.order_no) AS code, a.tracking_purchase, a.provider_purchase, a.status_courier, a.order_date, a.total_weight, a.sender_id FROM cdb_customers_packages a WHERE $w ORDER BY (CONCAT(a.order_prefix, a.order_no) = :x OR a.tracking_purchase = :y) DESC, a.order_id DESC LIMIT $lim", $b + [':x' => $q, ':y' => $q]);
+        $rows = sl_rows("SELECT a.order_id, a.order_no, CONCAT(a.order_prefix, a.order_no) AS code, a.tracking_purchase, a.provider_purchase, a.status_courier, a.order_date, a.total_weight, a.sender_id FROM cdb_customers_packages a WHERE $w ORDER BY (CONCAT(a.order_prefix, a.order_no) = :x OR a.tracking_purchase = :y) DESC, a.order_id DESC LIMIT $lim", $b + [':x' => $q, ':y' => $q]);
         $us = sl_usersById(array_map(fn($r) => $r->sender_id, $rows));
+        cdp_prefetchConsolidations(array_map(fn($r) => $r->order_no, $rows), true);
         $add('packages', 'Sea packages', 'i-ship', array_map(fn($r) => ['t' => $r->code, 's' => implode(' · ', array_filter([sl_userName($us[(int) $r->sender_id] ?? null), $r->provider_purchase, $r->tracking_purchase ? 'Store ' . $r->tracking_purchase : '', sl_weight($r->total_weight)])),
-            'st' => sl_statusLabel($r->status_courier), 'cls' => sl_statusClass($r->status_courier), 'href' => sl_route('PackageDetail', ['id' => (int) $r->order_id]), 'track' => sl_route('LiveTracking', ['q' => $r->code]),
+            'st' => sl_statusLabel(sl_shownStatus($r->order_no, $r->status_courier, true)), 'cls' => sl_statusClass(sl_shownStatus($r->order_no, $r->status_courier, true)), 'href' => sl_route('PackageDetail', ['id' => (int) $r->order_id]), 'track' => sl_route('LiveTracking', ['q' => $r->code]),
             'exact' => strcasecmp($r->code, $q) === 0 || strcasecmp((string) $r->tracking_purchase, $q) === 0, 'mono' => true], $rows), $n);
     }
     // consolidations, including the parcels inside them
@@ -112,8 +114,10 @@ function sl_smartSearchData($user, $core): array
     }
     // containers and waybills from Waybills & Manifests
     if ($can('view_freight') && sl_tableExists('cdb_waybills')) {
-        foreach (sl_rows("SELECT id, waybill_no, container_no, consolidation_no, carrier, status, pieces FROM cdb_waybills WHERE waybill_no LIKE :a OR container_no LIKE :b OR seal_no LIKE :c ORDER BY id DESC LIMIT $lim", [':a' => $like, ':b' => $like, ':c' => $like]) as $r) {
-            $n++;
+        $w = 'waybill_no LIKE :a OR container_no LIKE :b OR seal_no LIKE :c';
+        $b = [':a' => $like, ':b' => $like, ':c' => $like];
+        $n += (int) sl_scalar("SELECT COUNT(*) FROM cdb_waybills WHERE $w", $b);
+        foreach (sl_rows("SELECT id, waybill_no, container_no, consolidation_no, carrier, status, pieces FROM cdb_waybills WHERE $w ORDER BY id DESC LIMIT $lim", $b) as $r) {
             $items[] = ['t' => $r->waybill_no, 's' => implode(' · ', array_filter(['Waybill', $r->container_no ? 'Container ' . $r->container_no : '', $r->carrier, (int) $r->pieces . ' pieces'])), 'st' => ucfirst((string) $r->status), 'cls' => '',
                 'href' => sl_route('Waybills') . '#wb-' . (int) $r->id, 'exact' => strcasecmp($r->waybill_no, $q) === 0 || strcasecmp((string) $r->container_no, $q) === 0, 'mono' => true];
         }
@@ -174,10 +178,10 @@ function sl_smartSearchData($user, $core): array
     $custId = (int) ($_GET['cust'] ?? 0);
     if (!$custId && isset($groups['customers']) && (count($groups['customers']['items']) === 1 || !empty($groups['customers']['items'][0]['exact']))) $custId = $groups['customers']['items'][0]['id'];
     if ($custId && isset($groups['customers'])) $d['cust'] = sl_ssCustomer($user, $core, $custId);
+    $d['counts'] = array_map(fn($g) => ['key' => $g['key'], 'label' => $g['label'], 'icon' => $g['icon'], 'n' => $g['total']], $groups); // every kind, also when one is chosen
     if ($in !== 'all') $groups = array_intersect_key($groups, [$in => 1]) ?: $groups;
     $d['groups'] = $groups;
     $d['total'] = array_sum(array_column($groups, 'total'));
-    $d['counts'] = array_map(fn($g) => ['key' => $g['key'], 'label' => $g['label'], 'n' => $g['total']], $groups);
     return $d;
 }
 
@@ -193,17 +197,19 @@ function sl_ssCustomer($user, $core, int $id): ?array
     $name = sl_userName($u);
     $bayA = sl_columnExists('cdb_add_order', 'warehouse_bay') ? 'a.warehouse_bay' : 'NULL';
     $bayS = sl_columnExists('cdb_customers_packages', 'warehouse_bay') ? 'a.warehouse_bay' : 'NULL';
-    $rows = sl_rows("(SELECT 'air' AS module, a.order_id, CONCAT(a.order_prefix,a.order_no) AS trk, (SELECT t.tracking_number FROM cdb_package_tracking_number t WHERE t.order_id = a.order_id ORDER BY t.id DESC LIMIT 1) AS postal, $bayA AS bay, a.total_weight, a.status_courier, a.status_invoice, a.order_date FROM cdb_add_order a WHERE a.sender_id = :u AND a.is_deleted = 0 AND a.status_courier NOT IN (8,15,21))
-        UNION ALL (SELECT 'sea', a.order_id, CONCAT(a.order_prefix,a.order_no), a.tracking_purchase, $bayS, a.total_weight, a.status_courier, a.status_invoice, a.order_date FROM cdb_customers_packages a WHERE a.sender_id = :u2 AND a.status_courier NOT IN (8,15,21)) ORDER BY order_date DESC LIMIT 40", [':u' => $id, ':u2' => $id]);
+    $rows = sl_rows("(SELECT 'air' AS module, a.order_id, a.order_no, CONCAT(a.order_prefix,a.order_no) AS trk, (SELECT t.tracking_number FROM cdb_package_tracking_number t WHERE t.order_id = a.order_id ORDER BY t.id DESC LIMIT 1) AS postal, $bayA AS bay, a.total_weight, a.status_courier, a.status_invoice, a.order_date FROM cdb_add_order a WHERE a.sender_id = :u AND a.is_deleted = 0 AND a.status_courier NOT IN (8,15,21))
+        UNION ALL (SELECT 'sea', a.order_id, a.order_no, CONCAT(a.order_prefix,a.order_no), a.tracking_purchase, $bayS, a.total_weight, a.status_courier, a.status_invoice, a.order_date FROM cdb_customers_packages a WHERE a.sender_id = :u2 AND a.status_courier NOT IN (8,15,21)) ORDER BY order_date DESC LIMIT 40", [':u' => $id, ':u2' => $id]);
     $parcels = []; $inWh = 0; $way = 0; $unpaid = 0; $weight = 0.0;
+    foreach (['air', 'sea'] as $m) cdp_prefetchConsolidations(array_map(fn($r) => $r->order_no, array_filter($rows, fn($r) => $r->module === $m)), $m === 'sea');
     foreach ($rows as $r) {
-        $here = in_array((int) $r->status_courier, [4, 6, 32], true);
+        $st = sl_shownStatus($r->order_no, $r->status_courier, $r->module === 'sea');
+        $here = in_array($st, [4, 6, 32], true);
         $here ? $inWh++ : $way++;
         if (!in_array((int) $r->status_invoice, [1, 19], true)) $unpaid++;
         $weight += (float) $r->total_weight;
         [$pl, $pc] = sl_payPill($r->status_invoice);
         $parcels[] = ['id' => $r->trk, 'href' => $r->module === 'sea' ? sl_route('PackageDetail', ['id' => (int) $r->order_id]) : sl_route('ShipmentDetail', ['id' => (int) $r->order_id]), 'post' => $r->postal ?: '—', 'bay' => $r->bay ?: '—', 'w' => sl_weight($r->total_weight),
-            'st' => sl_statusLabel($r->status_courier), 'cls' => sl_statusClass($r->status_courier), 'mode' => $r->module, 'pay' => $pl, 'payCls' => $pc, 'age' => sl_ago($r->order_date)];
+            'st' => sl_statusLabel($st), 'cls' => sl_statusClass($st), 'mode' => $r->module, 'pay' => $pl, 'payCls' => $pc, 'age' => sl_ago($r->order_date)];
     }
     $life = sl_row('SELECT COUNT(*) AS n, MAX(order_date) AS last FROM cdb_add_order WHERE sender_id = :u AND is_deleted = 0', [':u' => $id]);
     $lifeS = (int) sl_scalar('SELECT COUNT(*) FROM cdb_customers_packages WHERE sender_id = :u', [':u' => $id]);

@@ -4,6 +4,7 @@ require_once CDP_ROOT . '/helpers/sl_view.php';
 require_once CDP_ROOT . '/helpers/sl_charts.php';
 require_once CDP_ROOT . '/helpers/finance_switch.php';
 require_once CDP_ROOT . '/helpers/rbac.php';
+require_once CDP_ROOT . '/helpers/report_access.php';
 require_once CDP_ROOT . '/helpers/sl_nav.php';
 require_once __DIR__ . '/report_charts.php';
 
@@ -69,9 +70,9 @@ function sl_reportsData($user, $core): array
     $money = cdp_canViewMoney($user, 'dashboard') || cdp_canViewMoney($user, 'finance');
     $len = max(1, (strtotime($to) - strtotime($from)) / 86400 + 1);
     $pb = [':f' => date('Y-m-d', strtotime($from . ' -' . (int) $len . ' days')), ':t' => date('Y-m-d 23:59:59', strtotime($from . ' -1 day'))];
-    $cnt = fn($bb) => (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.order_date BETWEEN :f AND :t $agency", $bb) + (int) sl_scalar("SELECT COUNT(*) FROM cdb_customers_packages a WHERE a.order_date BETWEEN :f AND :t", $bb);
+    $cnt = fn($bb) => (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.order_date BETWEEN :f AND :t $agency", $bb) + (int) sl_scalar("SELECT COUNT(*) FROM cdb_customers_packages a WHERE a.order_date BETWEEN :f AND :t $agency", $bb);
     $parcels = $cnt($b); $prevP = $cnt($pb);
-    $rev = (float) sl_scalar("SELECT COALESCE(SUM(a.total_order),0) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.order_date BETWEEN :f AND :t $agency", $b) + (float) sl_scalar("SELECT COALESCE(SUM(a.total_order),0) FROM cdb_customers_packages a WHERE a.order_date BETWEEN :f AND :t", $b);
+    $rev = (float) sl_scalar("SELECT COALESCE(SUM(a.total_order),0) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.order_date BETWEEN :f AND :t $agency", $b) + (float) sl_scalar("SELECT COALESCE(SUM(a.total_order),0) FROM cdb_customers_packages a WHERE a.order_date BETWEEN :f AND :t $agency", $b);
     $prevR = (float) sl_scalar("SELECT COALESCE(SUM(a.total_order),0) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.order_date BETWEEN :f AND :t $agency", $pb);
     $deliv = (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier IN (8,15) AND a.order_date BETWEEN :f AND :t $agency", $b);
     $late = (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier IN (8,15) AND a.due_date IS NOT NULL AND a.payment_date > a.due_date AND a.order_date BETWEEN :f AND :t $agency", $b);
@@ -94,7 +95,7 @@ function sl_reportsData($user, $core): array
     $year = (int) date('Y', strtotime($to));
     $ship = sl_monthlyCounts('cdb_add_order', 'order_date', $year, ' AND is_deleted = 0 AND is_pickup = 0' . $mine);
     $pick = sl_monthlyCounts('cdb_add_order', 'order_date', $year, ' AND is_deleted = 0 AND is_pickup = 1' . $mine);
-    $sea = sl_monthlyCounts('cdb_customers_packages', 'order_date', $year);
+    $sea = sl_monthlyCounts('cdb_customers_packages', 'order_date', $year, $mine);
     $mx = max(1, max($ship), max($pick), max($sea));
     $d['monthly'] = ['values' => [['name' => 'Shipments', 'values' => $ship], ['name' => 'Pickups', 'values' => $pick], ['name' => 'Sea packages', 'values' => $sea]], 'year' => $year, 'mx' => $mx, 'ship' => sl_svgLinePath($ship, 634, 160, 10, $mx, 44), 'shipA' => sl_svgAreaPath($ship, 634, 160, 10, $mx, 44), 'pick' => sl_svgLinePath($pick, 634, 160, 10, $mx, 44), 'sea' => sl_svgLinePath($sea, 634, 160, 10, $mx, 44)];
     $rows = sl_rows("SELECT COALESCE(s.mod_style,'Other') AS l, COALESCE(s.color,'#94a3b8') AS c, COUNT(*) AS n FROM cdb_add_order a LEFT JOIN cdb_styles s ON s.id = a.status_courier WHERE a.is_deleted = 0 AND a.order_date BETWEEN :f AND :t $agency GROUP BY a.status_courier ORDER BY n DESC LIMIT 6", $b);
@@ -103,9 +104,9 @@ function sl_reportsData($user, $core): array
     // catalogue, permission filtered, with a count per report where cheap
     $counts = [
         'cdb_add_order' => (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.order_date BETWEEN :f AND :t $agency", $b),
-        'cdb_customers_packages' => (int) sl_scalar("SELECT COUNT(*) FROM cdb_customers_packages a WHERE a.order_date BETWEEN :f AND :t", $b),
-        'cdb_consolidate' => (int) sl_scalar("SELECT COUNT(*) FROM cdb_consolidate a WHERE a.c_date BETWEEN :f AND :t", $b),
-        'cdb_consolidate_packages' => (int) sl_scalar("SELECT COUNT(*) FROM cdb_consolidate_packages a WHERE a.c_date BETWEEN :f AND :t", $b),
+        'cdb_customers_packages' => (int) sl_scalar("SELECT COUNT(*) FROM cdb_customers_packages a WHERE a.order_date BETWEEN :f AND :t $agency", $b),
+        'cdb_consolidate' => (int) sl_scalar("SELECT COUNT(*) FROM cdb_consolidate a WHERE a.c_date BETWEEN :f AND :t $agency", $b),
+        'cdb_consolidate_packages' => (int) sl_scalar("SELECT COUNT(*) FROM cdb_consolidate_packages a WHERE a.c_date BETWEEN :f AND :t $agency", $b),
         'pickup' => (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.is_pickup = 1 AND a.order_date BETWEEN :f AND :t $agency", $b),
         'pay' => $money && $finance ? (int) sl_scalar("SELECT COUNT(*) FROM cdb_charges_order WHERE charge_date BETWEEN :f AND :t", $b) + (int) sl_scalar("SELECT COUNT(*) FROM cdb_payments_gateway WHERE date_payment BETWEEN :f AND :t", $b) : null,
     ];
@@ -115,6 +116,7 @@ function sl_reportsData($user, $core): array
         foreach ($g['items'] as $it) {
             [$title, $sub, $list, $xls, $prn, $perm, $fin, $byl, $countKey] = $it;
             if ($fin && !$finance) continue;
+            if (cdp_reportIsMoneyOnly($list) && !cdp_reportShowMoney($user)) continue;
             if ($perm === 'superadmin' ? !sl_userIs('superadmin') : !$user->cdp_hasPermission($perm)) continue;
             $q = (strpos((string) $xls, '?') === false ? '?' : '&') . 'range=' . rawurlencode($legacyRange) . '&status_courier=0&method=0&agency=0&customer_id=0&driver_id=0&employee_id=0';
             $items[] = ['title' => $title, 'sub' => $sub, 'href' => $list, 'xls' => $xls ? $xls . (strpos($xls, 'export=csv') !== false ? '' : $q) : null, 'prn' => $prn ? $prn . '?range=' . rawurlencode($legacyRange) . '&status_courier=0&method=0&agency=0&customer_id=0&driver_id=0&employee_id=0' : null, 'by' => array_map(fn($x) => ['label' => $x[0], 'href' => $x[1]], $byl), 'n' => $countKey !== null && isset($counts[$countKey]) && $counts[$countKey] !== null ? sl_num($counts[$countKey]) : ''];

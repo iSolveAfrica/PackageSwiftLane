@@ -267,7 +267,12 @@ function sl_portalBase($userData, $core): array
     $uid = (int) $_SESSION['userid'];
     $name = trim(($userData->fname ?? '') . ' ' . ($userData->lname ?? ''));
     $finance = cdp_financeEnabled();
-    $due = $finance ? sl_row('SELECT COUNT(*) AS n, COALESCE(SUM(total_order),0) AS amt, MIN(due_date) AS due FROM cdb_add_order WHERE sender_id = :u AND is_deleted = 0 AND status_invoice IN (2,23) AND status_courier <> 21', [':u' => $uid]) : null;
+    // the same bills as My bills: shipped-together bills are in cedis, the others in the money of the site
+    require_once CDP_ROOT . '/helpers/customer_bill_records.php';
+    $owe = $finance ? array_filter(sl_customerBillRecords($uid, $core), fn($b) => !$b['settled']) : [];
+    $usd = (float) array_sum(array_map(fn($b) => $b['ghs'] ? 0 : $b['balance'], $owe));
+    $ghs = (float) array_sum(array_map(fn($b) => $b['ghs'] ? $b['balance'] : 0, $owe));
+    $dueDate = $owe ? sl_scalar('SELECT MIN(due_date) FROM cdb_add_order WHERE sender_id = :u AND is_deleted = 0 AND total_order > 0 AND status_invoice IN (2,23) AND status_courier <> 21', [':u' => $uid]) : null;
     $readyA = (int) sl_scalar('SELECT COUNT(*) FROM cdb_add_order WHERE sender_id = :u AND is_deleted = 0 AND status_courier IN (6,32)', [':u' => $uid]);
     $readyP = (int) sl_scalar('SELECT COUNT(*) FROM cdb_customers_packages WHERE sender_id = :u AND status_courier IN (6,32)', [':u' => $uid]);
     return [
@@ -277,10 +282,11 @@ function sl_portalBase($userData, $core): array
         'ini' => sl_initials($name ?: 'U'),
         'locker' => (string) ($userData->locker ?? ''),
         'finance' => $finance,
-        'dueN' => $due ? (int) $due->n : 0,
-        'dueAmt' => $due ? (float) $due->amt : 0.0,
-        'dueMoney' => sl_money($due->amt ?? 0),
-        'dueDate' => $due && $due->due ? sl_date($due->due, 'M j') : '',
+        'dueN' => count($owe),
+        'dueAmt' => $usd,
+        'dueMoney' => $usd > 0 || !$ghs ? sl_money($usd) : 'GH₵' . number_format($ghs, 2),
+        'dueAlso' => $usd > 0 && $ghs > 0 ? 'and GH₵' . number_format($ghs, 2) : '',
+        'dueDate' => $dueDate ? sl_date($dueDate, 'M j') : '',
         'ready' => $readyA + $readyP,
         'addresses' => sl_customerAddresses($userData, $core),
         'canShip' => $GLOBALS['user']->cdp_hasPermission('courier_add_client'),
@@ -830,11 +836,11 @@ function sl_clientCardsData(int $uid, array $d): array
         }
         $spentYear = (float) sl_scalar("SELECT COALESCE(SUM(a.total_order), 0) $air AND YEAR(a.order_date) = YEAR(CURDATE())", $u);
         $paidMonth = (float) sl_scalar("SELECT COALESCE(SUM(a.total_order), 0) $air AND a.status_invoice NOT IN (2,23) AND a.order_date >= $mStart", $u);
-        $overdue = (int) sl_scalar("SELECT COUNT(*) $air AND a.status_invoice IN (2,23) AND a.due_date IS NOT NULL AND a.due_date < CURDATE()", $u);
+        $overdue = (int) sl_scalar("SELECT COUNT(*) $air AND a.status_invoice IN (2,23) AND a.total_order > 0 AND a.due_date IS NOT NULL AND a.due_date < CURDATE()", $u);
         $nYear = max(1, (int) sl_scalar("SELECT COUNT(*) $air AND YEAR(a.order_date) = YEAR(CURDATE())", $u));
         $cards[] = ['tone' => 'amber', 'icon' => 'i-card', 'eyebrow' => 'My bills', 'href' => sl_route('MyBills'),
             'alert' => $overdue ? $overdue . ' bill' . ($overdue === 1 ? '' : 's') . ' overdue' : '',
-            'big' => $d['dueMoney'], 'lede' => $d['dueN'] ? $d['dueN'] . ' unpaid bill' . ($d['dueN'] === 1 ? '' : 's') . ($d['dueDate'] ? ' · first due ' . $d['dueDate'] : '') : 'Nothing to pay · thank you',
+            'big' => $d['dueMoney'], 'lede' => $d['dueN'] ? ($d['dueAlso'] !== '' ? $d['dueAlso'] . ' · ' : '') . $d['dueN'] . ' unpaid bill' . ($d['dueN'] === 1 ? '' : 's') . ($d['dueDate'] ? ' · first due ' . $d['dueDate'] : '') : 'Nothing to pay · thank you',
             'sub' => [['n' => sl_num($d['dueN']), 'l' => 'Unpaid'], ['n' => sl_money($paidMonth), 'l' => 'Paid ' . date('M')], ['n' => sl_money($spentYear), 'l' => 'This year'], ['n' => sl_money($spentYear / $nYear), 'l' => 'Per parcel']],
             'bars' => sl_sparkBars(array_values($months), 4, array_map(fn($k) => date('M Y', strtotime($k . '-01')), array_keys($months))), 'barsL' => 'Billed per month, 12 months', 'barsR' => sl_money(array_sum($months))];
     }

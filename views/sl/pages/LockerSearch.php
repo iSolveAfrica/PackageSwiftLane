@@ -19,7 +19,7 @@ $kindL = ['tracking' => 'Looks like a tracking number', 'phone' => 'Looks like a
   </form>
   <?php if ($d['q'] !== ''): ?>
   <div class="ss-scope">
-    <a class="<?= $d['in'] === 'all' ? 'on' : '' ?>" href="<?= h(sl_url(['in' => null, 'cust' => null])) ?>">Everything <b><?= sl_num($d['total']) ?></b></a>
+    <a class="<?= $d['in'] === 'all' ? 'on' : '' ?>" href="<?= h(sl_url(['in' => null, 'cust' => null])) ?>">Everything <b><?= sl_num(array_sum(array_column($d['counts'] ?? [], 'n'))) ?></b></a>
     <?php foreach ($d['counts'] ?? [] as $g): ?><a class="<?= $d['in'] === $g['key'] ? 'on' : '' ?>" href="<?= h(sl_url(['in' => $g['key'], 'cust' => null])) ?>"><?= h($g['label']) ?> <b><?= sl_num($g['n']) ?></b></a><?php endforeach; ?>
     <?php if ($kindL): ?><span class="ss-kind"><i class="ic ic-sm i-spark" aria-hidden="true"></i><?= h($kindL) ?></span><?php endif; ?>
   </div>

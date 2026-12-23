@@ -45,7 +45,7 @@ function sl_finStatus(string $src, ?string $status, float $refunded = 0): array
 
 /**
  * One SQL that unions every payment source. Columns: ref, at, sender_id, src, gateway,
- * method, usd, fee_usd, status, refunded, currency, amount_raw, pkgs, entity, entity_id.
+ * method, usd, fee_usd, status, refunded, currency, amount_raw, pkgs, entity, entity_id, gw_ref, row_id.
  */
 function sl_finPaymentsSql(): string
 {
@@ -56,18 +56,18 @@ function sl_finPaymentsSql(): string
             (p.amount_ghs - COALESCE(p.refunded_ghs,0)) / NULLIF(p.exchange_rate,0) AS usd,
             COALESCE(p.gateway_fees_ghs,0) / NULLIF(p.exchange_rate,0) AS fee_usd,
             COALESCE(p.gateway_status,'success') AS status, COALESCE(p.refunded_ghs,0) AS refunded,
-            'GHS' AS currency, p.amount_ghs AS amount_raw, p.cleared_orders AS pkgs, 'consolidation' AS entity, p.consolidate_id AS entity_id, p.reference AS gw_ref
+            'GHS' AS currency, p.amount_ghs AS amount_raw, p.cleared_orders AS pkgs, 'consolidation' AS entity, p.consolidate_id AS entity_id, p.reference AS gw_ref, p.id AS row_id
             FROM cdb_fs_payments p";
     }
     $parts[] = "SELECT COALESCE(NULLIF(g.payment_transaction,''), CONCAT('GW-', g.id)) AS ref, g.date_payment AS at, g.order_track_customer_id AS sender_id, 'gw' AS src,
             g.gateway, g.type_transaccition_courier AS method,
             CASE WHEN UPPER(COALESCE(g.currency,'USD')) IN ('USD','') THEN g.amount ELSE g.amount / NULLIF(" . (sl_finRate() ?: 1) . ",0) END AS usd,
             0 AS fee_usd, g.status, 0 AS refunded, UPPER(COALESCE(g.currency,'USD')) AS currency, g.amount AS amount_raw, g.order_track AS pkgs,
-            CASE WHEN g.type_transaccition_courier LIKE '%onsol%' THEN 'consolidation' WHEN g.type_transaccition_courier LIKE '%ackage%' THEN 'package' ELSE 'shipment' END AS entity, 0 AS entity_id, g.payment_transaction AS gw_ref
+            CASE WHEN g.type_transaccition_courier LIKE '%onsol%' THEN 'consolidation' WHEN g.type_transaccition_courier LIKE '%ackage%' THEN 'package' ELSE 'shipment' END AS entity, 0 AS entity_id, g.payment_transaction AS gw_ref, g.id AS row_id
             FROM cdb_payments_gateway g";
     $parts[] = "SELECT COALESCE(NULLIF(c.number_reference,''), CONCAT('CHG-', c.id_charge)) AS ref, c.charge_date AS at, o.sender_id, 'charge' AS src,
             'Manual' AS gateway, COALESCE(pm.label, 'Manual') AS method, c.total AS usd, 0 AS fee_usd, 'success' AS status, 0 AS refunded,
-            'USD' AS currency, c.total AS amount_raw, CONCAT(o.order_prefix, o.order_no) AS pkgs, 'shipment' AS entity, c.order_id AS entity_id, c.number_reference AS gw_ref
+            'USD' AS currency, c.total AS amount_raw, CONCAT(o.order_prefix, o.order_no) AS pkgs, 'shipment' AS entity, c.order_id AS entity_id, c.number_reference AS gw_ref, c.id_charge AS row_id
             FROM cdb_charges_order c LEFT JOIN cdb_add_order o ON o.order_id = c.order_id LEFT JOIN cdb_payment_methods pm ON pm.id = c.payment_type";
     return '(' . implode(' UNION ALL ', $parts) . ')';
 }
@@ -84,13 +84,15 @@ function sl_finRange(string $r): array
 }
 
 // ── Payments ────────────────────────────────────────────────────────────────
-function sl_paymentsData($user, $core): array
+function sl_paymentsData($user, $core, bool $all = false): array
 {
-    $d = [];
+    $own = sl_userIs('client');
+    $money = cdp_financeEnabled() && !$own && cdp_canViewMoney($user, 'finance'); // company totals; a customer sees the amounts of their own payments
+    $d = ['own' => $own, 'money' => $money];
     $range = (string) ($_GET['range'] ?? '30d');
     [$from, $rangeLabel, $days] = sl_finRange($range);
     $u = sl_finPaymentsSql();
-    if (sl_userIs('client')) $u = "(SELECT z.* FROM $u z WHERE z.sender_id = " . (int) $_SESSION['userid'] . ')'; // totals too, not only the list
+    if ($own) $u = "(SELECT z.* FROM $u z WHERE z.sender_id = " . (int) $_SESSION['userid'] . ')'; // totals too, not only the list
     $d['ranges'] = array_map(fn($r) => ['f' => $r[0], 'label' => $r[1], 'cls' => $r[0] === $range ? 'on' : ''], [['today', 'Today'], ['7d', '7d'], ['30d', '30d'], ['90d', '90d']]);
     $d['rangeLabel'] = $rangeLabel;
 
@@ -167,7 +169,7 @@ function sl_paymentsData($user, $core): array
     }
     $sender = sl_userIs('client') ? ' AND x.sender_id = ' . (int) $_SESSION['userid'] : '';
     $count = (int) sl_scalar("SELECT COUNT(*) FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE $where $sender", $binds);
-    $rows = sl_rows("SELECT x.*, u.fname, u.lname, u.locker FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE $where $sender ORDER BY x.at DESC, x.ref DESC LIMIT " . (($page - 1) * $per) . ", $per", $binds);
+    $rows = sl_rows("SELECT x.*, u.fname, u.lname, u.locker FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE $where $sender ORDER BY x.at DESC, x.src, x.row_id DESC " . ($all ? '' : 'LIMIT ' . (($page - 1) * $per) . ", $per"), $binds);
     $list = [];
     foreach ($rows as $r) {
         [$st, $cls] = sl_finStatus($r->src, $r->status, (float) $r->refunded);
@@ -186,16 +188,28 @@ function sl_paymentsData($user, $core): array
 
     // settlements: fs payments by gateway and day (gross, fees, net) last 7 entries
     $d['settlements'] = [];
-    if (sl_tableExists('cdb_fs_payments')) {
+    if ($money && sl_tableExists('cdb_fs_payments')) {
         foreach (sl_rows("SELECT DATE(p.recorded_at) AS d, p.mode, SUM(p.amount_ghs - COALESCE(p.refunded_ghs,0)) AS gross, SUM(COALESCE(p.gateway_fees_ghs,0)) AS fees, MAX(p.exchange_rate) AS rate, SUM(p.gateway_paid_at IS NULL) AS unpaid FROM cdb_fs_payments p WHERE p.mode <> 'cash' AND " . cdp_fsMoneySqlFilter('p') . " GROUP BY DATE(p.recorded_at), p.mode ORDER BY d DESC LIMIT 6") as $r) {
             $d['settlements'][] = ['date' => sl_date($r->d), 'from' => ucfirst($r->mode) . ' → Bank', 'gross' => sl_money(sl_finGhsToUsd($r->gross, $r->rate)), 'fees' => sl_money(sl_finGhsToUsd($r->fees, $r->rate)), 'net' => sl_money(sl_finGhsToUsd((float) $r->gross - (float) $r->fees, $r->rate)), 'st' => (int) $r->unpaid ? 'On the way' : 'Settled', 'cls' => (int) $r->unpaid ? 'onway' : 'paid'];
         }
     }
-    $failed = sl_rows("SELECT x.*, u.fname, u.lname, u.id AS uid FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE x.status IN ('failed','abandoned','wrong_currency','amount_mismatch') ORDER BY x.at DESC, x.ref DESC LIMIT 5");
+    $failed = sl_rows("SELECT x.*, u.fname, u.lname, u.id AS uid FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE x.status IN ('failed','abandoned','wrong_currency','amount_mismatch') ORDER BY x.at DESC, x.src, x.row_id DESC LIMIT 5");
     $d['failed'] = array_map(fn($r) => ['name' => trim(($r->fname ?? '') . ' ' . ($r->lname ?? '')) ?: 'Customer', 'amt' => sl_money($r->usd), 'why' => function_exists('cdp_fsStatusMeta') ? cdp_fsStatusMeta((string) $r->status)['hint'] : ucfirst((string) $r->status), 'href' => sl_route('ComposeMessage', ['to' => (int) $r->uid])], $failed);
     $d['failedTotal'] = sl_money($tot->failed);
-    $d['canRecord'] = $user->cdp_hasPermission(['fs_record_payment', 'manage_account_payments', 'verify_payments']);
-    $d['canSend'] = $user->cdp_hasPermission(['send_prices', 'push_notifications']);
+    $d['canRecord'] = !$own && !sl_userIs('driver') && $user->cdp_hasPermission(['fs_record_payment', 'manage_account_payments', 'verify_payments']);
+    $d['canSend'] = !$own && $user->cdp_hasPermission(['send_prices', 'push_notifications']);
+    if ($own) {
+        $d['kpi'] = [['label' => 'Paid', 'value' => sl_money($collected), 'sub' => sl_num($npaid) . ($npaid === 1 ? ' payment' : ' payments')], $d['kpi'][4], $d['kpi'][5]];
+        foreach ($d['gateways'] as $i => $g) $d['gateways'][$i]['fees'] = '';
+        foreach ($d['rows'] as $i => $r) $d['rows'][$i] = array_merge($r, ['fee' => '', 'net' => '']);
+    } elseif (!$money) {
+        // No amount leaves the server: only who paid, how, when and the status.
+        $d['kpi'] = $d['gateways'] = $d['methods'] = $d['paidFor'] = [];
+        $d['chart'] = null;
+        $d['failedTotal'] = '';
+        foreach ($d['rows'] as $i => $r) $d['rows'][$i] = array_merge($r, ['amt' => '', 'raw' => '', 'fee' => '', 'net' => '']);
+        foreach ($d['failed'] as $i => $f) $d['failed'][$i]['amt'] = '';
+    }
     return $d;
 }
 
@@ -244,12 +258,19 @@ function sl_arBillsSql(): string
 {
     $agency = sl_navAgencyWhere('a');
     return "(SELECT a.order_id AS id, CONCAT(a.order_prefix, a.order_no) AS inv, a.sender_id, a.order_date AS issued, a.due_date, a.total_order AS amt, a.status_invoice, a.payment_date, 'shipment' AS kind FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier <> 21 AND a.status_invoice IN (23,19) $agency
-        UNION ALL SELECT a.order_id, CONCAT(a.order_prefix, a.order_no), a.sender_id, a.order_date, NULL, a.total_order, a.status_invoice, a.payment_date, 'package' FROM cdb_customers_packages a WHERE a.status_invoice IN (23,19)
-        UNION ALL SELECT a.consolidate_id, CONCAT(a.c_prefix, a.c_no), a.sender_id, a.c_date, NULL, a.total_order, a.status_invoice, a.payment_date, 'consolidation' FROM cdb_consolidate a WHERE a.status_invoice IN (23,19))";
+        UNION ALL SELECT a.order_id, CONCAT(a.order_prefix, a.order_no), a.sender_id, a.order_date, NULL, a.total_order, a.status_invoice, a.payment_date, 'package' FROM cdb_customers_packages a WHERE a.status_invoice IN (23,19) $agency
+        UNION ALL SELECT a.consolidate_id, CONCAT(a.c_prefix, a.c_no), a.sender_id, a.c_date, NULL, a.total_order, a.status_invoice, a.payment_date, 'consolidation' FROM cdb_consolidate a WHERE a.status_invoice IN (23,19) $agency)";
+}
+
+/** Open and late bills: n, amt, late, late_amt (late = past the due date, or past the issue date when there is none). */
+function sl_arOpen()
+{
+    $late = "COALESCE(x.due_date, x.issued) < CURDATE()";
+    return sl_row("SELECT COUNT(*) AS n, COALESCE(SUM(x.amt),0) AS amt, COALESCE(SUM($late),0) AS late, COALESCE(SUM(CASE WHEN $late THEN x.amt ELSE 0 END),0) AS late_amt FROM " . sl_arBillsSql() . " x WHERE x.status_invoice = 23");
 }
 
 // ── Accounts receivable ─────────────────────────────────────────────────────
-function sl_arData($user, $core): array
+function sl_arData($user, $core, bool $all = false): array
 {
     $d = [];
     $u = sl_arBillsSql();
@@ -287,7 +308,7 @@ function sl_arData($user, $core): array
         default: $where .= " AND x.status_invoice = 23";
     }
     $count = (int) sl_scalar("SELECT COUNT(*) FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE $where", $binds);
-    $rows = sl_rows("SELECT x.*, u.fname, u.lname, u.locker, u.id AS uid, $age AS age FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE $where ORDER BY x.status_invoice DESC, age DESC LIMIT " . (($page - 1) * $per) . ", $per", $binds);
+    $rows = sl_rows("SELECT x.*, u.fname, u.lname, u.locker, u.id AS uid, $age AS age FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE $where ORDER BY x.status_invoice DESC, age DESC, x.kind, x.id DESC " . ($all ? '' : 'LIMIT ' . (($page - 1) * $per) . ", $per"), $binds);
     $list = [];
     foreach ($rows as $r) {
         $name = trim(($r->fname ?? '') . ' ' . ($r->lname ?? '')) ?: 'Customer';
@@ -320,7 +341,8 @@ function sl_financialOverviewData($user, $core, bool $money): array
     $revSea = sl_row("SELECT COALESCE(SUM(a.total_order),0) AS r, COUNT(*) AS n FROM cdb_customers_packages a WHERE a.order_date >= :f", [':f' => $from]);
     $revCons = sl_row("SELECT COALESCE(SUM(a.total_order),0) AS r, COUNT(*) AS n FROM cdb_consolidate a WHERE a.c_date >= :f", [':f' => $from]);
     $revenue = (float) $rev->r + (float) $revSea->r + (float) $revCons->r;
-    $prevRev = (float) sl_scalar("SELECT COALESCE(SUM(a.total_order),0) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.order_date >= :a AND a.order_date < :b $agency", [':a' => $prevFrom, ':b' => $from]) + (float) sl_scalar("SELECT COALESCE(SUM(a.total_order),0) FROM cdb_customers_packages a WHERE a.order_date >= :a AND a.order_date < :b", [':a' => $prevFrom, ':b' => $from]);
+    $prevRev = (float) sl_scalar("SELECT COALESCE(SUM(a.total_order),0) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier <> 21 AND a.order_date >= :a AND a.order_date < :b $agency", [':a' => $prevFrom, ':b' => $from]) + (float) sl_scalar("SELECT COALESCE(SUM(a.total_order),0) FROM cdb_customers_packages a WHERE a.order_date >= :a AND a.order_date < :b", [':a' => $prevFrom, ':b' => $from])
+        + (float) sl_scalar("SELECT COALESCE(SUM(a.total_order),0) FROM cdb_consolidate a WHERE a.c_date >= :a AND a.c_date < :b", [':a' => $prevFrom, ':b' => $from]);
     $target = sl_tableExists('cdb_sl_settings') ? (float) sl_scalar("SELECT setting_value FROM cdb_sl_settings WHERE setting_key = 'revenue_target_month'", [], 0) : 0;
     $marginTarget = sl_tableExists('cdb_sl_settings') ? (float) sl_scalar("SELECT setting_value FROM cdb_sl_settings WHERE setting_key = 'margin_target_pct'", [], 42) : 42;
     // Costs: operating costs (monthly, prorated to the range) + purchase prices recorded on packages
@@ -342,7 +364,8 @@ function sl_financialOverviewData($user, $core, bool $money): array
         'cost' => ['v' => sl_money($cost), 'sub' => '(' . sl_pct($cost, $revenue) . '% of revenue)', 'pct' => sl_pct($cost, $revenue), 'foot' => 'Air ' . sl_money($purchAir + $opCost * 0.6) . ' · Sea ' . sl_money($purchSea + $opCost * 0.4)],
         'margin' => ['v' => sl_money($margin), 'sub' => '(' . ($revenue > 0 ? round($margin / $revenue * 100) : 0) . '%)', 'pct' => $revenue > 0 ? max(0, (int) round($margin / $revenue * 100)) : 0, 'foot' => 'Target ' . (int) $marginTarget . '%'],
     ];
-    $d['counts'] = [['l' => 'Parcels billed', 'v' => sl_num((int) $rev->n + (int) $revSea->n), 's' => $rangeLabel], ['l' => 'Consolidations', 'v' => sl_num($revCons->n), 's' => $rangeLabel], ['l' => 'Invoices open', 'v' => sl_num(sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_invoice = 23 $agency")), 's' => 'awaiting payment'], ['l' => 'Overdue', 'v' => sl_num(sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_invoice = 23 AND a.due_date < CURDATE() $agency")), 's' => 'past due date']];
+    $bills = sl_arOpen();
+    $d['counts'] = [['l' => 'Parcels billed', 'v' => sl_num((int) $rev->n + (int) $revSea->n), 's' => $rangeLabel], ['l' => 'Consolidations', 'v' => sl_num($revCons->n), 's' => $rangeLabel], ['l' => 'Invoices open', 'v' => sl_num($bills->n), 's' => 'awaiting payment'], ['l' => 'Overdue', 'v' => sl_num($bills->late), 's' => 'past due date']];
     // revenue by month (12 months)
     $m1 = sl_monthlyCounts('cdb_add_order', 'order_date', (int) date('Y'), ' AND is_deleted = 0', 'COALESCE(SUM(total_order),0)');
     $m0 = sl_monthlyCounts('cdb_add_order', 'order_date', (int) date('Y') - 1, ' AND is_deleted = 0', 'COALESCE(SUM(total_order),0)');
@@ -383,9 +406,9 @@ function sl_financialOverviewData($user, $core, bool $money): array
     $invF = (string) ($_GET['inv'] ?? 'overdue');
     $d['invF'] = array_map(fn($x) => ['f' => $x[0], 'label' => $x[1], 'cls' => $x[0] === $invF ? 'on' : ''], [['overdue', 'Overdue'], ['open', 'Open'], ['all', 'All']]);
     $w = $invF === 'overdue' ? 'AND a.due_date < CURDATE()' : '';
-    $invs = sl_rows("SELECT a.order_id, CONCAT(a.order_prefix, a.order_no) AS inv, a.order_date, a.due_date, a.sender_id, u.fname, u.lname, u.locker, DATEDIFF(CURDATE(), a.order_date) AS days FROM cdb_add_order a LEFT JOIN cdb_users u ON u.id = a.sender_id WHERE a.is_deleted = 0 AND a.status_invoice = 23 $w $agency ORDER BY days DESC LIMIT 8");
+    $invs = sl_rows("SELECT a.order_id, CONCAT(a.order_prefix, a.order_no) AS inv, a.order_date, a.due_date, a.sender_id, u.fname, u.lname, u.locker, DATEDIFF(CURDATE(), a.order_date) AS days FROM cdb_add_order a LEFT JOIN cdb_users u ON u.id = a.sender_id WHERE a.is_deleted = 0 AND a.status_courier <> 21 AND a.status_invoice = 23 $w $agency ORDER BY days DESC, a.order_id DESC LIMIT 8");
     $d['invs'] = array_map(function ($r) { $n = trim(($r->fname ?? '') . ' ' . ($r->lname ?? '')) ?: 'Customer'; $od = $r->due_date && strtotime($r->due_date) < time(); return ['ini' => sl_initials($n), 'name' => $n, 'lock' => $r->locker ?: '', 'inv' => $r->inv, 'p' => '1 parcel', 'pc' => $od ? 'overdue' : 'pending', 'st' => $od ? 'Overdue' : 'Open', 'days' => (int) $r->days . ' d', 'uid' => (int) $r->sender_id, 'id' => (int) $r->order_id, 'rl' => 'Remind']; }, $invs);
-    $feed = sl_rows("SELECT x.*, u.fname, u.lname FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE x.status IN ('success','manual','completed','approved','paid') ORDER BY x.at DESC LIMIT 6");
+    $feed = sl_rows("SELECT x.*, u.fname, u.lname FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE x.status IN ('success','manual','completed','approved','paid') ORDER BY x.at DESC, x.src, x.row_id DESC LIMIT 6");
     $d['feed'] = array_map(function ($r) { $n = trim(($r->fname ?? '') . ' ' . ($r->lname ?? '')) ?: 'Customer'; return ['ini' => sl_initials($n), 'name' => $n, 'inv' => (string) $r->ref, 'how' => ucfirst((string) $r->method), 'at' => sl_ago($r->at), 'amt' => sl_money($r->usd), 'cls' => '']; }, $feed);
     $d['perm'] = [
         ['t' => 'Invoice list, status and age', 'i' => 'i-check', 'c' => 'ok'],
@@ -417,7 +440,7 @@ function sl_finBySql(): array
 }
 
 // ── Transactions ────────────────────────────────────────────────────────────
-function sl_transactionsData($user, $core): array
+function sl_transactionsData($user, $core, bool $all = false): array
 {
     $d = [];
     $range = (string) ($_GET['range'] ?? '30d');
@@ -474,7 +497,7 @@ function sl_transactionsData($user, $core): array
     $d['by'] = isset($by[$_GET['by'] ?? '']) ? (string) $_GET['by'] : '';
     if ($d['by'] !== '') $where .= ' AND ' . $by[$d['by']];
     $count = (int) sl_scalar("SELECT COUNT(*) FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE $where", $binds);
-    $rows = sl_rows("SELECT x.*, u.fname, u.lname FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE $where ORDER BY x.at DESC LIMIT " . (($page - 1) * $per) . ", $per", $binds);
+    $rows = sl_rows("SELECT x.*, u.fname, u.lname FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE $where ORDER BY x.at DESC, x.src, x.row_id DESC " . ($all ? '' : 'LIMIT ' . (($page - 1) * $per) . ", $per"), $binds);
     $d['rows'] = array_map(function ($r) {
         [$st, , $bucket] = sl_finStatus($r->src, $r->status, (float) $r->refunded);
         $neg = $bucket === 'refunded' && (float) $r->refunded > 0 && (float) $r->usd <= 0;
@@ -503,21 +526,24 @@ function sl_billingHubData($user, $core): array
     if (!$d['canSwitch']) $d['mNote'] = trim(($d['mNote'] ?? '') . ' Switched on or off by a developer in the Module Controller.');
     $u = sl_finPaymentsSql();
     $monthStart = date('Y-m-01');
-    $billedM = (float) sl_scalar("SELECT COALESCE(SUM(total_order),0) FROM cdb_add_order WHERE is_deleted = 0 AND order_date >= :m", [':m' => $monthStart]);
+    $billedM = (float) sl_scalar('SELECT COALESCE(SUM(x.amt),0) FROM ' . sl_arBillsSql() . ' x WHERE x.issued >= :m', [':m' => $monthStart]);
     $recvM = (float) sl_scalar("SELECT COALESCE(SUM(x.usd),0) FROM $u x WHERE x.at >= :m AND x.status IN ('success','manual','completed','approved','paid')", [':m' => $monthStart]);
-    $open = sl_row("SELECT COUNT(*) AS n, COALESCE(SUM(total_order),0) AS amt FROM cdb_add_order WHERE is_deleted = 0 AND status_invoice = 23 AND status_courier <> 21");
-    $overdue = sl_row("SELECT COUNT(*) AS n, COALESCE(SUM(total_order),0) AS amt FROM cdb_add_order WHERE is_deleted = 0 AND status_invoice = 23 AND due_date < CURDATE()");
+    $open = sl_arOpen(); // the same bills as Accounts receivable
     $unpriced = sl_tableExists('cdb_add_order_item') && sl_columnExists('cdb_add_order_item', 'priced_at') ? (int) sl_scalar("SELECT COUNT(DISTINCT i.order_id) FROM cdb_add_order_item i JOIN cdb_add_order a ON a.order_id = i.order_id WHERE i.priced_at IS NULL AND a.is_deleted = 0 AND a.status_courier NOT IN (8,15,21)") : 0;
     $spark = function (string $table, string $col, string $expr, string $where = '') { $v = array_values(sl_dailyCounts($table, $col, 14, $where)); $m = max(1, max($v)); return sl_sparkBars($v); };
     $d['kpis'] = [
         ['icon' => 'i-receipt', 'l' => 'Billed this month', 'v' => sl_money($billedM), 's' => date('F'), 'sp' => $spark('cdb_add_order', 'order_date', '', ' AND is_deleted = 0')],
         ['icon' => 'i-dollar', 'l' => 'Received this month', 'v' => sl_money($recvM), 's' => sl_pct($recvM, $billedM) . '% of billed', 'sp' => []],
         ['icon' => 'i-clock', 'l' => 'Open invoices', 'v' => sl_num($open->n), 's' => sl_money($open->amt) . ' outstanding', 'sp' => []],
-        ['icon' => 'i-alert', 'l' => 'Overdue', 'v' => sl_num($overdue->n), 's' => sl_money($overdue->amt) . ' past due', 'sp' => []],
+        ['icon' => 'i-alert', 'l' => 'Overdue', 'v' => sl_num($open->late), 's' => sl_money($open->late_amt) . ' past due', 'sp' => []],
         ['icon' => 'i-tag', 'l' => 'Waiting for a price', 'v' => sl_num($unpriced), 's' => 'packages without a priced item', 'sp' => []],
     ];
     // customer accounts: top balances
-    $accts = sl_rows("SELECT u.id, u.fname, u.lname, u.locker, pm.label AS ptype, COALESCE(pm.days,0) AS days, COALESCE(SUM(CASE WHEN a.status_invoice = 23 THEN a.total_order ELSE 0 END),0) AS bal, SUM(a.status_invoice = 23 AND a.due_date < CURDATE()) AS od FROM cdb_users u JOIN cdb_add_order a ON a.sender_id = u.id AND a.is_deleted = 0 AND a.status_courier <> 21 LEFT JOIN cdb_payment_methods pm ON pm.id = a.order_payment_method WHERE u.userlevel = 1 GROUP BY u.id ORDER BY bal DESC LIMIT 5");
+    $accts = sl_rows("SELECT u.id, u.fname, u.lname, pm.label AS ptype, COALESCE(pm.days,0) AS days, b.bal, b.od
+        FROM (SELECT x.sender_id, SUM(x.amt) AS bal, SUM(COALESCE(x.due_date, x.issued) < CURDATE()) AS od FROM " . sl_arBillsSql() . " x WHERE x.status_invoice = 23 GROUP BY x.sender_id) b
+        JOIN cdb_users u ON u.id = b.sender_id
+        LEFT JOIN cdb_payment_methods pm ON pm.id = (SELECT o.order_payment_method FROM cdb_add_order o WHERE o.sender_id = u.id AND o.is_deleted = 0 ORDER BY o.order_id DESC LIMIT 1)
+        WHERE u.userlevel = 1 ORDER BY b.bal DESC, u.id LIMIT 5");
     $d['accts'] = array_map(fn($r) => ['id' => (int) $r->id, 'n' => trim($r->fname . ' ' . $r->lname), 'type' => $r->ptype ?: 'Prepaid', 'lim' => (int) $r->days ? (int) $r->days . ' days' : 'pay on collection', 'bal' => sl_money($r->bal), 'c' => (int) $r->od ? 'var(--red-ink)' : 'var(--muted)', 'note' => (int) $r->od ? (int) $r->od . ' overdue' : 'in terms', 'btn' => (float) $r->bal > 0 ? 'Record payment' : 'Statement'], $accts);
     // contract rates / fees from settings
     $d['fees'] = [

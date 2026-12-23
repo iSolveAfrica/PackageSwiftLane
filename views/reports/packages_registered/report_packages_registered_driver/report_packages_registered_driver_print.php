@@ -24,6 +24,8 @@
 require_once('helpers/querys.php');
 
 $db = new Conexion;
+require_once(dirname(__DIR__, 4) . '/helpers/report_access.php');
+$show_money = cdp_reportShowMoney($user);
 
 $status_courier = intval($_REQUEST['status_courier']);
 $range = $_REQUEST['range'];
@@ -163,6 +165,7 @@ $fecha = str_replace('-', '/', $fecha);
                 <th class="text-center"><b><?php echo $lang['report-text59'] ?></b></th>
                 <th class="text-center"><b><?php echo $lang['lstatusshipment']; ?></b></th>
                 <th class="text-center"><b><?php echo $lang['report-text52'] ?></b></th>
+                <?php if ($show_money) { ?>
                 <th class="text-center"><b><?php echo $lang['report-text43'] ?></b></th>
                 <th class="text-center"><b><?php echo $lang['report-text44'] ?></b></th>
                 <th class="text-center"><b><?php echo $lang['report-text48'] ?></b></th>
@@ -170,6 +173,7 @@ $fecha = str_replace('-', '/', $fecha);
                 <th class="text-center"><b><?php echo $lang['report-text51'] ?></b></th>
                 <th class="text-center"><b><?php echo $lang['report-text50'] ?></b></th>
                 <th class="text-center"><b><?php echo $lang['report-text42'] ?></b></th>
+                <?php } ?>
                 <th class="text-center"><b></b></th>
             </tr>
 
@@ -255,6 +259,7 @@ $fecha = str_replace('-', '/', $fecha);
                             <?php }
                             echo cdp_getEffectiveStatus($row->order_no, $row->status_courier, $row->is_consolidate ?? null, true)->mod_style; ?></td>
                         <td><?php echo  $row->total_weight; ?></td>
+                        <?php if ($show_money) { ?>
                         <td><?php echo  cdb_money_format_bar($row->sub_total); ?></td>
                         <td><?php echo  cdb_money_format_bar($row->total_tax_discount); ?></td>
                         <td><?php echo  cdb_money_format_bar($row->total_tax_insurance); ?></td>
@@ -262,6 +267,7 @@ $fecha = str_replace('-', '/', $fecha);
                         <td><?php echo  cdb_money_format_bar($row->total_tax); ?></td>
                         <td><?php echo  cdb_money_format_bar($row->total_declared_value); ?></td>
                         <td><?php echo  cdb_money_format($row->total_order); ?></td>
+                        <?php } ?>
                         <td><?php echo $text_status; ?></td>
                     </tr>
                 <?php
@@ -272,6 +278,7 @@ $fecha = str_replace('-', '/', $fecha);
                     <td><b><?php echo $lang['report-text53'] ?></td> </b>
                     <td colspan="5"></td>
                     <td><b><?php echo  $sumador_weight; ?></b></td>
+                    <?php if ($show_money) { ?>
                     <td><b><?php echo  cdb_money_format($sumador_subtotal); ?></b></td>
                     <td><b><?php echo  cdb_money_format($sumador_discount); ?></b></td>
                     <td><b><?php echo  cdb_money_format($sumador_insurance); ?></b></td>
@@ -279,6 +286,7 @@ $fecha = str_replace('-', '/', $fecha);
                     <td><b><?php echo  cdb_money_format($sumador_tax); ?></b></td>
                     <td><b><?php echo  cdb_money_format($sumador_declared_tax); ?></b></td>
                     <td><b><?php echo  cdb_money_format($sumador_total); ?></b></td>
+                    <?php } ?>
                     <td></td>
 
                 </tr>

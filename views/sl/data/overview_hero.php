@@ -227,11 +227,12 @@ function sl_ovCards($user, array $view): array
         $toStaff = (int) sl_scalar('SELECT COUNT(*) FROM cdb_cs_tickets WHERE created_at >= CURDATE() AND assignee_id IS NOT NULL AND assignee_id > 0');
         $resolved = (int) sl_scalar('SELECT COUNT(*) FROM cdb_cs_tickets WHERE resolved_at >= CURDATE()');
         $firstMin = sl_scalar('SELECT AVG(TIMESTAMPDIFF(MINUTE, created_at, COALESCE(human_first_response_at, first_response_at))) FROM cdb_cs_tickets WHERE created_at >= CURDATE() AND COALESCE(human_first_response_at, first_response_at) IS NOT NULL', [], null);
+        require_once CDP_ROOT . '/views/sl/data/support.php'; // sl_csMinutes()
         $age = $oldest ? (int) floor((time() - strtotime($oldest)) / 60) : 0;
         $daily = sl_ovDaily('SELECT DATE(created_at) AS day, COUNT(*) AS n FROM cdb_cs_tickets WHERE created_at >= :d0 GROUP BY DATE(created_at)', []);
         $cards[] = ['key' => 'support', 'tone' => 'rose', 'icon' => 'i-headset', 'eyebrow' => 'Customer service today', 'big' => sl_num($waiting) . ' waiting',
-            'lede' => $waiting ? 'for a person · longest ' . ($age >= 60 ? floor($age / 60) . ' h ' . ($age % 60) . ' min' : $age . ' min') . ($over30 ? ' · ' . $over30 . ' unanswered 30 min+' : '') : 'Everyone has had a reply',
-            'sub' => [['n' => sl_num($started), 'l' => 'Chats started'], ['n' => sl_num($toStaff), 'l' => 'To staff'], ['n' => sl_num($resolved), 'l' => 'Resolved'], ['n' => $firstMin === null ? '—' : (int) round((float) $firstMin) . ' min', 'l' => 'First reply']],
+            'lede' => $waiting ? 'for a person · longest ' . sl_csMinutes($age) . ($over30 ? ' · ' . $over30 . ' unanswered 30 min+' : '') : 'Everyone has had a reply',
+            'sub' => [['n' => sl_num($started), 'l' => 'Chats started'], ['n' => sl_num($toStaff), 'l' => 'To staff'], ['n' => sl_num($resolved), 'l' => 'Resolved'], ['n' => $firstMin === null ? '—' : sl_csMinutes($firstMin), 'l' => 'First reply']],
             'bars' => sl_sparkBars(array_values($daily), 4, array_map(fn($d) => date('D j M', strtotime($d)), array_keys($daily))), 'barsL' => 'New chats per day, 14 days', 'barsR' => sl_num($openN) . ' open tickets',
             'href' => sl_route('CsInbox'), 'alert' => $over30 ? $over30 . ' unanswered over 30 min' : ''];
       }

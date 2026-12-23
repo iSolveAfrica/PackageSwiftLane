@@ -112,7 +112,7 @@ function sl_tabletSectionLooks(): array
 function sl_tabletPlaces(string $sec): array
 {
     $out = [];
-    $more = ['shipments' => [['Papers', 'file', 'documents.php', null]], 'manage' => [['Rewards', 'star', 'loyalty_rewards.php', null]], 'delivery' => [['Routes', 'track', 'route_planner.php', null]]][$sec] ?? [];
+    $more = ['shipments' => [['Papers', 'file', 'documents.php', null]], 'manage' => [['Rewards', 'star', 'loyalty_rewards.php', null]], 'delivery' => [['Routes', 'map', 'route_planner.php', null]]][$sec] ?? [];
     $own = $sec === 'people' ? ['Staff' => 'users_list.php', 'Roles' => 'manage_permissions.php'] : []; // on a tablet Staff is the list of accounts
     foreach (array_merge(sl_phoneSections()[$sec]['tabs'] ?? [], $more) as $i => $t) {
         $t[2] = $own[$t[0]] ?? $t[2];
@@ -136,6 +136,7 @@ function sl_tabletRail(string $set, string $tab = '', bool $ask = false): string
     $here = basename(strtok((string) ($_SERVER['SCRIPT_NAME'] ?? ''), '?'));
     $staff = in_array($set, ['staff', 'admin'], true);
     [$sec, $from] = $staff ? sl_phoneSectionOf($here) : ['', ''];
+    if ($staff && $here === 'ai_assistant.php' && sl_phoneTabOpen('ai_center.php', null)) [$sec, $from] = ['ai', $here]; // the chat sits with his other pages for those who run him
     $looks = sl_tabletSectionLooks();
     $places = $sec !== '' ? sl_tabletPlaces($sec) : [];
     if ($set === 'dev') { $places = sl_tabletDevPlaces(); $sec = 'dev'; }
@@ -150,6 +151,7 @@ function sl_tabletRail(string $set, string $tab = '', bool $ask = false): string
         foreach ($more as $m) if (!in_array((string) strtok($m[2], '?#'), $has, true) && ($staff || sl_phoneMayOpen($m[2]))) $places[] = [$m[0], $m[1], $m[2], false];
     }
     $lit = '';
+    if ($set === 'dev' && $here === sl_route('DevDeployments') && ($_GET['tab'] ?? '') === 'database') $here = sl_route('DevDatabase'); // import and backups are opened from Database
     foreach ($places as $p) if (basename(strtok($p[2], '?#')) === $here) { $lit = $p[2]; break; }
     if ($lit === '' && $from !== '') $lit = $from;
     if ($lit === '' && $tab !== '') foreach ($places as $p) if ($p[0] === $tab) { $lit = $p[2]; break; }

@@ -69,7 +69,7 @@ $icFor = function (string $t): string {
 <?php if ($unpaid): ?><a class="mx-btn or" href="add_payment_gateways_package.php?id_order=<?= (int) $d['id'] ?>"><i class="ic ic-sm i-card" aria-hidden="true"></i>Pay <?= h($d['total']) ?></a><?php endif; ?>
 <?php if (!empty($d['files'])): ?>
 <div class="b1-shd"><h2>Files</h2></div>
-<section class="mx-card"><?php foreach ((array) $d['files'] as $f): $img = (bool) preg_match('/\.(jpe?g|png|gif|webp)$/i', (string) $f['url']); ?><a class="b1-file" href="<?= h($f['url']) ?>" target="_blank" rel="noopener"><span><i class="ic <?= $img ? 'i-image' : 'i-file' ?>" aria-hidden="true"></i></span><div><b><?= h($f['name']) ?></b><small>Added <?= h($f['date']) ?></small></div><i class="ic ic-sm mx-ch i-download" aria-hidden="true"></i></a><?php endforeach; ?></section>
+<section class="mx-card"><?php foreach ((array) $d['files'] as $f): $img = (bool) preg_match('/\.(jpe?g|png|gif|webp)$/i', (string) $f['url']); ?><a class="b1-file" href="<?= h(preg_match('#^(?:https?:|/)#i', (string) $f['url']) ? $f['url'] : cdp_asset($f['url'])) ?>" target="_blank" rel="noopener"><span><i class="ic <?= $img ? 'i-image' : 'i-file' ?>" aria-hidden="true"></i></span><div><b><?= h($f['name']) ?></b><small>Added <?= h($f['date']) ?></small></div><i class="ic ic-sm mx-ch i-download" aria-hidden="true"></i></a><?php endforeach; ?></section>
 <?php endif; ?>
 <div class="b1-shd"><h2>Tracking</h2><a href="<?= h($journey) ?>">Full journey</a></div>
 <section class="b1-card"><ol class="b1-tl">

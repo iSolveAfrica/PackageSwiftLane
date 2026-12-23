@@ -12,6 +12,11 @@ if (!$rep) {
     exit;
 }
 sl_gate($rep['perm']);
+require_once 'helpers/report_access.php';
+if (cdp_reportIsMoneyOnly($key) && !cdp_reportShowMoney($user)) {
+    header('Location: error403.php');
+    exit;
+}
 $d = ['key' => $key, 'rep' => $rep];
 $d['statuses'] = sl_rows('SELECT id, mod_style FROM cdb_styles ORDER BY mod_style');
 $d['agencies'] = sl_rows('SELECT id, name_branch FROM cdb_branchoffices ORDER BY name_branch');

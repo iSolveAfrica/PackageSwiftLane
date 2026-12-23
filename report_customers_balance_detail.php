@@ -12,6 +12,11 @@ $user = new User();
 $core = new Core();
 require_once 'helpers/sl_view.php';
 sl_gate('view_client_balance'); // the permission of the customer balance report this page drills into
+require_once 'helpers/report_access.php';
+if (!cdp_reportShowMoney($user)) {
+    header('Location: error403.php');
+    exit;
+}
 require_once 'views/sl/data/account_edit.php';
 $d = sl_balanceDetailData();
 sl_render('BalanceDetail', ['id' => 'reports', 'title' => 'Customer balance · ' . $d['customer'], 'board' => 'ReportView'], $d);

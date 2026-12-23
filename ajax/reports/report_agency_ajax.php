@@ -23,6 +23,7 @@
 
 require_once("../../loader.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
+require_once(__DIR__ . '/../../helpers/report_access.php');
 require_once(__DIR__ . '/../../helpers/querys.php');
 require_login();
 require_permission('view_general_reports');
@@ -31,6 +32,7 @@ $db = new Conexion;
 $user = new User;
 $core = new Core;
 $userData = $user->cdp_getUserData();
+$show_money = cdp_reportShowMoney($user);
 
 $status_courier = intval($_REQUEST['status_courier']);
 $range = cdp_sanitize($_REQUEST['range']);
@@ -104,6 +106,7 @@ if ($numrows > 0) { ?>
 					<th class="text-center"><b><?php echo $lang['lorigin'] ?></b></th>
 					<th class="text-center"><b><?php echo $lang['lstatusshipment'] ?></b></th>
 					<th class="text-center"><b><?php echo $lang['report-text52'] ?></b></th>
+					<?php if ($show_money) { ?>
 					<th class="text-center"><b><?php echo $lang['report-text43'] ?></b></th>
 					<th class="text-center"><b><?php echo $lang['report-text44'] ?></b></th>
 					<th class="text-center"><b><?php echo $lang['report-text48'] ?></b></th>
@@ -111,6 +114,7 @@ if ($numrows > 0) { ?>
 					<th class="text-center"><b><?php echo $lang['report-text51'] ?></b></th>
 					<th class="text-center"><b><?php echo $lang['report-text50'] ?></b></th>
 					<th class="text-center"><b><?php echo $lang['report-text42'] ?></b></th>
+					<?php } ?>
 					<th class="text-center"><b></b></th>
 
 
@@ -161,14 +165,18 @@ if ($numrows > 0) { ?>
 						$status_style_consolidate = $db->cdp_registro();
 
 
-						if ($row->status_invoice == 1) {
+						$status_invoice = (int) $row->status_invoice;
+						if (in_array($status_invoice, [1, 19], true)) {
 							$text_status = $lang['invoice_paid'];
 							$label_class = "label-success";
-						} else if ($row->status_invoice == 2) {
+						} else if (in_array($status_invoice, [0, 2], true)) {
 							$text_status = $lang['invoice_pending'];
 							$label_class = "label-warning";
-						} else if ($row->status_invoice == 3) {
+						} else if ($status_invoice === 3) {
 							$text_status = $lang['invoice_due'];
+							$label_class = "label-danger";
+						} else {
+							$text_status = 'Unpaid';
 							$label_class = "label-danger";
 						}
 
@@ -208,7 +216,7 @@ if ($numrows > 0) { ?>
 
 
 
-							<td class="text-center"><?php echo $address_order->sender_country; ?>-<?php echo $address_order->sender_city; ?></td>
+							<td class="text-center"><?php echo $address_order ? $address_order->sender_country . '-' . $address_order->sender_city : ''; ?></td>
 
 
 							<td class="">
@@ -240,6 +248,7 @@ if ($numrows > 0) { ?>
 
 							</td>
 
+							<?php if ($show_money) { ?>
 							<td class="text-center">
 								<?php echo cdb_money_format_bar($row->sub_total); ?>
 
@@ -275,6 +284,7 @@ if ($numrows > 0) { ?>
 							<td class="text-center">
 								<b><?php echo $core->currency; ?></b> <?php echo cdb_money_format($row->total_order); ?>
 							</td>
+							<?php } ?>
 
 							<td>
 								<span class="label label-large <?php echo $label_class; ?>"><?php echo $text_status; ?></span>
@@ -298,6 +308,7 @@ if ($numrows > 0) { ?>
 
 					</td>
 
+					<?php if ($show_money) { ?>
 					<td class="text-center">
 						<b> <?php echo cdb_money_format($sumador_subtotal); ?> </b>
 
@@ -331,6 +342,7 @@ if ($numrows > 0) { ?>
 					<td class="text-center">
 						<b><?php echo cdb_money_format($sumador_total); ?> </b>
 					</td>
+					<?php } ?>
 
 				</tr>
 			</tfoot>

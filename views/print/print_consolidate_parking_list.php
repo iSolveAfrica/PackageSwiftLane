@@ -71,7 +71,7 @@ $esc      = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UT
 // Some descriptions are stored entity-encoded (&#34;); decode to plain text.
 $plain    = function ($v) { return trim(html_entity_decode((string) $v, ENT_QUOTES | ENT_HTML5, 'UTF-8')); };
 $ref      = cdp_consolidationRef($consol);
-$fileBase = 'parking_list_' . preg_replace('/[^A-Za-z0-9_\-]/', '', ($consol->c_prefix ?? '') . ($consol->c_no ?? ''));
+$fileBase = 'packing_list_' . preg_replace('/[^A-Za-z0-9_\-]/', '', ($consol->c_prefix ?? '') . ($consol->c_no ?? ''));
 $isDg     = ((int) ($consol->is_dangerous_good ?? 0) === 1);
 $packages = cdp_getConsolidationFinancialRows($cid);
 
@@ -155,7 +155,7 @@ if ($cdpParkingFormat === 'excel') {
     $txt = "mso-number-format:'\\@';";
     $mid = 'vertical-align:middle;';
     $br  = '<br style="mso-data-placement:same-cell;">';
-    $title = 'Parking List &mdash; Consolidation ' . $esc($ref);
+    $title = 'Packing List &mdash; Consolidation ' . $esc($ref);
 
     echo '<meta http-equiv="Content-Type" content="text/html; charset=utf-8">';
     echo '<table border="1" cellspacing="0"><thead>';
@@ -201,7 +201,7 @@ if (file_exists(__DIR__ . '/../../vendor/autoload.php')) {
     require_once __DIR__ . '/../../vendor/autoload.php';
 }
 
-$titleText = 'Parking List — Consolidation ' . $plain($ref);
+$titleText = 'Packing List — Consolidation ' . $plain($ref);
 
 try {
     $pdf = new class('L', 'mm', 'A4', true, 'UTF-8', false) extends TCPDF {

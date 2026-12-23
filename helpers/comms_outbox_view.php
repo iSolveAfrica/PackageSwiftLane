@@ -840,7 +840,7 @@ if (!function_exists('cdp_commOutboxFeed')) {
                 'k' => (string) $r->k, 'id' => (int) $r->id, 'ref' => $r->k . '-' . (int) $r->id,
                 'at' => (string) $r->at, 'when' => sl_date($r->at, 'M j, H:i'), 'ago' => sl_ago($r->at),
                 'channel' => (string) $r->channel, 'channel_label' => $chLabel,
-                'status' => $status, 'status_label' => $overdue ? 'Overdue' : ($st[$status][0] ?? ucfirst($status)), 'cls' => $overdue ? 'overdue' : ($st[$status][1] ?? 'plain'),
+                'status' => $status, 'status_label' => $overdue ? 'Late' : ($st[$status][0] ?? ucfirst($status)), 'cls' => $overdue ? 'overdue' : ($st[$status][1] ?? 'plain'),
                 'overdue' => $overdue,
                 'origin' => (string) $r->origin, 'origin_label' => $origins[$r->origin] ?? ucfirst((string) $r->origin),
                 'what' => cdp_commOutboxOriginLine($r, $names),

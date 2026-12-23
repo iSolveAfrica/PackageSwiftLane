@@ -48,7 +48,7 @@
   function theme() {
     var dark = root.classList.contains('sl-dark'), v = ''; try { v = localStorage.getItem('sl.theme') || 'light'; } catch (e) {}
     document.querySelectorAll('[data-v2-theme]').forEach(function (b) { b.setAttribute('aria-checked', String(dark)); var w = b.querySelector('.mx-sw'); if (w) w.classList.toggle('on', dark); });
-    document.querySelectorAll('[data-v2-theme-label]').forEach(function (b) { b.textContent = v === 'auto' ? 'Matching this phone' : (dark ? 'On for every screen' : 'Off'); });
+    document.querySelectorAll('[data-v2-theme-label]').forEach(function (b) { b.textContent = v === 'auto' ? 'Matching this device' : (dark ? 'On for every screen' : 'Off'); });
     document.querySelectorAll('[data-v2-theme-set]').forEach(function (b) { var on = b.getAttribute('data-v2-theme-set') === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
   }
   document.addEventListener('click', function (e) {
@@ -58,6 +58,12 @@
     setTimeout(theme, 60);
   });
   new MutationObserver(theme).observe(root, { attributes: true, attributeFilter: ['class'] }); theme();
+  // "Match device" follows the device while the screen is open, not only at the next one
+  var night = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  if (night && night.addEventListener) night.addEventListener('change', function () {
+    var v = ''; try { v = localStorage.getItem('sl.theme'); } catch (e) {} if (v !== 'auto' || root.classList.contains('sl-shield')) return;
+    var a = document.getElementById('sl-app'); root.classList.toggle('sl-dark', night.matches); if (a && !a.hasAttribute('data-force-dark')) a.classList.toggle('dk', night.matches);
+  });
 
   /* ---- text size, movement, outdoor contrast: <button data-v2-pref="ts" data-val="130">, data-val="toggle" ---- */
   function comfort() {

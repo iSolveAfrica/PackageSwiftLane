@@ -18,7 +18,7 @@ if (!$d['viewing']) {
             . ($s['ip'] !== '' ? '<div><span>Internet address</span><b class="mono">' . h($s['ip']) . '</b></div>' : '') . ($app($s) !== '' ? '<div><span>Opened in</span><b>' . h($app($s)) . '</b></div>' : '')
             . '</section><p>If you sign it out, it needs your password to come back.</p><div class="mx-btns"><button type="button" class="mx-btn bad" data-pp-end="' . (int) $s['id'] . '">Sign this device out</button><button type="button" class="mx-btn sec" data-sheet-close>Leave it signed in</button></div></div>');
     }
-    if ($n) sl_phoneSheet('others', 'Sign out the others?', '<div class="v2-shb"><p>' . h($n === 1 ? 'The other device needs your password to come back.' : 'The other ' . $n . ' devices need your password to come back.') . ' This phone stays signed in.</p><div class="mx-btns"><button type="button" class="mx-btn bad" data-pp-end="others">Sign out the others</button><button type="button" class="mx-btn sec" data-sheet-close>Leave them signed in</button></div></div>');
+    if ($n) sl_phoneSheet('others', 'Sign out the others?', '<div class="v2-shb"><p>' . h($n === 1 ? 'The other device needs your password to come back.' : 'The other ' . $n . ' devices need your password to come back.') . ' This device stays signed in.</p><div class="mx-btns"><button type="button" class="mx-btn bad" data-pp-end="others">Sign out the others</button><button type="button" class="mx-btn sec" data-sheet-close>Leave them signed in</button></div></div>');
 }
 ?>
 <?= sl_phoneTop('Signed-in devices', '', ['back' => sl_route('AccountSecurity')], sl_phoneMore(sl_ppMore('sessions.php'))) ?>
@@ -27,7 +27,7 @@ if (!$d['viewing']) {
 <?php if ($d['ended'] !== null && !$n): ?><div class="mx-ban ok" role="status"><i class="ic ic-sm i-check" aria-hidden="true"></i><span><?= $d['ended'] > 1 ? 'The other ' . (int) $d['ended'] . ' devices were signed out. They need your password to come back.' : ($d['ended'] === 1 ? 'The other device was signed out. It needs your password to come back.' : 'Only this phone is signed in now.') ?></span></div><?php endif; ?>
 <?php if ($here): ?>
 <div class="mx-sec"><h2>Now</h2></div>
-<section class="mx-card mx-list"><div class="mx-row"><span class="mx-li"><i class="ic i-<?= $here['mobile'] ? 'phone' : 'monitor' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b>This phone</b><small><?= h(implode(' · ', array_filter([$here['label'], $app($here), 'active now']))) ?></small></span><span class="mx-rr"><span class="sl-pill delivered">You</span></span></div></section>
+<section class="mx-card mx-list"><div class="mx-row"><span class="mx-li"><i class="ic i-<?= $here['mobile'] ? 'phone' : 'monitor' ?>" aria-hidden="true"></i></span><span class="mx-rm"><b>This device</b><small><?= h(implode(' · ', array_filter([$here['label'], $app($here), 'active now']))) ?></small></span><span class="mx-rr"><span class="sl-pill delivered">You</span></span></div></section>
 <?php endif; ?>
 <div class="mx-sec"><h2>Also signed in</h2></div>
 <?php if ($others): ?>

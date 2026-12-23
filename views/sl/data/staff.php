@@ -46,7 +46,7 @@ function sl_staffRolesData($user, $core): array
     $trustSql = $hasTrusted ? "(SELECT COUNT(*) FROM cdb_auth_trusted_devices t WHERE t.user_id = u.id AND t.revoked_at IS NULL AND t.expires_at > NOW())" : '0';
     $rows = sl_rows("SELECT u.id, u.username, u.fname, u.lname, u.email, u.userlevel, u.name_off, u.active, u.lastlogin, u.created, u.avatar, u.password_changed_at,
             $onlineSql AS seen_min, $todaySql AS tasks, $lastSql AS last_act, $trustSql AS trusted
-        FROM cdb_users u WHERE $where ORDER BY u.active DESC, u.userlevel DESC, u.fname LIMIT " . (($page - 1) * $per) . ", $per", $binds);
+        FROM cdb_users u WHERE $where ORDER BY u.active DESC, u.userlevel DESC, u.fname, u.id LIMIT " . (($page - 1) * $per) . ", $per", $binds);
     $list = [];
     $deptsOf = sl_usersDepts(array_map(fn($r) => (int) $r->id, $rows));
     foreach ($rows as $r) {

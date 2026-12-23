@@ -39,6 +39,11 @@
     $lockerauto = $core->cdp_virtual_locker();
     $db = new Conexion;
     $countries = sl_rows('SELECT id, name, iso2, phone_code FROM cdb_countries WHERE is_active = 1 ORDER BY name');
+    $home = trim((string) ($core->c_country ?? '')); // the settings hold a name or a two-letter code
+    if (strlen($home) === 2) {
+        $byCode = array_filter($countries, fn($c) => strcasecmp((string) $c->iso2, $home) === 0);
+        $home = $byCode ? (string) reset($byCode)->name : (class_exists('Locale') ? (string) Locale::getDisplayRegion('-' . strtoupper($home), 'en') : $home);
+    }
     $pics = sl_loginPicturesHtml('register', 'fs');
     sl_render('SignUp', ['title' => 'Create your account', 'board' => 'SignUp', 'plain' => true, 'scripts' => ['dataJs/sl/auth.js']], [
         'countries' => $countries,
@@ -50,5 +55,5 @@
         'heading' => $pics['texts'][0] ?? 'Create your account',
         'button' => $pics['texts'][1] ?? 'Create my account',
         'city' => $core->c_city ?? '',
-        'country' => $core->c_country ?? '',
+        'country' => $home,
     ]);

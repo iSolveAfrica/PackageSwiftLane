@@ -24,7 +24,7 @@ $row = fn($icon, $t, $sub, $href) => '<a class="mx-row" href="' . h($href) . '" 
 <main class="mx-body">
 <?php require_once CDP_ROOT . '/helpers/sl_setup_checks.php'; foreach (sl_setupChecks($core) as [$ck, $ct, $cx, $ch, $cl]): ?><<?= sl_phoneTag($ch) ?> class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><b><?= h($ct) ?>.</b> <?= h($cx) ?> <?php if (sl_phoneMayOpen($ch)): ?><u><?= h($cl) ?></u><?php endif; ?></span></<?= sl_phoneTagEnd($ch) ?>><?php endforeach; ?>
 <div class="mx-srch"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" aria-label="Search settings" placeholder="Search <?= (int) $d['allN'] ?> settings" data-mx-menu-q></label></div>
-<div data-mx-menu-group><?= $sheetRow('moon', 'Appearance', 'Light, dark or match the phone', 'mx-card') ?></div>
+<div data-mx-menu-group><?= $sheetRow('moon', 'Appearance', 'Light, dark or match the device', 'mx-card') ?></div>
 <?php foreach ($groups as $label => $items): $items = array_filter($items, fn($i) => $i[4] && sl_phoneMayOpen($i[3])); if (!$items) continue; ?>
 <div data-mx-menu-group>
 <div class="mx-sec"><h2><?= h($label) ?></h2></div>

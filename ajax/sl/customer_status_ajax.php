@@ -13,6 +13,11 @@ if (CDP_APP_MODE_DEMO === true) {
 }
 $op = (string) ($_POST['op'] ?? '');
 $id = (int) ($_POST['id'] ?? 0);
+// the permission comes first, so nobody without it can test which customer ids exist
+require_permission($op === 'approve' ? ['approve_client', 'edit_client'] : 'edit_client');
+if (sl_userIs('client') || sl_userIs('driver')) {
+    sl_json(['success' => false, 'message' => 'No permission for this action'], 403);
+}
 $target = sl_row('SELECT id, fname, lname, email, userlevel, active FROM cdb_users WHERE id = :id AND userlevel = 1', [':id' => $id]);
 if (!$target) {
     sl_json(['success' => false, 'message' => 'Customer not found'], 404);
@@ -31,7 +36,6 @@ $actor = (int) $_SESSION['userid'];
 $name = trim($target->fname . ' ' . $target->lname);
 switch ($op) {
     case 'approve':
-        require_permission(['approve_client', 'edit_client']);
         if (!sl_columnExists('cdb_users', 'approve')) {
             sl_json(['success' => false, 'message' => 'Approval is not enabled on this database (run the upgrade)'], 409);
         }
@@ -44,7 +48,6 @@ switch ($op) {
         sl_json(['success' => (bool) $ok, 'message' => $ok ? "$name approved" : 'Could not approve']);
         break;
     case 'block':
-        require_permission('edit_client');
         $reason = mb_substr(trim((string) ($_POST['reason'] ?? '')), 0, 190);
         $hold = (int) !empty($_POST['hold']);
         $notify = (int) !empty($_POST['notify']);
@@ -76,7 +79,6 @@ switch ($op) {
         sl_json(['success' => (bool) $ok, 'message' => $ok ? "$name blocked" : 'Could not block']);
         break;
     case 'unblock':
-        require_permission('edit_client');
         $db->cdp_query('UPDATE cdb_users SET active = 1 WHERE id = :id');
         $db->bind(':id', $id);
         $ok = $db->cdp_execute();

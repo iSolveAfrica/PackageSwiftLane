@@ -84,18 +84,24 @@ function sl_systemLogsData($user, $core): array
             if ($e && $e['ts'] >= $since) $events[] = $e;
         }
     }
+    $fileN = count($events);
+    $fileE = count(array_filter($events, fn($e) => $e['lv'] === 'err'));
+    $fileW = count(array_filter($events, fn($e) => $e['lv'] === 'warn'));
     // 2) Audit trail: failures, denials, sign-ins, system module
     $hasLog = cdp_activityTableReady();
+    $auditN = null; // the counts of the whole range: the list below holds the newest 1,500 lines
     if ($hasLog) {
-        foreach (sl_rows("SELECT l.created_at, l.module, l.verb, l.outcome, l.summary, l.actor_name, l.endpoint, l.ip FROM cdb_activity_log l WHERE l.created_at >= :s AND (l.outcome IN ('denied','failure') OR l.verb IN ('login','logout','impersonate') OR l.module IN ('auth','system','access')) ORDER BY l.id DESC LIMIT 1500", [':s' => $sinceSql]) as $r) {
+        $auditW = "l.created_at >= :s AND (l.outcome IN ('denied','failure') OR l.verb IN ('login','logout','impersonate') OR l.module IN ('auth','system','access'))";
+        $auditN = sl_row("SELECT COUNT(*) AS n, COALESCE(SUM(l.outcome = 'failure'), 0) AS e, COALESCE(SUM(l.outcome = 'denied' OR (l.verb = 'login' AND l.outcome NOT IN ('ok','success','failure'))), 0) AS w FROM cdb_activity_log l WHERE $auditW", [':s' => $sinceSql]);
+        foreach (sl_rows("SELECT l.created_at, l.module, l.verb, l.outcome, l.summary, l.actor_name, l.endpoint, l.ip FROM cdb_activity_log l WHERE $auditW ORDER BY l.id DESC LIMIT 1500", [':s' => $sinceSql]) as $r) {
             $lv = $r->outcome === 'failure' ? 'err' : ($r->outcome === 'denied' || ($r->verb === 'login' && !in_array($r->outcome, ['ok', 'success'], true)) ? 'warn' : 'info');
             $events[] = ['ts' => strtotime($r->created_at), 'lv' => $lv, 'src' => $r->endpoint ?: ($r->module ?: 'app'), 'msg' => ($r->actor_name ? $r->actor_name . ' · ' : '') . ($r->summary ?: $r->verb) . ($r->ip ? ' from ' . $r->ip : '')];
         }
     }
     usort($events, fn($a, $b) => $b['ts'] <=> $a['ts']);
-    $total = count($events);
-    $errs = count(array_filter($events, fn($e) => $e['lv'] === 'err'));
-    $warns = count(array_filter($events, fn($e) => $e['lv'] === 'warn'));
+    $total = $fileN + (int) ($auditN->n ?? 0);
+    $errs = $fileE + (int) ($auditN->e ?? 0);
+    $warns = $fileW + (int) ($auditN->w ?? 0);
     // per hour (last 24 slots of the range, bucketed)
     $slots = 24;
     $step = max(1, (int) ($ranges[$range] / $slots));

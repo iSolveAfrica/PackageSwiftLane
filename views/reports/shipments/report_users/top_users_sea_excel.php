@@ -44,7 +44,12 @@ if (!empty($range)) {
 }
 
 $db = new Conexion;
+require_once(dirname(__DIR__, 4) . '/helpers/report_access.php');
+$show_money = cdp_reportShowMoney($user);
 $core = new Core;
+// Row scope by role rank, same call as the on-screen report.
+require_once(dirname(__DIR__, 4) . '/helpers/ajax_guard.php');
+$sWhere .= cdp_ajaxListScopeSql('a.sender_id', 'a.driver_id', 'a.agency');
 
 // 1) Fetch top user
 if ($page === 'topshipper') {
@@ -72,8 +77,8 @@ $top = $db->cdp_registro();
 
 // 2) Fetch all shipments for that user
 $innerSQL = "SELECT * FROM cdb_add_order AS cp
-             WHERE cp.sender_id = {$top->sender_id} AND cp.status_courier IN (27,15)" 
-             . $sWhere . "
+             WHERE cp.sender_id = " . (int) ($top->sender_id ?? 0) . " AND cp.status_courier IN (27,15)" 
+             . str_replace('a.', 'cp.', $sWhere) . "
              ORDER BY cp.order_date DESC";
 $db->cdp_query($innerSQL);
 $db->cdp_execute();
@@ -93,7 +98,7 @@ $shipments = $db->cdp_registros();
              width="40" height="40" style="vertical-align:middle; border-radius:50%;">
         <?= htmlspecialchars($core->site_name, ENT_QUOTES) ?><br>
         <?= $lang["report-text88"] ?> – Sea Shipping<br>
-        <?= $lang["shipping-list"] ?> for <?= htmlspecialchars($top->fname . " " . $top->lname, ENT_QUOTES) ?>
+        <?= $lang["shipping-list"] ?> for <?= htmlspecialchars(($top->fname ?? '') . " " . ($top->lname ?? ''), ENT_QUOTES) ?>
         (<?= $page === "topshipper" ? $lang["report-text89"] : $lang["report-text92"] ?>)
     </h2>
 
@@ -107,7 +112,9 @@ $shipments = $db->cdp_registros();
                 <th><?= $lang["left46"] ?></th>
                 <th><?= $lang["ddate"] ?></th>
                 <th><?= $lang["ldestination"] ?></th>
+                <?php if ($show_money) { ?>
                 <th><?= $lang["ship-all5"] ?></th>
+                <?php } ?>
                 <th><?= $lang["global-3"] ?></th>
             </tr>
         </thead>
@@ -132,7 +139,9 @@ $shipments = $db->cdp_registros();
                     <td><?= htmlspecialchars($row->tracking_purchase, ENT_QUOTES) ?></td>
                     <td><?= htmlspecialchars($row->order_date, ENT_QUOTES) ?></td>
                     <td><?= htmlspecialchars($addr->sender_country . ' – ' . $addr->sender_city, ENT_QUOTES) ?></td>
+                    <?php if ($show_money) { ?>
                     <td><?= $core->currency . ' ' . cdb_money_format($row->total_order) ?></td>
+                    <?php } ?>
                     <td><?= $text_status ?></td>
                 </tr>
                 <?php endforeach; ?>

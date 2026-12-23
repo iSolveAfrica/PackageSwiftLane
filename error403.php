@@ -8,7 +8,7 @@ require_once("loader.php");
 
 $core = new Core();
 
-// On a phone, signed in: the same message inside the app (views/sl/phone/Denied.php).
+// On a phone or tablet: the same message inside the app (views/sl/phone/Denied.php, Denied.public.php when signed out).
 if (!empty($_SESSION['userid'])) {
     require_once __DIR__ . '/helpers/sl_view.php';
     require_once __DIR__ . '/helpers/sl_phone.php';
@@ -26,6 +26,16 @@ if (!empty($_SESSION['userid'])) {
             'ask' => $slClient ? 'support.php' : (sl_userIs('driver') ? 'rider_chat.php' : 'internal_chat.php'),
             'askText' => $slClient ? 'Ask support' : (sl_userIs('driver') ? 'Message the office' : 'Ask in team chat'),
         ]);
+        exit;
+    }
+} else {
+    require_once __DIR__ . '/helpers/sl_view.php';
+    require_once __DIR__ . '/helpers/sl_phone.php';
+    require_once __DIR__ . '/helpers/csrf.php';
+    if (sl_phoneView('Denied') !== '') {
+        $user = new User();
+        http_response_code(403);
+        sl_render('Denied', ['title' => 'No access', 'plain' => true]);
         exit;
     }
 }

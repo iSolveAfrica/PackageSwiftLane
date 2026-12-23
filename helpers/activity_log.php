@@ -917,7 +917,7 @@ function cdp_activityAutoSummary(array $c, $endpoint)
 
 function cdp_activityHumanPage($slug)
 {
-    return ucwords(trim(str_replace(['_', '-'], ' ', (string) $slug)));
+    return ucwords(trim(str_replace(['parking_list', '_', '-'], ['packing list', ' ', ' '], (string) $slug)));
 }
 
 // ---------------------------------------------------------------------------

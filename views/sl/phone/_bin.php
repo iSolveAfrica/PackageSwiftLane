@@ -21,9 +21,13 @@ $back = function (array $r) use ($plural, &$names): string { // "2 shipment item
 // Plain names for records rb_tableLabel() only knows by their table
 $names = ['cdb_users' => 'Account', 'cdb_ai_messages' => 'Mr. GEE message', 'cdb_ai_conversations' => 'Mr. GEE chat', 'cdb_cs_messages' => 'Support message', 'cdb_cs_tasks' => 'Support follow-up', 'cdb_cs_rules' => 'Support rule', 'cdb_cs_kb' => 'Help article', 'cdb_comm_campaigns' => 'Campaign', 'cdb_sl_settings' => 'Setting',
     'cdb_log_saved_queries' => 'Saved log search', 'cdb_hr_payslips' => 'Payslip', 'cdb_warehouse_scans' => 'Warehouse scan', 'cdb_rider_scans' => 'Rider scan', 'cdb_delivery_offers' => 'Delivery offer', 'cdb_delivery_events' => 'Delivery step', 'cdb_delivery_zones' => 'Delivery area', 'cdb_pickup_code_items' => 'Pickup code parcel',
-    'cdb_cargo_exceptions' => 'Cargo exception', 'cdb_department_members' => 'Department member', 'cdb_staff_branches' => 'Staff branch'];
+    'cdb_cargo_exceptions' => 'Cargo exception', 'cdb_department_members' => 'Department member', 'cdb_staff_branches' => 'Staff branch', 'cdb_staff_tasks' => 'Staff task',
+    'cdb_rp_stops' => 'Route stop', 'cdb_rp_routes' => 'Planned route', 'cdb_rp_plans' => 'Route plan', 'cdb_shield_controls' => 'Security check', 'cm_budget' => 'Budget', 'cm_budget_version' => 'Budget version', 'cm_budget_line' => 'Budget line', 'cm_approval' => 'Approval',
+    'cdb_ai_settings' => 'Mr. GEE setting', 'cdb_ai_questions' => 'Mr. GEE question', 'cdb_ai_knowledge' => 'Mr. GEE answer', 'cdb_ai_page_ideas' => 'Mr. GEE page idea', 'cdb_dev_deploy_records' => 'Website update', 'cdb_dev_migrations' => 'Database update', 'cdb_dev_evidence' => 'Proof file',
+    'cdb_acc_bank_lines' => 'Bank line', 'cdb_ib_template' => 'Invoice design', 'cdb_ib_template_version' => 'Invoice design version', 'cdb_ib_rendered_invoice' => 'Saved invoice', 'cdb_auth_trusted_devices' => 'Trusted device', 'cdb_comm_templates' => 'Message template', 'cdb_notify_content' => 'Message text',
+    'cdb_cs_canned' => 'Ready reply', 'cdb_cs_conversations' => 'Support chat', 'cdb_consolidation_load_plans' => 'Load plan', 'cdb_freight_schedules' => 'Freight trip'];
 $name = function (array $r) use ($names): string {
     $l = trim((string) $r['label']);
-    if ($r['main_table'] === 'cdb_sl_settings') $l = ucfirst(str_replace('_', ' ', ltrim($l, '#')));
+    if (in_array($r['main_table'], ['cdb_sl_settings', 'cdb_ai_settings'], true)) $l = ucfirst(str_replace('_', ' ', ltrim($l, '#')));
     return trim(($names[$r['main_table']] ?? preg_replace('/^Hr /', 'HR ', $r['type'])) . ' ' . $l);
 };

@@ -71,7 +71,7 @@ function sl_aiStaffData($user, $core, $userData): array
     $max = max(1, $stats['by_area'] ? max(array_column($stats['by_area'], 'count')) : 1);
     $d['qTotal'] = $stats['total'];
     $d['byArea'] = array_map(fn($b) => ['n' => $b['label'], 'c' => $b['count'], 'w' => 'width:' . sl_pct($b['count'], $max) . '%'], array_slice($stats['by_area'], 0, 5));
-    $d['unanswered'] = count($stats['unanswered']);
+    $d['unanswered'] = (int) ($stats['unanswered_total'] ?? 0);
     return $d;
 }
 
@@ -104,7 +104,7 @@ function sl_aiCenterData($user, $core): array
     $d['kpis'] = [
         ['icon' => 'i-ai', 'l' => 'Assistant', 'v' => $d['configured'] ? 'On' : ($d['hasKey'] ? 'Off' : 'Not set up'), 's' => $d['providerLabel'] . ' · ' . $d['model'], 'sp' => $spark('cdb_ai_messages', "role = 'assistant'")],
         ['icon' => 'i-clock', 'l' => 'Questions · 30 days', 'v' => sl_num($stats['total']), 's' => sl_num($stats['users'] ?? 0) . ' people asked', 'sp' => $spark('cdb_ai_questions')],
-        ['icon' => 'i-alert', 'l' => 'Not answered', 'v' => sl_num(count($stats['unanswered'])), 's' => 'errors or no access', 'sp' => $spark('cdb_ai_questions', "outcome <> 'answered'")],
+        ['icon' => 'i-alert', 'l' => 'Not answered', 'v' => sl_num((int) ($stats['unanswered_total'] ?? 0)), 's' => 'errors or no access', 'sp' => $spark('cdb_ai_questions', "outcome <> 'answered'")],
         ['icon' => 'i-spark', 'l' => 'Mr. GEE for customers', 'v' => ['off' => 'Off', 'copilot' => 'Agents only', 'customer' => 'On'][$king] ?? $king, 's' => sl_num($d['usage']['csRuns']) . ' runs · ' . sl_num($d['usage']['csErrors']) . ' failed', 'sp' => $spark('cdb_cs_ai_runs')],
         ['icon' => 'i-scan', 'l' => 'Tokens · 30 days', 'v' => sl_num($d['usage']['tokens'] + $d['usage']['csTokens']), 's' => 'staff assistant and Mr. GEE', 'sp' => $spark('cdb_ai_messages', "role = 'assistant'")],
     ];

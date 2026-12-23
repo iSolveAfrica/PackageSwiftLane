@@ -26,11 +26,11 @@ function sl_deskMore(array $first = [], array $skip = []): string
     return sl_phoneMore($rows);
 }
 
-/** "Appearance" bottom sheet: light, dark or match the phone, text size, movement, outdoor contrast. Kept on this phone. */
+/** "Appearance" bottom sheet: light, dark or match the device, text size, movement, outdoor contrast. Kept on this phone. */
 function sl_deskAppearance(): void
 {
     $themes = $sizes = '';
-    foreach (['light' => 'Light', 'dark' => 'Dark', 'auto' => 'Match phone'] as $v => $l) $themes .= '<button type="button" role="radio" aria-checked="false" data-v2-theme-set="' . $v . '">' . $l . '</button>';
+    foreach (['light' => 'Light', 'dark' => 'Dark', 'auto' => 'Match device'] as $v => $l) $themes .= '<button type="button" role="radio" aria-checked="false" data-v2-theme-set="' . $v . '">' . $l . '</button>';
     foreach (['100' => 'Normal', '130' => 'Large', '160' => 'Larger', '200' => 'Largest'] as $v => $l) $sizes .= '<button type="button" role="radio" aria-checked="false" data-v2-pref="ts" data-val="' . $v . '">' . $l . '</button>';
     $flip = fn($k, $icon, $t, $s) => '<button type="button" class="mx-row mx-thr" role="switch" aria-checked="false" data-v2-pref="' . $k . '" data-val="toggle" aria-label="' . $t . '"><span class="mx-li"><i class="ic i-' . $icon . '" aria-hidden="true"></i></span><span class="mx-rm"><b>' . $t . '</b><small>' . $s . '</small></span><span class="mx-sw" aria-hidden="true"></span></button>';
     sl_phoneSheet('appearance', 'Appearance', '<div class="v2-shb"><b>Colours</b><div class="mx-seg" role="radiogroup" aria-label="Colours">' . $themes . '</div><b>Text size</b><div class="mx-seg" role="radiogroup" aria-label="Text size">' . $sizes . '</div></div>'

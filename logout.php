@@ -35,6 +35,15 @@
       $back = 'index.php';
       header('Content-Type: text/html; charset=utf-8');
       header('Cache-Control: no-store');
+      // On a phone or tablet: the same question inside the app (views/sl/phone/SignOut.php).
+      require_once __DIR__ . '/helpers/sl_view.php';
+      require_once __DIR__ . '/helpers/sl_phone.php';
+      if (sl_phoneView('SignOut') !== '') {
+          $core = new Core();
+          $userData = $user->cdp_getUserData();
+          sl_render('SignOut', ['title' => 'Sign out']);
+          exit;
+      }
       ?><!doctype html>
 <html lang="en">
 <head>

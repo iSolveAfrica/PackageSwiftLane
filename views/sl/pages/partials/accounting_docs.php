@@ -19,7 +19,7 @@ $month = $sumOf(date('Y-m-01'), date('Y-m-t'));
 $monthPrev = $sumOf(date('Y-m-01', strtotime('first day of last month')), date('Y-m-t', strtotime('last day of last month')));
 $drafts = $q("SELECT COUNT(*) n, COALESCE(SUM(amount),0) a FROM cdb_acc_documents WHERE kind=? AND status='draft'", [$kind])->fetch(PDO::FETCH_ASSOC);
 $owed = (int) $q("SELECT COALESCE(SUM(amount-paid),0) FROM cdb_acc_documents WHERE kind='bill' AND status='posted'")->fetchColumn();
-$rbDue = $isExp ? (int) $q("SELECT COALESCE(SUM(d.amount),0) FROM cdb_acc_rebill r JOIN cdb_acc_documents d ON d.id=r.document_id WHERE r.status='eligible'")->fetchColumn() : 0;
+$rbDue = $isExp ? (int) $q("SELECT COALESCE(SUM(d.amount),0) FROM cdb_acc_rebill r JOIN cdb_acc_documents d ON d.id=r.document_id WHERE r.status='eligible' AND d.status='posted'")->fetchColumn() : 0;
 $cnt = (int) $q("SELECT COUNT(*) FROM cdb_acc_documents WHERE kind=? AND status='posted' AND document_date BETWEEN ? AND ?", [$kind, $from, $to])->fetchColumn();
 
 $months = []; for ($i = 11; $i >= 0; $i--) $months[date('Y-m', strtotime("first day of -$i month"))] = 0;

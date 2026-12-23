@@ -26,12 +26,12 @@ if (preg_match('/^[A-Za-z]+ \d{4}$/', (string) $since)) $since = date('M Y', str
 $cmShare = 'My account · ' . $d['name'];
 $ap = fn(string $v, string $cls, string $l, string $s): string => '<button type="button" class="ap-o" role="radio" aria-checked="false" data-v2-theme-set="' . $v . '"><span class="ap-ph ' . $cls . '" aria-hidden="true"><i></i><i></i><i></i><em></em></span><b>' . $l . '</b><small>' . $s . '</small></button>';
 sl_phoneSheet('appearance', 'Appearance', '<div class="v2-shb"><p class="mx-note">Pick how the app looks on this phone. The change applies to every screen at once.</p><section class="ap-pick" role="radiogroup" aria-label="Appearance">'
-    . $ap('light', 'lt', 'Light', 'Warm paper') . $ap('dark', 'dk2', 'Dark', 'Easy at night') . $ap('auto', 'au', 'Match phone', 'Follows the phone setting') . '</section></div>');
+    . $ap('light', 'lt', 'Light', 'Warm paper') . $ap('dark', 'dk2', 'Dark', 'Easy at night') . $ap('auto', 'au', 'Match device', 'Follows its setting') . '</section></div>');
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-cust.css')) ?>">
 <?= sl_phoneTop('My account', $locker !== '' ? 'Locker ' . $locker : '', ['back' => 'customer_menu.php'], sl_custMore($cmShare)) ?>
 <main class="mx-body">
-<button type="button" class="mx-card mx-row" data-sheet="appearance" aria-haspopup="dialog"><span class="mx-li"><i class="ic i-moon" aria-hidden="true"></i></span><span class="mx-rm"><b>Appearance</b><small>Light, dark or match the phone</small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></button>
+<button type="button" class="mx-card mx-row" data-sheet="appearance" aria-haspopup="dialog"><span class="mx-li"><i class="ic i-moon" aria-hidden="true"></i></span><span class="mx-rm"><b>Appearance</b><small>Light, dark or match the device</small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></button>
 <h2 class="b3-hl">Welcome back,<span><?= h(sl_phoneMe()['first'] ?: $d['name']) ?>.</span></h2>
 <p class="b3-lede"><?php if ($locker !== ''): ?>Locker <b class="mono"><?= h($locker) ?></b> · <?php endif; ?><?= h(date('F Y')) ?></p>
 <div class="b3-pl"><?php if ($fin): ?><a href="<?= h(sl_route('MyBills')) ?>"><i class="ic ic-sm i-receipt" aria-hidden="true"></i>My bills</a><?php endif; ?><a href="<?= h(sl_route('LiveTracking')) ?>"><i class="ic ic-sm i-route" aria-hidden="true"></i>Track</a><?php if (!empty($hm['canPrealert'])): ?><a href="prealert_add.php"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New pre-alert</a><?php endif; ?></div>

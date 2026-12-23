@@ -161,6 +161,14 @@ function sl_tcRiders($user): array
         $out[(int) $r->driver_id] = ['id' => (int) $r->driver_id, 'name' => '', 'n' => (int) $r->n];
     }
     foreach (sl_usersById(array_keys($out)) as $id => $u) $out[$id]['name'] = sl_userName($u);
+    // the job count of Riders and Dispatch, door deliveries too
+    require_once CDP_ROOT . '/views/sl/data/riders.php';
+    $today = date('Y-m-d');
+    foreach (sl_rdStats($today, $today, null, false) as $id => $s) {
+        if (isset($out[$id])) $out[$id] = ['n' => $s['left'], 'road' => $s['road']] + $out[$id];
+        elseif ($s['left'] && (int) $s['rider']->active) $out[$id] = ['id' => $id, 'name' => $s['rider']->name, 'n' => $s['left'], 'road' => $s['road']];
+    }
+    uasort($out, fn($a, $b) => $b['n'] <=> $a['n']);
     return $out;
 }
 
@@ -239,7 +247,7 @@ function sl_trackConsoleData($user, $core, string $source = 'shipments', int $li
     $uid = (int) ($_SESSION['userid'] ?? 0);
     // staff looking at one customer (Customer profile): their parcels only, with the staff links and documents
     $forSender = $client ? 0 : (int) ($opt['sender'] ?? 0);
-    $money = $client || (function_exists('cdp_canViewMoney') && cdp_canViewMoney($user));
+    $money = cdp_financeEnabled() && ($client || (function_exists('cdp_canViewMoney') && cdp_canViewMoney($user)));
     $q = trim((string) ($opt['q'] ?? ''));
     $f = (string) ($opt['filter'] ?? 'all');
     // 'loading' (still at the origin warehouse) and 'transit' are used by the Consolidations statistics only
@@ -306,7 +314,7 @@ function sl_trackConsoleData($user, $core, string $source = 'shipments', int $li
         $extra = $tbl === 'cdb_customers_packages' ? 'a.tracking_purchase AS store_trk, a.provider_purchase AS store, a.total_declared_value AS declared, a.is_consolidate AS in_con' : "'' AS store_trk, '' AS store, 0 AS declared, 0 AS in_con";
         $extra .= $detail ? ', a.receiver_id, a.seals_package AS seals' : ', 0 AS receiver_id, \'\' AS seals';
         $extra .= $mixed ? ', a.order_item_category AS cat' : ', 0 AS cat';
-        foreach (sl_rows("SELECT a.$idc AS id, CONCAT(a.$px, a.$nx) AS code, a.$dcol AS dt, a.status_courier AS st, a.total_weight AS w, a.total_order AS amt,
+        foreach (sl_rows("SELECT a.$idc AS id, a.$nx AS no, CONCAT(a.$px, a.$nx) AS code, a.$dcol AS dt, a.status_courier AS st, a.total_weight AS w, a.total_order AS amt,
                 a.sub_total AS sub, a.total_tax AS tax, a.status_invoice AS inv, a.order_courier AS courier, a.order_service_options AS svc, a.sender_id, a.driver_id, $eta AS eta, $cnt AS n, $vol AS vol, $extra
             FROM $tbl a WHERE $where ORDER BY a.$dcol DESC, a.$idc DESC LIMIT " . (int) $limit, $b) as $r) {
             $r->mode = $mode;
@@ -319,6 +327,7 @@ function sl_trackConsoleData($user, $core, string $source = 'shipments', int $li
     }
     usort($rows, fn($a, $b) => strcmp((string) $b->dt, (string) $a->dt));
     $rows = array_slice($rows, 0, $limit);
+    foreach (['shipment' => false, 'package' => true] as $k => $sea) cdp_prefetchConsolidations(array_map(fn($r) => $r->no, array_filter($rows, fn($r) => $r->kind === $k)), $sea);
     $senders = sl_usersById(array_merge(array_map(fn($r) => $r->sender_id, $rows), array_map(fn($r) => $r->receiver_id, $rows), array_map(fn($r) => $r->driver_id, $rows)));
     $hasFlight = sl_columnExists('cdb_courier_track', 'flight_no');
     // parcels that sit inside a consolidation
@@ -342,8 +351,8 @@ function sl_trackConsoleData($user, $core, string $source = 'shipments', int $li
     foreach ($rows as $r) {
         $vm = $r->vmode ?? $r->mode;   // how it travels (a sea-freight shipment in the air table is 'sea')
         $lane = $lanes[$vm];
-        $st = (int) $r->st;
         $isCon = $r->kind === 'consolidation';
+        $st = $isCon ? (int) $r->st : sl_shownStatus($r->no, $r->st, $r->kind === 'package');
         $id = (int) $r->id;
         $hist = sl_trackHistory((string) $r->code);
         $con = $isCon ? null : ($inCon[$r->mode][$id] ?? null);
@@ -398,7 +407,7 @@ function sl_trackConsoleData($user, $core, string $source = 'shipments', int $li
         if (!$client && $con) $docs[] = ['Consolidation ' . $con['code'], sl_route('ConsolidationDetail', ['id' => $con['id'], 'type' => $r->mode]), 'i-layers'];
         // what the viewer can do with this record, for the details pop-up
         $acts = [];
-        $closed = in_array($st, [8, 15, 21], true);
+        $closed = in_array((int) $r->st, [8, 15, 21], true);
         if ($client) {
             $acts[] = ['Tracking page', $href, 'i-route', true];
         } elseif ($isCon) {
@@ -436,10 +445,11 @@ function sl_trackConsoleData($user, $core, string $source = 'shipments', int $li
         $contents = [];
         if ($isCon) {
             $ptbl = $r->mode === 'sea' ? 'cdb_customers_packages' : 'cdb_add_order';
-            foreach (sl_rows("SELECT d.order_id, CONCAT(d.order_prefix, d.order_no) AS code, d.weight, d.length, d.width, d.height, o.status_courier, o.sender_id
+            foreach (sl_rows("SELECT d.order_id, d.order_no, CONCAT(d.order_prefix, d.order_no) AS code, d.weight, d.length, d.width, d.height, o.status_courier, o.sender_id
                 FROM {$r->detail} d LEFT JOIN $ptbl o ON o.order_id = d.order_id WHERE d.consolidate_id = :c ORDER BY d.detail_id LIMIT 25", [':c' => $id]) as $c) {
+                $cst = $c->status_courier !== null ? sl_shownStatus($c->order_no, $c->status_courier, $r->mode === 'sea') : null;
                 $contents[] = ['code' => (string) $c->code, 'w' => sl_weight($c->weight), 'dim' => ((float) $c->length && (float) $c->width && (float) $c->height) ? (float) $c->length . '×' . (float) $c->width . '×' . (float) $c->height : '—',
-                    'st' => $c->status_courier !== null ? sl_statusLabel($c->status_courier) : '—', 'cls' => $c->status_courier !== null ? sl_statusClass((int) $c->status_courier) : '', 'sender' => (int) $c->sender_id];
+                    'st' => $cst !== null ? sl_statusLabel($cst) : '—', 'cls' => $cst !== null ? sl_statusClass($cst) : '', 'sender' => (int) $c->sender_id];
             }
             if (!$client) {
                 $cu = sl_usersById(array_column($contents, 'sender'));

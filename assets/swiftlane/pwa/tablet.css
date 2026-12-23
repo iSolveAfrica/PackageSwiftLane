@@ -120,3 +120,8 @@ body.mx-page .tb.sm.drill .fcs{display:none}body.mx-page .tb.sm .fcs{gap:10px}bo
 body.mx-page .tb a.lk-all{display:inline-flex;align-items:center;min-height:44px;color:var(--amber-ink);font-weight:600;font-size:14px}
 
 body.mx-page .tb .pn[hidden]{display:none}body.mx-page .tb .tb-up{justify-content:center}body.mx-page .tb .cs-tools :is(.slv-mic,.slv-talk),body.mx-page .tb :is(.slv-mic,.slv-talk){min-width:44px;min-height:44px}
+/* a form placed straight in a panel keeps off the edges; the detail of three panes keeps its height when upright */
+:where(body.mx-page .tb) .v2-sheet>form:where(:not(:has(>.v2-shb,>.mx-row))){padding:4px 20px 20px}
+body.mx-page .tb.pt:not(.sm) .sp3{grid-template-rows:minmax(230px,1fr) auto}
+/* no access: the message keeps its height and the screen scrolls */
+body.mx-page .tb.pt .tc.fit:has(>.so-na){overflow:hidden auto}body.mx-page .tb.pt .tc.fit>.so-na{flex:1 0 auto;grid-template-rows:minmax(max-content,1fr) auto}

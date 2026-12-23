@@ -23,6 +23,7 @@
 
 require_once("../../loader.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
+require_once(__DIR__ . '/../../helpers/report_access.php');
 require_once(__DIR__ . '/../../helpers/querys.php');
 require_login();
 require_permission('view_general_reports');
@@ -31,6 +32,7 @@ $db = new Conexion;
 $user = new User;
 $core = new Core;
 $userData = $user->cdp_getUserData();
+$show_money = cdp_reportShowMoney($user);
 
 $status_courier = intval($_REQUEST['status_courier']);
 $method = intval($_REQUEST['method']);
@@ -117,7 +119,9 @@ if ($numrows > 0) { ?>
 					<th><b><?php echo $lang['lorigin'] ?></b></th>
 					<th><b><?php echo $lang['lstatusshipment'] ?></b></th>
 					<th><b><?php echo $lang['report-text52'] ?></b></th>
+					<?php if ($show_money) { ?>
 					<th><b><?php echo $lang['report-text42'] ?></b></th>
+					<?php } ?>
 					<th><b></b></th>
 				</tr>
 			</thead>
@@ -163,14 +167,18 @@ if ($numrows > 0) { ?>
 
                         $postal_tracking = cdp_getPackageTrackingLegacyAware((int) $row->order_id);
 
-						if ($row->status_invoice == 1) {
+						$status_invoice = (int) $row->status_invoice;
+						if (in_array($status_invoice, [1, 19], true)) {
 							$text_status = $lang['invoice_paid'];
 							$label_class = "label-success";
-						} else if ($row->status_invoice == 2) {
+						} else if (in_array($status_invoice, [0, 2], true)) {
 							$text_status = $lang['invoice_pending'];
 							$label_class = "label-warning";
-						} else if ($row->status_invoice == 3) {
+						} else if ($status_invoice === 3) {
 							$text_status = $lang['invoice_due'];
+							$label_class = "label-danger";
+						} else {
+							$text_status = 'Unpaid';
 							$label_class = "label-danger";
 						}
 
@@ -239,9 +247,11 @@ if ($numrows > 0) { ?>
 								<?php echo $row->total_weight; ?>
 							</td>
 
+							<?php if ($show_money) { ?>
 							<td>
 								<b><?php echo $core->currency; ?></b> <?php echo cdb_money_format($row->total_order); ?>
 							</td>
+							<?php } ?>
 
 							<td>
 								<span class="label label-large <?php echo $label_class; ?>"><?php echo $text_status; ?></span>
@@ -264,9 +274,11 @@ if ($numrows > 0) { ?>
 					</td>
 
 
+					<?php if ($show_money) { ?>
 					<td>
                         <b><?php echo cdb_money_format($sumador_total); ?> </b>
 					</td>
+					<?php } ?>
                     
                     <td></td>
 				</tr>

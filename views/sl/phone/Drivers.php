@@ -11,7 +11,7 @@ $slPhone['tab'] = 'Menu';
 $t = $d['tot'];
 $pct = $t['assigned'] ? sl_pct($t['done'], $t['assigned']) : 0;
 $daily = slpc_riderDaily(12);
-$segs = ['all' => ['All', $d['n']], 'route' => ['On route', $t['onroute']], 'avail' => ['Available', $t['avail']], 'off' => ['Suspended', $t['off']]];
+$segs = ['all' => ['All', $d['n']], 'route' => ['Busy', $t['onroute']], 'avail' => ['Available', $t['avail']], 'off' => ['Suspended', $t['off']]];
 $rows = [['icon' => 'route', 'label' => 'Live tracking', 'href' => sl_route('DeliveryTracking')]];
 if ($d['canDispatch']) $rows[] = ['icon' => 'wheel', 'label' => 'Dispatch board', 'href' => sl_route('RiderDispatch')];
 if ($d['canMoney']) $rows[] = ['icon' => 'sliders', 'label' => 'Rider fees', 'href' => sl_route('RiderSettings')];
@@ -23,7 +23,7 @@ $acts = sl_deskMore($rows);
 <section class="mx-k c2">
   <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-clock" aria-hidden="true"></i></span><small>Done <?= h(strtolower($d['label'])) ?></small></div><b><?= $t['assigned'] ? (int) $pct . '%' : '—' ?></b><em><?= (int) $t['done'] ?> of <?= (int) $t['assigned'] ?> jobs</em><?= slpc_spark(array_column($daily, 'n')) ?></div>
 <?php if ($d['canMoney']): ?>
-  <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-dollar" aria-hidden="true"></i></span><small>Delivery fees</small></div><b><?= h(sl_money($t['fees'])) ?></b><em><?= (int) $t['done'] ?> done · avg <?= h($d['avgFee']) ?></em><?= slpc_spark(array_column($daily, 'n')) ?></div>
+  <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-dollar" aria-hidden="true"></i></span><small>Delivery fees</small></div><b><?= h(sl_money($t['fees'])) ?></b><em>Average <?= h($d['avgFee']) ?></em><?= slpc_spark(array_column($daily, 'n')) ?></div>
 <?php else: ?>
   <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-box" aria-hidden="true"></i></span><small>Delivered</small></div><b><?= (int) $t['done'] ?> of <?= (int) $t['assigned'] ?></b><em><?= (int) $t['failed'] ?> failed</em></div>
 <?php endif; ?>

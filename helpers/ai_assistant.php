@@ -833,7 +833,7 @@ if (!function_exists('cdp_aiLogQuestion')) {
      */
     function cdp_aiQuestionStats($days = 30)
     {
-        $out = ['total' => 0, 'users' => 0, 'by_role' => [], 'by_area' => [], 'unanswered' => [], 'recent' => []];
+        $out = ['total' => 0, 'users' => 0, 'by_role' => [], 'by_area' => [], 'unanswered' => [], 'unanswered_total' => 0, 'recent' => []];
         if (!cdp_aiEnsureTables()) {
             return $out;
         }
@@ -873,6 +873,11 @@ if (!function_exists('cdp_aiLogQuestion')) {
         foreach ($areas as $label => $n) {
             $out['by_area'][] = ['label' => $label, 'count' => $n];
         }
+
+        $db->cdp_query("SELECT COUNT(*) AS n FROM cdb_ai_questions WHERE created_at >= :s AND outcome <> 'answered'");
+        $db->bind(':s', $since);
+        $r = $db->cdp_registro();
+        $out['unanswered_total'] = $r ? (int) $r->n : 0;
 
         $db->cdp_query("SELECT question, role_name, outcome, created_at FROM cdb_ai_questions
             WHERE created_at >= :s AND outcome <> 'answered' ORDER BY id DESC LIMIT 15");

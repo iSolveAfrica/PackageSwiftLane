@@ -220,7 +220,7 @@ function sl_securityData($user, $core): array
         'links' => [['Settings › Company and sign-up', $otpSettings, 'i-cog'], ['Message logs', sl_route('MessageLogs'), 'i-mail']],
     ]);
     // 2. HTTPS
-    $add('https', 'HTTPS', $https['request'] ? 'This request came over HTTPS' : ('This request is plain HTTP' . ($https['configured'] ? ' · site URL is https' : ' · site URL ' . ($https['url'] ?: 'not set'))), $https['request'] || $https['configured'], !$https['configured'], [
+    $add('https', 'HTTPS', $https['request'] ? 'This visit is encrypted' : ('This visit is not encrypted' . ($https['configured'] ? ' · the site address is https' : ' · the site address is ' . ($https['url'] ?: 'not set'))), $https['request'] || $https['configured'], !$https['configured'], [
         'icon' => 'i-lock',
         'what' => 'Whether this page reached the server over https, and whether the site address in config/config.php (CDP_APP_URL) starts with https://.',
         'why' => 'Over plain http, passwords, sign-in cookies and customer data travel unencrypted and can be read or changed on the way (public Wi-Fi, a shared network). Fingerprint sign-in (passkeys) and the Secure cookie flag only work on https.',
@@ -234,7 +234,7 @@ function sl_securityData($user, $core): array
         $pill = $h['status'] === 'set' ? ['t' => 'Set', 'pill' => 'delivered'] : ($h['status'] === 'https' ? ['t' => 'Applies on HTTPS', 'pill' => 'transit'] : ['t' => 'Missing', 'pill' => 'pending']);
         $hdrRows[] = [['t' => $h['name'], 'b' => true], $pill, ['t' => $h['value'] !== '' ? $h['value'] : ($h['status'] === 'https' ? 'sent on https requests' : '—'), 'code' => $h['value'] !== ''], ['t' => $h['purpose'], 'sub' => $h['status'] === 'missing' ? $h['fix'] : '']];
     }
-    $add('headers', 'Security headers', $hdrOk . ' of ' . count($hdrApplies) . ' set' . ($missingHdr ? ' · missing: ' . implode(', ', array_slice($missingHdr, 0, 3)) : '') . ($hdrHttps ? ' · ' . $hdrHttps . ' apply on HTTPS only' : ''), !$missingHdr, false, [
+    $add('headers', 'Security headers', $hdrOk . ' of ' . count($hdrApplies) . ' set' . ($missingHdr ? ' · missing: ' . implode(', ', array_slice($missingHdr, 0, 3)) : '') . ($hdrHttps ? ' · ' . $hdrHttps . ' only on an encrypted visit' : ''), !$missingHdr, false, [
         'icon' => 'i-shield', 'wide' => true,
         'what' => 'The protective headers and sign-in cookie flags this page was sent with. loader.php adds them to every page; this check reads them back from the response of this very page.',
         'why' => 'They tell the browser to refuse common attacks: showing the site inside another site\'s frame, running an upload as a script, leaking page addresses, or sending the sign-in cookie to other websites or over plain http.',
@@ -313,7 +313,7 @@ function sl_securityData($user, $core): array
         'links' => [['API access', sl_route('ApiAccess'), 'i-link'], ['Live API traffic', sl_route('ApiTraffic'), 'i-activity']],
     ]);
     // 9. CORS
-    $add('cors', 'CORS for the API', $cors === '' ? 'Not set' : ($cors === '*' ? 'Any origin (*)' : $cors), $cors !== '*', false, [
+    $add('cors', 'Websites that may use the API', $cors === '' ? 'None' : ($cors === '*' ? 'Any website' : $cors), $cors !== '*', false, [
         'icon' => 'i-globe',
         'what' => 'Which other websites may call the API from a visitor\'s browser (config/config.php CDP_API_ALLOWED_ORIGINS).',
         'why' => 'With "*" any website can make a signed-in visitor\'s browser talk to the API. Server-to-server integrations are not affected by this setting.',

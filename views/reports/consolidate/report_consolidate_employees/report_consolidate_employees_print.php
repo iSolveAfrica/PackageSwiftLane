@@ -24,6 +24,8 @@
 require_once('helpers/querys.php');
 
 $db = new Conexion;
+require_once(dirname(__DIR__, 4) . '/helpers/report_access.php');
+$show_money = cdp_reportShowMoney($user);
 
 $status_courier = intval($_REQUEST['status_courier']);
 $range = $_REQUEST['range'];
@@ -161,12 +163,14 @@ $fecha = str_replace('-', '/', $fecha);
                 <th class="text-center"><b><?php echo $lang['report-text59'] ?></b></th>
                 <th class="text-center"><b><?php echo $lang['lstatusshipment']; ?></b></th>
                 <th class="text-center"><b><?php echo $lang['report-text52'] ?></b></th>
+                <?php if ($show_money) { ?>
                 <th class="text-center"><b><?php echo $lang['report-text43'] ?></b></th>
                 <th class="text-center"><b><?php echo $lang['report-text44'] ?></b></th>
                 <th class="text-center"><b><?php echo $lang['report-text48'] ?></b></th>
                 <th class="text-center"><b><?php echo $lang['report-text49'] ?></b></th>
                 <th class="text-center"><b><?php echo $lang['report-text51'] ?></b></th>
                 <th class="text-center"><b><?php echo $lang['report-text42'] ?></b></th>
+                <?php } ?>
                 <th class="text-center"><b></b></th>
             </tr>
 
@@ -192,14 +196,18 @@ $fecha = str_replace('-', '/', $fecha);
                     $db->cdp_query("SELECT * FROM cdb_branchoffices where id= '" . $row->agency . "'");
                     $branchoffices = $db->cdp_registro();
 
-                    if ($row->status_invoice == 1) {
+                    $status_invoice = (int) $row->status_invoice;
+                    if (in_array($status_invoice, [1, 19], true)) {
                         $text_status = $lang['invoice_paid'];
                         $label_class = "label-success";
-                    } else if ($row->status_invoice == 2) {
+                    } else if (in_array($status_invoice, [0, 2], true)) {
                         $text_status = $lang['invoice_pending'];
                         $label_class = "label-warning";
-                    } else if ($row->status_invoice == 3) {
+                    } else if ($status_invoice === 3) {
                         $text_status = $lang['invoice_due'];
+                        $label_class = "label-danger";
+                    } else {
+                        $text_status = 'Unpaid';
                         $label_class = "label-danger";
                     }
 
@@ -233,12 +241,14 @@ $fecha = str_replace('-', '/', $fecha);
                         <td><?php echo $branchoffices->name_branch; ?></td>
                         <td><?php echo $row->mod_style; ?></td>
                         <td><?php echo  $row->total_weight; ?></td>
+                        <?php if ($show_money) { ?>
                         <td><?php echo  cdb_money_format_bar($row->sub_total); ?></td>
                         <td><?php echo  cdb_money_format_bar($row->total_tax_discount); ?></td>
                         <td><?php echo  cdb_money_format_bar($row->total_tax_insurance); ?></td>
                         <td><?php echo  cdb_money_format_bar($row->total_tax_custom_tariffis); ?></td>
                         <td><?php echo  cdb_money_format_bar($row->total_tax); ?></td>
                         <td><?php echo  cdb_money_format($row->total_order); ?></td>
+                        <?php } ?>
                         <td><?php echo $text_status; ?></td>
 
                     </tr>
@@ -250,12 +260,14 @@ $fecha = str_replace('-', '/', $fecha);
                     <td><b><?php echo $lang['report-text53'] ?></td> </b>
                     <td colspan="5"></td>
                     <td><b><?php echo  $sumador_weight; ?></b></td>
+                    <?php if ($show_money) { ?>
                     <td><b><?php echo  cdb_money_format($sumador_subtotal); ?></b></td>
                     <td><b><?php echo  cdb_money_format($sumador_discount); ?></b></td>
                     <td><b><?php echo  cdb_money_format($sumador_insurance); ?></b></td>
                     <td><b><?php echo  cdb_money_format($sumador_c_tariff); ?></b></td>
                     <td><b><?php echo  cdb_money_format($sumador_tax); ?></b></td>
                     <td><b><?php echo  cdb_money_format($sumador_total); ?></b></td>
+                    <?php } ?>
 
                 </tr>
             <?php

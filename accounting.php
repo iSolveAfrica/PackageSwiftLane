@@ -64,6 +64,8 @@ try {
     http_response_code(422);$error=$e->getMessage();$from=date('Y-01-01');$to=date('Y-m-d');$report='profit_loss';$reportRows=[];$account=0;
 }
 if (isset($_GET['export']) && $view==='reports' && $error==='') {
+    require_once 'helpers/protected_area.php';
+    sl_protectedGuard('finance','Accounting');   // the file asks for the password like the page
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="accounting-'.$report.'.csv"');
     $out=fopen('php://output','w');

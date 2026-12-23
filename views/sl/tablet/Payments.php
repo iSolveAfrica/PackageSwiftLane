@@ -3,7 +3,7 @@
 require_once __DIR__ . '/_money.php';
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 require_once CDP_ROOT . '/views/sl/phone/_desk.php';
-$slPhone['nav'] = sl_userIs('client') ? 'customer' : 'staff';
+$slPhone['nav'] = $d['own'] ? 'customer' : 'staff';
 $k = array_column($d['kpi'], null, 'label');
 $gw = '';
 if ($user->cdp_hasPermission('manage_api_settings')) {
@@ -11,8 +11,8 @@ if ($user->cdp_hasPermission('manage_api_settings')) {
     foreach (sl_apiProviders() as $pk => $pv) if ($pv['cat'] === 'Payments' && $pv['on']) $gw .= sl_mxToggle($pv['name'], $pv['use'], sl_apiRead($pk, $pv['on']) === '1', 'ajax/sl/api_connections_ajax.php', $pk, ['op' => 'toggle', 'provider' => $pk]);
 }
 if ($gw !== '') sl_phoneSheet('gw', 'Switch on or off', '<div class="v2-shb">' . $gw . '</div>');
-$own = sl_userIs('client'); // the totals are the company's: a customer sees only their own payments
-$money = !$own && cdp_canViewMoney($user, 'finance');
+$own = $d['own']; // the totals are the company's: a customer sees only their own payments
+$money = $d['money'];
 $per = [];
 $now = '';
 $words = ['7d' => 'Week', '30d' => 'Month', '90d' => 'Quarter'];

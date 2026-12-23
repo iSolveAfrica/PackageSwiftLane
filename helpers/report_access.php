@@ -7,6 +7,28 @@
  * gets 403 instead of the login redirect, so there is no redirect loop.
  */
 require_once __DIR__ . '/rbac.php';
+require_once __DIR__ . '/finance_switch.php';
+
+/** May this user see amounts in the reports? Same rule as the reports hub. */
+function cdp_reportShowMoney($user): bool
+{
+    return cdp_financeEnabled() && cdp_canViewMoney($user, 'finance');
+}
+
+/** The reports that hold nothing but amounts: payments received, customer balances, accounts summary. */
+function cdp_reportIsMoneyOnly(string $page): bool
+{
+    return (bool) preg_match('/^report_(payments_received|customers_balance|summary)_/', $page);
+}
+
+/** Stop a user without the money right on a report that holds nothing but amounts. */
+function cdp_reportMoneyGuard($user): void
+{
+    if (!cdp_reportShowMoney($user)) {
+        http_response_code(403);
+        exit('You do not have access to this report.');
+    }
+}
 
 function cdp_reportExportAllowed($user, string $page): bool
 {
@@ -25,7 +47,7 @@ function cdp_reportExportAllowed($user, string $page): bool
 /** Stop a logged-in user who may not export reports. */
 function cdp_reportExportGuard($user, string $page): void
 {
-    if ($user->cdp_loginCheck() == true && !cdp_reportExportAllowed($user, $page)) {
+    if ($user->cdp_loginCheck() == true && (!cdp_reportExportAllowed($user, $page) || (cdp_reportIsMoneyOnly($page) && !cdp_reportShowMoney($user)))) {
         http_response_code(403);
         exit('You do not have access to this report.');
     }

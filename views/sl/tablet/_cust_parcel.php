@@ -33,6 +33,7 @@ if ($key !== '' && $key[0] === 'a' && $pid) {
             'print' => array_filter([!empty($d['can']['label']) ? ['Label', 'i-print', 'print_label_package.php?id=' . $pid] : null, !empty($d['can']['print']) ? ['Invoice', 'i-receipt', 'print_invoice_package.php?id=' . $pid] : null]), 'bill' => $changed];
     }
 }
+if ($p && !cdp_financeEnabled()) { $p['payLink'] = $p['bill'] = ''; $p['print'] = array_filter($p['print'], fn($a) => $a[0] !== 'Invoice'); } // nothing to pay when finance is switched off
 $parcel = $d;
 $d = $list;
 if (!$p): ?>
@@ -80,13 +81,13 @@ if (cdp_financeEnabled()) $tabs['pay'] = 'Payment';
 </div></div>
 <div class="cu-one" id="pc-in" hidden>
 <?php if ($p['items']): ?><table class="tbl"><thead><tr><th style="padding-left:0">Item</th><th class="n">Qty</th><th class="n">Weight</th><th class="n" style="padding-right:0">Value</th></tr></thead><tbody><?php foreach ($p['items'] as $i): ?><tr><td style="padding-left:0"><b style="font-weight:500"><?= h($i['desc']) ?></b><?php if (!empty($i['dims'])): ?><small class="cu-mu" style="display:block"><?= h($i['dims']) ?></small><?php endif; ?></td><td class="n"><?= h((string) $i['qty']) ?></td><td class="n"><?= h($i['w']) ?></td><td class="n" style="padding-right:0"><?= h($i['val']) ?></td></tr><?php endforeach; ?></tbody></table><?php else: ?><div class="none"><i class="ic i-box" aria-hidden="true"></i><b>Nothing listed yet</b><span>The warehouse lists what is inside when it arrives</span></div><?php endif; ?>
-<?php $pics = array_values(array_filter($p['files'], fn($f) => !empty($f['img']))); if ($pics): ?><div class="ph" style="min-height:30px"><h2>Photos</h2></div><div class="pics"><?php foreach (array_slice($pics, 0, 8) as $f): ?><a href="<?= h($f['url']) ?>" target="_blank" rel="noopener" aria-label="<?= h($f['name']) ?>"><img src="<?= h($f['url']) ?>" alt="" loading="lazy"></a><?php endforeach; ?></div><?php endif; ?>
+<?php $pics = array_values(array_filter($p['files'], fn($f) => !empty($f['img']))); if ($pics): ?><div class="ph" style="min-height:30px"><h2>Photos</h2></div><div class="pics"><?php foreach (array_slice($pics, 0, 8) as $f): ?><a href="<?= h(preg_match('#^(?:https?:|/)#i', (string) $f['url']) ? $f['url'] : cdp_asset($f['url'])) ?>" target="_blank" rel="noopener" aria-label="<?= h($f['name']) ?>"><img src="<?= h(preg_match('#^(?:https?:|/)#i', (string) $f['url']) ? $f['url'] : cdp_asset($f['url'])) ?>" alt="" loading="lazy"></a><?php endforeach; ?></div><?php endif; ?>
 <div class="kv"><?php foreach ($p['kv'] as $kv): if (in_array(trim((string) $kv[1]), ['', '—', 'Not set'], true)) continue; ?><div><small><?= h($kv[0]) ?></small><b<?= !empty($kv[2]) ? ' class="sl-carmark"' : '' ?>><?= ($kv[2] ?? '') . h($kv[1]) ?></b></div><?php endforeach; ?><div><small>Dangerous goods</small><b><?= !empty($parcel['dangerous']) ? 'Yes' . (($parcel['dgTags'] ?? '') !== '' ? ': ' . h($parcel['dgTags']) : '') : 'None' ?></b></div></div>
 </div>
 <div class="cu-one" id="pc-doc" style="gap:0" hidden>
 <?php $row = fn($ic, $t, $s, $u, $b, $x) => '<div class="lr" style="padding-left:0;padding-right:0;cursor:default"><span class="gi"><i class="ic i-' . $ic . '" aria-hidden="true"></i></span><span class="tx"><b>' . h($t) . '</b>' . ($s !== '' ? '<small>' . h($s) . '</small>' : '') . '</span><a class="tbtn" style="min-height:44px" href="' . h($u) . '" ' . $x . ' aria-label="' . h($b . ' ' . $t) . '">' . h($b) . '</a></div>';
 foreach ($p['print'] as $a) echo $row(substr($a[1], 2), $a[0], 'Ready to print', $a[2], 'Open', 'target="_blank" rel="noopener"');
-foreach ($p['files'] as $f) echo $row(!empty($f['img']) ? 'image' : 'file', (string) $f['name'], '', (string) $f['url'], 'Open', 'target="_blank" rel="noopener"');
+foreach ($p['files'] as $f) echo $row(!empty($f['img']) ? 'image' : 'file', (string) $f['name'], '', (string) (preg_match('#^(?:https?:|/)#i', (string) $f['url']) ? $f['url'] : cdp_asset($f['url'])), 'Open', 'target="_blank" rel="noopener"');
 echo $row('send', 'Print or share', 'Choose what to put on paper', sl_route('MyPrint', ['items' => $key]), 'Choose', 'data-tb-pane');
 echo $row('link', 'Tracking page', 'For whoever collects', $p['publicUrl'], 'Open', ''); ?>
 </div>

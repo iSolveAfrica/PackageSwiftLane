@@ -71,7 +71,7 @@ body.mx-page .tf .mx-body>:is(form,details,.sh-list,.mx-list,article,div):not(.m
 body.mx-page .tf .mx-body>:is(.mx-card:not(.mx-list),.mx-hero,.mx-ban,.mx-sec,.mx-k,.mx-act){break-inside:avoid}
 body.mx-page .tf .mx-body :is(.sh-list>*,.mx-row,.mx-card:not(.mx-list),.mx-f){break-inside:avoid}
 body.mx-page .tf .mx-body>.mx-sec{break-after:avoid}
-body.mx-page .tf .mx-body>:is(.mx-srch,.mx-seg,.v2-net,.mx-ban,.mx-hero,.v2-st,.v2-fp,.mx-k,.pc,.mx-pg,.mx-pager){column-span:all}
+body.mx-page .tf .mx-body>:is(.mx-srch,.mx-seg,.v2-net,.mx-ban,.mx-hero,.v2-st,.v2-rest,.v2-fp,.mx-k,.pc,.mx-pg,.mx-pager),body.mx-page .tf .mx-body>.mx-sec:has(+:is(.v2-st,.v2-rest,.mx-srch,.mx-k,.pc)){column-span:all}
 body.mx-page .tf .mx-body>.mx-k{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
 body.mx-page .tf .pc-card:not(.big){grid-column:auto}
 body.mx-page .tf .mx-body:has(>.v2-st:only-child),body.mx-page .tf.one .mx-body{columns:auto;max-width:720px;margin:0 auto;width:100%}
@@ -91,6 +91,12 @@ body.mx-page .tb.dk .tr .tr-ai{background:transparent}
 
 /* phone screens in columns: the whole screen scrolls down; a fixed height would push a third column off the side */
 body.mx-page .tf>.tm{overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
-body.mx-page .tf>.tm>.mx-body:not(:has(.sl-ms)){flex:1 0 auto;height:auto;max-height:none;min-height:0;overflow:visible}
+body.mx-page .tf>.tm>form:has(>.mx-body){flex:1 0 auto;height:auto;max-height:none;min-height:0;overflow:visible} /* a form around the screen and its foot */
+body.mx-page .tf>.tm>.mx-body,body.mx-page .tf>.tm>form>.mx-body{flex:1 0 auto;height:auto;max-height:none;min-height:0;overflow:visible}
 body.mx-page .tf>.tm>.mx-top{position:sticky;top:0;z-index:6;background:var(--bg);flex:none}
-body.mx-page .tf>.tm>.mx-foot{position:sticky;bottom:0;z-index:6;flex:none}
+body.mx-page .tf>.tm>.mx-foot,body.mx-page .tf>.tm>form>.mx-foot{position:sticky;bottom:0;z-index:6;flex:none}
+/* four figures: two and two, not three and one */
+body.mx-page .tf.sm .mx-body>.mx-k:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+body.mx-page .tb .tr-b div{text-align:left;min-width:0}body.mx-page .tb .tr-b small{margin:2px 0 0}
+/* voice buttons are a finger wide everywhere, the Ask panel included */
+body.mx-page:has(.tb,.tpane) :is(.slv-mic,.slv-talk){min-width:44px;min-height:44px}

@@ -19,6 +19,7 @@ if (CDP_APP_MODE_DEMO === true) {
 }
 require_permission('manage_freight');
 require_once __DIR__ . '/../../views/sl/data/freight.php';
+require_once __DIR__ . '/../../views/sl/data/wh_phone.php'; // sl_wpExScope(): the branch limit of an exception
 $db = new Conexion();
 $actor = (int) $_SESSION['userid'];
 $op = (string) ($_POST['op'] ?? 'create');
@@ -33,7 +34,7 @@ if ($op !== 'bulk_status' && !sl_tableExists('cdb_cargo_exceptions')) {
 }
 $load = function (int $id) {
     $e = sl_row('SELECT * FROM cdb_cargo_exceptions WHERE id = :id', [':id' => $id]);
-    if (!$e) sl_json(['success' => false, 'message' => 'Exception not found'], 404);
+    if (!$e || !sl_wpExScope($e)) sl_json(['success' => false, 'message' => 'Exception not found'], 404);
     return $e;
 };
 $appendNote = function (int $id, string $note) use ($db, $actor) {
@@ -54,9 +55,11 @@ switch ($op) {
         if ($ref === '') $errors['entity_ref'] = 'Tracking, consolidation or voyage number';
         $customer = null;
         if ($ref !== '' && $etype === 'shipment') {
-            $o = sl_row('SELECT order_id, order_no, sender_id FROM cdb_add_order WHERE (order_no = :t OR CONCAT(order_prefix, order_no) = :u) AND is_deleted = 0', [':t' => $ref, ':u' => strtoupper($ref)]);
+            $o = sl_row('SELECT order_id, order_no, sender_id FROM cdb_add_order a WHERE (order_no = :t OR CONCAT(order_prefix, order_no) = :u) AND is_deleted = 0' . sl_opsScope('a'), [':t' => $ref, ':u' => strtoupper($ref)]);
             if (!$o) $errors['entity_ref'] = 'No shipment with this tracking number';
             else { $customer = (int) $o->sender_id; $ref = (string) $o->order_no; }
+        } elseif ($ref !== '' && ($x = sl_wpExTarget((object) ['entity_type' => $etype, 'entity_ref' => $ref])) && !sl_opsInScope($x['row'])) {
+            $errors['entity_ref'] = $etype === 'package' ? 'No package with this tracking number' : 'No consolidation with this number';
         }
         $exp = trim((string) ($_POST['pieces_expected'] ?? '')) === '' ? null : max(0, (int) $_POST['pieces_expected']);
         $arr = trim((string) ($_POST['pieces_arrived'] ?? '')) === '' ? null : max(0, (int) $_POST['pieces_arrived']);
@@ -167,7 +170,7 @@ switch ($op) {
         $office = (int) sl_scalar('SELECT COALESCE(MIN(id),0) FROM cdb_offices');
         $n = 0;
         foreach ($tracks as $t) {
-            if (!sl_row('SELECT order_id FROM cdb_add_order WHERE order_no = :t AND is_deleted = 0', [':t' => $t])) continue;
+            if (!sl_row('SELECT order_id FROM cdb_add_order a WHERE order_no = :t AND is_deleted = 0' . sl_opsScope('a'), [':t' => $t])) continue;
             if (cdp_updateStatusCourierMultiple($t, $status)) {
                 cdp_updateShipTrackingMultiple($t, $status, $comment, $office ?: null, $actor);
                 $n++;

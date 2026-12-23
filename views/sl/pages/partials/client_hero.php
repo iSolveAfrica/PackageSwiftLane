@@ -45,7 +45,7 @@ $yearN = max(1, (int) $d['year']);
       <div><dt>On the way</dt><dd><b><?= sl_num($d['onWay']) ?></b> parcel<?= (int) $d['onWay'] === 1 ? '' : 's' ?></dd></div>
       <div><dt>At the warehouse</dt><dd><b><?= sl_num($d['atWh']) ?></b> received</dd></div>
       <div><dt>Ready for pickup</dt><dd><b class="<?= (int) $d['ready'] ? 'ok' : '' ?>"><?= sl_num($d['ready']) ?></b> waiting for you</dd></div>
-      <?php if ($d['finance']): ?><div><dt>Balance due</dt><dd><b class="<?= $d['dueN'] ? 'bad' : '' ?>"><?= h($d['dueMoney']) ?></b><?= $d['dueN'] ? ' · ' . (int) $d['dueN'] . ' invoice' . ((int) $d['dueN'] === 1 ? '' : 's') . ($d['dueDate'] ? ', due ' . h($d['dueDate']) : '') : '' ?></dd></div><?php endif; ?>
+      <?php if ($d['finance']): ?><div><dt>Balance due</dt><dd><b class="<?= $d['dueN'] ? 'bad' : '' ?>"><?= h($d['dueMoney']) ?></b><?= $d['dueAlso'] !== '' ? ' ' . h($d['dueAlso']) : '' ?><?= $d['dueN'] ? ' · ' . (int) $d['dueN'] . ' invoice' . ((int) $d['dueN'] === 1 ? '' : 's') . ($d['dueDate'] ? ', due ' . h($d['dueDate']) : '') : '' ?></dd></div><?php endif; ?>
     </dl>
   </div>
   <?php if ($actBars): ?>

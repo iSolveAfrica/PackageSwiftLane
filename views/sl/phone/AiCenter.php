@@ -12,7 +12,7 @@ $slPhone['tab'] = 'Menu';
 $slPhone['scripts'][] = 'dataJs/sl/ai_center.js';
 $st = $d['stats'];
 $total = (int) $st['total'];
-$unans = count($st['unanswered']);
+$unans = (int) ($st['unanswered_total'] ?? 0);
 $okPct = $total ? (int) round(($total - $unans) / $total * 100) : 0;
 $ideas = array_values(array_filter($d['ideas'], fn($i) => in_array($i['status'] ?? 'new', ['new', 'planned'], true)));
 $king = cdp_kingName();
@@ -23,7 +23,7 @@ $gee[] = ['cpu', 'AI models and voice', 'Which model does what, and how it sound
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-centres.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-desk.css')) ?>">
-<?= sl_phoneTop('AI automation center', $d['providerLabel'] . ' · ' . ($d['configured'] ? 'on' : 'off'), ['back' => 'menu.php'], sl_deskMore($d['canManage'] ? [['icon' => 'cog', 'label' => 'Provider settings', 'sub' => 'On the full website', 'href' => 'ai_center.php?view=web#settings']] : [])) ?>
+<?= sl_phoneTop(cdp_kingName() . ' centre', $d['providerLabel'] . ' · ' . ($d['configured'] ? 'on' : 'off'), ['back' => 'menu.php'], sl_deskMore($d['canManage'] ? [['icon' => 'cog', 'label' => 'Provider settings', 'sub' => 'On the full website', 'href' => 'ai_center.php?view=web#settings']] : [])) ?>
 <main class="mx-body">
 <?php if (!$d['configured']): ?>
 <div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><b>Provider not configured.</b> <?= $d['hasKey'] ? 'A key is saved but the assistant is switched off.' : 'No API key is saved.' ?> Nothing here calls a model until a super admin sets it up on the website.</span></div>

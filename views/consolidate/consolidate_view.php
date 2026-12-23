@@ -276,10 +276,10 @@ if ($row_order->status_invoice == 1) {
 
                                                     <?php if ($user->cdp_hasPermission('print_consolidate') && !cdp_roleIsClient((int) $userData->userlevel)) { ?>
                                                         <a class="dropdown-item" href="consolidate_parking_list.php?id=<?php echo (int) $row_order->consolidate_id; ?>" target="_blank">
-                                                            <i class="ti-export"></i>&nbsp;Export Parking List (PDF)
+                                                            <i class="ti-export"></i>&nbsp;Export Packing List (PDF)
                                                         </a>
                                                         <a class="dropdown-item" href="consolidate_parking_list_excel.php?id=<?php echo (int) $row_order->consolidate_id; ?>">
-                                                            <i class="ti-export"></i>&nbsp;Export Parking List (Excel)
+                                                            <i class="ti-export"></i>&nbsp;Export Packing List (Excel)
                                                         </a>
                                                     <?php } ?>
 

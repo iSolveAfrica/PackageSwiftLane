@@ -47,7 +47,7 @@ foreach ($riders as $rid => $r) {
     $veh = $f ? ucfirst((string) ($f['vehicle_type'] ?? '')) : '';
     $next = $f['next_stop']['label'] ?? '';
     $nextEta = !empty($f['next_eta']) ? date('H:i', strtotime($f['next_eta'])) : '';
-    $sub = array_filter([$veh, count($jobs) . ' job' . (count($jobs) === 1 ? '' : 's'), $late ? count($late) . ' late' : ($next !== '' ? 'next stop ' . $next . ($nextEta !== '' ? ' · ' . $nextEta : '') : '')]);
+    $sub = array_filter([$veh, (int) $r['n'] . ' job' . ((int) $r['n'] === 1 ? '' : 's'), $late ? count($late) . ' late' : ($next !== '' ? 'next stop ' . $next . ($nextEta !== '' ? ' · ' . $nextEta : '') : '')]);
     $rows[] = ['id' => $rid, 'name' => $r['name'] ?: 'Rider #' . $rid, 'ini' => sl_initials($r['name'] ?: '?'), 'color' => $st[0] === 'Offline' ? '#A9A8A2' : $colors[$i++ % 6], 'sub' => implode(' · ', $sub), 'st' => $st,
         'bat' => $f['battery'] ?? null, 'ping' => $ping ? sl_ago($ping) : '', 'pos' => $f['pos'] ?? null, 'jobs' => $jobs, 'phone' => $byRider[$rid]['phone'] ?? ''];
 }

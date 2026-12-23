@@ -25,6 +25,7 @@ require_once("../../loader.php");
 require_once(__DIR__ . '/../../helpers/finance_switch.php');
 cdp_financeGuardAjax(); // financial module switched off
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
+require_once(__DIR__ . '/../../helpers/report_access.php');
 require_once(__DIR__ . '/../../helpers/querys.php');
 require_once(__DIR__ . '/../../helpers/fs_reports.php');
 require_login();
@@ -34,6 +35,7 @@ $db = new Conexion;
 $user = new User;
 $core = new Core;
 $userData = $user->cdp_getUserData();
+cdp_reportMoneyGuard($user);
 
 $range = cdp_sanitize($_REQUEST['range']);
 $agency_courier = intval($_REQUEST['agency_courier']);

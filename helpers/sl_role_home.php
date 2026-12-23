@@ -606,7 +606,8 @@ function sl_roleHome($user, $userData, array $d = [], array $ph = []): array
             $wa = sl_rhHas('cdb_comm_threads') ? (int) sl_rhVal("SELECT COUNT(*) FROM cdb_comm_threads WHERE status = 'open'") : null;
             $K('message', 'WhatsApp waiting', $wa === null ? '—' : sl_num($wa), $wa === null ? 'WhatsApp inbox not set up' : 'chats handed to the team', $wa ? 'warn' : '', $wa !== null ? sl_rhSpark('SELECT DATE(created_at) AS d, COUNT(*) AS n FROM cdb_comm_threads WHERE created_at >= :from GROUP BY DATE(created_at)') : []);
             $fr = $cs && sl_rhHas('cdb_cs_messages') ? sl_rhRow("SELECT AVG(TIMESTAMPDIFF(MINUTE, t.created_at, m.first)) AS mins FROM cdb_cs_tickets t JOIN (SELECT ticket_id, MIN(created_at) first FROM cdb_cs_messages WHERE visibility = 'public' AND author_type <> 'customer' GROUP BY ticket_id) m ON m.ticket_id = t.id WHERE t.created_at >= CURDATE() - INTERVAL 7 DAY") : null;
-            $K('clock', 'First reply', $fr && $fr->mins !== null ? round((float) $fr->mins) . ' min' : '—', $fr && $fr->mins !== null ? 'average · 7 days' : 'no replies measured yet', '');
+            require_once CDP_ROOT . '/views/sl/data/support.php'; // sl_csMinutes()
+            $K('clock', 'First reply', $fr && $fr->mins !== null ? sl_csMinutes($fr->mins) : '—', $fr && $fr->mins !== null ? 'average · 7 days' : 'no replies measured yet', '');
             $csat = $cs ? (float) sl_rhVal('SELECT AVG(csat_score) FROM cdb_cs_tickets WHERE csat_score IS NOT NULL AND created_at >= CURDATE() - INTERVAL 30 DAY', [], 0) : 0;
             $K('star', 'Happy', $csat > 0 ? round($csat / 5 * 100) . '%' : '—', $csat > 0 ? 'CSAT · 30 days' : 'no ratings yet', $csat >= 4 ? 'up' : '');
             if ($cs && (int) ($t->n ?? 0)) {

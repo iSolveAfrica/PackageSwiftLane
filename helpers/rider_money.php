@@ -129,7 +129,7 @@ function sl_rmTrips(int $riderId, string $from, string $to): array
             'fee' => (float) $x['f']['fee'], 'share' => (float) $x['f']['rider'], 'pct' => (float) $x['f']['pct'], 'km' => null, 'started' => ''];
     }
     usort($trips, fn($a, $b) => strcmp($b['at'], $a['at']));
-    return ['trips' => $trips, 'failed' => (int) ($s['failed'] ?? 0), 'open' => (int) ($s['open'] ?? 0), 'pct' => (float) ($s['pct'] ?? 0), 'skipped' => $skipped, 'skippedAt' => $skippedAt];
+    return ['trips' => $trips, 'failed' => (int) ($s['failed'] ?? 0), 'open' => (int) ($s['left'] ?? 0), 'pct' => (float) ($s['pct'] ?? 0), 'skipped' => $skipped, 'skippedAt' => $skippedAt];
 }
 
 /**

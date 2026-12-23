@@ -11,4 +11,4 @@ if (!cdp_aiCanManage($user) && !cdp_aiCanSeeInsights($user)) {
     exit;
 }
 require_once 'views/sl/data/ai.php';
-sl_render('AiCenter', ['id' => 'aicenter', 'title' => 'AI centre', 'board' => 'AiCenter', 'wide' => true, 'scripts' => ['dataJs/sl/ai_center.js']], sl_aiCenterData($user, $core));
+sl_render('AiCenter', ['id' => 'aicenter', 'title' => cdp_kingName(), 'board' => 'AiCenter', 'wide' => true, 'scripts' => ['dataJs/sl/ai_center.js']], sl_aiCenterData($user, $core));

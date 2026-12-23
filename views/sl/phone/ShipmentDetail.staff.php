@@ -42,7 +42,7 @@ include __DIR__ . '/_ship_detail.php';
 </section>
 <?php if ($d['files']): ?>
 <?= sl_mxSec('Photos and files') ?>
-<section class="mx-ph"><?php foreach (array_slice($d['files'], 0, 6) as $f): ?><a href="<?= h($f['url']) ?>" target="_blank" rel="noopener"><span><?php if ($f['img']): ?><img src="<?= h($f['url']) ?>" alt="" loading="lazy"><?php else: ?><i class="ic i-file" aria-hidden="true"></i><?php endif; ?></span><small><?= h($f['name']) ?></small></a><?php endforeach; ?></section>
+<section class="mx-ph"><?php foreach (array_slice($d['files'], 0, 6) as $f): ?><a href="<?= h(preg_match('#^(?:https?:|/)#i', (string) $f['url']) ? $f['url'] : cdp_asset($f['url'])) ?>" target="_blank" rel="noopener"><span><?php if ($f['img']): ?><img src="<?= h(preg_match('#^(?:https?:|/)#i', (string) $f['url']) ? $f['url'] : cdp_asset($f['url'])) ?>" alt="" loading="lazy"><?php else: ?><i class="ic i-file" aria-hidden="true"></i><?php endif; ?></span><small><?= h($f['name']) ?></small></a><?php endforeach; ?></section>
 <?php endif; ?>
 </main>
 <?php include __DIR__ . '/_ship_sheets.php'; ?>

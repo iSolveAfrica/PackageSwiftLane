@@ -2680,7 +2680,7 @@ if (!function_exists('cdp_csInboxViews')) {
         $clock = cdp_csSlaClock($t);
         return [
             'id' => (int) $t->id, 'ref' => (string) $t->public_ref, 'subject' => (string) $t->subject,
-            'customer' => (string) ($t->contact_name ?: 'No account'), 'customer_email' => (string) $t->contact_email,
+            'customer' => (string) ($t->contact_name ?: (cdp_csUserName($t->customer_id) ?: 'No account')), 'customer_email' => (string) $t->contact_email,
             'customer_id' => (int) $t->customer_id, 'locker' => (string) ($t->locker ?? ''),
             'preview' => cdp_csClip($t->preview ?? '', 110), 'awaiting_us' => ($t->last_author ?? '') === 'customer',
             'status' => (string) $t->status, 'priority' => (string) $t->priority, 'category' => (string) $t->category,
@@ -2689,7 +2689,8 @@ if (!function_exists('cdp_csInboxViews')) {
             'assignee' => cdp_csUserName($t->assignee_id), 'assignee_id' => (int) $t->assignee_id,
             'tags' => $t->tags ? explode(',', $t->tags) : [], 'link_ref' => (string) ($t->link_ref ?? ''),
             'is_internal' => (int) $t->is_internal === 1, 'disposition' => (string) $t->disposition,
-            'sla' => $clock['resolve']['state'] === 'met' ? $clock['first'] : $clock['resolve'],
+            // the first-reply clock runs until somebody has replied
+            'sla' => $clock['resolve']['state'] === 'met' || ($clock['first']['due'] !== '' && $clock['first']['met_at'] === '') ? $clock['first'] : $clock['resolve'],
             'sla_first' => $clock['first'], 'sla_resolve' => $clock['resolve'],
             'last_activity_at' => (string) $t->last_activity_at, 'created_at' => (string) $t->created_at, 'version' => (int) $t->version,
         ];

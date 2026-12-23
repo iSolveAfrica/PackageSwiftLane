@@ -76,7 +76,7 @@
       .replace(/^\s*\|.*\|\s*$/gm, function (row) { return /^\s*\|?\s*:?-{2,}/.test(row) ? '' : row.replace(/\|/g, ', ').replace(/\s+,/g, ',').trim() + '.'; })
       .replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
       .replace(/[*_`#>]+/g, '').replace(/^\s*[-•]\s+/gm, '').replace(/https?:\/\/\S+/g, 'the link on screen')
-      .replace(/\bGHS\b/g, 'cedis').replace(/\bkg\b/g, 'kilograms').replace(/\blbs\b/g, 'pounds').replace(/\bMr\. GEE\b/g, 'Mister Gee')
+      .replace(/\bGHS\b/g, 'cedis').replace(/\bkg\b/g, 'kilograms').replace(/\blbs?\b/g, 'pounds').replace(/\bMr\. GEE\b/g, 'Mister Gee')
       .replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim();
     LEX.forEach(function (x) { t = t.replace(x[0], function (m, pre) { return pre + x[1]; }); }); // pronunciations taught in the AI centre
     return t;

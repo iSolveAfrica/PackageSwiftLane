@@ -17,7 +17,7 @@ $here = count(array_filter($d['cov'], fn($c) => $c['here']));
 <?php
 $aiNewIdeas = count(array_filter($d['ideas'], fn($i) => ($i['status'] ?? '') === 'new'));
 $aiKn = count(array_filter($d['knowledge'], fn($k) => !empty($k['active'])));
-$aiUn = count((array) ($st['unanswered'] ?? []));
+$aiUn = (int) ($st['unanswered_total'] ?? 0);
 $aiVoiceEngine = sl_voiceTtsEngine(); $aiVoiceServer = $aiVoiceEngine !== '';
 $aiEngineLabel = ['openai' => 'OpenAI', 'elevenlabs' => 'ElevenLabs', '' => 'browser'];
 $aiTabs = ['overview' => ['Overview', 'i-gauge', 0], 'settings' => ['Settings & voice', 'i-sliders', 0], 'knowledge' => ['Knowledge', 'i-book', $aiKn], 'questions' => ['Questions & ideas', 'i-message', $aiNewIdeas], 'usage' => ['Usage', 'i-chart', 0], 'features' => ['Features', 'i-grid', count($d['cov'])]];

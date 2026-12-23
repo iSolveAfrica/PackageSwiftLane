@@ -24,11 +24,11 @@ function sl_phRange(): array
 function sl_phReportStats(array $rep, string $from, string $to): ?array
 {
     $map = [
-        'Air shipments' => ['cdb_add_order', 'order_date', 'a.is_deleted = 0 AND a.is_pickup = 0', 'Shipments', 'i-plane'],
+        'Air shipments' => ['cdb_add_order', 'order_date', 'a.is_deleted = 0 AND a.status_courier <> 14', 'Shipments', 'i-plane'],
         'Pickups' => ['cdb_add_order', 'order_date', 'a.is_deleted = 0 AND a.is_pickup = 1', 'Pickups', 'i-truck'],
         'Registered packages' => ['cdb_customers_packages', 'order_date', '1=1', 'Packages', 'i-box'],
-        'Air consolidations' => ['cdb_consolidate', 'c_date', '1=1', 'Consolidations', 'i-layers'],
-        'Sea consolidations' => ['cdb_consolidate_packages', 'c_date', '1=1', 'Consolidations', 'i-layers'],
+        'Air consolidations' => ['cdb_consolidate', 'c_date', 'a.status_courier <> 14', 'Consolidations', 'i-layers'],
+        'Sea consolidations' => ['cdb_consolidate_packages', 'c_date', 'a.status_courier <> 14', 'Consolidations', 'i-layers'],
     ];
     if (!isset($map[$rep['group']])) {
         return null;
@@ -42,13 +42,17 @@ function sl_phReportStats(array $rep, string $from, string $to): ?array
     if ((in_array('agency', $p, true) || in_array('agency_courier', $p, true)) && $int('agency') > 0) { $where .= ' AND a.agency = :ag'; $b[':ag'] = $int('agency'); }
     if (in_array('customer_id', $p, true) && $int('customer_id') > 0) { $where .= ' AND a.sender_id = :cu'; $b[':cu'] = $int('customer_id'); }
     if (in_array('employee_id', $p, true) && !empty($rep['drivers']) && $int('employee_id') > 0) { $where .= ' AND a.driver_id = :dr'; $b[':dr'] = $int('employee_id'); }
-    if ($table === 'cdb_add_order' && function_exists('sl_navAgencyWhere')) {
+    if (in_array('employee_id', $p, true) && empty($rep['drivers']) && $int('employee_id') > 0) { $where .= ' AND a.user_id = :em'; $b[':em'] = $int('employee_id'); }
+    if (in_array('method', $p, true) && $int('method') > 0) { $where .= ' AND a.order_payment_method = :pm'; $b[':pm'] = $int('method'); }
+    if (function_exists('sl_navAgencyWhere')) {
         $where .= ' ' . sl_navAgencyWhere('a');
     }
-    $tot = sl_row("SELECT COUNT(*) n, COALESCE(SUM(a.total_weight), 0) w FROM $table a WHERE $where", $b);
+    // the report tables leave out rows whose status does not exist, so the figures do too
+    $table .= ' a INNER JOIN cdb_styles s ON s.id = a.status_courier';
+    $tot = sl_row("SELECT COUNT(*) n, COALESCE(SUM(a.total_weight), 0) w FROM $table WHERE $where", $b);
     $days = [];
     $kg = []; // weight per day
-    foreach (sl_rows("SELECT DATE(a.$col) d, COUNT(*) n, COALESCE(SUM(a.total_weight), 0) w FROM $table a WHERE $where GROUP BY DATE(a.$col)", $b) as $r) {
+    foreach (sl_rows("SELECT DATE(a.$col) d, COUNT(*) n, COALESCE(SUM(a.total_weight), 0) w FROM $table WHERE $where GROUP BY DATE(a.$col)", $b) as $r) {
         $days[$r->d] = (int) $r->n;
         $kg[$r->d] = (float) $r->w;
     }

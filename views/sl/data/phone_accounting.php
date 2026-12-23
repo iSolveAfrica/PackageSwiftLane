@@ -16,10 +16,10 @@ function sl_phAcc($minor, bool $compact = false): string
     return $neg . 'GH₵' . number_format($a, $compact ? 0 : 2);
 }
 
-/** Percent change text between two minor amounts: "+11% vs Oct" or ''. */
-function sl_phAccDelta(int $now, int $before, string $label): string
+/** Percent change text between two minor amounts: "+11% vs Oct" or ''. $first: nothing was posted before this month. */
+function sl_phAccDelta(int $now, int $before, string $label, bool $first = false): string
 {
-    if ($before === 0) return $now ? 'first month with figures' : '';
+    if ($before === 0) return $now && $first ? 'first month with figures' : '';
     $pct = (int) round(($now - $before) / abs($before) * 100);
     return ($pct >= 0 ? '+' : '') . $pct . '% vs ' . $label;
 }
@@ -32,6 +32,8 @@ function sl_phoneAccOverview(SwiftAccounting $s, array $dash, string $from, stri
     $cur = $n ? $trend[$n - 1] : ['income' => 0, 'expense' => 0];
     $prev = $n > 1 ? $trend[$n - 2] : ['income' => 0, 'expense' => 0, 'month' => ''];
     $prevLabel = $n > 1 ? date('M', strtotime($prev['month'] . '-01')) : 'last month';
+    // figures posted before the latest month, also outside the chosen period
+    $old = $s->query("SELECT COALESCE(SUM(a.type='income'),0) income, COALESCE(SUM(a.type='expense'),0) expense FROM cdb_acc_journals j JOIN cdb_acc_lines l ON l.journal_id=j.id JOIN cdb_acc_accounts a ON a.id=l.account_id WHERE j.status='posted' AND j.entry_date<?", [($cur['month'] ?? substr($to, 0, 7)) . '-01'])->fetch(PDO::FETCH_ASSOC);
     $profit = (int) $dash['income'] - (int) $dash['expense'];
     $margin = (int) $dash['income'] > 0 ? (int) round($profit / (int) $dash['income'] * 100) : 0;
     $bars = [];
@@ -55,12 +57,12 @@ function sl_phoneAccOverview(SwiftAccounting $s, array $dash, string $from, stri
     $unmatchedBank = $s->query("SELECT a.name, COUNT(*) n FROM cdb_acc_bank_lines b JOIN cdb_acc_accounts a ON a.id=b.account_id WHERE b.state='unmatched' GROUP BY a.id ORDER BY n DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
     $draftJ = $s->query("SELECT description FROM cdb_acc_journals WHERE status='draft' ORDER BY id DESC LIMIT 1")->fetchColumn();
     return ['income' => (int) $dash['income'], 'expense' => (int) $dash['expense'], 'profit' => $profit, 'margin' => $margin,
-        'incomeDelta' => sl_phAccDelta((int) $cur['income'], (int) $prev['income'], $prevLabel), 'expenseDelta' => sl_phAccDelta((int) $cur['expense'], (int) $prev['expense'], $prevLabel),
+        'incomeDelta' => sl_phAccDelta((int) $cur['income'], (int) $prev['income'], $prevLabel, !(int) $old['income']), 'expenseDelta' => sl_phAccDelta((int) $cur['expense'], (int) $prev['expense'], $prevLabel, !(int) $old['expense']),
         'cash' => (int) $dash['cash'], 'banks' => $banks, 'owed' => acc_minor($dash['live']['owing'] ?? 0), 'payable' => (int) $dash['payable'],
         'bars' => $bars, 'sparkIncome' => $spark('income'), 'sparkExpense' => $spark('expense'), 'sparkCash' => $spark('cash_in'),
         'pendingSync' => (int) $s->query('SELECT COUNT(*) FROM cdb_acc_sync_queue')->fetchColumn(), 'unmatched' => (int) $dash['unmatched'], 'unmatchedBank' => $unmatchedBank ?: null,
         'overdueBills' => $overdueBills ?: ['n' => 0, 'v' => 0, 'party' => ''], 'drafts' => (int) $dash['drafts'], 'draftText' => (string) ($draftJ ?: ''),
-        'period' => sl_date($from, 'j') . '–' . sl_date($to, 'j M Y')];
+        'period' => sl_date($from, substr($from, 0, 7) === substr($to, 0, 7) ? 'j' : (substr($from, 0, 4) === substr($to, 0, 4) ? 'j M' : 'j M Y')) . '–' . sl_date($to, 'j M Y')];
 }
 
 /** Banking: accounts, the latest statement with its matching progress, suggested / unmatched lines, rules. */
@@ -89,7 +91,7 @@ function sl_phoneAccExpenses(SwiftAccounting $s, array $dash, string $from, stri
     $docs = fn(string $kind, int $limit) => $s->query('SELECT d.*, a.name account FROM cdb_acc_documents d JOIN cdb_acc_accounts a ON a.id=d.expense_account WHERE d.kind=? ORDER BY d.document_date DESC, d.id DESC LIMIT ' . $limit, [$kind])->fetchAll(PDO::FETCH_ASSOC);
     $expenses = $docs('expense', 8);
     $bills = $docs('bill', 8);
-    $billable = $s->query("SELECT r.*, d.description, d.amount, d.party, CONCAT(u.fname,' ',u.lname) customer, u.locker FROM cdb_acc_rebill r JOIN cdb_acc_documents d ON d.id=r.document_id LEFT JOIN cdb_users u ON u.id=r.customer_id WHERE r.status='eligible' ORDER BY r.marked_at DESC LIMIT 8")->fetchAll(PDO::FETCH_ASSOC);
+    $billable = $s->query("SELECT r.*, d.description, d.amount, d.party, CONCAT(u.fname,' ',u.lname) customer, u.locker FROM cdb_acc_rebill r JOIN cdb_acc_documents d ON d.id=r.document_id LEFT JOIN cdb_users u ON u.id=r.customer_id WHERE r.status='eligible' AND d.status='posted' ORDER BY r.marked_at DESC LIMIT 8")->fetchAll(PDO::FETCH_ASSOC);
     $billableIds = array_map(fn($r) => (int) $r['document_id'], $billable);
     $bill = $s->query("SELECT COUNT(*) n, COALESCE(SUM(amount-paid),0) v FROM cdb_acc_documents WHERE kind='bill' AND status='posted' AND amount>paid")->fetch(PDO::FETCH_ASSOC);
     $cats = array_slice((array) $dash['categories'], 0, 5);

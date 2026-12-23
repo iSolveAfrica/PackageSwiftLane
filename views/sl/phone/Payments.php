@@ -6,7 +6,9 @@
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 require_once __DIR__ . '/_desk.php';
-$slPhone['nav'] = 'staff';
+$own = $d['own']; // a customer: only their own payments
+$money = $d['money']; // company totals and amounts
+$slPhone['nav'] = $own ? 'customer' : 'staff';
 $slPhone['tab'] = 'Menu';
 $k = array_column($d['kpi'], null, 'label');
 // On and off per gateway, for people who may manage connections: the same switch as api_connections.php.
@@ -18,7 +20,7 @@ if ($user->cdp_hasPermission('manage_api_settings')) {
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-centres.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-desk.css')) ?>">
-<?= sl_phoneTop('Payment gateways', $d['rangeLabel'], ['back' => 'menu.php'], sl_deskMore($d['canRecord'] ? [['icon' => 'plus', 'label' => 'Record a payment', 'href' => sl_route('RecordPayment')]] : [])) ?>
+<?= sl_phoneTop($own ? 'Your payments' : ($money ? 'Payment gateways' : 'Payments'), $d['rangeLabel'], ['back' => $own ? 'customer_menu.php' : 'menu.php'], sl_deskMore($d['canRecord'] ? [['icon' => 'plus', 'label' => 'Record a payment', 'href' => sl_route('RecordPayment')]] : [])) ?>
 <main class="mx-body">
 <div class="mx-seg" role="tablist" aria-label="Period">
 <?php foreach ($d['ranges'] as $r): ?>  <a role="tab" aria-selected="<?= $r['cls'] === 'on' ? 'true' : 'false' ?>" class="<?= h($r['cls']) ?>" href="<?= h(sl_url(['range' => $r['f'], 'page' => null])) ?>"><?= h($r['label']) ?></a>
@@ -31,6 +33,7 @@ if ($user->cdp_hasPermission('manage_api_settings')) {
 <?php endforeach; ?>
 </section>
 <?php endif; ?>
+<?php if ($money): ?>
 <?= sl_mxSec('By gateway', sl_deskPage('apis') !== '' ? 'Set up' : '', sl_deskPage('apis')) ?>
 <?php if ($d['gateways']): ?>
 <section class="mx-card mx-list pc-wrap">
@@ -49,17 +52,25 @@ if ($user->cdp_hasPermission('manage_api_settings')) {
   <div><span><i class="ic ic-sm i-card" aria-hidden="true"></i> Last payout</span><b><?= h($s['date']) ?> · <?= h($s['net']) ?></b></div>
 <?php endif; ?>
 </section>
+<?php elseif ($own): ?>
+<section class="mx-card mx-kv">
+<?php foreach ($d['kpi'] as $x): ?>
+  <div><span><?= h($x['label']) ?></span><b><?= h($x['value']) ?></b></div>
+<?php endforeach; ?>
+</section>
+<?php endif; ?>
 <?= sl_mxSec('Latest payments') ?>
-<form method="get"><input type="hidden" name="range" value="<?= h($_GET['range'] ?? '30d') ?>"><input type="hidden" name="filter" value="<?= h($d['filter']) ?>"><div class="mx-srch"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q']) ?>" aria-label="Search payments" placeholder="Reference, customer or package" autocomplete="off"></label></div></form>
+<form method="get"><input type="hidden" name="range" value="<?= h($_GET['range'] ?? '30d') ?>"><input type="hidden" name="filter" value="<?= h($d['filter']) ?>"><div class="mx-srch"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q']) ?>" aria-label="Search payments" placeholder="<?= $own ? 'Reference or package' : 'Reference, customer or package' ?>" autocomplete="off"></label></div></form>
 <?php if ($d['rows']): ?>
 <section class="mx-card mx-list">
 <?php foreach ($d['rows'] as $r): ?>
-<a class="mx-row" href="<?= h($r['sender'] ? sl_route('CustomerProfile', ['id' => $r['sender']]) : $r['pkgHref']) ?>"><span class="mx-ava"><?= h($r['ini']) ?></span><span class="mx-rm"><b><?= h($r['name']) ?></b><small><?= h(implode(' · ', array_filter([$r['pkg'], $r['method'], $r['at']]))) ?></small></span><span class="mx-rr"><b><?= h($r['amt']) ?></b><span class="sl-pill <?= h($r['cls']) ?>"><?= h($r['st']) ?></span></span></a>
+<?php $u = $own ? '' : ($r['sender'] ? sl_route('CustomerProfile', ['id' => $r['sender']]) : $r['pkgHref']); ?>
+<<?= $u !== '' ? 'a href="' . h($u) . '"' : 'div' ?> class="mx-row"><span class="mx-ava"><?= h($r['ini']) ?></span><span class="mx-rm"><b><?= h($r['name']) ?></b><small><?= h(implode(' · ', array_filter([$r['pkg'] === '—' ? '' : $r['pkg'], $r['method'], $r['at']]))) ?></small></span><span class="mx-rr"><?php if ($r['amt'] !== ''): ?><b><?= h($r['amt']) ?></b><?php endif; ?><span class="sl-pill <?= h($r['cls']) ?>"><?= h($r['st']) ?></span></span></<?= $u !== '' ? 'a' : 'div' ?>>
 <?php endforeach; ?>
 </section>
 <?php if ($d['count'] > $d['page'] * $d['per']): ?><div class="pc-more"><a href="<?= h(sl_url(['page' => $d['page'] + 1])) ?>">Show more payments</a></div><?php endif; ?>
 <?php else: ?>
-<?= sl_mxEmpty('receipt', 'No payments found', $d['q'] !== '' ? 'Nothing matches “' . $d['q'] . '”.' : 'Payments received in this period appear here.') ?>
+<?= sl_mxEmpty('receipt', 'No payments found', $d['q'] !== '' ? 'Nothing matches “' . $d['q'] . '”.' : ($own ? 'Payments you made in this period appear here.' : 'Payments received in this period appear here.')) ?>
 <?php endif; ?>
 <?php if ($d['canRecord']): ?><div class="mx-btns"><a class="mx-btn" href="<?= h(sl_route('RecordPayment')) ?>">Record a payment</a></div><?php endif; ?>
 </main>

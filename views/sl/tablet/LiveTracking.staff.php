@@ -18,10 +18,10 @@ $items = $tc['items'];
 $riders = [];
 if ($user->cdp_hasPermission('view_user_list')) {
     require_once CDP_ROOT . '/views/sl/data/riders.php';
-    foreach (sl_rdStats(date('Y-m-d'), date('Y-m-d')) as $rid => $s) if ($s['assigned'] && (int) $s['rider']->active) $riders[] = ['id' => $rid] + $s;
+    foreach (sl_rdStats(date('Y-m-d'), date('Y-m-d')) as $rid => $s) if (($s = sl_rdProgress($s))['assigned'] && (int) $s['rider']->active) $riders[] = ['id' => $rid] + $s;
     usort($riders, fn($a, $b) => $b['open'] <=> $a['open']);
 }
-$out = count(array_filter($riders, fn($r) => $r['open'] > 0));
+$out = count(array_filter($riders, fn($r) => $r['road'] > 0));
 $air = ($t['air'] ?? 0) + ($t['air_con'] ?? 0); $sea = ($t['sea'] ?? 0) + ($t['sea_con'] ?? 0); $con = ($t['air_con'] ?? 0) + ($t['sea_con'] ?? 0);
 $chips = ['all' => ['All', $air + $sea]] + ($air ? ['air' => ['Air', $air]] : []) + ($sea ? ['sea' => ['Sea', $sea]] : []) + ($con ? ['con' => ['Loads', $con]] : []) + ['late' => ['Late', null], 'ready' => ['Ready', null], 'done' => ['Delivered', null]];
 $sel = (string) ($_GET['sel'] ?? '');
@@ -38,7 +38,7 @@ if ($user->cdp_hasPermission('view_user_list')) $more[] = ['icon' => 'wheel', 'l
 if ($user->cdp_hasPermission('track_shipment')) $more[] = ['icon' => 'plane', 'label' => 'Air control tower', 'href' => sl_route('AirShipments', ['panel' => 'tower'])];
 $more[] = ['icon' => 'search', 'label' => 'Find a parcel, load or customer', 'href' => sl_route('LockerSearch')];
 sl_phoneSheet('more', 'More actions', implode('', array_map('sl_phoneSheetRow', $more)));
-if ($riders) sl_phoneSheet('riders', 'Riders today', implode('', array_map(fn($r) => '<a class="lr" href="' . h(sl_route('RiderDetail', ['id' => $r['id']])) . '" data-tb-pane><span class="av" aria-hidden="true">' . h(sl_initials($r['rider']->name)) . '</span><span class="tx"><b>' . h($r['rider']->name) . '</b><small>' . (int) $r['done'] . ' of ' . (int) $r['assigned'] . ' done' . ($r['failed'] ? ', ' . (int) $r['failed'] . ' failed' : '') . '</small></span><span class="rt"><span class="sl-pill ' . ($r['open'] ? 'transit' : 'delivered') . '">' . ($r['open'] ? 'On the road' : 'Done') . '</span></span></a>', $riders)));
+if ($riders) sl_phoneSheet('riders', 'Riders today', implode('', array_map(fn($r) => '<a class="lr" href="' . h(sl_route('RiderDetail', ['id' => $r['id']])) . '" data-tb-pane><span class="av" aria-hidden="true">' . h(sl_initials($r['rider']->name)) . '</span><span class="tx"><b>' . h($r['rider']->name) . '</b><small>' . (int) $r['done'] . ' of ' . (int) $r['assigned'] . ' done' . ($r['failed'] ? ', ' . (int) $r['failed'] . ' failed' : '') . '</small></span><span class="rt"><span class="sl-pill ' . ($r['road'] ? 'transit' : ($r['open'] ? 'pending' : 'delivered')) . '">' . ($r['road'] ? 'On route' : ($r['open'] ? 'Busy' : 'Done')) . '</span></span></a>', $riders)));
 $scan = $user->cdp_hasPermission(['package_intake', 'add_package']) && is_file(CDP_ROOT . '/scan.php') ? '<a class="tbtn" href="scan.php"><i class="ic i-scan" aria-hidden="true"></i>Scan</a>' : '';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/tablet/ship.css')) ?>">
@@ -49,7 +49,7 @@ $scan = $user->cdp_hasPermission(['package_intake', 'add_package']) && is_file(C
 <nav class="chips" aria-label="Show"><?php foreach ($chips as $k => [$l, $n]): ?><a class="<?= $k === $d['filter'] ? 'on' : '' ?>" href="<?= h(sl_url(['f' => $k === 'all' ? null : $k, 'sel' => null, 'n' => null, 'tab' => null])) ?>" data-tb-swap<?= $k === $d['filter'] ? ' aria-current="true"' : '' ?>><?= h($l) ?><?= $n !== null ? '<b>' . sl_num($n) . '</b>' : '' ?></a><?php endforeach; ?></nav></div>
 <div class="rows" data-tb-scroll="rows">
 <?php foreach ($items as $i): $on = $i['key'] === $sel; ?>
-<a class="lr<?= $on ? ' on' : '' ?>"<?= $on ? ' aria-current="true"' : '' ?> href="<?= h(sl_url(['sel' => $i['key'], 'tab' => null])) ?>" data-tb-swap><span class="gi<?= $i['late'] ? ' red' : ($i['arrived'] ? ' green' : ($i['mode'] === 'sea' ? ' blue' : '')) ?>"><i class="ic i-<?= $icon($i) ?>" aria-hidden="true"></i></span><span class="tx"><b><?= h($i['kind'] === 'consolidation' ? $i['code'] : $i['customer']) ?></b><small<?= $i['kind'] === 'consolidation' ? '' : ' class="mono"' ?>><?= h($i['kind'] === 'consolidation' ? $i['customer'] : $i['code']) ?></small></span><span class="rt"><span class="sl-pill <?= $i['late'] ? 'overdue' : h($i['cls']) ?>"><?= $i['late'] ? 'Late' : h($i['kind'] === 'consolidation' && stripos($i['st'], 'consolid') === 0 ? 'Loading' : sl_eSt($i['st'])) ?></span><?= $i['eta'] !== 'Not set' ? h(sl_date($i['eta'], 'j M')) : '' ?></span></a>
+<a class="lr<?= $on ? ' on' : '' ?>"<?= $on ? ' aria-current="true"' : '' ?> href="<?= h(sl_url(['sel' => $i['key'], 'tab' => null])) ?>" data-tb-swap><span class="gi<?= $i['late'] ? ' red' : ($i['arrived'] ? ' green' : ($i['mode'] === 'sea' ? ' blue' : '')) ?>"><i class="ic i-<?= $icon($i) ?>" aria-hidden="true"></i></span><span class="tx"><b><?= h($i['kind'] === 'consolidation' ? $i['code'] : $i['customer']) ?></b><small<?= $i['kind'] === 'consolidation' ? '' : ' class="mono"' ?>><?= h($i['kind'] === 'consolidation' ? $i['customer'] : $i['code']) ?></small></span><span class="rt"><span class="sl-pill <?= h($i['cls']) ?>"><?= h($i['kind'] === 'consolidation' && stripos($i['st'], 'consolid') === 0 ? 'Loading' : sl_eSt($i['st'])) ?></span><?= $i['late'] ? '<span class="dn">Late, ' . h(sl_date($i['eta'], 'j M')) . '</span>' : ($i['eta'] !== 'Not set' ? h(sl_date($i['eta'], 'j M')) : '') ?></span></a>
 <?php endforeach; ?>
 <?php if (!$items): ?><div class="none"><i class="ic i-route" aria-hidden="true"></i><b><?= $d['q'] !== '' ? 'Nothing matches' : 'Nothing here now' ?></b><?php if ($d['q'] !== '' || $d['filter'] !== 'all'): ?><a class="tbtn" href="<?= h(sl_route('LiveTracking')) ?>" data-tb-swap>Show all</a><?php endif; ?></div><?php endif; ?>
 </div>

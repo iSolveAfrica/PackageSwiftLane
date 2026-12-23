@@ -12,7 +12,7 @@ $self = basename((string) $_SERVER['SCRIPT_NAME']);
 $canL = $jobs['canLabel']; $canR = $jobs['canReceipt'];
 $sets = [];
 if ($canL) $sets['wait'] = 'No label yet';
-if ($pick) $sets += ['all' => 'All', 'paid' => 'Paid', 'due' => 'Not paid'];
+if ($pick) $sets += ['all' => 'All'] + (cdp_financeEnabled() ? ['paid' => 'Paid', 'due' => 'Not paid'] : []);
 $show = is_string($_GET['show'] ?? null) && isset($sets[$_GET['show']]) ? $_GET['show'] : (isset($_GET['pay'], $sets[$_GET['pay']]) ? $_GET['pay'] : ($canL && $jobs['wait'] && $self === 'print_jobs.php' && !isset($_GET['search']) ? 'wait' : (isset($sets['all']) ? 'all' : 'wait')));
 if ($show !== 'wait' && $pick) $pick = sl_wpPrintPick(['pay' => $show === 'all' ? '' : $show] + $_GET);
 $q = mb_substr(trim(is_string($_GET['search'] ?? null) ? $_GET['search'] : ''), 0, 80);

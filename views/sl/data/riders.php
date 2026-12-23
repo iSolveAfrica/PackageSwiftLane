@@ -153,13 +153,53 @@ function sl_rdJobState($j): array
     return [$j->status_name ?: 'Assigned', 'sorting', 'open'];
 }
 
-/** Per-rider totals for a period. */
+/**
+ * Door deliveries of each rider: open now, on the road now, back with dispatch, and delivered in [from, to].
+ * Branch staff count their own branch; a rider counts everything they carry.
+ */
+function sl_rdDoors(string $from, string $to, ?int $driverId = null): array
+{
+    if (!sl_tableExists('cdb_delivery_requests')) return [];
+    $w = 'r.driver_id > 0' . ($driverId ? ' AND r.driver_id = ' . (int) $driverId : '');
+    $ctx = !sl_userIs('driver') && function_exists('cdp_getAgencyContext') ? cdp_getAgencyContext() : [];
+    if (!empty($ctx['is_restricted'])) $w .= ' AND r.agency_id = ' . (int) ($ctx['agency_id'] ?? -1);
+    $out = [];
+    foreach (sl_rows("SELECT r.driver_id, SUM(r.state IN ('assigned','onroute')) AS open_n, SUM(r.state = 'onroute') AS road, SUM(r.state = 'failed') AS failed, SUM(r.state = 'delivered') AS done
+        FROM cdb_delivery_requests r WHERE $w AND (r.state IN ('assigned','onroute','failed') OR (r.state = 'delivered' AND r.completed_at BETWEEN :f AND :t)) GROUP BY r.driver_id", [':f' => $from . ' 00:00:00', ':t' => $to . ' 23:59:59']) as $r) {
+        $out[(int) $r->driver_id] = ['open' => (int) $r->open_n, 'road' => (int) $r->road, 'failed' => (int) $r->failed, 'done' => (int) $r->done];
+    }
+    return $out;
+}
+
+/** The counts of sl_rdStats() with the door deliveries added, for screens that show how far a rider is. Fees stay as they are. */
+function sl_rdProgress(array $s): array
+{
+    $n = $s['door'];
+    $done = $s['done'] - $s['via']['done'] + $n['done'];
+    $failed = $s['failed'] - $s['via']['failed'] + $n['failed'];
+    return ['open' => $s['left'], 'done' => $done, 'failed' => $failed, 'assigned' => $s['left'] + $done + $failed] + $s;
+}
+
+/** [name, colour, filter] of a rider: on route only while a job is really on the road. */
+function sl_rdState($rider, array $s): array
+{
+    if (!(int) $rider->active) return ['Suspended', 'overdue', 'off'];
+    return $s['road'] > 0 ? ['On route', 'onway', 'route'] : ($s['left'] > 0 ? ['Busy', 'pending', 'route'] : ['Available', 'delivered', 'avail']);
+}
+
+/** Per-rider totals for a period. 'left' (every open job, door deliveries too) and 'road' are the counts every screen shares. */
 function sl_rdStats(string $from, string $to, ?int $driverId = null, bool $full = true): array
 {
     $riders = sl_rdRiders();
     $rules = sl_rdRules();
     $out = [];
-    foreach ($riders as $id => $r) $out[$id] = ['rider' => $r, 'assigned' => 0, 'done' => 0, 'failed' => 0, 'open' => 0, 'fees' => 0.0, 'rid' => 0.0, 'sw' => 0.0, 'pct' => sl_rdFee((object) ['is_pickup' => 0], $r, $rules)['pct'], 'cash' => 0.0, 'jobs' => []];
+    foreach ($riders as $id => $r) $out[$id] = ['rider' => $r, 'assigned' => 0, 'done' => 0, 'failed' => 0, 'open' => 0, 'fees' => 0.0, 'rid' => 0.0, 'sw' => 0.0, 'pct' => sl_rdFee((object) ['is_pickup' => 0], $r, $rules)['pct'], 'cash' => 0.0, 'left' => 0, 'road' => 0, 'door' => ['open' => 0, 'road' => 0, 'failed' => 0, 'done' => 0], 'via' => ['open' => 0, 'done' => 0, 'failed' => 0], 'jobs' => []];
+    foreach (sl_rdDoors($from, $to, $driverId) as $id => $n) if (isset($out[$id])) { $out[$id]['door'] = $n; $out[$id]['left'] = $n['open']; $out[$id]['road'] = $n['road']; }
+    // a parcel that is also in a door delivery of the same rider is one job, the door delivery
+    $via = [];
+    if (sl_tableExists('cdb_delivery_items') && sl_tableExists('cdb_delivery_requests')) {
+        foreach (sl_rows("SELECT i.order_id, r.driver_id FROM cdb_delivery_items i JOIN cdb_delivery_requests r ON r.id = i.request_id WHERE i.module = 'air' AND r.driver_id > 0" . ($driverId ? ' AND r.driver_id = ' . (int) $driverId : '')) as $i) $via[(int) $i->driver_id][(int) $i->order_id] = true;
+    }
     // $full = false: counts, fees and is_pickup only (Riders list, month split, settlements, quests)
     foreach (sl_rdJobs($from, $to, $driverId, !$full) as $j) {
         $id = (int) $j->driver_id;
@@ -168,9 +208,11 @@ function sl_rdStats(string $from, string $to, ?int $driverId = null, bool $full 
         $st = sl_rdJobState($j);
         $o = &$out[$id];
         $o['assigned']++;
+        $dup = isset($via[$id][(int) $j->order_id]);
+        if ($dup) $o['via'][$st[2]]++;
         if ($st[2] === 'done') { $o['done']++; $o['fees'] += $f['fee']; $o['rid'] += $f['rider']; $o['sw'] += $f['swift']; if ((int) $j->status_invoice !== 1 && (int) $j->status_invoice !== 19 && !$j->is_pickup) $o['cash'] += 0; }
         elseif ($st[2] === 'failed') $o['failed']++;
-        else $o['open']++;
+        else { $o['open']++; if (!$dup) { $o['left']++; if ((int) $j->status_courier === 7) $o['road']++; } }
         $o['jobs'][] = ['j' => $j, 'f' => $f, 'st' => $st];
         unset($o);
     }
@@ -199,11 +241,14 @@ function sl_driversData($user, $core): array
     $q = trim((string) ($_GET['q'] ?? ''));
     $filter = (string) ($_GET['filter'] ?? 'all');
     $tot = ['assigned' => 0, 'done' => 0, 'failed' => 0, 'fees' => 0, 'rid' => 0, 'sw' => 0, 'onroute' => 0, 'avail' => 0, 'off' => 0, 'licOk' => 0, 'licBad' => 0];
+    $priced = 0; // jobs the fee total is made of
     $rows = [];
     $profiles = sl_rpProfiles();
     foreach ($stats as $id => $s) {
         $r = $s['rider'];
-        $state = !(int) $r->active ? ['Suspended', 'overdue', 'off'] : ($s['open'] > 0 ? ['On route', 'onway', 'route'] : ['Available', 'delivered', 'avail']);
+        $state = sl_rdState($r, $s);
+        $priced += $s['done'];
+        $s = sl_rdProgress($s);
         $tot['assigned'] += $s['assigned']; $tot['done'] += $s['done']; $tot['failed'] += $s['failed']; $tot['fees'] += $s['fees']; $tot['rid'] += $s['rid']; $tot['sw'] += $s['sw'];
         $tot[$state[2] === 'route' ? 'onroute' : ($state[2] === 'avail' ? 'avail' : 'off')]++;
         $prof = $profiles[$id] ?? null;
@@ -220,7 +265,7 @@ function sl_driversData($user, $core): array
     $page = max(1, (int) ($_GET['page'] ?? 1)); $per = 24;
     $count = count($rows);
     return ['period' => $p, 'periods' => $periods, 'label' => $label, 'tot' => $tot, 'n' => $n, 'rows' => array_slice($rows, ($page - 1) * $per, $per), 'count' => $count, 'page' => $page, 'per' => $per, 'q' => $q, 'filter' => $filter,
-        'avgFee' => $tot['done'] ? sl_money($tot['fees'] / $tot['done']) : sl_money(0), 'ridPct' => sl_pct($tot['rid'], max(0.01, $tot['fees'])), 'rules' => sl_rdRules(),
+        'avgFee' => $priced ? sl_money($tot['fees'] / $priced) : sl_money(0), 'ridPct' => sl_pct($tot['rid'], max(0.01, $tot['fees'])), 'rules' => sl_rdRules(),
         'canMoney' => $user->cdp_hasPermission(['view_financial_overview', 'manage_rider_fees']) || sl_userIs('superadmin'), 'canEdit' => $user->cdp_hasPermission(['drivers_edit', 'edit_user']), 'canDelete' => $user->cdp_hasPermission('delete_user'), 'canAdd' => $user->cdp_hasPermission('add_user'), 'canDispatch' => $user->cdp_hasPermission(['dispatch_riders', 'assign_drivers', 'assign_driver_pickup'])];
 }
 
@@ -245,15 +290,16 @@ function sl_riderDispatchData($user, $core): array
         return ['id' => (int) $j->order_id, 'trk' => $j->order_prefix . $j->order_no, 'cust' => trim((string) $j->cust) ?: '—', 'area' => $j->addr ?: ($j->city ?: '—'), 'w' => (float) $j->total_weight . ' kg', 'pickup' => (int) $j->is_pickup, 'st' => $j->status_name, 'fee' => sl_money($f['fee']), 'age' => sl_ago($j->order_date)];
     }, sl_rows("SELECT o.order_id, o.order_prefix, o.order_no, o.is_pickup, o.total_weight, o.order_date, CONCAT(s.fname,' ',s.lname) AS cust, s.city, st.mod_style AS status_name,
             (SELECT ra.address FROM cdb_recipients_addresses ra WHERE ra.recipient_id = o.receiver_id LIMIT 1) AS addr
-        FROM cdb_add_order o LEFT JOIN cdb_users s ON s.id = o.sender_id LEFT JOIN cdb_styles st ON st.id = o.status_courier WHERE $w ORDER BY o.is_pickup DESC, o.order_date LIMIT " . (($page - 1) * $per) . ", $per", $b));
+        FROM cdb_add_order o LEFT JOIN cdb_users s ON s.id = o.sender_id LEFT JOIN cdb_styles st ON st.id = o.status_courier WHERE $w ORDER BY o.is_pickup DESC, o.order_date, o.order_id LIMIT " . (($page - 1) * $per) . ", $per", $b));
     $riders = [];
     $tot = ['n' => 0, 'fees' => 0, 'rid' => 0, 'sw' => 0];
     foreach ($stats as $id => $s) {
         if (!(int) $s['rider']->active) continue;
         $open = array_values(array_filter($s['jobs'], fn($x) => $x['st'][2] === 'open'));
+        $go = sl_rdProgress($s);
         $openFees = array_sum(array_map(fn($x) => $x['f']['fee'], $open));
         $tot['n'] += count($open); $tot['fees'] += $openFees; $tot['rid'] += array_sum(array_map(fn($x) => $x['f']['rider'], $open)); $tot['sw'] += array_sum(array_map(fn($x) => $x['f']['swift'], $open));
-        $riders[] = ['id' => $id, 'name' => $s['rider']->name, 'ini' => sl_initials($s['rider']->name), 'veh' => $s['rider']->vehicle_type ?: 'Vehicle', 'zone' => $s['rider']->zone, 'n' => count($open), 'done' => $s['done'], 'fees' => sl_money($openFees), 'earned' => sl_money($s['rid']), 'pct' => (int) $s['pct'], 'pw' => 'width:' . sl_pct($s['done'], max(1, $s['done'] + count($open))) . '%', 'pk' => array_map('sl_rdJobRow', array_slice($open, 0, 8)), 'more' => max(0, count($open) - 8)];
+        $riders[] = ['id' => $id, 'name' => $s['rider']->name, 'ini' => sl_initials($s['rider']->name), 'veh' => $s['rider']->vehicle_type ?: 'Vehicle', 'zone' => $s['rider']->zone, 'n' => $go['open'], 'done' => $go['done'], 'fees' => sl_money($openFees), 'earned' => sl_money($s['rid']), 'pct' => (int) $s['pct'], 'pw' => 'width:' . sl_pct($go['done'], max(1, $go['done'] + $go['open'])) . '%', 'pk' => array_map('sl_rdJobRow', array_slice($open, 0, 8)), 'more' => max(0, count($open) - 8)];
     }
     usort($riders, fn($a, $b) => $a['n'] <=> $b['n']);
     $base = $rules['per_delivery'][0] ?? null;
@@ -308,8 +354,8 @@ function sl_riderDetailData($user, $core, int $id): ?array
     }, $hist);
     $act = cdp_activityTableReady() ? sl_rows("SELECT created_at, summary, action_label FROM cdb_activity_log WHERE (user_id = :d OR (module IN ('drivers','shipments','pickups') AND summary LIKE :n)) AND verb <> 'view' ORDER BY id DESC LIMIT 10", [':d' => $id, ':n' => '%' . $r->name . '%']) : [];
     return ['id' => $id, 'name' => $r->name, 'ini' => sl_initials($r->name), 'veh' => trim(($r->vehicle_type ?: 'Vehicle') . ' ' . ($r->enrollment ?: '')), 'phone' => $r->phone ?: '—', 'mail' => $r->email, 'since' => sl_date($r->created, 'M Y'), 'zone' => $r->zone ?: '—', 'active' => (int) $r->active,
-        'st' => !(int) $r->active ? ['Suspended', 'overdue'] : ($t['open'] ? ['On route', 'onway'] : ['Available', 'delivered']),
-        'today' => $t, 'month' => $m, 'run' => $run, 'runNo' => 'RS-' . date('md') . '-' . $id, 'pct' => (int) $t['pct'], 'settle' => array_map(fn($s) => ['id' => (int) $s->id, 'span' => sl_date($s->period_start, 'M j') . ' – ' . sl_date($s->period_end, 'M j'), 'n' => (int) $s->deliveries + (int) $s->pickups, 'gross' => sl_money($s->gross), 'rid' => sl_money($s->rider_share), 'status' => $s->status, 'paid' => $s->paid_at ? sl_date($s->paid_at) : ''], $settle),
+        'st' => array_slice(sl_rdState($r, $t), 0, 2),
+        'today' => sl_rdProgress($t), 'month' => $m, 'run' => $run, 'runNo' => 'RS-' . date('md') . '-' . $id, 'pct' => (int) $t['pct'], 'settle' => array_map(fn($s) => ['id' => (int) $s->id, 'span' => sl_date($s->period_start, 'M j') . ' – ' . sl_date($s->period_end, 'M j'), 'n' => (int) $s->deliveries + (int) $s->pickups, 'gross' => sl_money($s->gross), 'rid' => sl_money($s->rider_share), 'status' => $s->status, 'paid' => $s->paid_at ? sl_date($s->paid_at) : ''], $settle),
         'paid' => sl_money($paid), 'due' => $due ? ['from' => $from, 'to' => $today, 'n' => $due['done'], 'fees' => $due['fees'], 'rid' => $due['rid'], 'txt' => sl_money($due['rid'])] : null, 'activity' => array_map(fn($a) => ['at' => sl_date($a->created_at, 'M j H:i'), 'what' => $a->summary ?: $a->action_label], $act),
         'payouts' => $payouts, 'balance' => $balance, 'payAccount' => $payAccount,
         'photo' => sl_rpPhoto($r->avatar), 'fname' => (string) $r->fname, 'lname' => (string) $r->lname, 'rawPhone' => (string) $r->phone, 'plate' => strtoupper(trim((string) $r->enrollment)),

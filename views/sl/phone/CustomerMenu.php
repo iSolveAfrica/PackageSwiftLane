@@ -52,7 +52,7 @@ $sub = trim(($d['locker'] !== '' ? 'Locker ' . $d['locker'] : '') . ($d['tier'] 
 <a href="passkeys.php"><span><i class="ic i-key" aria-hidden="true"></i></span><small>Fingerprint sign-in</small></a>
 <a href="<?= h(sl_route('CustomerNotifications')) ?>"><span><i class="ic i-bell" aria-hidden="true"></i></span><small>Notification settings</small></a>
 </section>
-<section class="b3-cd b3-th"><span class="mx-li"><i class="ic i-sun" aria-hidden="true"></i></span><span class="mx-rm"><b>Theme</b><small>Follows your phone until you pick</small></span><div class="b3-mini" role="group" aria-label="Theme"><button type="button" data-sl-set-theme="light">Light</button><button type="button" data-sl-set-theme="dark">Dark</button></div></section>
+<section class="b3-cd b3-th"><span class="mx-li"><i class="ic i-sun" aria-hidden="true"></i></span><span class="mx-rm"><b>Theme</b><small>Follows your device until you pick</small></span><div class="b3-mini" role="group" aria-label="Theme"><button type="button" data-sl-set-theme="light">Light</button><button type="button" data-sl-set-theme="dark">Dark</button></div></section>
 <?php if ($nAddr): ?>
 <div class="mx-sec"><h2>My shipping addresses</h2><button type="button" class="mx-lnk" data-sl-open="ap-pop">Copy</button></div>
 <section class="mx-card mx-list">

@@ -33,6 +33,8 @@ header("Cache-Control: private", false);
 
 
 $db = new Conexion;
+require_once(dirname(__DIR__, 4) . '/helpers/report_access.php');
+$show_money = cdp_reportShowMoney($user);
 $user = new User;
 $core = new Core;
 $userData = $user->cdp_getUserData();
@@ -135,10 +137,10 @@ $html = '
 				<th><b>' . $lang['asingreportexcell1'] . '</b></th>
 				<th><b>' . $lang['lstatusshipment'] . '</b></th>
 				<th><b>' . $lang['report-text52'] . '</b></th>
-                <th><b>' . $lang['report-text43'] . '</b></th>
+                ' . ($show_money ? '<th><b>' . $lang['report-text43'] . '</b></th>
                 <th><b>' . $lang['report-text44'] . '</b></th>
                 <th><b>' . $lang['report-text51'] . '</b></th>
-                <th><b>' . $lang['report-text42'] . '</b></th>
+                <th><b>' . $lang['report-text42'] . '</b></th>' : '') . '
 			</tr>';
 
 if ($numrows > 0) {
@@ -200,10 +202,12 @@ if ($numrows > 0) {
 		$html .= '<td>"' . $receiver_data->phone . '"</td>';
 		$html .= '<td>' . $row->mod_style . '</td>';
 		$html .= '<td>' . $row->total_weight . '</td>';
-		$html .= '<td>' . cdb_money_format_bar($row->sub_total) . '</td>';
-		$html .= '<td>' . cdb_money_format_bar($row->total_tax_discount) . '</td>';
-		$html .= '<td>' . cdb_money_format_bar($row->total_tax) . '</td>';
-		$html .= '<td>' . cdb_money_format_bar($row->total_order) . '</td>';
+		if ($show_money) {
+			$html .= '<td>' . cdb_money_format_bar($row->sub_total) . '</td>';
+			$html .= '<td>' . cdb_money_format_bar($row->total_tax_discount) . '</td>';
+			$html .= '<td>' . cdb_money_format_bar($row->total_tax) . '</td>';
+			$html .= '<td>' . cdb_money_format_bar($row->total_order) . '</td>';
+		}
 		$html .= '</tr>';
 	}
 
@@ -211,10 +215,12 @@ if ($numrows > 0) {
 	$html .= '<td><b>' . $lang['report-text53'] . '</td> </b>';
 	$html .= '<td  colspan="7"></td>';
 	$html .= '<td><b>' . $sumador_weight . ' </b></td>';
-	$html .= '<td><b>' . cdb_money_format_bar($sumador_subtotal) . ' </b></td>';
-	$html .= '<td><b>' . cdb_money_format_bar($sumador_discount) . ' </b></td>';
-	$html .= '<td><b>' . cdb_money_format_bar($sumador_tax) . ' </b></td>';
-	$html .= '<td><b>' . cdb_money_format_bar($sumador_total) . ' </b></td>';
+	if ($show_money) {
+		$html .= '<td><b>' . cdb_money_format_bar($sumador_subtotal) . ' </b></td>';
+		$html .= '<td><b>' . cdb_money_format_bar($sumador_discount) . ' </b></td>';
+		$html .= '<td><b>' . cdb_money_format_bar($sumador_tax) . ' </b></td>';
+		$html .= '<td><b>' . cdb_money_format_bar($sumador_total) . ' </b></td>';
+	}
 	$html .= '</tr>';
 }
 

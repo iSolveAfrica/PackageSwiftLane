@@ -175,7 +175,7 @@
     function renderStats(s) {
         $('#ai_stats').html(
             tile('Questions', s.total || 0) + tile('People Asking', s.users || 0)
-            + tile('Not Answered', (s.unanswered || []).length));
+            + tile('Not Answered', s.unanswered_total || 0));
         $('#ai_by_area').html(bars(s.by_area || []));
         $('#ai_by_role').html(bars(s.by_role || []));
         $('#ai_recent').html(qlist(s.recent || [], 'No questions yet.'));

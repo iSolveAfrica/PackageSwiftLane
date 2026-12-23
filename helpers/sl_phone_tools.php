@@ -197,7 +197,7 @@ function sl_phoneOwnTools(): array
 {
     return [
         ['Reading and comfort', 'Text size, movement, contrast', 'eye', 'comfort.php', 'accessibility large font'],
-        ['Appearance', 'Light, dark or match the phone', 'moon', 'appearance.php', 'theme dark night'],
+        ['Appearance', 'Light, dark or match the device', 'moon', 'appearance.php', 'theme dark night'],
         ['Offline and sync', 'What is saved and what is waiting', 'refresh', 'sync.php', 'connection internet'],
         ['Signed-in devices', 'Sign out a phone or computer you do not use', 'monitor', 'sessions.php', 'security sessions'],
         ['Switch workspace', 'Role, branch or app', 'users', 'switch_workspace.php', 'change role account'],

@@ -78,12 +78,13 @@ function sl_execData($user, $core): array
     $d['br'] = array_map(fn($b) => ['n' => $b['n'], 's' => sl_num($b['s']), 'r' => $money ? sl_money($b['r']) : $hid, 'c' => $money ? sl_money($b['c']) : $hid, 'p' => $money ? sl_money($b['s'] ? ($b['r'] - $b['c']) / $b['s'] : 0) : $hid], array_slice($br, 0, 6));
     // watch list
     $held = (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier IN (12,25,28,29) $agency");
-    $overdue = cdp_financeEnabled() ? (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_invoice = 23 AND a.due_date < CURDATE() $agency") : 0;
+    if (cdp_financeEnabled()) require_once CDP_ROOT . '/views/sl/data/finance.php';
+    $overdue = cdp_financeEnabled() ? (int) sl_arOpen()->late : 0; // the same late bills as on Owed, without cancelled parcels
     $aging = (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier IN (6,32) AND a.order_date < CURDATE() - INTERVAL 30 DAY $agency");
     $unassigned = (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.is_pickup = 1 AND a.status_courier IN (1,14) AND (a.driver_id IS NULL OR a.driver_id = 0) $agency");
     $d['watch'] = [];
     if ($held) $d['watch'][] = ['d' => 'e', 't' => "$held parcels on hold", 's' => 'Rejected, held or not shipped', 'href' => sl_route('Warehouse', ['filter' => 'exceptions'])];
-    if ($overdue) $d['watch'][] = ['d' => 'w', 't' => "$overdue invoices past due", 's' => 'Send reminders from Accounts Receivable', 'href' => sl_route('AccountsReceivable', ['filter' => 'overdue'])];
+    if ($overdue) $d['watch'][] = ['d' => 'w', 't' => sl_num($overdue) . ' bills past due', 's' => 'Send reminders from Owed', 'href' => sl_route('AccountsReceivable', ['filter' => 'overdue'])];
     if ($aging) $d['watch'][] = ['d' => 'w', 't' => "$aging parcels waiting over 30 days", 's' => 'Ready for pickup but not collected', 'href' => sl_route('PickupAging')];
     if ($unassigned) $d['watch'][] = ['d' => 'w', 't' => "$unassigned pickups without a rider", 's' => 'Assign on the dispatch board', 'href' => sl_route('RiderDispatch')];
     if (!$d['watch']) $d['watch'][] = ['d' => '', 't' => 'Nothing on the watch list', 's' => 'No exceptions right now', 'href' => sl_route('ActivityLogs')];
@@ -104,7 +105,7 @@ function sl_execData($user, $core): array
     // where things live
     $cov = [
         ['Shipments and volume', 'Air Shipments', sl_route('AirShipments')], ['Sea packages', 'Sea Packages', sl_route('SeaPackages')], ['Air consolidations', 'Air Consolidations', sl_route('ConsolidationsAir')], ['Sea consolidations', 'Sea Consolidations', sl_route('ConsolidationsSea')],
-        ['Revenue and margin', 'Financial Overview', sl_route('FinancialOverview')], ['Payments', 'Payments', sl_route('Payments')], ['Receivables', 'Accounts Receivable', sl_route('AccountsReceivable')],
+        ['Revenue and margin', 'Financial Overview', sl_route('FinancialOverview')], ['Payments', 'Payments', sl_route('Payments')], ['Owed', 'Owed', sl_route('AccountsReceivable')],
         ['Operating costs', 'Operating costs', sl_route('CostSettings')], ['Warehouse', 'Warehouse', sl_route('Warehouse')],
         ['Riders', 'Rider dispatch', sl_route('RiderDispatch')], ['Customers', 'Customers', sl_route('Customers')], ['Staff productivity', 'Staff productivity', sl_route('StaffProductivity')],
         ['Support', 'Support reports', sl_route('CsReports')], ['Messages', 'Message logs', sl_route('MessageLogs')], ['All reports', 'Reports', sl_route('Reports')],

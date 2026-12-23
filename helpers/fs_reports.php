@@ -40,6 +40,15 @@ if (!function_exists('cdp_fsReportRange')) {
     }
 }
 
+if (!function_exists('cdp_fsReportScopeSql')) {
+    /** Branch-limited staff see only the consolidations of their branch; '' = no limit. */
+    function cdp_fsReportScopeSql($col) {
+        require_once(__DIR__ . '/ajax_guard.php');
+        $scope = cdp_ajaxListScopeSql('a.sender_id', 'a.driver_id', 'a.agency');
+        return $scope === '' ? '' : " AND $col IN (SELECT a.consolidate_id FROM cdb_consolidate a WHERE 1=1 $scope)";
+    }
+}
+
 if (!function_exists('cdp_fsPaymentsReceived')) {
     /**
      * Every payment actually received (cash + gateway), newest first.
@@ -50,7 +59,7 @@ if (!function_exists('cdp_fsPaymentsReceived')) {
      */
     function cdp_fsPaymentsReceived(array $f = []) {
         $db = new Conexion;
-        $where = ' WHERE ' . cdp_fsMoneySqlFilter('p');
+        $where = ' WHERE ' . cdp_fsMoneySqlFilter('p') . cdp_fsReportScopeSql('p.consolidate_id');
         $bind = [];
 
         if (!empty($f['customer_id'])) {
@@ -146,7 +155,7 @@ if (!function_exists('cdp_fsCustomerBalances')) {
      */
     function cdp_fsCustomerBalances(array $f = []) {
         $db = new Conexion;
-        $where = ' WHERE 1=1 ';
+        $where = ' WHERE 1=1 ' . cdp_fsReportScopeSql('b.consolidate_id');
         $bind = [];
 
         if (!empty($f['customer_id'])) {
@@ -221,7 +230,7 @@ if (!function_exists('cdp_fsBillingSummary')) {
      */
     function cdp_fsBillingSummary(array $f = []) {
         $db = new Conexion;
-        $where = ' WHERE 1=1 ';
+        $where = ' WHERE 1=1 ' . cdp_fsReportScopeSql('b.consolidate_id');
         $bind = [];
 
         if (!empty($f['customer_id'])) {

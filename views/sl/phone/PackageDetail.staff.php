@@ -23,7 +23,7 @@ include __DIR__ . '/_pkg_detail.php';
 <?php if ($d['deliverTo'] !== '—' && $d['deliverTo'] !== ''): ?><?= sl_eKv('pin', 'Deliver to', h($d['deliverTo'])) ?><?php endif; ?>
 </section>
 <?php if ($d['files']): ?>
-<section class="mx-ph"><?php foreach (array_slice($d['files'], 0, 6) as $f): $img = preg_match('/\.(jpe?g|png|gif|webp)$/i', (string) $f['url']); ?><a href="<?= h($f['url']) ?>" target="_blank" rel="noopener"><span><?php if ($img): ?><img src="<?= h($f['url']) ?>" alt="" loading="lazy"><?php else: ?><i class="ic i-file" aria-hidden="true"></i><?php endif; ?></span><small><?= h($f['name']) ?></small></a><?php endforeach; ?></section>
+<section class="mx-ph"><?php foreach (array_slice($d['files'], 0, 6) as $f): $img = preg_match('/\.(jpe?g|png|gif|webp)$/i', (string) $f['url']); ?><a href="<?= h(preg_match('#^(?:https?:|/)#i', (string) $f['url']) ? $f['url'] : cdp_asset($f['url'])) ?>" target="_blank" rel="noopener"><span><?php if ($img): ?><img src="<?= h(preg_match('#^(?:https?:|/)#i', (string) $f['url']) ? $f['url'] : cdp_asset($f['url'])) ?>" alt="" loading="lazy"><?php else: ?><i class="ic i-file" aria-hidden="true"></i><?php endif; ?></span><small><?= h($f['name']) ?></small></a><?php endforeach; ?></section>
 <?php endif; ?>
 <section class="mx-card"><?php if ($d['events']): ?><?= sl_eTimeline($d['events'], !$d['done'] && $d['stage'] < 5 ? [$d['steps'][$d['stage']], $d['eta'] !== 'Not set' ? 'Next · due ' . $d['eta'] : 'Next step', $d['stage'] < 3 ? 'ship' : 'warehouse'] : [], (bool) $d['done'], true) ?><?php else: ?><?= sl_mxEmpty('route', 'No tracking events yet') ?><?php endif; ?></section>
 <?php if ($canHand || $canVerify || $canPay): ?><div class="mx-btns">

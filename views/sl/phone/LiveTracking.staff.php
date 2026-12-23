@@ -18,8 +18,9 @@ $riders = [];
 if ($canRiders) {
     require_once CDP_ROOT . '/views/sl/data/riders.php';
     foreach (sl_rdStats(date('Y-m-d'), date('Y-m-d')) as $rid => $s) {
+        $s = sl_rdProgress($s);
         if (!$s['assigned'] || !(int) $s['rider']->active) continue;
-        $riders[] = ['id' => $rid, 'name' => $s['rider']->name, 'zone' => (string) ($s['rider']->zone ?? ''), 'done' => $s['done'], 'n' => $s['assigned'], 'open' => $s['open'], 'failed' => $s['failed']];
+        $riders[] = ['id' => $rid, 'name' => $s['rider']->name, 'zone' => (string) ($s['rider']->zone ?? ''), 'done' => $s['done'], 'n' => $s['assigned'], 'open' => $s['open'], 'road' => $s['road'], 'failed' => $s['failed']];
     }
     usort($riders, fn($a, $b) => $b['open'] <=> $a['open']);
 }
@@ -40,7 +41,7 @@ $items = $tc['items'];
 <?php if ($riders): ?>
 <section class="mx-card mx-list">
 <?php foreach ($riders as $r): ?>
-<<?= sl_phoneTag(sl_route('RiderDetail', ['id' => $r['id']])) ?> class="mx-row"><span class="mx-ava"><?= h(sl_initials($r['name'])) ?></span><span class="mx-rm"><b><?= h($r['name']) ?><?= $r['zone'] !== '' ? ' · ' . h($r['zone']) : '' ?></b><small><?= (int) $r['done'] ?> of <?= (int) $r['n'] ?> done today<?= $r['failed'] ? ' · ' . (int) $r['failed'] . ' failed' : '' ?></small></span><span class="mx-rr"><span class="sl-pill <?= $r['open'] ? 'transit' : 'delivered' ?>"><?= $r['open'] ? 'On route' : 'Done' ?></span></span></<?= sl_phoneTagEnd(sl_route('RiderDetail', ['id' => $r['id']])) ?>>
+<<?= sl_phoneTag(sl_route('RiderDetail', ['id' => $r['id']])) ?> class="mx-row"><span class="mx-ava"><?= h(sl_initials($r['name'])) ?></span><span class="mx-rm"><b><?= h($r['name']) ?><?= $r['zone'] !== '' ? ' · ' . h($r['zone']) : '' ?></b><small><?= (int) $r['done'] ?> of <?= (int) $r['n'] ?> done today<?= $r['failed'] ? ' · ' . (int) $r['failed'] . ' failed' : '' ?></small></span><span class="mx-rr"><span class="sl-pill <?= $r['road'] ? 'transit' : ($r['open'] ? 'pending' : 'delivered') ?>"><?= $r['road'] ? 'On route' : ($r['open'] ? 'Busy' : 'Done') ?></span></span></<?= sl_phoneTagEnd(sl_route('RiderDetail', ['id' => $r['id']])) ?>>
 <?php endforeach; ?>
 </section>
 <?php else: ?>

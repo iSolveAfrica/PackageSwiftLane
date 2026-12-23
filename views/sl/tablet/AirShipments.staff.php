@@ -11,7 +11,8 @@ $l = $d;
 $scope = sl_opsScope('a');
 $n = sl_row("SELECT SUM(a.status_courier IN (1,2,4,10)) AS warehouse, SUM(a.status_courier IN (3,5,7,13,28,29,30)) AS transit, SUM(a.status_courier IN (6,32)) AS ready FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier <> 14 $scope");
 $m = array_column($l['metrics'], 'v', 'label');
-$money = cdp_financeEnabled() && cdp_canViewMoney($user, 'dashboard');
+$fin = cdp_financeEnabled(); // paid or not is money: gone when finance is switched off
+$money = $fin && cdp_canViewMoney($user, 'dashboard');
 $url = fn(string $f) => sl_url(['filter' => $f !== 'all' ? $f : null, 'page' => null, 'sel' => null]);
 $sel = (int) ($_GET['sel'] ?? 0) ?: (int) ($l['rows'][0]['id'] ?? 0);
 $month = (int) sl_scalar("SELECT COUNT(DISTINCT t.order_track) FROM cdb_courier_track t JOIN cdb_add_order a ON t.order_track = CONCAT(a.order_prefix, a.order_no) WHERE a.is_deleted = 0 AND t.status_courier IN (8,15) AND t.t_date >= :m $scope", [':m' => date('Y-m-01')], 0);
@@ -19,10 +20,10 @@ $some = fn(array $o) => array_filter($o, fn($x, $k) => $x[1] > 0 || $k === $l['f
 $tiles = sl_tabletFilters([
     ['plane', 'Open shipments', $some(['open' => ['Open', $m['Open / in progress'] ?? 0, 'Open', ($n->warehouse ?? 0) ? ['warehouse', sl_num($n->warehouse) . ' at the warehouse'] : null], 'transit' => ['In flight', $n->transit ?? 0, 'In flight'], 'warehouse' => ['At warehouse', $n->warehouse ?? 0, 'At warehouse'], 'customs' => ['Customs', $l['customs'], 'With customs'], 'ready' => ['Ready', $n->ready ?? 0, 'Ready']])],
     ['check', 'Delivered shipments', ['delivered' => ['Delivered', $m['Delivered'] ?? 0, 'Delivered', $month ? ['up', sl_num($month) . ' this month', 'up'] : null]]],
-    ['receipt', 'Not paid', ['unpaid' => ['Unpaid', $l['unpaid'], 'Not paid']]],
+    ['receipt', 'Not paid', $fin ? ['unpaid' => ['Unpaid', $l['unpaid'], 'Not paid']] : []],
     ['layers', 'Loads and carriers', $some(['consol' => ['In a load', $m['In consolidations'] ?? 0, 'In a load'], 'nocarrier' => ['No carrier number', $l['noCarrier'], 'No number']])],
 ], 'filter', $l['filter']);
-$sub = array_filter([($n->transit ?? 0) ? sl_num($n->transit) . ' in flight' : '', $l['unpaid'] ? sl_num($l['unpaid']) . ' not paid' : '']);
+$sub = array_filter([($n->transit ?? 0) ? sl_num($n->transit) . ' in flight' : '', $fin && $l['unpaid'] ? sl_num($l['unpaid']) . ' not paid' : '']);
 $more = [];
 if ($user->cdp_hasPermission(['package_intake', 'add_package'])) $more[] = ['icon' => 'scan', 'label' => 'Scan parcels in', 'href' => sl_route('PackageIntake')];
 if ($user->cdp_hasPermission('add_consolidate_shipment')) $more[] = ['icon' => 'layers', 'label' => 'Put parcels in a load', 'href' => sl_route('NewConsolidation')];
@@ -54,6 +55,7 @@ if (!empty($d['missing'])): ?>
 <section class="pn scr" data-tb-part="side"><i class="ts-no"></i></section>
 </div></main>
 <?php return; endif;
+if (!$fin) $d['canVerify'] = false;
 include CDP_ROOT . '/views/sl/phone/_ship_detail.php';
 $city = fn(string $x) => in_array($c = trim(explode(',', $x)[0]), ['', '—'], true) ? 'Not set' : $c;
 $from = $city($d['from']); $to = $city($d['to']);
@@ -73,7 +75,7 @@ $main = $d['canTrack'] ? ['Update tracking', 'route', $track, 'data-tb-pane'] : 
 </div></section>
 <section class="pn scr" aria-label="Customer and charges" data-tb-part="side"><div class="ph in"><h2>Customer</h2><?php if ($d['sender']['id'] && $user->cdp_hasPermission('view_client_list')): ?><a class="lk" href="<?= h(sl_route('CustomerProfile', ['id' => $d['sender']['id']])) ?>" data-tb-pane>Open</a><?php endif; ?></div>
 <div style="padding:0 20px 18px;display:flex;flex-direction:column;gap:14px"><div class="rowx"><span class="av" aria-hidden="true"><?= h($d['sender']['ini']) ?></span><span class="tx"><b><?= h($d['sender']['name']) ?></b><small><?= h($d['sender']['locker'] !== '' ? 'Locker ' . $d['sender']['locker'] : ($d['sender']['phone'] !== '—' ? $d['sender']['phone'] : '')) ?></small></span><?= $phone !== '' ? sl_tabletIcon('whatsapp', 'WhatsApp', 'https://wa.me/' . $phone, 'target="_blank" rel="noopener"') : '' ?></div>
-<div class="kv"><div><small>For</small><b><?= h($d['recip']['name']) ?></b></div><div><small>Weight</small><b><?= h($d['kg']) ?></b></div><div><small>Load</small><b><?php if ($d['consol']): ?><a href="<?= h(sl_route('ConsolidationDetail', ['id' => $d['consol']['id']])) ?>" data-tb-pane style="text-decoration:underline"><?= h($d['consol']['code']) ?></a><?php else: ?>Not loaded<?php endif; ?></b></div><div><small>Rider</small><b><?= h($d['driver']['name'] ?? 'None yet') ?></b></div><div><small>Charge</small><b><?= h($d['total']) ?></b></div><div><small>Payment</small><b class="<?= $pay ?>"><?= h($d['pay']) ?></b></div></div>
+<div class="kv"><div><small>For</small><b><?= h($d['recip']['name']) ?></b></div><div><small>Weight</small><b><?= h($d['kg']) ?></b></div><div><small>Load</small><b><?php if ($d['consol']): ?><a href="<?= h(sl_route('ConsolidationDetail', ['id' => $d['consol']['id']])) ?>" data-tb-pane style="text-decoration:underline"><?= h($d['consol']['code']) ?></a><?php else: ?>Not loaded<?php endif; ?></b></div><div><small>Rider</small><b><?= h($d['driver']['name'] ?? 'None yet') ?></b></div><?php if ($money): ?><div><small>Charge</small><b><?= h($d['total']) ?></b></div><?php endif; ?><?php if ($fin): ?><div><small>Payment</small><b class="<?= $pay ?>"><?= h($d['pay']) ?></b></div><?php endif; ?></div>
 <div class="col" style="gap:10px"><a class="tbtn red wide" href="<?= h($main[2]) ?>" <?= $main[3] ?>><i class="ic i-<?= $main[1] ?>" aria-hidden="true"></i><?= h($main[0]) ?></a><div class="rowx" style="gap:10px"><?php if ($d['canLabel']): ?><a class="tbtn wide" href="<?= h(sl_route('Label4x6', ['id' => $id])) ?>" target="_blank" rel="noopener"><i class="ic i-print" aria-hidden="true"></i>Label</a><?php endif; ?><button type="button" class="tbtn wide" data-sheet="acts" aria-haspopup="dialog"><i class="ic i-more" aria-hidden="true"></i>More</button></div></div>
 <?php if ($d['notes'] !== ''): ?><div class="note info"><i class="ic i-file" aria-hidden="true"></i><span><?= h($d['notes']) ?></span></div><?php endif; ?>
 </div></section>

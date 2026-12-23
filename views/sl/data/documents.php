@@ -89,7 +89,7 @@ function sl_documentName(string $ep, array $params): string
         'print_label_ship' => !empty($params['size']) ? 'Shelf label' : 'Shipping label 4 × 6', 'print_label_package_multiple' => 'Package labels (bulk)', 'print_label_package' => 'Package label',
         'print_label_consolidate_multiple_package' => 'Sea consolidation labels (bulk)', 'print_label_consolidate_multiple' => 'Consolidation labels (bulk)',
         'print_label_consolidate_package' => 'Sea consolidation label', 'print_label_consolidate' => 'Consolidation label',
-        'print_consolidate_package' => 'Sea consolidation manifest', 'print_consolidate' => 'Consolidation manifest', 'consolidate_parking_list_excel' => 'Packing list',
+        'print_consolidate_package' => 'Sea consolidation manifest', 'print_consolidate' => 'Consolidation manifest', 'consolidate_parking_list_excel' => 'Packing list', 'consolidate_parking_list' => 'Packing list',
         'print_customer_package_track' => 'Package tracking sheet', 'waybill_print' => 'Waybill', 'warehouse_print' => 'Warehouse sheet',
     ];
     if (isset($map[$base])) return $map[$base];

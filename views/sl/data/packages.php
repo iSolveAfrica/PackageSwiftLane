@@ -81,11 +81,12 @@ function sl_seaPackagesData($user, $core): array
     ];
     require_once CDP_ROOT . '/helpers/pickup_code.php';
     $can['code'] = cdp_pickupCodeCanUse($user);
+    cdp_prefetchConsolidations(array_map(fn($r) => $r->order_no, $rows), true);
     $list = [];
     foreach ($rows as $r) {
         $u = $users[(int) $r->sender_id] ?? null;
         $con = $cons[(int) $r->order_id] ?? null;
-        $eff = $con && !cdp_isHandedOver($r->status_courier) && !in_array((int) $r->status_courier, [21, 12], true) ? $con['status'] : (int) $r->status_courier;
+        $eff = sl_shownStatus($r->order_no, $r->status_courier, true);
         [$payL, $payC] = sl_payPill($r->status_invoice);
         $done = cdp_isHandedOver($r->status_courier);
         $list[] = [
@@ -172,7 +173,7 @@ function sl_packageDetailData($user, $core, int $id): ?array
     $d = [];
     $trk = $p->order_prefix . $p->order_no;
     $con = sl_consolidationsFor([$id], true)[$id] ?? null;
-    $eff = $con && !cdp_isHandedOver($p->status_courier) ? $con['status'] : (int) $p->status_courier;
+    $eff = sl_shownStatus($p->order_no, $p->status_courier, true);
     $owner = sl_usersById([$p->sender_id])[(int) $p->sender_id] ?? null;
     $items = sl_rows('SELECT * FROM cdb_customers_packages_detail WHERE order_id = :id ORDER BY order_item_id', [':id' => $id]);
     $meter = (float) ($core->meter ?: 500);

@@ -10,14 +10,6 @@ $slPhone['tab'] = 'Home';
 $slPhone['scripts'][] = 'dataJs/sl/phone/desk_search.js';
 $slPhone['scripts'][] = 'dataJs/sl/tablet/ship.js';
 $q = $d['q']; $c = $d['cust'] ?? null; $all = $d['counts'] ?? [];
-if ($d['in'] !== 'all' && $all) { // one kind is shown: the other kinds keep their numbers
-    $one = $_GET['in'];
-    $_GET['in'] = 'all';
-    $x = sl_smartSearchData($user, $core);
-    $all = $x['counts'] ?? $all;
-    $icons = array_column($x['groups'], 'icon', 'key');
-    $_GET['in'] = $one;
-}
 $canScan = $user->cdp_hasPermission(['package_intake', 'add_package']);
 $name = ['consolidations' => 'Loads', 'staff' => 'Staff', 'tickets' => 'Tickets', 'shipments' => 'Air parcels', 'packages' => 'Sea parcels'];
 $tone = ['shipments' => 'gold', 'packages' => 'gold', 'pickups' => 'gold', 'consolidations' => 'gold', 'customers' => 'blue', 'recipients' => 'blue', 'tickets' => 'red'];
@@ -40,7 +32,7 @@ $frame = $open && in_array($openG, ['shipments', 'packages', 'pickups', 'consoli
 <h1 class="ts-hid">Search</h1>
 <form class="ts-sb" method="get" action="<?= h(sl_route('LockerSearch')) ?>" role="search"><label class="srch"><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($q) ?>" aria-label="Parcel, customer, locker, phone or load" placeholder="Parcel, customer, locker, phone or load" autocomplete="off" enterkeyhint="search"<?= $q === '' ? ' autofocus' : '' ?>></label><?php if ($q !== ''): ?><a class="mx-ib" href="<?= h(sl_route('LockerSearch')) ?>" aria-label="Clear the search"><i class="ic i-x" aria-hidden="true"></i></a><?php endif; ?><?php if ($canScan): ?><a class="tbtn pri" href="scan.php"><i class="ic i-scan" aria-hidden="true"></i>Scan</a><?php endif; ?></form>
 <div class="ts-sg<?= $all ? '' : ' bare' ?><?= $open ? '' : ' none1' ?>">
-<div class="ts-sn"><?php if ($all): ?><nav class="ts-kinds" aria-label="Kind of result" data-tb-part="kinds"><a class="<?= $d['in'] === 'all' ? 'on' : '' ?>" href="<?= h(sl_url(['in' => null, 'sel' => null, 'cust' => null])) ?>" data-tb-swap><i class="ic i-layers" aria-hidden="true"></i><span>All</span><b><?= sl_num(array_sum(array_column($all, 'n'))) ?></b></a><?php foreach ($all as $g): $on = $d['in'] === $g['key']; ?><a class="<?= $on ? 'on' : '' ?>"<?= $on ? ' aria-current="true"' : '' ?> href="<?= h(sl_url(['in' => $g['key'], 'sel' => null, 'cust' => null])) ?>" data-tb-swap><i class="ic <?= h($icons[$g['key']] ?? $d['groups'][$g['key']]['icon'] ?? 'i-grid') ?>" aria-hidden="true"></i><span><?= h($name[$g['key']] ?? $g['label']) ?></span><b><?= sl_num($g['n']) ?></b></a><?php endforeach; ?></nav><?php endif; ?>
+<div class="ts-sn"><?php if ($all): ?><nav class="ts-kinds" aria-label="Kind of result" data-tb-part="kinds"><a class="<?= $d['in'] === 'all' ? 'on' : '' ?>" href="<?= h(sl_url(['in' => null, 'sel' => null, 'cust' => null])) ?>" data-tb-swap><i class="ic i-layers" aria-hidden="true"></i><span>All</span><b><?= sl_num(array_sum(array_column($all, 'n'))) ?></b></a><?php foreach ($all as $g): $on = $d['in'] === $g['key']; ?><a class="<?= $on ? 'on' : '' ?>"<?= $on ? ' aria-current="true"' : '' ?> href="<?= h(sl_url(['in' => $g['key'], 'sel' => null, 'cust' => null])) ?>" data-tb-swap><i class="ic <?= h($g['icon']) ?>" aria-hidden="true"></i><span><?= h($name[$g['key']] ?? $g['label']) ?></span><b><?= sl_num($g['n']) ?></b></a><?php endforeach; ?></nav><?php endif; ?>
 <div class="ts-rec" data-ds-recent hidden><div class="rowx"><small>Recent</small><button type="button" class="ts-cl push" data-ds-clear>Clear</button></div><div data-ds-list></div></div></div>
 <?php if ($q === ''): ?><section class="pn scr"><div class="none" style="flex:1"><i class="ic i-search" aria-hidden="true"></i><b>Find a parcel, person, locker or load</b></div></section>
 <?php elseif (!$d['groups']): ?><section class="pn scr"><div class="none" style="flex:1"><i class="ic i-search" aria-hidden="true"></i><b>Nothing found for “<?= h($q) ?>”</b><?php if (!empty($d['canAi'])): ?><a class="tbtn" href="<?= h(sl_route('StaffAI', ['q' => $q])) ?>"><i class="ic i-ai" aria-hidden="true"></i>Ask <?= h(cdp_kingName()) ?></a><?php endif; ?></div></section>

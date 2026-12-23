@@ -191,6 +191,8 @@ if ($view === 'templates') {
     foreach ($rows as &$r) $r['author'] = ib_userName((int) $r['created_by']) ?: 'System';
     unset($r);
     if (($_GET['export'] ?? '') === 'csv') {
+        require_once 'helpers/protected_area.php';
+        if (($area = sl_protectedAreaOf('InvoiceBuilder')) !== '') sl_protectedGuard($area, 'Invoice Builder');
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="invoice-templates-' . date('Y-m-d') . '.csv"');
         $out = fopen('php://output', 'w');

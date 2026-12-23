@@ -27,7 +27,7 @@ foreach (array_unique(array_merge(array_keys($d['riders']), array_keys($fleet)))
     $seen = $f && $f['last_ping_at'] ? strtotime($f['last_ping_at']) : 0;
     $out = $f && in_array($f['route_status'], ['onroute', 'loading'], true);
     $late = $out && $f['next_eta'] && strtotime($f['next_eta']) < time();
-    $st = $late ? 'late' : ($out && !$f['pos'] ? 'lost' : ($out ? ($f['route_status'] === 'loading' ? 'load' : 'road') : ($n || ($f && $f['route_id']) ? 'jobs' : 'free')));
+    $st = $late ? 'late' : ($out && !$f['pos'] ? 'lost' : ($out ? ($f['route_status'] === 'loading' ? 'load' : 'road') : (!empty($d['riders'][$id]['road']) ? 'road' : ($n || ($f && $f['route_id']) ? 'jobs' : 'free'))));
     $left = $f && $f['next_eta'] ? (int) round((strtotime($f['next_eta']) - time()) / 60) : null;
     $all[$id] = ['id' => $id, 'name' => ($f['name'] ?? '') ?: ($d['riders'][$id]['name'] ?: 'Rider ' . $id), 'n' => $n, 'f' => $f, 'st' => $st, 'seen' => $seen, 'left' => $left, 'late' => $late,
         'sub' => $f && $f['route_id'] ? $f['progress']['done'] . ' of ' . $f['progress']['total'] . ($late ? ' · ' . $mins(-$left) . ' late' : ($out && $left !== null ? ' · next ' . $mins($left) : ' stops')) : ($n ? $n . ($n === 1 ? ' job' : ' jobs') : 'No jobs')];

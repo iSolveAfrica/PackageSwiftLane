@@ -68,7 +68,7 @@ switch ($view) {
             $tiles[] = acc_kpi('calendar', 'violet', 'Due in 7 days', acc_money((int) $week['amt']), (int) $week['n'] . ' bill' . ((int) $week['n'] === 1 ? '' : 's'));
         } else {
             $tiles[] = acc_kpi('receipt', 'blue', 'Recorded expenses', acc_money((int) ($st['posted']['amt'] ?? 0)), (int) ($st['posted']['n'] ?? 0) . ' posted');
-            $rb = $q("SELECT status, COUNT(*) n, COALESCE(SUM(d.amount),0) amt FROM cdb_acc_rebill r JOIN cdb_acc_documents d ON d.id=r.document_id GROUP BY status");
+            $rb = $q("SELECT r.status, COUNT(*) n, COALESCE(SUM(d.amount),0) amt FROM cdb_acc_rebill r JOIN cdb_acc_documents d ON d.id=r.document_id WHERE r.status='billed' OR d.status='posted' GROUP BY r.status");
             $rb = array_column($rb, null, 'status');
             $tiles[] = acc_kpi('send', 'green', 'Ready to rebill', acc_money((int) ($rb['eligible']['amt'] ?? 0)), (int) ($rb['eligible']['n'] ?? 0) . ' to customers');
             $tiles[] = acc_kpi('check', 'violet', 'Rebilled', acc_money((int) ($rb['billed']['amt'] ?? 0)), (int) ($rb['billed']['n'] ?? 0) . ' expenses');

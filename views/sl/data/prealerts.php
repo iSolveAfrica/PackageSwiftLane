@@ -38,7 +38,7 @@ function sl_preAlertsData($user, $core): array
     // Keep a directly linked record on the first page, within the existing ownership/agency scope.
     $openOrder = $openId ? '(p.pre_alert_id = ' . $openId . ') DESC, ' : '';
     $count = (int) sl_scalar("SELECT COUNT(*) FROM cdb_pre_alert p WHERE $where", $binds);
-    $rows = sl_rows("SELECT p.*, c.name_com FROM cdb_pre_alert p LEFT JOIN cdb_courier_com c ON c.id = p.courier_com WHERE $where ORDER BY {$openOrder}p.prealert_date DESC LIMIT " . (($page - 1) * $per) . ", $per", $binds);
+    $rows = sl_rows("SELECT p.*, c.name_com FROM cdb_pre_alert p LEFT JOIN cdb_courier_com c ON c.id = p.courier_com WHERE $where ORDER BY {$openOrder}p.prealert_date DESC, p.pre_alert_id DESC LIMIT " . (($page - 1) * $per) . ", $per", $binds);
     $users = sl_usersById(array_map(fn($r) => $r->customer_id, $rows));
     $list = [];
     $canStaffEdit = !$isClient && $user->cdp_hasPermission('prealert_edit');
