@@ -25,7 +25,7 @@ if ($d['hasRecipient'] && $user->cdp_hasPermission('view_recipients')) $rows[] =
 $dec = 'inputmode="decimal" autocomplete="off"';
 $num = fn($x) => (float) $x == 0.0 ? '0' : rtrim(rtrim(number_format((float) $x, 2, '.', ''), '0'), '.');
 $sms = [];
-if ($d['notify']['whatsapp'] && in_array($mode, ['accept', 'pickup', 'prealert', 'package_edit'], true)) $sms[] = r2_tg('message', 'notify_whatsapp_sender', 'WhatsApp to the customer', '', true);
+if ($d['notify']['whatsapp'] && in_array($mode, ['accept', 'pickup', 'prealert', 'package_edit'], true)) $sms[] = r2_tg('whatsapp', 'notify_whatsapp_sender', 'WhatsApp to the customer', '', true);
 if (in_array($mode, ['edit', 'pickup', 'package_edit'], true)) $sms[] = r2_tg('phone', 'notify_sms_sender', 'SMS to the customer', '', false);
 if ($d['hasRecipient'] && in_array($mode, ['edit', 'pickup'], true)) $sms[] = r2_tg('phone', 'notify_sms_receiver', 'SMS to the recipient', '', false);
 ?>

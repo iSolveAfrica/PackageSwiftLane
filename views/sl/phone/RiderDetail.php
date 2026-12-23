@@ -32,7 +32,7 @@ $tone = $d['st'][1] === 'overdue' ? ' h-bad' : ($t['done'] > 0 && !$t['failed'] 
 </section>
 <section class="mx-act c4">
   <a href="<?= h($tel ?: '#') ?>"<?= $tel ? '' : ' aria-disabled="true" tabindex="-1"' ?>><span><i class="ic i-phone" aria-hidden="true"></i></span><small>Call</small></a>
-  <a href="<?= h($wa ?: sl_route('ComposeMessage', ['to' => $d['id']])) ?>"<?= $wa ? ' target="_blank" rel="noopener"' : '' ?>><span><i class="ic i-message" aria-hidden="true"></i></span><small><?= $wa ? 'WhatsApp' : 'Message' ?></small></a>
+  <a href="<?= h($wa ?: sl_route('ComposeMessage', ['to' => $d['id']])) ?>"<?= $wa ? ' target="_blank" rel="noopener"' : '' ?>><span><i class="ic i-whatsapp" aria-hidden="true"></i></span><small><?= $wa ? 'WhatsApp' : 'Message' ?></small></a>
   <a href="<?= h(sl_route('DeliveryTracking')) ?>"><span><i class="ic i-route" aria-hidden="true"></i></span><small>See live</small></a>
   <a href="<?= h(sl_route('RiderDispatch')) ?>"<?= $d['canDispatch'] ? '' : ' aria-disabled="true" tabindex="-1"' ?>><span><i class="ic i-box" aria-hidden="true"></i></span><small>Assign</small></a>
 </section>

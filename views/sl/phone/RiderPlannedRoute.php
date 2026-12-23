@@ -130,7 +130,7 @@ $rrStart = in_array($rv['status'], ['planned', 'loading'], true);
     <a data-rr-nav href="<?= h($s['nav_google']) ?>" data-google="<?= h($s['nav_google']) ?>" data-apple="<?= h($s['nav_apple']) ?>" target="_blank" rel="noopener"><span><?= $rrIc('route') ?></span><small>Navigate</small></a>
     <a class="rr-nav-google" data-rr-nav-google href="<?= h($s['nav_google']) ?>" target="_blank" rel="noopener"><span><?= $rrIc('pin') ?></span><small>Google Maps</small></a>
     <?php if ($s['tel']): ?><a href="tel:<?= h($s['tel']) ?>"><span><?= $rrIc('phone') ?></span><small>Call</small></a><?php endif; ?>
-    <?php if ($s['wa']): ?><a href="<?= h($s['wa']) ?>" target="_blank" rel="noopener"><span><?= $rrIc('message') ?></span><small>WhatsApp</small></a><?php endif; ?>
+    <?php if ($s['wa']): ?><a href="<?= h($s['wa']) ?>" target="_blank" rel="noopener"><span><?= $rrIc('whatsapp') ?></span><small>WhatsApp</small></a><?php endif; ?>
   </div>
   <?php if (!$rv['onroute']): ?>
   <div class="mx-btns"><a class="mx-btn or" href="<?= h($rrLoadUrl) ?>">Load parcels and start (<?= (int) $inv['loaded'] ?>/<?= (int) $inv['total'] ?>)</a></div>

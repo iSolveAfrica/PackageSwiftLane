@@ -15,7 +15,7 @@
 <?php if (!empty($slAiPopup)): ?><script src="<?= h(cdp_asset('dataJs/sl/ai_page.js')) ?>"></script><?php endif; ?>
 <?php if (($slKingChat ?? '') === 'dock'): $kcMode = 'dock'; include CDP_ROOT . '/views/sl/inc/king_chat.php'; ?>
 <?php elseif (!empty($slIsClient) && sl_self() !== 'support.php' && ($slKingChat ?? '') === ''): ?>
-<a class="sl-support-link" href="support.php#hp-chat" aria-label="Chat with support"><i class="ic i-message" aria-hidden="true"></i><span>Help</span></a>
+<a class="sl-support-link" href="support.php#hp-chat" aria-label="Chat with support"><i class="ic i-headset" aria-hidden="true"></i><span>Help</span></a>
 <?php endif; ?>
 <?php if (empty($slIsClient) && function_exists('sl_navAllowed') && sl_navAllowed('cs:agent', [])) include CDP_ROOT . '/views/sl/inc/cs_alerts.php'; /* staff: pop-up + chime for new customer chats */ ?>
 <?php if (function_exists('sl_device') && function_exists('sl_isPhone') && sl_device()['form'] === 'phone' && !sl_isPhone()): $slBackQ = $_GET; $slBackQ['view'] = 'app'; /* a phone looking at the web layout: one tap back to the app design */ ?>

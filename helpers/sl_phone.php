@@ -102,7 +102,7 @@ function sl_phoneRoleBar(): array
         'operations' => [$queue, $t('Tower', 'gauge', 'courier_list.php?panel=tower', 'mid'), $chat],
         'warehouse' => [$t('Hand out', 'key', sl_route('HandOut')) ?? $queue, $scan, $chat],
         'dispatch' => [$queue, $t('Dispatch', 'route', sl_route('RiderDispatch'), 'mid'), $chat],
-        'customer_service' => [$queue, $t('Desk', 'ticket', sl_route('CsInbox'), 'mid'), $t('WhatsApp', 'message', sl_route('CommsInbox')) ?? $chat],
+        'customer_service' => [$queue, $t('Desk', 'ticket', sl_route('CsInbox'), 'mid'), $t('WhatsApp', 'whatsapp', sl_route('CommsInbox')) ?? $chat],
         'finance' => [$queue, $t('Books', 'receipt', sl_route('Accounting'), 'mid'), $chat],
         'cashier' => [$t('Payments', 'activity', sl_route('Transactions')) ?? $queue, $t('Take pay', 'plus', sl_route('RecordPayment'), 'mid'), $t('Hand out', 'key', sl_route('HandOut')) ?? $chat],
         'hr' => [$queue, $t('Attend', 'clock', 'attendance.php', 'mid'), $chat],

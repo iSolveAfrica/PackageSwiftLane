@@ -57,7 +57,7 @@ $meta = array_filter([trim($d['carrier'] . ' ' . $d['carrierNo']), $done || $d['
 <?php if ($canCode): ?><button type="button" data-sheet="code" aria-haspopup="dialog"><span><i class="ic i-key" aria-hidden="true"></i></span><small>Pickup code</small></button><?php endif; ?>
 <?php if ($d['canLabel']): ?><a href="<?= h(sl_route('Label4x6', ['id' => $id])) ?>" target="_blank" rel="noopener"><span><i class="ic i-print" aria-hidden="true"></i></span><small>Label</small></a><?php endif; ?>
 <?php if (isset($acts['driver'])): ?><button type="button" data-sheet="rider" aria-haspopup="dialog"><span><i class="ic i-wheel" aria-hidden="true"></i></span><small><?= $d['driver'] ? 'Change rider' : 'Assign rider' ?></small></button><?php elseif ($d['canTrack']): ?><a href="<?= h($track) ?>"><span><i class="ic i-route" aria-hidden="true"></i></span><small>Update</small></a><?php endif; ?>
-<?php if ($phone !== ''): ?><a href="https://wa.me/<?= h($phone) ?>" target="_blank" rel="noopener"><span><i class="ic i-message" aria-hidden="true"></i></span><small>WhatsApp</small></a><?php endif; ?>
+<?php if ($phone !== ''): ?><a href="https://wa.me/<?= h($phone) ?>" target="_blank" rel="noopener"><span><i class="ic i-whatsapp" aria-hidden="true"></i></span><small>WhatsApp</small></a><?php endif; ?>
 </section>
 <?= sl_mxSec('Details') ?>
 <section class="mx-card mx-kv">

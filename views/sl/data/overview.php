@@ -160,7 +160,7 @@ function sl_overviewData($user, $core, $userData): array
         $wait = sl_row("SELECT COUNT(*) AS n, MIN(created_at) AS oldest, SUM(created_at < NOW() - INTERVAL 30 MINUTE) AS slow FROM cdb_cs_tickets WHERE status NOT IN ('resolved','closed','merged') AND human_first_response_at IS NULL");
         if ($wait && (int) $wait->n) {
             $mins = (int) floor((time() - strtotime((string) $wait->oldest)) / 60);
-            $brief[] = ['lvl' => (int) $wait->slow ? 'hi' : 'md', 'rank' => (int) $wait->slow ? 2 : 6, 'icon' => 'i-message', 'tag' => 'Customers', 'sev' => (int) $wait->slow ? 'Slow reply' : 'Waiting', 'big' => sl_num($wait->n), 'bigS' => 'waiting for a person',
+            $brief[] = ['lvl' => (int) $wait->slow ? 'hi' : 'md', 'rank' => (int) $wait->slow ? 2 : 6, 'icon' => 'i-headset', 'tag' => 'Customers', 'sev' => (int) $wait->slow ? 'Slow reply' : 'Waiting', 'big' => sl_num($wait->n), 'bigS' => 'waiting for a person',
                 't' => 'Customers waiting for a reply', 'd' => 'No one from the team has answered yet.',
                 'facts' => [['Longest', $mins >= 60 ? floor($mins / 60) . ' h ' . ($mins % 60) . ' m' : $mins . ' min'], ['Over 30 min', sl_num($wait->slow)]], 'cta' => 'Support desk', 'href' => sl_route('CsInbox'), 'cat' => 'people'];
         }

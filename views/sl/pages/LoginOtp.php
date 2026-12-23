@@ -23,7 +23,7 @@ $signup = $flow === 'signup';
       <?php if (sl_get($d, 'error')): ?><div class="sl-banner bad" role="alert"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= sl_v($d, 'error') ?></span></div><?php endif; ?>
       <div class="col g8">
         <div class="row g12 sl-card" style="padding: 12px 14px"><span class="sl-tile"><i class="ic i-mail" aria-hidden="true"></i></span><div class="grow"><div class="up">Code sent to</div><div class="mono fw5"><?= sl_v($d, 'email') ?></div></div><span class="sl-badge ok">Sent</span></div>
-        <?php if (sl_get($d, 'hasPhone') && !$signup): ?><div class="row g12 sl-card" style="padding: 12px 14px"><span class="sl-tile"><i class="ic i-message" aria-hidden="true"></i></span><div class="grow"><div class="up">Also on WhatsApp</div><div class="mono fw5"><?= sl_v($d, 'phone') ?></div></div><span class="sl-badge ok">Sent</span></div><?php endif; ?>
+        <?php if (sl_get($d, 'hasPhone') && !$signup): ?><div class="row g12 sl-card" style="padding: 12px 14px"><span class="sl-tile"><i class="ic i-whatsapp" aria-hidden="true"></i></span><div class="grow"><div class="up">Also on WhatsApp</div><div class="mono fw5"><?= sl_v($d, 'phone') ?></div></div><span class="sl-badge ok">Sent</span></div><?php endif; ?>
       </div>
       <form method="post" action="auth-otp.php?flow=<?= h($flow) ?>" class="col g16" id="otp-form">
         <input type="hidden" name="<?= h(cdp_csrf_param()) ?>" value="<?= h(cdp_csrf_token()) ?>">

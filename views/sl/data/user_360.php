@@ -19,7 +19,7 @@ function sl_u360Groups(string $aud): array
         'track'   => ['Tracking', 'i-route'],
         'money'   => ['Payments', 'i-dollar'],
         'msg'     => ['Messages', 'i-send'],
-        'support' => ['Support', 'i-message'],
+        'support' => ['Support', 'i-headset'],
         'pickup'  => ['Pickups & delivery', 'i-truck'],
         'pre'     => ['Pre-alerts', 'i-bell'],
         'reward'  => ['Rewards', 'i-star'],

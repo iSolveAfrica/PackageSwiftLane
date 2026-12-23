@@ -55,7 +55,7 @@ $spark = function (string $ch) use ($hasLog) {
     return sl_sparkBars($v, 6);
 };
 $channels = [];
-foreach (['whatsapp' => ['WhatsApp', 'i-wa'], 'sms' => ['SMS', 'i-message'], 'email' => ['E-mail', 'i-mail']] as $ch => [$label, $icon]) {
+foreach (['whatsapp' => ['WhatsApp', 'i-wa'], 'sms' => ['SMS', 'i-sms'], 'email' => ['E-mail', 'i-mail']] as $ch => [$label, $icon]) {
     $s = $cache['chan'][$ch] ?? ($ready ? cdp_commOutboxStats(cdp_commOutboxFilters($base + ['channel' => $ch])) : ['sent' => 0, 'failed' => 0, 'skipped' => 0, 'waiting' => 0, 'received' => 0, 'cost' => 0]);
     $fresh['chan'][$ch] = $s;
     $fresh['spark'][$ch] = $cache['spark'][$ch] ?? $spark($ch);

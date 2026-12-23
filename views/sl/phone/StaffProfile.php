@@ -52,7 +52,7 @@ $lastLogin = $d['logins'] ? $d['logins'][0] : null;
 </div></div>
 <div class="nc-3"><span><small>Employee no.</small><b><?= h($d['empNo'] ?: '—') ?></b></span><span><small>Since</small><b><?= h($since) ?></b></span><span><small>Pay type</small><b><?= h($payType) ?></b></span></div>
 <?php if (!$self && $phoneHref !== ''): ?>
-<div class="mx-two"><a class="mx-btn sec" href="<?= h($phoneHref) ?>"><i class="ic ic-sm i-phone" aria-hidden="true"></i>Call</a><a class="mx-btn sec" href="<?= h($waHref) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-message" aria-hidden="true"></i>WhatsApp</a></div>
+<div class="mx-two"><a class="mx-btn sec" href="<?= h($phoneHref) ?>"><i class="ic ic-sm i-phone" aria-hidden="true"></i>Call</a><a class="mx-btn sec" href="<?= h($waHref) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-whatsapp" aria-hidden="true"></i>WhatsApp</a></div>
 <?php elseif ($self): ?>
 <div class="mx-two"><a class="mx-btn sec" href="<?= h($editUrl) ?>"><i class="ic ic-sm i-edit" aria-hidden="true"></i><?= h($editLabel) ?></a><a class="mx-btn sec" href="<?= h(sl_route('AccountSecurity')) ?>"><i class="ic ic-sm i-shield" aria-hidden="true"></i>Security</a></div>
 <?php endif; ?>

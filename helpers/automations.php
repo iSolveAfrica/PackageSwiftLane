@@ -58,7 +58,7 @@ function cdp_automationConditions(): array
 function cdp_automationActions(): array
 {
     return [
-        'whatsapp'    => ['label' => 'Send WhatsApp to the customer', 'icon' => 'i-message', 'fields' => ['message']],
+        'whatsapp'    => ['label' => 'Send WhatsApp to the customer', 'icon' => 'i-whatsapp', 'fields' => ['message']],
         'sms'         => ['label' => 'Send SMS to the customer', 'icon' => 'i-sms', 'fields' => ['message']],
         'email'       => ['label' => 'E-mail the customer', 'icon' => 'i-mail', 'fields' => ['subject', 'message']],
         'in_app'      => ['label' => 'In-app notification', 'icon' => 'i-bell', 'fields' => ['message']],

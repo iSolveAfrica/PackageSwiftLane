@@ -46,7 +46,7 @@ $sub = (int) ($hp['total'] ?? 0) > 0 ? sl_num((int) $hp['total']) . ' articles' 
 <section class="mx-card mx-list"><?php foreach ($popular as $a): ?><a class="mx-row b3-wr" href="<?= h('support.php?view=help&q=' . urlencode($a['title']) . '#kb' . (int) $a['id']) ?>"><span class="mx-li"><i class="ic i-<?= h($catIcon((string) $a['category'])) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($a['title']) ?></b><small><?= h(mb_strimwidth(trim(preg_replace('/\s+/', ' ', strip_tags((string) $a['body']))), 0, 70, '…')) ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endforeach; ?></section>
 <?php endif; ?>
 <p class="b3-cap">Still stuck? <?= $hours !== '' ? 'A person replies ' . h($hours) . '.' : 'A person replies in the chat.' ?></p>
-<div class="b3-row2"><a class="b3-cta" href="support.php"><i class="ic ic-sm i-message" aria-hidden="true"></i>Chat with us</a><a class="b3-gh" href="support.php?view=new"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New request</a></div>
+<div class="b3-row2"><a class="b3-cta" href="support.php"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Chat with us</a><a class="b3-gh" href="support.php?view=new"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New request</a></div>
 </main>
 <script>
 document.addEventListener('click', function (e) {

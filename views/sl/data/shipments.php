@@ -804,7 +804,7 @@ function sl_shipmentTrackingData($user, $core, int $id, string $q = ''): array
     $notifs = [];
     if (sl_tableExists('cdb_message_log')) {
         foreach (sl_rows('SELECT channel, subject, created_at, status FROM cdb_message_log WHERE entity_type IN ("shipment","order") AND entity_id = :id ORDER BY id DESC LIMIT 8', [':id' => (string) $id]) as $m) {
-            $notifs[] = ['cls' => $m->status === 'sent' ? 'ok' : 'warn', 'icon' => $m->channel === 'email' ? 'i-mail' : ($m->channel === 'whatsapp' ? 'i-message' : 'i-phone'), 't' => ucfirst($m->channel) . ($m->subject ? ' · ' . $m->subject : ''), 'at' => sl_ago($m->created_at)];
+            $notifs[] = ['cls' => $m->status === 'sent' ? 'ok' : 'warn', 'icon' => $m->channel === 'email' ? 'i-mail' : ($m->channel === 'whatsapp' ? 'i-whatsapp' : 'i-phone'), 't' => ucfirst($m->channel) . ($m->subject ? ' · ' . $m->subject : ''), 'at' => sl_ago($m->created_at)];
         }
     }
     foreach (sl_rows('SELECT n.notification_description, n.notification_date FROM cdb_notifications n WHERE n.order_id = :id AND n.shipping_type = 1 ORDER BY n.notification_id DESC LIMIT 6', [':id' => $id]) as $n) {
