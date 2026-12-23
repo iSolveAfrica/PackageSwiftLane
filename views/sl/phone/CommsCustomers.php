@@ -32,7 +32,7 @@ $dirF = fn($it) => $it['dir'] === 'in' ? 'in' : ($it['dir'] === 'note' ? 'prefs'
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-na.css')) ?>">
 <?= sl_phoneTop('Customer history', $c ? $c['name'] : 'Every message to and from one customer', ['back' => sl_route('CommsHub')], na_more([
     ['icon' => 'inbox', 'label' => 'Outbox', 'sub' => 'Every message', 'href' => $d['outboxUrl'] ?? sl_route('CommsOutbox')],
-    ['icon' => 'message', 'label' => 'WhatsApp inbox', 'href' => sl_route('CommsInbox')],
+    ['icon' => 'whatsapp', 'label' => 'WhatsApp inbox', 'href' => sl_route('CommsInbox')],
 ])) ?>
 <main class="mx-body" data-na-scope>
 <?php $naTab = 'commscustomers'; include __DIR__ . '/_na_nav.php'; ?>

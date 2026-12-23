@@ -195,7 +195,7 @@ if ($d['passkeys'] !== null) {
 <?= sl_idDialogsHtml($doc, ['canUpload' => true, 'endpoint' => 'ajax/save_profile_document_ajax.php', 'hidden' => ['id' => $id], 'fields' => ['front' => 'document_photo', 'back' => 'document_photo_back']]) ?>
 <?php if ($own): ?>
 <div class="sl-dialog" id="pe-phone" hidden><div class="sl-modal col g12" role="dialog" aria-label="WhatsApp number">
-  <div class="row g10"><span class="sl-tile"><i class="ic i-message" aria-hidden="true"></i></span><div class="col grow"><b class="fw5">Your WhatsApp number</b><span class="mut sm">Is this the number you use on WhatsApp? Change it if not, then we send a code.</span></div><button type="button" class="sl-ib" data-sl-close aria-label="Close"><i class="ic i-x" aria-hidden="true"></i></button></div>
+  <div class="row g10"><span class="sl-tile"><i class="ic i-whatsapp" aria-hidden="true"></i></span><div class="col grow"><b class="fw5">Your WhatsApp number</b><span class="mut sm">Is this the number you use on WhatsApp? Change it if not, then we send a code.</span></div><button type="button" class="sl-ib" data-sl-close aria-label="Close"><i class="ic i-x" aria-hidden="true"></i></button></div>
   <div class="col g12" id="pe-step1">
     <label class="sl-field"><span class="sl-lab">Phone with country code</span><input class="sl-in mono" id="pe-phone-in" type="tel" value="<?= h($r->phone) ?>" placeholder="+233 20 000 0000"></label>
     <div class="row g8"><button class="sl-btn" type="button" id="pe-send"><i class="ic ic-sm i-send" aria-hidden="true"></i>Send code</button></div>

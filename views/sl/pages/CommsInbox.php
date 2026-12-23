@@ -40,7 +40,7 @@ $waiting = function_exists('cdp_commWaitingCount') && !empty($d['ready']) ? cdp_
 </section>
 <?php if (!$c['connected'] && $c['threads'] === 0): ?>
 <section class="sl-card ib-empty-setup">
-  <span class="ib-empty-ic" aria-hidden="true"><i class="ic i-message"></i></span>
+  <span class="ib-empty-ic" aria-hidden="true"><i class="ic i-whatsapp"></i></span>
   <div class="col g8 grow">
     <h2 class="sl-ct">No WhatsApp conversations yet</h2>
     <p class="mut">Conversations appear here once your WhatsApp number is connected: the provider forwards every customer message to this system, <?= h($king) ?> answers first when switched on, and anything it cannot handle waits here for a person.</p>

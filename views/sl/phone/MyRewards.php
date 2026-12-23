@@ -20,7 +20,7 @@ $rate = fn(float $r) => rtrim(rtrim(number_format($r, 2), '0'), '.');
 <?php if ($d['referralOn']): $shareText = 'Ship with ' . $d['site'] . '. Register with my code ' . $d['code'] . ': ' . $d['signupLink']; ?>
 <section class="b2-hd"><b>Invite a friend, earn <?= sl_num($d['referrerPoints']) ?> points</b>
 <div class="mx-in"><span class="mono"><?= h($d['code']) ?></span><button type="button" class="ca-copy" data-sl-copy="<?= h($d['code']) ?>" aria-label="Copy referral code"><i class="ic ic-sm i-copy" aria-hidden="true"></i></button></div>
-<a class="b2-cta" href="https://wa.me/?text=<?= h(rawurlencode($shareText)) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-message" aria-hidden="true"></i>Share on WhatsApp</a>
+<a class="b2-cta" href="https://wa.me/?text=<?= h(rawurlencode($shareText)) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-whatsapp" aria-hidden="true"></i>Share on WhatsApp</a>
 <small class="mx-note"><?= sl_num($d['referrals']) ?> friend<?= $d['referrals'] === 1 ? '' : 's' ?> joined<?= $d['referralPoints'] > 0 ? ' · ' . sl_num($d['referralPoints']) . ' points earned' : '' ?>. Your friend enters the code when they register, or opens your link, which fills it in; you get the points when their first shipment is delivered.<?= $d['friendReward'] !== '' ? ' They get: ' . h($d['friendReward']) . '.' : '' ?></small></section>
 <?php endif; ?>
 <div class="mx-sec"><h2>Use points</h2></div>

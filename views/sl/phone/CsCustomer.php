@@ -31,7 +31,7 @@ $monthsN = array_sum(array_column($d['months'], 'n'));
 <?php if ($c['tier'] || $c['verified'] || $c['open']): ?><div class="r3-tags"><?= $c['open'] ? sl_pill($c['open'] . ($c['open'] === 1 ? ' open ticket' : ' open tickets'), 'pending') : '' ?><?= $c['verified'] ? sl_pill('ID on file', 'delivered') : '' ?><?= $c['tier'] ? sl_pill($c['tier'], 'plain') : '' ?></div><?php endif; ?>
 </section>
 <nav class="mx-act <?= $tel !== '' ? 'c4' : 'c3' ?>" aria-label="Contact <?= h($first) ?>">
-<a href="<?= h(sl_route('ComposeMessage', ['id' => $c['id'], 'channel' => 'whatsapp'])) ?>"><span><i class="ic i-message" aria-hidden="true"></i></span><small>WhatsApp</small></a>
+<a href="<?= h(sl_route('ComposeMessage', ['id' => $c['id'], 'channel' => 'whatsapp'])) ?>"><span><i class="ic i-whatsapp" aria-hidden="true"></i></span><small>WhatsApp</small></a>
 <?php if ($tel !== ''): ?><a href="<?= h($tel) ?>"><span><i class="ic i-phone" aria-hidden="true"></i></span><small>Call</small></a><?php endif; ?>
 <a href="<?= h(sl_route('ComposeMessage', ['id' => $c['id'], 'channel' => 'email'])) ?>"><span><i class="ic i-mail" aria-hidden="true"></i></span><small>E-mail</small></a>
 <a href="<?= h(sl_route('CsInbox', ['q' => $c['email']])) ?>"><span><i class="ic i-ticket" aria-hidden="true"></i></span><small>All tickets</small></a>
@@ -64,7 +64,7 @@ $monthsN = array_sum(array_column($d['months'], 'n'));
 <section class="mx-card mx-list r3-wrap"><?php foreach ($d['activity'] as $a): ?><div class="mx-row"><span class="mx-li"><i class="ic i-<?= h($a['icon']) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b class="r3-body"><?= h($a['text']) ?></b><small><?= h($a['when']) ?></small></span></div><?php endforeach; ?></section>
 <?php endif; ?>
 <?= sl_gSec('Messages they accept') ?>
-<section class="mx-card mx-kv"><?php foreach (['whatsapp' => ['message', 'WhatsApp updates'], 'sms' => ['sms', 'Text messages'], 'marketing' => ['mail', 'Offers by e-mail']] as $k => $p): ?><?= sl_gKv($p[0], $p[1], $c['prefs'][$k] ? sl_pill('Yes', 'delivered') : sl_pill('No', 'plain')) ?><?php endforeach; ?></section>
+<section class="mx-card mx-kv"><?php foreach (['whatsapp' => ['whatsapp', 'WhatsApp updates'], 'sms' => ['sms', 'Text messages'], 'marketing' => ['mail', 'Offers by e-mail']] as $k => $p): ?><?= sl_gKv($p[0], $p[1], $c['prefs'][$k] ? sl_pill('Yes', 'delivered') : sl_pill('No', 'plain')) ?><?php endforeach; ?></section>
 <p class="mx-note"><?= h($first) ?> changes these in their own notification settings.</p>
 </main>
 <?php if ($d['ready']): ?>

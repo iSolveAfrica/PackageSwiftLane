@@ -104,7 +104,7 @@ if (is_file(CDP_ROOT . '/helpers/loyalty.php')) {
       <a href="<?= h(sl_route('PickupCodes')) ?>"><i class="ic ic-sm i-key" aria-hidden="true"></i>Pickup codes <?= $d['ready'] ? '<b>' . (int) $d['ready'] . '</b>' : '' ?></a>
       <?php if ($d['canBills']): ?><a href="<?= h(sl_route('MyBills')) ?>"><i class="ic ic-sm i-card" aria-hidden="true"></i>Pay bills<?= $d['dueN'] ? ' <b>' . (int) $d['dueN'] . '</b>' : '' ?></a><?php endif; ?>
       <a href="#addresses"><i class="ic ic-sm i-pin" aria-hidden="true"></i>My addresses</a>
-      <a href="support.php"><i class="ic ic-sm i-message" aria-hidden="true"></i>Get help</a>
+      <a href="support.php"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Get help</a>
     </div>
   </section>
 
@@ -133,9 +133,9 @@ if (is_file(CDP_ROOT . '/helpers/loyalty.php')) {
 
     <div class="co-help">
       <div class="co-svc">
-        <div class="co-blk-h"><span class="co-blk-ic"><i class="ic ic-sm i-message" aria-hidden="true"></i></span><div><b>Customer service</b><small><?= $svcOpen ? $svcOpen . ' open request' . ($svcOpen === 1 ? '' : 's') . ' · we reply in the chat' : 'Questions about a parcel, a bill or an address' ?></small></div></div>
+        <div class="co-blk-h"><span class="co-blk-ic"><i class="ic ic-sm i-headset" aria-hidden="true"></i></span><div><b>Customer service</b><small><?= $svcOpen ? $svcOpen . ' open request' . ($svcOpen === 1 ? '' : 's') . ' · we reply in the chat' : 'Questions about a parcel, a bill or an address' ?></small></div></div>
         <div class="co-svc-a">
-          <a class="co-svc-b" href="support.php"><i class="ic ic-sm i-message" aria-hidden="true"></i><span>Chat with us</span></a>
+          <a class="co-svc-b" href="support.php"><i class="ic ic-sm i-headset" aria-hidden="true"></i><span>Chat with us</span></a>
           <?php if ($svcWa !== ''): ?><a class="co-svc-b" href="https://wa.me/<?= h($svcWa) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-phone" aria-hidden="true"></i><span>WhatsApp</span></a><?php endif; ?>
           <?php if ($svcTel !== ''): ?><a class="co-svc-b" href="tel:<?= h($svcTel) ?>"><i class="ic ic-sm i-phone" aria-hidden="true"></i><span>Call</span></a><?php endif; ?>
           <?php if ($svcMail !== ''): ?><a class="co-svc-b" href="mailto:<?= h($svcMail) ?>"><i class="ic ic-sm i-send" aria-hidden="true"></i><span>Email</span></a><?php endif; ?>

@@ -58,7 +58,7 @@ $cfg = [
       <div class="ww-list" id="ww_list" aria-live="polite"><p class="ww-none">Loading chats…</p></div>
     </aside>
     <section class="ww-main" id="ww_main" aria-label="Conversation">
-      <div class="ww-pick"><span class="ww-pick-ic" aria-hidden="true"><i class="ic i-message"></i></span><b>WhatsApp, inside Swift Lane</b><span class="mut">Pick a chat on the left to read it and reply. New messages appear here as they arrive.</span></div>
+      <div class="ww-pick"><span class="ww-pick-ic" aria-hidden="true"><i class="ic i-whatsapp"></i></span><b>WhatsApp, inside Swift Lane</b><span class="mut">Pick a chat on the left to read it and reply. New messages appear here as they arrive.</span></div>
     </section>
     <aside class="ww-panel" id="ww_panel" aria-label="Chat details" hidden></aside>
   </div>

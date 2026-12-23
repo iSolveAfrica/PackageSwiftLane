@@ -60,7 +60,7 @@ if ($can(['view_warehouse_delivery', 'warehouse_deliver_package'])) $actions[] =
 if ($can('dispatch_riders')) $actions[] = ['route', 'Dispatch', sl_route('RiderDispatch')];
 if ($can('add_consolidate_shipment')) $actions[] = ['layers', 'Consolidate', sl_route('NewConsolidation')];
 if ($can('prealert_list')) $actions[] = ['inbox', 'Pre-alerts', sl_route('PreAlerts')];
-if (sl_navAllowed('ops:staff', [])) $actions[] = ['message', 'WhatsApp', sl_route('CommsInbox')];
+if (sl_navAllowed('ops:staff', [])) $actions[] = ['whatsapp', 'WhatsApp', sl_route('CommsInbox')];
 if (sl_navAllowed('ai:use', [])) $actions[] = ['ai', 'Ask ' . (function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE'), sl_route('StaffAI')];
 
 // Quick actions: the role's own first, then the daily tools, eight at most.

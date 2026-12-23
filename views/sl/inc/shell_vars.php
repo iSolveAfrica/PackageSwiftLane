@@ -40,10 +40,6 @@ try {
     $slUnread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0', [':u' => (int) $_SESSION['userid']]);
 } catch (Throwable $e) {
 }
-$slOpenTickets = 0;
-if (!$slIsClient && sl_tableExists('cdb_cs_tickets')) {
-    $slOpenTickets = (int) sl_navCount("SELECT COUNT(*) FROM cdb_cs_tickets WHERE status NOT IN ('closed','resolved')");
-}
 $slRate = isset($core->exchange_rate) ? (float) $core->exchange_rate : 0;
 $slRateDelta = '';
 if ($slRate > 0 && sl_tableExists('cdb_exchange_rate_log')) {
@@ -53,9 +49,15 @@ if ($slRate > 0 && sl_tableExists('cdb_exchange_rate_log')) {
         $slRateDelta = ($pct >= 0 ? '▲ ' : '▼ ') . number_format(abs($pct), 1) . '%';
     }
 }
-$slPrimary = $slPage['primary'] ?? ($slIsClient
-    ? ($user->cdp_hasPermission('courier_add_client') ? ['href' => 'courier_add_client.php', 'label' => 'New Shipment'] : null)
-    : ($user->cdp_hasPermission('add_shipment') ? ['href' => sl_route('NewShipment'), 'label' => 'New Shipment'] : null));
+// "New Air Shipment" is in the header of every page for people who can book one; a page's own button
+// ($slPage['primary']) stands beside it. Only the form itself leaves it out, so it cannot be cleared by a stray click.
+$slNewAir = null;
+if (($slPage['board'] ?? '') !== 'NewShipment' || ($slPage['id'] ?? '') !== 'new') {
+    $slNewAir = $slIsClient
+        ? ($user->cdp_hasPermission('courier_add_client') ? 'courier_add_client.php' : null)
+        : ($user->cdp_hasPermission('add_shipment') ? sl_route('NewShipment') : null);
+}
+$slPrimary = $slPage['primary'] ?? null;
 $slTheme = trim('sl-app ' . ($slPage['theme'] ?? ''));
 $slHome = sl_route('Main');
 $slHub = $slIsClient ? 'My account' : ($slOffice ?: ($core->c_city ?? 'Hub'));

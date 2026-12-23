@@ -70,7 +70,7 @@ $telHref = $d['rider'] && $d['rider']['phone'] !== '' ? 'tel:' . preg_replace('/
         <div class="cd-rda<?= $telHref === '' ? ' ca-two' : '' ?>">
           <?php if ($telHref !== ''): ?><a href="<?= h($telHref) ?>"><i class="ic ic-sm i-phone" aria-hidden="true"></i><span>Call</span></a><?php endif; ?>
           <a href="<?= h(sl_route('LiveTracking')) ?>"><i class="ic ic-sm i-route" aria-hidden="true"></i><span>Track</span></a>
-          <a href="support.php"><i class="ic ic-sm i-message" aria-hidden="true"></i><span>Support</span></a>
+          <a href="support.php"><i class="ic ic-sm i-headset" aria-hidden="true"></i><span>Support</span></a>
         </div>
         <?php endif; ?>
       </section>

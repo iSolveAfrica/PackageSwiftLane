@@ -61,6 +61,6 @@ $sub = implode(' · ', array_filter([
 <section class="mx-card mx-list"><?php foreach ((array) $d['items'] as $it): ?><div class="mx-row"><span class="mx-li"><i class="ic i-box" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($it['n'] ?? '') ?></b><small><?= (int) ($it['q'] ?? 1) ?> ×<?= ($it['w'] ?? '') !== '' ? ' · ' . h($it['w']) : '' ?></small></span></div><?php endforeach; ?></section>
 <?php endif; ?>
 <?php endif; ?>
-<section class="b4-cta"><span class="mx-li"><i class="ic i-message" aria-hidden="true"></i></span><div><b>Want updates on WhatsApp?</b>Arrival, price and pickup code messages for your parcels.<div class="b4-ca"><?php if ($in): ?><a href="<?= h(sl_route('CustomerNotifications')) ?>">Choose your alerts</a><?php else: ?><a href="<?= h(sl_route('Login') . '?form=1') ?>">Log in</a><?php endif; ?></div></div></section>
+<section class="b4-cta"><span class="mx-li"><i class="ic i-whatsapp" aria-hidden="true"></i></span><div><b>Want updates on WhatsApp?</b>Arrival, price and pickup code messages for your parcels.<div class="b4-ca"><?php if ($in): ?><a href="<?= h(sl_route('CustomerNotifications')) ?>">Choose your alerts</a><?php else: ?><a href="<?= h(sl_route('Login') . '?form=1') ?>">Log in</a><?php endif; ?></div></div></section>
 <?php if (!$in): ?><a class="mx-lnk" href="<?= h(sl_route('SignUp')) ?>">No account? Create one free</a><?php endif; ?>
 </main>

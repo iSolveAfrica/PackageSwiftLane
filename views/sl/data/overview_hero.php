@@ -214,7 +214,7 @@ function sl_ovCards($user, array $view): array
     // Support today
     if (sl_ovAllowed($user, ['cs:agent', 'cs:manage'])) {
       if (!sl_tableExists('cdb_cs_tickets')) {
-        $cards[] = ['key' => 'support', 'tone' => 'rose', 'icon' => 'i-message', 'eyebrow' => 'Customer service today', 'big' => '0 waiting',
+        $cards[] = ['key' => 'support', 'tone' => 'rose', 'icon' => 'i-headset', 'eyebrow' => 'Customer service today', 'big' => '0 waiting',
             'lede' => 'The support desk starts counting after its first conversation', 'sub' => [['n' => '0', 'l' => 'Chats started'], ['n' => '0', 'l' => 'To staff'], ['n' => '0', 'l' => 'Resolved'], ['n' => '—', 'l' => 'First reply']],
             'bars' => sl_sparkBars(array_fill(0, 14, 0)), 'barsL' => 'New chats per day, 14 days', 'barsR' => '0 open tickets', 'href' => sl_route('CsInbox'), 'alert' => ''];
       } else {
@@ -229,7 +229,7 @@ function sl_ovCards($user, array $view): array
         $firstMin = sl_scalar('SELECT AVG(TIMESTAMPDIFF(MINUTE, created_at, COALESCE(human_first_response_at, first_response_at))) FROM cdb_cs_tickets WHERE created_at >= CURDATE() AND COALESCE(human_first_response_at, first_response_at) IS NOT NULL', [], null);
         $age = $oldest ? (int) floor((time() - strtotime($oldest)) / 60) : 0;
         $daily = sl_ovDaily('SELECT DATE(created_at) AS day, COUNT(*) AS n FROM cdb_cs_tickets WHERE created_at >= :d0 GROUP BY DATE(created_at)', []);
-        $cards[] = ['key' => 'support', 'tone' => 'rose', 'icon' => 'i-message', 'eyebrow' => 'Customer service today', 'big' => sl_num($waiting) . ' waiting',
+        $cards[] = ['key' => 'support', 'tone' => 'rose', 'icon' => 'i-headset', 'eyebrow' => 'Customer service today', 'big' => sl_num($waiting) . ' waiting',
             'lede' => $waiting ? 'for a person · longest ' . ($age >= 60 ? floor($age / 60) . ' h ' . ($age % 60) . ' min' : $age . ' min') . ($over30 ? ' · ' . $over30 . ' unanswered 30 min+' : '') : 'Everyone has had a reply',
             'sub' => [['n' => sl_num($started), 'l' => 'Chats started'], ['n' => sl_num($toStaff), 'l' => 'To staff'], ['n' => sl_num($resolved), 'l' => 'Resolved'], ['n' => $firstMin === null ? '—' : (int) round((float) $firstMin) . ' min', 'l' => 'First reply']],
             'bars' => sl_sparkBars(array_values($daily), 4, array_map(fn($d) => date('D j M', strtotime($d)), array_keys($daily))), 'barsL' => 'New chats per day, 14 days', 'barsR' => sl_num($openN) . ' open tickets',

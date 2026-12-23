@@ -191,9 +191,23 @@ function chrome() {
   $('#sideStatus').innerHTML = `<span style="color:${s.down ? 'var(--rf-bad)' : s.degraded ? 'var(--rf-warn)' : 'var(--rf-ok)'}">${s.healthy || 0} ok</span> · ${s.degraded || 0} degraded · ${s.down || 0} down`;
   const alerts = (D.alerts || []).length, issuesOpen = (comp().issues || []).filter(x => x.st !== 'closed').length + ((D.issues || {}).open || 0);
   const pol = policyCounts();
-  const tags = { incidents: alerts || '', services: s.down ? s.down + ' down' : s.degraded ? s.degraded + ' degraded' : '', issues: issuesOpen || '', iso: D.policy && D.policy.certified ? 'Certified' : 'Not certified',
-    management: (D.approvals || {}).n || '', manual: (D.manual || []).filter(r => r.manual !== null && r.manual !== undefined).length ? (D.manual || []).filter(r => r.manual !== null && r.manual !== undefined).length + ' manual' : '' };
-  $$('[data-tag]').forEach(t => { const v = tags[t.dataset.tag]; t.hidden = v === '' || v === undefined; t.textContent = v ?? ''; if (t.dataset.tag === 'iso') t.style.color = D.policy && D.policy.certified ? 'var(--rf-ok)' : 'var(--rf-warn)'; });
+  // Menu badges: a short count or an icon, in red, green or grey; the words are in the tooltip.
+  const badge = (v, tone, words) => v ? { v: fx(v), tone, words } : null;
+  const bad = (s.down || 0) + (s.degraded || 0), cert = !!(D.policy && D.policy.certified), wait = (D.approvals || {}).n || 0;
+  const byHand = (D.manual || []).filter(r => r.manual !== null && r.manual !== undefined).length;
+  const tags = {
+    incidents: badge(alerts, 'bad', alerts + ' open'),
+    services: bad ? badge(bad, 'bad', [s.down ? s.down + ' down' : '', s.degraded ? s.degraded + ' degraded' : ''].filter(Boolean).join(', ')) : badge(s.healthy, 'ok', s.healthy + ' working, none degraded'),
+    issues: badge(issuesOpen, 'n', issuesOpen + ' open'),
+    iso: { icon: cert ? 'ph-seal-check' : 'ph-x-circle', tone: cert ? 'ok' : 'bad', words: cert ? 'Certified' : 'Not certified' },
+    management: badge(wait, 'n', wait + ' waiting for approval'),
+    manual: badge(byHand, 'n', byHand + ' set by hand'),
+  };
+  $$('[data-tag]').forEach(t => {
+    const b = tags[t.dataset.tag]; t.hidden = !b; if (!b) return;
+    t.className = 'tag ' + b.tone + (b.icon ? ' ico' : ''); t.title = b.words; t.setAttribute('aria-label', b.words);
+    t.innerHTML = b.icon ? `<i class="ph-fill ${b.icon}"></i>` : h(b.v);
+  });
   const bn = $('#bellN'); bn.style.display = alerts ? '' : 'none'; bn.textContent = alerts;
   void pol;
 }
@@ -227,7 +241,7 @@ function archHtml() {
     ['Connected services', 'Third parties', [
       node('ph-credit-card', 'Payment gateways', gws.length ? gws.join(', ') : 'none switched on', gws.length ? c('payments').st === 'off' ? 'ok' : c('payments').st : 'off', 'gateways'),
       node('ph-envelope-simple', 'E-mail', c('email').sub, c('email').st, 'comms'),
-      node('ph-chat-text', 'SMS', c('sms').sub, c('sms').st, 'comms'),
+      node('ph-device-mobile', 'SMS', c('sms').sub, c('sms').st, 'comms'),
       node('ph-whatsapp-logo', 'WhatsApp', c('whatsapp').sub, c('whatsapp').st, 'comms'),
       node('ph-sparkle', 'AI provider', (D.ai || {}).enabled ? ((D.ai.provider || '') + ' · ' + (D.ai.model || '')) : 'switched off', (D.ai || {}).enabled ? (D.ai.keySet ? 'ok' : 'warn') : 'off', 'ai'),
       node('ph-git-diff', 'GitHub', c('github').sub, c('github').st, 'changes')]],
@@ -686,7 +700,7 @@ BUILD.ai = b => {
   b.innerHTML = head('AI & automations', `The AI assistant (Mr. GEE) and the automatic rules that run on ${h(company)}.`, link('ai_center.php', 'AI Automation Center')) + `
   <div class="grid g4">${[
     kpi({ l: 'AI assistant', ic: 'ph-sparkle', v: A.enabled ? 'On' : 'Off', s: A.enabled ? h(A.provider + ' · ' + A.model) : '', c: A.enabled ? (A.keySet ? 'var(--rf-ok)' : 'var(--rf-warn)') : 'var(--rf-faint)', foot: A.enabled ? (A.keySet ? 'key set on the server · ' + (A.audience === 'staff' ? 'staff only' : 'staff and customers') : 'no key set: answers fall back to account data') : 'switched off in the AI Automation Center', footC: A.enabled && !A.keySet ? 'var(--rf-warn)' : '' }),
-    kpi({ l: 'Questions · 30 days', ic: 'ph-chat-circle-dots', v: fx(A.msgs30 || 0), s: fx(A.convs30 || 0) + ' conversations', c: 'var(--rf-c-sky)' }),
+    kpi({ l: 'Questions · 30 days', ic: 'ph-robot', v: fx(A.msgs30 || 0), s: fx(A.convs30 || 0) + ' conversations', c: 'var(--rf-c-sky)' }),
     kpi({ l: 'AI calls · 30 days', ic: 'ph-cpu', v: fx(A.runs30 || 0), s: A.tokens30 ? fx(A.tokens30) + ' tokens' : '', c: 'var(--rf-c-peri)', foot: A.ms !== null && A.ms !== undefined ? 'answers in ' + fx(A.ms) + ' ms on average' : '' }),
     kpi({ l: 'Automations on', ic: 'ph-lightning', v: fx((au.list || []).filter(x => x.on).length), s: 'of ' + (au.list || []).length, c: 'var(--rf-warn)', foot: fx(au.runs24 || 0) + ' runs in 24 h' })].join('')}</div>
   <div class="grid g-7-5 mt">

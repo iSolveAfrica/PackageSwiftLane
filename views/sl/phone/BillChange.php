@@ -27,6 +27,6 @@ $ask = 'support.php?q=' . rawurlencode($c ? 'The bill for ' . $p['trk'] . ' chan
 <?= sl_phoneState('receipt', 'No price change on record', $d['now'] > 0 ? 'We have no record of this bill going up or down.' : 'This parcel has no price yet.', [], 'ok') ?>
 <section class="mx-card mx-kv"><div><span><i class="ic ic-sm i-hash" aria-hidden="true"></i>Parcel</span><b class="mono"><?= h($p['trk']) ?></b></div><?php if ($p['weight'] !== ''): ?><div><span><i class="ic ic-sm i-box" aria-hidden="true"></i>Weight</span><b><?= h($p['weight']) ?></b></div><?php endif; ?><div><span><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Price now</span><b><?= $d['now'] > 0 ? h($now) : 'Not set' ?></b></div></section>
 <?php endif; ?>
-<div class="mx-btns"><?php if ($d['payHref'] !== ''): ?><a class="mx-btn go" href="<?= h($d['payHref']) ?>"><?= $c ? 'Accept ' . h($now) . ' and pay' : 'Pay ' . h($now) ?></a><?php endif; ?><a class="mx-btn sec" href="<?= h($ask) ?>"><i class="ic ic-sm i-message" aria-hidden="true"></i>Ask about this</a></div>
+<div class="mx-btns"><?php if ($d['payHref'] !== ''): ?><a class="mx-btn go" href="<?= h($d['payHref']) ?>"><?= $c ? 'Accept ' . h($now) . ' and pay' : 'Pay ' . h($now) ?></a><?php endif; ?><a class="mx-btn sec" href="<?= h($ask) ?>"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Ask about this</a></div>
 <p class="mx-note"><?= $d['unpaid'] ? 'Nothing has been charged.' : ($d['paid'] ? 'This bill is paid.' : '') ?></p>
 </main>

@@ -607,7 +607,7 @@ function sl_dvxComponents(): array
     // Messaging channels (message log, 24 h). Status from the log itself: no traffic is idle, failures
     // without any success are degraded (down only when recent sends keep failing), skipped-only is idle.
     $ch = $snap['channels'] ?? [];
-    foreach (['email' => ['E-mail', 'i-mail', 'ch_email'], 'sms' => ['SMS', 'i-sms', 'ch_sms'], 'whatsapp' => ['WhatsApp', 'i-message', 'ch_whatsapp']] as $k => [$label, $icon, $sk]) {
+    foreach (['email' => ['E-mail', 'i-mail', 'ch_email'], 'sms' => ['SMS', 'i-sms', 'ch_sms'], 'whatsapp' => ['WhatsApp', 'i-whatsapp', 'ch_whatsapp']] as $k => [$label, $icon, $sk]) {
         $x = $ch[$k] ?? null;
         $sent = (int) ($x['sent'] ?? 0);
         $fail = (int) ($x['failed'] ?? 0);

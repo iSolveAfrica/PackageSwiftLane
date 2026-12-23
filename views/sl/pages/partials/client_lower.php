@@ -48,6 +48,6 @@ $tl = (array) sl_get($d, 'tl', []);
     </ol>
     <?php endif; ?>
     <?php endif; ?>
-    <footer class="cdl-help"><span><i class="ic ic-sm i-message" aria-hidden="true"></i>Questions? Tap <?= h(function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE') ?> at the bottom right.</span><a href="support.php">Help</a><a href="<?= h(sl_route('PickupCodes')) ?>">Pickup codes</a></footer>
+    <footer class="cdl-help"><span><i class="ic ic-sm i-headset" aria-hidden="true"></i>Questions? Tap <?= h(function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE') ?> at the bottom right.</span><a href="support.php">Help</a><a href="<?= h(sl_route('PickupCodes')) ?>">Pickup codes</a></footer>
   </article>
 </section>

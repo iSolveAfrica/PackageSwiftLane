@@ -32,7 +32,7 @@ $rrHL = ['fragile' => 'Fragile', 'cold' => 'Keep cold', 'high_value' => 'High va
     <a class="rr-btn" data-rr-nav href="<?= h($s['nav_google']) ?>" data-google="<?= h($s['nav_google']) ?>" data-apple="<?= h($s['nav_apple']) ?>" target="_blank" rel="noopener"><i class="ic i-route" aria-hidden="true"></i>Navigate</a>
     <a class="rr-btn rr-nav-google" data-rr-nav-google href="<?= h($s['nav_google']) ?>" target="_blank" rel="noopener" aria-label="Open in Google Maps"><i class="ic i-pin" aria-hidden="true"></i>Google Maps</a>
     <?php if ($s['tel']): ?><a class="rr-btn" href="tel:<?= h($s['tel']) ?>"><i class="ic i-phone" aria-hidden="true"></i>Call</a><?php endif; ?>
-    <?php if ($s['wa']): ?><a class="rr-btn" href="<?= h($s['wa']) ?>" target="_blank" rel="noopener"><i class="ic i-message" aria-hidden="true"></i>WhatsApp</a><?php endif; ?>
+    <?php if ($s['wa']): ?><a class="rr-btn" href="<?= h($s['wa']) ?>" target="_blank" rel="noopener"><i class="ic i-whatsapp" aria-hidden="true"></i>WhatsApp</a><?php endif; ?>
   </div>
   <?php if (!$rv['onroute']): ?>
   <a class="rr-btn pri" href="<?= h(sl_route('RiderMap', ['view' => 'load'])) ?>"><i class="ic i-check" aria-hidden="true"></i>Load parcels and start route (<?= (int) $rv['inventory']['loaded'] ?>/<?= (int) $rv['inventory']['total'] ?>)</a>

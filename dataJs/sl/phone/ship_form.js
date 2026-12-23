@@ -186,8 +186,6 @@
       if (e.target.matches('[data-ce-dim]') && meter) { var r = e.target.closest('[data-ce-row]'); r.querySelector('[name="weight_vol[]"]').value = (val(r, 'length') * val(r, 'width') * val(r, 'height') / meter).toFixed(2); }
       if (e.target !== cq) draw();
     });
-    document.addEventListener('v2:open', function (e) { var b = e.detail && e.detail.from; if (e.target.id !== 'sheet-ce-out' || !b) return; out = b.closest('[data-ce-row]'); e.target.querySelector('[data-ce-outname]').textContent = b.getAttribute('data-name'); });
-    document.addEventListener('click', function (e) { if (!e.target.closest('[data-ce-outgo]') || !out) return; out.remove(); out = null; draw(); if (SL.sheetClose) SL.sheetClose(); if (SL.toast) SL.toast('Taken out when you save'); });
     /* PHP drops fields over its limit, and the handler would then empty the last packages: refuse before that can happen */
     f.addEventListener('submit', function (e) {
       var max = +f.getAttribute('data-max'), got = Array.from(new FormData(f).keys()).length + 2; if (!max || got <= max) return;

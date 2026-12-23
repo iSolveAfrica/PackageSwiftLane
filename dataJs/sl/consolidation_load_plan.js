@@ -103,3 +103,31 @@
  sync();
  if(!form.hidden&&location.hash!=='#packages')root.querySelector('#packages').scrollIntoView();
 })();
+/* Take packages out: one (the row's x) or the ticked ones. The dialog asks for the status they go back with. ?out=<order id> opens it. */
+(() => {
+ const root=document.querySelector('[data-load-plan]'),dlg=document.getElementById('cpk-out');if(!root||!dlg)return;
+ const picks=[...root.querySelectorAll('[data-cpk-pick]')],all=root.querySelector('[data-cpk-pickall]'),go=root.querySelector('[data-cpk-outsel]'),note=root.querySelector('[data-cpk-pn]');
+ const shown=()=>picks.filter(b=>!b.closest('.cpk-row').hidden);
+ function sync(){
+  const on=picks.filter(b=>b.checked),vis=shown();
+  picks.forEach(b=>b.closest('.cpk-row').classList.toggle('on',b.checked));
+  go.disabled=!on.length;note.textContent=on.length?on.length+' selected':'Select packages to take out';
+  all.checked=vis.length>0&&vis.every(b=>b.checked);all.indeterminate=!all.checked&&on.length>0;
+ }
+ function open(list){
+  if(!list.length)return;
+  dlg.querySelector('[data-cpk-outids]').value=list.map(b=>b.value).join(',');
+  dlg.querySelector('[data-cpk-outh]').textContent='Take '+(list.length===1?list[0].dataset.name:list.length+' packages')+' out?';
+  dlg.querySelector('[data-cpk-outl]').textContent=list.length>1?list.map(b=>b.dataset.name).join(', '):'';
+  dlg.showModal();
+ }
+ picks.forEach(b=>b.addEventListener('change',sync));
+ all.addEventListener('change',()=>{const v=all.checked;shown().forEach(b=>b.checked=v);sync();});
+ go.addEventListener('click',()=>open(picks.filter(b=>b.checked)));
+ document.addEventListener('click',e=>{const x=e.target.closest('[data-cpk-out]');if(x)open(picks.filter(b=>b.value===x.dataset.cpkOut));});
+ dlg.querySelector('[data-cpk-outx]').addEventListener('click',()=>dlg.close());
+ dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});
+ dlg.addEventListener('sl:done',e=>{if(!e.detail||!e.detail.success)return;dlg.close();setTimeout(()=>{location.href=root.dataset.self+(/[?&]add=1/.test(location.search)?'&add=1':'')+'#packages';if(!/[?&]out=/.test(location.search))location.reload();},400);});
+ sync();
+ const want=new URLSearchParams(location.search).get('out');if(want)open(picks.filter(b=>b.value===want));
+})();

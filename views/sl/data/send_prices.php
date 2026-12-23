@@ -48,7 +48,7 @@ function sl_sendPricesData($user, $core): array
     $rates = sl_tableExists('cdb_message_cost_rates') ? sl_rows('SELECT channel, unit_cost FROM cdb_message_cost_rates r WHERE effective_from = (SELECT MAX(effective_from) FROM cdb_message_cost_rates r2 WHERE r2.channel = r.channel AND r2.effective_from <= CURDATE())') : [];
     $cost = []; foreach ($rates as $r) $cost[$r->channel] = (float) $r->unit_cost;
     $d['chans'] = [
-        ['k' => 'whatsapp', 'label' => 'WhatsApp', 'icon' => 'i-message', 'cost' => isset($cost['whatsapp']) ? '₵' . number_format($cost['whatsapp'], 3) . ' per message' : 'Uses the push notification template', 'on' => true],
+        ['k' => 'whatsapp', 'label' => 'WhatsApp', 'icon' => 'i-whatsapp', 'cost' => isset($cost['whatsapp']) ? '₵' . number_format($cost['whatsapp'], 3) . ' per message' : 'Uses the push notification template', 'on' => true],
         ['k' => 'email', 'label' => 'E-mail', 'icon' => 'i-mail', 'cost' => isset($cost['email']) ? '₵' . number_format($cost['email'], 3) . ' per message' : 'Free', 'on' => true],
         ['k' => 'sms', 'label' => 'SMS', 'icon' => 'i-sms', 'cost' => isset($cost['sms']) ? '₵' . number_format($cost['sms'], 3) . ' per message' : 'Through the SMS provider', 'on' => false],
     ];

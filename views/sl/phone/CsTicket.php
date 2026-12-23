@@ -25,7 +25,7 @@ if ($d['customer']) $rows[] = ['icon' => 'user', 'label' => 'Customer profile', 
 $rows[] = ['icon' => 'hourglass', 'label' => 'Reply with the time limit in view', 'href' => sl_route('CsTicket', ['id' => $t['id'], 'reply' => 1])];
 if ($d['next']) $rows[] = ['icon' => 'right', 'label' => 'Next open ticket', 'href' => sl_route('CsTicket', ['id' => $d['next']])];
 $more = na_more($rows);
-$cicon = ['whatsapp' => 'message', 'email' => 'mail', 'phone' => 'phone', 'sms' => 'message', 'branch' => 'branch'][$t['channel']] ?? 'message';
+$cicon = ['whatsapp' => 'whatsapp', 'email' => 'mail', 'phone' => 'phone', 'sms' => 'sms', 'branch' => 'branch'][$t['channel']] ?? 'message';
 $kv = fn($i, $l, $v) => '<div><span><i class="ic ic-sm i-' . $i . '" aria-hidden="true"></i>' . $l . '</span><b>' . h($v) . '</b></div>';
 ?>
 <?= sl_phoneTop($t['ref'], '', ['back' => sl_route('CsInbox')], $more) ?>

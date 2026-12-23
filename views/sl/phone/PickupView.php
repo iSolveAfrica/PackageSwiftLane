@@ -21,7 +21,7 @@ $dig = fn($p) => preg_replace('/\D/', '', (string) $p);
 </section>
 <?php if ($d['cancelled']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>This pickup was not collected<?= $d['cancelNote'] !== '' ? ': ' . h($d['cancelNote']) : '' ?>.</span></div><?php endif; ?>
 <?php if ($d['driver']): $r = $d['driver']; ?>
-<section class="b2-rd"><span class="mx-ava"><?= h($r['ini']) ?></span><span class="mx-rm"><b><?= h($r['name']) ?></b><small>Your rider<?= $r['veh'] !== '' ? ' · ' . h($r['veh']) : '' ?></small></span><a class="b2-chat" href="support.php?about=pickup:<?= (int) $d['id'] ?>" aria-label="Message about this pickup"><i class="ic ic-sm i-message" aria-hidden="true"></i></a><?php if ($r['phone'] !== ''): ?><a class="b2-call" href="tel:<?= h($dig($r['phone'])) ?>" aria-label="Call <?= h($r['name']) ?>"><i class="ic ic-sm i-phone" aria-hidden="true"></i></a><?php endif; ?></section>
+<section class="b2-rd"><span class="mx-ava"><?= h($r['ini']) ?></span><span class="mx-rm"><b><?= h($r['name']) ?></b><small>Your rider<?= $r['veh'] !== '' ? ' · ' . h($r['veh']) : '' ?></small></span><a class="b2-chat" href="support.php?about=pickup:<?= (int) $d['id'] ?>" aria-label="Message about this pickup"><i class="ic ic-sm i-headset" aria-hidden="true"></i></a><?php if ($r['phone'] !== ''): ?><a class="b2-call" href="tel:<?= h($dig($r['phone'])) ?>" aria-label="Call <?= h($r['name']) ?>"><i class="ic ic-sm i-phone" aria-hidden="true"></i></a><?php endif; ?></section>
 <?php endif; ?>
 <?= sl_mxSec('Details') ?>
 <section class="mx-card mx-kv">

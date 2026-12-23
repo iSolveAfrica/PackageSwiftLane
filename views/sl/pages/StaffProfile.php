@@ -30,7 +30,7 @@ $btnReset = 'border:0;background:none;width:100%;text-align:left;font:inherit;cu
       <div class="sp-seen"><span class="sp-live <?= $d['online'] ? 'on' : '' ?>"></span><?= h($d['seen']) ?><?php if ($d['where'] !== '' && $d['online']): ?> · on <?= h($d['where']) ?><?php endif; ?></div>
       <div class="sp-contact">
         <?php if ($d['email']): ?><a class="sp-chip" href="mailto:<?= h($d['email']) ?>"><i class="ic ic-sm i-mail" aria-hidden="true"></i><?= h($d['email']) ?></a><?php endif; ?>
-        <?php if ($d['phone']): ?><a class="sp-chip" href="tel:<?= h(preg_replace('/[^\d+]/', '', $d['phone'])) ?>"><i class="ic ic-sm i-phone" aria-hidden="true"></i><?= h($d['phone']) ?></a><a class="sp-chip wa" href="https://wa.me/<?= h(preg_replace('/\D/', '', $d['phone'])) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-message" aria-hidden="true"></i>WhatsApp</a><?php endif; ?>
+        <?php if ($d['phone']): ?><a class="sp-chip" href="tel:<?= h(preg_replace('/[^\d+]/', '', $d['phone'])) ?>"><i class="ic ic-sm i-phone" aria-hidden="true"></i><?= h($d['phone']) ?></a><a class="sp-chip wa" href="https://wa.me/<?= h(preg_replace('/\D/', '', $d['phone'])) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-whatsapp" aria-hidden="true"></i>WhatsApp</a><?php endif; ?>
         <span class="sp-chip mut"><i class="ic ic-sm i-at" aria-hidden="true"></i><?= h($d['username']) ?></span>
       </div>
     </div>

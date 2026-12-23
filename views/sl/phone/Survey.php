@@ -55,7 +55,7 @@ $nQ = count($qs);
 <?php endforeach; ?>
 <div class="mx-btns"><button class="mx-btn b4-b go" type="submit"><i class="ic ic-sm i-send" aria-hidden="true"></i>Send feedback</button></div>
 </form>
-<?php if (!empty($d['whatsapp'])): ?><div class="b4-wa"><i class="ic ic-sm i-message" aria-hidden="true"></i><span>You can also reply <b>1–5</b> on WhatsApp to the message we sent you.</span></div><?php endif; ?>
+<?php if (!empty($d['whatsapp'])): ?><div class="b4-wa"><i class="ic ic-sm i-whatsapp" aria-hidden="true"></i><span>You can also reply <b>1–5</b> on WhatsApp to the message we sent you.</span></div><?php endif; ?>
 </div>
 <script>
 document.getElementById('sv-form').addEventListener('click', function (e) {

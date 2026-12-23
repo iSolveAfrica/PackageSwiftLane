@@ -199,7 +199,7 @@ function sl_controlPanelSections(callable $c, string $w = '', bool $money = fals
             ['FinancialOverview', 'i-chart', 'Financial overview', $money ? 'Revenue and margin' : 'Counts only for your role', 'view_financial_overview', null],
             ['BillingHub', 'i-dollar', 'Billing & finance', 'Financial sheet and switch', 'financial_sheet', null],
         ]],
-        ['id' => 'messages', 'icon' => 'i-message', 't' => 'Messages & support', 's' => 'Every conversation with customers', 'rows' => [
+        ['id' => 'messages', 'icon' => 'i-headset', 't' => 'Messages & support', 's' => 'Every conversation with customers', 'rows' => [
             ['CsInbox', 'i-ticket', 'Support inbox', 'Open tickets', 'cs:agent', fn() => sl_tableExists('cdb_cs_tickets') ? $c("SELECT COUNT(*) FROM cdb_cs_tickets WHERE status NOT IN ('closed','resolved')") : ''],
             ['CommsAutomations', 'i-bolt', 'Automations', 'Everything that sends a message, per channel', 'ops:staff', null],
             ['CommsSend', 'i-send', 'Send a message', 'One person, several people or a campaign', 'ops:staff', null],

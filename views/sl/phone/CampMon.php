@@ -21,7 +21,7 @@ if (array_filter($c['channels'], fn($x) => $x['trackClick'])) $bars[] = ['Tapped
 if ($wait) $bars[] = [$st === 'paused' ? 'On hold' : 'Waiting', $wait, ''];
 $bars[] = ['Failed', $t['failed'], $t['failed'] ? 'bad' : ''];
 $post = fn(string $act, string $label, string $icon, string $ask, string $yes, string $cls, bool $soft = false) => '<button type="button" class="mx-btn ' . $cls . '" data-n-post="ajax/comms/send_ajax.php" data-p-action="' . $act . '" data-p-id="' . $id . '"' . ($act === 'campaign_duplicate' ? ' data-n-go="campaigns.php?check="' : '') . ($ask !== '' ? ' data-n-ask="' . h($ask) . '" data-n-yes="' . h($yes) . '"' . ($soft ? ' data-n-soft' : '') : '') . '>' . ($icon !== '' ? '<i class="ic ic-sm i-' . $icon . '" aria-hidden="true"></i>' : '') . h($label) . '</button>';
-$chI = ['whatsapp' => 'message', 'sms' => 'phone', 'email' => 'mail', 'inapp' => 'bell'];
+$chI = ['whatsapp' => 'whatsapp', 'sms' => 'sms', 'email' => 'mail', 'inapp' => 'bell'];
 $chL = array_column($c['channels'], 'label', 'key');
 $more = [['icon' => 'send', 'label' => 'All campaigns', 'href' => 'campaigns.php?all=1']];
 if ($d['logs']) $more[] = ['icon' => 'inbox', 'label' => 'Every message', 'sub' => 'In the message logs', 'href' => sl_route('MessageLogs', ['batch_id' => 'campaign-' . $id])];

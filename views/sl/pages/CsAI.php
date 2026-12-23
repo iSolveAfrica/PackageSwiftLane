@@ -67,7 +67,7 @@ $kLast = array_values(array_filter($d['runs'], fn($r) => $r['kind'] === 'king'))
       <div><dt>Last answer</dt><dd><?= $kLast ? h($kLast[0]['at']) . ' · ' . h($kLast[0]['outcome']) . ($kLast[0]['ref'] ? ' · ' . h($kLast[0]['ref']) : '') : 'No customer chats answered yet' ?></dd></div>
     </dl>
     <div class="gee-greet"><span class="mut sm">Greeting</span><p><?= h($s['king_greeting']) ?></p></div>
-    <div class="row g8 wrap"><a class="sl-btn ghost sm" href="support.php"><i class="ic ic-sm i-message" aria-hidden="true"></i>Try the chat</a><?php if ($admin): ?><a class="sl-btn ghost sm" href="<?= h(sl_url(['tab' => 'settings'])) ?>" data-gee-tab="settings"><i class="ic ic-sm i-cog" aria-hidden="true"></i>Edit settings</a><?php endif; ?></div>
+    <div class="row g8 wrap"><a class="sl-btn ghost sm" href="support.php"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Try the chat</a><?php if ($admin): ?><a class="sl-btn ghost sm" href="<?= h(sl_url(['tab' => 'settings'])) ?>" data-gee-tab="settings"><i class="ic ic-sm i-cog" aria-hidden="true"></i>Edit settings</a><?php endif; ?></div>
   </div>
   <div class="sl-card gee-team">
     <div class="row between g8"><div class="gee-ch"><span class="sl-tile"><i class="ic i-users" aria-hidden="true"></i></span><div><h2 class="sl-ct">Team assistant</h2><span class="mut sm">Tools inside tickets. Each one can be switched off on its own.</span></div></div><?= $tg('copilot_enabled', $copOn, 'Team assistant') ?></div>

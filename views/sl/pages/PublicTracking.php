@@ -73,7 +73,7 @@ $found = (bool) sl_get($d, 'found');
             <?php foreach ((array) sl_get($d, 'items', []) as $i => $it): ?><div class="pt-item" style="animation-delay:<?= number_format(.2 + .15 * $i, 2) ?>s"><span class="pt-thumb"><i class="ic i-box" aria-hidden="true"></i></span><span class="col"><span class="fw5"><?= h($it['n']) ?></span><span class="mut sm"><?= h($it['w']) ?></span></span><span class="mono sm">× <?= (int) $it['q'] ?></span></div><?php endforeach; ?></div>
           <?php endif; ?>
         </section>
-        <div class="sl-banner ok" style="align-items:center"><span class="pt-ic" style="width:30px;height:30px;box-shadow:none"><i class="ic ic-sm i-message" aria-hidden="true"></i></span><span>Want updates on WhatsApp? <a class="fw5" href="<?= sl_route(sl_get($d, 'loggedIn') ? 'CustomerNotifications' : 'Login') ?>" style="text-decoration:underline"><?= sl_get($d, 'loggedIn') ? 'Choose your alerts' : 'Log in' ?></a> and turn on alerts for your parcels.</span></div>
+        <div class="sl-banner ok" style="align-items:center"><span class="pt-ic" style="width:30px;height:30px;box-shadow:none"><i class="ic ic-sm i-whatsapp" aria-hidden="true"></i></span><span>Want updates on WhatsApp? <a class="fw5" href="<?= sl_route(sl_get($d, 'loggedIn') ? 'CustomerNotifications' : 'Login') ?>" style="text-decoration:underline"><?= sl_get($d, 'loggedIn') ? 'Choose your alerts' : 'Log in' ?></a> and turn on alerts for your parcels.</span></div>
         <?php endif; ?>
       </div>
     </main>
