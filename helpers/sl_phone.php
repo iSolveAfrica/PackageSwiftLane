@@ -5,7 +5,8 @@
  * On a phone (helpers/sl_device.php sl_isPhone()) sl_render('X', ...) renders views/sl/phone/X.php inside the
  * design's own frame (<div class="mx">: app bar, scrolling body, tab bar) instead of the web page
  * views/sl/pages/X.php. Both get the same $d from the controller, so the phone screen shows the same data.
- * Computers and tablets never see these files.
+ * Tablets get views/sl/tablet/X.php when there is one, else this screen inside the tablet frame (helpers/sl_tablet.php).
+ * Computers never see these files.
  *
  * A phone template prints, in this order (exactly the design's markup, filled with real data):
  *   <header class="mx-top">…</header>           or sl_phoneTop(...)  (none on sign-in screens)
@@ -20,6 +21,7 @@
 require_once __DIR__ . '/sl_device.php';
 require_once __DIR__ . '/sl_routes.php';
 require_once __DIR__ . '/sl_phone_sections.php';
+require_once __DIR__ . '/sl_tablet.php';
 
 /** Phone template file for a view, or '' when the view has none (the web page is shown then). */
 function sl_phoneView(string $view): string
@@ -30,10 +32,14 @@ function sl_phoneView(string $view): string
     // A view that serves different design screens per role has <View>.<role>.php (customer | rider | staff).
     $role = sl_phoneNavFor();
     $role = $role === 'none' ? 'public' : $role;
-    foreach ([$view . '.' . $role, $view] as $name) {
-        $file = CDP_ROOT . '/views/sl/phone/' . $name . '.php';
-        if (is_file($file)) {
-            return $file;
+    $GLOBALS['slTabletScreen'] = false;
+    foreach (sl_isTablet() && !sl_isPane() ? ['tablet', 'phone'] : ['phone'] as $dir) {
+        foreach ([$view . '.' . $role, $view] as $name) {
+            $file = CDP_ROOT . '/views/sl/' . $dir . '/' . $name . '.php';
+            if (is_file($file)) {
+                $GLOBALS['slTabletScreen'] = $dir === 'tablet';
+                return $file;
+            }
         }
     }
     return '';

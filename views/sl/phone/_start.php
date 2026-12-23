@@ -15,6 +15,9 @@ if (empty($slPhoneGeneric)) $slPage['board'] = ''; // the web page's own stylesh
 <?php include CDP_ROOT . '/views/sl/inc/head.php'; ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-v2.css')) ?>"><?php /* the phone design; last, so nothing above changes it */ ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-v2-app.css')) ?>">
+<?php if ($slTab = sl_isTablet()): /* the tablet frame, and the tablet parts for screens made for it */ ?><link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/tablet-frame.css')) ?>">
+<?php if (!empty($GLOBALS['slTabletScreen'])): ?><link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/tablet.css')) ?>">
+<?php endif; endif; ?>
 </head>
 <body class="mx-page" data-mobile-role="<?= h(sl_bodyRole()) ?>" data-phone-view="<?= h($slPhoneView) ?>">
 <?php if (!empty($_SESSION['userid']) && is_file(CDP_ROOT . '/dataJs/sl/phone/privacy_lock.js')): /* covers the app while another app is open; off until switched on in sessions.php */ ?><script src="<?= h(cdp_asset('dataJs/sl/phone/privacy_lock.js')) ?>"></script>

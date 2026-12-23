@@ -24,10 +24,10 @@ $slCls = trim('mx ' . $slPhone['cls'] . ($slNav === 'dev' ? ' dk' : '') . ($slNa
 // the home screen (its own chat button and help prompt) and the Help page (its own chat).
 $slSignedIn = !empty($_SESSION['userid']);
 $slIsClient = $slSignedIn && function_exists('sl_userIs') && sl_userIs('client');
-$slPhoneAi = $slSignedIn && !$slIsClient && !sl_userIs('driver') && $slNav !== 'none' && ($slPhoneBoard ?? '') !== 'StaffAI'
+$slPhoneAi = $slSignedIn && !sl_isPane() && !$slIsClient && !sl_userIs('driver') && $slNav !== 'none' && ($slPhoneBoard ?? '') !== 'StaffAI'
     && function_exists('sl_navAllowed') && sl_navAllowed('ai:use', []);
 $slPhoneKing = false;
-if ($slIsClient && $slNav !== 'none' && sl_self() !== 'support.php' && ($slPhoneView ?? '') !== 'ClientDashboard') {
+if ($slIsClient && !sl_isPane() && $slNav !== 'none' && sl_self() !== 'support.php' && ($slPhoneView ?? '') !== 'ClientDashboard') {
     require_once CDP_ROOT . '/helpers/support.php';
     $slPhoneKing = function_exists('cdp_csIsCustomer') && cdp_csIsCustomer($user);
 }
@@ -37,9 +37,12 @@ if ($slIsClient && $slNav !== 'none' && sl_self() !== 'support.php' && ($slPhone
 $slNet = $slSignedIn ? '<div class="v2-net" role="status"><i class="ic ic-sm i-cloud" aria-hidden="true"></i><a href="sync.php">No connection. Showing what was last loaded</a><button type="button" data-v2-retry><b>Try again</b></button></div>' : '';
 if ($slNet !== '') $slPhoneBody = preg_replace('/(<main\b)/', str_replace(['\\', '$'], ['\\\\', '\\$'], $slNet) . '$1', $slPhoneBody, 1);
 $slMoreAi = $slPhoneAi && isset($GLOBALS['slPhoneMore']);
+$slPane = sl_isPane();
+$slBar = $slNav === 'none' || $slPane ? '' : ($slTab ? sl_tabletRail($slNav, (string) $slPhone['tab'], $slPhoneAi) : sl_phoneNav($slNav, (string) $slPhone['tab']));
+if ($slTab) $slCls .= $slPane ? ' tpane' : ' tb' . (!empty($GLOBALS['slTabletScreen']) ? ' tn' : ' tf') . ($slBar === '' ? ' solo' : '');
 ?>
-<div class="<?= h($slCls) ?>" id="sl-app"<?= $slNav === 'dev' ? ' data-force-dark' : '' ?>><script>(function(e,d){try{if(d.classList.contains('sl-dark'))e.classList.add('dk');var g=function(k){return localStorage.getItem('sl-pf-'+k)},t=g('ts');if(/^(130|160|200)$/.test(t||''))e.className+=' tsx ts'+t;if(g('mo')==='off')e.classList.add('mo-off');if(g('gl')==='on')e.classList.add('glare')}catch(x){}})(document.getElementById('sl-app'),document.documentElement)</script><?= $slPhoneBody ?><?= $slNav !== 'none' ? sl_phoneNav($slNav, (string) $slPhone['tab']) : '' ?><?= sl_phoneSheetsHtml($slMoreAi) ?></div>
-<?php include CDP_ROOT . '/views/sl/inc/app_install.php'; ?>
+<div class="<?= h($slCls) ?>" id="sl-app"<?= $slNav === 'dev' ? ' data-force-dark' : '' ?>><script>(function(e,d){try{if(d.classList.contains('sl-dark'))e.classList.add('dk');var g=function(k){return localStorage.getItem('sl-pf-'+k)},t=g('ts');if(/^(130|160|200)$/.test(t||''))e.className+=' tsx ts'+t;if(g('mo')==='off')e.classList.add('mo-off');if(g('gl')==='on')e.classList.add('glare')}catch(x){}<?= $slTab && !$slPane ? "var w=innerWidth;e.classList.add(w>=1024?'ls':'pt');if(w>=1024&&w<1340)e.classList.add('md');if(w<760)e.classList.add('sm');" : '' ?>})(document.getElementById('sl-app'),document.documentElement)</script><?= $slTab && !$slPane ? $slBar . '<div class="tm">' . $slPhoneBody . '</div>' : $slPhoneBody . $slBar ?><?= sl_phoneSheetsHtml($slMoreAi) ?></div>
+<?php if (!sl_isPane()) include CDP_ROOT . '/views/sl/inc/app_install.php'; ?>
 <?php
 if ($slPhoneAi || $slPhoneKing): ?><link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ai.css')) ?>"><?php endif;
 if ($slPhoneAi):
@@ -55,6 +58,8 @@ if ($slPhoneKing) { $kcMode = 'dock'; include CDP_ROOT . '/views/sl/inc/king_cha
 <script src="<?= h(cdp_asset('assets/swiftlane/swiftlane.js')) ?>"></script>
 <script src="<?= h(cdp_asset('dataJs/sl/mx.js')) ?>"></script>
 <script src="<?= h(cdp_asset('dataJs/sl/phone/v2.js')) ?>"></script>
+<?php if ($slTab): ?><script src="<?= h(cdp_asset('dataJs/sl/tablet/tablet.js')) ?>"></script>
+<?php endif; ?>
 <?php if (!empty($slPhoneAi)): ?><script src="<?= h(cdp_asset('dataJs/sl/ai_page.js')) ?>"></script><?php endif; ?>
 <?php foreach (array_unique(array_merge((array) ($slPage['phoneScripts'] ?? []), (array) $slPhone['scripts'])) as $slJs): ?>
 <script src="<?= h(cdp_asset($slJs)) ?>"></script>

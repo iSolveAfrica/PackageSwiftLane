@@ -210,7 +210,7 @@ function sl_render(string $view, array $page, array $d = []): void
     // opened on its own by someone who may open the Shield, it is sent to the Shield on its view.
     require_once CDP_ROOT . '/helpers/secops.php';
     $GLOBALS['slEmbed'] = false;
-    if ($page['board'] !== '' && !$page['plain'] && in_array($page['board'], sl_shieldBoards(), true)) {
+    if ($page['board'] !== '' && !$page['plain'] && !(function_exists('sl_isTablet') && sl_isTablet()) && in_array($page['board'], sl_shieldBoards(), true)) {
         $slDest = (string) ($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '');
         if (($_GET['embed'] ?? '') === 'shield' || $slDest === 'iframe') {
             $GLOBALS['slEmbed'] = true;
@@ -228,8 +228,8 @@ function sl_render(string $view, array $page, array $d = []): void
     require_once CDP_ROOT . '/helpers/protected_area.php';
     if (($slProtArea = sl_protectedAreaOf((string) $page['board'])) !== '') sl_protectedGuard($slProtArea, (string) $page['title']);
     $viewFile = CDP_ROOT . '/views/sl/pages/' . $view . '.php';
-    // Phones get the phone app screen of this page when there is one (helpers/sl_phone.php); computers and
-    // tablets always get the web page.
+    // Phones and tablets get the app screen of this page when there is one (helpers/sl_phone.php, helpers/sl_tablet.php);
+    // computers always get the web page.
     require_once CDP_ROOT . '/helpers/sl_phone.php';
     $slPhoneFile = sl_phoneView($view);
     // No phone screen of its own: on a phone, signed in, the web page's content still opens in the phone app

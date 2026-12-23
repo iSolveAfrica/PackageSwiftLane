@@ -1,105 +1,81 @@
-/* Phone charts (views/sl/phone/_charts.php). One period switch for the screen; touch, drag or arrow keys read one day. */
+/* Charts of squares (views/sl/phone/_charts.php). Day grid: tap or drag a day, tap a month or a weekday, choose a series, go back up to a year.
+   Half a year where there is room, three months on a phone, nine weeks in a small card. Squares: tap a colour to read its share.
+   slDayGrids(root) starts charts that were loaded later. */
 (function () {
   'use strict';
-  var KEY = 'sl-pc-days', MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  var num = function (n) { return Math.round(n).toLocaleString('en-US'); }, sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
-  // a smooth line through the points that never goes above or below the figures it joins
-  function curve(p) { return p.reduce(function (d, a, i) { if (!i) return a[0].toFixed(1) + ' ' + a[1].toFixed(1); var b = p[i - 1], x = ((a[0] + b[0]) / 2).toFixed(1); return d + 'C' + x + ' ' + b[1].toFixed(1) + ' ' + x + ' ' + a[1].toFixed(1) + ' ' + a[0].toFixed(1) + ' ' + a[1].toFixed(1); }, ''); }
-  var uid = 0;
-  document.querySelectorAll('[data-pc]').forEach(function (deck) {
-    var end = deck.getAttribute('data-end').split('-').map(Number), days = 14, cards = [];
-    try { days = [7, 14, 30].indexOf(+localStorage.getItem(KEY)) >= 0 ? +localStorage.getItem(KEY) : 14; } catch (e) {}
-    function date(i) { var d = new Date(end[0], end[1] - 1, end[2] - (days - 1 - i)); return DAY[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()]; }
-
-    deck.querySelectorAll('[data-pc-chart]').forEach(function (el) {
-      var c = JSON.parse(el.getAttribute('data-pc-chart')), plot = el.querySelector('[data-pc-plot]'), id = 'pcg' + (++uid) + '-', smooth = c.type === 'curve', n = el.querySelector('[data-pc-n]'), t = el.querySelector('[data-pc-t]'), at = -1, geo = null;
-      var cut = function (s, back) { return s.v.slice(s.v.length - days * (back + 1), s.v.length - days * back); };
-      // the figure on top: "New tickets" for two lines, the sum for stacked parts
-      var top = c.type === 'lines' ? [c.s[0]] : c.s;
-      function say(i) {
-        var v;
-        c.s.forEach(function (s, k) { var b = el.querySelector('[data-pc-k="' + k + '"]'); if (b) b.textContent = num(i < 0 ? sum(cut(s, 0)) : cut(s, 0)[i]); });
-        t.className = '';
-        if (i >= 0) { v = sum(top.map(function (s) { return cut(s, 0)[i]; })); n.textContent = c.pre + num(v); t.textContent = i === days - 1 ? 'today' : date(i); return; }
-        var now = sum(top.map(function (s) { return sum(cut(s, 0)); })), was = sum(top.map(function (s) { return sum(cut(s, 1)); }));
-        n.textContent = c.pre + num(c.avg ? now / days : now);
-        if (c.avg) { t.textContent = 'a day, on average'; return; }
-        if (!was) { t.textContent = 'last ' + days + ' days'; return; }
-        var p = Math.round((now - was) / was * 100);
-        t.textContent = (Math.abs(p) > 300 ? c.pre + num(was) + ' in' : (p > 0 ? '+' : '') + p + '% on') + ' the ' + days + ' days before';
-        if (p) t.className = (p > 0) === (c.good === 'up') ? 'pc-up' : 'pc-dn';
-      }
-      function draw(first) {
-        var W = plot.clientWidth, H = plot.clientHeight, i, k, h = '';
-        if (!W) return;
-        var S = c.s.map(function (s) { return cut(s, 0); }), stack = c.type === 'stack', max = 0;
-        for (i = 0; i < days; i++) max = Math.max(max, stack ? sum(S.map(function (s) { return s[i]; })) : Math.max.apply(null, S.map(function (s) { return s[i]; })));
-        el.querySelector('[data-pc-a]').textContent = date(0);
-        var lab = el.getAttribute('data-title') + ', last ' + days + ' days. ' + c.s.map(function (s, k) { return s.n + ' ' + num(sum(S[k])); }).join(', ') + '. Use the arrow keys to read each day.';
-        plot.setAttribute('aria-label', lab);
-        if (smooth) {
-          var T = S[0].map(function (v, i) { return sum(S.map(function (s) { return s[i]; })); }), full = T.slice(0, -1), hi = full.indexOf(Math.max.apply(null, full));
-          el.querySelector('[data-pc-td]').textContent = num(T[days - 1]); el.querySelector('[data-pc-av]').textContent = num(sum(full) / full.length);
-          el.querySelector('[data-pc-bl]').textContent = full[hi] ? 'Best, ' + date(hi).slice(4) : 'Best day'; el.querySelector('[data-pc-bs]').textContent = num(full[hi]);
-        }
-        if (!max) { geo = null; plot.innerHTML = '<svg aria-hidden="true"><line class="g" x1="0" x2="' + W + '" y1="' + (H - .5) + '" y2="' + (H - .5) + '"/><text class="no" x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle">None in this period</text></svg>'; return; }
-        var step = W / days, y = function (v) { return (H - 8) * v / max; }, x = stack ? function (i) { return step * (i + .5); } : function (i) { return 5 + (W - 10) * i / (days - 1); };
-        (smooth ? [0, 1 / 3, 2 / 3, 1] : H > 100 ? [0, .5, 1] : [0]).forEach(function (g) { var yy = Math.round(H - y(max * g)) - .5; h += '<line class="g" x1="0" x2="' + W + '" y1="' + yy + '" y2="' + yy + '"/>'; });
-        if (stack) {
-          var bw = Math.min(24, Math.max(4, step - 3));
-          for (i = 0; i < days; i++) {
-            var base = H, last = -1;
-            S.forEach(function (s, k) { if (s[i]) last = k; });
-            for (k = 0; k < S.length; k++) {
-              if (!S[k][i]) continue;
-              var bh = Math.max(2, y(S[k][i]) - (k !== last ? 2 : 0)), r = k === last ? Math.min(4, bh, bw / 2) : 0, l = x(i) - bw / 2, tp = base - bh;
-              h += '<path class="b c' + c.s[k].c + '" data-i="' + i + '" style="animation-delay:' + i * 12 + 'ms" d="M' + l + ' ' + base + 'V' + (tp + r) + 'Q' + l + ' ' + tp + ' ' + (l + r) + ' ' + tp + 'H' + (l + bw - r) + 'Q' + (l + bw) + ' ' + tp + ' ' + (l + bw) + ' ' + (tp + r) + 'V' + base + 'Z"/>';
-              base = tp - (k !== last ? 2 : 0);
-            }
-          }
-        } else S.forEach(function (s, k) {
-          var p = smooth ? curve(s.map(function (v, i) { return [x(i), H - y(v)]; })) : s.map(function (v, i) { return x(i).toFixed(1) + ' ' + (H - y(v)).toFixed(1); }).join('L');
-          if (smooth) h += '<linearGradient id="' + id + k + '" x1="0" y1="0" x2="0" y2="1"><stop class="c' + c.s[k].c + '" offset="0" stop-opacity=".34"/><stop class="c' + c.s[k].c + '" offset="1" stop-opacity=".02"/></linearGradient><path class="ga" fill="url(#' + id + k + ')" d="M' + p + 'L' + x(days - 1) + ' ' + H + 'L' + x(0) + ' ' + H + 'Z"/>';
-          else if (S.length === 1) h += '<path class="a c' + c.s[k].c + '" d="M' + p + 'L' + x(days - 1) + ' ' + H + 'L' + x(0) + ' ' + H + 'Z"/>';
-          h += '<path class="l c' + c.s[k].c + '"' + (first ? ' pathLength="1"' : '') + ' d="M' + p + '"/>';
-        });
-        plot.innerHTML = '<svg aria-hidden="true"><g class="' + (first ? 'in' : '') + '">' + h + '</g><g data-cur></g></svg>';
-        geo = { x: x, y: function (v) { return H - y(v); }, H: H, S: S, stack: stack };
-        mark(at);
-      }
-      function mark(i) {
-        at = i; say(i);
-        if (!geo) return;
-        var g = plot.querySelector('g'), cur = plot.querySelector('[data-cur]'), h = '', j = i < 0 ? days - 1 : i;
-        if (geo.stack) { g.classList.toggle('has', i >= 0); plot.querySelectorAll('.b').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-i') === i); }); }
-        else {
-          if (i >= 0) h = '<line class="cur" x1="' + geo.x(i) + '" x2="' + geo.x(i) + '" y1="0" y2="' + geo.H + '"/>';
-          geo.S.forEach(function (s, k) { h += '<circle class="p c' + c.s[k].c + '" cx="' + geo.x(j) + '" cy="' + geo.y(s[j]) + '" r="4.5"/>'; });
-        }
-        cur.innerHTML = h;
-      }
-      function pick(e) { var r = plot.getBoundingClientRect(); var i = Math.max(0, Math.min(days - 1, Math.floor((e.clientX - r.left) / r.width * days))); if (i !== at) { cards.forEach(function (o) { if (o.el !== el) o.clear(); }); mark(i); } }
-      plot.addEventListener('pointerdown', pick);
-      plot.addEventListener('pointermove', pick);
-      plot.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') mark(-1); });
-      plot.addEventListener('keydown', function (e) {
-        var d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-        if (d) { e.preventDefault(); mark(Math.max(0, Math.min(days - 1, (at < 0 ? days : at) + (at < 0 ? -1 : d)))); plot.setAttribute('aria-label', (at === days - 1 ? 'Today' : date(at)) + ': ' + c.s.map(function (s) { return s.n + ' ' + num(cut(s, 0)[at]); }).join(', ')); }
-        else if (e.key === 'Escape') mark(-1);
-      });
-      cards.push({ el: el, draw: draw, clear: function () { if (at >= 0) mark(-1); } });
+  var MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], DN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  var full = function (n) { return Math.round(n).toLocaleString('en-US'); };
+  function start(box) {
+    if (box.slGrid) return; box.slGrid = true;
+    var c = JSON.parse(box.getAttribute('data-ag')), e = c.end.split('-').map(Number), E0 = Date.UTC(e[0], e[1] - 1, e[2]), S = c.s, N = S[0].v.length, all = c.all !== false && S.length > 1, f = all ? -1 : 0, p = 0, sel = null, W = 0, last = -1, r = {};
+    var at = function (i) { var d = new Date(E0 - (N - 1 - i) * 864e5); return { m: d.getUTCMonth(), y: d.getUTCFullYear(), d: d.getUTCDate() }; };
+    var val = function (i, j) { return j < 0 ? S.reduce(function (x, s) { return x + s.v[i]; }, 0) : S[j].v[i]; };
+    var num = function (n) { return (c.pre || '') + full(n); }, good = c.good === 'down' ? ['g-dn', 'g-up'] : ['g-up', 'g-dn'];
+    var $ = function (k) { return box.querySelector('[data-ag-' + k + ']'); };
+    // Shades follow the usual busy day, so one bulk upload does not turn every other day pale.
+    function busy() { var a = []; for (var i = 0; i < N; i++) { var v = val(i, f); if (v > 0) a.push(v); } a.sort(function (x, y) { return x - y; }); return a.length ? a[Math.min(a.length - 1, Math.floor(a.length * .92))] : 1; }
+    function show() {
+      var pages = Math.ceil(N / 7 / W), from = Math.max(0, Math.ceil(N / 7) - W * (p + 1)) * 7, end = Math.min(N, from + W * 7), days = [], mx = busy(), one = sel && sel.t === 'd', i, h, q;
+      for (i = from; i < end; i++) days.push(i);
+      var inS = function (i) { return !sel || (sel.t === 'd' ? i === sel.i : sel.t === 'r' ? i % 7 === sel.i : at(i).m === sel.i); };
+      var pick = days.filter(inS), sum = function (j) { return pick.reduce(function (x, i) { return x + val(i, j); }, 0); };
+      r = { from: from, end: end };
+      h = ''; for (q = 0; q < W * 7; q++) { i = from + q; if (i >= N) { h += '<i class="fu"></i>'; continue; } var v = val(i, f), g = v / mx; h += '<i class="a' + (v <= 0 ? 0 : g > .76 ? 4 : g > .5 ? 3 : g > .25 ? 2 : 1) + (i === N - 1 ? ' td' : '') + (sel && inS(i) ? ' in' : '') + '" style="--i:' + Math.floor(q / 7) + '"></i>'; }
+      $('d').innerHTML = h;
+      var ms = []; for (q = 0; q < W; q++) { var m = at(Math.min(N - 1, from + q * 7)).m, l = ms[ms.length - 1]; if (l && l.i === m) l.n++; else ms.push({ i: m, n: 1, c: q + 1 }); }
+      $('m').innerHTML = ms.map(function (m) { var on = sel && sel.t === 'm' && sel.i === m.i; return m.n > 1 ? '<button type="button" data-m="' + m.i + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + !!on + '" aria-label="' + MN[m.i] + '" style="grid-column:' + m.c + '/span ' + m.n + '">' + MN[m.i].slice(0, 3) + '</button>' : ''; }).join('');
+      box.querySelectorAll('[data-r]').forEach(function (b, i) { var on = sel && ((sel.t === 'r' && sel.i === i) || (one && sel.i % 7 === i)); b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', String(!!(sel && sel.t === 'r' && sel.i === i))); });
+      var n = num(sum(f)), t, x = '', xc = '', a, b;
+      if (!sel) { a = at(from); b = at(end - 1); t = MN[a.m].slice(0, 3) + ' to ' + MN[b.m].slice(0, 3) + ' ' + b.y; x = c.avg ? 'on a usual day' : usual(pick, sum(f)); if (c.avg) n = num(sum(f) / pick.length); }
+      else if (one) { a = at(sel.i); var w = sel.i > 6 ? val(sel.i - 7, f) : null, now = val(sel.i, f); t = (sel.i === N - 1 ? 'Today, ' : DN[sel.i % 7] + ' ') + a.d + ' ' + MN[a.m]; if (w !== null) { var d = w ? Math.round((now - w) / w * 100) : 0; x = w === now ? 'Same as the week before' : w && Math.abs(d) <= 300 ? Math.abs(d) + '% ' + (d > 0 ? 'up' : 'down') + ' on the week before' : num(w) + ' the week before'; xc = now > w ? good[0] : now < w ? good[1] : ''; } if (sel.i === N - 1) { x = 'so far'; xc = ''; } }
+      else if (sel.t === 'm') { t = MN[sel.i] + ' ' + at(pick[0]).y; x = c.avg ? 'on a usual day' : usual(pick, sum(f)); if (c.avg) n = num(sum(f) / pick.length); }
+      else { n = num(sum(f) / pick.length); t = 'on a usual ' + DN[sel.i]; x = c.avg ? '' : num(sum(f)) + ' in all'; }
+      $('n').textContent = n; $('t').textContent = t; $('x').textContent = x; $('x').className = xc;
+      box.querySelectorAll('[data-f]').forEach(function (b) { var j = +b.getAttribute('data-f'), on = j === f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.querySelector('b').textContent = num(sum(j) / (sel && sel.t === 'r' ? pick.length : 1)); });
+      var k = f < 0 ? 'g' : S[f].c, o = one ? sel.i - from : 0;
+      box.className = 'ag k-' + k + (W < 20 ? ' nr' : '') + (W < 13 ? ' mi' : '') + (sel && !one ? ' pick' : one ? ' one' : '') + (last === f + '.' + p ? (box.classList.contains('wa') ? ' wa' : ' wb') : box.classList.contains('wa') ? ' wb' : ' wa'); last = f + '.' + p;
+      $('d').style.cssText = one ? '--cx:' + Math.floor(o / 7) + ';--cy:' + (o % 7) : '';
+      if ($('b')) { box.querySelector('[data-pv]').disabled = p >= pages - 1; box.querySelector('[data-nx]').disabled = p <= 0; }
+      r.hi = days.reduce(function (h, i) { return val(i, f) > val(h, f) ? i : h; }, from);
+      var td = $('td'); if (td) { td.textContent = num(val(N - 1, f)); $('av').textContent = num(days.reduce(function (x, i) { return x + val(i, f); }, 0) / days.length); b = at(r.hi); $('bl').textContent = 'Best, ' + b.d + ' ' + MN[b.m].slice(0, 3); $('bs').textContent = num(val(r.hi, f)); }
+    }
+    function usual(d, t) { var a = t / d.length, k = d.filter(function (i) { return val(i, f) > 0; }).length; return a >= 1 || !k ? num(a) + ' on a usual day' : 'on ' + k + (k > 1 ? ' days' : ' day'); }
+    function put(s) { sel = s; show(); }
+    function same(t, i) { return sel && sel.t === t && sel.i === i ? null : { t: t, i: i }; }
+    var grid = $('d'), held = -1;
+    function hit(ev) { var b = grid.getBoundingClientRect(), c = Math.max(0, Math.min(W - 1, Math.floor((ev.clientX - b.left) / b.width * W))), w = Math.max(0, Math.min(6, Math.floor((ev.clientY - b.top) / b.height * 7))); return Math.min(N - 1, r.from + c * 7 + w); }
+    grid.addEventListener('pointerdown', function (ev) { held = hit(ev); put(same('d', held)); });
+    grid.addEventListener('pointermove', function (ev) { if (!ev.buttons) return; var i = hit(ev); if (i !== held) { held = i; put({ t: 'd', i: i }); } });
+    grid.addEventListener('keydown', function (ev) {
+      var g = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 }[ev.key];
+      if (ev.key === 'Escape') put(null); else if (g) { ev.preventDefault(); put({ t: 'd', i: sel && sel.t === 'd' ? Math.max(r.from, Math.min(r.end - 1, sel.i + g)) : r.end - 1 }); }
     });
-
-    function all(first) { cards.forEach(function (o) { o.clear(); o.draw(first); }); }
-    function set() { deck.querySelectorAll('[data-pc-days]').forEach(function (b) { var on = +b.getAttribute('data-pc-days') === days; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
-    deck.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-pc-days]'); if (!b) return;
-      cards.forEach(function (o) { o.clear(); });
-      days = +b.getAttribute('data-pc-days'); try { localStorage.setItem(KEY, days); } catch (x) {}
-      set(); all(true);
+    box.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'), k; if (!b) return;
+      if ((k = b.getAttribute('data-f')) !== null) { f = +k; show(); }
+      else if ((k = b.getAttribute('data-m')) !== null) { put(same('m', +k)); (k = box.querySelector('[data-m="' + k + '"]')) && k.focus({ preventScroll: true }); }
+      else if ((k = b.getAttribute('data-r')) !== null) put(same('r', +k));
+      else if (b.hasAttribute('data-hi')) put({ t: 'd', i: r.hi });
+      else if (b.hasAttribute('data-now')) { p = 0; sel = { t: 'd', i: N - 1 }; show(); }
+      else if (b.hasAttribute('data-pv')) { p++; put(null); }
+      else if (b.hasAttribute('data-nx')) { p--; put(null); }
     });
-    document.addEventListener('pointerdown', function (e) { if (!e.target.closest('[data-pc-plot]')) cards.forEach(function (o) { o.clear(); }); });
-    var w = 0; window.addEventListener('resize', function () { if (deck.clientWidth !== w) { w = deck.clientWidth; all(false); } });
-    set(); all(true); w = deck.clientWidth;
-  });
+    function fit() { var w = box.clientWidth, n = w >= 560 ? 26 : w >= 250 ? 13 : 9; if (!w || n === W) return; W = n; p = 0; sel = null; box.style.setProperty('--w', W); show(); }
+    fit(); window.addEventListener('resize', fit);
+  }
+  /* a hundred squares split by share: a tap keeps one colour and says how much it is */
+  function squares(box) {
+    if (box.slGrid) return; box.slGrid = true;
+    var n = box.querySelector('[data-sq-n]'), t = box.querySelector('[data-sq-t]'), was = [n.textContent, t.textContent], at = '';
+    box.addEventListener('click', function (ev) {
+      var i = ev.target.closest('[data-q]'); if (!i) return;
+      var k = i.getAttribute('data-q'); at = at === k ? '' : k;
+      box.querySelectorAll('[data-q]').forEach(function (x) { x.classList.toggle('off', at !== '' && x.getAttribute('data-q') !== at); });
+      box.querySelectorAll('[data-qr]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-qr') === at); });
+      var r = at && box.querySelector('[data-qr="' + at + '"]');
+      n.textContent = r ? r.querySelector('b').textContent : was[0]; t.textContent = r ? r.querySelector('span').textContent + ', ' + r.querySelector('small').textContent : was[1];
+    });
+  }
+  window.slDayGrids = function (root) { root = root || document; root.querySelectorAll('[data-ag]').forEach(start); root.querySelectorAll('[data-sq]').forEach(squares); };
+  window.slDayGrids();
 })();

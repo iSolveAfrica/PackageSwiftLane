@@ -18,7 +18,7 @@
 <a class="sl-support-link" href="support.php#hp-chat" aria-label="Chat with support"><i class="ic i-headset" aria-hidden="true"></i><span>Help</span></a>
 <?php endif; ?>
 <?php if (empty($slIsClient) && function_exists('sl_navAllowed') && sl_navAllowed('cs:agent', [])) include CDP_ROOT . '/views/sl/inc/cs_alerts.php'; /* staff: pop-up + chime for new customer chats */ ?>
-<?php if (function_exists('sl_device') && function_exists('sl_isPhone') && sl_device()['form'] === 'phone' && !sl_isPhone()): $slBackQ = $_GET; $slBackQ['view'] = 'app'; /* a phone looking at the web layout: one tap back to the app design */ ?>
+<?php if (function_exists('sl_device') && function_exists('sl_isPhone') && sl_device()['form'] !== 'desktop' && !sl_isPhone()): $slBackQ = $_GET; $slBackQ['view'] = 'app'; /* a phone looking at the web layout: one tap back to the app design */ ?>
 <a class="sl-back-app" href="?<?= h(http_build_query($slBackQ)) ?>"><i class="ic ic-sm i-left" aria-hidden="true"></i>Back to the app</a>
 <?php endif; ?>
 <?php if (function_exists('hr_accessClientConfig') && ($slIdle = hr_accessClientConfig())): /* idle logout for staff (helpers/hr_access.php) */ ?>

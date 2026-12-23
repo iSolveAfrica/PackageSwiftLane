@@ -22,12 +22,16 @@ function sl_device_head(): void
 {
     static $done=false;if($done)return;$done=true;
     $d=sl_device();$root=sl_pwa_root();sl_deviceRequestHints();
-    $seed=json_encode(['os'=>$d['os'],'browser'=>$d['browser'],'form'=>$d['form']],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT);
+    $seed=json_encode(['os'=>$d['os'],'browser'=>$d['browser'],'form'=>$d['form'],'get'=>($_SERVER['REQUEST_METHOD']??'GET')==='GET'],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT);
     echo '<script>(function(s){var r=document.documentElement,d=r.dataset;d.os=s.os;d.browser=s.browser;d.form=s.form;'
-        .'if(s.os==="macos"&&navigator.maxTouchPoints>1){d.os="ios";d.form="tablet";}'
+        .'var tp=navigator.maxTouchPoints>1,sm=Math.min(screen.width,screen.height);if(s.os==="macos"&&tp){d.os="ios";d.form="tablet";}'
+        .'if(tp&&s.os==="linux"&&sm>=600&&matchMedia("(pointer: coarse)").matches){d.os="android";d.form="tablet";}' // a tablet whose browser asks for the computer site
+        .'if(tp&&s.os==="android")d.form=sm>=600?"tablet":"phone";' // big and folding screens
         .'var a=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;if(a)d.standalone="1";'
         .'var c=navigator.connection;if(c&&(c.saveData||/(^|-)2g$/.test(c.effectiveType||"")))d.net="slow";'
         .'var v=d.os+"."+d.form+"."+(a?1:0);if(document.cookie.indexOf("sl_dev="+v)<0)document.cookie="sl_dev="+v+";path=/;max-age=31536000;SameSite=Lax"+(location.protocol==="https:"?";Secure":"");'
+        // The server guessed the wrong kind of device: ask again once, now that it knows, so the first screen is the right one.
+        .'if(s.get&&d.form!==s.form&&self===top&&!/(^|; )sl_view=web/.test(document.cookie))try{var k="sl-form-"+d.form;if(!sessionStorage.getItem(k)&&document.cookie.indexOf("sl_dev="+v)>=0){sessionStorage.setItem(k,"1");location.replace(location.href)}}catch(e){}'
         .'})('.$seed.');</script>';
     echo '<link rel="stylesheet" href="'.h(cdp_asset($root.'assets/swiftlane/pwa/device.css')).'">';
     echo '<script defer src="'.h(cdp_asset($root.'assets/swiftlane/pwa/device.js')).'"></script>';

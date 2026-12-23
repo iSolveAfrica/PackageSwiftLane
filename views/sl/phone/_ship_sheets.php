@@ -1,0 +1,13 @@
+<?php
+/** Panels of one air shipment: pickup code, rider, cancel, remove. Needs _ship_detail.php first. */
+if ($canCode) {
+    $st = empty($pk['assigned']) ? 'No code yet. It is made when the shipment is created.' : (!empty($pk['verified']) ? 'Checked ' . $pk['verified'] . '.' : ($pk['sent'] !== '' ? 'Sent ' . $pk['sent'] . ($pk['channels'] !== '' ? ' by ' . $pk['channels'] : '') . '.' : 'Not sent yet. It goes out when the shipment is ready for pickup.'));
+    sl_phoneSheet('code', 'Pickup code', '<div class="v2-shb">' . (!empty($pk['assigned']) ? '<b class="cd-code mono" style="font-size:calc(28px*var(--ts,1));letter-spacing:.12em">' . h($pk['code']) . '</b>' : '') . '<p class="mx-note">' . h($st) . '</p>' . ($canHand ? '<a class="mx-btn" href="' . h($hand) . '">Hand out with pickup code</a>' : '') . '</div>');
+}
+if (isset($acts['driver'])) sl_phoneSheet('rider', $d['driver'] ? 'Change rider' : 'Assign rider', '<form class="v2-shb" data-sl-form data-sl-reload action="ajax/sl/shipment_action_ajax.php" method="post"><input type="hidden" name="op" value="driver"><input type="hidden" name="ids" value="' . $id . '">'
+    . sl_eSel('Rider', 'driver_id', '<option value="">Choose a rider</option>' . implode('', array_map(fn($r) => '<option value="' . (int) $r->id . '"' . ($d['driver'] && (int) $r->id === $d['driver']['id'] ? ' selected' : '') . '>' . h(trim($r->fname . ' ' . $r->lname)) . '</option>', $d['drivers'])), true) . '<button type="submit" class="mx-btn">Assign</button></form>');
+foreach ([['cancel', 'Cancel this shipment?', 'It stops moving and the customer sees it as cancelled.', 'Cancel shipment'], ['delete', 'Remove this shipment?', 'It leaves every list. An administrator can bring it back from the recycle bin.', 'Remove shipment']] as [$k, $t, $x, $b])
+    if (isset($acts[$k])) sl_phoneSheet($k, $t, '<form class="v2-shb" data-sl-form' . ($k === 'delete' ? ' data-e-go="' . h(sl_route('AirShipments')) . '"' : ' data-sl-reload') . ' action="ajax/sl/shipment_action_ajax.php" method="post"><input type="hidden" name="op" value="' . $k . '"><input type="hidden" name="id" value="' . $id . '"><p class="mx-note">' . h($d['track'] . ': ' . $x) . '</p><label class="mx-f"><small>Reason</small><input class="mx-in" name="reason" maxlength="250" required placeholder="Why?"></label><button type="submit" class="mx-btn bad">' . $b . '</button><button type="button" class="mx-btn sec" data-sheet-close>Keep it</button></form>');
+if (isset($acts['delete'])): ?>
+<script>document.addEventListener('sl:done', function (e) { var u = e.target.getAttribute && e.target.getAttribute('data-e-go'); if (u && e.detail && e.detail.success) location.href = u; }, true);</script>
+<?php endif; ?>

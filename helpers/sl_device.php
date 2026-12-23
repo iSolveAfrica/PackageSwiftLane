@@ -2,8 +2,8 @@
 /**
  * Which phone, tablet or computer, and which browser, is asking.
  *
- * Layout never depends on this: width and pointer media queries decide phone / tablet / desktop layout, so a
- * wrong guess cannot break a page. Detection only personalises: the install steps for this exact browser, the
+ * Web page layout never depends on this: width and pointer media queries decide it, so a wrong guess cannot break a
+ * page. Detection chooses between the app screens (phones and tablets, sl_isPhone()) and the web pages, and personalises: the install steps for this exact browser, the
  * name of the biometric ("Face ID", "Fingerprint", "Windows Hello"), which maps app a rider is offered, the
  * label of "this device" in the security screens, and small platform manners (helpers below, and
  * assets/swiftlane/pwa/device.js for what only the browser itself can know).
@@ -209,7 +209,15 @@ if (!function_exists('sl_device')) {
         $cookie = (string) ($_COOKIE['sl_dev'] ?? '');
         if (preg_match('/^(ios|android|windows|macos|linux|other)\.(phone|tablet|desktop)\.([01])$/', $cookie, $m)) {
             $changed = false;
-            // Only the one correction a User-Agent cannot make: an iPad that reports itself as a Mac.
+            // An Android tablet says it is a Linux computer, because its browser asks for the computer version of every site
+            // (Samsung Internet and Chrome on big tablets). Big or folding screens may also say "phone". The browser knows better.
+            if ($m[1] === 'android' && ($device['os'] === 'linux' || $device['os'] === 'android') && $m[2] !== 'desktop' && $m[2] !== $device['form']) {
+                if ($device['os'] === 'linux') $device['model'] = $device['browser'] === 'samsung' ? 'Samsung Galaxy' : 'Android ' . $m[2];
+                $device['os'] = 'android';
+                $device['form'] = $m[2];
+                $changed = true;
+            }
+            // An iPad that reports itself as a Mac.
             if ($device['os'] === 'macos' && $m[1] === 'ios') {
                 $device['os'] = 'ios';
                 $device['form'] = $m[2] === 'phone' ? 'phone' : 'tablet';
@@ -269,9 +277,9 @@ if (!function_exists('sl_device')) {
 
 if (!function_exists('sl_isPhone')) {
     /**
-     * True when this request gets the phone app screens (design canvas Page 2) instead of the web pages.
-     * Phones only: tablets and computers always get the web design. "View full website" on the phone menu
-     * sets sl_view=web for people who need a web-only tool; "Back to the app" clears it.
+     * True when this request gets the app screens (design canvases "Mobile App v2" and "Tablet App") instead of the web
+     * pages: phones and tablets. sl_isTablet() tells the two apart. Computers always get the web design. "View full
+     * website" in the menu sets sl_view=web for people who need a web-only tool; "Back to the app" clears it.
      */
     function sl_isPhone(): bool
     {
@@ -289,6 +297,18 @@ if (!function_exists('sl_isPhone')) {
         if (($_COOKIE['sl_view'] ?? '') === 'web') {
             return $phone = false;
         }
-        return $phone = sl_device()['form'] === 'phone';
+        return $phone = in_array(sl_device()['form'], ['phone', 'tablet'], true);
+    }
+
+    /** True when the app screens go to a tablet: side rail, lists beside their details (helpers/sl_tablet.php). */
+    function sl_isTablet(): bool
+    {
+        return sl_isPhone() && sl_device()['form'] === 'tablet';
+    }
+
+    /** True inside a side panel or split view of the tablet app: that frame shows the phone screen without its bars. */
+    function sl_isPane(): bool
+    {
+        return sl_isTablet() && ($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '') === 'iframe';
     }
 }
