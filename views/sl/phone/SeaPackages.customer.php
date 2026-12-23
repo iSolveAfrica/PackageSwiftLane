@@ -9,6 +9,8 @@ require_once CDP_ROOT . '/helpers/sl_mx.php';
 $slPhone['nav'] = 'customer';
 $slPhone['tab'] = 'Parcels';
 $uid = (int) $_SESSION['userid'];
+$fin = cdp_financeEnabled(); // paid or not is money: gone when finance is switched off
+if (!$fin) { foreach ($d['rows'] as &$row) { $row['pay'] = $row['amt'] = ''; $row['paid'] = $row['unpaid'] = false; } unset($row); }
 $kn = array_column($d['kpi'], 'n', 'f');
 $ready = (int) ($kn['ready'] ?? 0);
 $unpaid = (int) sl_scalar('SELECT COUNT(*) FROM cdb_customers_packages WHERE sender_id = :u AND status_invoice = 2 AND status_courier <> 21', [':u' => $uid]);
@@ -43,10 +45,10 @@ if ($groups) {
 <?= sl_caCss() ?>
 <?= sl_phoneTop('My Packages', '', ['back' => sl_route('MyParcels')], sl_caMore([], 'My packages')) ?>
 <main class="mx-body">
-<section class="mx-k c3">
+<section class="mx-k <?= $fin ? 'c3' : 'c2' ?>">
 <?= sl_mxKpi('ship', 'Active', sl_num((int) $d['open']), (int) $d['open'] > 0 ? 'on the water or at port' : 'nothing moving') ?>
 <?= sl_mxKpi('check', 'Ready', sl_num($ready), $ready > 0 ? ($hub->name_off ?? 'at the hub') : 'none waiting', $ready > 0 ? 'up' : '') ?>
-<?= sl_mxKpi('receipt', 'Unpaid', sl_num($unpaid), $unpaid > 0 ? 'to settle' : 'all settled', $unpaid > 0 ? 'warn' : '') ?>
+<?php if ($fin): ?><?= sl_mxKpi('receipt', 'Unpaid', sl_num($unpaid), $unpaid > 0 ? 'to settle' : 'all settled', $unpaid > 0 ? 'warn' : '') ?><?php endif; ?>
 </section>
 <nav class="mx-seg" aria-label="View"><a class="<?= !$byCon ? 'on' : '' ?>" href="<?= h(sl_route('SeaPackages', $keep)) ?>"<?= !$byCon ? ' aria-current="page"' : '' ?>>List</a><a class="<?= $byCon ? 'on' : '' ?>" href="<?= h(sl_route('SeaPackages', $keep + ['view' => 'container'])) ?>"<?= $byCon ? ' aria-current="page"' : '' ?>>By container</a></nav>
 <form method="get" action="<?= h(sl_route('SeaPackages')) ?>" class="mx-formcontents">
@@ -60,7 +62,7 @@ if ($groups) {
 </form>
 <?php if (!$byCon): foreach ($d['rows'] as $r): $p = $pct($r); $view = sl_route('PackageDetail', ['id' => $r['id']]); ?>
 <div class="b1-pc"><a class="b1-pch" href="<?= h($view) ?>"><span class="b1-pi"><i class="ic i-ship" aria-hidden="true"></i></span><div><b><?= h($r['trk']) ?> · <?= h($r['items'] > 1 ? $r['items'] . ' boxes' : mb_strimwidth($r['what'], 0, 28, '…')) ?></b><small class="mono"><?= h($r['inCon'] ? 'Container ' . $r['box'] : 'Registered ' . $r['date']) ?></small></div><span class="b1-st <?= h($stCls($r)) ?>"><?= h(ucfirst(strtolower($r['st']))) ?></span></a>
-<div class="b1-grid3"><div><small>Items</small><b><?= h($r['items'] . ($r['items'] === 1 ? ' box' : ' boxes')) ?></b></div><div><small>Weight</small><b><?= h($r['w']) ?></b></div><div><small>Total</small><b><?= h($r['amt']) ?></b></div></div>
+<div class="b1-grid3"><div><small>Items</small><b><?= h($r['items'] . ($r['items'] === 1 ? ' box' : ' boxes')) ?></b></div><div><small>Weight</small><b><?= h($r['w']) ?></b></div><?php if ($fin): ?><div><small>Total</small><b><?= h($r['amt']) ?></b></div><?php endif; ?></div>
 <?php if ($r['inCon']): ?><small class="mx-note" style="margin-top:-2px">In container <?= h($r['box']) ?><?php $n = count($groups[$r['boxId']] ?? []) - 1; if ($n > 0): ?> with <?= $n ?> other package<?= $n === 1 ? '' : 's' ?> of yours<?php endif; ?></small><?php endif; ?>
 <div class="b1-pbar" role="img" aria-label="<?= $p ?>% of the way"><i class="<?= $p >= 100 ? 'ok' : '' ?>" style="width:<?= $p ?>%"></i></div>
 <div class="b1-pf"><span><?= h($r['paid'] ? 'Paid' . ($r['pay'] !== 'Paid' ? ' · ' . $r['pay'] : '') : $r['pay']) ?></span><button type="button" class="v2-tl" data-sheet="pk-<?= (int) $r['id'] ?>" aria-haspopup="dialog" aria-label="More for <?= h($r['trk']) ?>"><i class="ic ic-sm i-more" aria-hidden="true"></i>More</button></div></div>

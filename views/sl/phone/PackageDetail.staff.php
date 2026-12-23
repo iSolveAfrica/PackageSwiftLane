@@ -7,7 +7,7 @@ include __DIR__ . '/_pkg_detail.php';
 ?>
 <?= sl_eTop($d['trk'], '', sl_route('SeaPackages'), $rows, '', !$rows) ?>
 <main class="mx-body">
-<section class="mx-hero <?= $d['done'] ? 'h-ok' : sl_eHero($d['stCls']) ?>"><div class="mx-hk">Sea · New York → Tema<span class="mx-tag<?= $d['payCls'] === 'paid' ? ' ok' : '' ?>"><?= h($d['pay']) ?></span></div><b class="mx-hv"><?= h($d['done'] ? $d['handLabel'] : sl_eSt($d['st'])) ?></b><small><?= h(implode(' · ', $meta)) ?></small><div class="mx-prog" role="img" aria-label="Step <?= (int) $d['stage'] ?> of 5: <?= h($d['steps'][$d['stage'] - 1] ?? '') ?>"><i style="width:<?= max(4, $pct) ?>%"></i></div></section>
+<section class="mx-hero <?= $d['done'] ? 'h-ok' : sl_eHero($d['stCls']) ?>"><div class="mx-hk">Sea · New York → Tema<?php if (cdp_financeEnabled()): ?><span class="mx-tag<?= $d['payCls'] === 'paid' ? ' ok' : '' ?>"><?= h($d['pay']) ?></span><?php endif; ?></div><b class="mx-hv"><?= h($d['done'] ? $d['handLabel'] : sl_eSt($d['st'])) ?></b><small><?= h(implode(' · ', $meta)) ?></small><div class="mx-prog" role="img" aria-label="Step <?= (int) $d['stage'] ?> of 5: <?= h($d['steps'][$d['stage'] - 1] ?? '') ?>"><i style="width:<?= max(4, $pct) ?>%"></i></div></section>
 <?= sl_mxSec('Details') ?>
 <section class="mx-card mx-kv">
 <?= sl_eKv('user', 'Customer', '<a href="' . h(sl_route('CustomerProfile', ['id' => $d['owner']['id']])) . '">' . h($d['owner']['name'] . ($d['owner']['locker'] !== '' ? ' · ' . $d['owner']['locker'] : '')) . '</a>') ?>
@@ -18,8 +18,8 @@ include __DIR__ . '/_pkg_detail.php';
 <?php if ($d['supplier'] !== '—'): ?><?= sl_eKv('tag', 'Store', h($d['supplier'] . ($d['postal'] !== '—' ? ' · ' . $d['postal'] : ''))) ?><?php endif; ?>
 <?php if ($d['courier'] !== '—'): ?><?= sl_eKv('truck', 'Courier', h($d['courier'])) ?><?php endif; ?>
 <?= sl_eKv('clock', 'Registered', h($d['registered'])) ?>
-<?= sl_eKv('dollar', 'Charges', h($d['total'] . ' · ' . strtolower($d['pay']))) ?>
-<?php if ($d['method'] !== '—'): ?><?= sl_eKv('card', 'Payment', h($d['method'] . ($d['paidOn'] !== '—' ? ' · ' . $d['paidOn'] : ''))) ?><?php endif; ?>
+<?php if (cdp_financeEnabled()): ?><?= sl_eKv('dollar', 'Charges', h($d['total'] . ' · ' . strtolower($d['pay']))) ?>
+<?php if ($d['method'] !== '—'): ?><?= sl_eKv('card', 'Payment', h($d['method'] . ($d['paidOn'] !== '—' ? ' · ' . $d['paidOn'] : ''))) ?><?php endif; ?><?php endif; ?>
 <?php if ($d['deliverTo'] !== '—' && $d['deliverTo'] !== ''): ?><?= sl_eKv('pin', 'Deliver to', h($d['deliverTo'])) ?><?php endif; ?>
 </section>
 <?php if ($d['files']): ?>

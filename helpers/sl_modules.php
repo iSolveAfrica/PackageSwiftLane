@@ -429,7 +429,8 @@ function sl_moduleOffPage(string $id, bool $shell = true): void
         if (!isset($core) || !($core instanceof Core)) {
             $core = new Core();
         }
-        sl_render('ModuleController', ['id' => '', 'title' => 'Module switched off', 'board' => 'ModuleController'],
+        if (empty($GLOBALS['userData'])) $GLOBALS['userData'] = $user->cdp_getUserData(); // the guard runs before the page has it
+        sl_render('ModuleOff', ['id' => '', 'title' => 'Module switched off', 'board' => ''],
             ['moduleOff' => true, 'label' => $m['label'], 'desc' => $m['desc'], 'canSwitch' => $canSwitch, 'id' => $id]);
         exit;
     }

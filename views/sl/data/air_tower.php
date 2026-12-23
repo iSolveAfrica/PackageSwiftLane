@@ -44,7 +44,7 @@ function sl_airTowerData($user, $core, array $shipments): array
     ];
 
     // KPI strip (the control-tower header figures). Money only for eyes allowed to see it.
-    $money = !function_exists('cdp_canViewMoney') || cdp_canViewMoney('dashboard');
+    $money = !function_exists('cdp_canViewMoney') || cdp_canViewMoney($user, 'dashboard');
     $mStart = date('Y-m-01');
     $prevStart = date('Y-m-01', strtotime('first day of last month'));
     $all = "$base $scope";
@@ -93,7 +93,7 @@ function sl_airTowerData($user, $core, array $shipments): array
  */
 function sl_opsModesData($user): array
 {
-    $money = !function_exists('cdp_canViewMoney') || cdp_canViewMoney('dashboard');
+    $money = !function_exists('cdp_canViewMoney') || cdp_canViewMoney($user, 'dashboard');
     $mStart = date('Y-m-01');
     $out = [];
     $modes = [

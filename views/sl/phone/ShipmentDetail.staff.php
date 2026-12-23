@@ -14,7 +14,7 @@ include __DIR__ . '/_ship_detail.php';
 ?>
 <?= sl_eTop($d['track'], '', sl_route('AirShipments'), $rows, '', false) ?>
 <main class="mx-body">
-<section class="mx-hero <?= sl_eHero($d['stCls']) ?>"><div class="mx-hk"><?= h($d['mode'] . ' · ' . explode(',', $d['from'])[0] . ' → ' . explode(',', $d['to'])[0]) ?><span class="mx-tag<?= $d['payCls'] === 'paid' ? ' ok' : '' ?>"><?= h($d['pay']) ?></span></div><b class="mx-hv"><?= h(sl_eSt($d['status'])) ?></b><small><?= h(implode(' · ', $meta)) ?></small><div class="mx-prog" role="img" aria-label="Step <?= (int) $d['step'] ?> of <?= $steps ?>: <?= h($d['steps'][$d['step'] - 1] ?? '') ?>"><i style="width:<?= max(4, $pct) ?>%"></i></div></section>
+<section class="mx-hero <?= sl_eHero($d['stCls']) ?>"><div class="mx-hk"><?= h($d['mode'] . ' · ' . explode(',', $d['from'])[0] . ' → ' . explode(',', $d['to'])[0]) ?><?php if (cdp_financeEnabled()): ?><span class="mx-tag<?= $d['payCls'] === 'paid' ? ' ok' : '' ?>"><?= h($d['pay']) ?></span><?php endif; ?></div><b class="mx-hv"><?= h(sl_eSt($d['status'])) ?></b><small><?= h(implode(' · ', $meta)) ?></small><div class="mx-prog" role="img" aria-label="Step <?= (int) $d['step'] ?> of <?= $steps ?>: <?= h($d['steps'][$d['step'] - 1] ?? '') ?>"><i style="width:<?= max(4, $pct) ?>%"></i></div></section>
 <?php if ($d['dangerous']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Dangerous goods: handle and declare accordingly.</span></div><?php if (($d['dgTags'] ?? '') !== ''): ?><div class="sl-dgbs"><?= cdp_dgBadges($d['dgTags']) ?></div><?php endif; ?><?php endif; ?>
 <section class="mx-act c4">
 <?php if ($canCode): ?><button type="button" data-sheet="code" aria-haspopup="dialog"><span><i class="ic i-key" aria-hidden="true"></i></span><small>Pickup code</small></button><?php endif; ?>
@@ -31,8 +31,8 @@ include __DIR__ . '/_ship_detail.php';
 <?php if ($items !== ''): ?><?= sl_eKv('box', 'Contents', h($items)) ?><?php endif; ?>
 <?php if ($declared > 0): ?><?= sl_eKv('tag', 'Declared value', h(sl_money($declared))) ?><?php endif; ?>
 <?php if ($insured > 0): ?><?= sl_eKv('shield', 'Insurance', h('Yes · ' . sl_money($insured))) ?><?php endif; ?>
-<?= sl_eKv('dollar', 'Charges', h($d['total'] . ' · ' . strtolower($d['pay']))) ?>
-<?php if ($d['payMethod'] !== '—'): ?><?= sl_eKv('card', 'Payment', h(str_replace('_', ' ', $d['payMethod']) . ($d['paidOn'] !== '—' ? ' · ' . $d['paidOn'] : ''))) ?><?php endif; ?>
+<?php if (cdp_financeEnabled()): ?><?= sl_eKv('dollar', 'Charges', h($d['total'] . ' · ' . strtolower($d['pay']))) ?>
+<?php if ($d['payMethod'] !== '—'): ?><?= sl_eKv('card', 'Payment', h(str_replace('_', ' ', $d['payMethod']) . ($d['paidOn'] !== '—' ? ' · ' . $d['paidOn'] : ''))) ?><?php endif; ?><?php endif; ?>
 <?php if ($d['driver']): ?><?= sl_eKv('wheel', 'Rider', $d['driver']['phone'] ? '<a href="tel:' . h($d['driver']['phone']) . '">' . h($d['driver']['name']) . '</a>' : h($d['driver']['name'])) ?><?php endif; ?>
 <?php if ($d['notes'] !== ''): ?><?= sl_eKv('file', 'Notes', h($d['notes'])) ?><?php endif; ?>
 </section>

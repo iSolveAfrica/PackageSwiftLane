@@ -8,6 +8,8 @@ require_once CDP_ROOT . '/helpers/sl_mx.php';
 $slPhone['nav'] = 'customer';
 $slPhone['tab'] = 'Parcels';
 $m = array_column($d['metrics'], 'v', 'label');
+$fin = cdp_financeEnabled(); // paid or not is money: gone when finance is switched off
+if (!$fin) { foreach ($d['rows'] as &$r) { $r['pay'] = ''; $r['acts'] = array_filter($r['acts'], fn($a) => $a['label'] !== 'Pay now'); } unset($r); }
 $open = (int) ($m['Open / in progress'] ?? 0);
 $delivered = (int) ($m['Delivered'] ?? 0);
 $unpaid = (int) ($d['unpaid'] ?? 0);
@@ -29,6 +31,7 @@ $tiles = [
     ['unpaid', 'i-receipt', 'Unpaid', $unpaid, 'Awaiting payment', $due > 0 ? ['b1-dn', 'i-alert', sl_money($due) . ' due'] : null, $unpaid > 0 ? sl_route('AirShipments', ['filter' => 'unpaid']) : sl_route('MyBills')],
     ['consol', 'i-layers', 'Groups', $consol, 'In consolidations', $lastCon ? ['', 'i-box', $lastCon->c_prefix . $lastCon->c_no] : null, sl_route('AirShipments', ['filter' => 'consol'])],
 ];
+if (!$fin) unset($tiles[2]);
 $periods = [['all', 'All time'], ['30d', '30 days'], ['7d', '7 days'], ['today', 'Today']];
 // Words and progress of the customer journey (helpers/sl_auth.php), not the staff status names.
 $isDone = fn(array $r): bool => in_array((int) $r['stId'], [8, 15], true);
@@ -44,7 +47,7 @@ $stCls = function (array $r) use ($isDone, $isReady, $isNew): string {
 <?= sl_caCss() ?>
 <?= sl_phoneTop('My Shipments', '', ['back' => sl_route('MyParcels')], sl_phoneIcon('help', 'Get help', 'support.php')) ?>
 <main class="mx-body">
-<div class="b1-ins"><span><i class="ic ic-sm i-spark" aria-hidden="true"></i></span><span><b><?= (int) $d['month'] ?> registered this month</b> · <?= $unpaid > 0 ? $unpaid . ' unpaid' : 'nothing unpaid' ?></span></div>
+<div class="b1-ins"><span><i class="ic ic-sm i-spark" aria-hidden="true"></i></span><span><b><?= (int) $d['month'] ?> registered this month</b><?= !$fin ? '' : ($unpaid > 0 ? ' · ' . $unpaid . ' unpaid' : ' · nothing unpaid') ?></span></div>
 <section class="b1-tiles">
 <?php foreach ($tiles as [$f, $ic, $em, $n, $label, $foot, $href]): ?>
 <a class="b1-tile<?= $d['filter'] === $f ? ' on' : '' ?>" href="<?= h($href) ?>"><div class="b1-th"><span><i class="ic <?= h($ic) ?>" aria-hidden="true"></i></span><em><?= h($em) ?><i class="ic ic-sm i-down" aria-hidden="true"></i></em></div><b><?= h(sl_num($n)) ?></b><small><?= h($label) ?></small><div class="b1-tf"><?php if ($foot): ?><span class="<?= h($foot[0]) ?>"><i class="ic ic-sm <?= h($foot[1]) ?>" aria-hidden="true"></i> <?= h($foot[2]) ?></span><?php else: ?><span></span><?php endif; ?><i><i class="ic ic-sm i-right" aria-hidden="true"></i></i></div></a>

@@ -14,13 +14,14 @@ $n = sl_row("SELECT SUM(a.status_courier IN (1,2,4,10)) AS warehouse, SUM(a.stat
 // Parcels inside consolidations due in Accra today (their estimated arrival date).
 $land = sl_rows("SELECT CONCAT(c.c_prefix, c.c_no) AS code, COUNT(*) AS n FROM cdb_consolidate c JOIN cdb_consolidate_detail x ON x.consolidate_id = c.consolidate_id JOIN cdb_add_order a ON a.order_id = x.order_id WHERE a.is_deleted = 0 AND c.estimated_eta = CURDATE() AND c.status_courier NOT IN (8,15,21) $scope GROUP BY c.consolidate_id, c.c_prefix, c.c_no");
 $landN = array_sum(array_map(fn($r) => (int) $r->n, $land));
-$money = cdp_financeEnabled() && (!function_exists('cdp_canViewMoney') || cdp_canViewMoney('dashboard'));
+$money = cdp_financeEnabled() && (!function_exists('cdp_canViewMoney') || cdp_canViewMoney($user, 'dashboard'));
 $due = $money ? (float) sl_scalar("SELECT COALESCE(SUM(a.total_order),0) FROM $base AND a.status_invoice IN (2,23) AND a.status_courier <> 21") : 0;
 $m = array_column($d['metrics'], 'v', 'label');
 $url = fn(string $f) => sl_route('AirShipments', array_filter(['q' => $d['q'], 'status' => $d['status'] ?: null, 'period' => $d['period'] !== 'all' ? $d['period'] : null, 'driver' => $d['driver'] ?: null, 'goods' => $d['goods'] ?: null, 'filter' => $f !== 'all' ? $f : null]));
 $tabs = [];
 foreach ([['all', 'All', $d['all']], ['warehouse', 'At warehouse', $n->warehouse ?? 0], ['transit', 'In flight', $n->transit ?? 0], ['customs', 'Customs', $d['customs']], ['ready', 'Ready', $n->ready ?? 0], ['delivered', 'Delivered', null],
     ['open', 'Open', $m['Open / in progress'] ?? 0], ['unpaid', 'Unpaid', $d['unpaid']], ['consol', 'Consolidated', $m['In consolidations'] ?? 0], ['pickup', 'Pick-ups', null], ['nocarrier', 'No carrier number', $d['noCarrier']]] as [$f, $l, $c]) {
+    if ($f === 'unpaid' && !cdp_financeEnabled()) continue;
     if ($f === 'nocarrier' && !$c && $d['filter'] !== $f) continue;
     $tabs[] = [$l . ($c !== null ? ' ' . sl_num($c) : ''), $url($f), $d['filter'] === $f];
 }
@@ -35,7 +36,7 @@ $pickable = $canPick && array_filter($d['rows'], fn($r) => $r['selectable']);
 <?= sl_eSeg(array_map(fn($g, $l) => [$l, sl_url(['goods' => $g ?: null, 'page' => null]), $g === $d['goods']], array_keys($d['goodsTabs']), $d['goodsTabs']), 'Dangerous goods') ?>
 <section class="mx-k c2">
 <?= sl_eKpi('plane', 'Lands today', sl_num($landN), ['note' => $land ? $land[0]->code . (count($land) > 1 ? ' and ' . (count($land) - 1) . ' more' : '') : 'no consolidation due', 'href' => sl_route('Consolidations', ['mode' => 'air'])]) ?>
-<?= sl_eKpi('receipt', 'Unpaid', sl_num($d['unpaid']), ['note' => $money && $due > 0 ? sl_money($due) : 'awaiting payment', 'tone' => $d['unpaid'] ? 'warn' : '', 'href' => sl_route('AirShipments', ['filter' => 'unpaid']), 'spark' => sl_eDays("$base AND a.status_invoice IN (2,23) AND a.status_courier <> 21", 'a.order_date')]) ?>
+<?php if (cdp_financeEnabled()): ?><?= sl_eKpi('receipt', 'Unpaid', sl_num($d['unpaid']), ['note' => $money && $due > 0 ? sl_money($due) : 'awaiting payment', 'tone' => $d['unpaid'] ? 'warn' : '', 'href' => sl_route('AirShipments', ['filter' => 'unpaid']), 'spark' => sl_eDays("$base AND a.status_invoice IN (2,23) AND a.status_courier <> 21", 'a.order_date')]) ?><?php endif; ?>
 </section>
 <?php if ($d['rows']): ?>
 <section class="sh-list" id="e-cards"<?= $pickable ? ' data-pick-cards' : '' ?>>
@@ -43,7 +44,7 @@ $pickable = $canPick && array_filter($d['rows'], fn($r) => $r['selectable']);
     $st = (int) $r['stId'];
     echo sl_eCard(['href' => sl_route('ShipmentDetail', ['id' => $r['id']]), 'icon' => 'plane', 'trk' => $r['track'], 'name' => $r['name'], 'st' => sl_eSt($r['st']), 'cls' => $r['stCls'],
         'pct' => in_array($st, [12, 21], true) ? null : (int) round(sl_tcProgress($st, $r['day'], null) * 100), 'lane' => $lane,
-        'meta' => [$r['dg'] ? ['alert', 'Dangerous goods'] : ['', ''], ['box', $r['kg']], ['pin', $r['dest']], $r['orig'] !== '' ? ['file', explode(', ', $r['orig'])[0], 1] : ['key', $r['from'] !== '' ? 'Locker ' . $r['from'] : '', 1], in_array($r['payCls'], ['pending', 'overdue'], true) ? ['receipt', $r['pay'] . ($money ? ' · ' . $r['total'] : '')] : ['', '']],
+        'meta' => [$r['dg'] ? ['alert', 'Dangerous goods'] : ['', ''], ['box', $r['kg']], ['pin', $r['dest']], $r['orig'] !== '' ? ['file', explode(', ', $r['orig'])[0], 1] : ['key', $r['from'] !== '' ? 'Locker ' . $r['from'] : '', 1], cdp_financeEnabled() && in_array($r['payCls'], ['pending', 'overdue'], true) ? ['receipt', $r['pay'] . ($money ? ' · ' . $r['total'] : '')] : ['', '']],
         'attrs' => trim(($r['selectable'] ? 'data-pick="' . $r['id'] . '"' : '') . ($r['dg'] ? ' data-isdg' : '')) ?: null]);
 endforeach; ?>
 </section>

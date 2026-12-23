@@ -8,11 +8,11 @@ $slPhone['tab'] = 'Menu';
 $slPhone['scripts'][] = 'dataJs/sl/phone/pick_cards.js';
 $scope = sl_opsScope('a');
 $k = array_column($d['kpi'], 'n', 'f');
-$next = sl_row("SELECT CONCAT(c_prefix, c_no) AS code, estimated_eta FROM cdb_consolidate_packages WHERE status_courier NOT IN (8,15,21) AND estimated_eta >= CURDATE() ORDER BY estimated_eta");
+$next = sl_row("SELECT CONCAT(c_prefix, c_no) AS code, estimated_eta FROM cdb_consolidate_packages a WHERE a.status_courier NOT IN (8,15,21) AND a.estimated_eta >= CURDATE()" . sl_navAgencyWhere('a') . " ORDER BY estimated_eta");
 $monthW = (float) sl_scalar("SELECT COALESCE(SUM(a.total_weight),0) FROM cdb_customers_packages a WHERE a.order_date >= DATE_FORMAT(CURDATE(), '%Y-%m-01') $scope");
 $url = fn(string $f) => sl_route('SeaPackages', array_filter(['q' => $d['q'], 'status' => $d['status'] ?: null, 'container' => $d['container'] ?: null, 'filter' => $f !== 'all' ? $f : null]));
 $tabs = [];
-foreach ([['all', 'All', $d['total']], ['warehouse', 'At warehouse', $k['warehouse'] ?? 0], ['transit', 'On water', $k['transit'] ?? 0], ['ready', 'Ready', $k['ready'] ?? 0], ['done', 'Handed over', null], ['open', 'Open', $d['open']], ['unpaid', 'Unpaid', null]] as [$f, $l, $c])
+foreach ([['all', 'All', $d['total']], ['warehouse', 'At warehouse', $k['warehouse'] ?? 0], ['transit', 'On water', $k['transit'] ?? 0], ['ready', 'Ready', $k['ready'] ?? 0], ['done', 'Handed over', null], ['open', 'Open', $d['open']], ['unpaid', 'Unpaid', null]] as [$f, $l, $c]) if ($f !== 'unpaid' || cdp_financeEnabled())
     $tabs[] = [$l . ($c !== null ? ' ' . sl_num($c) : ''), $url($f), $d['filter'] === $f || ($f === 'done' && $d['filter'] === 'delivered')];
 $can = $d['can'];
 $pickable = ($can['bulkStatus'] || $can['driver']) && $can['bulk'] && array_filter($d['rows'], fn($r) => !$r['done'] && !$r['cancelled']);
@@ -31,7 +31,7 @@ if ($user->cdp_hasPermission('view_package_list')) $rows[] = ['icon' => 'activit
 <?php if ($d['rows']): ?>
 <section class="sh-list" id="e-cards"<?= $pickable ? ' data-pick-cards' : '' ?>>
 <?php foreach ($d['rows'] as $r) echo sl_eCard(['href' => sl_route('PackageDetail', ['id' => $r['id']]), 'icon' => 'ship', 'trk' => $r['trk'], 'name' => $r['name'], 'st' => sl_eSt($r['st']), 'cls' => $r['stCls'],
-    'meta' => [['tag', $r['box'] !== '—' ? 'Container ' . $r['box'] : $r['supplier']], ['box', $r['items'] . ' item' . ($r['items'] === 1 ? '' : 's') . ($r['w'] !== '—' ? ' · ' . $r['w'] : '')], ['key', $r['locker'] !== '' ? 'Locker ' . $r['locker'] : '', 1], $r['unpaid'] ? ['receipt', $r['pay']] : ['', '']],
+    'meta' => [['tag', $r['box'] !== '—' ? 'Container ' . $r['box'] : $r['supplier']], ['box', $r['items'] . ' item' . ($r['items'] === 1 ? '' : 's') . ($r['w'] !== '—' ? ' · ' . $r['w'] : '')], ['key', $r['locker'] !== '' ? 'Locker ' . $r['locker'] : '', 1], $r['unpaid'] && cdp_financeEnabled() ? ['receipt', $r['pay']] : ['', '']],
     'attrs' => !$r['done'] && !$r['cancelled'] ? 'data-pick="' . $r['id'] . '"' : null]); ?>
 </section>
 <?= sl_ePager((int) $d['count'], (int) $d['per'], (int) $d['page']) ?>

@@ -308,6 +308,7 @@ function sl_airShipmentsData($user, $core): array
     $d['statuses'] = sl_rows('SELECT id, mod_style FROM cdb_styles ORDER BY mod_style');
     $d['drivers'] = $client ? [] : sl_rows('SELECT id, fname, lname FROM cdb_users WHERE userlevel = 3 AND active = 1 ORDER BY fname');
     $d['filters'] = [['f' => 'all', 'label' => 'All'], ['f' => 'open', 'label' => 'Open'], ['f' => 'delivered', 'label' => 'Delivered'], ['f' => 'unpaid', 'label' => 'Unpaid'], ['f' => 'consol', 'label' => 'Consolidated'], ['f' => 'pickup', 'label' => 'Pick-ups']];
+    if (!cdp_financeEnabled()) $d['filters'] = array_values(array_filter($d['filters'], fn($f) => $f['f'] !== 'unpaid')); // no bills when finance is switched off
     $d['canSelect'] = !$client && $user->cdp_hasPermission('select_multiple_courier');
     $d['canAssign'] = !$client && $user->cdp_hasPermission('assign_drivers');
     $d['canStatus'] = !$client && $user->cdp_hasPermission('track_shipment');

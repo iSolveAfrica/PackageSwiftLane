@@ -9,6 +9,8 @@ $slPhone['nav'] = 'customer';
 $slPhone['tab'] = 'Parcels';
 require_once __DIR__ . '/_ca_more.php';
 include __DIR__ . '/_cparcel_sea.php';
+$fin = cdp_financeEnabled(); // no bill and nothing to pay when finance is switched off
+if (!$fin) $unpaid = false;
 $hero = $done || $ready ? 'h-ok' : ($unpaid ? 'h-warn' : '');
 $icFor = function (string $t): string {
     $s = strtolower($t);
@@ -34,11 +36,11 @@ $icFor = function (string $t): string {
 <?php endif; ?>
 <section class="b1-acts">
 <?php if (!empty($d['can']['label'])): ?><a href="print_label_package.php?id=<?= (int) $d['id'] ?>" target="_blank" rel="noopener"><span><i class="ic i-print" aria-hidden="true"></i></span>Label</a><?php endif; ?>
-<?php if (!empty($d['can']['print'])): ?><a href="print_invoice_package.php?id=<?= (int) $d['id'] ?>" target="_blank" rel="noopener"><span><i class="ic i-receipt" aria-hidden="true"></i></span>Invoice</a><?php endif; ?>
+<?php if ($fin && !empty($d['can']['print'])): ?><a href="print_invoice_package.php?id=<?= (int) $d['id'] ?>" target="_blank" rel="noopener"><span><i class="ic i-receipt" aria-hidden="true"></i></span>Invoice</a><?php endif; ?>
 <a class="<?= $ready && !$done ? 'amb' : '' ?>" href="<?= h(sl_route('PickupCodes')) ?>"><span><i class="ic i-key" aria-hidden="true"></i></span>Pickup code</a>
 <a href="<?= h(sl_route('MyPrint', ['items' => 'p' . (int) $d['id']])) ?>"><span><i class="ic i-send" aria-hidden="true"></i></span>Print or share</a>
 <?php if (cdp_financeEnabled()): require_once CDP_ROOT . '/views/sl/data/bill_change.php'; if (!empty(sl_billChangeData((int) $_SESSION['userid'], (int) $d['id'], 'sea')['change'])): ?><a class="amb" href="bill_change.php?id=<?= (int) $d['id'] ?>&amp;t=sea"><span><i class="ic i-alert" aria-hidden="true"></i></span>Bill changed</a><?php endif; endif; ?>
-<?php if ($unpaid): ?><a class="amb" href="add_payment_gateways_package.php?id_order=<?= (int) $d['id'] ?>"><span><i class="ic i-card" aria-hidden="true"></i></span>Pay now</a><?php else: ?><a class="off" href="#pk-pay"><span><i class="ic i-card" aria-hidden="true"></i></span><?= h($d['pay'] ?? 'Payment') ?></a><?php endif; ?>
+<?php if ($unpaid): ?><a class="amb" href="add_payment_gateways_package.php?id_order=<?= (int) $d['id'] ?>"><span><i class="ic i-card" aria-hidden="true"></i></span>Pay now</a><?php elseif ($fin): ?><a class="off" href="#pk-pay"><span><i class="ic i-card" aria-hidden="true"></i></span><?= h($d['pay'] ?? 'Payment') ?></a><?php endif; ?>
 </section>
 <div class="b1-shd"><h2>Boxes</h2></div>
 <?php if (!empty($d['boxes'])): ?>
@@ -58,7 +60,7 @@ $icFor = function (string $t): string {
 <?php if (sl_caNum($d['price'] ?? '') > 0): ?><div><span><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Purchase price</span><b><?= h($d['price']) ?></b></div><?php endif; ?>
 <div><span><i class="ic ic-sm i-calendar" aria-hidden="true"></i>Registered</span><b><?= h($d['registered'] ?? '') ?></b></div>
 </section>
-<?= sl_mxSec('Payment') ?>
+<?php if ($fin): ?><?= sl_mxSec('Payment') ?>
 <section class="mx-card mx-kv" id="pk-pay">
 <div><span><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Total</span><b><?= h($d['total'] ?? '') ?></b></div>
 <?php foreach ((array) ($d['charges'] ?? []) as $c): if (sl_caNum($c[1]) <= 0) continue; ?><div><span><i class="ic ic-sm i-tag" aria-hidden="true"></i><?= h($c[0]) ?></span><b><?= h($c[1]) ?></b></div><?php endforeach; ?>
@@ -66,6 +68,7 @@ $icFor = function (string $t): string {
 <?php if (($d['method'] ?? '—') !== '—'): ?><div><span><i class="ic ic-sm i-info" aria-hidden="true"></i>Method</span><b><?= h($d['method']) ?></b></div><?php endif; ?>
 <?php if (($d['paidOn'] ?? '—') !== '—'): ?><div><span><i class="ic ic-sm i-card" aria-hidden="true"></i>Paid on</span><b><?= h($d['paidOn']) ?></b></div><?php endif; ?>
 </section>
+<?php endif; ?>
 <?php if ($unpaid): ?><a class="mx-btn or" href="add_payment_gateways_package.php?id_order=<?= (int) $d['id'] ?>"><i class="ic ic-sm i-card" aria-hidden="true"></i>Pay <?= h($d['total']) ?></a><?php endif; ?>
 <?php if (!empty($d['files'])): ?>
 <div class="b1-shd"><h2>Files</h2></div>

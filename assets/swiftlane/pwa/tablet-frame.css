@@ -100,3 +100,4 @@ body.mx-page .tf.sm .mx-body>.mx-k:has(>:nth-child(4):last-child){grid-template-
 body.mx-page .tb .tr-b div{text-align:left;min-width:0}body.mx-page .tb .tr-b small{margin:2px 0 0}
 /* voice buttons are a finger wide everywhere, the Ask panel included */
 body.mx-page:has(.tb,.tpane) :is(.slv-mic,.slv-talk){min-width:44px;min-height:44px}
+body.mx-page .tf.one .mx-body>form{margin-bottom:16px}

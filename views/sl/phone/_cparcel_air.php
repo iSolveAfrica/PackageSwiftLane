@@ -11,11 +11,12 @@ $stCls = $done || $ready ? 'ok' : (($d['stCls'] ?? '') === 'overdue' ? 'bad' : (
 $tags = [[$air ? 'Air freight' : 'Sea freight', $air ? 'air' : 'sea']];
 if (!empty($d['consol'])) $tags[] = ['In consolidation ' . $d['consol']['code'], ''];
 $tags[] = !empty($d['dangerous']) ? ['Dangerous goods' . (($d['dgTags'] ?? '') !== '' ? ': ' . $d['dgTags'] : ''), 'bad'] : ['No dangerous goods', 'ok'];
+if (!cdp_financeEnabled()) $d['canPay'] = $d['canPrint'] = false; // no bill and nothing to pay when finance is switched off
 $acts = [['Full journey', 'i-route', sl_route('LiveTracking') . '?q=' . rawurlencode((string) $d['track']), 'amb']];
 if (!empty($d['canLabel'])) $acts[] = ['Label', 'i-print', sl_route('Label4x6', ['id' => (int) $d['id']]), '', true];
 if (!empty($d['canPrint'])) $acts[] = ['Invoice', 'i-receipt', sl_route('ReceiptNotPaid', ['id' => (int) $d['id'], 'type' => 'air']), '', true];
 if (!empty($d['canPay'])) $acts[] = ['Pay now', 'i-card', 'add_payment_gateways_courier.php?id_order=' . (int) $d['id'], ''];
-else $acts[] = [(string) ($d['pay'] ?? 'Payment'), 'i-card', '#cp-pay', 'off'];
+elseif (cdp_financeEnabled()) $acts[] = [(string) ($d['pay'] ?? 'Payment'), 'i-card', '#cp-pay', 'off'];
 $acts[] = ['Print or share', 'i-send', sl_route('MyPrint', ['items' => 'a' . (int) $d['id']]), ''];
 // a recorded change of the price (activity log) gets its own screen
 if (cdp_financeEnabled()) {

@@ -1,5 +1,6 @@
 <?php
 /** Protected area on a phone (design board M-Unlock): the password confirmation of helpers/protected_area.php sl_protectedGuard(), same endpoint and rules as views/sl/inc/protected_unlock.php. */
+$slPhone['cls'] .= ' one'; // one column on a tablet
 $slChk = fn($i, $t, $s) => '<div class="v2-chk"><span class="v2-dm"><i class="ic ic-sm i-' . $i . '" aria-hidden="true"></i></span><span><b>' . h($t) . '</b><small>' . h($s) . '</small></span></div>';
 ?>
 <?= sl_phoneTop('Protected area', (string) $d['label'], ['back' => $d['back']], sl_phoneMore()) ?>
