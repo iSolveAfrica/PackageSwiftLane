@@ -328,4 +328,4 @@ body.mx-page .tb .dv-d header{flex-wrap:wrap}body.mx-page .tb .dv-d header>div{f
 body.mx-page .tb .dv-d .kv.c3{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
 body.mx-page .tb.md .dv-bd:not(.one){grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.7fr)}
 body.mx-page .tb.md .am-sg button{font-size:12.5px;padding:4px 2px}
-body.mx-page .tb.solo.md{grid-template-columns:minmax(0,1fr)}
+

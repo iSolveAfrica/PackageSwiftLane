@@ -190,7 +190,9 @@ function sl_documentNumber(string $ep, int $id, array $params, bool $withOwner =
     $k = $ep . ':' . $id . ':' . ($params['type'] ?? '');
     if (isset($cache[$k])) return $withOwner ? $cache[$k] : $cache[$k]['t'];
     $tbl = null;
-    if (strpos($ep, 'consolidate') !== false) {
+    if ($ep === 'packing_list.php') { // belongs to a load
+        $r = sl_row(($params['type'] ?? 'air') === 'sea' ? 'SELECT CONCAT(c_prefix, c_no) AS t, sender_id FROM cdb_consolidate_packages WHERE consolidate_id = :id' : 'SELECT CONCAT(c_prefix, c_no) AS t, sender_id FROM cdb_consolidate WHERE consolidate_id = :id', [':id' => $id]);
+    } elseif (strpos($ep, 'consolidate') !== false) {
         $r = sl_row(strpos($ep, 'package') !== false ? 'SELECT CONCAT(c_prefix, c_no) AS t, sender_id FROM cdb_consolidate_packages WHERE consolidate_id = :id' : 'SELECT CONCAT(c_prefix, c_no) AS t, sender_id FROM cdb_consolidate WHERE consolidate_id = :id', [':id' => $id]);
     } elseif (strpos($ep, 'package') !== false && ($params['type'] ?? 'sea') !== 'air') {
         $r = sl_row('SELECT CONCAT(order_prefix, order_no) AS t, sender_id FROM cdb_customers_packages WHERE order_id = :id', [':id' => $id]);

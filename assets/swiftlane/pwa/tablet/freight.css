@@ -72,7 +72,7 @@ body.mx-page .tb .ft-sws:not(.sm)>.pn>b{margin-top:auto;font-size:23px;font-weig
 body.mx-page .tb .ft-tgs .mx-tg small{white-space:normal}body.mx-page .tb .ft-si{width:72px;height:72px;border-radius:22px;background:var(--amber-bg,#FFF0C9);color:var(--amber-ink,#7A4E00);display:grid;place-items:center;flex:none}body.mx-page .tb .ft-si .ic{width:30px;height:30px}
 body.mx-page .tb .ft-sws.sm{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}body.mx-page .tb .ft-sws.sm>.pn{flex-direction:row;align-items:center;text-align:left;color:var(--ink);cursor:pointer;font:inherit}body.mx-page .tb .ft-sws.sm .ft-si{width:48px;height:48px;border-radius:15px}body.mx-page .tb .ft-sws.sm .ft-si .ic{width:22px;height:22px}
 /* smaller tablets */
-body.mx-page .tb.solo.md{grid-template-columns:minmax(0,1fr)}
+
 body.mx-page .tb .ft-wb{container-type:inline-size}body.mx-page .tb .g .kv b{overflow-wrap:anywhere}body.mx-page .tb .ft-wa,body.mx-page .tb .ft-ft{flex-wrap:wrap}body.mx-page .tb .ft-ft{row-gap:10px}body.mx-page .tb .ft-ft b{white-space:nowrap}
 @container (max-width:620px){
 body.mx-page .tb .ft-wh{flex-wrap:wrap}body.mx-page .tb .ft-wt{min-width:170px}body.mx-page .tb .ft-wa{width:100%;gap:8px}body.mx-page .tb .ft-wa>*{flex:1 1 auto}body.mx-page .tb .ft-wa>.tbtn{padding:0 14px}body.mx-page .tb .ft-wa>.mx-ib{flex:none}

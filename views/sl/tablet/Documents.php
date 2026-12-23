@@ -12,13 +12,6 @@ $tone = ['labels' => 'plain', 'receipts' => 'green', 'invoices' => 'gold', 'mani
 $what = ['labels' => 'Label', 'receipts' => 'Receipt', 'invoices' => 'Invoice', 'paper' => 'Document', 'manifests' => 'Manifest', 'exports' => 'Download'];
 $file = fn(array $x) => (bool) preg_match('/excel|csv|xls/i', strtok($x['href'], '?') ?: '');
 foreach ($rows as &$x) if ($x['cat'] === 'exports' && !$file($x)) { $x['icon'] = 'i-file'; $x['cat'] = 'paper'; }
-// a packing list belongs to a load: its number, not the parcel that has the same id
-foreach ($rows as &$x) if (str_starts_with($x['href'], 'packing_list.php')) {
-    parse_str((string) parse_url($x['href'], PHP_URL_QUERY), $g);
-    $sea = ($g['type'] ?? $g['t'] ?? '') === 'sea';
-    $x['who'] = ''; $x['more'] = 0; $x['n'] = 1;
-    $x['recs'] = array_filter([(string) sl_scalar('SELECT CONCAT(c_prefix, c_no) FROM ' . ($sea ? 'cdb_consolidate_packages' : 'cdb_consolidate') . ' WHERE consolidate_id = :i', [':i' => (int) ($g['id'] ?? 0)])]);
-}
 unset($x);
 $r = $rows[$sel] ?? null;
 $of = fn(array $x) => $x['who'] !== '' ? $x['who'] : ($x['recs'] ? implode(', ', $x['recs']) . ($x['more'] ? ' and ' . $x['more'] . ' more' : '') : $x['by']);

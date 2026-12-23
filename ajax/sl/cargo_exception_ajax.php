@@ -54,9 +54,9 @@ switch ($op) {
         if ($ref === '') $errors['entity_ref'] = 'Tracking, consolidation or voyage number';
         $customer = null;
         if ($ref !== '' && $etype === 'shipment') {
-            $o = sl_row('SELECT order_id, sender_id FROM cdb_add_order WHERE order_no = :t AND is_deleted = 0', [':t' => $ref]);
+            $o = sl_row('SELECT order_id, order_no, sender_id FROM cdb_add_order WHERE (order_no = :t OR CONCAT(order_prefix, order_no) = :u) AND is_deleted = 0', [':t' => $ref, ':u' => strtoupper($ref)]);
             if (!$o) $errors['entity_ref'] = 'No shipment with this tracking number';
-            else $customer = (int) $o->sender_id;
+            else { $customer = (int) $o->sender_id; $ref = (string) $o->order_no; }
         }
         $exp = trim((string) ($_POST['pieces_expected'] ?? '')) === '' ? null : max(0, (int) $_POST['pieces_expected']);
         $arr = trim((string) ($_POST['pieces_arrived'] ?? '')) === '' ? null : max(0, (int) $_POST['pieces_arrived']);

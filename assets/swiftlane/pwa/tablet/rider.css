@@ -639,7 +639,7 @@ body.mx-page .tb .rx-me .lr .tx b,body.mx-page .tb .rx-is .lr .tx b,body.mx-page
 @media (orientation:portrait) and (max-width:860px){body.mx-page .tb.pt .rx-cx{grid-template-columns:236px minmax(0,1fr)}body.mx-page .tb.pt .rx-cs:has(.bd){grid-template-columns:120px minmax(0,1fr)}body.mx-page .tb.pt .rx-cs .bd{padding:14px}body.mx-page .tb .rx-cx .rx-lt .rt{display:none}body.mx-page .tb .rx-cx .rx-lt .chips a{padding:0 9px;font-size:13px}body.mx-page .tb .rx-cx .rx-lt .chips em{display:none}}
 @media (orientation:portrait) and (max-height:1100px){body.mx-page .tb.pt .rx-g{grid-template-rows:minmax(380px,1fr) minmax(0,auto)}body.mx-page .tb.pt .rx-sd{min-height:0}body.mx-page .tb .rx-sd>*{overflow:hidden auto;scrollbar-width:none}body.mx-page .tb .rx-of .rx-rt{overflow:visible}}
 @media (orientation:portrait) and (max-width:860px){body.mx-page .tb .so-h .tbtn:not(.pri):has(.i-dollar){display:none}body.mx-page .tb .so-q input{font-size:20px}}
-body.mx-page .tb.solo.md{grid-template-columns:minmax(0,1fr)}
+
 body.mx-page .tb .rx-bd>*{min-width:0}
 body.mx-page .tb.pt .rx-bd{grid-template-columns:minmax(0,1fr)}
 body.mx-page .tb.dk .rx-i.blue{background:#16293A;color:#8CC4F0}

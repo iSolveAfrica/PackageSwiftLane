@@ -62,7 +62,7 @@
       if (r.sent || !changed(r).length) { if (!r.found) drop(r); return; }
       arm();
       if (r.found) return; /* an older draft is still waiting for an answer: do not write over it */
-      if (keep(r)) { var d = read(r.key); banner(r, '<i class="ic ic-sm i-edit" aria-hidden="true"></i><span>Draft kept on this phone since ' + when(d.since) + '.</span>'); }
+      if (keep(r)) { var d = read(r.key); banner(r, '<i class="ic ic-sm i-edit" aria-hidden="true"></i><span>Draft kept on this device since ' + when(d.since) + '.</span>'); }
     }, 500);
   }
   function restore(r) {

@@ -63,6 +63,7 @@ function sl_reportsData($user, $core): array
     $legacyRange = date('Y/m/d', strtotime($from)) . ' - ' . date('Y/m/d', strtotime($to));
     $d['legacyRange'] = $legacyRange;
     $agency = sl_navAgencyWhere('a');
+    $mine = str_replace('a.agency', 'agency', $agency); // the same limit for queries without an alias
     $b = [':f' => $from, ':t' => $to . ' 23:59:59'];
     $finance = cdp_financeEnabled();
     $money = cdp_canViewMoney($user, 'dashboard') || cdp_canViewMoney($user, 'finance');
@@ -84,15 +85,15 @@ function sl_reportsData($user, $core): array
         return [sl_svgAreaPath($v, 240, 46, 2), sl_svgLinePath($v, 240, 46, 2), $v];
     };
     $d['kpi'] = [
-        ['t' => 'Parcels handled', 'v' => sl_num($parcels), 'd' => $delta($parcels, $prevP), 'ok' => $parcels >= $prevP, 'sp' => $spark('cdb_add_order', 'order_date', ' AND is_deleted = 0')],
-        ['t' => 'Revenue', 'v' => $money && $finance ? sl_money($rev) : '••••', 'd' => $money && $finance ? $delta($rev, $prevR) : 'hidden for your role', 'ok' => $rev >= $prevR, 'sp' => $money && $finance ? $spark('cdb_add_order', 'order_date', ' AND is_deleted = 0', 'COALESCE(SUM(total_order),0)') : ['', '']],
-        ['t' => 'On-time delivery', 'v' => ($deliv ? round(($deliv - $late) / $deliv * 100, 1) : 100) . '%', 'd' => sl_num($deliv) . ' delivered', 'ok' => true, 'sp' => $spark('cdb_add_order', 'order_date', ' AND is_deleted = 0 AND status_courier IN (8,15)')],
+        ['t' => 'Parcels handled', 'v' => sl_num($parcels), 'd' => $delta($parcels, $prevP), 'ok' => $parcels >= $prevP, 'sp' => $spark('cdb_add_order', 'order_date', ' AND is_deleted = 0' . $mine)],
+        ['t' => 'Revenue', 'v' => $money && $finance ? sl_money($rev) : '••••', 'd' => $money && $finance ? $delta($rev, $prevR) : 'hidden for your role', 'ok' => $rev >= $prevR, 'sp' => $money && $finance ? $spark('cdb_add_order', 'order_date', ' AND is_deleted = 0' . $mine, 'COALESCE(SUM(total_order),0)') : ['', '']],
+        ['t' => 'On-time delivery', 'v' => ($deliv ? round(($deliv - $late) / $deliv * 100, 1) : 100) . '%', 'd' => sl_num($deliv) . ' delivered', 'ok' => true, 'sp' => $spark('cdb_add_order', 'order_date', ' AND is_deleted = 0 AND status_courier IN (8,15)' . $mine)],
         ['t' => 'Open tickets', 'v' => sl_num($tickets), 'd' => 'customer service', 'ok' => $tickets < 20, 'sp' => ['', '']],
     ];
     // monthly volume + status mix (shipments section)
     $year = (int) date('Y', strtotime($to));
-    $ship = sl_monthlyCounts('cdb_add_order', 'order_date', $year, ' AND is_deleted = 0 AND is_pickup = 0');
-    $pick = sl_monthlyCounts('cdb_add_order', 'order_date', $year, ' AND is_deleted = 0 AND is_pickup = 1');
+    $ship = sl_monthlyCounts('cdb_add_order', 'order_date', $year, ' AND is_deleted = 0 AND is_pickup = 0' . $mine);
+    $pick = sl_monthlyCounts('cdb_add_order', 'order_date', $year, ' AND is_deleted = 0 AND is_pickup = 1' . $mine);
     $sea = sl_monthlyCounts('cdb_customers_packages', 'order_date', $year);
     $mx = max(1, max($ship), max($pick), max($sea));
     $d['monthly'] = ['values' => [['name' => 'Shipments', 'values' => $ship], ['name' => 'Pickups', 'values' => $pick], ['name' => 'Sea packages', 'values' => $sea]], 'year' => $year, 'mx' => $mx, 'ship' => sl_svgLinePath($ship, 634, 160, 10, $mx, 44), 'shipA' => sl_svgAreaPath($ship, 634, 160, 10, $mx, 44), 'pick' => sl_svgLinePath($pick, 634, 160, 10, $mx, 44), 'sea' => sl_svgLinePath($sea, 634, 160, 10, $mx, 44)];

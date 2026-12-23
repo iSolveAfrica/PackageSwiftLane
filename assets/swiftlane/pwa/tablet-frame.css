@@ -25,7 +25,7 @@ body.mx-page .tb .mnu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
 .mx-html .i-whatsapp{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20l1.300-4A8.200 8.200 0 1 1 8.300 19z'/><path d='M9 8.500c-.6 2.800 3.200 6.700 6.200 6.200.8-.2 1-1.300.4-1.700l-1.300-.8-1.100.8c-1-.4-1.900-1.300-2.300-2.300l.8-1.100-.8-1.300c-.4-.6-1.700-.6-1.900.2z'/></svg>")}
 
 /* ---- live app ---- */
-body.mx-page .tb.md{grid-template-columns:96px minmax(0,1fr)}
+body.mx-page .tb.md{grid-template-columns:96px minmax(0,1fr)}body.mx-page .tb.solo.md{grid-template-columns:minmax(0,1fr)}
 body.mx-page .tb .tr{padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom));padding-left:max(14px,env(safe-area-inset-left))}
 /* the narrow rail is also used sideways on tablets under 1340px */
 body.mx-page .tb.md .tr{padding-left:8px;padding-right:8px;align-items:center;gap:6px}body.mx-page .tb.md .tr-b{padding:0 0 14px}body.mx-page .tb.md :is(.tr-b,.tr-u) div{display:none}
@@ -45,6 +45,7 @@ body.mx-page .tb .v2-sheet.on{transform:none}
 body.mx-page .tb .v2-sheet:is(#sheet-me,#sheet-tmenu){right:auto;left:12px;transform:translateX(calc(-100% - 24px))}body.mx-page .tb .v2-sheet:is(#sheet-me,#sheet-tmenu).on{transform:none}
 body.mx-page .tb #sheet-tmenu{width:720px}
 body.mx-page .tb .v2-sheet[id^="sheet-dlg"]{top:50%;bottom:auto;right:auto;left:50%;width:560px;max-height:calc(100% - 48px);transform:translate(-50%,-46%);opacity:0;transition:opacity .2s,transform .2s,visibility 0s .2s}body.mx-page .tb .v2-sheet[id^="sheet-dlg"].on{transform:translate(-50%,-50%);opacity:1;transition:opacity .2s,transform .2s}
+body.mx-page .tb #sheet-na-ask{top:50%;bottom:auto;right:auto;left:50%;width:460px;max-height:calc(100% - 48px);transform:translate(-50%,-46%);opacity:0;transition:opacity .2s,transform .2s,visibility 0s .2s}body.mx-page .tb #sheet-na-ask.on{transform:translate(-50%,-50%);opacity:1;transition:opacity .2s,transform .2s}
 body.mx-page .tb .v2-sheet .mx-grab{display:none}
 body.mx-page .tb .v2-shh{padding:18px 18px 12px 24px;position:sticky;top:0;background:inherit;z-index:2}body.mx-page .tb .v2-shh b{font-size:20px;letter-spacing:-.01em}
 body.mx-page .tb .v2-sheet>.mx-row{padding:10px 24px;min-height:66px}body.mx-page .tb .v2-sheet .v2-shb{padding:4px 24px 8px;gap:14px}body.mx-page .tb .v2-sheet>.mx-note{padding-left:24px;padding-right:24px}body.mx-page .tb .v2-whos{padding:2px 24px 18px}
@@ -84,3 +85,6 @@ body.mx-page .tb.tn.ts130 .tm{zoom:1.12}body.mx-page .tb.tn.ts160 .tm{zoom:1.25}
 /* Mr. GEE has his place in the rail */
 body.mx-page:has(.tb .tr) .mx-ai-fab{display:none}body.mx-page .tb .tr .tr-ai{background:transparent}body.mx-page .tb .tr .tr-ai .ic{color:#B27A00}body.mx-page .tb.dk .tr .tr-ai .ic{color:#F6AD00}
 body.mx-page .tb.dk .tr .tr-ai{background:transparent}
+
+/* sideways on a small tablet the whole rail stays in view */
+@media (max-height:860px) and (orientation:landscape){body.mx-page .tb.md .tr{gap:2px;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}body.mx-page .tb.md .tr-b{padding:0 0 6px}body.mx-page .tb.md .tr :is(a:not(.tr-u),.tr-m){min-height:54px;padding:4px 2px;gap:3px;font-size:12px}body.mx-page .tb.md .tr .sp{min-height:4px}}

@@ -8,7 +8,7 @@ require_once CDP_ROOT . '/helpers/sl_mx.php';
 require_once CDP_ROOT . '/views/sl/data/rider_stop_screens.php';
 $slPhone['nav'] = 'rider';
 $slPhone['scripts'] = array_merge((array) ($slPhone['scripts'] ?? []), ['assets/swiftlane/route-map.js', 'dataJs/sl/tablet/rider.js']);
-echo '<link rel="stylesheet" href="' . h(cdp_asset('assets/swiftlane/route-map.css')) . '"><link rel="stylesheet" href="' . h(cdp_asset('assets/swiftlane/pwa/tablet/rider.css')) . '">' . '<link rel="stylesheet" href="' . h(cdp_asset('assets/swiftlane/pwa/tablet/lock.css')) . '">';
+echo '<link rel="stylesheet" href="' . h(cdp_asset('assets/swiftlane/route-map.css')) . '"><link rel="stylesheet" href="' . h(cdp_asset('assets/swiftlane/pwa/tablet/rider.css')) . '">';
 
 if (!function_exists('rx_ic')) {
     function rx_ic(string $i, string $c = ''): string

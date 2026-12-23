@@ -17,6 +17,7 @@ if (empty($slPhoneGeneric)) $slPage['board'] = ''; // the web page's own stylesh
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-v2.css')) ?>"><?php /* the phone design; last, so nothing above changes it */ ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-v2-app.css')) ?>">
 <?php if ($slTab = sl_isTablet()): /* the tablet frame, and the tablet parts for screens made for it */ ?><link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/tablet-frame.css')) ?>">
+<?php if (!empty($_SESSION['userid'])): /* the privacy lock covers the whole tablet */ ?><link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/tablet/lock.css')) ?>"><?php endif; ?>
 <?php if (!empty($GLOBALS['slTabletScreen'])): ?><link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/tablet.css')) ?>">
 <?php endif; endif; ?>
 </head>

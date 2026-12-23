@@ -11,7 +11,7 @@ $l = $d;
 $scope = sl_opsScope('a');
 $n = sl_row("SELECT SUM(a.status_courier IN (1,2,4,10)) AS warehouse, SUM(a.status_courier IN (3,5,7,13,28,29,30)) AS transit, SUM(a.status_courier IN (6,32)) AS ready FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier <> 14 $scope");
 $m = array_column($l['metrics'], 'v', 'label');
-$money = cdp_financeEnabled() && (!function_exists('cdp_canViewMoney') || cdp_canViewMoney('dashboard'));
+$money = cdp_financeEnabled() && cdp_canViewMoney($user, 'dashboard');
 $url = fn(string $f) => sl_url(['filter' => $f !== 'all' ? $f : null, 'page' => null, 'sel' => null]);
 $sel = (int) ($_GET['sel'] ?? 0) ?: (int) ($l['rows'][0]['id'] ?? 0);
 $month = (int) sl_scalar("SELECT COUNT(DISTINCT t.order_track) FROM cdb_courier_track t JOIN cdb_add_order a ON t.order_track = CONCAT(a.order_prefix, a.order_no) WHERE a.is_deleted = 0 AND t.status_courier IN (8,15) AND t.t_date >= :m $scope", [':m' => date('Y-m-01')], 0);

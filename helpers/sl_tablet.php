@@ -112,7 +112,12 @@ function sl_tabletSectionLooks(): array
 function sl_tabletPlaces(string $sec): array
 {
     $out = [];
-    foreach (sl_phoneSections()[$sec]['tabs'] ?? [] as $i => $t) if (sl_phoneTabOpen($t[2], $t[3])) $out[] = [$t[0], $t[1], $t[2], $i === 2];
+    $more = ['shipments' => [['Papers', 'file', 'documents.php', null]], 'manage' => [['Rewards', 'star', 'loyalty_rewards.php', null]], 'delivery' => [['Routes', 'track', 'route_planner.php', null]]][$sec] ?? [];
+    $own = $sec === 'people' ? ['Staff' => 'users_list.php', 'Roles' => 'manage_permissions.php'] : []; // on a tablet Staff is the list of accounts
+    foreach (array_merge(sl_phoneSections()[$sec]['tabs'] ?? [], $more) as $i => $t) {
+        $t[2] = $own[$t[0]] ?? $t[2];
+        if (sl_phoneTabOpen($t[2], $t[3])) $out[] = [$t[0], $t[1], $t[2], $i === 2];
+    }
     return $out;
 }
 

@@ -29,6 +29,16 @@
 
   /* ---- swap the parts of the page that changed: [data-tb-swap] links and search forms ---- */
   var run = 0, busy = null;
+  /* a part that holds the search being typed in: everything around the search is renewed, the search stays */
+  function around(p, n, act) {
+    var kids = [].slice.call(p.children), k = kids.filter(function (c) { return c.contains(act); })[0];
+    if (!k || k === act) return;
+    var same = [].filter.call(n.children, function (c) { return c.tagName === k.tagName && c.className === k.className; })[0]; if (!same) return;
+    kids.forEach(function (c) { if (c !== k) c.remove(); });
+    var past = false;
+    [].slice.call(n.children).forEach(function (c) { if (c === same) { past = true; return; } p.insertBefore(document.importNode(c, true), past ? null : k); });
+    if (k.tagName !== 'FORM' && k.tagName !== 'LABEL') around(k, same, act);
+  }
   function swap(url, o) {
     o = o || {};
     var me = ++run; if (busy) busy.abort(); busy = window.AbortController ? new AbortController() : null;
@@ -43,7 +53,7 @@
         var n = doc.querySelector('[data-tb-part="' + p.getAttribute('data-tb-part') + '"]'); if (!n) return;
         got++;
         var keep = o.keep && p.contains(document.activeElement), top = p.scrollTop, scr = {};
-        if (keep) return;
+        if (keep) { around(p, n, document.activeElement); return; }
         p.querySelectorAll('[data-tb-scroll]').forEach(function (s) { scr[s.getAttribute('data-tb-scroll')] = s.scrollTop; });
         p.className = n.className; p.innerHTML = n.innerHTML;
         if (o.stay) p.scrollTop = top; else if (p.getAttribute('data-tb-part') !== 'list') p.scrollTop = 0;
