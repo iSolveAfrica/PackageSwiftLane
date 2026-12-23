@@ -38,9 +38,7 @@ for ($i = 6; $i >= 0; $i--) $dayL[] = substr(date('D', strtotime("-$i days")), 0
 <div class="mx-mt"><div><span><?= h($ml) ?></span><b><?= h(sl_num($mv)) ?></b></div><span class="mx-trk"><i class="<?= h($trk[$mc] ?? '') ?>" style="width:<?= (int) sl_pct($mv, $tot) ?>%"></i></span></div>
 <?php endforeach; ?>
 </section>
-<section class="mx-card mx-bars"><div class="mx-bh"><b><?= h($a['footL']) ?></b><small><?= h($a['footR']) ?></small></div><div class="mx-bc" role="img" aria-label="<?= h($a['barsName'] . ' per day, last 7 days: ' . implode(', ', $a['bars'])) ?>">
-<?php foreach (array_values($a['bars']) as $k => $v): ?><span class="<?= $k === 6 ? 'now' : '' ?>"><i style="height:<?= max(6, (int) round($v / ($peak * 1.15) * 100)) ?>%"></i><small><?= h($dayL[$k] ?? '') ?></small></span><?php endforeach; ?>
-</div></section>
+<section class="mx-card mx-bars"><div class="mx-bh"><b><?= h($a['footL']) ?></b><small><?= h($a['footR']) ?></small></div><?= sl_phoneSquareRow($a['barsName'] . ' per day', $a['bars'], array_slice($dayL, 0, count($a['bars'])), ['last' => false, 'note' => 'In 7 days', 'c' => [1, 2, 3, 4][$i % 4]]) ?></section>
 <?php if (!empty($a['why'])): ?><<?= sl_phoneTag($a['whyHref'] ?: $a['href']) ?> class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span><?= h($a['why']) ?></span></<?= sl_phoneTagEnd($a['whyHref'] ?: $a['href']) ?>><?php endif; ?>
 <?php foreach ($a['insights'] ?? [] as [$tip, $tipHref]): ?><<?= sl_phoneTag((string) $tipHref) ?> class="mx-ban info"><i class="ic ic-sm i-ai" aria-hidden="true"></i><span><?= h($tip) ?></span></<?= sl_phoneTagEnd((string) $tipHref) ?>><?php endforeach; ?>
 </div>

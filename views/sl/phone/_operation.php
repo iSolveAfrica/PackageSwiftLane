@@ -61,9 +61,7 @@ if ($tracks) $tabs['move'] = 'On the move';
 <?php endif; ?>
 </section>
 <?php if (empty($opNoWeek)): // the Shipments screen has its own chart ?>
-<section class="mx-card mx-bars"><div class="mx-bh"><b>Parcels received this week</b><small><?= h($ph['week']['split']) ?></small></div><div class="mx-bc" role="img" aria-label="<?= h('Parcels received per day, last 7 days: ' . implode(', ', array_column($ph['week']['bars'], 't'))) ?>">
-<?php foreach ($ph['week']['bars'] as $b): ?><span class="<?= h($b['c']) ?>" title="<?= h($b['t']) ?>"><i style="<?= h($b['h']) ?>"></i><small><?= h($b['l']) ?></small></span><?php endforeach; ?>
-</div></section>
+<section class="mx-card mx-bars"><div class="mx-bh"><b>Parcels received this week</b><small><?= h($ph['week']['split']) ?></small></div><?= sl_phoneSquareRow('Parcels received', array_column($ph['week']['bars'], 'n'), array_column($ph['week']['bars'], 'l'), ['xl' => array_map(fn($b) => date('D j M', strtotime($b['d'])), $ph['week']['bars']), 'last' => false, 'note' => 'In 7 days', 'c' => 3]) ?></section>
 <?php endif; ?>
 </div>
 <?php if ($todayCards): ?>
@@ -96,11 +94,8 @@ if ($tracks) $tabs['move'] = 'On the move';
 <div class="dsk-pane" id="op-in" role="tabpanel" aria-label="Arrivals" hidden>
 <?php if ($fc): ?>
 <section class="mx-card mx-bars ph-fc"><div class="mx-bh"><b>Arrivals, next 14 days</b><span class="sl-pill <?= h($d['fcPill'] ?? '') ?>"><?= h($d['fcNote'] ?? '') ?></span></div>
-<div class="ph-fc-c" role="img" aria-label="<?= h('Parcels expected at the hub, next 14 days: ' . sl_num($fcSum) . ' in total') ?>">
-<?php foreach ($fc as $f): ?><span class="<?= h($f['c']) ?>" title="<?= h($f['tip']) ?>"><i style="<?= h($f['h']) ?>"></i><small><?= h($f['l'] !== '' ? explode(' ', $f['l'])[1] ?? $f['l'] : '') ?></small></span><?php endforeach; ?>
-<em class="ph-cap" style="<?= h($d['capY'] ?? '') ?>"></em>
-</div>
-<div class="ph-fc-f"><span><b><?= h(sl_num($fcSum)) ?></b> expected</span><span><?= h($d['capacityLabel'] ?? '') ?></span></div>
+<?= sl_phoneSquareRow('Expected', array_column($fc, 'n'), array_map(fn($f) => date('j', strtotime($f['d'])), $fc), ['xl' => array_map(fn($f) => date('D j M', strtotime($f['d'])), $fc), 'tone' => array_map(fn($f) => ['over' => 'k-r', 'near' => 'k-y'][$f['c']] ?? 'k-b', $fc), 'last' => false, 'note' => 'In 14 days']) ?>
+<div class="ph-fc-f"><span><?= h($d['capacityLabel'] ?? '') ?></span></div>
 <?php if (!empty($wh)): ?><div class="ph-wh"><div><small>In the bays</small><b><?= h(sl_num($wh['used'] ?? 0)) ?><?= !empty($wh['capacity']) ? '<em>/' . h(sl_num($wh['capacity'])) . '</em>' : '' ?></b></div><div><small>Arriving</small><b><?= h(sl_num($wh['arriving'] ?? 0)) ?></b></div><div><small>Ready to collect</small><b><?= h(sl_num($wh['awaiting'] ?? 0)) ?></b></div></div>
 <?php if (!empty($wh['capacity'])): ?><div class="ph-meter" role="img" aria-label="<?= (int) $wh['pct'] ?>% of the bays used"><i style="width:<?= min(100, (int) $wh['pct']) ?>%" class="<?= (int) $wh['pct'] >= 90 ? 'bad' : ((int) $wh['pct'] >= 75 ? 'warn' : '') ?>"></i></div><?php endif; ?><?php endif; ?>
 </section>

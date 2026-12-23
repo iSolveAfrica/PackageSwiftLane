@@ -39,7 +39,7 @@ function sl_phoneAccOverview(SwiftAccounting $s, array $dash, string $from, stri
     foreach ($trend as $t) $max = max($max, abs((int) $t['income'] - (int) $t['expense']));
     foreach (array_slice($trend, -6) as $t) {
         $p = (int) $t['income'] - (int) $t['expense'];
-        $bars[] = ['l' => date('M', strtotime($t['month'] . '-01')), 'h' => max(4, (int) round(abs($p) / $max * 100)), 'c' => $p < 0 ? 'bad' : ''];
+        $bars[] = ['l' => date('M', strtotime($t['month'] . '-01')), 'h' => max(4, (int) round(abs($p) / $max * 100)), 'c' => $p < 0 ? 'bad' : '', 'n' => $p, 'm' => $t['month']];
     }
     $spark = function (string $k) use ($trend): array {
         $vals = array_map(fn($t) => (int) $t[$k], array_slice($trend, -12));

@@ -43,14 +43,12 @@ sl_phoneSheet('logtips', 'How to search', '<div class="v2-shb"><section class="m
 <?php else: ?>
 <?php foreach ($d['alerts'] as $a): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><b><?= h($a['name']) ?></b>: <?= (int) $a['value'] ?> lines, <?= h($a['ago']) ?>.</span></div><?php endforeach; ?>
 <?php foreach (array_slice($res['warnings'] ?? [], 0, 3) as $w): ?><div class="mx-ban warn"><i class="ic ic-sm i-info" aria-hidden="true"></i><span><?= h($w) ?></span></div><?php endforeach; ?>
-<?php if ($d['chart']): $v = $d['chart']['data']; $n = count($v); $max = max(1, max($v ?: [0])); $X = fn($i) => round(6 + ($n > 1 ? $i / ($n - 1) : 0) * 318, 1); $Y = fn($y) => round(106 - $y / $max * 88, 1);
-$path = ''; foreach ($v as $i => $y) $path .= ($i ? ' L' : 'M') . $X($i) . ' ' . $Y($y);
+<?php if ($d['chart']): $v = $d['chart']['data']; $n = count($v); $max = max(1, max($v ?: [0])); 
 $noun = $sys && $d['q'] === 'level:err' ? 'Errors' : 'Lines'; $hd = $noun . ($d['range'] === '24h' ? ' each hour' : ' each day'); $sum = number_format($d['chart']['sum']) . ' in ' . ['24h' => '24 hours', '7d' => '7 days', '30d' => '30 days'][$d['range']] . ', most ' . number_format($max) . ' at once';
 if ($d['chart']['sum'] === 0) $sum = 'None in ' . ['24h' => '24 hours', '7d' => '7 days', '30d' => '30 days'][$d['range']];
-$lab = []; foreach ([0, .25, .5, .75, 1] as $p) if ($n) $lab[] = date($d['range'] === '24h' ? 'H:i' : 'M j', strtotime($d['chart']['labels'][(int) round($p * ($n - 1))])); ?>
+$hr = $d['range'] === '24h'; ?>
 <section class="mx-card v2-ch"><div class="v2-chh"><b><?= h($hd) ?></b><small><?= h($sum) ?></small></div>
-<svg class="v2-line" viewBox="0 0 330 116" preserveAspectRatio="none" role="img" aria-label="<?= h($hd . '. ' . $sum) ?>"><line class="g" x1="0" x2="330" y1="18" y2="18"></line><line class="g" x1="0" x2="330" y1="62" y2="62"></line><line class="g" x1="0" x2="330" y1="106" y2="106"></line><?php if ($n > 1): ?><path class="a" d="<?= $path ?> L<?= $X($n - 1) ?> 106 L6 106 Z"></path><path class="l" d="<?= $path ?>"></path><circle class="p" cx="<?= $X($n - 1) ?>" cy="<?= $Y($v[$n - 1]) ?>" r="5"></circle><?php endif; ?></svg>
-<div class="v2-xl"><?php foreach (array_values(array_unique($lab)) as $x): ?><span><?= h($x) ?></span><?php endforeach; ?></div></section>
+<?= sl_phoneSquareRow($hd, $v, array_map(fn($l) => date($hr ? 'H' : 'j', strtotime($l)), $d['chart']['labels']), ['xl' => array_map(fn($l) => date($hr ? 'D H:00' : 'D j M', strtotime($l)), $d['chart']['labels']), 'c' => $noun === 'Errors' ? 5 : 2, 'last' => false, 'note' => 'In all']) ?></section>
 <?php endif; ?>
 <?php if ($d['groups'] !== null): ?>
 <?php if (!$d['groups']): ?><section class="mx-card"><?= sl_mxEmpty('check', 'No errors', 'Nothing went wrong in this period.') ?></section>

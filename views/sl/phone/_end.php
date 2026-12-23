@@ -61,7 +61,7 @@ if ($slPhoneKing) { $kcMode = 'dock'; include CDP_ROOT . '/views/sl/inc/king_cha
 <?php if ($slTab): ?><script src="<?= h(cdp_asset('dataJs/sl/tablet/tablet.js')) ?>"></script>
 <?php endif; ?>
 <?php if (!empty($slPhoneAi)): ?><script src="<?= h(cdp_asset('dataJs/sl/ai_page.js')) ?>"></script><?php endif; ?>
-<?php foreach (array_unique(array_merge((array) ($slPage['phoneScripts'] ?? []), (array) $slPhone['scripts'])) as $slJs): ?>
+<?php foreach (array_unique(array_merge((array) ($slPage['phoneScripts'] ?? []), (array) $slPhone['scripts'], !empty($GLOBALS['slPhoneSquares']) ? ['dataJs/sl/phone/charts.js'] : [])) as $slJs): ?>
 <script src="<?= h(cdp_asset($slJs)) ?>"></script>
 <?php endforeach; ?>
 <?php include CDP_ROOT . '/views/sl/inc/voice.php'; /* voice for Mr. GEE's chats */ ?>

@@ -71,14 +71,10 @@ if (!function_exists('r4_seg')) {
         $v = array_map('floatval', array_values($v));
         $n = count($v);
         if ($n < 2) return '';
-        $max = max(1, max($v));
-        $x = fn($i) => round(6 + $i / ($n - 1) * 318, 1);
-        $y = fn($k) => round(106 - $k / $max * 88, 1);
-        $p = '';
-        foreach ($v as $i => $k) $p .= ($i ? ' L' : 'M') . $x($i) . ' ' . $y($k);
-        $o = '<section class="mx-card v2-ch"><div class="v2-chh"><b>' . h($title) . '</b><small>' . h($sum) . '</small></div><svg class="v2-line" viewBox="0 0 330 116" preserveAspectRatio="none" role="img" aria-label="' . h($title . '. ' . $sum) . '"><line class="g" x1="0" x2="330" y1="18" y2="18"></line><line class="g" x1="0" x2="330" y1="62" y2="62"></line><line class="g" x1="0" x2="330" y1="106" y2="106"></line><path class="a" d="' . $p . ' L' . $x($n - 1) . ' 106 L6 106 Z"></path><path class="l" d="' . $p . '"></path><circle class="p" cx="' . $x($n - 1) . '" cy="' . $y($v[$n - 1]) . '" r="5"></circle></svg><div class="v2-xl">';
-        foreach ($labels as $l) $o .= '<span>' . h($l) . '</span>';
-        return $o . '</div></section>';
+        $hr = array_map(fn($i) => strtotime('-' . ($n - 1 - $i) . ' hours'), range(0, $n - 1));
+        $x = array_map(fn($t) => date('H', $t), $hr);
+        $ago = array_map(fn($t) => date('D H:00', $t), $hr);
+        return '<section class="mx-card v2-ch"><div class="v2-chh"><b>' . h($title) . '</b><small>' . h($sum) . '</small></div>' . sl_phoneSquareRow($title, $v, $x, ['xl' => $ago, 'c' => 2, 'last' => false, 'note' => 'In ' . $n . ' hours']) . '</section>';
     }
 
     /** Name, bar and number, longest first. $rows: [[label, sub, value, share 0-100, tone], ...]. */

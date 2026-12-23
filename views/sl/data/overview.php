@@ -232,7 +232,7 @@ function sl_overviewData($user, $core, $userData): array
     for ($i = 0; $i < 14; $i++) {
         $day = date('Y-m-d', strtotime("+$i days"));
         $n = $etaMap[$day] ?? 0;
-        $fc[] = ['l' => $i % 2 === 0 ? date('D j', strtotime($day)) : '', 'tip' => date('D, M j', strtotime($day)) . ": $n expected", 'h' => 'height:' . max(2, (int) round($n / $peakFc * 100)) . '%', 'c' => $n > $capRef ? 'over' : ($n > $capRef * 0.8 ? 'near' : '')];
+        $fc[] = ['l' => $i % 2 === 0 ? date('D j', strtotime($day)) : '', 'n' => (int) $n, 'd' => $day, 'tip' => date('D, M j', strtotime($day)) . ": $n expected", 'h' => 'height:' . max(2, (int) round($n / $peakFc * 100)) . '%', 'c' => $n > $capRef ? 'over' : ($n > $capRef * 0.8 ? 'near' : '')];
     }
     $d['fc'] = $fc;
     $d['capY'] = 'bottom:' . (int) round($capRef / $peakFc * 100) . '%';

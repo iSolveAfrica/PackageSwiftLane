@@ -454,7 +454,7 @@ function sl_riderRatingsData($user, $core): array
         $k = date('Y-m-d', strtotime('monday this week -' . $i . ' week'));
         $n = $byWeek[$k] ?? 0;
         $weekN[] = $n;
-        $bars[] = ['h' => 'height:' . max(3, sl_pct($n, $max)) . '%', 't' => 'Week of ' . sl_date($k, 'j M') . ': ' . $n . ($n === 1 ? ' trip' : ' trips'), 'cls' => $i === 0 ? 'on' : ''];
+        $bars[] = ['n' => $n, 'd' => $k, 'h' => 'height:' . max(3, sl_pct($n, $max)) . '%', 't' => 'Week of ' . sl_date($k, 'j M') . ': ' . $n . ($n === 1 ? ' trip' : ' trips'), 'cls' => $i === 0 ? 'on' : ''];
     }
     $all = sl_rmTrips($d['id'], '2000-01-01', date('Y-m-d'));
     $lifetime = count($all['trips']) + (function_exists('sl_isPhone') && sl_isPhone() ? $all['skipped'] : 0);

@@ -34,7 +34,7 @@ $up = fn(string $s) => strpos($s, '+') === 0 ? 'up' : (strpos($s, '−') === 0 ?
 </section>
 <section class="mx-card mx-bars" role="img" aria-label="Revenue by month, last 6 months">
   <div class="mx-bh"><b>Revenue by month</b></div>
-  <div class="mx-bc"><?php foreach ($months as $i => $m): ?><span class="<?= $m['hi'] ? 'now' : '' ?>"<?= $m['tip'] !== '' ? ' title="' . h($m['tip']) . '"' : '' ?>><i style="<?= h($m['sty']) ?>"></i><small><?= h($labels[$i] ?? '') ?></small></span><?php endforeach; ?></div>
+  <?php $hid = in_array(null, array_column($months, 'n'), true); echo sl_phoneSquareRow('Revenue by month', $hid ? array_map(fn($m) => (int) preg_replace('/\D/', '', $m['sty']), $months) : array_map(fn($m) => (float) (function_exists('sl_showGhs') && sl_showGhs() ? sl_displayAmount($m['n']) : $m['n']), $months), array_intersect_key($labels, $months), ['c' => 3, 'hide' => $hid] + ($hid ? [] : ['say' => array_map(fn($m) => sl_money($m['n']), $months)])); ?>
 </section>
 <div class="mx-sec"><h2>Revenue by service</h2></div>
 <section class="mx-card mx-mts">

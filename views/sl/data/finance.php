@@ -238,28 +238,35 @@ function sl_recordPaymentData($user, $core, string $type = 'shipment'): array
     return $d;
 }
 
+/** Every bill, open or paid: columns id, inv, sender_id, issued, due_date, amt, status_invoice, payment_date, kind. */
+function sl_arBillsSql(): string
+{
+    $agency = sl_navAgencyWhere('a');
+    return "(SELECT a.order_id AS id, CONCAT(a.order_prefix, a.order_no) AS inv, a.sender_id, a.order_date AS issued, a.due_date, a.total_order AS amt, a.status_invoice, a.payment_date, 'shipment' AS kind FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier <> 21 AND a.status_invoice IN (23,19) $agency
+        UNION ALL SELECT a.order_id, CONCAT(a.order_prefix, a.order_no), a.sender_id, a.order_date, NULL, a.total_order, a.status_invoice, a.payment_date, 'package' FROM cdb_customers_packages a WHERE a.status_invoice IN (23,19)
+        UNION ALL SELECT a.consolidate_id, CONCAT(a.c_prefix, a.c_no), a.sender_id, a.c_date, NULL, a.total_order, a.status_invoice, a.payment_date, 'consolidation' FROM cdb_consolidate a WHERE a.status_invoice IN (23,19))";
+}
+
 // ── Accounts receivable ─────────────────────────────────────────────────────
 function sl_arData($user, $core): array
 {
     $d = [];
-    $agency = sl_navAgencyWhere('a');
-    $u = "(SELECT a.order_id AS id, CONCAT(a.order_prefix, a.order_no) AS inv, a.sender_id, a.order_date AS issued, a.due_date, a.total_order AS amt, a.status_invoice, a.payment_date, 'shipment' AS kind FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier <> 21 AND a.status_invoice IN (23,19) $agency
-        UNION ALL SELECT a.order_id, CONCAT(a.order_prefix, a.order_no), a.sender_id, a.order_date, NULL, a.total_order, a.status_invoice, a.payment_date, 'package' FROM cdb_customers_packages a WHERE a.status_invoice IN (23,19)
-        UNION ALL SELECT a.consolidate_id, CONCAT(a.c_prefix, a.c_no), a.sender_id, a.c_date, NULL, a.total_order, a.status_invoice, a.payment_date, 'consolidation' FROM cdb_consolidate a WHERE a.status_invoice IN (23,19))";
+    $u = sl_arBillsSql();
     $age = "DATEDIFF(CURDATE(), COALESCE(x.due_date, x.issued))";
     $b = sl_row("SELECT COUNT(*) AS n, COALESCE(SUM(x.amt),0) AS total,
         COALESCE(SUM(CASE WHEN $age <= 0 THEN x.amt ELSE 0 END),0) AS b0,
         COALESCE(SUM(CASE WHEN $age BETWEEN 1 AND 30 THEN x.amt ELSE 0 END),0) AS b1,
         COALESCE(SUM(CASE WHEN $age BETWEEN 31 AND 60 THEN x.amt ELSE 0 END),0) AS b2,
-        COALESCE(SUM(CASE WHEN $age > 60 THEN x.amt ELSE 0 END),0) AS b3
+        COALESCE(SUM(CASE WHEN $age > 60 THEN x.amt ELSE 0 END),0) AS b3,
+        COALESCE(SUM($age <= 0),0) AS n0, COALESCE(SUM($age BETWEEN 1 AND 30),0) AS n1, COALESCE(SUM($age BETWEEN 31 AND 60),0) AS n2, COALESCE(SUM($age > 60),0) AS n3
         FROM $u x WHERE x.status_invoice = 23");
     $total = (float) $b->total;
     $d['total'] = sl_money($total); $d['n'] = (int) $b->n;
     $d['buckets'] = [
-        ['label' => 'Current', 'v' => sl_money($b->b0), 'pct' => sl_pct($b->b0, $total), 'cls' => '', 'f' => 'current'],
-        ['label' => '1–30 days', 'v' => sl_money($b->b1), 'pct' => sl_pct($b->b1, $total), 'cls' => 'y', 'f' => '1-30'],
-        ['label' => '31–60 days', 'v' => sl_money($b->b2), 'pct' => sl_pct($b->b2, $total), 'cls' => 'o', 'f' => '31-60'],
-        ['label' => '60+ days', 'v' => sl_money($b->b3), 'pct' => sl_pct($b->b3, $total), 'cls' => 'r', 'f' => '60'],
+        ['label' => 'Current', 'v' => sl_money($b->b0), 'pct' => sl_pct($b->b0, $total), 'cls' => '', 'f' => 'current', 'n' => (int) $b->n0],
+        ['label' => '1–30 days', 'v' => sl_money($b->b1), 'pct' => sl_pct($b->b1, $total), 'cls' => 'y', 'f' => '1-30', 'n' => (int) $b->n1],
+        ['label' => '31–60 days', 'v' => sl_money($b->b2), 'pct' => sl_pct($b->b2, $total), 'cls' => 'o', 'f' => '31-60', 'n' => (int) $b->n2],
+        ['label' => '60+ days', 'v' => sl_money($b->b3), 'pct' => sl_pct($b->b3, $total), 'cls' => 'r', 'f' => '60', 'n' => (int) $b->n3],
     ];
     $q = trim((string) ($_GET['q'] ?? ''));
     $filter = (string) ($_GET['filter'] ?? 'all');
@@ -292,6 +299,7 @@ function sl_arData($user, $core): array
     $d['rows'] = $list; $d['count'] = $count; $d['page'] = $page; $d['per'] = $per; $d['q'] = $q; $d['filter'] = $filter;
     $d['filters'] = [['f' => 'all', 'label' => 'All'], ['f' => 'pending', 'label' => 'Pending'], ['f' => 'overdue', 'label' => 'Overdue'], ['f' => 'paid', 'label' => 'Paid']];
     $d['overdueCustomers'] = (int) sl_scalar("SELECT COUNT(DISTINCT x.sender_id) FROM $u x WHERE x.status_invoice = 23 AND $age > 0");
+    $d['paidN'] = (int) sl_scalar("SELECT COUNT(*) FROM $u x WHERE x.status_invoice = 19");
     $d['canRemind'] = $user->cdp_hasPermission(['view_receivable_accounts', 'push_notifications']) && !sl_userIs('client');
     return $d;
 }
@@ -349,7 +357,7 @@ function sl_financialOverviewData($user, $core, bool $money): array
     }
     $mx = max(1, max($series));
     $d['months'] = [];
-    foreach ($series as $i => $v) $d['months'][] = ['hi' => $i === 11 ? 'hi' : '', 'sty' => 'height:' . max(2, sl_pct($v, $mx)) . '%', 'tip' => $labels[$i] . ': ' . sl_money($v)];
+    foreach ($series as $i => $v) $d['months'][] = ['hi' => $i === 11 ? 'hi' : '', 'sty' => 'height:' . max(2, sl_pct($v, $mx)) . '%', 'tip' => $labels[$i] . ': ' . sl_money($v), 'n' => (float) $v];
     $d['monthLabels'] = [$labels[0], $labels[2], $labels[4], $labels[6], $labels[8], $labels[10]];
     // revenue by gateway
     $u = sl_finPaymentsSql();
@@ -387,6 +395,7 @@ function sl_financialOverviewData($user, $core, bool $money): array
     ];
     $d['roleName'] = (string) sl_scalar('SELECT role_name FROM cdb_user_roles WHERE role_id = :r', [':r' => (int) ($_SESSION['userlevel'] ?? 0)], 'Staff');
     $d['tickets'] = sl_tableExists('cdb_cs_tickets') ? (int) sl_scalar("SELECT COUNT(*) FROM cdb_cs_tickets WHERE status NOT IN ('closed','resolved')") : 0;
+    $d['num'] = $money ? ['revenue' => $revenue, 'cost' => $cost, 'air' => $purchAir, 'sea' => $purchSea, 'running' => $opCost, 'svc' => array_column($svc, 2)] : [];
     if (!$money) {
         // Restricted board: no amount leaves the server.
         $hid = '₵ ••••';
@@ -394,9 +403,16 @@ function sl_financialOverviewData($user, $core, bool $money): array
         foreach ($d['gw'] as $k => $v) { $d['gw'][$k]['v'] = $v['count'] . ' payments'; }
         foreach ($d['svc'] as $k => $v) { $d['svc'][$k]['r'] = $hid; $d['svc'][$k]['c'] = $hid; $d['svc'][$k]['m'] = $hid; }
         foreach ($d['feed'] as $k => $v) { $d['feed'][$k]['amt'] = ''; }
-        foreach ($d['months'] as $k => $v) { $d['months'][$k]['tip'] = ''; }
+        foreach ($d['months'] as $k => $v) { $d['months'][$k]['tip'] = ''; $d['months'][$k]['n'] = null; }
     }
     return $d;
+}
+
+/** How it was paid, read from the gateway and method words of a payment (alias x of sl_finPaymentsSql()): ?by= value => SQL. */
+function sl_finBySql(): array
+{
+    $how = "LOWER(CONCAT(COALESCE(x.gateway,''),' ',COALESCE(x.method,'')))";
+    return ['momo' => "$how REGEXP 'momo|mobile|hubtel'", 'cash' => "$how LIKE '%cash%'", 'bank' => "$how REGEXP 'bank|wire|transfer|cheque'", 'online' => "$how REGEXP 'card|paystack|stripe|paypal' AND $how NOT REGEXP 'momo|mobile'"];
 }
 
 // ── Transactions ────────────────────────────────────────────────────────────
@@ -453,9 +469,7 @@ function sl_transactionsData($user, $core): array
     $per = 25;
     $where = 'x.at >= :f'; $binds = [':f' => $from];
     if ($q !== '') { $where .= " AND (x.ref LIKE :q OR x.pkgs LIKE :q OR CONCAT(u.fname,' ',u.lname) LIKE :q)"; $binds[':q'] = "%$q%"; }
-    // phone segments: ?by=momo|online|cash|bank, read from the gateway and method words
-    $how = "LOWER(CONCAT(COALESCE(x.gateway,''),' ',COALESCE(x.method,'')))";
-    $by = ['momo' => "$how REGEXP 'momo|mobile|hubtel'", 'cash' => "$how LIKE '%cash%'", 'bank' => "$how REGEXP 'bank|wire|transfer|cheque'", 'online' => "$how REGEXP 'card|paystack|stripe|paypal' AND $how NOT REGEXP 'momo|mobile'"];
+    $by = sl_finBySql(); // phone and tablet segments: ?by=momo|online|cash|bank
     $d['by'] = isset($by[$_GET['by'] ?? '']) ? (string) $_GET['by'] : '';
     if ($d['by'] !== '') $where .= ' AND ' . $by[$d['by']];
     $count = (int) sl_scalar("SELECT COUNT(*) FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE $where", $binds);
@@ -464,7 +478,7 @@ function sl_transactionsData($user, $core): array
         [$st, , $bucket] = sl_finStatus($r->src, $r->status, (float) $r->refunded);
         $neg = $bucket === 'refunded' && (float) $r->refunded > 0 && (float) $r->usd <= 0;
         $pill = $bucket === 'paid' ? 'ok' : ($bucket === 'failed' || $bucket === 'refunded' ? 'bad' : ($r->src === 'charge' ? 'warn' : ''));
-        return ['ref' => $r->ref, 'at' => sl_date($r->at, 'M j, H:i'), 'name' => trim(($r->fname ?? '') . ' ' . ($r->lname ?? '')) ?: 'Customer', 'inv' => is_array(json_decode((string) $r->pkgs, true)) ? 'Consolidation #' . (int) $r->entity_id : (string) $r->pkgs, 'method' => ucfirst((string) $r->gateway) . ($r->method && strtolower($r->method) !== strtolower($r->gateway) ? ' · ' . $r->method : ''), 'amt' => ($neg ? '−' : '') . sl_money(abs((float) $r->usd)), 'neg' => $neg, 'st' => $bucket === 'paid' ? 'Settled' : ($bucket === 'refunded' ? 'Refund' : $st), 'pill' => $pill];
+        return ['ref' => $r->ref, 'at' => sl_date($r->at, 'M j, H:i'), 'name' => trim(($r->fname ?? '') . ' ' . ($r->lname ?? '')) ?: 'Customer', 'inv' => is_array(json_decode((string) $r->pkgs, true)) ? 'Consolidation #' . (int) $r->entity_id : (string) $r->pkgs, 'method' => ucfirst((string) $r->gateway) . ($r->method && strtolower($r->method) !== strtolower($r->gateway) ? ' · ' . $r->method : ''), 'amt' => ($neg ? '−' : '') . sl_money(abs((float) $r->usd)), 'neg' => $neg, 'st' => $bucket === 'paid' ? 'Settled' : ($bucket === 'refunded' ? 'Refund' : $st), 'pill' => $pill, 'src' => $r->src, 'word' => $bucket === 'paid' ? $st : ''];
     }, $rows);
     $d['count'] = $count; $d['page'] = $page; $d['per'] = $per; $d['q'] = $q;
     return $d;

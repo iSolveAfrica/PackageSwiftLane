@@ -69,7 +69,7 @@ $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], ['dataJs/sl/phone
 <?php endif; ?>
 </section>
 <?php foreach ($charts as $ci => $chart): if ($ci === 0): $peak = max(1, ...array_merge(...array_column($chart['series'], 'values'))); $s0 = $chart['series'][0]; ?>
-<section class="mx-card mx-bars"><div class="mx-bh"><b><?= h($chart['title']) ?></b><small><?= (int) $t['months'] ?> months · registered per month</small></div><div class="mx-bc"><?php foreach ($s0['values'] as $i => $val): ?><span class="<?= $i === count($s0['values']) - 1 ? 'now' : '' ?>" title="<?= h($t['labels'][$i] . ': ' . sl_num($val) . ' registered' . (isset($chart['series'][1]) ? ', ' . sl_num($chart['series'][1]['values'][$i]) . ' delivered' : '')) ?>"><i style="height:<?= max(6, (int) round($val / $peak * 100)) ?>%"></i><small><?= h(substr($t['labels'][$i], 0, 3)) ?></small></span><?php endforeach; ?></div></section>
+<section class="mx-card mx-bars"><div class="mx-bh"><b><?= h($chart['title']) ?></b><small><?= (int) $t['months'] ?> months · registered per month</small></div><?= sl_phoneSquareTable(['x' => array_map(fn($l) => substr($l, 0, 3), $t['labels']), 'xl' => $t['labels'], 'title' => $chart['title'], 'last' => true, 'series' => array_map(fn($s, $i) => [$s['name'], [1, 3, 2, 4, 5][$i % 5], $s['values']], $chart['series'], array_keys($chart['series']))]) ?></section>
 <?php else: $mx = 0; foreach ($chart['series'] as $s) $mx = max($mx, (int) end($s['values'])); ?>
 <?= sl_mxSec($chart['title'] . ' · this month') ?>
 <section class="mx-card mx-mts">

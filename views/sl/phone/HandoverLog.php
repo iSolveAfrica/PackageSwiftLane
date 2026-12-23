@@ -55,10 +55,10 @@ $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], ['dataJs/sl/phone
 <?php endif; ?>
 </form>
 <?php if ($days): ?>
-<section class="mx-card mx-bars"><div class="mx-bh"><b>Hand-outs per day</b><small><?= h(sl_date($d['from'], 'j M') . ' – ' . sl_date($d['to'], 'j M')) ?></small></div><div class="mx-bc"><?php foreach ($days as $i => $x): ?><span class="<?= $x['d'] === date('Y-m-d') ? 'now' : '' ?>" title="<?= h($x['tip'] ?? ($x['d'] . ': ' . $x['n'])) ?>"><i style="height:<?= max(4, (int) $x['h']) ?>%"></i><small><?= h($x['l']) ?></small></span><?php endforeach; ?></div></section>
+<section class="mx-card mx-bars"><div class="mx-bh"><b>Hand-outs per day</b><small><?= h(sl_date($d['from'], 'j M') . ' – ' . sl_date($d['to'], 'j M')) ?></small></div><?= sl_phoneSquareRow('Hand-outs per day', array_column($days, 'n'), array_map(fn($x) => sl_date($x['d'], 'j'), $days), ['xl' => array_map(fn($x) => sl_date($x['d'], 'D j M'), $days), 'last' => false, 'note' => 'In all']) ?></section>
 <?php endif; ?>
 <?php if ($hours && array_sum(array_column($hours, 'n')) > 0): $peakH = null; foreach ($hours as $x) if ($peakH === null || $x['n'] > $peakH['n']) $peakH = $x; ?>
-<section class="mx-card mx-bars"><div class="mx-bh"><b>Busy hours</b><small>Peak <?= h($peakH['l']) ?>:00</small></div><div class="mx-bc"><?php foreach ($hours as $x): ?><span class="<?= $x === $peakH ? 'now' : '' ?>" title="<?= h($x['l'] . ':00 · ' . $x['n']) ?>"><i style="height:<?= max(4, (int) $x['h']) ?>%"></i><small><?= h($x['l']) ?></small></span><?php endforeach; ?></div></section>
+<section class="mx-card mx-bars"><div class="mx-bh"><b>Busy hours</b><small>Peak <?= h($peakH['l']) ?>:00</small></div><?= sl_phoneSquareRow('Busy hours', array_column($hours, 'n'), array_column($hours, 'l'), ['xl' => array_map(fn($x) => $x['l'] . ':00', $hours), 'last' => false, 'note' => 'In all', 'c' => 2]) ?></section>
 <?php endif; ?>
 <?php if ($d['all']): ?>
 <?= sl_mxSec('Who handed out · ' . strtolower($d['rangeL'])) ?>

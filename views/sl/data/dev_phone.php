@@ -81,11 +81,8 @@ function sl_phDevBars(array $vals, array $labels, int $n = 7, string $agg = 'sum
 /** Prints the .mx-bc bars of a .mx-bars card ($fmt formats a value for the accessible title). */
 function sl_phDevBarsHtml(array $bars, callable $fmt): string
 {
-    $o = '<div class="mx-bc">';
-    foreach ($bars as $b) {
-        $o .= '<span class="' . h($b['c']) . '" title="' . h($b['l'] . ': ' . ($b['v'] === null ? 'no data' : $fmt($b['v']))) . '"><i style="height:' . (int) $b['h'] . '%"></i><small>' . h($b['l']) . '</small></span>';
-    }
-    return $o . '</div>';
+    require_once CDP_ROOT . '/views/sl/phone/_charts.php';
+    return sl_phoneSquareRow('Figures', array_map(fn($b) => $b['v'] === null ? null : (float) $b['v'], $bars), array_column($bars, 'l'), ['say' => array_map(fn($b) => $b['v'] === null ? 'No data' : $fmt($b['v']), $bars)]);
 }
 
 /** Console status class (ok | warn | bad | idle | off) -> design pill class. */

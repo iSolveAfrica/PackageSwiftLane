@@ -43,23 +43,12 @@ if (!function_exists('sl_lTop')) {
     function sl_lChart(string $title, string $sub, array $a, array $b, array $x, string $la, string $lb = '', int $slots = 0): string
     {
         $n = max(2, $slots, count($a), count($b));
-        $max = max(1, max($a ?: [0]), max($b ?: [0]));
-        $pt = function (array $v) use ($n, $max) {
-            $o = [];
-            foreach (array_values($v) as $i => $y) $o[] = [round(6 + 318 * $i / ($n - 1), 1), round(106 - 87.5 * $y / $max, 1)];
-            return $o;
-        };
-        $path = fn(array $p) => 'M' . implode(' L', array_map(fn($q) => $q[0] . ' ' . $q[1], $p));
-        $pa = $pt($a); $pb = $pt($b);
-        $end = $pa ? $pa[count($pa) - 1] : null;
-        $o = '<section class="mx-card v2-ch"><div class="v2-chh"><b>' . h($title) . '</b><small>' . h($sub) . '</small></div><svg class="v2-line" viewBox="0 0 330 116" preserveAspectRatio="none" role="img" aria-label="' . h($title . '. ' . $sub . '. Highest ' . sl_num($max)) . '">';
-        foreach ([20, 60, 106] as $g) $o .= '<line class="g" x1="0" x2="330" y1="' . $g . '" y2="' . $g . '"></line>';
-        if (count($pa) > 1) $o .= '<path class="a" d="' . $path($pa) . ' L' . $end[0] . ' 106 L6 106 Z"></path>';
-        if (count($pb) > 1) $o .= '<path class="l2" d="' . $path($pb) . '"></path>';
-        if (count($pa) > 1) $o .= '<path class="l" d="' . $path($pa) . '"></path>';
-        if ($end) $o .= '<circle class="p" cx="' . $end[0] . '" cy="' . $end[1] . '" r="5"></circle>';
-        $o .= '</svg><div class="v2-xl">' . implode('', array_map(fn($t) => '<span>' . h($t) . '</span>', $x)) . '</div><div class="v2-lg"><span><i></i>' . h($la) . '</span>' . ($lb !== '' ? '<span><i class="b"></i>' . h($lb) . '</span>' : '') . '</div></section>';
-        return $o;
+        $lab = count($x) === $n ? $x : array_map(fn($i) => ($n > 1 && fmod($i * (count($x) - 1) / ($n - 1), 1) < 1e-9) ? $x[(int) round($i * (count($x) - 1) / ($n - 1))] : '', range(0, $n - 1));
+        if ($n === 12) $lab = array_map(fn($i) => date('M', mktime(0, 0, 0, $i, 1)), range(1, 12));
+        elseif ($n > 13) $lab = array_map('strval', range(1, $n));
+        $s = [[$la, 1, array_values($a)]];
+        if ($lb !== '' && $b) $s[] = [$lb, 2, array_values($b)];
+        return '<section class="mx-card v2-ch"><div class="v2-chh"><b>' . h($title) . '</b><small>' . h($sub) . '</small></div>' . sl_phoneSquareTable(['x' => $lab, 'xl' => array_map(fn($l, $i) => $n === 7 && ($x[0] ?? '') === 'Mon' ? date('l', strtotime('monday this week +' . $i . ' days')) : ($n === 12 ? date('F', mktime(0, 0, 0, $i + 1, 1)) : ($n > 13 || $l === '' ? 'Day ' . ($i + 1) : $l)), $lab, array_keys($lab)), 'title' => $title, 'series' => $s, 'note' => 'In all']) . '</section>';
     }
 
     /** Tabs that are links: [[label, href, on]]. */

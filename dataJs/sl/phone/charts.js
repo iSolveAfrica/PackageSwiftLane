@@ -76,6 +76,25 @@
       n.textContent = r ? r.querySelector('b').textContent : was[0]; t.textContent = r ? r.querySelector('span').textContent + ', ' + r.querySelector('small').textContent : was[1];
     });
   }
-  window.slDayGrids = function (root) { root = root || document; root.querySelectorAll('[data-ag]').forEach(start); root.querySelectorAll('[data-sq]').forEach(squares); };
+  /* rows of squares by month, week or hour, and calendar pages: a tap or a drag reads one period, a second tap lets go */
+  function table(box) {
+    if (box.slGrid) return; box.slGrid = true;
+    var c = JSON.parse(box.getAttribute('data-mt')), g = box.querySelector('[data-mt-g]'), d = box.querySelector('[data-mt-d]'), n = c.x.length, at = -1, fmt = function (v) { return (v < 0 ? '-' : '') + (c.pre || '') + (Math.abs(v) < 100 && v % 1 ? Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 1 }) : full(Math.abs(v))) + (c.suf || ''); };
+    function show(i) {
+      var all = i < 0; at = i; box.classList.toggle('has', i >= 0);
+      box.querySelectorAll('[data-i]').forEach(function (x) { x.classList.toggle('sel', +x.getAttribute('data-i') === i); });
+      if (all && c.last) i = n - 1;
+      c.s.forEach(function (v, k) { box.querySelector('[data-mt-v="' + k + '"]').textContent = c.say && i >= 0 && k === 0 ? c.say[i] : fmt(i >= 0 ? v[i] || 0 : v.reduce(function (a, b) { return a + b; }, 0) / (c.avg ? v.length : 1)); });
+      var t = i < 0 ? c.note : c.x[i], w;
+      if (i > 0 && !c.nc && c.s.length === 1 && (w = c.s[0][i - 1]) > 0) { w = Math.round((c.s[0][i] - w) / w * 100); t += !w ? ', no change' : Math.abs(w) > 300 ? '' : ', ' + Math.abs(w) + '% ' + (w > 0 ? 'up' : 'down'); }
+      d.textContent = t;
+    }
+    function hit(ev) { var e = document.elementFromPoint(ev.clientX, ev.clientY), z = e && g.contains(e) && e.closest('[data-i]'); return z ? +z.getAttribute('data-i') : -1; }
+    g.addEventListener('pointerdown', function (ev) { var i = hit(ev); if (i >= 0) show(i === at ? -1 : i); });
+    g.addEventListener('pointermove', function (ev) { if (!ev.buttons) return; var i = hit(ev); if (i >= 0 && i !== at) show(i); });
+    g.addEventListener('keydown', function (ev) { var k = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (ev.key === 'Escape') show(-1); else if (k) { ev.preventDefault(); show(at < 0 ? n - 1 : Math.max(0, Math.min(n - 1, at + k))); } });
+    show(-1);
+  }
+  window.slDayGrids = function (root) { root = root || document; root.querySelectorAll('[data-ag]').forEach(start); root.querySelectorAll('[data-sq]').forEach(squares); root.querySelectorAll('[data-mt]').forEach(table); };
   window.slDayGrids();
 })();

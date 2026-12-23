@@ -43,7 +43,7 @@ $deep = array_filter([
 </section>
 <section class="mx-card mx-bars">
   <div class="mx-bh"><b><?= h($d['chartT']) ?></b><small>Peak <?= h($d['peak']) ?></small></div>
-  <div class="mx-bc"><?php foreach ($d['bars'] as $i => $b): ?><span class="<?= $i === $nb - 1 ? 'now' : '' ?>" title="<?= h($b['t']) ?>"><i style="<?= h($b['h']) ?>"></i><small><?= $i === $nb - 1 ? 'Now' : ($i % 3 === 0 ? '-' . ($nb - 1 - $i) . 'w' : '') ?></small></span><?php endforeach; ?></div>
+  <?= sl_phoneSquareRow((string) $d['chartT'], array_column($d['bars'], 'n'), array_map(fn($b) => sl_date($b['a'], 'j M'), $d['bars']), ['xl' => array_map(fn($b) => 'Week of ' . sl_date($b['a'], 'j M'), $d['bars'])]) ?>
 </section>
 <?= sl_mxSec('By branch') ?>
 <?php if ($d['br']): ?>

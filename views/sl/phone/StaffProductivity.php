@@ -42,7 +42,7 @@ $icons = ['users', 'clock', 'moon', 'activity'];
 <?php if (count($bars) > 1): ?>
 <section class="mx-card mx-bars" role="img" aria-label="Actions per day for the team, <?= h($d['chartSub']) ?>">
   <div class="mx-bh"><b>Actions per day (team)</b></div>
-  <div class="mx-bc"><?php foreach ($bars as $day => $v): ?><span class="<?= $day === $lastDay ? 'now' : '' ?>" title="<?= h(sl_date($day, 'D j M') . ': ' . sl_num($v)) ?>"><i style="height:<?= max(6, (int) round($v / $mx * 100)) ?>%"></i><small><?= h(sl_date($day, count($bars) > 7 ? 'j' : 'D')) ?></small></span><?php endforeach; ?></div>
+  <?= sl_phoneSquareRow('Actions per day', $bars, array_map(fn($x) => sl_date($x, 'j'), array_keys($bars)), ['xl' => array_map(fn($x) => sl_date($x, 'D j M'), array_keys($bars)), 'c' => 4]) ?>
 </section>
 <?php endif; ?>
 </main>

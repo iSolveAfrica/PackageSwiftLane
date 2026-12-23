@@ -94,4 +94,76 @@ if (!function_exists('sl_phoneChartDeck')) {
         }
         return '<div class="sqrs">' . $o . '</div>';
     }
+
+    /** Shade of a figure among the others, 0 to 4. */
+    function sl_phoneShade(float $v, float $lo, float $hi): int
+    {
+        if ($v <= 0) return 0;
+        $g = $hi > $lo ? ($v - $lo) / ($hi - $lo) : 1;
+        return $g > .76 ? 4 : ($g > .5 ? 3 : ($g > .25 ? 2 : 1));
+    }
+
+    /**
+     * Squares for figures by month, week, hour or a few days: a row for each series, a column for each period; a tap reads one column.
+     * $c: 'x' => [names of the periods], 'series' => [[name, colour 1-5, figures]], 'pre' => 'GH₵', 'title' => for screen readers, 'note' => 'This year',
+     * 'own' => true to shade each row by itself (figures of different kinds), 'avg' => true for figures that must not be added up,
+     * 'xl' => long names for the reading, 'suf' => ' ms', 'last' => true reads the latest period until one is tapped, a null figure is 'no data', 'hide' => true shows shades only, 'tone' => ['k-r', …] a colour for each period, 'nc' => true when one column does not follow from the one before,
+     * 'month' => '2026-12' draws every series as a calendar page instead; its figures are then the days of that month so far.
+     */
+    function sl_phoneSquareTable(array $c): string
+    {
+        $GLOBALS['slPhoneSquares'] = true; // _end.php loads the script
+        static $css = false;
+        $link = $css ? '' : sl_phoneChartCss();
+        $css = true;
+        $n = count($c['x'] ?? []);
+        $series = array_values(array_filter($c['series'], fn($s) => $s[2]));
+        if (!$series) return '';
+        $month = $c['month'] ?? '';
+        if ($month !== '') $n = max(array_map(fn($s) => count($s[2]), $series));
+        $ramp = [1 => 'y', 2 => 'b', 3 => 'g', 4 => 'v', 5 => 'r'];
+        $range = function (array $v) { $v = array_map(fn($z) => abs((float) $z), $v); $p = array_values(array_filter($v, fn($x) => $x > 0)); sort($p); return $p ? [$p[0] * .9, $p[(int) floor((count($p) - 1) * .92)] * .98] : [0, 1]; }; // one very large figure does not turn the others pale
+        $all = $range(array_merge(...array_map(fn($s) => array_values($s[2]), $series)));
+        $short = function (float $v): string { $a = abs($v); return $a >= 1e6 ? rtrim(rtrim(number_format($v / 1e6, 1), '0'), '.') . 'M' : ($a >= 1e4 ? round($v / 1e3) . 'k' : ($a >= 1e3 ? rtrim(rtrim(number_format($v / 1e3, 1), '0'), '.') . 'k' : (string) round($v, $a < 10 ? 1 : 0))); };
+        $x = $month !== '' ? array_map(fn($d) => date('j F', strtotime($month . '-' . sprintf('%02d', $d))), range(1, $n)) : array_values($c['x']);
+        $hide = !empty($c['hide']);
+        $data = $hide ? ['x' => $x, 'hide' => true, 's' => []] : ['x' => array_values($c['xl'] ?? $x), 'pre' => $c['pre'] ?? '', 'suf' => $c['suf'] ?? '', 'last' => !empty($c['last']), 'nc' => !empty($c['nc']), 'say' => isset($c['say']) ? array_values($c['say']) : null, 'avg' => !empty($c['avg']), 'note' => $c['note'] ?? '', 's' => array_map(fn($s) => array_map('floatval', array_values($s[2])), $series)];
+        $wrap = $month === '' && $n > 13; // many periods: rows of squares with the name of the period inside
+        $cols = $n % 12 === 0 ? 12 : ($n % 7 === 0 ? 7 : 10);
+        $key = $body = '';
+        if (!$hide) foreach ($series as $i => $s) $key .= '<span class="k-' . ($ramp[$s[1]] ?? 'g') . '">' . (count($series) > 1 ? '<i></i>' . h($s[0]) . ' ' : '') . '<b data-mt-v="' . $i . '"></b></span>';
+        foreach ($series as $s) {
+            [$lo, $hi] = !empty($c['own']) ? $range($s[2]) : $all;
+            $k = 'k-' . ($ramp[$s[1]] ?? 'g');
+            $v = array_values($s[2]);
+            if ($month !== '') {
+                $first = strtotime($month . '-01');
+                $body .= '<div class="cal ' . $k . '"><b>' . h($s[0]) . '</b><div class="cald">' . implode('', array_map(fn($d) => '<u>' . $d . '</u>', ['M', 'T', 'W', 'T', 'F', 'S', 'S'])) . str_repeat('<i></i>', (int) date('N', $first) - 1);
+                for ($d = 0, $m = (int) date('t', $first); $d < $m; $d++) $body .= isset($v[$d]) ? '<i class="a' . sl_phoneShade((float) $v[$d], $lo, $hi) . '" data-i="' . $d . '" style="--i:' . $d . '">' . ($d + 1) . '</i>' : '<i class="fu">' . ($d + 1) . '</i>';
+                $body .= '</div></div>';
+            } else {
+                if (count($series) > 1) $body .= $wrap ? '<div class="cal"><b>' . h($s[0]) . '</b><div class="mtg wr" style="--n:' . $n . ';--w:' . $cols . '">' : '<b class="mtl">' . h($s[0]) . '</b>';
+                for ($i = 0; $i < $n; $i++) {
+                    $z = (float) ($v[$i] ?? 0);
+                    $body .= '<i class="' . ($z < 0 ? 'k-r' : ($c['tone'][$i] ?? $k)) . ' a' . sl_phoneShade(abs($z), $lo, $hi) . '" data-i="' . $i . '" style="--i:' . $i . '">' . ($hide ? '' : '<em>' . h($wrap ? (string) $x[$i] : (array_key_exists($i, $v) && $v[$i] === null ? '–' : $short($z))) . '</em>') . '</i>';
+                }
+                if ($wrap && count($series) > 1) $body .= '</div></div>';
+            }
+        }
+        $act = 'data-mt-g tabindex="0" role="group" aria-label="' . h(($c['title'] ?? 'Figures') . '. Arrow keys move along') . '"';
+        if ($month !== '' || ($wrap && count($series) > 1)) $body = '<div class="cals" ' . $act . '>' . $body . '</div>';
+        else {
+            $step = max(1, (int) ceil((max(array_map('mb_strlen', array_map('strval', $x)) ?: [1]) * 6.4 + 4) / ((count($series) > 1 ? 240 : 310) / $n))); // a name needs room on a phone
+            if (count($series) > 1) $body .= '<b></b>';
+            if (!$wrap) foreach ($x as $i => $l) $body .= '<u>' . (($n - 1 - $i) % $step === 0 ? h($l) : '') . '</u>';
+            $body = '<div class="mtg ' . ($n <= 8 ? 'q8' : ($n <= 13 ? 'q12' : ($wrap ? 'wr' : 'q30'))) . (count($series) > 1 ? '' : ' one') . '" style="--n:' . $n . ';--w:' . $cols . ';--ch:' . (count($series) > 3 ? 40 : (count($series) > 1 ? 52 : 60)) . 'px" ' . $act . '>' . $body . '</div>';
+        }
+        return $link . '<div class="mt" data-mt="' . h(json_encode($data, JSON_UNESCAPED_UNICODE)) . '"><div class="mth" aria-live="polite">' . $key . '<small data-mt-d></small></div>' . $body . '</div>';
+    }
+
+    /** One row of squares: figures and the names of their periods. $o as in sl_phoneSquareTable(), 'c' => colour 1-5. */
+    function sl_phoneSquareRow(string $title, array $values, array $labels, array $o = []): string
+    {
+        return sl_phoneSquareTable($o + ['x' => array_values($labels), 'series' => [[$title, $o['c'] ?? 1, array_values($values)]], 'title' => $title, 'last' => true]);
+    }
 }

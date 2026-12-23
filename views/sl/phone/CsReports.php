@@ -30,7 +30,7 @@ $all = (int) $r['tickets'];
 <?= na_kpi('star', 'Happy', $k['csatN'] ? $k['csatPct'] . '%' : '—', $hp, $k['csatN'] ? $k['csatN'] . ' rating' . ($k['csatN'] == 1 ? '' : 's') . ' · ' . $k['csat'] . ' of 5' : 'No ratings yet') ?>
 </section>
 <?php $bars = sl_pdTicketsPerDay(7); $max = max(1, max(array_column($bars, 'n'))); ?>
-<section class="mx-card mx-bars"><div class="mx-bh"><b>Tickets per day</b><small>Last 7 days</small></div><div class="mx-bc" role="img" aria-label="Tickets per day: <?= h(implode(', ', array_map(fn($b) => $b['l'] . ' ' . $b['n'], $bars))) ?>"><?php foreach ($bars as $b): ?><span class="<?= $b['now'] ? 'now' : '' ?>"><i style="height:<?= max(3, (int) round($b['n'] / $max * 100)) ?>%"></i><small><?= h($b['l']) ?></small></span><?php endforeach; ?></div></section>
+<section class="mx-card mx-bars"><div class="mx-bh"><b>Tickets per day</b><small>Last 7 days</small></div><?= sl_phoneSquareRow('Tickets per day', array_column($bars, 'n'), array_column($bars, 'l'), ['last' => false, 'note' => 'In 7 days']) ?></section>
 <?= sl_mxSec('Top reasons') ?>
 <?php $tot = max(1, array_sum(array_column($d['topics'], 'n'))); ?>
 <?php if ($d['topics']): ?>

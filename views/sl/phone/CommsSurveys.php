@@ -59,7 +59,7 @@ $periodNames = ['7' => '7 days', '30' => '30 days', '90' => 'Quarter', '365' => 
 <?php else: ?>
 <?php $tr = $R['trend']; if (count($tr) > 12) { $tr = array_slice($tr, -12); } $peak = max(1, max(array_column($tr, 'answered') ?: [0])); ?>
 <section class="mx-card mx-bars"><div class="mx-bh"><b>Answered per <?= h($R['trend_unit']) ?></b><small>Waiting for an answer: <?= sl_num((int) $k['waiting']) ?></small></div>
-<div class="mx-bc"><?php foreach ($tr as $i => $b): ?><span class="<?= $i === count($tr) - 1 ? 'now' : '' ?>" title="<?= h($b['label'] . ': ' . $b['answered'] . ' answered of ' . $b['sent'] . ' sent') ?>"><i style="height:<?= max(4, (int) round(100 * $b['answered'] / $peak)) ?>%"></i><small><?= h(preg_replace('/^Week of /', '', $b['label'])) ?></small></span><?php endforeach; ?></div>
+<?= sl_phoneSquareRow('Answered', array_column($tr, 'answered'), array_map(fn($b) => preg_replace('/^Week of /', '', $b['label']), $tr), ['xl' => array_column($tr, 'label'), 'c' => 4]) ?>
 <?php if ((int) $k['popup']): ?><p class="mx-note" style="margin:8px 0 0"><?= sl_num((int) $k['popup']) ?> answered through the portal pop-up.</p><?php endif; ?>
 </section>
 <?php foreach ($R['questions'] as $qq): if ($qq['n'] <= 0) continue; ?>

@@ -62,7 +62,7 @@ function sl_execData($user, $core): array
         ['icon' => 'i-users', 'l' => 'Active customers', 'v' => sl_num($custs), 's' => 'shipped in the period', 'sp' => []],
         ['icon' => 'i-box', 'l' => 'Weight moved', 'v' => sl_num($kg) . ' ' . ($core->weight_p ?? 'lbs'), 's' => $n ? number_format($kg / $n, 1) . ' ' . ($core->weight_p ?? 'lbs') . ' average' : '—', 'sp' => []],
     ];
-    $d['bars'] = array_map(fn($x, $i) => ['c' => $i === 11 ? 'on' : '', 'h' => 'height:' . max(3, sl_pct($x['n'], $wmax)) . '%', 't' => 'Week of ' . sl_date($x['a'], 'M j') . ': ' . $x['n']], $weekly, array_keys($weekly));
+    $d['bars'] = array_map(fn($x, $i) => ['c' => $i === 11 ? 'on' : '', 'h' => 'height:' . max(3, sl_pct($x['n'], $wmax)) . '%', 't' => 'Week of ' . sl_date($x['a'], 'M j') . ': ' . $x['n'], 'n' => (int) $x['n'], 'a' => $x['a']], $weekly, array_keys($weekly));
     $peakW = $weekly[array_search($wmax, array_column($weekly, 'n'))] ?? null;
     $d['peak'] = $peakW && $peakW['n'] ? sl_num($peakW['n']) . ' · week of ' . sl_date($peakW['a'], 'M j') : '—';
     $d['chartT'] = 'Volume, last 12 weeks';

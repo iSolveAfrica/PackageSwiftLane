@@ -73,7 +73,7 @@ function sl_phoneHomeData($user): array
     $i = 0;
     foreach ($air7 as $day => $n) {
         $v = $n + ($sea7[$day] ?? 0);
-        $bars[] = ['h' => 'height:' . max(6, (int) round($v / $peak * 100)) . '%', 'l' => substr(date('D', strtotime($day)), 0, 1), 'c' => ++$i === 7 ? 'now' : '', 't' => date('D j M', strtotime($day)) . ': ' . (int) $v];
+        $bars[] = ['h' => 'height:' . max(6, (int) round($v / $peak * 100)) . '%', 'l' => substr(date('D', strtotime($day)), 0, 1), 'c' => ++$i === 7 ? 'now' : '', 't' => date('D j M', strtotime($day)) . ': ' . (int) $v, 'n' => (int) $v, 'd' => $day];
     }
     $airN = (int) array_sum($air7);
     $seaN = (int) array_sum($sea7);

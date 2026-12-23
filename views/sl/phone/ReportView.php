@@ -53,7 +53,7 @@ if (in_array('employee_id', $p, true)) $fields[] = $select('employee_id', $rep['
 </section>
 <section class="mx-card mx-bars"><div class="mx-bh"><b><?= h($stats['per']) ?></b></div>
 <?php if ($stats['n'] > 0): ?>
-<div class="mx-bc" role="img" aria-label="<?= h($stats['per'] . ': ' . implode(', ', array_map(fn($b) => $b['l'] . ' ' . $b['n'], $stats['bars']))) ?>"><?php foreach ($stats['bars'] as $i => $b): ?><span class="<?= $i === count($stats['bars']) - 1 ? 'now' : '' ?>"><i style="height:<?= (int) $b['h'] ?>%"></i><small><?= h($b['l']) ?></small></span><?php endforeach; ?></div>
+<?= sl_phoneSquareRow($stats['per'], array_column($stats['bars'], 'n'), array_column($stats['bars'], 'l')) ?>
 <?php else: ?>
 <?= sl_mxEmpty('chart', 'Nothing in this period', 'No records match these dates and filters.') ?>
 <?php endif; ?>

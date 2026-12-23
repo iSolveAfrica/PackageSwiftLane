@@ -22,14 +22,8 @@ function slpc_spark(array $vals): string
 /** Bar chart body (.mx-bc): $vals and $labels of the same length; the last bar is lit. */
 function slpc_bars(array $vals, array $labels): string
 {
-    $vals = array_values(array_map('floatval', $vals));
-    $mx = $vals ? max($vals) * 1.15 : 0;
-    $out = '<div class="mx-bc">';
-    foreach ($vals as $k => $v) {
-        $h = $mx > 0 ? max(6, (int) round($v / $mx * 100)) : 6;
-        $out .= '<span class="' . ($k === count($vals) - 1 ? 'now' : '') . '" title="' . h((string) ($labels[$k] ?? '') . ': ' . (float) $v) . '"><i style="height:' . $h . '%"></i><small>' . h((string) ($labels[$k] ?? '')) . '</small></span>';
-    }
-    return $out . '</div>';
+    require_once CDP_ROOT . '/views/sl/phone/_charts.php';
+    return sl_phoneSquareRow('Figures', $vals, $labels, ['last' => false, 'note' => 'In all']);
 }
 
 /**

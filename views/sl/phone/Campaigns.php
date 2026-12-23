@@ -66,7 +66,7 @@ $first = $running ? 'run' : ($planned['scheduled'] ? 'sch' : 'done');
 <?php else: ?><?= sl_mxEmpty($k === 'sch' ? 'calendar' : 'file', $k === 'sch' ? 'Nothing is planned' : 'No drafts', $k === 'sch' ? 'A campaign with a later date shows here.' : 'A campaign you have not sent yet shows here.', $canSend ? 'New campaign' : '', $newHref) ?><?php endif; ?>
 </div>
 <?php endforeach; ?>
-<section class="mx-card mx-bars"><div class="mx-bh"><b>Messages sent this week</b><small><?= sl_num(array_sum(array_column($bars, 'v'))) ?></small></div><div class="mx-bc" role="img" aria-label="Messages sent per day, last 7 days"><?php foreach ($bars as $b): ?><span class="<?= h($b['c']) ?>" title="<?= (int) $b['v'] ?>"><i style="<?= h($b['h']) ?>"></i><small><?= h($b['l']) ?></small></span><?php endforeach; ?></div></section>
+<section class="mx-card mx-bars"><div class="mx-bh"><b>Messages sent this week</b><small><?= sl_num(array_sum(array_column($bars, 'v'))) ?></small></div><?= sl_phoneSquareRow('Messages sent this week', array_column($bars, 'v'), array_column($bars, 'l'), ['c' => 2, 'last' => false, 'note' => 'In 7 days']) ?></section>
 <?php if ($canSend): ?>
 <div class="mx-sec"><h2>Send safely</h2></div>
 <section class="mx-card mx-list">

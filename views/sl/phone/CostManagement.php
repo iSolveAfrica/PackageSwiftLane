@@ -113,7 +113,7 @@ $titles = ['dashboard' => '', 'planning' => 'Budget planning', 'plan' => 'Budget
 <?php if ($monthly && $lead): $acts = array_values(array_filter($monthly['actual'], fn($v) => $v !== null)); $labels = array_slice($monthly['labels'], 0, count($acts)); $buds = array_slice($monthly['budget'], 0, count($acts));
     $mx = max(1, ...array_merge([0], $acts, $buds)); $n = count($acts); $start = max(0, $n - 12); ?>
 <section class="mx-card mx-bars"><div class="mx-bh"><b>Cumulative actual vs straight-line budget (<?= h($lead['currency']) ?>)</b><small><?= h($lead['name']) ?></small></div>
-<?php if ($n): ?><div class="mx-bc"><?php for ($i = $start; $i < $n; $i++): $overLine = $acts[$i] > $buds[$i]; ?><span class="<?= $i === $n - 1 ? 'now' : '' ?>"<?= $overLine ? ' title="Above the straight-line budget"' : '' ?>><i style="height:<?= max(6, (int) round($acts[$i] / $mx * 100)) ?>%"></i><small><?= h(substr($labels[$i], 0, 3)) ?></small></span><?php endfor; ?></div>
+<?php if ($n): ?><?php $cut = fn(array $v) => array_slice($v, $start); echo sl_phoneSquareTable(['x' => array_map(fn($l) => substr($l, 0, 3), $cut($labels)), 'xl' => $cut($labels), 'title' => 'Spent against the plan', 'last' => true, 'pre' => cm_symbol((string) $lead['currency']), 'series' => [['Spent', 1, array_map(fn($v) => $v / 100, $cut($acts))], ['Plan', 2, array_map(fn($v) => $v / 100, $cut($buds))]]]); ?>
 <p class="mx-note">Straight-line budget to date: <?= h(cm_fmt((int) end($buds), (string) $lead['currency'], 0)) ?> · actual <?= h(cm_fmt((int) end($acts), (string) $lead['currency'], 0)) ?>.</p>
 <?php else: ?><p class="mx-note">The budget period has not started yet.</p><?php endif; ?></section>
 <?php endif; ?>
