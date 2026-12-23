@@ -101,7 +101,6 @@ if ($shift && $shift->status === 'checked_in' && $shift->check_in_at) { $m = max
 elseif ($shift && $shift->status === 'scheduled') $shiftL = 'Starts ' . substr((string) $shift->start_time, 0, 5);
 elseif ($shift && $shift->status === 'completed') $shiftL = 'Shift done';
 
-$why = ['superadmin' => 'You see every module, branch and setting, and can view the app as any role.', 'admin' => 'You see everything except developer tools.'][$rv['key']] ?? sl_deskRule($rv['why']);
 $site = trim((string) ($core->site_name ?? '')) ?: 'Swift Lane';
 $wsPlace = $rv['place'] !== '' ? $rv['place'] : $rv['scope'];
 $chips = array_values(array_filter($rv['chips'], fn($c) => $c['href'] !== ''));
@@ -110,7 +109,7 @@ $slPhone['scripts'][] = 'dataJs/sl/phone/staff_menu.js';
 sl_phoneMore(); // Mr. GEE is in the workspace sheet of this screen, so no floating button over the content
 $wsRows = sl_phoneSheetRow(['icon' => 'grid', 'label' => 'My workspace', 'sub' => 'Shift, tasks and requests', 'href' => sl_route('Workspace')]);
 if (sl_navAllowed('ops:staff', [])) $wsRows .= sl_phoneSheetRow(['icon' => 'warehouse', 'label' => 'Staff and branches', 'sub' => 'Who works where today', 'href' => sl_route('StaffHub')]);
-$wsRows .= sl_phoneSheetRow(['icon' => 'users', 'label' => 'Roles and departments', 'sub' => $chips ? 'See the app as another role' : 'Why you see this home', 'href' => 'departments.php']);
+if ($chips) $wsRows .= sl_phoneSheetRow(['icon' => 'users', 'label' => 'View the app as another role', 'sub' => 'People below your own rank', 'href' => 'departments.php']);
 if (sl_navAllowed('ai:use', [])) $wsRows .= sl_phoneSheetRow(['icon' => 'ai', 'label' => 'Ask ' . cdp_kingName(), 'sub' => 'About anything in the system', 'attrs' => 'data-sl-ai data-sheet-close']);
 $wsRows .= sl_phoneSheetRow(['icon' => 'monitor', 'label' => 'View the full website', 'sub' => 'The computer layout, on this phone', 'href' => 'index.php?view=web']);
 sl_phoneSheet('ws', 'Where you work', '<p class="mx-note dsk-note">' . h($rv['label'] . ' · ' . $rv['scope']) . '</p>' . $wsRows);
@@ -142,7 +141,6 @@ $wh = $d['warehouse'] ?? [];
 <main class="mx-body" data-sm-me="<?= (int) $user->uid ?>">
 <button type="button" class="v2-ws" data-sheet="ws" aria-haspopup="dialog" aria-label="<?= h('Workspace ' . $site . ', ' . $wsPlace . '. More about where you work') ?>"><i class="ic ic-sm i-warehouse" aria-hidden="true"></i><span><b><?= h($site) ?></b> · <?= h($wsPlace) ?></span><i class="ic ic-sm i-down" aria-hidden="true"></i></button>
 <section class="mx-card rv-id"><?= $rv['badge'] ?><div class="mx-rm"><b><?= h($rv['label']) ?></b><small><?= h($rv['scope']) ?></small><small><?= $rv['menuItems'] ? h(sl_num($rv['menuItems']) . ' menu item' . ($rv['menuItems'] === 1 ? '' : 's') . ' · ' . $rv['menuGroups'] . ' group' . ($rv['menuGroups'] === 1 ? '' : 's')) : 'Menu not available' ?></small></div></section>
-<p class="mx-note rv-why"><i class="ic ic-sm i-shield" aria-hidden="true"></i><span><?= h($why) ?></span></p>
 <?php if ($ph['fx'] !== ''): ?>
 <div class="mx-fx"><i class="ic ic-sm i-globe" aria-hidden="true"></i><span>USD <b><?= h($ph['fx']) ?></b></span><small>GH₵ · our rate</small></div>
 <?php endif; ?>
@@ -158,10 +156,6 @@ $wh = $d['warehouse'] ?? [];
 <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-<?= h($k['icon']) ?>" aria-hidden="true"></i></span><small><?= h($k['label']) ?></small></div><b><?= h($k['value']) ?></b><?php if ($k['note'] !== ''): ?><em class="<?= h($k['trend']) ?>"><?= h($k['note']) ?></em><?php endif; ?><?= $k['spark'] ? $spark($k['spark']) : '' ?></div>
 <?php endforeach; ?>
 </section>
-<?php endif; ?>
-<?php if ($chips): ?>
-<div class="mx-sec"><h2>View the app as</h2><a href="departments.php">All roles</a></div>
-<div class="rv-chips"><?php foreach ($chips as $c): ?><a href="<?= h($c['href']) ?>" aria-label="<?= h('View the app as ' . $c['label'] . ', ' . $c['who']) ?>"><?= sl_roleHomeBadge($c['key'], 24) ?><?= h($c['label']) ?></a><?php endforeach; ?></div>
 <?php endif; ?>
 <?php if ($moreWork): ?>
 <div class="mx-sec"><h2>Your work today</h2></div>
@@ -287,9 +281,5 @@ if ($showOps): ?>
 <section class="mx-card"><?= sl_mxEmpty('activity', 'Nothing recorded yet', 'Work done in the system shows up here as it happens.') ?></section>
 <?php endif; ?>
 <div class="mx-sec"><h2>Your menu</h2></div>
-<p class="mx-note">Only what <?= h(in_array($rv['key'], ['superadmin', 'admin', 'hr'], true) ? $rv['label'] : 'your role (' . $rv['label'] . ')') ?> can open.<?= $rv['key'] === 'superadmin' ? '' : ' Ask a super admin for more access.' ?></p>
 <?= sl_deskGroups($menuGroups, 'Chat') ?>
-<?php if ($chips): ?>
-<a class="mx-card mx-row" href="departments.php"><span class="mx-li"><i class="ic i-users" aria-hidden="true"></i></span><span class="mx-rm"><b>View the app as another role</b><small>Only people below your own rank</small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a>
-<?php endif; ?>
 </main>

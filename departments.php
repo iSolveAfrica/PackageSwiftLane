@@ -36,5 +36,10 @@ foreach (sl_roleHomeCatalog() as $key => $def) {
 $mine = sl_roleHomeDetect($user, $user->cdp_getUserData());
 $d = ['rows' => $rows, 'mine' => $mine, 'canManage' => $user->cdp_hasPermission(['view_user_list', 'view_role_assignment']),
     'canPerms' => $user->cdp_hasPermission('view_role_assignment'), 'canCatalog' => $user->cdp_hasPermission(['view_role_assignment', 'view_permission_list', 'view_module_permissions'])];
+// On a phone this page is only for people who may view the app as someone else or manage access.
+if (sl_isPhone() && !array_filter($rows, fn($r) => $r['preview'] !== '') && !$d['canManage'] && !$d['canPerms'] && !$d['canCatalog']) {
+    header('Location: index.php');
+    exit;
+}
 // Phones get views/sl/phone/RolesDepartments.php (M-VRoles); computers the small page views/sl/pages/RolesDepartments.php.
 sl_render('RolesDepartments', sl_mxPage(['id' => 'perm', 'title' => 'Roles & departments', 'board' => 'StaffPermissions']), $d);

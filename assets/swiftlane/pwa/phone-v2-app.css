@@ -80,3 +80,8 @@ html.sl-dark body.mx-page .sl-toast.bad{background:#C8281F;color:#fff}
 .mx :is(.la-ib,.ns-tchip-x)::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 /* links inside notices, card heads and rows: 44px to the finger without moving the text */
 .mx :is(.mx-ban a:not(.mx-btn),.nd-ch>a,a.mono,a[href$="customer_contact_sample.php"]){display:inline-block;padding:14px 6px;margin:-14px -6px}
+
+/* Mr. GEE: the owner's headset on the brand amber, as in the customer chat (king_chat.css), never the letters "AI" */
+.mx-html .ic.i-ai{-webkit-mask:url("gee-headset.png") center/contain no-repeat;mask:url("gee-headset.png") center/contain no-repeat}
+body.mx-page .mx-ai-fab{background:linear-gradient(160deg,#F9C240,#F6AD00);color:#1F1A17;box-shadow:0 10px 24px -8px rgba(246,173,0,.6)}
+body.mx-page .mx-ai-fab .ic{width:28px;height:28px;background:#1F1A17}

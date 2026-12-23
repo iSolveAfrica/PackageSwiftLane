@@ -37,12 +37,9 @@ sl_phoneMore(); // Ask Mr. GEE is in the Other list, so no floating button over 
 <section class="mx-act c4 v2-pins" data-sm-pins data-start="<?= h(json_encode($start)) ?>"></section>
 <div class="v2-rest" data-sm-rec hidden><div class="mx-sec"><h2>Recent</h2></div><section class="mx-card mx-list" data-sm-recent></section></div>
 <button type="button" class="mx-card mx-row dsk-b" data-sheet="appearance" aria-haspopup="dialog"><span class="mx-li"><i class="ic i-moon" aria-hidden="true"></i></span><span class="mx-rm"><b>Appearance</b><small>Light, dark or match the phone</small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></button>
-<?php if (!sl_userIs('driver')): ?>
-<section class="mx-card rv-card<?= $roles ? '' : ' dsk-0' ?>"><a class="mx-row" href="departments.php" style="border:0"><span class="mx-li"><i class="ic i-users" aria-hidden="true"></i></span><span class="mx-rm"><b>Role views</b><small><?= $roles ? 'See the app as each role and department' : 'How each role and department gets its app' ?></small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a>
-<?php if ($roles): ?><div class="rv-strip"><?php foreach ($roles as $k => $p): ?><a href="view_as.php?id=<?= (int) $p['id'] ?>" aria-label="<?= h('View the app as ' . ($cat[$k]['label'] ?? $k)) ?>"><?= sl_roleHomeBadge($k, 34) ?></a><?php endforeach; ?></div><?php endif; ?>
-</section>
+<?php if ($roles): ?>
+<a class="mx-card mx-row" href="departments.php"><span class="mx-li"><i class="ic i-users" aria-hidden="true"></i></span><span class="mx-rm"><b>View the app as another role</b><small>People below your own rank</small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a>
 <?php endif; ?>
-<div class="mx-ban info"><i class="ic ic-sm i-grid" aria-hidden="true"></i><span>Only tools you can open are listed. Switched-off modules disappear from here, search and pins.</span></div>
 <?= sl_deskGroups(array_merge(array_slice($extra, 0, 1), $d['groups'], array_slice($extra, 1))) ?>
 <div class="mx-sec"><h2>Other</h2></div>
 <section class="mx-card mx-list">
