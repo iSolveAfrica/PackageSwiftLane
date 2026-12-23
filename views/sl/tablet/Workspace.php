@@ -73,7 +73,7 @@ foreach ($ws['panels'] as $p) {
     $in = !empty($p['note']) ? '<div class="note info"><i class="ic i-info" aria-hidden="true"></i><span>' . h($p['note']) . '</span></div>' : '';
     foreach (array_slice((array) ($p['table']['rows'] ?? []), 0, 8) as $r) { $v = array_map(fn($c) => str_replace('_', ' ', (string) $o($r, $c[0])), $p['table']['cols']); $in .= mg_row('box', $v[0] ?? '', implode(' · ', array_filter(array_slice($v, 1), fn($y) => $y !== '')), ['tone' => 'plain']); }
     if (($p['action'] ?? '') === 'driver_arriving') $in .= '<form id="ws-arrive" class="mg-in"><div class="mg-c"><label class="fld"><span>Tracking number</span><input name="tracking" required autocomplete="off" autocapitalize="characters"></label><label class="fld"><span>Minutes away</span><input name="eta" type="number" inputmode="numeric" min="0" max="600" value="15"></label></div><button class="tbtn pri" type="submit">Tell the customer I am arriving</button></form>';
-    foreach ((array) ($p['links'] ?? []) as $l) $in .= mg_row('right', (string) $o($l, 'label'), '', ['href' => (string) $o($l, 'href'), 'tone' => 'plain', 'right' => '']);
+    foreach ((array) ($p['links'] ?? []) as $l) $in .= mg_row('grid', str_replace([' & ', 'Gerald Master View'], [' and ', 'Master view'], (string) $o($l, 'label')), '', ['href' => (string) $o($l, 'href'), 'tone' => 'plain']);
     if ($in !== '') $cards[] = mg_card($p['title'], $in, 's6');
 }
 ?>

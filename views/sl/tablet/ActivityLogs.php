@@ -7,7 +7,7 @@ $export = !empty($d['canExport']) && !empty($d['ready']) ? '<a class="tbtn" href
 $when = fn(string $t) => preg_replace('/^(\d\d:\d\d):\d\d$/', '$1', $t);
 ?>
 <?= mg_css() ?>
-<?= sl_tabletTop('Who did what', $d['ready'] ? sl_num($d['count']) . ' events' : '', $more . $export) ?>
+<?= mg_top('Who did what', $d['ready'] ? sl_num($d['count']) . ((int) $d['count'] === 1 ? ' event' : ' events') : '', $more . $export) ?>
 <main class="tc fit"><section class="pn tl" aria-label="Events" data-tb-part="list">
 <?php if (!$d['ready']): ?><?= mg_none('clock', 'The activity log is not set up', 'Run the database upgrade to start recording.') ?>
 <?php else: ?><div class="top mg-bar"><?= mg_chips(array_map(fn($x) => [$x['label'], sl_url(['filter' => $x['f'], 'page' => null]), $x['f'] === $d['filter'], null], $d['filters']), 'Filter') ?><?= mg_search('activity_logs.php', 'Name, action or number', $d['q'], ['filter' => $d['filter']]) ?></div>

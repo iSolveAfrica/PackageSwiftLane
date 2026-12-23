@@ -9,7 +9,7 @@ ob_start(); ?>
 <?= mg_kv(array_filter([['Used', 'On this tablet only'], sl_userIs('client') ? null : ['Labels and receipts', 'Stay white, as printed'], !sl_userIs('client') && $user->cdp_hasPermission('view_system_logs') ? ['Developer pages', 'Always dark'] : null])) ?></article>
 <?php $theme = (string) ob_get_clean(); ob_start(); ?>
 <article class="pn pad s5"><div class="ph"><h2>Reading and comfort</h2></div>
-<div class="mg-quote"><b>This is how text looks</b><br>Lists, buttons and prices follow the size you choose.</div>
+<div class="mg-quote"><b>This is how text looks</b><br><?= h(sl_date(date('Y-m-d'), 'l j F')) ?></div>
 <div class="mg-ts" role="radiogroup" aria-label="Text size"><?php foreach (['100', '130', '160', '200'] as $p): ?><button type="button" role="radio" aria-checked="false" data-v2-pref="ts" data-val="<?= $p ?>"><?= $p ?>%</button><?php endforeach; ?></div>
 <div class="mg-flat"><?= $sw('mo', 'activity', 'Movement', 'Slides and live effects') . $sw('gl', 'sun', 'Outdoor contrast', 'Stronger text in sunlight') ?></div></article>
 <?php $comfort = (string) ob_get_clean();

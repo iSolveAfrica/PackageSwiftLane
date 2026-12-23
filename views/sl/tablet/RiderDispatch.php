@@ -27,7 +27,7 @@ $n = ['wait' => (int) $d['count'], 'given' => count($cols['given']), 'road' => c
 $best = $d['riders'][0] ?? null;
 $canPlan = $door && $user->cdp_hasPermission(['dispatch_riders', 'assign_drivers']);
 $give = $d['canAssign'] && $d['riders'];
-$href = fn($j) => $j['pickup'] ? sl_route('Pickups', ['q' => $j['trk']]) : sl_route('ShipmentDetail', ['id' => $j['id']]);
+$href = fn($j) => $j['pickup'] ? 'pickup_view.php?id=' . (int) $j['id'] : sl_route('ShipmentDetail', ['id' => $j['id']]);
 $short = fn($a) => $a === '—' ? 'No address' : implode(', ', array_slice(array_map('trim', explode(',', (string) $a)), 0, 2));
 sl_phoneSheet('more', 'More actions', implode('', array_map('sl_phoneSheetRow', sl_phoneMayRows([
     $door ? ['icon' => 'layers', 'label' => 'Dispatch queues', 'href' => 'dispatch_queues.php'] : null, $door ? ['icon' => 'clock', 'label' => 'Running late', 'href' => 'rider_sla.php'] : null,

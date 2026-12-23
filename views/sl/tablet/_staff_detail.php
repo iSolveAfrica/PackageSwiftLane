@@ -21,7 +21,7 @@ $list = fn(array $rows) => $rows ? '<div class="mg-flat">' . implode('', $rows) 
 $at = fn(string $t) => '<span class="rt">' . h($t) . '</span>';
 $act = fn(array $r) => mg_row(['create' => 'plus', 'update' => 'edit', 'delete' => 'trash'][$r['verb']] ?? 'activity', $r['text'], trim($r['mod'] . ($r['ref'] !== '' ? ' · ' . $r['ref'] : '')), ['tone' => 'plain', 'right' => $at(str_replace(' ago', '', $r['ago']))]);
 // what a change ended in; numbers of branches and departments say nothing to people
-$now = fn(string $c): string => ucfirst(implode(', ', array_filter(array_map('trim', explode(',', preg_replace('/^.*→/su', '', $c))), fn($v) => $v !== '—' && !preg_match('/ id( \d*)?$/', $v))));
+$now = fn(string $c): string => ucfirst(implode(', ', array_filter(array_map('trim', preg_split('/,(?!\d{3})/', preg_replace('/^.*→/su', '', $c))), fn($v) => $v !== '—' && !preg_match('/ id( \d*)?$/', $v))));
 $docs = array_map(fn($x) => mg_row(stripos($x['type'], 'card') !== false || stripos($x['type'], 'photo') !== false ? 'image' : 'file', $x['title'], $x['type'], ['tone' => 'plain', 'right' => in_array($x['state'], ['Valid', 'No expiry'], true) ? $at($x['state'] === 'No expiry' ? 'No end date' : 'Until ' . $x['exp']) : '<span class="sl-pill ' . h($x['cls']) . '">' . h($x['state']) . '</span>']), (array) $p['docs']);
 $modIn = fn(array $m) => '<div><div class="mg-line" style="border:0;padding:8px 0 6px"><span>' . h(sl_permModuleInfo($m['n'])[0]) . '</span><b>' . (int) $m['on'] . ' of ' . (int) $m['all'] . '</b></div><div class="bar"><i class="' . ($m['on'] === $m['all'] ? 'g1' : '') . '" style="width:' . sl_pct($m['on'], $m['all']) . '%"></i></div></div>';
 $removed = array_column(array_filter((array) $p['overrides'], fn($o) => !$o['on']), 'name');
@@ -60,7 +60,7 @@ if ($p['paySee'] && ($p['slips'] || $p['loans'] || $p['salary'])) $tabs['pay'] =
     . $sec('Loans and advances', $list(array_map(fn($l) => mg_row('dollar', $l->kind === 'advance' ? 'Salary advance' : 'Staff loan', ucfirst((string) $l->status), ['tone' => 'plain', 'right' => '<span class="rt"><b>' . h(hr_money((int) ($l->status === 'pending' ? $l->principal : ($l->status === 'settled' ? 0 : $l->balance)))) . '</b></span>']), (array) $p['loans'])))
     . '</div>'];
 if ($p['hrSee'] || $p['cases']) $tabs['papers'] = ['Papers', '<div class="mg-c">'
-    . $sec('Documents', $list($docs) ?: mg_none('file', 'No documents on file'), ['Open in HR', $p['canHr'] ? 'hrm.php?view=employees' : ''])
+    . $sec('Documents', $list($docs) ?: mg_none('file', 'No documents on file'), ['Open in HR', $p['canHr'] && empty($inHr) ? 'hrm.php?view=employees&sel=' . (int) $p['id'] : ''])
     . $sec('More details', mg_kv(array_map(fn($k) => [$k, $emp[$k]], array_values(array_diff($own, ['Pay', 'Bank', 'Mobile money', 'Ghana Card']))), 'c1'))
     . $sec('History', $list(array_map(fn($x) => mg_row('activity', $x['kind'], trim($now($x['change']) . ($x['note'] !== '' ? ' · ' . $x['note'] : ''), ' ·'), ['tone' => 'plain', 'wrap' => 1, 'right' => $at($x['when'])]), (array) $p['history'])))
     . $sec('Cases', $list(array_map(fn($c) => mg_row('flag', $c['title'], $c['kind'] . ' · ' . $c['sev'] . ' · ' . $c['when'], ['tone' => 'plain', 'pill' => [$c['status'], 'plain']]), (array) $p['cases'])))

@@ -22,6 +22,8 @@ $late = [];
 foreach (sl_rows('SELECT order_id FROM cdb_add_order WHERE sender_id = :u AND is_deleted = 0 AND due_date < CURDATE()', [':u' => (int) $_SESSION['userid']]) as $r) $late[(int) $r->order_id] = true;
 $ghs = fn(string $m) => preg_replace('/^GHS /', 'GH₵', $m);
 $n = (int) $d['owingN'];
+// shipped-together bills are in cedis and the others in the money of the site: both are named, never added up
+$sum = implode(' and ', array_filter([$d['owingGhs'] > 0 ? 'GH₵' . number_format((float) $d['owingGhs'], 2) : '', $d['owing'] !== sl_money(0) ? $d['owing'] : '']));
 sl_phoneSheet('more', 'More actions', implode('', array_map('sl_phoneSheetRow', [['icon' => 'activity', 'label' => 'Payments made', 'href' => 'my_payments.php'], ['icon' => 'tag', 'label' => 'Check prices', 'href' => sl_route('QuoteCalculator')], ['icon' => 'flag', 'label' => 'Question a charge', 'href' => 'support.php'], ['icon' => 'pin', 'label' => 'My addresses', 'href' => sl_route('MyAccount')]])));
 $rows = [];
 foreach (array_reverse((array) $d['bars']) as $b) if ((float) $b['h'] > 0) $rows[] = [$b['l'], (float) $b['h'], '', $b['now'] ? 1 : 3, $b['v']];
@@ -30,7 +32,7 @@ $sg = '<nav class="cu-sg" aria-label="Which bills">';
 foreach ($tabs as $k => $l) $sg .= '<a class="' . ($k === $f ? 'on' : '') . '"' . ($k === $f ? ' aria-current="true"' : '') . ' href="' . h(sl_url(['filter' => $k, 'sel' => null])) . '" data-tb-swap>' . $l . ($k === 'owing' && $n ? ' <em>' . $n . '</em>' : '') . '</a>';
 $sg .= '<a href="my_payments.php">Payments</a></nav>';
 ?>
-<?= sl_tabletTop('Bills', $n ? $d['owing'] . ' to pay' . (($d['dueDate'] ?? '') !== '' ? ', next due ' . $d['dueDate'] : '') : 'All paid', $sg . sl_tabletIcon('more', 'More actions', '', 'data-sheet="more" aria-haspopup="dialog"')) ?>
+<?= sl_tabletTop('Bills', $n ? $sum . ' to pay' . (($d['dueDate'] ?? '') !== '' ? ', next due ' . $d['dueDate'] : '') : 'All paid', $sg . sl_tabletIcon('more', 'More actions', '', 'data-sheet="more" aria-haspopup="dialog"')) ?>
 <main class="tc fit"><div class="cu-pay2">
 <div class="cu-bl" data-tb-part="list">
 <section class="pn tl"><div class="ph in"><h2><?= ['owing' => 'Choose a bill', 'settled' => 'Paid bills', 'all' => 'All bills'][$f] ?></h2><?php if ($online && $d['owingGhs'] > 0): ?><a class="tbtn red" style="min-height:44px" href="<?= h(sl_route('PayCheckout')) ?>">Pay GH₵<?= h(number_format((float) $d['owingGhs'], 2)) ?></a><?php else: ?><span class="cu-mu"><?= sl_num(count($bills)) ?></span><?php endif; ?></div><div class="rows" data-tb-scroll="bills">

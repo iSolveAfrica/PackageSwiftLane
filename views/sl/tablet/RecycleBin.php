@@ -21,7 +21,7 @@ if ($r) {
     // plain facts of the main record; sums, numbers of other tables and secrets stay out
     $say = ['order_no' => 'Number', 'fname' => 'First name', 'lname' => 'Last name', 'name' => 'Name', 'username' => 'Username', 'email' => 'Email', 'phone' => 'Phone', 'locker' => 'Locker', 'title' => 'Title', 'subject' => 'Subject', 'total_weight' => 'Weight', 'order_date' => 'Day', 'tracking' => 'Number', 'address' => 'Address', 'city' => 'City', 'zone_name' => 'Area', 'status' => 'Status', 'note' => 'Note', 'notes' => 'Note', 'description' => 'About'];
     foreach (rb_batchDetail($user, $r['batch_id'], $k) as $x) if ($x['table'] === $r['main_table'] && is_array($x['data'])) {
-        foreach ($say as $f_ => $l) { $v = $x['data'][$f_] ?? null; if ($v === null || is_array($v) || trim((string) $v) === '' || isset($facts[$l]) || (in_array($f_, ['status'], true) && is_numeric($v))) continue; $facts[$l] = [$l, $f_ === 'total_weight' ? rtrim(rtrim(number_format((float) $v, 2), '0'), '.') . ' ' . ($core->weight_p ?? 'lb') : ($f_ === 'order_date' ? sl_date($v, 'j M Y') : mb_strimwidth(trim(strip_tags((string) $v)), 0, 120, '…'))]; }
+        foreach ($say as $f_ => $l) { $v = $x['data'][$f_] ?? null; if ($v === null || is_array($v) || trim((string) $v) === '' || isset($facts[$l]) || (in_array($f_, ['status'], true) && is_numeric($v))) continue; $facts[$l] = [$l, $f_ === 'total_weight' ? rtrim(rtrim(number_format((float) $v, 2), '0'), '.') . ' ' . ($core->weight_p ?? 'lb') : ($f_ === 'order_date' ? sl_date($v, 'j M Y') : ($f_ === 'status' ? ucfirst(str_replace('_', ' ', trim((string) $v))) : mb_strimwidth(trim(strip_tags((string) $v)), 0, 120, '…')))]; }
         break;
     }
 }
@@ -29,7 +29,7 @@ $can = $k === 'binned' && $r && ($d['canRestore'] || $d['canPurge']);
 if ($k === 'binned' && $d['canRestore']) sl_phoneSheet('binrow', 'Restore', '<div class="v2-shb"><p data-rb-text></p><div class="mx-btns"><button type="button" class="mx-btn" data-rb-restore><i class="ic ic-sm i-reply" aria-hidden="true"></i><span>Restore</span></button><button type="button" class="mx-btn sec" data-sheet-close>Not now</button></div></div>');
 ?>
 <?= mg_css() ?>
-<?= sl_tabletTop('Bin', $st['binned'] ? sl_num($st['binned']) . ' deleted' : 'Empty', '') ?>
+<?= mg_top('Bin', $st['binned'] ? sl_num($st['binned']) . ' deleted' : 'Empty', '') ?>
 <main class="tc fit"><div class="sp2">
 <section class="pn tl" aria-label="Deleted records" data-tb-part="list"><div class="top"><?= mg_search('recycle_bin.php', 'Number, name or who deleted it', $f['q'], ['status' => $k]) ?><?= mg_chips($chips, 'Which records') ?></div>
 <div class="rows" data-tb-scroll="rows"><?php foreach ($list['rows'] as $x) { [$w, $t] = $by($x); echo mg_row($ic($x), $name($x), ucfirst($who($w)) . ($k === 'purged' && $x['purge_reason'] ? ', ' . $x['purge_reason'] : ''), ['href' => sl_url(['sel' => $x['batch_id'], 'status' => $k]), 'attrs' => 'data-tb-swap', 'tone' => 'plain', 'on' => $r && $x['batch_id'] === $r['batch_id'], 'right' => '<span class="rt">' . h($when($t)) . '</span>']); }

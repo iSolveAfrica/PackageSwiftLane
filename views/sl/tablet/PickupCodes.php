@@ -1,7 +1,7 @@
 <?php
 /**
  * T-CPickups, collecting at the hub (pickup_codes.php): the customer's live codes and what is ready without one; the chosen parcel with its
- * code and the ways to get it (sel = c + code ID, or a / p + parcel ID). Our records have no opening hours or booking of a time, so none are shown.
+ * code and the ways to get it (sel = c + code ID, or a / p + parcel ID, also of a parcel that has a code). Our records have no opening hours or booking of a time, so none are shown.
  */
 include __DIR__ . '/_cust.php';
 require_once CDP_ROOT . '/views/sl/data/portal.php';
@@ -16,12 +16,14 @@ foreach ((array) $d['codes'] as $c) {
     $items['c' . (int) $c->id] = ['code' => $c, 'trk' => $trk, 'key' => ''];
 }
 $ids = $items ? sl_rows('SELECT i.code_id, i.module, i.order_id FROM cdb_pickup_code_items i JOIN cdb_pickup_codes c ON c.id = i.code_id WHERE c.owner_id = :u AND i.used_at IS NULL ORDER BY i.order_id DESC', [':u' => $uid]) : [];
-foreach ($ids as $r) if (isset($items['c' . $r->code_id])) $items['c' . $r->code_id]['key'] = ($r->module === 'sea' ? 'p' : 'a') . (int) $r->order_id;
+$by = []; // a parcel's own address opens its code
+foreach ($ids as $r) if (isset($items['c' . $r->code_id])) { $k = ($r->module === 'sea' ? 'p' : 'a') . (int) $r->order_id; $items['c' . $r->code_id]['key'] = $k; $by[$k] = 'c' . $r->code_id; }
 $ready = [];
 foreach (sl_portalShipments($uid, 12, 0, '', 'ready') as $r) if (!isset($has[$r['id']])) $ready[$r['key']] = ['code' => null, 'trk' => [$r['id']], 'key' => $r['key'], 'st' => $r['st']];
 $items = $ready + $items;
 $what = sl_cuWhat(array_values(array_filter(array_column($items, 'key'))));
-$sel = isset($items[(string) ($_GET['sel'] ?? '')]) ? (string) $_GET['sel'] : (string) (array_key_first($items) ?? '');
+$sel = is_string($_GET['sel'] ?? null) ? $_GET['sel'] : '';
+$sel = isset($items[$sel]) ? $sel : ($by[$sel] ?? (string) (array_key_first($items) ?? ''));
 $it = $items[$sel] ?? null;
 $name = fn(array $i) => count($i['trk']) > 1 ? count($i['trk']) . ' parcels' : ($what[$i['key']] ?? $i['trk'][0]);
 $gp = $it && $it['key'] !== '' ? sl_getParcelData($uid, (int) substr($it['key'], 1), $it['key'][0] === 'p' ? 'sea' : 'air') : ['missing' => true];

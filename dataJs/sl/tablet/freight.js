@@ -7,6 +7,11 @@
   document.addEventListener('click', function (e) { var a = e.target.closest('a[data-ft-open]'); want = a ? a.getAttribute('data-ft-open') : ''; from = a; }, true);
   document.addEventListener('tb:swap', function () { if (want && SL.sheet) SL.sheet(want, from && from.isConnected ? from : null); want = ''; });
   addEventListener('load', function () { var m = document.querySelector('main[data-ft-show]'), s = m && m.getAttribute('data-ft-show'); if (s && window.SL && window.SL.sheet) window.SL.sheet(s); });
+  /* typed in pounds, saved in kilos: form[data-ft-kg="field"]. A form that also names its unit is changed only when that is kg. */
+  document.addEventListener('formdata', function (e) {
+    var n = e.target.getAttribute && e.target.getAttribute('data-ft-kg'), v = n && parseFloat(e.formData.get(n)), u = n && e.formData.get('capacity_unit');
+    if (v && (u === null || u === 'kg')) e.formData.set(n, (Math.round(v / 2.20462262 * 100) / 100).toString());
+  });
   function send(url, data, el, word) {
     if (el.getAttribute('aria-busy') === 'true') return;
     el.setAttribute('aria-busy', 'true');

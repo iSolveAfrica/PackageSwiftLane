@@ -23,7 +23,7 @@ function sl_execData($user, $core): array
     // one source query per mode: (table, date col, extra where)
     $src = [];
     if ($mode !== 'sea') $src[] = ['cdb_add_order', 'order_date', ' AND a.is_deleted = 0 AND a.status_courier <> 21' . $agency];
-    if ($mode !== 'air') $src[] = ['cdb_customers_packages', 'order_date', ''];
+    if ($mode !== 'air') $src[] = ['cdb_customers_packages', 'order_date', $agency];
     $agg = function (string $sel, string $a, string $b) use ($src) {
         $t = 0.0;
         foreach ($src as [$tbl, $col, $w]) $t += (float) sl_scalar("SELECT $sel FROM $tbl a WHERE a.$col >= :a AND a.$col < :b $w", [':a' => $a, ':b' => $b]);
@@ -41,7 +41,7 @@ function sl_execData($user, $core): array
             $cost += (strtoupper($c->currency) === 'GHS' && $rate > 0 ? $m / $rate : $m) * $days / 30 * ($mode === 'all' ? 1 : ($mode === 'air' ? 0.6 : 0.4));
         }
     }
-    $deliv = $mode !== 'sea' ? (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier IN (8,15) AND a.order_date >= :f $agency", [':f' => $from]) : (int) sl_scalar("SELECT COUNT(*) FROM cdb_customers_packages a WHERE a.status_courier IN (8,15) AND a.order_date >= :f", [':f' => $from]);
+    $deliv = $mode !== 'sea' ? (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier IN (8,15) AND a.order_date >= :f $agency", [':f' => $from]) : (int) sl_scalar("SELECT COUNT(*) FROM cdb_customers_packages a WHERE a.status_courier IN (8,15) AND a.order_date >= :f $agency", [':f' => $from]);
     $late = $mode !== 'sea' ? (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.status_courier IN (8,15) AND a.due_date IS NOT NULL AND a.payment_date > a.due_date AND a.order_date >= :f $agency", [':f' => $from]) : 0;
     $custs = $agg('COUNT(DISTINCT a.sender_id)', $from, $tomorrow);
     $chg = fn($a, $b) => $b > 0 ? (($a >= $b ? '▲ ' : '▼ ') . number_format(abs($a - $b) / $b * 100, 1) . '% vs previous') : 'no previous period';

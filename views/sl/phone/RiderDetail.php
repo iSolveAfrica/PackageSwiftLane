@@ -46,7 +46,7 @@ $tone = $d['st'][1] === 'overdue' ? ' h-bad' : ($t['done'] > 0 && !$t['failed'] 
 </section>
 <section class="mx-card mx-bars">
   <div class="mx-bh"><b>Deliveries this week</b><small><?= (int) array_sum(array_column($week, 'n')) ?> in 7 days</small></div>
-  <?= slpc_bars(array_column($week, 'n'), array_column($week, 'l')) ?>
+  <?= slpc_bars(array_column($week, 'n'), array_column($week, 'l'), array_map(fn($i) => date('l', strtotime('-' . (count($week) - 1 - $i) . ' days')), array_keys(array_values($week)))) ?>
 </section>
 <?php if ($d['run']): ?>
 <?= sl_mxSec("Today's run sheet") ?>

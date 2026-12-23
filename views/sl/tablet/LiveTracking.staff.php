@@ -49,7 +49,7 @@ $scan = $user->cdp_hasPermission(['package_intake', 'add_package']) && is_file(C
 <nav class="chips" aria-label="Show"><?php foreach ($chips as $k => [$l, $n]): ?><a class="<?= $k === $d['filter'] ? 'on' : '' ?>" href="<?= h(sl_url(['f' => $k === 'all' ? null : $k, 'sel' => null, 'n' => null, 'tab' => null])) ?>" data-tb-swap<?= $k === $d['filter'] ? ' aria-current="true"' : '' ?>><?= h($l) ?><?= $n !== null ? '<b>' . sl_num($n) . '</b>' : '' ?></a><?php endforeach; ?></nav></div>
 <div class="rows" data-tb-scroll="rows">
 <?php foreach ($items as $i): $on = $i['key'] === $sel; ?>
-<a class="lr<?= $on ? ' on' : '' ?>"<?= $on ? ' aria-current="true"' : '' ?> href="<?= h(sl_url(['sel' => $i['key'], 'tab' => null])) ?>" data-tb-swap><span class="gi<?= $i['late'] ? ' red' : ($i['arrived'] ? ' green' : ($i['mode'] === 'sea' ? ' blue' : '')) ?>"><i class="ic i-<?= $icon($i) ?>" aria-hidden="true"></i></span><span class="tx"><b><?= h($i['kind'] === 'consolidation' ? $i['code'] : $i['customer']) ?></b><small<?= $i['kind'] === 'consolidation' ? '' : ' class="mono"' ?>><?= h($i['kind'] === 'consolidation' ? $i['customer'] : $i['code']) ?></small></span><span class="rt"><span class="sl-pill <?= $i['late'] ? 'overdue' : h($i['cls']) ?>"><?= $i['late'] ? 'Late' : h(sl_eSt($i['st'])) ?></span><?= $i['eta'] !== 'Not set' ? h(sl_date($i['eta'], 'j M')) : '' ?></span></a>
+<a class="lr<?= $on ? ' on' : '' ?>"<?= $on ? ' aria-current="true"' : '' ?> href="<?= h(sl_url(['sel' => $i['key'], 'tab' => null])) ?>" data-tb-swap><span class="gi<?= $i['late'] ? ' red' : ($i['arrived'] ? ' green' : ($i['mode'] === 'sea' ? ' blue' : '')) ?>"><i class="ic i-<?= $icon($i) ?>" aria-hidden="true"></i></span><span class="tx"><b><?= h($i['kind'] === 'consolidation' ? $i['code'] : $i['customer']) ?></b><small<?= $i['kind'] === 'consolidation' ? '' : ' class="mono"' ?>><?= h($i['kind'] === 'consolidation' ? $i['customer'] : $i['code']) ?></small></span><span class="rt"><span class="sl-pill <?= $i['late'] ? 'overdue' : h($i['cls']) ?>"><?= $i['late'] ? 'Late' : h($i['kind'] === 'consolidation' && stripos($i['st'], 'consolid') === 0 ? 'Loading' : sl_eSt($i['st'])) ?></span><?= $i['eta'] !== 'Not set' ? h(sl_date($i['eta'], 'j M')) : '' ?></span></a>
 <?php endforeach; ?>
 <?php if (!$items): ?><div class="none"><i class="ic i-route" aria-hidden="true"></i><b><?= $d['q'] !== '' ? 'Nothing matches' : 'Nothing here now' ?></b><?php if ($d['q'] !== '' || $d['filter'] !== 'all'): ?><a class="tbtn" href="<?= h(sl_route('LiveTracking')) ?>" data-tb-swap>Show all</a><?php endif; ?></div><?php endif; ?>
 </div>
@@ -58,7 +58,7 @@ $scan = $user->cdp_hasPermission(['package_intake', 'add_package']) && is_file(C
 <?php if (!$it): ?>
 <section class="pn clip ts-tmap" data-tb-part="map"><div class="map ts-map" style="height:100%"><?= sl_tbMap(sl_tbMoving($user, $core), '') ?></div></section>
 <section class="pn scr" data-tb-part="detail"><div class="none" style="flex:1"><i class="ic i-route" aria-hidden="true"></i><b>Nothing chosen</b></div></section>
-<section class="pn scr" data-tb-part="side" hidden></section>
+<section class="pn scr" data-tb-part="side"><i class="ts-no"></i></section>
 </div></main>
 <?php return; endif;
 $me = ['id' => 'me', 'name' => $ref($it) ?: $it['code'], 'mode' => $it['mode'], 'from' => $it['from']['code'], 'to' => $it['to']['code'], 'pct' => (int) $it['pct'], 'late' => $it['late'], 'word' => $it['st']];
@@ -102,7 +102,7 @@ $quick = array_intersect_key($quick, array_flip($have));
 </div><div class="foot"><button type="submit" class="tbtn red wide" data-ts-go="<?= h($it['code']) ?>">Update <?= h($it['code']) ?></button></div></form>
 <?php else: ?>
 <div class="ph in"><h2><?= $it['kind'] === 'consolidation' ? 'Load' : h($it['kindL']) ?></h2><span class="mono" style="color:var(--muted);font-size:14px"><?= h($it['code']) ?></span></div>
-<div class="ts-fb"><div class="kv"><div><small>Status</small><b><?= h(sl_eSt($it['st'])) ?></b></div><div><small>Weight</small><b><?= h($it['weight']) ?></b></div><div><small>Expected</small><b class="<?= $it['late'] ? 'dn' : '' ?>"><?= h($it['eta']) ?></b></div><div><small><?= $it['kind'] === 'consolidation' ? 'Inside' : 'Customer' ?></small><b><?= h($it['customer']) ?></b></div></div>
+<div class="ts-fb"><div class="kv"><div><small>Status</small><b><?= h($it['kind'] === 'consolidation' && stripos($it['st'], 'consolid') === 0 ? 'Loading' : sl_eSt($it['st'])) ?></b></div><div><small>Weight</small><b><?= h($it['weight']) ?></b></div><div><small>Expected</small><b class="<?= $it['late'] ? 'dn' : '' ?>"><?= h($it['eta']) ?></b></div><div><small><?= $it['kind'] === 'consolidation' ? 'Inside' : 'Customer' ?></small><b><?= h($it['customer']) ?></b></div></div>
 <div><?php foreach (array_slice($it['actions'], 1) as $a): ?><a class="lr" href="<?= h($a[1]) ?>" data-tb-pane><span class="gi plain"><i class="ic <?= h($a[2]) ?>" aria-hidden="true"></i></span><span class="tx"><b><?= h($a[0]) ?></b></span><i class="ic ic-sm i-right" aria-hidden="true"></i></a><?php endforeach; ?></div></div>
 <div class="foot"><a class="tbtn pri wide" href="<?= h($it['href']) ?>">Open <?= h($it['code']) ?></a></div>
 <?php endif; ?>

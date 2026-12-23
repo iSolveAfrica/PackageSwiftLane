@@ -51,7 +51,7 @@ $checks = ['who' => ['Customer', 'user'], 'weight' => ['Weight', 'gauge'], 'size
 <p class="op-say" aria-live="polite" hidden data-ix-loading>Looking for a pre-alert<?= $d['ai'] ? ' and reading the items' : '' ?>…</p>
 <p class="op-say" hidden data-ix-msg></p>
 <div hidden data-ix-match></div>
-<button type="button" class="op-cam" data-e-scan="#ix-track" data-e-scan-go="[data-ix-lookup]"><span class="mx-vf" aria-hidden="true"><i></i><i></i><i></i><i></i><em></em></span><b>Scan the store barcode</b><small>Tap for the camera, or use a hand scanner</small></button>
+<button type="button" class="op-cam" data-e-scan="#ix-track" data-e-scan-go="[data-ix-lookup]"><span class="mx-vf" aria-hidden="true"><i></i><i></i><i></i><i></i><em></em></span><b>Scan the store barcode</b><small>Camera or hand scanner</small></button>
 <div class="op-det" hidden data-ix-details>
 <div class="rowx"><b data-ix-conf style="flex:1;font-size:17px;font-weight:600">Check and edit</b><button type="button" class="tbtn" data-ix-new>Clear</button></div>
 <div class="op-two2"><label class="fld"><span>Find the customer</span><span class="op-ff"><input data-ix-cq placeholder="Locker, name or phone" autocomplete="off" enterkeyhint="search"><button type="button" class="tbtn" data-ix-cfind>Find</button></span></label><label class="fld"><span>Customer</span><select name="sender_id" data-ix-cust required><option value="">Find a customer first</option></select></label></div>

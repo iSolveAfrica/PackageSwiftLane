@@ -6,7 +6,7 @@ $p = $d;
 $ptab = is_string($_GET['tab'] ?? null) ? $_GET['tab'] : 'overview';
 $puser = false;
 $mine = !empty($d['self']);
-$more = mg_more([$mine ? ['icon' => 'shield', 'label' => 'Password and sign-in', 'href' => sl_route('AccountSecurity')] : null, $mine ? ['icon' => 'calendar', 'label' => 'My HR', 'href' => 'my_hr.php'] : null, $d['canHr'] ? ['icon' => 'users', 'label' => 'Open in HR', 'href' => 'hrm.php?view=employees'] : null,
+$more = mg_more([$mine ? ['icon' => 'shield', 'label' => 'Password and sign-in', 'href' => sl_route('AccountSecurity')] : null, $mine ? ['icon' => 'calendar', 'label' => 'My HR', 'href' => 'my_hr.php'] : null, $d['canHr'] ? ['icon' => 'users', 'label' => 'Open in HR', 'href' => 'hrm.php?view=employees&sel=' . (int) $d['id']] : null,
     ['icon' => 'clock', 'label' => 'Attendance', 'href' => sl_route('Attendance') . ($mine ? '?view=me' : '?view=daily&staff=' . (int) $d['id'])]]);
 ?>
 <?= mg_css() . sl_phoneChartCss() ?>

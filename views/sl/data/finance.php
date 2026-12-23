@@ -90,6 +90,7 @@ function sl_paymentsData($user, $core): array
     $range = (string) ($_GET['range'] ?? '30d');
     [$from, $rangeLabel, $days] = sl_finRange($range);
     $u = sl_finPaymentsSql();
+    if (sl_userIs('client')) $u = "(SELECT z.* FROM $u z WHERE z.sender_id = " . (int) $_SESSION['userid'] . ')'; // totals too, not only the list
     $d['ranges'] = array_map(fn($r) => ['f' => $r[0], 'label' => $r[1], 'cls' => $r[0] === $range ? 'on' : ''], [['today', 'Today'], ['7d', '7d'], ['30d', '30d'], ['90d', '90d']]);
     $d['rangeLabel'] = $rangeLabel;
 
@@ -166,7 +167,7 @@ function sl_paymentsData($user, $core): array
     }
     $sender = sl_userIs('client') ? ' AND x.sender_id = ' . (int) $_SESSION['userid'] : '';
     $count = (int) sl_scalar("SELECT COUNT(*) FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE $where $sender", $binds);
-    $rows = sl_rows("SELECT x.*, u.fname, u.lname, u.locker FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE $where $sender ORDER BY x.at DESC LIMIT " . (($page - 1) * $per) . ", $per", $binds);
+    $rows = sl_rows("SELECT x.*, u.fname, u.lname, u.locker FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE $where $sender ORDER BY x.at DESC, x.ref DESC LIMIT " . (($page - 1) * $per) . ", $per", $binds);
     $list = [];
     foreach ($rows as $r) {
         [$st, $cls] = sl_finStatus($r->src, $r->status, (float) $r->refunded);
@@ -190,7 +191,7 @@ function sl_paymentsData($user, $core): array
             $d['settlements'][] = ['date' => sl_date($r->d), 'from' => ucfirst($r->mode) . ' → Bank', 'gross' => sl_money(sl_finGhsToUsd($r->gross, $r->rate)), 'fees' => sl_money(sl_finGhsToUsd($r->fees, $r->rate)), 'net' => sl_money(sl_finGhsToUsd((float) $r->gross - (float) $r->fees, $r->rate)), 'st' => (int) $r->unpaid ? 'On the way' : 'Settled', 'cls' => (int) $r->unpaid ? 'onway' : 'paid'];
         }
     }
-    $failed = sl_rows("SELECT x.*, u.fname, u.lname, u.id AS uid FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE x.status IN ('failed','abandoned','wrong_currency','amount_mismatch') ORDER BY x.at DESC LIMIT 5");
+    $failed = sl_rows("SELECT x.*, u.fname, u.lname, u.id AS uid FROM $u x LEFT JOIN cdb_users u ON u.id = x.sender_id WHERE x.status IN ('failed','abandoned','wrong_currency','amount_mismatch') ORDER BY x.at DESC, x.ref DESC LIMIT 5");
     $d['failed'] = array_map(fn($r) => ['name' => trim(($r->fname ?? '') . ' ' . ($r->lname ?? '')) ?: 'Customer', 'amt' => sl_money($r->usd), 'why' => function_exists('cdp_fsStatusMeta') ? cdp_fsStatusMeta((string) $r->status)['hint'] : ucfirst((string) $r->status), 'href' => sl_route('ComposeMessage', ['to' => (int) $r->uid])], $failed);
     $d['failedTotal'] = sl_money($tot->failed);
     $d['canRecord'] = $user->cdp_hasPermission(['fs_record_payment', 'manage_account_payments', 'verify_payments']);

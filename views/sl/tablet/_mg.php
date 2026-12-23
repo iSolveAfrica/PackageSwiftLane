@@ -6,6 +6,12 @@ if (!function_exists('mg_css')) {
         return '<link rel="stylesheet" href="' . h(cdp_asset('assets/swiftlane/pwa/tablet/manage.css')) . '">';
     }
 
+    /** The bar of a screen whose figures and buttons follow the filter: it is renewed together with the list. */
+    function mg_top(string ...$bar): string
+    {
+        return '<div class="mg-tp" data-tb-part="top">' . sl_tabletTop(...$bar) . '</div>';
+    }
+
     /**
      * One row: icon (or initials when $o['ini'] is set), title, small line and what stands on the right.
      * $o: href, attrs (trusted), tone (plain|blue|green|red), pill [word, class], right (trusted), on, wrap, ini, mono.

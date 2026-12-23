@@ -10,6 +10,15 @@ if (!function_exists('ca_open')) {
         return $url !== '' && sl_phoneMayOpen($url) ? $url : '';
     }
 
+    /** False when a customer, parcel or package belongs to a branch this person does not see: their page would answer "not found". */
+    function ca_sees(string $type, int $id): bool
+    {
+        $of = ['customer' => ['cdb_users', 'agency_id', 'id'], 'shipment' => ['cdb_add_order', 'agency', 'order_id'], 'pickup' => ['cdb_add_order', 'agency', 'order_id'], 'package' => ['cdb_customers_packages', 'agency', 'order_id']][$type] ?? null;
+        $ctx = $of && function_exists('cdp_getAgencyContext') ? cdp_getAgencyContext() : [];
+        if (empty($ctx['is_restricted'])) return true;
+        return (int) sl_scalar("SELECT {$of[1]} FROM {$of[0]} WHERE {$of[2]} = :i", [':i' => $id], 0) === (int) ($ctx['agency_id'] ?? 0);
+    }
+
     /** Chips that change a list: [[value, label, count or '']], links to ?$param=value. $drop: query names that start again. */
     function ca_chips(array $chips, string $param, string $now, string $label, array $drop = [], string $first = ''): string
     {
@@ -59,6 +68,34 @@ if (!function_exists('ca_open')) {
         if (strpos($t, 'Overdue ') === 0) $t = preg_replace('/^(\d+ (?:h|d|min)).*/', '$1', substr($t, 8)) . ' late';
         elseif (substr($t, -5) === ' left') $t = preg_replace('/^(\d+ h) 0 min/', '$1', $t);
         return [$t === '—' ? '' : $t, ['bad' => 'dn', 'warn' => 'wn'][$left[1]] ?? ''];
+    }
+
+    /** Clock of a ticket that counts now, given its two clocks: the first reply until somebody replied, then the solution. */
+    function ca_clock(array $first, array $resolve): array
+    {
+        return ($first['met_at'] ?? '') === '' && ($first['due'] ?? '') !== '' ? $first : $resolve;
+    }
+
+    /** Where a message came in, in short words. */
+    function ca_channel(string $key): string
+    {
+        return ['email' => 'Email', 'chat' => 'Web chat', 'portal' => 'Help form'][$key] ?? cdp_csChannels()[$key] ?? ucfirst($key);
+    }
+
+    /** Names of customers whose ticket came without one: [id => name]. */
+    function ca_names(array $rows): array
+    {
+        $ids = array_unique(array_filter(array_map(fn($r) => $r['customer'] === 'No account' ? (int) $r['customer_id'] : 0, $rows)));
+        $o = [];
+        if ($ids) foreach (sl_rows("SELECT id, TRIM(CONCAT_WS(' ', fname, lname)) AS n FROM cdb_users WHERE id IN (" . implode(',', $ids) . ')') as $r) if ($r->n !== '') $o[(int) $r->id] = $r->n;
+        return $o;
+    }
+
+    /** "14:05", "23 Dec, 14:05" or "23 Dec 2025" from a time in the database or one a helper wrote out. */
+    function ca_when($at): string
+    {
+        $x = strtotime((string) $at);
+        return !$x ? (string) $at : date(date('Y-m-d', $x) === date('Y-m-d') ? 'H:i' : (date('Y', $x) === date('Y') ? 'j M, H:i' : 'j M Y'), $x);
     }
 }
 ?>

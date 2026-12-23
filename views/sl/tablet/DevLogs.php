@@ -15,7 +15,7 @@ foreach ([['All', []], ['Errors', ['level' => 'ERROR']], ['Warnings', ['level' =
 $cls = ['e' => 'e', 'w' => 'w', 'i' => ''];
 $say = ['e' => ['Error', 'overdue'], 'w' => ['Warning', 'pending'], 'i' => ['Information', 'plain']];
 $rows = array_slice($d['rows'], 0, 200);
-$s = $d['sel'];
+$s = empty($d['selMissing']) ? $d['sel'] : null; // a line that left the list is not replaced by another one
 $json = $s ? (string) json_encode(array_filter(['time' => $s['ts'], 'level' => strtolower($s['level']), 'source' => $s['srcLabel'], 'service' => $s['service'], 'message' => $s['message'], 'detail' => $s['detail']], fn($v) => $v !== null && $v !== ''), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) : '';
 $raw = $s ? ((string) ($s['raw'] ?? '') ?: $json) : '';
 $facts = $s ? array_filter(is_array($s['detail']) ? $s['detail'] : ['detail' => $s['detail']], fn($v) => $v !== null && $v !== '' && $v !== []) : [];
@@ -40,7 +40,7 @@ foreach ($d['saved'] as $v) if ($v['n']) $more[] = ['icon' => 'filter', 'label' 
 <?php if (!$rows): ?><div class="none"><i class="ic i-file" aria-hidden="true"></i><b>No line here</b><span>Try a longer period</span></div><?php endif; ?>
 </div><?php if ($d['total'] > count($rows)): ?><div class="tb-pg"><span>Newest <?= count($rows) ?> of <?= sl_num((int) $d['total']) ?></span></div><?php endif; ?></section>
 <section class="pn scr dv-d" aria-label="Chosen line" data-tb-part="detail">
-<?php if (!$s): ?><div class="none"><i class="ic i-file" aria-hidden="true"></i><b>No line chosen</b></div>
+<?php if (!$s): ?><div class="none"><i class="ic i-file" aria-hidden="true"></i><b><?= empty($d['selMissing']) ? 'No line chosen' : 'That line is no longer in this list' ?></b></div>
 <?php else: [$w, $c] = $say[$s['lc']] ?? $say['i']; ?>
 <button type="button" class="tbtn tb-up" data-tb-list><i class="ic i-left" aria-hidden="true"></i>All lines</button>
 <header><div><h2><?= h($s['message']) ?></h2><small><?= h($s['srcLabel']) ?> · <?= h(sl_date($s['ts'], 'j M H:i:s')) ?></small></div><span class="sl-pill <?= $c ?>"><?= $w ?></span></header>

@@ -90,7 +90,7 @@ $tabs = array_filter([['Shipments', 'New'], ['Delivered', 'Delivered'], ['Pre-al
 </section>
 <section class="g">
 <?php if ($cell): ?><article class="pn s7 clip"><div class="ph in"><h2>This month</h2></div><table class="tbl"><thead><tr><th><?= h('1 to ' . date('j F')) ?></th><?php foreach ($cell as $k => $x): ?><th class="n"><?= $k ?></th><?php endforeach; ?><?php if (count($cell) > 1): ?><th class="n">Both</th><?php endif; ?></tr></thead><tbody>
-<?php foreach (['Registered', 'Delivered', 'Not paid'] as $i => $l): ?><tr><td><?= $l ?></td><?php foreach ($cell as $x): ?><td class="n"><?= sl_num($x[$i]) ?></td><?php endforeach; ?><?php if (count($cell) > 1): ?><td class="n<?= $i === 2 ? ' wn' : '' ?>"><b style="font-weight:600"><?= sl_num(array_sum(array_column($cell, $i))) ?></b></td><?php endif; ?></tr><?php endforeach; ?></tbody></table></article><?php endif; ?>
+<?php foreach (cdp_financeEnabled() ? ['Registered', 'Delivered', 'Not paid'] : ['Registered', 'Delivered'] as $i => $l): ?><tr><td><?= $l ?></td><?php foreach ($cell as $x): ?><td class="n"><?= sl_num($x[$i]) ?></td><?php endforeach; ?><?php if (count($cell) > 1): ?><td class="n<?= $i === 2 ? ' wn' : '' ?>"><b style="font-weight:600"><?= sl_num(array_sum(array_column($cell, $i))) ?></b></td><?php endif; ?></tr><?php endforeach; ?></tbody></table></article><?php endif; ?>
 <?php if ($d['tiles']): ?><nav class="til c3 <?= $cell ? 's5' : '' ?> ts-til" aria-label="Open"><?php foreach (array_slice($d['tiles'], 0, 6) as $i => $t): ?><a href="<?= h($t[0]) ?>"><span class="gi<?= $i > 1 ? ' plain' : ($i ? ' blue' : '') ?>"><i class="ic i-<?= h($t[1]) ?>" aria-hidden="true"></i></span><?= h($t[2]) ?></a><?php endforeach; ?></nav><?php endif; ?>
 </section>
 </main>

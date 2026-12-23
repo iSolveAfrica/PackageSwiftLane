@@ -73,7 +73,7 @@ else: ?>
 <?php if ($d['members']): ?><div class="mg-c mg-ppl"><?php foreach ($d['members'] as $m): $t = ($m['branch'] !== '—' ? $m['branch'] . ' · ' : '') . 'seen ' . lcfirst($m['seen']); ?><?= $mayPerson($m) ? mg_row('', $m['name'], $t, ['ini' => $m['ini'], 'button' => 1, 'attrs' => 'data-sheet="pm-person" aria-haspopup="dialog" data-pm-person="' . (int) $m['id'] . '" data-name="' . h($m['name']) . '"', 'right' => '<i class="ic ic-sm i-right mg-go" aria-hidden="true"></i>']) : mg_row('', $m['name'], $t, ['ini' => $m['ini']]) ?><?php endforeach; ?></div>
 <?php if ($role['members'] > count($d['members'])): ?><a class="lk-all" href="<?= h(sl_route('StaffRoles', ['role' => $role['id']])) ?>">See all <?= (int) $role['members'] ?></a><?php endif; ?>
 <?php $sheetPerson(); else: echo mg_none('users', 'Nobody has this role'); endif; ?>
-<?php elseif ($d['log']): ?><div class="mg-flat"><?php foreach ($d['log'] as $l) echo mg_row('', $l['what'], $l['who'], ['ini' => $l['ini'], 'wrap' => 1, 'right' => '<span class="rt">' . h($l['at']) . '</span>']); ?></div>
+<?php elseif ($d['log']): ?><div class="mg-flat"><?php foreach ($d['log'] as $l) echo mg_row('', ucfirst((string) $l['what']), $l['who'], ['ini' => $l['ini'], 'wrap' => 1, 'right' => '<span class="rt">' . h($l['at']) . '</span>']); ?></div>
 <?php else: echo mg_none('clock', 'No changes yet'); endif; ?>
 </div></section>
 <?php endif; ?>

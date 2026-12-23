@@ -3,7 +3,7 @@
 $slPhoneBody = ob_get_clean();
 // A running promo for customers: the big card on the home screen, the ribbon on every other screen,
 // at the top of the screen's content (views/sl/inc/promo.php).
-if (function_exists('sl_userIs') && sl_userIs('client')) {
+if (function_exists('sl_userIs') && sl_userIs('client') && !sl_isPane()) {
     require_once CDP_ROOT . '/views/sl/inc/promo.php';
     ob_start();
     if (($slPhoneView ?? '') === 'ClientDashboard') sl_promoHero(['ship' => !empty($GLOBALS['user']) && $GLOBALS['user']->cdp_hasPermission('courier_add_client') ? 'courier_add_client.php' : '']);
@@ -36,12 +36,14 @@ if ($slIsClient && !sl_isPane() && $slNav !== 'none' && sl_self() !== 'support.p
 // "Offline" strip: shown by dataJs/sl/phone/v2.js only while the phone has no connection.
 $slNet = $slSignedIn ? '<div class="v2-net" role="status"><i class="ic ic-sm i-cloud" aria-hidden="true"></i><a href="sync.php">No connection. Showing what was last loaded</a><button type="button" data-v2-retry><b>Try again</b></button></div>' : '';
 if ($slNet !== '') $slPhoneBody = preg_replace('/(<main\b)/', str_replace(['\\', '$'], ['\\\\', '\\$'], $slNet) . '$1', $slPhoneBody, 1);
+// viewing the app as another person: always say so, with the way back
+$slAs = !empty($_SESSION['imp_original_username']) && !sl_isPane() ? '<div class="mx-ban warn v2-as" role="status"><i class="ic ic-sm i-eye" aria-hidden="true"></i><span>Viewing as <b>' . h(sl_phoneMe()['name']) . '</b></span><a href="view_as.php?stop=1">Exit</a></div>' : '';
 $slMoreAi = $slPhoneAi && isset($GLOBALS['slPhoneMore']);
 $slPane = sl_isPane();
 $slBar = $slNav === 'none' || $slPane ? '' : ($slTab ? sl_tabletRail($slNav, (string) $slPhone['tab'], $slPhoneAi) : sl_phoneNav($slNav, (string) $slPhone['tab']));
 if ($slTab) $slCls .= $slPane ? ' tpane' : ' tb' . (!empty($GLOBALS['slTabletScreen']) ? ' tn' : ' tf') . ($slBar === '' ? ' solo' : '');
 ?>
-<div class="<?= h($slCls) ?>" id="sl-app"<?= $slNav === 'dev' ? ' data-force-dark' : '' ?>><script>(function(e,d){try{if(d.classList.contains('sl-dark'))e.classList.add('dk');var g=function(k){return localStorage.getItem('sl-pf-'+k)},t=g('ts');if(/^(130|160|200)$/.test(t||''))e.className+=' tsx ts'+t;if(g('mo')==='off')e.classList.add('mo-off');if(g('gl')==='on')e.classList.add('glare')}catch(x){}<?= $slTab && !$slPane ? "var w=innerWidth;e.classList.add(w>=1024?'ls':'pt');if(w>=1024&&w<1340)e.classList.add('md');if(w<760)e.classList.add('sm');" : '' ?>})(document.getElementById('sl-app'),document.documentElement)</script><?= $slTab && !$slPane ? $slBar . '<div class="tm">' . $slPhoneBody . '</div>' : $slPhoneBody . $slBar ?><?= sl_phoneSheetsHtml($slMoreAi) ?></div>
+<div class="<?= h($slCls) ?>" id="sl-app"<?= $slNav === 'dev' ? ' data-force-dark' : '' ?>><?= $slAs ?><script>(function(e,d){try{if(d.classList.contains('sl-dark'))e.classList.add('dk');var g=function(k){return localStorage.getItem('sl-pf-'+k)},t=g('ts');if(/^(130|160|200)$/.test(t||''))e.className+=' tsx ts'+t;if(g('mo')==='off')e.classList.add('mo-off');if(g('gl')==='on')e.classList.add('glare')}catch(x){}<?= $slTab && !$slPane ? "var w=innerWidth;e.classList.add(w>=1024?'ls':'pt');if(w>=1024&&w<1340)e.classList.add('md');if(w<760)e.classList.add('sm');" : '' ?>})(document.getElementById('sl-app'),document.documentElement)</script><?= $slTab && !$slPane ? $slBar . '<div class="tm">' . $slPhoneBody . '</div>' : $slPhoneBody . $slBar ?><?= sl_phoneSheetsHtml($slMoreAi) ?></div>
 <?php if (!sl_isPane()) include CDP_ROOT . '/views/sl/inc/app_install.php'; ?>
 <?php
 if ($slPhoneAi || $slPhoneKing): ?><link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ai.css')) ?>"><?php endif;

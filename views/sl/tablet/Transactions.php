@@ -54,7 +54,7 @@ if ($check) {
 <?php if ($check): ?><?= sl_tmCheckRows($items, $sel) ?><?php if (!$items): ?><div class="none"><i class="ic i-check" aria-hidden="true"></i><b>Every payment is checked</b></div><?php endif; ?>
 <?php else: foreach ($d['rows'] as $r): $key = $r['src'] . ':' . $r['ref']; $on = $key === $sel; ?>
 <a class="lr<?= $on ? ' on' : '' ?>"<?= $on ? ' aria-current="true"' : '' ?> href="<?= h(sl_url(['sel' => $key])) ?>" data-tb-swap><span class="gi plain"><i class="ic i-<?= $r['neg'] ? 'reply' : $icon($r['method']) ?>" aria-hidden="true"></i></span><span class="tx"><b><?= h($r['name']) ?></b><small><?= h($r['method'] . ' · ' . $r['at']) ?></small></span><span class="rt"><b><?= h($r['amt']) ?></b><span class="<?= $r['pill'] === 'ok' ? 'up' : ($r['pill'] === 'bad' ? 'dn' : 'wn') ?>"><?= h($r['word'] ?: $r['st']) ?></span></span></a>
-<?php endforeach; if (!$d['rows']): ?><div class="none"><i class="ic i-activity" aria-hidden="true"></i><b><?= $d['q'] !== '' ? 'Nothing matches' : 'No payment in ' . h(strtolower($d['rangeLabel'])) ?></b></div><?php endif; endif; ?>
+<?php endforeach; if (!$d['rows']): ?><div class="none"><i class="ic i-activity" aria-hidden="true"></i><b><?= $d['q'] !== '' ? 'Nothing matches' : 'No payment ' . h(($rl = strtolower($d['rangeLabel'])) === 'today' ? 'today' : 'in the ' . $rl) ?></b></div><?php endif; endif; ?>
 </div>
 <?= $check ? '' : sl_tabletPager((int) $d['count'], (int) $d['per'], (int) $d['page']) ?>
 </section>

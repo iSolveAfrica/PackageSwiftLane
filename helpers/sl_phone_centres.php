@@ -20,10 +20,10 @@ function slpc_spark(array $vals): string
 }
 
 /** Bar chart body (.mx-bc): $vals and $labels of the same length; the last bar is lit. */
-function slpc_bars(array $vals, array $labels): string
+function slpc_bars(array $vals, array $labels, array $long = []): string
 {
     require_once CDP_ROOT . '/views/sl/phone/_charts.php';
-    return sl_phoneSquareRow('Figures', $vals, $labels, ['last' => false, 'note' => 'In all']);
+    return sl_phoneSquareRow('Figures', $vals, $labels, ['last' => false, 'note' => 'In ' . count($vals) . ' days'] + ($long ? ['xl' => $long] : []));
 }
 
 /**

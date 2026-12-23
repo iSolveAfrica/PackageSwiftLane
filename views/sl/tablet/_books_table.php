@@ -12,8 +12,8 @@ if (!function_exists('sl_tmTable')) {
         foreach ($heads as $x) $o .= '<th' . ($num[$x] ? ' class="n"' : '') . '>' . h(ucfirst(str_replace('_', ' ', (string) $x))) . '</th>';
         $o .= '</tr></thead><tbody>';
         foreach (array_slice($rows, 0, $max) as $r) {
-            $o .= '<tr' . (preg_match('/^(total|net|gross)/i', trim((string) reset($r))) ? ' class="sum"' : '') . '>';
-            foreach ($heads as $x) { $y = (string) ($r[$x] ?? ''); if (preg_match('/^\d{4}-\d{2}-\d{2}/', $y)) $y = sl_date($y, 'j M Y'); $y = preg_replace('/^GH₵ -/u', '−GH₵', $y); $y = str_replace('GH₵ ', 'GH₵', $y); $o .= '<td' . ($num[$x] ? ' class="n"' : '') . '>' . h($y) . '</td>'; }
+            $o .= '<tr' . (preg_match('/^(total|net|gross)/i', trim((string) (array_values(array_filter($r, fn($y) => trim((string) $y) !== ''))[0] ?? ''))) ? ' class="sum"' : '') . '>';
+            foreach ($heads as $x) { $y = (string) ($r[$x] ?? ''); if (preg_match('/^\d{4}-\d{2}-\d{2}/', $y)) $y = sl_date($y, 'j M Y'); $y = preg_replace('/^GH₵ -/u', '−GH₵', $y); $y = str_replace('GH₵ ', 'GH₵', $y); if (preg_match('/^[a-z][a-z ]+$/', $y)) $y = ucfirst($y); $o .= '<td' . ($num[$x] ? ' class="n"' : '') . '>' . h($y) . '</td>'; }
             $o .= '</tr>';
         }
         return $o . '</tbody></table></div>' . (count($rows) > $max ? '<p class="tm-m" style="padding:12px 20px">The first ' . $max . ' of ' . sl_num(count($rows)) . ' lines</p>' : '');

@@ -547,7 +547,7 @@ body.mx-page .tb .so-w{padding:18px;height:100%}
 body.mx-page .tb .so-w .so-p{flex:1;padding:36px}
 body.mx-page .tb .so-w .so-wt{max-width:52%}
 body.mx-page .tb.pt .so-w .so-wt{max-width:none;margin-top:auto;margin-bottom:28px}
-body.mx-page .tb .so-w .mx-hl{font-size:66px;max-width:12ch}
+body.mx-page .tb .so-w .mx-hl{font-size:66px;max-width:15ch;text-wrap:balance}
 body.mx-page .tb.md .so-w .mx-hl{font-size:46px;max-width:11ch}
 body.mx-page .tb.pt .so-w .mx-hl{font-size:56px;max-width:16ch}
 body.mx-page .tb .so-w .so-wc{position:absolute;right:28px;bottom:28px;width:min(440px,42%);background:var(--card);color:var(--ink);border-radius:28px;padding:34px;display:flex;flex-direction:column;gap:20px}
@@ -652,3 +652,13 @@ body.mx-page .tb .rx-f .fg>div{flex:1 1 auto;min-width:0}
 body.mx-page .tb .rx-f .fg b{white-space:nowrap}
 body.mx-page .tb .rx-cm1 .leaflet-control-container,body.mx-page .tb .rx-cm1 [class*=full]{display:none}
 @media (orientation:portrait) and (max-width:800px){body.mx-page .tb .rx-ft .tbtn .ic+*{min-width:0}body.mx-page .tb .rx-ft .rx-go .ic{display:none}body.mx-page .tb .rx-ft{gap:8px}}
+body.mx-page .tb .so-p .mx-hl{text-wrap:balance}
+body.mx-page .tb .so-nf{flex:1;min-height:0;display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+body.mx-page .tb.pt .so-nf{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.1fr) minmax(0,1fr)}
+body.mx-page .tb .so-nf .so-no h1{font-size:34px;overflow-wrap:anywhere}
+body.mx-page .tb .so-k{padding-bottom:0}
+body.mx-page .tb .so-k .so-ta{position:sticky;bottom:0;background:var(--card);padding:14px 0 18px}
+/* small tablets: the three facts of the next job stay whole */
+body.mx-page .tb:is(.md,.sm,.pt) .rx-ch>span{padding:9px 10px}
+body.mx-page .tb:is(.md,.sm,.pt) .rx-ch b{font-size:15px;white-space:normal;overflow-wrap:anywhere}
+body.mx-page .tb .rx-bd .kv b{overflow-wrap:anywhere}

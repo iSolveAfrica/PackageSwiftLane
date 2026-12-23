@@ -109,6 +109,13 @@ if (!function_exists('rx_ic')) {
         return $out;
     }
 
+    /** Open stops as on Today and Jobs: deliveries to the door count as well, not only the parcels of the office. */
+    function rx_open(): int
+    {
+        global $user, $core;
+        return count(array_filter(rx_stops(ro_data($user, $core)), fn($s) => in_array($s['grp'], ['route', 'way', 'start'], true)));
+    }
+
     function rx_find(array $stops, string $key): ?array
     {
         foreach ($stops as $s) if ($s['key'] === $key) return $s;

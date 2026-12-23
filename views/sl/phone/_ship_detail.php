@@ -12,7 +12,7 @@ $pct = (int) round(($d['step'] - 1) / max(1, $steps - 1) * 100);
 $items = implode(', ', array_map(fn($i) => ($i['qty'] > 1 ? $i['qty'] . '× ' : '') . $i['desc'], $d['items']));
 $declared = (float) ($d['ch']['declared'] ?? 0);
 $insured = array_sum(array_map(fn($c) => $c['l'] === 'Insurance' ? $c['v'] : 0, $d['ch']['charges'] ?? []));
-$canHand = $user->cdp_hasPermission(['view_warehouse_delivery', 'warehouse_deliver_package']) && !$done;
+$canHand = $user->cdp_hasPermission(['view_warehouse_delivery', 'warehouse_deliver_package']) && !$done && !in_array((int) $d['statusId'], [12, 21], true); // not a refused or cancelled one
 $hand = sl_route('HandOut', ['customer' => $d['sender']['id']]);
 $link = function_exists('dl_parcelLink') ? dl_parcelLink('air', $id) : null;
 $track = sl_route('ShipmentTracking', ['id' => $id]);

@@ -17,7 +17,7 @@ $showing = count($o['order']) - count($o['hide']);
 <div class="ca-lo" data-lo-list<?= $canEdit ? '' : ' data-lo-ro' ?> id="rs-list"><?php foreach ($o['order'] as $k) {
     [$t, $sub] = $cat['blocks'][$k];
     $f = '';
-    foreach ($byBlock[$k] ?? [] as $fk => $fl) $f .= '<label><input type="checkbox" data-rs-field="' . h($fk) . '"' . (!empty($o['fields'][$fk]) ? ' checked' : '') . $dis . '>' . h($fl) . '</label>';
+    foreach ($byBlock[$k] ?? [] as $fk => $fl) $f .= '<label><input type="checkbox" data-rs-field="' . h($fk) . '"' . (!empty($o['fields'][$fk]) ? ' checked' : '') . $dis . '>' . h(ucfirst(str_replace('tracking #', 'tracking number', $fl))) . '</label>';
     echo $stRow($k, $t, $sub, empty($o['hide'][$k]), $f !== '' ? '<span class="nd-fl">' . $f . '</span>' : '', 'data-rs-show', $canEdit);
 } ?></div></section>
 <section class="ca-pv" aria-label="The receipt"><div class="ca-rc"><iframe id="rs-frame" src="<?= h($d['src']) ?>" title="The receipt as it prints"></iframe></div></section>

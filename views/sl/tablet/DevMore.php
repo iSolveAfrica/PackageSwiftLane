@@ -5,12 +5,13 @@ require_once CDP_ROOT . '/views/sl/data/dev_phone_more.php';
 require_once __DIR__ . '/_dev.php';
 $slPhone['nav'] = 'dev';
 $slPhone['tab'] = 'Tools';
-$rail = array_diff(array_column(sl_tabletDevPlaces(), 2), ['dev_more.php']);
+$rail = array_merge(array_diff(array_column(sl_tabletDevPlaces(), 2), ['dev_more.php']), ['dev_traces.php', 'dev_performance.php', 'dev_release.php', 'dev_infrastructure.php', 'ai_center.php', 'iso_readiness.php', 'security_center.php', 'module_controller.php']); // pages with their own tablet screen open whole
 $shield = sl_phDevCan('overview');
 $sh = $shield ? sl_phdShieldData($user, $core) : null;
 $here = $other = [];
 foreach ($d['groups'] as $g => $rows) foreach ($rows as $r) {
     if ($r['href'] === 'dev_console.php') continue;
+    foreach (['t', 's'] as $f) $r[$f] = preg_replace('/\bAI\b/', cdp_kingName(), (string) $r[$f]);
     if (in_array($r['href'], $rail, true)) $other[] = $r; else $here[$g][] = $r;
 }
 $score = $sh && $sh['chk'] ? (int) floor($sh['pass'] / count($sh['chk']) * 100) : null;

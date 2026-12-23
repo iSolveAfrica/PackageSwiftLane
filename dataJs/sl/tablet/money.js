@@ -13,7 +13,8 @@
     out.className = 'tbl';
     var tr = document.createElement('tr'), right = heads.map(function (h, i) { return rows.slice(0, 20).every(function (r) { return !r.cells[i] || !clean(r.cells[i].textContent) || isNum(clean(r.cells[i].textContent)); }) && rows.slice(0, 20).some(function (r) { return r.cells[i] && isNum(clean(r.cells[i].textContent)); }); });
     /* a column nobody filled in only takes room */
-    var full = heads.map(function (h, i) { return rows.slice(0, max).some(function (r) { return r.cells[i] && !/^(N\/A|-)?$/.test(clean(r.cells[i].textContent)); }); });
+    var full = heads.map(function (h, i) { return h !== '' && rows.slice(0, max).some(function (r) { return r.cells[i] && !/^(N\/A|-)?$/.test(clean(r.cells[i].textContent)); }); });
+    if (box.hasAttribute('data-tm-plain')) heads.forEach(function (h, i) { if (/total|discount|insurance|tax|tariff|price|amount|value|balance|duties|paid|fee|cost|charge/i.test(h)) full[i] = false; });
     heads.forEach(function (h, i) { if (!full[i]) return; var th = document.createElement('th'); th.textContent = h; if (right[i]) th.className = 'n'; tr.appendChild(th); });
     out.appendChild(document.createElement('thead')).appendChild(tr);
     var body = out.appendChild(document.createElement('tbody'));
@@ -37,6 +38,13 @@
     rows.slice(0, max).forEach(function (r) { line(r); });
     [].forEach.call(t.querySelectorAll('tfoot tr'), function (r) { line(r, true); });
     box.textContent = '';
+    /* the biggest customer of the period stands above their parcels */
+    var who = doc.querySelector('.card-title');
+    if (who) {
+      var say = [].map.call(doc.querySelectorAll('.card-subtitle'), function (x) { return clean(x.textContent); }).filter(Boolean).join(', '), top = document.createElement('div');
+      top.className = 'lr still tm-who'; top.innerHTML = '<span class="gi"><i class="ic i-star" aria-hidden="true"></i></span><span class="tx"><b></b><small></small></span>';
+      top.querySelector('b').textContent = clean(who.textContent); top.querySelector('small').textContent = say; box.appendChild(top);
+    }
     var wrap = document.createElement('div'); wrap.className = 'tm-tw'; wrap.appendChild(out); box.appendChild(wrap);
     if (rows.length > max) { var p = document.createElement('p'); p.className = 'tm-m tm-rest'; p.textContent = 'The first ' + max + ' of ' + rows.length.toLocaleString() + '. Download the report for the rest.'; box.appendChild(p); }
   }
@@ -47,6 +55,18 @@
     fetch(box.getAttribute('data-tm-report'), { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) { if (me === run) draw(box, t); }).catch(function () { if (me === run) none(box, 'alert', 'The report did not load'); });
   }
   document.addEventListener('tb:swap', reports); reports();
+
+  /* find a report by a word; the word stays while another report is opened */
+  var word = '';
+  function find() {
+    var i = document.querySelector('[data-tm-find]'), hit = 0; if (!i) return;
+    if (i.value !== word) i.value = word;
+    var w = word.trim().toLowerCase(), list = i.closest('section');
+    list.querySelectorAll('.rows>.lr').forEach(function (r) { var on = !w || r.textContent.toLowerCase().indexOf(w) >= 0; r.hidden = !on; if (on) hit++; });
+    list.querySelector('[data-tm-none]').hidden = hit > 0 || !w;
+  }
+  document.addEventListener('input', function (e) { if (e.target.matches('[data-tm-find]')) { word = e.target.value; find(); } });
+  document.addEventListener('tb:swap', find);
 
   /* invoice: the note is on the paper while it is typed; Mr. GEE writes a draft */
   document.addEventListener('input', function (e) { if (!e.target.matches('[data-ib-note]')) return; var p = document.querySelector('[data-ib-show]'); if (p) p.textContent = e.target.value; });

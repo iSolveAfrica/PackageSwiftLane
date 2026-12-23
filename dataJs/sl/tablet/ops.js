@@ -129,6 +129,12 @@
     }).observe(done, { attributes: true, attributeFilter: ['hidden'] });
   })();
 
+  /* a weight typed in pounds goes out in kilos: form[data-op-kg="field"] */
+  document.addEventListener('formdata', function (e) {
+    var n = e.target.getAttribute && e.target.getAttribute('data-op-kg'), v = n && parseFloat(e.formData.get(n));
+    if (v) e.formData.set(n, String(Math.round(v / 2.20462262 * 100) / 100));
+  });
+
   /* a search form with choices in it sends itself */
   document.addEventListener('change', function (e) { var f = (e.target.tagName === 'SELECT' || e.target.type === 'date') && e.target.value && e.target.closest('form[data-op-auto]'); if (f) f.requestSubmit(); });
 

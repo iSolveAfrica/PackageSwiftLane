@@ -5,6 +5,7 @@
  * without money rights: $d carries no amount then, and the invoices to follow up are shown in place of the charts.
  */
 require_once __DIR__ . '/_money.php';
+require_once __DIR__ . '/_pay_check.php';
 require_once CDP_ROOT . '/views/sl/data/pay_verify.php';
 $slPhone['nav'] = 'staff';
 $slPhone['scripts'][] = 'dataJs/sl/phone/charts.js';
@@ -33,11 +34,14 @@ $wait = [];
 if ($go('AccountsReceivable') !== '') {
     $ar = sl_arData($user, $core);
     $late = $ar['buckets'][1]['n'] + $ar['buckets'][2]['n'] + $ar['buckets'][3]['n'];
+    // the same bills as on Owed: air, sea and loads, without cancelled parcels
+    $d['counts'][2] = ['l' => 'Open bills', 'v' => sl_num($ar['n'])];
+    $d['counts'][3] = ['l' => 'Late bills', 'v' => sl_num($late)];
     if ($late) $wait[] = ['hourglass', sl_num($ar['overdueCustomers']) . ($ar['overdueCustomers'] === 1 ? ' customer is late' : ' customers are late'), sl_num($late) . ($late === 1 ? ' bill' : ' bills') . ' past the date' , $go('AccountsReceivable', ['filter' => 'overdue']), 'red'];
 }
 if (sl_pvAllowed($user)) {
     $pv = sl_payVerifyData($user, $core);
-    if ($n = count($pv['rows'])) $wait[] = ['check', sl_num($n) . ($n === 1 ? ' payment to check' : ' payments to check'), $money ? sl_money($pv['sum']) . ' sent as proof' : 'Proof of payment sent', sl_phoneMayOpen(sl_route('Transactions')) ? sl_route('Transactions', ['by' => 'check']) : 'payments_verify.php', ''];
+    if ($n = count(sl_tmCheckItems($pv))) $wait[] = ['check', sl_num($n) . ($n === 1 ? ' payment to check' : ' payments to check'), $pv['rows'] ? ($money ? sl_money($pv['sum']) . ' sent as proof' : 'Proof of payment sent') : 'Paid online, no answer yet', sl_phoneMayOpen(sl_route('Transactions')) ? sl_route('Transactions', ['by' => 'check']) : 'payments_verify.php', ''];
 }
 $books = $money ? sl_tmBanks($user) : [];
 if (!empty($books['unmatched'])) $wait[] = ['link', sl_num($books['unmatched']) . ($books['unmatched'] == 1 ? ' bank line to match' : ' bank lines to match'), (string) ($books['unmatchedBank']['name'] ?? ''), 'accounting_banking.php', ''];

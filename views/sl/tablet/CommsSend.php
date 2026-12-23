@@ -7,7 +7,7 @@ require_once CDP_ROOT . '/helpers/sl_mx.php';
 include __DIR__ . '/_care.php';
 $slPhone['scripts'][] = 'dataJs/sl/phone/na_send.js';
 $camp = !empty($d['canCampaign']);
-$chL = ['whatsapp' => ['whatsapp', 'WhatsApp'], 'sms' => ['message', 'SMS'], 'email' => ['mail', 'Email']];
+$chL = ['whatsapp' => ['whatsapp', 'WhatsApp'], 'sms' => ['sms', 'SMS'], 'email' => ['mail', 'Email']];
 $ch = isset($chL[$d['channel'] ?? '']) ? $d['channel'] : 'whatsapp';
 $group = $camp && $d['mode'] === 'campaign' ? (($d['audience']['base'] ?? '') === 'consolidation' ? 'c:' . $d['audience']['consolidation'] : (string) ($d['audience']['base'] ?? 'all')) : '';
 $start = [];
@@ -32,7 +32,7 @@ foreach ([['inbox', 'Outbox', (string) $d['outboxUrl']], ['bell', 'App message',
 $more[] = ['icon' => 'ext', 'label' => 'Open the full page', 'sub' => 'The computer version', 'href' => sl_url(['view' => 'web'])];
 sl_phoneSheet('more', 'More', implode('', array_map('sl_phoneSheetRow', $more)));
 $co = (string) ($core->site_name ?? '');
-$money = !empty($d['rates']['available']);
+$money = !empty($d['rates']['available']) && cdp_financeEnabled();
 ?>
 <?= sl_tabletTop('Send a message', '', sl_tabletIcon('more', 'More', '', 'data-sheet="more" aria-haspopup="dialog"') . ($camp && ($u = ca_open(sl_route('Campaigns'))) ? '<a class="tbtn" href="' . h($u) . '"><i class="ic i-users" aria-hidden="true"></i>Campaigns<em class="ca-em">' . count($d['campaigns'] ?? []) . '</em></a>' : '')) ?>
 <main class="tc fit"><?php if (empty($d['ready'])): ?><section class="pn"><?= ca_none('alert', 'Messages are not set up here yet') ?></section></main><?php return; endif; ?>

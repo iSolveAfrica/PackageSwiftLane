@@ -11,7 +11,7 @@
   /* Logs: the chosen line shows beside the list (the shared script fills it) */
   var pane = document.querySelector('[data-lc-pane]'), wide = function () { return !document.getElementById('sl-app').classList.contains('sm'); };
   if (pane) {
-    var quiet = false, first = function () { var b = document.querySelector('[data-tb-part="list"] [data-lc-id]'); if (b && wide()) { quiet = true; b.click(); quiet = false; b.blur(); var r = b.closest('.rows'); if (r) r.scrollTop = 0; } };
+    var quiet = false, first = function () { var b = document.querySelector('[data-tb-part="list"] [data-lc-id]'), bar = pane.querySelector('.mg-act'); if (!b || !wide()) { pane.querySelector('.mg-pick').hidden = false; pane.querySelector('.mg-body').hidden = true; if (bar) bar.hidden = true; } if (b && wide()) { quiet = true; b.click(); quiet = false; b.blur(); var r = b.closest('.rows'); if (r) r.scrollTop = 0; } };
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-lc-id]'); if (!b) return;
       document.querySelectorAll('[data-lc-id].on').forEach(function (x) { x.classList.remove('on'); x.removeAttribute('aria-current'); });
@@ -38,7 +38,13 @@
     var dots = box.querySelectorAll('[data-mg-step]'); if (!dots[i]) return;
     dots.forEach(function (b, k) { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', String(k === i)); });
     box.querySelectorAll('[data-mg-card]').forEach(function (c) { c.hidden = +c.getAttribute('data-mg-card') !== i; });
+    ends();
   }
+  function ends() { // no step before the first or after the last
+    var dots = [].slice.call(document.querySelectorAll('[data-mg-step]')), on = dots.findIndex(function (b) { return b.classList.contains('on'); });
+    document.querySelectorAll('[data-mg-go]').forEach(function (g) { var k = on + +g.getAttribute('data-mg-go'); g.disabled = k < 0 || k >= dots.length; });
+  }
+  ends(); document.addEventListener('tb:swap', ends);
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-mg-step]'), g = e.target.closest('[data-mg-go]'), s = e.target.closest('[data-mg-say]'), box = document.querySelector('main');
     if (b) step(+b.getAttribute('data-mg-step'), box);

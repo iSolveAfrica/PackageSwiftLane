@@ -37,25 +37,25 @@ $big = null; // the figure or the days a decision is about
 foreach ($facts as $k => $x) if ($x && in_array($x[0], ['Amount', 'Take-home', 'Days', 'When', 'Hours'], true)) { $big = $x; unset($facts[$k]); break; }
 ?>
 <?= mg_css() ?>
-<?= sl_tabletTop('Approvals', $d['n'] ? pa_n($d['n'], 'request') . ' waiting for you' : 'Nothing is waiting for you', $more) ?>
+<?= mg_top('Approvals', $d['n'] ? pa_n($d['n'], 'request') . ' waiting for you' : 'Nothing is waiting for you', $more) ?>
 <main class="tc fit"><div class="sp3">
-<section class="pn tl" aria-label="Requests" data-tb-part="list"><div class="top"><?= mg_chips($chips, 'Which requests') ?></div><div class="rows" data-tb-scroll="rows">
+<section class="pn tl" aria-label="Requests" data-tb-part="list"><div class="top"><?= mg_chips($chips, 'Which requests', 'mg-tight') ?></div><div class="rows" data-tb-scroll="rows">
 <?php if ($tab === 'done'): ?><?= $past ? $pastRows(30) : mg_none('clock', 'Nothing decided yet') ?>
 <?php else: foreach ($list as $i) echo mg_row($i['icon'], $i['title'], $i['sub'], ['href' => sl_url(['sel' => $i['key']]), 'attrs' => 'data-tb-swap', 'on' => $it && $i['key'] === $it['key'], 'tone' => $i['g'] === 'people' ? 'blue' : ($i['own'] ? 'plain' : ''), 'right' => $i['own'] ? '<span class="sl-pill plain">Not you</span>' : '<span class="rt">' . h($age($i['at'])) . '</span>']);
 if (!$list) echo mg_none('check', 'Nothing is waiting'); endif; ?>
 </div></section>
 <?php if (!$it): ?>
-<section class="pn scr mg-fit" data-tb-part="detail"><?php if ($tab === 'done' || !$past): ?><?= mg_none('check', $tab === 'done' ? pa_n(count($past), 'decision') . ' by you' : 'Nothing is waiting', $tab === 'done' && $past ? 'The last one was ' . sl_ago($past[0][2]) : '') ?><?php else: ?><div class="ph in"><h2>Decided by you</h2></div><div class="mg-rows"><?= $pastRows(8) ?></div><?php endif; ?></section>
-<section class="pn scr" data-tb-part="side" hidden></section>
+<section class="pn scr mg-fit" data-tb-part="detail"><?php if ($tab === 'done' || !$past): ?><?php if ($tab === 'done' && $past): $yes = count(array_filter($past, fn($p) => $p[3])); ?><div class="ph in"><h2>Decided by you</h2></div><div class="mg-in"><?= mg_kv([['Approved', sl_num($yes)], ['Refused', sl_num(count($past) - $yes)], ['Last one', ucfirst(sl_ago($past[0][2]))]], 'c3') ?></div><?php else: ?><?= mg_none('check', 'Nothing is waiting') ?><?php endif; ?><?php else: ?><div class="ph in"><h2>Decided by you</h2></div><div class="mg-rows"><?= $pastRows(8) ?></div><?php endif; ?></section>
+<section class="pn scr mg-off" data-tb-part="side"></section>
 <?php else: ?>
 <section class="pn scr mg-fit" aria-label="Request" data-tb-part="detail"><div class="mg-h"><?= mg_up() ?><span class="gi<?= $it['g'] === 'people' ? ' blue' : '' ?>"><i class="ic i-<?= h($it['icon']) ?>" aria-hidden="true"></i></span><div><h2><?= h($it['title']) ?></h2><small><?= h($it['sub']) ?></small></div><?php if ($it['at'] !== ''): ?><span class="sl-pill <?= $it['own'] ? 'plain' : 'pending' ?>"><?= h($it['own'] ? 'Not you' : $age($it['at'])) ?></span><?php endif; ?></div>
 <div class="mg-in">
 <?php if ($big): ?><div class="hero"><small><?= h($big[0]) ?></small><h2><?= h($big[1]) ?></h2></div><?php endif; ?>
 <?= mg_kv(array_values(array_filter($facts))) ?>
 <?php if ($say !== ''): ?><div class="mg-quote"><?= nl2br(h($say)) ?></div><?php endif; ?>
-<?php if (!empty($it['more'])): ?><a class="tbtn" href="<?= h($it['more'][0]) ?>" data-tb-pane><i class="ic i-list" aria-hidden="true"></i><?= h($it['more'][1]) ?></a><?php endif; ?>
+<?php if (!empty($it['more'])): ?><a class="tbtn" href="<?= h($it['more'][0]) ?>" data-tb-pane><i class="ic i-receipt" aria-hidden="true"></i><?= h($it['more'][1]) ?></a><?php endif; ?>
 </div>
-<?php if ($past): ?><div class="ph in" style="border-top:1px solid var(--line)"><h2>Decided by you</h2><a class="lk" data-tb-swap href="<?= h($url('done')) ?>">All</a></div><div class="mg-rows"><?= $pastRows(4) ?></div><?php endif; ?>
+<?php if ($past): ?><div class="mg-past"><div class="ph in" style="border-top:1px solid var(--line)"><h2>Decided by you</h2><a class="lk" data-tb-swap href="<?= h($url('done')) ?>">All</a></div><div class="mg-rows"><?= $pastRows(4) ?></div></div><?php endif; ?>
 </section>
 <section class="pn scr mg-fit" aria-label="Your answer" data-tb-part="side"><div class="ph in"><h2><?= $it['own'] ? 'Someone else decides' : 'Decide' ?></h2></div><div class="mg-in">
 <?php if ($it['who'] !== ''): ?><div class="rowx"><span class="av" aria-hidden="true"><?= h(sl_initials($it['who'])) ?></span><span class="tx"><b><?= h($it['who']) ?></b><?php if ($it['at'] !== ''): ?><small><?= h('Since ' . sl_date($it['at'], 'j M, H:i')) ?></small><?php endif; ?></span></div><?php endif; ?>

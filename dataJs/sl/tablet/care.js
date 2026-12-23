@@ -52,7 +52,7 @@
     CS.post(CS.desk, 'send', d).then(function (j) {
       if (!j.success && (j.conflict || j.collision)) { SL.ask('Send anyway? ' + j.message, 'Send anyway', function () { send(true); }, true); return; }
       toast(j.success ? (m === 'note' ? 'Note saved' : 'Reply sent') : j.message, !j.success);
-      if (j.success) { files = []; ai = 0; f.body.value = ''; keep(); again(); }
+      if (j.success) { drafts[d.id] = undefined; store('sl.tk.drafts', drafts); if (box() && box().dataset.id === d.id) { files = []; ai = 0; f.body.value = ''; } again(); }
     }).catch(lost).then(function () { busy(b, false); });
   }
   /* new messages come in while the ticket is open; what you are writing stays */
@@ -140,11 +140,20 @@
   });
 
   /* ---- a search box that filters the rows beside it ---- */
+  var sought = '';
+  function sift(q) {
+    var v = q.value.trim().toLowerCase(), box = q.closest('.v2-shb') || q.closest('.pn'), rows = $$('[data-ca-row]', box), n = 0, no = $('.ca-nomatch', box);
+    rows.forEach(function (r) { r.hidden = v !== '' && (r.textContent + ' ' + (r.getAttribute('data-ca-more') || '')).toLowerCase().indexOf(v) < 0; if (!r.hidden) n++; });
+    if (!no && rows.length) { no = document.createElement('p'); no.className = 'ca-nomatch'; no.setAttribute('role', 'status'); no.textContent = 'Nothing matches'; ($('.rows', box) || rows[0].parentNode).appendChild(no); }
+    if (no) no.hidden = n > 0 || !rows.length;
+  }
   document.addEventListener('input', function (e) {
     var q = e.target; if (!q.matches('[data-ca-filter]')) return;
-    var v = q.value.trim().toLowerCase(), box = q.closest('.v2-shb') || q.closest('.pn');
-    $$('[data-ca-row]', box).forEach(function (r) { r.hidden = v !== '' && r.textContent.toLowerCase().indexOf(v) < 0; });
+    if (q.closest('[data-tb-part]')) sought = q.value;
+    sift(q);
   });
+  /* the words stay when another row is chosen */
+  document.addEventListener('tb:swap', function () { var q = $('[data-tb-part] [data-ca-filter]'); if (q && sought && !q.value) { q.value = sought; sift(q); } });
 
   /* ---- team chat: ajax/internal_chat/chat_ajax.php ---- */
   var IC = 'ajax/internal_chat/chat_ajax.php';
@@ -284,4 +293,9 @@
     new MutationObserver(function () { mark(); draw(); }).observe(ebList, { childList: true });
     addEventListener('load', draw);
   }
+
+  /* settings of the files: the framed screen has the tabs of the bar once more */
+  var fset = $('.ca-frm iframe[data-tb-name="settings"]');
+  function oneBar() { var n = fset.contentDocument && $('nav.mx-seg[aria-label="File sharing"]', fset.contentDocument); if (n) n.hidden = true, n.style.display = 'none'; }
+  if (fset) { fset.addEventListener('load', oneBar); oneBar(); }
 })();

@@ -20,7 +20,7 @@ $phone = !$signup && !empty($d['hasPhone']) && ($d['phone'] ?? '') !== '';
 <section class="ot-f"><div class="rowx"><a class="tbtn ot-b" href="<?= h($d['back'] ?? sl_route('Login')) ?>" aria-label="<?= h($d['backLabel'] ?? 'Back') ?>"><i class="ic i-left" aria-hidden="true"></i></a><small class="push"><?= $signup ? 'Step 2 of 3' : 'Step 2 of 2' ?></small></div>
 <div class="scr"><div class="ot-c"><div><h1><?= $signup ? 'Confirm your email' : 'Enter your code' ?></h1><p>Sent to <?= h($d['email'] ?? '') ?><?= $phone ? ' and WhatsApp ' . h($d['phone']) : '' ?></p></div>
 <?php if (($d['message'] ?? '') !== ''): ?><div class="note ok" role="status"><i class="ic i-check" aria-hidden="true"></i><span><?= h($d['message']) ?></span></div><?php endif; ?>
-<?php if (($d['error'] ?? '') !== ''): ?><div class="note bad" role="alert"><i class="ic i-alert" aria-hidden="true"></i><span><?= h($d['error']) ?></span></div><?php endif; ?>
+<?php if (($d['error'] ?? '') !== ''): ?><div class="note bad" role="alert"><i class="ic i-alert" aria-hidden="true"></i><span><?= h(str_replace('OTP', 'code', $d['error'])) ?></span></div><?php endif; ?>
 <form method="post" action="auth-otp.php?flow=<?= h($flow) ?>" id="otp-form"><?= $csrf ?>
 <div class="ot-x"><div data-sl-otp="#otp_code" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div><input id="otp_code" name="otp_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required aria-label="6-digit code"></div>
 <?php if (!$signup && !empty($d['remember'])): ?><div class="rowx ot-t"><i class="ic i-check up" aria-hidden="true"></i><span>This tablet is trusted for 30 days after you sign in</span></div><?php endif; ?>

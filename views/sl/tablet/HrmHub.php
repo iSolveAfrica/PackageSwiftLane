@@ -10,7 +10,8 @@ require_once CDP_ROOT . '/views/sl/phone/_charts.php';
 require_once CDP_ROOT . '/views/sl/phone/_g.php';
 $view = (string) ($d['view'] ?? 'dashboard');
 $view = $view === 'insights' ? 'dashboard' : $view;
-$sec = array_column((array) ($d['sections'] ?? []), null, 'key');
+$sec = array_map(fn($s) => ['label' => str_replace(' & ', ' and ', (string) $s['label']), 'lede' => str_replace([' & ', ' / '], [' and ', ' or '], (string) $s['lede'])] + $s, array_column((array) ($d['sections'] ?? []), null, 'key'));
+$tidy = fn(string $t) => (string) preg_replace_callback('/\b\d{4}-\d\d-\d\d\b/', fn($m) => sl_date($m[0], 'j M Y'), $t);
 $bad = (array) ($d['badges'] ?? []);
 $can = fn(string $k): bool => isset($sec[$k]);
 $days = fn($n) => rtrim(rtrim(number_format((float) $n, 1), '0'), '.');
@@ -124,14 +125,14 @@ elseif ($view === 'employees'):
 <div class="rows" data-tb-scroll="rows"><?php foreach ($list as $e) echo mg_row('', (string) $e['name'], implode(' · ', array_filter([$e['job_title'], $e['employee_no']])), ['ini' => sl_initials((string) $e['name']), 'href' => sl_url(['sel' => (int) $e['user_id']]), 'attrs' => 'data-tb-swap', 'on' => $row && $e['user_id'] === $row['user_id'], 'right' => $e['status'] === 'active' ? '<span class="rt">' . h((string) ($e['department_name'] ?? '')) . '</span>' : '<span class="sl-pill plain">' . h($e['status'] === 'exited' ? 'Left' : ucfirst((string) $e['status'])) . '</span>']);
 if (!$list) echo mg_none('search', 'Nobody matches'); ?></div></section>
 <section class="pn clip mg-sp" aria-label="Person" data-tb-part="detail"><?php $p = $row ? sl_staffProfileData($user, $core, (int) $row['user_id']) : null;
-if ($p && empty($p['denied'])) { $ptab = (string) ($_GET['tab'] ?? 'papers'); $puser = true; include __DIR__ . '/_staff_detail.php'; }
+if ($p && empty($p['denied'])) { $ptab = (string) ($_GET['tab'] ?? 'papers'); $puser = true; $inHr = true; include __DIR__ . '/_staff_detail.php'; }
 elseif ($row) { ?><div class="mg-h"><?= mg_up() ?><span class="av lg" aria-hidden="true"><?= h(sl_initials((string) $row['name'])) ?></span><div><h2><?= h($row['name']) ?></h2><small><?= h((string) $row['job_title']) ?></small></div></div><div class="mg-in"><?= mg_kv([['Number', $row['employee_no']], ['Started', $row['hire_date'] ? sl_date($row['hire_date'], 'j M Y') : ''], ['Contract', ucfirst((string) $row['contract_type'])], ['Pay by', ['bank' => 'Bank', 'momo' => 'MoMo', 'cash' => 'Cash'][$row['pay_method']] ?? '']]) ?></div><?php }
 else echo mg_none('users', 'Nobody chosen'); ?></section></div></main>
 <?php
 /* ---- overview ---- */
 elseif ($view === 'dashboard'):
     $H = sl_phoneHrmHub();
-    $look = [['alert', 'Pay details missing', $H['missing'] ? $H['missingWho'] . ($H['missing'] > 1 ? ' and ' . ($H['missing'] - 1) . ' more' : '') : 'Everybody has a bank or MoMo account', $H['missing'], $can('employees') ? 'hrm.php?view=employees' : ''], ['calendar', 'Contracts that end soon', $H['contract'] ? $H['contract'][0]['text'] : 'None', count($H['contract']), ''], ['file', 'Papers missing', $H['docsA'] ? $H['docsA'][0]['text'] : 'None', count($H['docsA']), $can('employees') ? 'hrm.php?view=employees' : ''], ['shield', 'Odd in the pay', $H['anomalies'] ? 'Same account twice, sudden jumps, people who left' : 'Nothing found', $H['anomalies'], $can('payroll') ? 'hrm.php?view=payroll' : '']];
+    $look = [['alert', 'Pay details missing', $H['missing'] ? $H['missingWho'] . ($H['missing'] > 1 ? ' and ' . ($H['missing'] - 1) . ' more' : '') : 'Everybody has a bank or MoMo account', $H['missing'], $can('employees') ? 'hrm.php?view=employees' : ''], ['calendar', 'Contracts that end soon', $H['contract'] ? $tidy((string) $H['contract'][0]['text']) : 'None', count($H['contract']), ''], ['file', 'Papers missing', $H['docsA'] ? $tidy((string) $H['docsA'][0]['text']) : 'None', count($H['docsA']), $can('employees') ? 'hrm.php?view=employees' : ''], ['shield', 'Odd in the pay', $H['anomalies'] ? 'Same account twice, sudden jumps, people who left' : 'Nothing found', $H['anomalies'], $can('payroll') ? 'hrm.php?view=payroll' : '']];
 ?>
 <?= sl_tabletTop('HR', implode(' · ', [sl_num($H['headcount']) . ' people', sl_num($H['atWork']) . ' at work now']), $seg . $more) ?>
 <main class="tc"><div class="mg-kp mg-k4"><?= sl_tabletTile(['users', 'People', sl_num($H['headcount']), 'note' => $H['joiners'] ? $H['joiners'] . ' new in 90 days' : 'Nobody new in 90 days', 'href' => $can('employees') ? 'hrm.php?view=employees' : ''], true) . ($H['money'] ? sl_tabletTile(['dollar', 'Payroll cost', $H['cost'] !== null ? sl_phGhs((int) $H['cost'], true) : 'None yet', 'note' => $H['costLabel'], 'href' => $can('payroll') ? 'hrm.php?view=payroll' : ''], true) : '') . sl_tabletTile(['calendar', 'Away today', sl_num($H['onLeave']), 'note' => 'Approved leave', 'href' => $can('leave') ? 'hrm.php?view=leave' : ''], true) . sl_tabletTile(['alert', 'Waiting', sl_num($H['waiting']), 'note' => ucfirst($H['waitingText']), 'tone' => $H['waiting'] ? 'wn' : ''], true) ?></div>
@@ -146,7 +147,6 @@ elseif ($view === 'dashboard'):
 <?php
 /* ---- parts that are worked on at a computer, as on the phone ---- */
 else: ?>
-<?= sl_tabletTop((string) ($d['label'] ?? 'HR'), 'Worked on at a computer', $more, $can('dashboard') ? 'hrm.php' : sl_route('Main')) ?>
-<main class="tc"><?= $view === 'my' ? '<div class="note info"><i class="ic i-user" aria-hidden="true"></i><span>Your payslips, leave, hours and loans are in My HR.</span><a class="tbtn" href="my_hr.php">Open</a></div>' : '' ?>
-<?= mg_card('What you can open here', implode('', array_map(fn($s) => mg_row(['dashboard' => 'grid', 'leave' => 'calendar', 'payroll' => 'dollar', 'employees' => 'users', 'attendance' => 'pin', 'my' => 'user'][$s['key']], $s['label'], $s['lede'], ['tone' => 'plain', 'href' => $s['key'] === 'attendance' ? sl_route('Attendance') : ($s['key'] === 'my' ? 'my_hr.php' : 'hrm.php?view=' . $s['key'])]), array_values(array_intersect_key($sec, array_flip(['dashboard', 'leave', 'payroll', 'employees', 'attendance', 'my'])))))) ?></main>
+<?= sl_tabletTop(str_replace(' & ', ' and ', (string) ($d['label'] ?? 'HR')), $view === 'my' ? '' : 'Worked on at a computer', $more, $can('dashboard') ? 'hrm.php' : sl_route('Main')) ?>
+<main class="tc"><?= mg_card('What you can open here', implode('', array_map(fn($s) => mg_row(['dashboard' => 'grid', 'leave' => 'calendar', 'payroll' => 'dollar', 'employees' => 'users', 'attendance' => 'pin', 'my' => 'user'][$s['key']], $s['label'], $s['lede'], ['tone' => 'plain', 'href' => $s['key'] === 'attendance' ? sl_route('Attendance') : ($s['key'] === 'my' ? 'my_hr.php' : 'hrm.php?view=' . $s['key'])]), array_values(array_intersect_key($sec, array_flip(['dashboard', 'leave', 'payroll', 'employees', 'attendance', 'my'])))))) ?></main>
 <?php endif; ?>

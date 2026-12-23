@@ -5,7 +5,8 @@
  */
 include CDP_ROOT . '/views/sl/phone/_home.php';
 $hour = (int) date('G');
-$hello = ($hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening')) . ', ' . $me['first'];
+$hi = ($hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening'));
+$hello = $hi . ', ' . $me['first'];
 $flights = $can('view_freight') && sl_rhHas('cdb_freight_schedules') ? sl_rhRows("SELECT id, mode, voyage_no, origin, destination, departs_at, arrives_at, status, capacity_booked, capacity_unit FROM cdb_freight_schedules WHERE status IN ('in_transit','boarding','delayed','scheduled') AND COALESCE(arrives_at, departs_at) >= NOW() - INTERVAL 2 DAY ORDER BY FIELD(status,'in_transit','delayed','boarding','scheduled'), COALESCE(arrives_at, departs_at) LIMIT 3") : [];
 $fl = function ($f) { // how far along, a word for it, and its pill
     $a = strtotime((string) $f->departs_at); $b = strtotime((string) $f->arrives_at);
@@ -24,7 +25,7 @@ $acts = array_slice($ph['activity'], 0, 5);
 $cols = array_filter([(bool) $work, (bool) $flights, (bool) $queues && !$ownDesk && !$charts, (bool) $acts]);
 $w = count($cols) >= 4 ? 's3 p6' : (count($cols) === 3 ? 's4 p6' : (count($cols) === 2 ? 's6 p6' : ''));
 ?>
-<?= sl_tabletTop($hello, date('l j F') . ' · ' . $wsPlace, '<a class="find" aria-label="Find a parcel, person or page" href="' . h(sl_route('LockerSearch')) . '"><i class="ic i-search" aria-hidden="true"></i><span>Find a parcel, person or page</span></a>' . sl_tabletIcon('bell', 'Alerts', sl_route('Notifications'), '', (int) $ph['unread'])) ?>
+<?= preg_replace('/<h1>' . preg_quote(h($hi), '/') . '/', '<h1><span data-sl-greet>' . h($hi) . '</span>', sl_tabletTop($hello, date('l j F') . ' · ' . $wsPlace, '<a class="find" aria-label="Find a parcel, person or page" href="' . h(sl_route('LockerSearch')) . '"><i class="ic i-search" aria-hidden="true"></i><span>Find a parcel, person or page</span></a>' . sl_tabletIcon('bell', 'Alerts', sl_route('Notifications'), '', (int) $ph['unread'])), 1) ?>
 <main class="tc">
 <section class="g">
 <div class="hero s5" style="justify-content:space-between;gap:18px"><div class="rowx"><small>Needs you today</small><button type="button" class="sl-pill pending push" data-sheet="ws" aria-haspopup="dialog" style="border:0;cursor:pointer;min-height:44px;height:44px;border-radius:22px;padding:0 16px"><?= h($rv['label']) ?></button></div>

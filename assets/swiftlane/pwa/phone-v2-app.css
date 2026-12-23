@@ -105,3 +105,6 @@ body.mx-page .mx-ai-fab .ic{width:28px;height:28px;background:#1F1A17}
 .v2-whos{padding:2px 16px 14px;border-bottom:1px solid var(--line)}
 .mx-tab span{white-space:nowrap}
 .mx-top:has(.v2-meb) .mx-ttl h1{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.15;text-wrap:balance}
+
+/* viewing as another person */
+.mx-page .v2-as{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(112px + env(safe-area-inset-bottom));z-index:45;width:max-content;max-width:calc(100% - 32px);margin:0;padding:6px 6px 6px 14px;align-items:center;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.18)}.mx-page .v2-as a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin-left:6px;border-radius:12px;background:#EA1C24;color:#fff;font-weight:600;text-decoration:none}@media (min-width:700px){.mx-page .tb .v2-as{bottom:max(16px,env(safe-area-inset-bottom))}}

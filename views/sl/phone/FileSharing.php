@@ -24,7 +24,7 @@ if ($view === 'sharing' || !empty($d['openShares'])) sl_phoneSheet('fs-edit', 'E
     . '<label class="mx-f"><small>Expires on (empty = never)</small><input class="na-sel" type="date" name="expires_at" min="' . h(date('Y-m-d')) . '"></label><label class="mx-f"><small>Download limit (empty = no limit)</small><input class="na-sel" type="number" name="download_limit" min="1" step="1"></label>'
     . '<label class="mx-f"><small>New password (empty = keep)</small><input class="na-sel" type="password" name="password" minlength="4" maxlength="128" autocomplete="new-password"></label><label class="na-chk" data-fs-clearpw><input type="checkbox" name="clear_password" value="1"> Remove the password</label><button type="submit" class="mx-btn">Save</button></form>');
 $seg = '';
-if ($view !== 'mine' && count($d['views']) > 1) {
+if ($view !== 'mine' && count($d['views'] ?? []) > 1) {
     $seg = '<nav class="mx-seg" aria-label="File sharing">';
     foreach ($d['views'] as $k) $seg .= '<a class="' . ($k === $view ? 'on' : '') . '" href="file_sharing.php?view=' . h($k) . '"' . ($k === $view ? ' aria-current="page"' : '') . '>' . h($tabs[$k]) . '</a>';
     $seg .= '</nav>';

@@ -59,7 +59,7 @@ sl_phoneSheet('alerts', 'Tell me also by', '<div class="v2-shb">' . $sw('chat_wh
 <?php foreach ($sets[$show] as $c): $on = (int) $c['id'] === $cid; $un = $on && $pick ? 0 : (int) $c['unread']; $t = $c['title'] ?: ($c['kind'] === 'announce' ? 'Announcements' : 'Chat'); ?>
 <a class="lr<?= $on ? ' on' : '' ?>"<?= $on ? ' aria-current="true"' : '' ?> href="<?= h(sl_url(['chat' => (int) $c['id']])) ?>" data-ca-row data-ch-open><?= $c['kind'] === 'announce' ? '<span class="gi"><i class="ic i-bell" aria-hidden="true"></i></span>' : $av($t, $c['avatar'] ?? '', $c['kind'] === 'direct' && isset($active[$byName[$t] ?? 0])) ?><span class="tx"><b><?= h($t) ?></b><small><?= h((int) $c['archived'] ? 'Closed group' : ($c['preview'] ?: 'No messages yet')) ?></small></span><span class="rt"><span><?= h($short($c['updated_at'])) ?></span><?php if ($un): ?><span class="ca-new red" aria-label="<?= $un ?> not read"><?= $un > 99 ? '99+' : $un ?></span><?php endif; ?></span></a>
 <?php endforeach; ?>
-<?php if (!$sets[$show]) echo ca_none('message', $show === 'all' ? 'No chats yet' : ($show === 'unread' ? 'Everything is read' : 'No chats here'), $show === 'all' ? 'Start one with a colleague' : ''); ?>
+<?php if (!$sets[$show]) echo ca_none('message', $show === 'all' ? 'No chats yet' : ($show === 'unread' ? 'All chats are read' : 'No chats here'), $show === 'all' ? 'Start one with a colleague' : ''); ?>
 </div></section>
 <?php if (!$thread): ?>
 <section class="pn clip" data-tb-part="detail"><?= ca_none('message', $pick ? 'This chat is not open to you' : 'No chat chosen', $pick ? 'You are not a member any more, or it was removed' : '') ?></section><section class="pn hid" data-tb-part="side"></section></div></main>

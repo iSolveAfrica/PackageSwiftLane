@@ -11,8 +11,9 @@ $w = cdp_reqmWindow(time() - 86400, time() + 1);
 $pts = sl_phDevSeries('24h')['points'] ?? [];
 $peak = null;
 foreach ($rows as $r) if ($r->mem_kb !== null && ($peak === null || $r->mem_kb > $peak->mem_kb)) $peak = $r;
-$s = $rows[0] ?? null;
-foreach ($rows as $r) if ((string) $r->id === (string) ($_GET['sel'] ?? '')) $s = $r;
+$want = (string) ($_GET['sel'] ?? '');
+$s = $want === '' ? ($rows[0] ?? null) : null; // a request that left the list is not replaced by another one
+foreach ($rows as $r) if ((string) $r->id === $want) $s = $r;
 $mem = fn($r) => $r->mem_kb !== null ? sl_devBytes((int) $r->mem_kb * 1024) : '—';
 $look = fn($n) => $n >= 500 ? ['e', 'Failed', 'overdue'] : ($n >= 400 ? ['w', 'Refused', 'pending'] : ['o', 'Answered', 'delivered']);
 $tiles = [
@@ -33,7 +34,7 @@ $one = $s ? cdp_reqmWindow(time() - 86400, time() + 1, $s->route) : null;
 <div class="rows" data-tb-scroll="lines"><?php foreach ($rows as $r): $on = $s && $s->id === $r->id; ?><a class="lr dv-ln rq<?= $on ? ' on' : '' ?>" data-tb-swap<?= $on ? ' aria-current="true"' : '' ?> href="<?= h(sl_url(['sel' => $r->id])) ?>"><b><?= h($r->method) ?></b><span><?= h($r->route) ?></span><b class="<?= $look((int) $r->status)[0] ?>"><?= (int) $r->status ?></b><span><?= h(sl_dvxMs((int) $r->ms)) ?></span><small><?= h($mem($r)) ?></small><time><?= h(substr((string) $r->ts, 11, 8)) ?></time></a><?php endforeach; ?>
 <?php if (!$rows): ?><div class="none"><i class="ic i-route" aria-hidden="true"></i><b>No request here</b></div><?php endif; ?></div></section>
 <section class="pn scr dv-d" aria-label="Chosen request" data-tb-part="detail">
-<?php if (!$s): ?><div class="none"><i class="ic i-route" aria-hidden="true"></i><b>No request chosen</b></div><?php else: [, $word, $c] = $look((int) $s->status); ?>
+<?php if (!$s): ?><div class="none"><i class="ic i-route" aria-hidden="true"></i><b><?= $want === '' ? 'No request chosen' : 'That request is no longer in this list' ?></b></div><?php else: [, $word, $c] = $look((int) $s->status); ?>
 <button type="button" class="tbtn tb-up" data-tb-list><i class="ic i-left" aria-hidden="true"></i>All requests</button>
 <header><div><h2 class="mono"><?= h($s->route) ?></h2><small>#<?= (int) $s->id ?> · <?= h(sl_date($s->ts, 'j M H:i:s')) ?></small></div><span class="sl-pill <?= $c ?>"><?= $word ?></span></header>
 <div class="kv"><?php foreach ([['Answer', (int) $s->status], ['Method', $s->method], ['Took', sl_dvxMs((int) $s->ms)], ['Memory', $mem($s)], ['Kind', ['page' => 'Page', 'ajax' => 'Button or list', 'api' => 'Outside app'][$s->kind] ?? ucfirst((string) $s->kind)], ['Stopped by an error', $s->fatal ? 'Yes' : 'No']] as [$l, $v]): ?><div><small><?= h($l) ?></small><b><?= h((string) $v) ?></b></div><?php endforeach; ?></div>

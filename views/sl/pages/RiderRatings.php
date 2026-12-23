@@ -31,7 +31,7 @@ $attempts = $p['done'] + $p['failed'];
 <div class="mxp-col">
 <section class="mx-card mx-bars">
   <div class="mx-bh"><b>Finished trips per week</b><small>12 weeks</small></div>
-  <?php require_once CDP_ROOT . '/views/sl/phone/_charts.php'; echo sl_phoneSquareRow('Finished trips', array_column($d['bars'], 'n'), array_map(fn($b) => sl_date($b['d'], 'j M'), $d['bars']), ['xl' => array_map(fn($b) => 'Week of ' . sl_date($b['d'], 'j M'), $d['bars']), 'c' => 3, 'last' => false, 'note' => 'In 12 weeks']); ?>
+  <?php require_once CDP_ROOT . '/views/sl/phone/_charts.php'; echo sl_phoneSquareRow('Finished trips', array_column($d['bars'], 'n'), array_map(fn($b) => sl_date($b['d'], 'j M'), $d['bars']), ['xl' => array_map(fn($b) => 'Week of ' . sl_date($b['d'], 'j M'), $d['bars']), 'c' => 3, 'last' => false, 'note' => 'In 12 weeks']); if (!sl_isPhone()): ?><script defer src="<?= h(cdp_asset('dataJs/sl/phone/charts.js')) ?>"></script><?php endif; ?>
 </section>
 <section class="mx-card mx-kv">
   <div><span>Finished since you joined</span><b><?= sl_num($d['lifetime']) ?></b></div>

@@ -8,7 +8,7 @@ require_once CDP_ROOT . '/views/sl/data/comms_automations.php';
 if (!function_exists('ca_msgSwitch')) {
     function ca_msgChannels(): array
     {
-        return ['whatsapp' => ['whatsapp', 'WhatsApp'], 'sms' => ['message', 'SMS'], 'email' => ['mail', 'Email'], 'inapp' => ['bell', 'App']];
+        return ['whatsapp' => ['whatsapp', 'WhatsApp'], 'sms' => ['sms', 'SMS'], 'email' => ['mail', 'Email'], 'inapp' => ['bell', 'App']];
     }
 
     /** One channel of one message on or off. */

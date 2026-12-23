@@ -46,7 +46,7 @@ function sl_mobileLinks($user): array
     }
     // Customer app (design: M-CHome tab bar): Home, Parcels, Track raised in the middle, Bills (or Support when
     // finance is off), then the full menu, which also holds the account, pickup codes and settings.
-    $fourth = cdp_financeEnabled() && $user->cdp_hasPermission('view_my_bills') ? ['Bills', 'receipt', sl_route('MyBills')] : ['Support', 'message', 'support.php'];
+    $fourth = cdp_financeEnabled() && $user && $user->cdp_hasPermission('view_my_bills') ? ['Bills', 'receipt', sl_route('MyBills')] : ['Support', 'message', 'support.php'];
     return [['Home', 'grid', sl_route('Main')], ['Parcels', 'box', sl_route('MyParcels')], ['Track', 'route', sl_route('LiveTracking')], $fourth, ['Menu', 'more', '#menu']];
 }
 

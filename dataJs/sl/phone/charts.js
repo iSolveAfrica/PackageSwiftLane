@@ -79,14 +79,15 @@
   /* rows of squares by month, week or hour, and calendar pages: a tap or a drag reads one period, a second tap lets go */
   function table(box) {
     if (box.slGrid) return; box.slGrid = true;
-    var c = JSON.parse(box.getAttribute('data-mt')), g = box.querySelector('[data-mt-g]'), d = box.querySelector('[data-mt-d]'), n = c.x.length, at = -1, fmt = function (v) { return (v < 0 ? '-' : '') + (c.pre || '') + (Math.abs(v) < 100 && v % 1 ? Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 1 }) : full(Math.abs(v))) + (c.suf || ''); };
+    var c = JSON.parse(box.getAttribute('data-mt')), g = box.querySelector('[data-mt-g]'), d = box.querySelector('[data-mt-d]'), n = c.x.length, at = -1, fmt = function (v) { return (v < 0 ? '\u2212' : '') + (c.pre || '') + (Math.abs(v) < 100 && v % 1 ? Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 1 }) : full(Math.abs(v))) + (c.suf || ''); };
     function show(i) {
       var all = i < 0; at = i; box.classList.toggle('has', i >= 0);
       box.querySelectorAll('[data-i]').forEach(function (x) { x.classList.toggle('sel', +x.getAttribute('data-i') === i); });
       if (all && c.last) i = n - 1;
       c.s.forEach(function (v, k) { box.querySelector('[data-mt-v="' + k + '"]').textContent = c.say && i >= 0 && k === 0 ? c.say[i] : fmt(i >= 0 ? v[i] || 0 : v.reduce(function (a, b) { return a + b; }, 0) / (c.avg ? v.length : 1)); });
       var t = i < 0 ? c.note : c.x[i], w;
-      if (i > 0 && !c.nc && c.s.length === 1 && (w = c.s[0][i - 1]) > 0) { w = Math.round((c.s[0][i] - w) / w * 100); t += !w ? ', no change' : Math.abs(w) > 300 ? '' : ', ' + Math.abs(w) + '% ' + (w > 0 ? 'up' : 'down'); }
+      if (i === n - 1 && !c.nc && !c.say) t += ', so far';
+      else if (i > 0 && !c.nc && c.s.length === 1 && (w = c.s[0][i - 1]) > 0) { w = Math.round((c.s[0][i] - w) / w * 100); t += !w ? ', no change' : Math.abs(w) > 300 ? '' : ', ' + Math.abs(w) + '% ' + (w > 0 ? 'up' : 'down'); }
       d.textContent = t;
     }
     function hit(ev) { var e = document.elementFromPoint(ev.clientX, ev.clientY), z = e && g.contains(e) && e.closest('[data-i]'); return z ? +z.getAttribute('data-i') : -1; }

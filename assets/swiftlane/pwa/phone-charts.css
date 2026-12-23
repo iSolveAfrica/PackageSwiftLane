@@ -57,3 +57,4 @@
 .mtg:not(.q8)>u:last-child{justify-self:end;justify-content:flex-end}.mx-bars .mt,.v2-ch .mt{margin-top:8px}
 .mtg.wr{grid-template-columns:repeat(var(--w),minmax(0,1fr));gap:4px}.mtg.wr>i{height:34px;border-radius:10px}.mtg.wr em{font-size:12px;font-weight:500}@container (min-width:700px){.mtg.wr{grid-template-columns:repeat(var(--n),minmax(0,1fr))}}
 .cal .mtg.wr>i{height:28px;border-radius:9px}@container (max-width:480px){.mtl{white-space:normal;max-width:92px;line-height:1.25}}
+.mtg.big>i{height:auto;aspect-ratio:1.15;border-radius:12px}.mtg.few{max-width:260px}.mtg .fu{background:none;border:1.5px dashed var(--line-2);color:var(--muted)}

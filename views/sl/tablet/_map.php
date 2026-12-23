@@ -43,7 +43,11 @@ if (!function_exists('sl_tbMap')) {
                 $loads = array_values(array_filter(array_map('trim', explode(',', (string) $f->consolidation_ids))));
                 $used = array_merge($used, $loads);
                 $isSea = $f->mode === 'sea';
-                $booked = (float) $f->capacity_booked > 0 ? rtrim(rtrim(number_format((float) $f->capacity_booked, 1), '0'), '.') . ' ' . $f->capacity_unit . ' booked' : '';
+                // the schedule may count in kg; weights are shown in the unit of the settings
+                $lb = stripos((string) ($core->weight_p ?? 'lbs'), 'lb') === 0 && strtolower((string) $f->capacity_unit) === 'kg';
+                $unit = $lb ? (string) ($core->weight_p ?? 'lbs') : $f->capacity_unit;
+                if ($lb) $f->capacity_booked = round((float) $f->capacity_booked * 2.20462262);
+                $booked = (float) $f->capacity_booked > 0 ? rtrim(rtrim(number_format((float) $f->capacity_booked, 1), '0'), '.') . ' ' . $unit . ' booked' : '';
                 $out[] = ['id' => 's' . (int) $f->id, 'name' => $f->voyage_no, 'mode' => $isSea ? 'sea' : 'air', 'from' => (string) $f->origin, 'to' => (string) $f->destination, 'pct' => $pct, 'late' => $late || $past,
                     'word' => $late ? 'Delayed' : ($past ? 'Past its time' : ($f->status === 'boarding' ? 'Boarding' : ($isSea ? 'At sea' : 'In the air'))), 'cls' => $late || $past ? 'overdue' : ($f->status === 'boarding' ? 'pending' : 'transit'),
                     'etaL' => $left ? ($past ? 'Was due' : ($isSea ? 'Docks' : 'Lands')) : 'Leaves', 'eta' => $left && $b ? sl_date($f->arrives_at, date('Y-m-d', $b) === date('Y-m-d') ? 'H:i' : 'D j M, H:i') : sl_date($f->departs_at, 'D j M, H:i'),

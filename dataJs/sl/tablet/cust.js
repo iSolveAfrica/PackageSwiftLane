@@ -116,3 +116,17 @@
   if (/^Pick /.test(goes.textContent)) goes.textContent = 'Not chosen';
   form.querySelector('[data-pns-go]').addEventListener('click', function () { body.scrollTop = 0; });
 })();
+
+/* An answer: one vote each, and the thanks only after the server kept it. */
+document.addEventListener('click', function (e) {
+  'use strict';
+  var b = e.target.closest && e.target.closest('[data-cu-vote] [data-v]');
+  if (!b) return;
+  var box = b.closest('[data-cu-vote]'), all = box.querySelectorAll('button');
+  function lock(on) { all.forEach(function (x) { x.disabled = on; }); }
+  lock(true);
+  SL.post('ajax/support/customer_ajax.php', { action: 'kb_vote', id: box.getAttribute('data-cu-vote'), helpful: b.getAttribute('data-v') }).then(function (j) {
+    if (!j || !j.ok) throw new Error((j && j.error) || 'Could not save your answer');
+    SL.toast('Thank you');
+  }).catch(function (x) { lock(false); SL.toast(x.message, true); });
+});

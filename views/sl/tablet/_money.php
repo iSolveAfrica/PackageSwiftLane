@@ -52,6 +52,12 @@ if (!function_exists('sl_tmCss')) {
         }
     }
 
+    /** A weight or a price per weight with the unit written "lb". */
+    function sl_tmLb(string $s): string
+    {
+        return (string) preg_replace('/\blbs\b/i', 'lb', $s);
+    }
+
     /** Period buttons: [value => label]; the period is part of the address. */
     function sl_tmPeriods(array $opts, string $param, string $now): string
     {

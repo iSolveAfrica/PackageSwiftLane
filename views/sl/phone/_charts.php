@@ -122,14 +122,15 @@ if (!function_exists('sl_phoneChartDeck')) {
         $month = $c['month'] ?? '';
         if ($month !== '') $n = max(array_map(fn($s) => count($s[2]), $series));
         $ramp = [1 => 'y', 2 => 'b', 3 => 'g', 4 => 'v', 5 => 'r'];
-        $range = function (array $v) { $v = array_map(fn($z) => abs((float) $z), $v); $p = array_values(array_filter($v, fn($x) => $x > 0)); sort($p); return $p ? [$p[0] * .9, $p[(int) floor((count($p) - 1) * .92)] * .98] : [0, 1]; }; // one very large figure does not turn the others pale
+        $range = function (array $v) { $v = array_map(fn($z) => abs((float) $z), $v); $p = array_values(array_filter($v, fn($x) => $x > 0)); sort($p); if (!$p) return [0, 1]; $q = $p[(int) floor((count($p) - 1) * .92)]; $m = end($p); return [$p[0] * .9, ($m > 4 * $q ? $q : $m) * .98]; }; // one very large figure does not turn the others pale
         $all = $range(array_merge(...array_map(fn($s) => array_values($s[2]), $series)));
-        $short = function (float $v): string { $a = abs($v); return $a >= 1e6 ? rtrim(rtrim(number_format($v / 1e6, 1), '0'), '.') . 'M' : ($a >= 1e4 ? round($v / 1e3) . 'k' : ($a >= 1e3 ? rtrim(rtrim(number_format($v / 1e3, 1), '0'), '.') . 'k' : (string) round($v, $a < 10 ? 1 : 0))); };
+        $short = function (float $v): string { $a = abs($v); if ($v < 0) $v = $a; return $a >= 1e6 ? rtrim(rtrim(number_format($v / 1e6, 1), '0'), '.') . 'M' : ($a >= 1e4 ? round($v / 1e3) . 'k' : ($a >= 1e3 ? rtrim(rtrim(number_format($v / 1e3, 1), '0'), '.') . 'k' : (string) round($v, $a < 10 ? 1 : 0))); };
         $x = $month !== '' ? array_map(fn($d) => date('j F', strtotime($month . '-' . sprintf('%02d', $d))), range(1, $n)) : array_values($c['x']);
         $hide = !empty($c['hide']);
         $data = $hide ? ['x' => $x, 'hide' => true, 's' => []] : ['x' => array_values($c['xl'] ?? $x), 'pre' => $c['pre'] ?? '', 'suf' => $c['suf'] ?? '', 'last' => !empty($c['last']), 'nc' => !empty($c['nc']), 'say' => isset($c['say']) ? array_values($c['say']) : null, 'avg' => !empty($c['avg']), 'note' => $c['note'] ?? '', 's' => array_map(fn($s) => array_map('floatval', array_values($s[2])), $series)];
-        $wrap = $month === '' && $n > 13; // many periods: rows of squares with the name of the period inside
-        $cols = $n % 12 === 0 ? 12 : ($n % 7 === 0 ? 7 : 10);
+        $small = !sl_isTablet() && $n > 8 && $n < 14 && count($series) === 1; // a phone is too narrow for one row
+        $wrap = $month === '' && ($n > 13 || $small); // many periods: rows of squares with the name of the period inside
+        $cols = $small ? ($n % 5 === 0 ? 5 : 6) : ($n % 12 === 0 ? 12 : ($n % 7 === 0 ? 7 : 10));
         $key = $body = '';
         if (!$hide) foreach ($series as $i => $s) $key .= '<span class="k-' . ($ramp[$s[1]] ?? 'g') . '">' . (count($series) > 1 ? '<i></i>' . h($s[0]) . ' ' : '') . '<b data-mt-v="' . $i . '"></b></span>';
         foreach ($series as $s) {
@@ -144,8 +145,9 @@ if (!function_exists('sl_phoneChartDeck')) {
             } else {
                 if (count($series) > 1) $body .= $wrap ? '<div class="cal"><b>' . h($s[0]) . '</b><div class="mtg wr" style="--n:' . $n . ';--w:' . $cols . '">' : '<b class="mtl">' . h($s[0]) . '</b>';
                 for ($i = 0; $i < $n; $i++) {
+                    if ($i >= count($v)) { $body .= '<i class="fu">' . ($wrap ? '<em>' . h((string) $x[$i]) . '</em>' : '') . '</i>'; continue; } // not here yet
                     $z = (float) ($v[$i] ?? 0);
-                    $body .= '<i class="' . ($z < 0 ? 'k-r' : ($c['tone'][$i] ?? $k)) . ' a' . sl_phoneShade(abs($z), $lo, $hi) . '" data-i="' . $i . '" style="--i:' . $i . '">' . ($hide ? '' : '<em>' . h($wrap ? (string) $x[$i] : (array_key_exists($i, $v) && $v[$i] === null ? '–' : $short($z))) . '</em>') . '</i>';
+                    $body .= '<i class="' . ($z < 0 ? 'k-r' : ($c['tone'][$i] ?? $k)) . ' a' . sl_phoneShade(abs($z), $lo, $hi) . '" data-i="' . $i . '" style="--i:' . $i . '">' . ($hide ? '' : '<em>' . h($wrap ? (string) $x[$i] : (array_key_exists($i, $v) && $v[$i] === null ? '–' : ($z < 0 ? '−' : '') . $short($z))) . '</em>') . '</i>';
                 }
                 if ($wrap && count($series) > 1) $body .= '</div></div>';
             }
@@ -156,7 +158,7 @@ if (!function_exists('sl_phoneChartDeck')) {
             $step = max(1, (int) ceil((max(array_map('mb_strlen', array_map('strval', $x)) ?: [1]) * 6.4 + 4) / ((count($series) > 1 ? 240 : 310) / $n))); // a name needs room on a phone
             if (count($series) > 1) $body .= '<b></b>';
             if (!$wrap) foreach ($x as $i => $l) $body .= '<u>' . (($n - 1 - $i) % $step === 0 ? h($l) : '') . '</u>';
-            $body = '<div class="mtg ' . ($n <= 8 ? 'q8' : ($n <= 13 ? 'q12' : ($wrap ? 'wr' : 'q30'))) . (count($series) > 1 ? '' : ' one') . '" style="--n:' . $n . ';--w:' . $cols . ';--ch:' . (count($series) > 3 ? 40 : (count($series) > 1 ? 52 : 60)) . 'px" ' . $act . '>' . $body . '</div>';
+            $body = '<div class="mtg ' . ($n <= 8 ? 'q8' : ($n <= 13 && !$small ? 'q12' : ($wrap ? 'wr' : 'q30'))) . ($small ? ' big' : '') . ($n < 4 ? ' few' : '') . (count($series) > 1 ? '' : ' one') . '" style="--n:' . $n . ';--w:' . $cols . ';--ch:' . (count($series) > 3 ? 40 : (count($series) > 1 ? 52 : 60)) . 'px" ' . $act . '>' . $body . '</div>';
         }
         return $link . '<div class="mt" data-mt="' . h(json_encode($data, JSON_UNESCAPED_UNICODE)) . '"><div class="mth" aria-live="polite">' . $key . '<small data-mt-d></small></div>' . $body . '</div>';
     }

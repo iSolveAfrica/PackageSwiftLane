@@ -142,7 +142,7 @@ $offices = array_values(array_filter(array_map(fn($b) => (string) ($b['name'] ??
 </section>
 <?= $seg('today') ?>
 <section class="mx-card mx-bars"><div class="mx-bh"><b>Arrivals by hour</b><small>First check-in of each person</small></div>
-<?php $ah = array_filter($hrs, fn($hh) => $hh >= 6 && $hh <= 19); echo sl_phoneSquareRow('Arrivals by hour', array_intersect_key($hourly, $ah), array_map(fn($x) => sprintf('%02d', $x), $ah), ['xl' => array_map(fn($x) => sprintf('%02d:00', $x), $ah), 'last' => false, 'note' => 'Today', 'c' => 2]); ?></section>
+<?php $ah = array_filter($hrs, fn($hh) => $hh >= 6 && $hh <= 19); echo sl_phoneSquareRow('Arrivals by hour', array_intersect_key($hourly, $ah), array_map(fn($x) => sprintf('%02d', $x), $ah), ['xl' => array_map(fn($x) => sprintf('%02d:00', $x), $ah), 'last' => false, 'nc' => true, 'note' => 'Today', 'c' => 2]); ?></section>
 <?= sl_gSec('Workforce', $due . ' due today') ?>
 <div class="mx-chips nc-chips">
 <?php foreach (['all' => 'All', 'in' => 'In', 'late' => 'Late', 'absent' => 'Absent', 'leave' => 'Leave', 'incomplete' => 'No check-out'] as $k => $l): ?>

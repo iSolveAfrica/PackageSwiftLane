@@ -118,3 +118,5 @@ body.mx-page .tb.sm.drill .fcs{display:none}body.mx-page .tb.sm .fcs{gap:10px}bo
 /* tablets held sideways that are not tall: the tiles lose their last line, so the list keeps its room */
 @media (max-height:760px){body.mx-page .tb.ls .tc.fit .fcs .fc{display:flex;align-items:center;min-height:66px;padding:10px 12px;border-radius:20px}body.mx-page .tb.ls .tc.fit .fcs .rowx{order:2;margin-left:auto}body.mx-page .tb.ls .tc.fit .fcs .fi{display:none}body.mx-page .tb.ls .tc.fit .fcs .fn{margin:0}body.mx-page .tb.ls .tc.fit .fcs .fn b{font-size:26px}body.mx-page .tb.ls .tc.fit .fcs .fc:has(select) .fn small{display:none}body.mx-page .tb.ls .tc.fit .fcs .fg{position:absolute;inset:0;height:auto;opacity:0}body.mx-page .tb.ls .tc.fit .fcs .fg::after{display:none}}
 body.mx-page .tb a.lk-all{display:inline-flex;align-items:center;min-height:44px;color:var(--amber-ink);font-weight:600;font-size:14px}
+
+body.mx-page .tb .pn[hidden]{display:none}body.mx-page .tb .tb-up{justify-content:center}body.mx-page .tb .cs-tools :is(.slv-mic,.slv-talk),body.mx-page .tb :is(.slv-mic,.slv-talk){min-width:44px;min-height:44px}

@@ -56,7 +56,7 @@ function sl_phoneAccOverview(SwiftAccounting $s, array $dash, string $from, stri
     $draftJ = $s->query("SELECT description FROM cdb_acc_journals WHERE status='draft' ORDER BY id DESC LIMIT 1")->fetchColumn();
     return ['income' => (int) $dash['income'], 'expense' => (int) $dash['expense'], 'profit' => $profit, 'margin' => $margin,
         'incomeDelta' => sl_phAccDelta((int) $cur['income'], (int) $prev['income'], $prevLabel), 'expenseDelta' => sl_phAccDelta((int) $cur['expense'], (int) $prev['expense'], $prevLabel),
-        'cash' => (int) $dash['cash'], 'banks' => $banks, 'owed' => (int) ($dash['live']['owing'] ?? 0), 'payable' => (int) $dash['payable'],
+        'cash' => (int) $dash['cash'], 'banks' => $banks, 'owed' => acc_minor($dash['live']['owing'] ?? 0), 'payable' => (int) $dash['payable'],
         'bars' => $bars, 'sparkIncome' => $spark('income'), 'sparkExpense' => $spark('expense'), 'sparkCash' => $spark('cash_in'),
         'pendingSync' => (int) $s->query('SELECT COUNT(*) FROM cdb_acc_sync_queue')->fetchColumn(), 'unmatched' => (int) $dash['unmatched'], 'unmatchedBank' => $unmatchedBank ?: null,
         'overdueBills' => $overdueBills ?: ['n' => 0, 'v' => 0, 'party' => ''], 'drafts' => (int) $dash['drafts'], 'draftText' => (string) ($draftJ ?: ''),

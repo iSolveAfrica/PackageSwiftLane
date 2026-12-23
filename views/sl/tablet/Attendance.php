@@ -11,7 +11,7 @@ $tm = fn($x, string $no = 'None') => $x ? date('H:i', strtotime($x)) : $no;
 $pill = function (?array $r): string { // the state in a word: late says how much
     if ((int) ($r['is_late'] ?? 0)) return '<span class="sl-pill pending">Late ' . h(att_fmtMin((int) $r['late_min'])) . '</span>';
     [$l, $c] = att_statusLabel((string) ($r['status'] ?? 'pending'));
-    return '<span class="sl-pill ' . h($c) . '">' . h($l) . '</span>';
+    return '<span class="sl-pill ' . h($c) . '">' . h($l === 'Absent' ? 'Not in' : $l) . '</span>';
 };
 $who = fn(string $n, string $s = '') => '<div class="who"><span class="av" aria-hidden="true">' . h(sl_initials($n)) . '</span><span class="tx"><b>' . h($n) . '</b>' . ($s !== '' ? '<small>' . h($s) . '</small>' : '') . '</span></div>';
 $page = fn(int $id) => sl_route('StaffProfile') . '?user=' . $id . '&tab=time';
@@ -47,7 +47,7 @@ if ($v === 'today'):
     $clocks = implode('', array_map(fn($x) => mg_row('layers', (string) $x['name'], $x['last_seen'] ? ($on($x) ? 'Last punch ' : 'Last online ') . sl_ago($x['last_seen']) : 'Never connected', ['tone' => 'plain', 'href' => $d['canManage'] ? 'attendance.php?view=devices' : '', 'pill' => $on($x) ? ['Online', 'delivered'] : ['Offline', 'overdue']]), $d['devices']))
         . implode('', array_map(fn($x) => mg_row('plus', 'New clock ' . $x['serial'], 'Waiting to be registered', ['tone' => 'plain', 'href' => 'attendance.php?view=devices', 'pill' => ['New', 'pending']]), $new));
 ?>
-<?= sl_tabletTop('Attendance', implode(' · ', array_filter([sl_num($n['in'] ?? 0) . ' of ' . sl_num($due) . ' checked in', $avg !== '' ? 'usual arrival ' . $avg : '', $isToday ? '' : sl_date($d['date'], 'l j F')])), $seg . $more . $csv('attendance.php?view=daily&from=' . $d['date'] . '&to=' . $d['date'] . '&export=csv')) ?>
+<?= mg_top('Attendance', implode(' · ', array_filter([sl_num($n['in'] ?? 0) . ' of ' . sl_num($due) . ' checked in', $avg !== '' ? 'usual arrival ' . $avg : '', $isToday ? '' : sl_date($d['date'], 'l j F')])), $seg . $more . $csv('attendance.php?view=daily&from=' . $d['date'] . '&to=' . $d['date'] . '&export=csv')) ?>
 <main class="tc fit"><div class="mg-main">
 <section class="pn clip mg-sp" aria-label="Staff today" data-tb-part="list"><div class="mg-top"><?= mg_chips($chips, 'State') ?><form method="get" action="attendance.php" data-tb-swap><input type="hidden" name="view" value="today"><input type="date" name="date" value="<?= h($d['date']) ?>" max="<?= date('Y-m-d') ?>" aria-label="Day" class="mg-date"></form></div>
 <div class="mg-body mg-tb" data-tb-scroll="rows"><?php if ($rows): ?><table class="tbl"><thead><tr><th>Person</th><th class="n">In</th><th class="n">Out</th><th class="n">Worked</th><th>State</th></tr></thead><tbody>
@@ -75,7 +75,7 @@ elseif ($v === 'me'):
 ?>
 <?= sl_tabletTop('My check-in', $names, $seg . $more) ?>
 <main class="tc"><?php if ($d['flash']): ?><div class="note ok" role="status"><i class="ic i-check" aria-hidden="true"></i><span><?= h($d['flash']) ?></span></div><?php endif; ?><div class="g">
-<section class="hero s6 mg-clock"><div class="mg-now"><b data-att-clock><?= date('H:i') ?></b><small><?= h(sl_date(date('Y-m-d'), 'l j F')) ?></small></div><p data-att-status><?= $t ? h(att_statusLabel((string) $t['status'])[0]) : 'Not checked in' ?></p>
+<section class="hero s6 mg-clock"><div class="mg-now"><b data-att-clock><?= date('H:i') ?></b><small><?= h(sl_date(date('Y-m-d'), 'l j F')) ?></small></div><p data-att-status><?= $t ? h(str_replace('Absent', 'Not in', att_statusLabel((string) $t['status'])[0])) : 'Not checked in' ?></p>
 <?php if (att_setting('app_checkin', '1') !== '1'): ?><p>Use the clock at the office. Check-in with a phone or tablet is switched off.</p>
 <?php elseif (!$d['myOffices']): ?><p>You have no office with a place on the map yet. Ask HR to set it.</p>
 <?php else: ?><div data-att-checkin data-ep="ajax/sl/attendance_ajax.php" data-csrf="<?= h(cdp_csrf_token()) ?>"><button type="button" class="tbtn gold wide" data-dir="in"<?= $isIn ? ' hidden' : '' ?>><i class="ic i-pin" aria-hidden="true"></i>Check in</button><button type="button" class="tbtn gold wide" data-dir="out"<?= $isIn ? '' : ' hidden' ?>><i class="ic i-logout" aria-hidden="true"></i>Check out</button></div>
@@ -95,7 +95,7 @@ elseif (in_array($v, ['daily', 'reports', 'punches'], true)):
     $people = ['' => 'Everyone'];
     foreach ($d['staffList'] as $s) $people[(int) $s['id']] = $s['name'];
 ?>
-<?= sl_tabletTop('Attendance', sl_date($d['from'], 'j M') . ' to ' . sl_date($d['to'], 'j M Y'), $seg . $more . ($v !== 'punches' ? $csv(sl_url(['export' => 'csv'])) : '')) ?>
+<?= mg_top('Attendance', sl_date($d['from'], 'j M') . ' to ' . sl_date($d['to'], 'j M Y'), $seg . $more . ($v !== 'punches' ? $csv(sl_url(['export' => 'csv'])) : '')) ?>
 <main class="tc fit"><section class="pn clip mg-sp" style="flex:1" aria-label="<?= h($tabs[$v]) ?>">
 <form method="get" action="attendance.php" class="mg-filt fld" data-tb-swap><input type="hidden" name="view" value="<?= h($v) ?>"><input type="date" name="from" aria-label="From" value="<?= h($d['from']) ?>"><input type="date" name="to" aria-label="To" value="<?= h($d['to']) ?>"><?= $sel('staff', 'Person', $people, (string) ($d['staffFilter'] ?: '')) ?>
 <?= $v === 'punches' ? $sel('source', 'Made with', ['' => 'All punches', 'device' => 'Office clock', 'app' => 'Phone', 'manual' => 'Correction'], (string) ($d['source'] ?? '')) : $sel('status', 'State', ['' => 'All states', 'present' => 'Present', 'late' => 'Late', 'early' => 'Left early', 'half_day' => 'Half day', 'absent' => 'Not in', 'incomplete' => 'No check-out', 'leave' => 'On leave', 'off' => 'Day off', 'extra' => 'Worked on a day off'], $d['statusFilter']) ?></form>

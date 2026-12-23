@@ -131,3 +131,11 @@ body.mx-page .tb.md .mg-x .tbl :is(th,td):nth-child(4){display:none}body.mx-page
 body.mx-page .tb .mg-ts button[aria-checked=true]{color:var(--card)!important}
 @media(max-width:860px){body.mx-page .tb.pt .tt:has(.mg-seg){flex-wrap:wrap}body.mx-page .tb.pt .tt .mg-seg{order:5;flex:1 1 100%}body.mx-page .tb.pt .tt .mg-seg a{flex:1;justify-content:center;text-align:center}body.mx-page .tb.pt .mg-x .tbl :is(th,td):nth-child(4){display:none}body.mx-page .tb.pt:not(.sm) .mg-h{flex-wrap:wrap}body.mx-page .tb.pt:not(.sm) .mg-h>div:not(.pn){flex:1 1 calc(100% - 76px)!important}body.mx-page .tb.pt .mg-modl .mg-lq{flex-wrap:wrap}body.mx-page .tb.pt .mg-modl .srch{width:auto;flex:1 1 100%}body.mx-page .tb.pt .mg-log>:nth-child(2) .lr>.gi{display:none}}
 body.mx-page .tb.sm:not(.drill) .mg-mod>.mg-sp{display:none}body.mx-page .tb.sm.drill .mg-mod>.mg-modl{display:none}body.mx-page .tb .kv b{overflow-wrap:anywhere}body.mx-page .tb.pt .mg-iso .th>div:first-child{flex-wrap:wrap;gap:0 8px}
+body.mx-page .tb .mg-tp{display:contents}body.mx-page .tb .mg-off{display:none}
+body.mx-page .tb .mg-gauge .mg-fixes{list-style:none;margin:4px 0 14px;padding:0;width:100%;text-align:left}body.mx-page .tb .mg-fixes li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 0;border-top:1px solid rgba(255,255,255,.12);font-size:14.5px}body.mx-page .tb .mg-fixes b{font-size:13px;font-weight:600;color:#F6AD00}body.mx-page .tb .mg-fixes .bad b{color:#FF8A80}
+body.mx-page .tb.ls .mg-tight{gap:6px}body.mx-page .tb.ls .mg-tight a{padding:0 11px}
+body.mx-page .tb.md .mg-past{display:none}@media(max-width:860px){body.mx-page .tb .mg-past{display:none}}
+body.mx-page .tb.md .mg-stack.s4:has(.mg-gauge){align-items:start}
+@media(max-width:860px){body.mx-page .tb.pt .mg-main:has(>.mg-cal) .mg-col{max-height:32vh}}
+body.mx-page .tb .mg-past>.ph.in{padding:14px 20px 6px;min-height:64px}body.mx-page .tb.sm.drill .tb-up{align-items:center;justify-content:center}body.mx-page .tb.sm .mg-lhead .mg-lq{flex-wrap:wrap}body.mx-page .tb.sm .mg-lhead .mg-lq>form:first-child{flex:1 1 100%}
+body.mx-page .tb [data-mg-go]:disabled{opacity:.4;cursor:default}

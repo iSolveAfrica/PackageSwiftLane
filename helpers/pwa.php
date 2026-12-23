@@ -31,6 +31,7 @@ function sl_device_head(): void
         .'var c=navigator.connection;if(c&&(c.saveData||/(^|-)2g$/.test(c.effectiveType||"")))d.net="slow";'
         .'var v=d.os+"."+d.form+"."+(a?1:0);if(document.cookie.indexOf("sl_dev="+v)<0)document.cookie="sl_dev="+v+";path=/;max-age=31536000;SameSite=Lax"+(location.protocol==="https:"?";Secure":"");'
         // The server guessed the wrong kind of device: ask again once, now that it knows, so the first screen is the right one.
+        .'try{if(d.form===s.form)["phone","tablet"].forEach(function(f){sessionStorage.removeItem("sl-form-"+f)})}catch(e){}' // right now: a foldable may ask again when it is opened or closed
         .'if(s.get&&d.form!==s.form&&self===top&&!/(^|; )sl_view=web/.test(document.cookie))try{var k="sl-form-"+d.form;if(!sessionStorage.getItem(k)&&document.cookie.indexOf("sl_dev="+v)>=0){sessionStorage.setItem(k,"1");location.replace(location.href)}}catch(e){}'
         .'})('.$seed.');</script>';
     echo '<link rel="stylesheet" href="'.h(cdp_asset($root.'assets/swiftlane/pwa/device.css')).'">';

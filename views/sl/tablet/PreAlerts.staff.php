@@ -22,13 +22,13 @@ $pick = fn(int $on, string $dis = '') => '<select name="courier" required' . $di
 $actions = ($canIntake ? '<a class="tbtn" href="' . h(sl_route('PackageIntake')) . '"><i class="ic i-scan" aria-hidden="true"></i>Scan arrivals</a>' : '') . ($d['canAdd'] ? '<button type="button" class="tbtn pri" data-sheet="new" aria-haspopup="dialog"><i class="ic i-plus" aria-hidden="true"></i>Add pre-alert</button>' : '');
 if ($d['canAdd']) {
     ob_start(); ?>
-<form class="ts-col" data-sl-form data-sl-reload action="ajax/sl/prealert_ajax.php" method="post" enctype="multipart/form-data"><input type="hidden" name="op" value="create">
+<form class="ts-col ts-sh" data-sl-form data-sl-reload action="ajax/sl/prealert_ajax.php" method="post" enctype="multipart/form-data"><input type="hidden" name="op" value="create">
 <label class="fld">Customer<select name="customer_id" required><option value="">Choose</option><?php foreach ($d['customers'] as $c): ?><option value="<?= (int) $c->id ?>"><?= h(trim($c->fname . ' ' . $c->lname) . ($c->locker ? ', ' . $c->locker : '')) ?></option><?php endforeach; ?></select></label>
 <label class="fld">Shop tracking number<input name="tracking" class="mono" required autocomplete="off" autocapitalize="characters"></label>
 <div class="ts-2"><label class="fld">Carrier<?= $pick((int) ($d['couriers'][0]->id ?? 0)) ?></label><label class="fld">Shop<input name="provider" autocomplete="off"></label></div>
 <label class="fld">What is in it<input name="description" required autocomplete="off"></label>
 <div class="ts-2"><label class="fld">Price paid<input name="price" type="number" step="0.01" min="0.01" inputmode="decimal" required></label><label class="fld">Expected<input name="date" type="date" value="<?= h(date('Y-m-d', strtotime('+5 days'))) ?>" required></label></div>
-<label class="fld">Invoice, if there is one<input type="file" name="file_invoice" accept=".pdf,image/*"></label>
+<div class="rowx ts-inv"><span class="gi"><i class="ic i-file" aria-hidden="true"></i></span><span class="tx"><b data-ts-file>Invoice, if there is one</b></span><label class="tbtn push">Add<input type="file" name="file_invoice" accept=".pdf,image/*" class="ts-hid" aria-label="Invoice"></label></div>
 <button type="submit" class="tbtn red wide">Add pre-alert</button></form>
 <?php sl_phoneSheet('new', 'New pre-alert', (string) ob_get_clean());
 }
@@ -48,7 +48,7 @@ if ($d['canAdd']) {
 <?= sl_tabletPager((int) $d['count'], (int) $d['per'], (int) $d['page']) ?>
 </section>
 <?php if (!$r): ?>
-<section class="pn scr" data-tb-part="detail"><div class="none" style="flex:1"><i class="ic i-inbox" aria-hidden="true"></i><b>No pre-alert chosen</b></div></section><section class="pn scr" data-tb-part="side" hidden></section>
+<section class="pn scr" data-tb-part="detail"><div class="none" style="flex:1"><i class="ic i-inbox" aria-hidden="true"></i><b>No pre-alert chosen</b></div></section><section class="pn scr" data-tb-part="side"><i class="ts-no"></i></section>
 </div></main>
 <?php else:
 $e = $r['edit'];
@@ -83,7 +83,7 @@ $first = explode(' ', trim($r['name']))[0];
 </div>
 <div class="foot"><?php if ($user->cdp_hasPermission('view_client_list')): ?><a class="tbtn" href="<?= h(sl_route('CustomerProfile', ['id' => $e['customer_id']])) ?>" data-tb-pane><i class="ic i-user" aria-hidden="true"></i>Customer</a><?php endif; ?><?php if ($r['canEdit']): ?><button type="submit" class="tbtn pri wide">Save changes</button><?php elseif ($e['refHref'] !== ''): ?><a class="tbtn pri wide" href="<?= h($e['refHref']) ?>">Open <?= h($e['ref']) ?></a><?php endif; ?></div>
 </form></section>
-<section class="pn scr" aria-label="Match" data-tb-part="side"<?= $r['open'] && ($staff || $d['canShipment'] || $d['canPackage']) ? '' : ' hidden' ?>>
+<section class="pn scr" aria-label="Match" data-tb-part="side"><?= $r['open'] && ($staff || $d['canShipment'] || $d['canPackage']) ? '' : '<i class="ts-no"></i>' ?>
 <?php if ($r['open'] && $staff): ?><div class="ph in"><h2><?= $hits ? 'Parcels of ' . h($first) : 'Match it' ?></h2><?php if ($hits): ?><span style="color:var(--muted)"><?= count($hits) ?></span><?php endif; ?></div>
 <div class="ts-col" style="padding:4px 20px 18px;gap:12px">
 <?php foreach ($hits as $x): $best = !empty($x['best']); ?><div class="ts-hit<?= $best ? ' best' : '' ?>"><div class="rowx"><span class="gi plain"><i class="ic i-<?= $x['module'] === 'air' ? 'plane' : 'ship' ?>" aria-hidden="true"></i></span><span class="tx"><b class="mono"><?= h($x['ref']) ?></b><small><?= h($x['sub']) ?></small></span><?php ob_start(); ?><button type="button" class="tbtn<?= $best ? ' pri wide' : '' ?>" data-sl-action="ajax/sl/prealert_ajax.php" data-p-op="link" data-p-id="<?= $sel ?>" data-p-module="<?= h($x['module']) ?>" data-p-order_id="<?= (int) $x['id'] ?>"<?= $best ? '' : ' data-sl-confirm="' . h('Match this pre-alert to ' . $x['ref'] . '?') . '"' ?> data-sl-reload>Match</button><?php $go = ob_get_clean(); if (!$best) echo $go; ?></div><?php if ($x['why']): ?><div class="ts-why"><?php foreach ($x['why'] as $w): ?><span><i class="ic ic-sm i-check" aria-hidden="true"></i><?= h($w) ?></span><?php endforeach; ?></div><?php endif; ?><?= $best ? $go : '' ?></div><?php endforeach; ?>

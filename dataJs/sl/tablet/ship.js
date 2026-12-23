@@ -80,7 +80,7 @@
       var sum = {}, max = 1, set = 0, now = on(plan, '[data-lp-o]');
       boxes.forEach(function (b) { var m = /^(\d+)-/.exec(field(b).value), k = m ? +m[1] : 0; b.querySelector('[data-lp-at]').textContent = k || ''; if (k) { set++; sum[k] = (sum[k] || 0) + (+b.getAttribute('data-w') || 0); max = Math.max(max, sum[k]); } });
       bays.forEach(function (b) { var v = sum[b.getAttribute('data-lp-bay')] || 0; b.querySelector('i').style.height = v ? Math.max(8, v / max * 70) + '%' : 0; b.querySelector('small').textContent = v ? Math.round(v) : ''; b.setAttribute('aria-label', 'Place ' + b.getAttribute('data-lp-bay') + (v ? ', ' + Math.round(v) + ' ' + unit : ', empty')); });
-      document.querySelector('[data-lp-count]').textContent = set + ' of ' + boxes.length + ' placed'; document.querySelector('[data-lp-bar]').style.width = boxes.length ? set / boxes.length * 100 + '%' : 0;
+      document.querySelector('[data-lp-count]').textContent = set + ' of ' + boxes.length + ' placed'; document.querySelector('[data-lp-count]').classList.toggle('up', boxes.length > 0 && set === boxes.length); document.querySelector('[data-lp-bar]').style.width = boxes.length ? set / boxes.length * 100 + '%' : 0;
       if (bays.length) plan.querySelector('.ts-bay').classList.toggle('put', can && now.length > 0);
       bar.hidden = !now.length; if (!now.length) return;
       bar.querySelector('[data-lp-n]').textContent = now.length === 1 ? now[0].querySelector(':scope>small').textContent : now.length + ' chosen';
@@ -123,6 +123,7 @@
   /* ---- documents: a paper beside the list is shown without the menu of the web page around it ---- */
   document.addEventListener('load', function (e) {
     var f = e.target; if (!f.matches || !f.matches('.ts-dv iframe')) return;
+    f.classList.remove('wait'); // a paper that is not a page of the app (or no longer exists) is shown too
     try { var st = f.contentDocument.createElement('style'); st.textContent = '.sl-mobile-nav,.sl-app-tools{display:none!important}body{padding-bottom:0!important}'; f.contentDocument.head.appendChild(st); } catch (x) {}
   }, true);
 

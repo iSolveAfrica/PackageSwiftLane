@@ -9,7 +9,8 @@ $slPhone['tab'] = 'Menu';
 array_push($slPhone['scripts'], 'dataJs/sl/ai_center.js', 'dataJs/sl/phone/charts.js');
 $st = $d['stats'];
 $total = (int) $st['total'];
-$pct = $total ? (int) round(max(0, $total - count($st['unanswered'])) / $total * 100) : 0;
+$no = $total ? (int) sl_scalar("SELECT COUNT(*) FROM cdb_ai_questions WHERE created_at >= :s AND outcome <> 'answered'", [':s' => date('Y-m-d H:i:s', time() - 86400 * 30)]) : 0; // stats lists only the newest 15
+$pct = $total ? (int) floor(max(0, $total - $no) / $total * 100) : 0;
 $king = cdp_kingName();
 $ideas = array_values(array_filter($d['ideas'], fn($i) => in_array($i['status'] ?? 'new', ['new', 'planned'], true)));
 $days = sl_phoneDayGridDays();
@@ -21,6 +22,8 @@ $links = [];
 if (($u = sl_deskPage('csai')) !== '') $links[] = ['message', 'Replies to customers', 'Drafts and answers in support', $u];
 if (($u = sl_deskPage('automations')) !== '') $links[] = ['bolt', 'Automations', 'What the system does by itself', $u];
 $works = array_values(array_filter($d['cov'], fn($c) => !$c['here']));
+foreach ($works as &$w) foreach (['t', 'where'] as $f) $w[$f] = preg_replace('/\bAI\b/', $king, (string) $w[$f]);
+unset($w);
 $ask = sl_phoneMayOpen(sl_route('StaffAI'));
 $more = $d['canManage'] ? [['icon' => 'key', 'label' => 'Keys and more settings', 'href' => 'ai_center.php?view=web#settings']] : [];
 ?>

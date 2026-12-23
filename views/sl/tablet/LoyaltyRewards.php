@@ -30,8 +30,8 @@ $spark = function (string $where): array { // twelve days, the last one today
 $k = array_column($d['kpis'], null, 'l');
 $tiles = [
     ['users', 'Members', $k['Members']['v'], 'note' => $k['Members']['s'], 'spark' => $spark("kind = 'earn'")],
-    ['star', 'Points given', $k['Points issued']['v'], 'note' => $k['Points issued']['s'], 'spark' => $spark('points > 0')],
-    ['user', 'Friends brought', $k['Referrals this month']['v'], 'note' => 'This month, ' . $k['Referrals this month']['s'], 'spark' => $spark("kind = 'referral'")],
+    ['star', 'Points given', $k['Points issued']['v'], 'note' => trim((string) array_slice(explode(' · ', (string) $k['Points issued']['s']), -1)[0]), 'spark' => $spark('points > 0')],
+    ['user', 'Friends brought', $k['Referrals this month']['v'], 'note' => 'This month', 'spark' => $spark("kind = 'referral'")],
     ['refresh', 'Still shipping', $k['Active (90 d)']['v'], 'note' => 'Members, last 90 days', 'spark' => $spark('1 = 1')],
 ];
 $level = ['standard' => 'Standard', 'silver' => 'Silver', 'gold' => 'Gold', 'corporate' => 'Corporate'];

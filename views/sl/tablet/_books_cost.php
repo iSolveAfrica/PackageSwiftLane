@@ -4,7 +4,7 @@ require_once CDP_ROOT . '/views/sl/data/expenses_bills.php';
 require_once CDP_ROOT . '/helpers/export_guard.php';
 $docs = sl_expBillsRows((new Conexion())->dbh);
 $today = date('Y-m-d');
-$is = ['all' => fn($r) => true, 'draft' => fn($r) => sl_expBillsState($r) === 'draft', 'pay' => fn($r) => sl_expBillsState($r) === 'pay', 'expense' => fn($r) => $r['kind'] === 'expense', 'bill' => fn($r) => $r['kind'] === 'bill', 'billable' => fn($r) => $r['rebill'] === 'eligible', 'void' => fn($r) => sl_expBillsState($r) === 'void'];
+$is = ['all' => fn($r) => true, 'draft' => fn($r) => sl_expBillsState($r) === 'draft', 'pay' => fn($r) => sl_expBillsState($r) === 'pay', 'expense' => fn($r) => $r['kind'] === 'expense', 'bill' => fn($r) => $r['kind'] === 'bill', 'billable' => fn($r) => $r['rebill'] === 'eligible' && sl_expBillsState($r) !== 'void', 'void' => fn($r) => sl_expBillsState($r) === 'void'];
 $show = isset($is[$_GET['show'] ?? '']) ? $_GET['show'] : ($view === 'bills' ? 'bill' : 'all');
 $c = $m = [];
 foreach ($is as $k => $f) { $x = array_filter($docs, $f); $c[$k] = count($x); $m[$k] = array_sum(array_map(fn($r) => (int) $r['amount'] - ($k === 'pay' ? (int) $r['paid'] : 0), $x)); }
@@ -46,6 +46,7 @@ if ($r) {
         }
         if (!empty($can['post']) && ($r['kind'] === 'expense' || (int) $r['paid'] === 0)) { $form('xb-void', 'Void this?', 'document_void', $what . sl_gIn('Date', 'date', 'date', $today) . $why, 'Void it', 'expenses', $id, ' bad'); $more1[] = ['xb-void', 'x', 'Void', 'bad']; }
     }
+    if ($s0 === 'void' && $r['rebill'] === 'eligible' && $canPrep) { $form('xb-unbill', 'Stop billing this customer?', 'rebill_unmark', $what, 'Stop billing', 'expenses', $id, ' bad'); $more1[] = ['xb-unbill', 'user', 'Stop billing ' . $r['rebill_name'], '']; }
     foreach ($more1 as [$sh, $ic, $lb, $cl]) $acts .= '<button type="button" class="tbtn ' . $cl . '" data-sheet="' . $sh . '" aria-haspopup="dialog"><i class="ic i-' . $ic . '" aria-hidden="true"></i>' . h($lb) . '</button>';
 }
 $cats = array_slice(array_values(array_filter((array) $dash['categories'], fn($c) => (int) $c['amount'] > 0)), 0, 6);

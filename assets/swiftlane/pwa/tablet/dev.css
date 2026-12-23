@@ -329,3 +329,7 @@ body.mx-page .tb .dv-d .kv.c3{grid-template-columns:repeat(auto-fit,minmax(104px
 body.mx-page .tb.md .dv-bd:not(.one){grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.7fr)}
 body.mx-page .tb.md .am-sg button{font-size:12.5px;padding:4px 2px}
 
+body.mx-page .tb.pt .ge-m .ai-response-table table{min-width:0}body.mx-page .tb.pt .ge-m .ai-response-table :is(th,td){min-width:64px;white-space:normal}
+body.mx-page .tb .dv-two:has([type=datetime-local]){grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+body.mx-page .tb .dv-bd .is .mono{white-space:nowrap}body.mx-page .tb .dv-bd .is>.rowx{flex-wrap:wrap;gap:6px}
+body.mx-page .tb.pt .dv-2c{grid-template-columns:minmax(0,1fr)}body.mx-page .tb .dv-2c>*{min-width:0}

@@ -20,16 +20,20 @@ $uid = $d['uid'];
 $day = fn(string $sql) => array_values(sl_phHomeDaily($sql, 12));
 $open = cdp_csInboxList(['view' => 'all', 'sort' => 'sla'], $uid, 1, 100);
 $wait = [];
+$whose = ca_names($open['rows']);
 foreach ($open['rows'] as $r) {
     if ($r['status'] === 'pending_customer') continue; // the customer has to answer
-    [$left, $tone] = ca_late(sl_csLeft($r['sla']));
-    $a = strtotime($r['created_at']); $b = strtotime((string) ($r['sla']['due'] ?? ''));
+    $clock = ca_clock($r['sla_first'], $r['sla_resolve']);
+    if ($r['customer'] === 'No account') $r['customer'] = $whose[(int) $r['customer_id']] ?? 'No account';
+    [$left, $tone] = ca_late(sl_csLeft($clock));
+    $a = strtotime($r['created_at']); $b = strtotime((string) ($clock['due'] ?? ''));
     $wait[] = $r + ['left' => $left, 'tone' => $tone, 'late' => $tone === 'dn', 'due' => $b ?: PHP_INT_MAX, 'pct' => $b ? ($tone === 'dn' ? 100 : (int) max(4, min(100, round((time() - $a) / max(1, $b - $a) * 100)))) : 0];
 }
 usort($wait, fn($x, $y) => $x['due'] <=> $y['due']);
 $sets = ['all' => $wait, 'late' => array_filter($wait, fn($r) => $r['late']), 'free' => array_filter($wait, fn($r) => !$r['assignee_id'])];
 $show = isset($sets[$_GET['show'] ?? '']) ? $_GET['show'] : 'all';
 $late = count($sets['late']);
+$over = (int) (cdp_csInboxCounts($uid)['overdue'] ?? $late); // as the inbox counts it
 $waN = sl_pmWaWaiting();
 $waOn = ca_open(sl_route('CommsInbox'));
 $waOld = $waN && sl_tableExists('cdb_comm_threads') ? sl_scalar("SELECT MIN(last_in_at) FROM cdb_comm_threads WHERE status = 'open'", [], null) : null;
@@ -37,7 +41,7 @@ $first = sl_scalar('SELECT AVG(TIMESTAMPDIFF(MINUTE, created_at, human_first_res
 $goal = (int) cdp_csSetting('sla_first_normal', '240');
 $happy = sl_row('SELECT SUM(csat_score >= 4) AS p, COUNT(csat_score) AS n FROM cdb_cs_tickets WHERE csat_at >= NOW() - INTERVAL 30 DAY');
 $tiles = [
-    ['ticket', 'Open tickets', sl_num($open['total']), 'note' => $late ? $late . ' past their time' : 'All in time', 'tone' => $late ? 'dn' : 'up', 'href' => $inbox, 'spark' => $day('SELECT DATE(created_at) d, COUNT(*) n FROM cdb_cs_tickets WHERE created_at >= :from GROUP BY DATE(created_at)')],
+    ['ticket', 'Open tickets', sl_num($open['total']), 'note' => $over ? $over . ' past their time' : 'All in time', 'tone' => $over ? 'dn' : 'up', 'href' => $inbox, 'spark' => $day('SELECT DATE(created_at) d, COUNT(*) n FROM cdb_cs_tickets WHERE created_at >= :from GROUP BY DATE(created_at)')],
     ['whatsapp', 'WhatsApp waiting', sl_num($waN), 'note' => $waOld ? 'Longest ' . sl_csSpanShort($waOld) : 'Nobody waits', 'href' => $waOn, 'spark' => sl_tableExists('cdb_comm_messages') ? $day("SELECT DATE(created_at) d, COUNT(DISTINCT thread_id) n FROM cdb_comm_messages WHERE direction = 'in' AND created_at >= :from GROUP BY DATE(created_at)") : []],
     ['clock', 'First reply', $first === null ? 'None yet' : sl_csMinutes($first), 'note' => 'Target is ' . sl_csMinutes($goal), 'tone' => $first === null ? '' : ($first <= $goal ? 'up' : 'dn'), 'spark' => $day('SELECT DATE(created_at) d, AVG(TIMESTAMPDIFF(MINUTE, created_at, human_first_response_at)) n FROM cdb_cs_tickets WHERE human_first_response_at IS NOT NULL AND created_at >= :from GROUP BY DATE(created_at)')],
     ['star', 'Happy customers', $happy && $happy->n ? round($happy->p / $happy->n * 100) . '%' : 'No ratings', 'note' => $happy && $happy->n ? 'Of ' . sl_num($happy->n) . ' rating' . ((int) $happy->n === 1 ? '' : 's') : 'In 30 days', 'spark' => $day('SELECT DATE(csat_at) d, AVG(csat_score) n FROM cdb_cs_tickets WHERE csat_score IS NOT NULL AND csat_at >= :from GROUP BY DATE(csat_at)')],
@@ -87,7 +91,7 @@ function sl_csSpanShort(string $at): string
 <main class="tc"><?= sl_tabletTiles($tiles) ?>
 <section class="g"><article class="pn s8 clip" data-tb-part="wait"><div class="ph in ca-wrap"><h2>Needs a reply</h2><?= ca_chips([['all', 'All', count($sets['all'])], ['late', 'Late', $late], ['free', 'Not taken', count($sets['free'])]], 'show', $show, 'Which tickets', [], 'all') ?></div>
 <?php foreach (array_slice($sets[$show], 0, 8) as $x): $mine = $x['assignee_id'] === $uid; $who = explode(' ', $x['assignee'])[0]; ?>
-<div class="ca-q"><span class="av" aria-hidden="true"><?= h(sl_initials($x['customer'])) ?></span><a class="tx" href="<?= h($to(['sel' => $x['id']])) ?>"><b><?= h($x['subject']) ?></b><small><?= h($x['customer'] . ' · ' . (cdp_csChannels()[$x['channel']] ?? ucfirst($x['channel']))) ?></small></a><span><small class="lt <?= $x['tone'] ?>"><?= h($x['left'] !== '' ? $x['left'] : 'No limit') ?></small><span class="bar"><i class="<?= $x['late'] ? 'r1' : '' ?>" style="width:<?= $x['pct'] ?>%"></i></span></span><span class="rowx" style="gap:8px"><?php if ($x['assignee_id']): ?><a class="tbtn" href="<?= h($to(['sel' => $x['id']])) ?>" aria-label="<?= h(($mine ? 'You have' : $x['assignee'] . ' has') . ' this ticket') ?>"><?= h($mine ? 'Yours' : $who) ?></a><?php else: ?><button type="button" class="tbtn" data-tk-set="assignee_id" data-value="<?= $uid ?>" data-id="<?= $x['id'] ?>" aria-label="<?= h('Take ' . $x['subject']) ?>">Take it</button><?php endif; ?><a class="mx-ib" href="<?= h($to(['sel' => $x['id']])) ?>" aria-label="<?= h('Reply to ' . $x['customer']) ?>"><i class="ic i-reply" aria-hidden="true"></i></a></span></div>
+<div class="ca-q"><span class="av" aria-hidden="true"><?= h(sl_initials($x['customer'])) ?></span><a class="tx" href="<?= h($to(['sel' => $x['id']])) ?>"><b><?= h($x['subject']) ?></b><small><?= h($x['customer'] . ' · ' . ca_channel($x['channel'])) ?></small></a><span><small class="lt <?= $x['tone'] ?>"><?= h($x['left'] !== '' ? $x['left'] : 'No limit') ?></small><span class="bar"><i class="<?= $x['late'] ? 'r1' : '' ?>" style="width:<?= $x['pct'] ?>%"></i></span></span><span class="rowx" style="gap:8px"><?php if ($x['assignee_id']): ?><a class="tbtn" href="<?= h($to(['sel' => $x['id']])) ?>" aria-label="<?= h(($mine ? 'You have' : $x['assignee'] . ' has') . ' this ticket') ?>"><?= h($mine ? 'Yours' : $who) ?></a><?php else: ?><button type="button" class="tbtn" data-tk-set="assignee_id" data-value="<?= $uid ?>" data-id="<?= $x['id'] ?>" aria-label="<?= h('Take ' . $x['subject']) ?>">Take it</button><?php endif; ?><a class="mx-ib" href="<?= h($to(['sel' => $x['id']])) ?>" aria-label="<?= h('Reply to ' . $x['customer']) ?>"><i class="ic i-reply" aria-hidden="true"></i></a></span></div>
 <?php endforeach; ?>
 <?php if (!$sets[$show]): echo ca_none('check', $show === 'all' ? 'Nobody is waiting' : ($show === 'late' ? 'Nothing is late' : 'Every ticket has somebody')); elseif (count($sets[$show]) > 8): ?><a class="ca-all" href="<?= h($to($show === 'free' ? ['view' => 'unassigned'] : ['sort' => 'sla'])) ?>">See all <?= count($sets[$show]) ?></a><?php endif; ?></article>
 <div class="col s4 ca-two"><article class="pn clip"><div class="ph in"><h2>On now</h2><?php if ($u = ca_open(sl_route('Attendance'))): ?><a class="lk" href="<?= h($u) ?>">Shifts</a><?php endif; ?></div><div class="ca-team"><?php foreach (array_slice($team, 0, 5) as $t): ?><div class="rowx"><span class="av" style="width:40px;height:40px" aria-hidden="true"><?= h(sl_initials($t['name'])) ?><?= $t['on'] ? '<i class="dot"></i>' : '' ?></span><div style="flex:1;min-width:0"><div class="rowx" style="font-size:14.5px"><b style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= h($t['name']) ?></b><span class="push" style="color:var(--muted);white-space:nowrap"><?= $t['n'] ?> open<?= $t['on'] ? '' : ', away' ?></span></div><div class="bar" style="margin-top:7px"><i style="width:<?= round($t['n'] / $top * 100) ?>%"></i></div></div></div><?php endforeach; ?></div></article>

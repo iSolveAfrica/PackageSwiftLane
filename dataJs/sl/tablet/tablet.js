@@ -55,7 +55,7 @@
         var keep = o.keep && p.contains(document.activeElement), top = p.scrollTop, scr = {};
         if (keep) { around(p, n, document.activeElement); return; }
         p.querySelectorAll('[data-tb-scroll]').forEach(function (s) { scr[s.getAttribute('data-tb-scroll')] = s.scrollTop; });
-        p.className = n.className; p.innerHTML = n.innerHTML;
+        p.className = n.className; p.hidden = n.hidden; p.innerHTML = n.innerHTML;
         if (o.stay) p.scrollTop = top; else if (p.getAttribute('data-tb-part') !== 'list') p.scrollTop = 0;
         p.querySelectorAll('[data-tb-scroll]').forEach(function (s) { var y = scr[s.getAttribute('data-tb-scroll')]; if (y && !o.top) s.scrollTop = y; });
       });

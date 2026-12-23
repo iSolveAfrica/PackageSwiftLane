@@ -22,7 +22,7 @@ $list = fn(string $w, string $o) => sl_rows("SELECT * FROM cdb_insurance_claims 
 $cols = [['New', $list("status = 'reported'", 'created_at DESC')], ['Checking', $list("status = 'reviewing'", 'created_at')], ['Approved', $list("status = 'approved'", 'created_at')], ['Closed', $list("status IN ('paid','rejected')", 'COALESCE(paid_at, updated_at, created_at) DESC')]];
 $k = array_column($d['kpis'], null, 'l');
 $none = fn(string $v) => $v === '—' ? 'None yet' : $v;
-$tiles = [['shield', 'Insured parcels', $none($k['Insured shipments']['v']), 'note' => $k['Insured shipments']['s']]];
+$tiles = [['shield', 'Insured parcels', $none($k['Insured shipments']['v']), 'note' => 'Of ' . str_replace(' shipments', '', $k['Insured shipments']['s'])]];
 if ($money) $tiles[] = ['receipt', 'Cover paid in', $k['Premium income']['v'], 'note' => date('F') . ' so far'];
 $tiles[] = $money ? ['send', 'Paid out', $d['paidYear'], 'note' => 'This year'] : ['alert', 'Open claims', $k['Open claims']['v'], 'note' => 'Not settled yet'];
 $tiles[] = ['clock', 'Usual time to settle', $none($k['Average payout time']['v']), 'note' => $k['Average payout time']['v'] === '—' ? 'No claim paid so far' : $k['Average payout time']['s']];
