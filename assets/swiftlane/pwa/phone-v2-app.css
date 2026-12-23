@@ -104,3 +104,4 @@ body.mx-page .mx-ai-fab .ic{width:28px;height:28px;background:#1F1A17}
 .mx-av.v2-meb .v2-dot{position:absolute;top:0;right:0;bottom:auto;left:auto;width:12px;height:12px;border-radius:50%;background:#EA1C24;border:2px solid var(--bg)}
 .v2-whos{padding:2px 16px 14px;border-bottom:1px solid var(--line)}
 .mx-tab span{white-space:nowrap}
+.mx-top:has(.v2-meb) .mx-ttl h1{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.15;text-wrap:balance}
