@@ -26,104 +26,14 @@ if ($c['kind'] === 'announce') $title = $title ?: 'Company announcements';
 $sub = $c['kind'] === 'group' ? 'Group · ' . count($members) . ' member' . (count($members) === 1 ? '' : 's') : ($c['kind'] === 'announce' ? 'Everyone in the company · ' . count($members) . ' people' : 'Direct message');
 $readonly = ($c['kind'] === 'announce' && empty($d['can_announce'])) || $c['archived'];
 $last = 0; foreach ($msgs as $m) $last = max($last, (int) $m['id']);
-$actions = '';
-if ($c['kind'] === 'direct' && $user->cdp_hasPermission('view_user_list')) { // a colleague's number, for people who may open the staff list
-    foreach ($members as $m) if ((int) $m['user_id'] !== $uid) {
-        $tel = preg_replace('/[^0-9+]/', '', (string) sl_scalar('SELECT phone FROM cdb_users WHERE id = :i', [':i' => (int) $m['user_id']], ''));
-        if (strlen($tel) >= 7) $actions .= sl_phoneIcon('phone', 'Call ' . $title, 'tel:' . $tel);
-    }
-}
-if ($c['kind'] === 'group') {
-    $owner = (int) $c['owner_id'] === $uid;
-    $in = array_map(fn($m) => (int) $m['user_id'], $members);
-    $H = '<div class="v2-shb" data-ic-group>';
-    if ($owner) $H .= '<form class="na-stack" data-ic-rename><label class="mx-f"><small>Group name</small><input class="na-sel" name="title" maxlength="120" required value="' . h($c['title']) . '"></label><button type="submit" class="mx-btn sec">Save the name</button></form>';
-    $H .= '<div class="mx-sec"><h2>' . count($members) . ' member' . (count($members) === 1 ? '' : 's') . '</h2></div><section class="mx-card mx-list">';
-    foreach ($members as $m) {
-        $nm = trim($m['fname'] . ' ' . $m['lname']) ?: 'Colleague';
-        $own = (int) $m['user_id'] === (int) $c['owner_id'];
-        $H .= '<div class="mx-row"><span class="mx-ava">' . h($ini($nm)) . '</span><span class="mx-rm"><b>' . h($nm) . '</b><small>' . ($own ? 'Owner of the group' : 'Member') . '</small></span>';
-        if ($owner && !$own) $H .= '<button type="button" class="mx-ib" data-ic-manage="transfer" data-target="' . (int) $m['user_id'] . '" aria-label="Make ' . h($nm) . ' the owner" data-sl-yes="Make owner" data-sl-soft data-sl-confirm="Make ' . h($nm) . ' the owner? You can no longer change this group."><i class="ic i-star" aria-hidden="true"></i></button><button type="button" class="mx-ib" data-ic-manage="remove" data-target="' . (int) $m['user_id'] . '" aria-label="Remove ' . h($nm) . '" data-sl-yes="Remove from the group" data-sl-confirm="Remove ' . h($nm) . '? They no longer see this group or its messages."><i class="ic i-x" aria-hidden="true"></i></button>';
-        $H .= '</div>';
-    }
-    $H .= '</section>';
-    if ($owner) {
-        $more = array_filter($d['people'] ?? [], fn($u) => !in_array((int) $u['id'], $in, true));
-        if ($more) {
-            $H .= '<form class="na-stack" data-ic-add><label class="mx-f"><small>Add a colleague</small><select class="na-sel" name="target">';
-            foreach ($more as $u) $H .= '<option value="' . (int) $u['id'] . '">' . h(trim($u['fname'] . ' ' . $u['lname']) ?: 'User ' . $u['id']) . '</option>';
-            $H .= '</select></label><button type="submit" class="mx-btn sec">Add to the group</button></form>';
-        }
-        $H .= $c['archived'] ? '<button type="button" class="mx-btn" data-ic-manage="reopen">Open the group again</button>'
-            : '<button type="button" class="mx-btn bad" data-ic-manage="archive" data-sl-yes="Close the group" data-sl-confirm="Close this group? Nobody can write in it until you open it again. The messages stay.">Close the group</button>';
-    } else {
-        $H .= '<button type="button" class="mx-btn bad" data-ic-manage="leave" data-sl-yes="Leave the group" data-sl-confirm="Leave this group? You no longer see its messages.">Leave the group</button>';
-    }
-    sl_phoneSheet('ic-group', 'Group settings', $H . '</div>');
-    $actions .= '<button type="button" class="mx-ib" data-sheet="ic-group" aria-haspopup="dialog" aria-label="Group settings"><i class="ic i-users" aria-hidden="true"></i></button>';
-}
+include __DIR__ . '/_ic_group.php';
 $cur = trim(preg_replace('/[\d.,\s]+/u', ' ', sl_money(0)));
 ?>
 <?= sl_phoneTop($title, $sub . ($c['archived'] ? ' · Archived' : ''), ['back' => 'internal_chat.php'], $actions) ?>
 <main class="mx-body" data-ic-thread="<?= (int) $c['id'] ?>" data-ic-last="<?= $last ?>" data-ic-uid="<?= $uid ?>" data-ic-cur="<?= h($cur) ?>" data-ic-fin="<?= !function_exists('cdp_financeEnabled') || cdp_financeEnabled() ? 1 : 0 ?>" data-ic-unit="<?= h((string) ($core->weight_p ?? '')) ?>" data-ic-first="<?= $msgs ? (int) $msgs[0]['id'] : 0 ?>">
-<?php if ($thread['has_more']): ?><button type="button" class="mx-btn sec" data-ic-older>Load earlier messages</button><?php endif; ?>
-<section class="mx-chat na-chat" data-ic-messages aria-live="polite">
-<div class="mx-chan"><?= $c['kind'] === 'group' ? 'Group · members can see earlier messages' : ($c['kind'] === 'announce' ? 'Announcements · only admins post here' : 'Direct message · only the two of you') ?></div>
-<?php if (!$msgs): ?><div class="mx-chan" data-ic-none>No messages yet. Say hello to your team.</div><?php endif; ?>
-<?php foreach ($msgs as $m): $mine = (int) $m['sender_id'] === $uid; $t = sl_date($m['created_at'], 'H:i'); ?>
-<?php if ($m['kind'] === 'system'): ?>
-<div class="na-sys" data-mid="<?= (int) $m['id'] ?>"><i class="ic ic-sm i-check" aria-hidden="true"></i><span><?= h($m['body']) ?></span></div>
-<?php elseif ($m['kind'] === 'poll'): $p = $d['polls'][(int) $m['id']] ?? null; ?>
-<section class="na-poll" aria-label="Poll" data-mid="<?= (int) $m['id'] ?>" data-poll="<?= (int) $m['id'] ?>">
-<?php if ($p): $total = array_sum(array_column($p['options'], 'votes')); ?>
-<div class="na-pq"><i class="ic ic-sm i-chart" aria-hidden="true"></i><b><?= h($p['question']) ?></b></div>
-<?php foreach ($p['options'] as $i => $o): $pct = $total ? (int) round(100 * $o['votes'] / $total) : 0; $win = $p['closed'] && in_array($i, $p['winners'], true); $on = in_array($i, $p['mine'], true); ?>
-<button type="button" class="na-opt<?= $win ? ' na-win' : '' ?>" data-ic-vote="<?= $i ?>" <?= $p['closed'] ? 'disabled' : '' ?> aria-pressed="<?= $on ? 'true' : 'false' ?>" title="<?= h(implode(', ', $o['names']) ?: 'No votes yet') ?>"><i style="width:<?= $pct ?>%"></i><span><?= $win ? '<i class="ic ic-sm i-star" aria-hidden="true"></i>' : ($on ? '<i class="ic ic-sm i-check" aria-hidden="true"></i>' : '') ?><?= h($o['label']) ?></span><small><?= (int) $o['votes'] ?> · <?= $pct ?>%</small></button>
-<?php endforeach; ?>
-<div class="na-pf"><small><?= $p['closed'] ? 'Closed · ' : '' ?><?= (int) $p['voters'] ?> voted<?= $p['multi'] ? ' · multiple choice' : '' ?> · asked by <?= h($m['author']) ?></small><?php if ($p['closed']): ?><span class="sl-pill delivered">Decided</span><?php elseif ($p['can_close']): ?><button type="button" class="mx-lnk" data-ic-poll-close>Close &amp; decide</button><?php endif; ?></div>
-<?php else: ?><div class="na-pq"><i class="ic ic-sm i-chart" aria-hidden="true"></i><b><?= h($m['body']) ?></b></div><?php endif; ?>
-</section>
-<?php elseif ($mine): ?>
-<div class="mx-msg me" data-mid="<?= (int) $m['id'] ?>"><?php if ($m['body'] !== ''): ?><p><?= nl2br(h($m['body'])) ?></p><?php endif; ?><?php if (!empty($m['media_url'])): ?><<?= $m['kind'] === 'video' ? 'video' : 'audio' ?> controls preload="none" src="<?= h($m['media_url']) ?>"></<?= $m['kind'] === 'video' ? 'video' : 'audio' ?>><?php endif; ?><small><?= h($t) ?><?= $m['kind'] === 'voice' ? ' · voice note' : '' ?></small></div>
-<?php else: ?>
-<div class="na-in" data-mid="<?= (int) $m['id'] ?>"><span class="mx-ava na-avs"<?= $m['avatar'] ? ' style="background-image:url(\'' . h($m['avatar']) . '\');background-size:cover"' : '' ?>><?= $m['avatar'] ? '' : h($ini($m['author'])) ?></span><div class="na-col"><small class="na-from"><?= h($m['author']) ?></small>
-<?php if (!empty($m['media_url']) && $m['kind'] === 'video'): ?><div class="na-vid"><video controls preload="metadata" src="<?= h($m['media_url']) ?>" style="width:100%;display:block"></video><div class="na-vmeta"><b><?= h($m['file_name']) ?></b><small><?= h(number_format((int) $m['bytes'] / 1048576, 1)) ?> MB</small></div></div><small class="na-tm"><?= h($t) ?></small>
-<?php elseif (!empty($m['media_url'])): ?><div class="na-voice"><audio controls preload="none" src="<?= h($m['media_url']) ?>" style="width:100%"></audio></div><small class="na-tm"><?= h($t) ?> · <?= $m['kind'] === 'voice' ? 'voice note' : h($m['file_name']) ?></small>
-<?php else: ?><div class="mx-msg"><p><?= nl2br(h($m['body'])) ?></p><small><?= h($t) ?></small></div><?php endif; ?>
-</div></div>
-<?php endif; endforeach; ?>
-</section>
-<section class="mx-card na-look" aria-label="Look-up result" data-ic-look hidden></section>
-<section class="na-sug" aria-label="Suggested replies" data-ic-sug hidden></section>
-<p class="na-status" role="status" data-ic-status></p>
+<?php include __DIR__ . '/_ic_msgs.php'; ?>
 </main>
-<?php if (!$readonly):
-if ($c['kind'] !== 'direct') sl_phoneSheet('ic-poll', 'New poll', '<form class="v2-shb" data-ic-poll-form><label class="mx-f"><small>Question or decision</small><input class="na-sel" name="question" maxlength="300" required></label>'
-    . implode('', array_map(fn($i) => '<label class="mx-f"><small>Choice ' . $i . ($i > 2 ? ' (if you need it)' : '') . '</small><input class="na-sel" name="options[]" maxlength="120"' . ($i < 3 ? ' required' : '') . '></label>', [1, 2, 3, 4]))
-    . '<label class="na-chk"><input type="checkbox" name="multi" value="1"> People can pick more than one</label><button type="submit" class="mx-btn">Post the poll</button></form>');
-sl_phoneSheet('ic-look', 'Look up', '<form class="v2-shb" data-ic-look-form><label class="mx-f"><small>Locker ID, tracking number, phone or e-mail</small><input class="na-sel" name="q" required autocomplete="off" autocapitalize="characters"></label><button type="submit" class="mx-btn">Look it up</button></form>');
-?>
-<div class="mx-foot" data-ic-foot>
-<div class="na-tools" role="toolbar" aria-label="Message tools">
-<button type="button" data-ic-attach="video"><i class="ic ic-sm i-image" aria-hidden="true"></i>Video</button>
-<button type="button" data-ic-attach="audio"><i class="ic ic-sm i-upload" aria-hidden="true"></i>Audio</button>
-<button type="button" class="na-rec" data-ic-record><i class="ic ic-sm i-activity" aria-hidden="true"></i><span>Voice note</span></button>
-<button type="button" data-ic-lookup data-sheet="ic-look" aria-haspopup="dialog"><i class="ic ic-sm i-search" aria-hidden="true"></i>Look up</button>
-<?php if ($c['kind'] !== 'direct'): ?><button type="button" data-sheet="ic-poll" aria-haspopup="dialog"><i class="ic ic-sm i-chart" aria-hidden="true"></i>Poll</button><?php endif; ?>
-<button type="button" class="na-ai" data-ic-ai="suggest"><i class="ic ic-sm i-spark" aria-hidden="true"></i>Suggest reply</button>
-<button type="button" class="na-ai" data-ic-ai="refine"><i class="ic ic-sm i-wand" aria-hidden="true"></i>Refine with AI</button>
-</div>
-<div class="na-prev" data-ic-preview hidden></div>
-<form class="mx-comp" data-ic-compose>
-<input type="file" data-ic-file-audio accept="audio/*" hidden><input type="file" data-ic-file-video accept="video/mp4,video/webm,video/quicktime" hidden>
-<button type="button" class="mx-ib" aria-label="Attach" data-ic-attach="audio"><i class="ic i-paperclip" aria-hidden="true"></i></button>
-<textarea name="body" rows="1" maxlength="8000" placeholder="Write a message…" aria-label="Message" data-ic-body></textarea>
-<button type="submit" class="mx-send" aria-label="Send" data-ic-send><i class="ic i-send" aria-hidden="true"></i></button>
-</form>
-</div>
-<?php else: ?>
-<div class="mx-foot"><p class="mx-note" style="padding:10px 16px;margin:0"><?= $c['archived'] ? 'This group is archived. Nobody can post until the owner reopens it.' : 'Only admins post here. You get every announcement by message, WhatsApp or e-mail as set in your chat notifications.' ?></p></div>
-<?php endif; ?>
+<?php include __DIR__ . '/_ic_write.php'; ?>
 <?php return; endif; ?>
 <?php
 /* ---- the list ---- */

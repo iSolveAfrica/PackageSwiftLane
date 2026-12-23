@@ -1,0 +1,14 @@
+/* Privacy lock on a tablet (dataJs/sl/phone/privacy_lock.js builds #sl-lock outside .tb): the picture with the card on it.. */
+@media (min-width:700px){
+body.mx-page #sl-lock{background:#161615;padding:18px;display:flex;width:auto;max-width:none;min-width:0;margin:0;border:0;left:0;right:0}
+body.mx-page #sl-lock .mx-body{flex:1;height:auto;max-width:none;margin:0;border-radius:30px;padding:28px;display:grid;grid-template-columns:minmax(0,1fr) min(440px,100%);grid-template-rows:1fr auto auto 1fr;gap:0 28px;background:linear-gradient(180deg,#2B2A4A,#8E5144 45%,#D9814F 62%,#1F1C20 63%,#161615)}
+body.mx-page #sl-lock .mx-body>div{display:none}
+body.mx-page #sl-lock .v2-st{grid-column:2;grid-row:2;background:#FCFBF9;color:#161615;border-radius:28px 28px 0 0;padding:36px 28px 10px;margin:0}
+body.mx-page #sl-lock form{display:flex!important;flex-direction:column;gap:14px;grid-column:2;grid-row:3;background:#FCFBF9;color:#161615;border-radius:0 0 28px 28px;padding:10px 28px 28px}
+body.mx-page #sl-lock .mx-btn{min-height:56px;font-size:16px}
+body.mx-page #sl-lock.dk .v2-st,body.mx-page #sl-lock.dk form{background:#201F1D;color:#FAF9F7}
+}
+@media (min-width:700px) and (orientation:portrait){
+body.mx-page #sl-lock .mx-body{grid-template-columns:min(480px,100%);justify-content:center}
+body.mx-page #sl-lock .v2-st,body.mx-page #sl-lock form{grid-column:1}
+}

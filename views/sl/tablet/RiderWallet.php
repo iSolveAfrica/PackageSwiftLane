@@ -1,0 +1,34 @@
+<?php
+/** T-RWallet: what the rider can ask for, the open request, this week, trips and payouts. $d = sl_riderWalletData(); a payout is a request the office answers (ajax/sl/rider_app_ajax.php). */
+require __DIR__ . '/_rapp.php';
+$slPhone['tab'] = 'Wallet';
+if (empty($d['isRider'])) { rx_notRider('Wallet'); return; }
+$slPhone['scripts'][] = 'dataJs/sl/rider_app.js';
+$a = $d['account']; $o = $d['open'];
+$e = sl_riderEarningsData($user, $core);
+$fees = [];
+foreach (ro_data($user, $core)['done'] ?? [] as $s) if ($s['collect'] && $s['collected']) $fees[] = [$s['fee'], $s['cur']];
+$pay = $a['set'] ? $a['label'] . ($a['provider'] !== '' ? ', ' . $a['provider'] : '') : 'No payout account';
+$payIc = $a['method'] === 'bank' ? 'card' : ($a['method'] === 'cash' ? 'dollar' : 'phone');
+$can = $d['ready'] && !$o && $d['availableRaw'] >= 0.01;
+if ($can) {
+    $chips = '';
+    foreach (count($d['chips']) > 1 ? $d['chips'] : [] as $i => $c) $chips .= '<button type="button" class="rx-chp' . ($i ? '' : ' on') . '" data-rx-amount="' . h($c['v']) . '" aria-pressed="' . ($i ? 'false' : 'true') . '">' . h($c['l']) . '</button>';
+    sl_phoneSheet('payout', 'Ask for a payout', '<form class="v2-shb rx-rs" data-sl-form data-sl-reload action="ajax/sl/rider_app_ajax.php" method="post"><input type="hidden" name="op" value="payout_request"><label class="fld">Amount' . ($d['symbol'] !== '' ? ' in ' . h($d['symbol']) : '') . '<input class="rx-amt" name="amount" inputmode="decimal" autocomplete="off" required value="' . h($d['availableInput']) . '"></label>'
+        . ($chips !== '' ? '<div class="rowx" role="group" aria-label="Quick amounts">' . $chips . '</div>' : '') . '<label class="fld">Note to the office<input name="note" maxlength="255"></label>' . rx_li($payIc, $pay, $a['set'] ? trim($a['masked'] . ' ' . $a['name']) : 'Add one so the office knows where to pay', '', sl_route('RiderAccount') . '#payout') . '<button type="submit" class="tbtn gold wide rx-big">' . rx_ic('send') . 'Send the request</button><small class="rx-say">The office pays you and marks it paid here.</small></form>');
+}
+echo sl_tabletTop('Wallet', 'This week, ' . str_replace(' – ', ' to ', $e['span']), rx_paySeg('RiderWallet')); ?>
+<main class="tc"><div class="g">
+<section class="hero rx-he s7 p7" aria-label="Balance"><div class="rowx" style="align-items:flex-start"><div class="tx wr"><small><?= $o ? 'You asked for' : 'Ready now' ?></small><b class="rx-am"><?= h($o ? $o['amount'] : $d['available']) ?></b><small><?= h(implode(', ', array_filter([$o ? $o['label'] . ', ' . $o['at'] : '', $d['owed'] !== $d['available'] ? $d['owed'] . ' owed to you' : '', $d['pendingRaw'] > 0 ? $d['pending'] . ' settled, not paid yet' : '']))) ?></small></div><div class="rx-rgt"><small>Paid this month</small><b><?= h($d['paidMonth']) ?></b><small><?= $d['paidMonthN'] ?> payout<?= $d['paidMonthN'] === 1 ? '' : 's' ?></small></div></div>
+<div class="rowx wrapx" style="margin-top:auto"><?php if ($can): ?><button type="button" class="tbtn gold rx-big" data-sheet="payout" aria-haspopup="dialog"><?= rx_ic('send') ?>Ask for a payout</button><small>The office pays you after you ask</small>
+<?php elseif ($o && $o['status'] === 'requested'): ?><button type="button" class="tbtn rx-big no" data-sl-action="ajax/sl/rider_app_ajax.php" data-p-op="payout_cancel" data-p-id="<?= (int) $o['id'] ?>" data-sl-confirm="Cancel this payout request?" data-sl-reload>Cancel the request</button><?php if ($o['note'] !== ''): ?><small><?= h($o['note']) ?></small><?php endif; ?>
+<?php elseif ($o): ?><small><?= h($o['staffNote'] !== '' ? $o['staffNote'] : 'The office is paying it') ?></small>
+<?php elseif (!$d['ready']): ?><small>Payout requests are not set up. Ask the office.</small><?php else: ?><a class="tbtn gold rx-big" href="<?= h(sl_route('RiderQueue')) ?>"><?= rx_ic('box') ?>Open my jobs</a><small>Your share is added after each trip</small><?php endif; ?></div></section>
+<section class="pn s5 p5 rx-ca" aria-label="<?= $fees ? 'Fees to hand in' : 'Payout account' ?>"><?php if ($fees): ?><div class="rowx"><h2>Fees to hand in</h2><span class="sl-pill pending push">Today</span></div><b class="rx-am"><?= h(ro_sumTxt($fees)) ?></b><small><?= count($fees) ?> deliver<?= count($fees) === 1 ? 'y' : 'ies' ?>, recorded as collected</small>
+<?php else: ?><div class="rowx"><h2>Payout account</h2><?php if ($a['set']): ?><span class="sl-pill delivered push">Saved</span><?php endif; ?></div><b class="rx-pa"><?= h($pay) ?></b><small><?= h($a['set'] ? (trim($a['masked'] . ' ' . $a['name']) ?: 'Collect it at the office') : 'Mobile money, bank or cash') ?></small><?php endif; ?>
+<a class="tbtn pri wide rx-big" style="margin-top:auto" href="<?= h(sl_route('RiderAccount')) ?>#payout"><?= rx_ic($a['set'] ? $payIc : 'plus') . ($a['set'] ? ($fees ? 'Payout account' : 'Change it') : 'Add an account') ?></a></section>
+<section class="pn pad s7" aria-label="Earned"><div class="ph"><h2>Earned</h2><small><?= (int) $e['n'] ?> trip<?= $e['n'] === 1 ? '' : 's' ?><?= $e['n'] ? ', ' . h($e['avg']) . ' a trip' : '' ?></small></div><?= rx_weekSquares($e) ?></section>
+<section class="pn pad s5" aria-label="How this week adds up"><div class="ph"><h2>How this week adds up</h2></div><div class="rx-ls"><?php foreach ($e['lines'] as $l): ?><div><span><?= h(str_replace(' · ', ', ', $l['l'])) ?></span><b><?= h($l['v']) ?></b></div><?php endforeach; ?><div><span>Total this week</span><b><?= h($e['total']) ?></b></div><div><span>Earned in total</span><b><?= h($d['earned']) ?></b></div><div><span>Paid in total</span><b><?= h($d['paid']) ?></b></div><div class="t"><span>Owed to you</span><b><?= h($d['owed']) ?></b></div></div></section>
+<section class="pn pad s7" aria-label="Trips"><div class="ph"><h2>Trips</h2><a class="lk" href="<?= h(sl_route('RiderEarnings')) ?>">By week</a></div><?= $e['trips'] ? rx_trips(array_slice($e['trips'], 0, 8)) : '<div class="none">' . rx_ic('box') . '<b>No finished trips this week</b></div>' ?></section>
+<section class="pn pad s5" aria-label="Payouts"><div class="ph"><h2>Payouts</h2></div><?php foreach ($d['history'] as $x): ?><div class="lr"><span class="rx-i <?= $x['cls'] === 'paid' ? 'green' : 'plain' ?>"><?= rx_ic($x['icon'] === 'send' ? 'send' : 'down') ?></span><span class="tx wr"><b><?= h($x['amount']) ?></b><small><?= h(str_replace([' · ', ' – '], [', ', ' to '], $x['sub'])) ?></small><small><?= h(trim($x['ref'] . ($x['note'] !== '' ? ', ' . $x['note'] : ''))) ?></small></span><span class="sl-pill <?= h($x['cls']) ?>"><?= h($x['pill']) ?></span></div><?php endforeach; if (!$d['history']): ?><div class="none"><?= rx_ic('card') ?><b>No payouts yet</b></div><?php endif; ?><div class="note info"><?= rx_ic('shield') ?><span>Nobody from the office asks for your mobile money PIN.</span></div></section>
+</div></main>

@@ -9,45 +9,8 @@ require_once __DIR__ . '/_ca_more.php';
 global $core;
 $slPhone['nav'] = 'customer';
 $slPhone['tab'] = 'Home';
-$uid = (int) ($d['uid'] ?? 0);
-$unread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0', [':u' => $uid]);
-$hour = (int) date('G');
-$greet = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
-// The parcels waiting at the hub (own rows only): the first one is the card at the top.
-$readyN = (int) ($d['ready'] ?? 0);
-$ready = $readyN > 0 ? sl_portalShipments($uid, 1, 0, '', 'ready')[0] ?? null : null;
-$st = function (array $r): string {
-    if (stripos($r['st'], 'ready') !== false) return 'ok';
-    if (in_array($r['st'], ['Delivered', 'Picked up'], true)) return 'ink';
-    if (in_array($r['cls'], ['overdue'], true) || stripos($r['st'], 'payment') !== false) return 'bad';
-    return $r['mode'] === 'Air' ? 'air' : 'am';
-};
-$act = (array) ($d['parcelActivity'] ?? []);
-$week = array_slice($act, -7, 7, true);
-$weekTop = max(5, ...array_values($week ?: [0]));
-$weekSum = array_sum($week);
-$prevSum = array_sum(array_slice($act, 0, 7));
-$rate = (float) ($core->exchange_rate ?? 0);
-$addrs = (array) ($d['addresses'] ?? []);
-$addr = $addrs[0] ?? null;
-$ship = $d['mobileRows'][0] ?? null; // newest parcel still on its way
-// What needs the customer: parcels to collect, then bills, deliveries and pre-alerts (helpers/customer_actions.php).
-$todo = !empty($d['nextActions']['allowed']) ? array_values((array) $d['nextActions']['items']) : [];
-$needs = $readyN + count($todo);
-$first = $ready ? null : array_shift($todo);
-$where = function (array $r) use ($d): array {
-    // Four plain steps for the journey dots, from the parcel's own status.
-    if (stripos($r['st'], 'ready') !== false) return [['Received', 'Landed', 'Ready', 'Collected'], 2];
-    $row = sl_row('SELECT status_courier FROM ' . ($r['src'] === 'air' ? 'cdb_add_order' : 'cdb_customers_packages') . ' WHERE order_id = :id AND sender_id = :u', [':id' => $r['oid'], ':u' => (int) $d['uid']]);
-    $i = (int) (sl_trackSteps((int) ($row->status_courier ?? 1), $r['mode'] === 'Air')['index'] ?? 0);
-    return [['Registered', 'Packed', 'In transit', 'In Accra', 'Delivered'], $i];
-};
-// The greeting uses one word: the first part of the first name, in normal case (HENRY NTIAKO AYI -> Henry).
-$cuteFirst = (string) (preg_split('/\s+/u', trim((string) ($d['first'] ?? '')))[0] ?? '');
-$cuteFirst = $cuteFirst !== '' ? mb_convert_case(mb_strtolower($cuteFirst), MB_CASE_TITLE, 'UTF-8') : 'there';
+include __DIR__ . '/_chome.php';
 $slPhone['scripts'][] = 'dataJs/sl/phone/help_prompt.js';
-$rows = (array) ($d['mobileRows'] ?? []);
-if (!$rows) $rows = array_slice((array) ($d['rows'] ?? []), 0, 3);
 ?>
 <header class="mx-top"><a class="mx-av" href="<?= h(sl_route('MyAccount')) ?>" aria-label="My account"><?= h($d['ini'] ?? '?') ?><i aria-hidden="true"></i></a><div class="mx-ttl"><h1>Home</h1></div><?= sl_phoneIcon('search', 'Track a parcel', sl_route('LiveTracking')) . sl_phoneIcon('bell', 'Notifications', sl_route('MyNotifications'), $unread) ?></header>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-customer-home.css')) ?>">
@@ -119,12 +82,7 @@ if (!$rows) $rows = array_slice((array) ($d['rows'] ?? []), 0, 3);
 <?php else: ?>
 <?= sl_mxEmpty('box', 'No parcels yet', 'Shop with your shipping address below and your parcels show up here.', !empty($d['canPrealert']) ? 'Pre-alert a parcel' : '', 'prealert_add.php') ?>
 <?php endif; ?>
-<?php if ($addr): $city = trim($addr['city'] . ' ' . $addr['zip']); $fields = array_filter([
-    'Name' => $addr['recipient'] . ($addr['hasLocker'] || ($d['locker'] ?? '') === '' ? '' : ' (' . $d['locker'] . ')'),
-    'Address' => trim(implode(', ', array_filter($addr['lines'], fn($l) => $l !== $city)), " ·\u{00B7}"),
-    'Suite' => $addr['hasLocker'] || ($d['locker'] ?? '') === '' ? '' : 'Suite ' . $d['locker'],
-    'City and ZIP' => $city, 'Phone' => $addr['phone'],
-], fn($v) => trim((string) $v) !== ''); ?>
+<?php if ($addr): ?>
 <?= sl_mxSec('Shipping address', 'All addresses', 'client_virtual_mail_box_addresses.php') ?>
 <section class="b3-cd b3-ad" id="addresses"><div class="b3-ch"><span class="mx-rm"><b>Your <?= h($addr['label']) ?> address</b><small>Use it at checkout<?= $addr['transit'] !== '' ? ' · ' . h($addr['transit']) : '' ?></small></span><?php if ($addr['cc'] !== ''): ?><span class="b3-flag"><?= h($addr['cc']) ?></span><?php endif; ?></div>
 <?php foreach ($fields as $l => $v): ?><div class="b3-cr"><span><small><?= h($l) ?></small><b><?= h($v) ?></b></span><button type="button" class="b3-cp" data-sl-copy="<?= h($v) ?>" aria-label="Copy <?= h(mb_strtolower($l)) ?>"><i class="ic ic-sm i-copy" aria-hidden="true"></i></button></div><?php endforeach; ?>

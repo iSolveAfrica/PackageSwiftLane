@@ -29,21 +29,4 @@ $artIcon = ['plane' => 'plane', 'packing' => 'box', 'loading' => 'layers', 'ship
 <div class="mx-btns"><button type="submit" class="mx-btn" style="border:0;cursor:pointer;font-family:inherit"><i class="ic ic-sm i-check" aria-hidden="true"></i>Save pictures</button><button type="button" class="mx-btn sec" data-sl-action="ajax/sl/cargo_art_ajax.php" data-p-op="reset" data-sl-confirm="Put every status back to its default picture?" data-sl-reload style="cursor:pointer;font-family:inherit">Reset to defaults</button></div>
 </main>
 </form>
-<script>
-(function () {
-  document.addEventListener('change', function (e) {
-    var s = e.target.closest('[data-sp-pick]'); if (!s) return;
-    var cell = s.closest('[data-sp-cell]'), img = cell.querySelector('[data-sp-img]'), art = cell.querySelector('[data-sp-art]'), o = s.selectedOptions[0];
-    img.src = o.getAttribute('data-src'); img.alt = o.getAttribute('data-alt') || '';
-    art.className = 'nd-art ' + s.value;
-  });
-  document.querySelectorAll('[data-sp-mode]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var m = b.getAttribute('data-sp-mode');
-      document.querySelectorAll('[data-sp-mode]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
-      document.querySelectorAll('[data-sp-cell]').forEach(function (c) { c.hidden = m !== 'all' && c.getAttribute('data-sp-cell') !== m; });
-      document.querySelectorAll('.nd-sp2').forEach(function (g) { g.style.gridTemplateColumns = m === 'all' ? '' : '1fr'; });
-    });
-  });
-})();
-</script>
+<?php include __DIR__ . '/_sp_js.php'; ?>

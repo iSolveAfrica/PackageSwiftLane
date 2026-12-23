@@ -48,34 +48,7 @@ $countries = function () use ($d) { $o = '<option value="">Choose</option>'; for
 </main>
 <div class="mx-foot pp-foot"><div class="mx-btns"><button type="submit" class="mx-btn" id="ac-save">Add customer</button></div></div>
 </form>
-<script>
-(function () {
-  var f = document.getElementById('ac-form'), box = document.getElementById('ac-otp'), msg = document.getElementById('ac-otp-msg'), done = <?= json_encode(sl_route('Customers')) ?>;
-  function note(t) { msg.textContent = t; }
-  document.getElementById('ac-gen').addEventListener('click', function () { var c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = '', a = new Uint32Array(12); crypto.getRandomValues(a); a.forEach(function (n) { s += c[n % c.length]; }); document.getElementById('ac-pw').value = s; });
-  function send() { return SL.post('ajax/customers/client_otp_send_ajax.php', {}).then(function (j) { note(j.ok ? 'Code sent to ' + (j.email || 'the customer') : (j.error || 'Could not send the code')); }); }
-  f.addEventListener('submit', function (e) {
-    e.preventDefault();
-    if (!f.reportValidity()) return;
-    var btn = document.getElementById('ac-save'); btn.disabled = true;
-    SL.post('ajax/customers/customers_add_ajax.php', new FormData(f)).then(function (j) {
-      if (j.status === 'success') { SL.toast(j.message || 'Customer created'); setTimeout(function () { location.href = done; }, 500); return; }
-      if (j.status === 'verify') { document.getElementById('ac-otp-mail').textContent = j.email || ''; box.hidden = false; box.scrollIntoView({ behavior: 'smooth' }); send(); return; }
-      SL.toast(j.message || 'Please check the form', true);
-    }).catch(function () { SL.toast('Network error', true); }).finally(function () { btn.disabled = false; });
-  });
-  document.getElementById('ac-otp-resend').addEventListener('click', send);
-  document.getElementById('ac-otp-ok').addEventListener('click', function () {
-    SL.post('ajax/customers/client_otp_verify_ajax.php', { otp_code: document.getElementById('ac-otp-code').value }).then(function (j) {
-      if (j.ok) { SL.toast('E-mail verified, customer created'); setTimeout(function () { location.href = done; }, 500); } else note(j.error || 'Wrong code');
-    });
-  });
-  document.getElementById('ac-otp-cancel').addEventListener('click', function () {
-    if (!confirm('Discard the new account?')) return;
-    SL.post('ajax/customers/client_otp_discard_ajax.php', {}).then(function () { box.hidden = true; SL.toast('Account discarded'); });
-  });
-})();
-</script>
+<?php include __DIR__ . '/_addcust_save.php'; ?>
 <?php else: ?>
 <form id="ac-recip" class="pp-form" data-sl-form action="ajax/sl/recipient_ajax.php" method="post">
 <main class="mx-body">
@@ -98,20 +71,4 @@ $countries = function () use ($d) { $o = '<option value="">Choose</option>'; for
 <div class="mx-foot pp-foot"><div class="mx-btns"><button type="submit" class="mx-btn">Add recipient</button></div></div>
 </form>
 <?php endif; ?>
-<script>
-/* region and city lists follow the country, from the same lists as the sign-up page */
-(function () {
-  var co = document.querySelector('[data-sl-address-country]'), st = document.querySelector('[data-g-state]'), ci = document.querySelector('[data-g-city]');
-  if (!co || !st || !ci) return;
-  function fill(sel, url, first) {
-    sel.innerHTML = ''; sel.disabled = true; sel.add(new Option('Loading', ''));
-    fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (rows) {
-      sel.innerHTML = ''; sel.add(new Option(rows.length ? first : 'None listed', ''));
-      rows.forEach(function (r) { sel.add(new Option(r.text, r.id)); }); sel.disabled = !rows.length;
-    }).catch(function () { sel.innerHTML = ''; sel.add(new Option('Could not load the list', '')); });
-  }
-  function city() { ci.innerHTML = ''; ci.add(new Option('Choose a region first', '')); ci.disabled = true; }
-  co.addEventListener('change', function () { city(); if (co.value) fill(st, 'ajax/select2_states.php?id=' + encodeURIComponent(co.value), 'Choose'); });
-  st.addEventListener('change', function () { if (st.value) fill(ci, 'ajax/select2_cities.php?id=' + encodeURIComponent(st.value), 'Choose'); else city(); });
-})();
-</script>
+<?php include __DIR__ . '/_addcust_places.php'; ?>

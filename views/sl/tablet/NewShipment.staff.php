@@ -1,0 +1,67 @@
+<?php
+/**
+ * T-NewShip (staff): new air shipment. $d = views/sl/data/shipments.php sl_newShipmentData(). The form, its field names and
+ * the data-ns-* hooks are those of the web page and the phone, so dataJs/sl/new_shipment.js drives it and it posts to
+ * $d['endpoint']; dataJs/sl/tablet/ship.js adds the tap on a recent customer and the size of the box.
+ */
+require_once CDP_ROOT . '/views/sl/phone/_e.php';
+require_once CDP_ROOT . '/helpers/sl_phone_tools.php';
+$slPhone['tab'] = 'Queue'; $slPhone['nav'] = 'staff';
+$slPhone['scripts'][] = 'dataJs/sl/new_shipment.js';
+$slPhone['scripts'][] = 'dataJs/sl/tablet/ship.js';
+$df = array_merge($d['defaults'], array_intersect_key($d['prefs'], $d['defaults']));
+$pa = $d['prealert']; $unit = $d['rates']['weight'];
+$opts = fn(array $rows, string $l, $cur) => sl_eOpts($rows, $l, (int) $cur);
+$sel = fn(string $label, string $name, string $o, string $attrs = '') => '<label class="fld">' . h($label) . '<select name="' . h($name) . '" ' . $attrs . '>' . $o . '</select></label>';
+$scope = sl_opsScope('a');
+$last = sl_rows("SELECT a.sender_id, MAX(a.order_id) AS o FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.sender_id > 0 AND a.order_date >= NOW() - INTERVAL 60 DAY$scope GROUP BY a.sender_id ORDER BY o DESC LIMIT 12");
+$us = sl_usersById(array_map(fn($r) => $r->sender_id, $last));
+$near = [];
+foreach ($last as $r) if (($u = $us[(int) $r->sender_id] ?? null) && !empty($u->locker) && count($near) < 6) $near[] = [sl_userName($u), $u->locker];
+$sea = sl_moduleEnabled('sea') && $user->cdp_hasPermission('add_package');
+$sum = fn(string $l, string $v) => '<div><span>' . h($l) . '</span><b>' . $v . '</b></div>';
+$num = fn(string $n, string $v, string $l, string $more = '') => '<input class="ts-nn" name="' . $n . '" value="' . h($v) . '" inputmode="decimal" aria-label="' . h($l) . '" data-ns-calc ' . $more . '>';
+?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-ops.css')) ?>">
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/tablet/ship.css')) ?>">
+<?= sl_tabletTop('New shipment', $pa ? 'From a pre-alert' : '', $user->cdp_hasPermission('add_multiple_shipments') ? '<a class="tbtn" href="courier_add_multiple.php"><i class="ic i-layers" aria-hidden="true"></i>Add many</a>' : '', sl_route('AirShipments')) ?>
+<main class="tc fit mx-body ts-main">
+<?php include CDP_ROOT . '/views/sl/phone/_discard.php'; ?>
+<form id="ns-form" class="ts-ns" action="<?= h($d['endpoint']) ?>" method="post" enctype="multipart/form-data" novalidate data-client="0" data-prefix="<?= h($d['prefix']) ?>" data-rates="<?= h(json_encode($d['rates'])) ?>" data-detail="<?= h(sl_route('ShipmentDetail')) ?>" data-new="<?= h(sl_self()) ?>" data-labels="<?= h(sl_route('LabelStudio')) ?>">
+<input type="hidden" name="quick_load_v2" value="1"><input type="hidden" name="code_prefix" value="<?= h($d['prefix']) ?>"><input type="hidden" name="order_no" value="<?= h($d['nextNo']) ?>"><input type="hidden" name="tariff_mode" value="1"><input type="hidden" name="prealert_id" value="<?= (int) ($pa['id'] ?? 0) ?>">
+<input type="hidden" name="order_item_category" value="<?= (int) $df['order_item_category'] ?>"><input type="hidden" name="agency" value="<?= (int) $df['agency'] ?>"><input type="hidden" name="order_package" value="<?= (int) $df['order_package'] ?>"><input type="hidden" name="order_payment_method" value="<?= (int) $df['order_payment_method'] ?>"><input type="hidden" name="order_deli_time" value="<?= (int) $df['order_deli_time'] ?>"><input type="hidden" name="order_date" value="<?= h($d['today']) ?>"><input type="hidden" name="estimated_eta" value=""><input type="hidden" name="driver_id" value="0">
+<input type="hidden" name="discount_type" value="amount"><input type="hidden" name="tax_value" value="0"><input type="hidden" name="insurance_value" value="<?= h($d['rates']['insurance']) ?>"><input type="hidden" name="tariffs_value" value="0"><input type="hidden" name="declared_value_tax" value="0"><input type="hidden" name="distance_miles" value="0">
+<div class="ts-nl">
+<section class="pn pad ts-col" aria-label="Customer"><div class="rowx" style="min-height:0"><h2>Customer</h2><?php if (sl_phoneMayOpen(sl_route('AddCustomer'))): ?><a class="lk push" href="<?= h(sl_route('AddCustomer')) ?>" data-tb-pane>New customer</a><?php endif; ?></div>
+<div class="ts-col" data-ns-search><div class="ts-fi"><label class="srch"><i class="ic i-search" aria-hidden="true"></i><input type="search" aria-label="Name, phone or locker" data-ns-find placeholder="Name, phone or locker" value="<?= h($pa['locker'] ?? '') ?>" autocomplete="off" enterkeyhint="search"></label><button type="button" class="tbtn" data-ns-findbtn>Find</button></div>
+<?php if ($near && !$pa): ?><div class="ts-near" data-ts-near><?php foreach ($near as [$n, $l]): ?><button type="button" data-ts-who="<?= h($l) ?>"><span class="av" aria-hidden="true"><?= h(sl_initials($n)) ?></span><b><?= h($n) ?></b></button><?php endforeach; ?></div><?php endif; ?>
+<div class="ns-results" data-ns-results hidden></div></div>
+<div class="ts-col" data-ns-sender-fields hidden><div class="ns-selected" data-ns-sender-summary></div><label class="fld">Sender address<select name="sender_address_id" data-ns-saddr required><option value="">Pick the sender first</option></select></label><button type="button" class="tbtn" data-ns-change-sender>Change customer</button>
+<select name="sender_id" data-ns-sender required hidden><?php if ($pa): ?><option value="<?= (int) $pa['customer_id'] ?>" selected><?= h($pa['customer']) ?></option><?php else: ?><option value=""></option><?php endif; ?></select></div>
+<p class="note info" data-ns-prealert-note hidden></p><div class="ns-selected" data-ns-pa hidden></div></section>
+<section class="pn pad ts-col" aria-label="Way"><h2>Way</h2>
+<div class="ts-2"><div class="ts-way on" aria-current="true"><b><i class="ic i-plane" aria-hidden="true"></i>Air</b><small><?= h(($d['rates']['currency'] === 'USD' ? '$' : $d['rates']['currency'] . ' ') . number_format($d['rates']['price_lb'], 2)) ?> per <?= h(rtrim($unit, 's')) ?></small></div><?php if ($sea): ?><a class="ts-way" href="<?= h(sl_route('NewPackage')) ?>"><b><i class="ic i-ship" aria-hidden="true"></i>Sea</b></a><?php endif; ?></div>
+<div class="ts-2"><?= $sel('From', 'origin_off', $opts($d['offices'], 'label', $df['origin_off'])) ?><?= $sel('Service', 'order_service_options', $opts($d['services'], 'label', $df['order_service_options'])) ?></div>
+<div class="ts-col" data-ns-recipient-panel hidden><input type="hidden" name="recipient_type" value="recipient" data-ns-rtype><h3>Who receives it</h3>
+<div data-ns-rec-search><div class="ns-results" data-ns-rec-results hidden></div><p class="note" data-ns-rec-empty hidden>This customer has no saved recipient yet</p></div>
+<div class="ts-col" data-ns-recipient-fields hidden><div class="ns-selected" data-ns-recipient-summary></div><label class="fld">Delivery address<select name="recipient_address_id" data-ns-raddr required><option value="">Pick the recipient first</option></select></label><button type="button" class="tbtn" data-ns-change-recip>Change recipient</button><select name="recipient_id" data-ns-recip required hidden><option value=""></option></select></div></div></section>
+<section class="pn pad ts-col w" aria-label="Package"><div class="rowx" style="min-height:0"><h2>Package</h2><span class="ts-n push" data-ns-wsum>0 <?= h($unit) ?></span></div>
+<div class="fld"><span id="ns-track-label">Store tracking number</span><div class="ns-chips mx-nschips" data-ns-track-box role="group" aria-labelledby="ns-track-label"><span class="ns-chip-list" data-ns-track-chips role="list" aria-live="polite"></span><input class="ns-chip-input mono" data-ns-track-input placeholder="Scan or type, then Enter" autocomplete="off" autocapitalize="characters" enterkeyhint="enter" aria-label="Add a tracking number"></div><textarea name="tracking_number" data-ns-track-value hidden><?= h($pa['tracking'] ?? '') ?></textarea></div>
+<table class="ts-it"><tbody data-ns-items><tr data-ns-item><td><label class="fld">What is inside<input data-k="description" autocomplete="off" value="<?= h($pa['desc'] ?? '') ?>"></label></td><td><label class="fld">Pieces<input data-k="qty" value="1" inputmode="numeric"></label></td><td><label class="fld">Weight, <?= h($unit) ?><input data-k="weight" inputmode="decimal" placeholder="0.0"></label></td><td><label class="fld">Worth, <?= h($d['rates']['currency'] === 'USD' ? '$' : $d['rates']['currency']) ?><input data-k="declared_value" inputmode="decimal" placeholder="0.00" value="<?= $pa && $pa['price'] > 0 ? h(number_format($pa['price'], 2, '.', '')) : '' ?>"></label></td><td><label class="fld">Fixed price<input data-k="custom_price" inputmode="decimal" placeholder="None"></label></td><td><button type="button" class="mx-ib" data-ns-rm aria-label="Remove item"><i class="ic i-trash" aria-hidden="true"></i></button></td></tr></tbody></table>
+<div class="rowx"><button type="button" class="tbtn" data-ns-add><i class="ic i-plus" aria-hidden="true"></i>Add item</button><label class="rowx push ts-tw">Total weight on the scale<input class="ts-nn" name="package_total_weight" inputmode="decimal" placeholder="From items" data-ns-calc></label></div>
+<div class="fld">Carrier<?= cdp_carrierPicker('order_courier', $d['couriers'], $pa['courier_id'] ?? $df['order_courier'], ['size' => 'sm', 'label' => 'Carrier']) ?></div>
+<input type="hidden" name="packages" value="[]" data-ns-packages><?= cdp_dgPicker() ?></section>
+<section class="pn pad ts-col" aria-label="Photos and note"><h2>Photos and note</h2><div class="rowx" style="flex-wrap:wrap"><label class="tbtn"><i class="ic i-image" aria-hidden="true"></i>Take a photo<input type="file" class="ts-hid" name="filesMultiple[]" accept="image/*" capture="environment" data-ns-files></label><label class="tbtn"><i class="ic i-file" aria-hidden="true"></i>Add invoices<input type="file" class="ts-hid" name="filesMultiple[]" multiple accept="image/*,application/pdf" data-ns-files></label><input type="file" name="filesVideo[]" accept="video/*" hidden data-ns-files><small class="ts-n" data-ns-fname></small></div>
+<label class="fld">Note<textarea name="courier_notes"></textarea></label></section>
+<section class="pn pad ts-col" aria-label="Tell the customer"><h2>Tell the customer</h2>
+<?php if ($d['notify']['whatsapp']): ?><label class="rowx nt-ch"><span>WhatsApp to the sender</span><input type="checkbox" class="sw push" name="notify_whatsapp_sender" value="1"<?= ($d['prefs']['notify_whatsapp_sender'] ?? 1) ? ' checked' : '' ?> data-ns-chip></label><?php else: ?><input type="checkbox" name="notify_whatsapp_sender" value="1" hidden><?php endif; ?>
+<label class="rowx nt-ch"><span>SMS to the recipient</span><input type="checkbox" class="sw push" name="notify_sms_receiver" value="1"<?= !empty($d['prefs']['notify_sms_receiver']) ? ' checked' : '' ?> data-ns-chip></label>
+<div class="ts-2"><?= $sel('Status', 'status_courier', $opts($d['statuses'], 'mod_style', $df['status_courier'])) ?><label class="fld">Number country<select name="number_country" data-ns-country><option value="">Default</option><?php foreach ($d['numberCountries'] as $x): ?><option value="<?= h($x->iso2) ?>"><?= h($x->name) ?></option><?php endforeach; ?></select></label></div>
+<button type="button" class="tbtn" data-ns-savedef>Save as my defaults</button><span hidden><button type="button" data-ns-edit></button><button type="button" data-ns-number-change aria-expanded="false"></button><span data-ns-country-tag></span><span data-ns-prefix></span><span class="ns-number-edit"></span><span style="display:none" data-ns-saved></span></span></section>
+</div>
+<section class="ts-sum" aria-label="Price">
+<div class="ts-box" aria-hidden="true"><svg viewBox="0 0 200 170" data-ts-box><path fill="#F3D9A8" d="M100 14 184 58 100 102 16 58z"/><path fill="#D99B4A" d="M16 58 100 102V164L16 120z"/><path fill="#B87D33" d="M184 58 100 102V164L184 120z"/><path fill="#FCF1DC" d="M52 33 68 25 152 69 136 77z" opacity=".8"/></svg></div>
+<div class="ts-sk"><?= $sum('Weighs', '<span data-q="w">0</span>') ?><?= $sum('Price per ' . rtrim($unit, 's'), $num('price_lb', number_format($d['rates']['price_lb'], 2, '.', ''), 'Price per ' . $unit, 'readonly') . '<button type="button" class="ts-ed" data-ns-edit-rate aria-label="Change the price per ' . h($unit) . '"><i class="ic ic-sm i-edit" aria-hidden="true"></i></button>') ?><?= $sum('Freight', '<span data-q="freight">0</span>') ?><?= $sum('Worth', '<span data-q="decl">0</span>') ?>
+<?= $sum('Insured for, ' . ($d['rates']['insurance_mode'] === 'fixed' ? sl_money($d['rates']['insurance_fixed']) : $d['rates']['insurance'] . '%'), '<span data-q="ins"></span>' . $num('insured_value', '0', 'Insured value')) ?><?= $sum('Re-shipping', $num('reexpedicion_value', '0', 'Re-shipping fee')) ?><?= $sum('Discount', '<span class="ts-dt" data-ns-dtype><button type="button" class="on" data-v="amount" aria-label="Discount as an amount">$</button><button type="button" data-v="percent" aria-label="Discount as a percentage">%</button></span>' . $num('discount_value', '0', 'Discount')) ?></div>
+<div class="ts-pay"><small>To pay</small><b data-q="total">0</b><?php if ($d['rates']['rate'] > 0): ?><small data-q="ghs"></small><?php endif; ?><button type="submit" class="tbtn red wide">Create shipment</button><button type="submit" class="tbtn wide" data-ns-next>Save and add next</button></div></section>
+</form></main>

@@ -1,0 +1,11 @@
+<?php
+/** T-NoAccess (error403.php): a page this person may not open, who can give access, and what they can open. $d: role, name, ask, askText, who. */
+require_once CDP_ROOT . '/helpers/sl_phone_tools.php';
+$set = sl_userIs('client') ? 'customer' : (sl_userIs('driver') ? 'rider' : 'staff');
+$open = [];
+foreach ($set === 'staff' ? [['My queue', 'layers', 'my_queue.php'], ['Scan', 'scan', 'scan.php'], ['Inbox', 'inbox', sl_route('InternalChat')], ['Alerts', 'bell', sl_route('Notifications')], ['My account', 'user', sl_route('MyAccount')], ['All pages', 'menu', 'menu.php']]
+    : array_map(fn($t) => [$t[0], $t[1], $t[2]], array_filter(sl_phoneTabs($set), fn($t) => $t[3] !== 'menu')) as $x) if ($x[2] !== '#' && sl_phoneMayOpen($x[2])) $open[] = $x;
+echo '<link rel="stylesheet" href="' . h(cdp_asset('assets/swiftlane/pwa/tablet/rider.css')) . '">' . '<link rel="stylesheet" href="' . h(cdp_asset('assets/swiftlane/pwa/tablet/lock.css')) . '">' . sl_tabletTop('No access'); ?>
+<main class="tc fit"><div class="so-na"><section class="pn so-nm"><span class="so-ico bad"><i class="ic i-lock" aria-hidden="true"></i></span><h2>You cannot open this page</h2><p><?= $d['role'] !== '' ? 'Your role is ' . h($d['role']) : 'It is not part of your role' ?></p><div class="rowx wrapx"><?php if ($d['ask'] !== ''): ?><a class="tbtn red" href="<?= h($d['ask']) ?>"><i class="ic i-message" aria-hidden="true"></i><?= h($d['askText']) ?></a><?php endif; ?><a class="tbtn" href="<?= h(sl_route('Main')) ?>">Back to home</a></div></section>
+<div class="col"><section class="pn pad"><div class="ph"><h2>Who can let you in</h2></div><div class="lr"><span class="rx-i plain"><i class="ic i-shield" aria-hidden="true"></i></span><span class="tx"><b><?= h($d['who']) ?></b></span></div><div class="lr"><span class="rx-i plain"><i class="ic i-user" aria-hidden="true"></i></span><span class="tx"><b><?= h($d['name']) ?></b><small>You are signed in as</small></span></div></section>
+<?php if ($open): ?><section class="pn pad"><div class="ph"><h2>You can open</h2></div><div class="so-op"><?php foreach (array_slice($open, 0, 6) as [$l, $i, $u]): ?><a href="<?= h($u) ?>"><span class="rx-i gold"><i class="ic i-<?= h($i) ?>" aria-hidden="true"></i></span><b><?= h($l) ?></b></a><?php endforeach; ?></div></section><?php endif; ?></div></div></main>
