@@ -82,7 +82,7 @@ acc_queueSource($db,$cid,$sid);check(acc_processQueue($db)===[],'Queue failed');
 check(!$s->query('SELECT 1 FROM cdb_acc_sync_queue WHERE consolidate_id=? AND sender_id=?',[$cid,$sid])->fetchColumn(),'Queue event not processed');
 check((int)$s->query('SELECT revision FROM cdb_acc_source_state WHERE source_key=?',['shipment-bill:'.$cid.':'.$sid])->fetchColumn()===2,'Queued repricing missing');
 $historicalAR=array_values(array_filter(acc_report($s,'ar_detail',$yesterday,$yesterday),fn($r)=>$r['Reference']===$cid.'/'.$sid));
-check(count($historicalAR)===1 && $historicalAR[0]['Outstanding']==='GH₵ 1,275.00' && $historicalAR[0]['Due']===$yesterday,'Rebilling or a later payment rewrote historical receivables');
+check(count($historicalAR)===1 && $historicalAR[0]['Outstanding']==='GH₵1,275.00' && $historicalAR[0]['Due']===$yesterday,'Rebilling or a later payment rewrote historical receivables');
 // Corrections preserve historical AP while removing the current liability.
 $yesterday=date('Y-m-d',strtotime('-1 day'));
 $historic=$s->document(['kind'=>'bill','party'=>'Historical supplier '.$key,'date'=>$yesterday,'due'=>$yesterday,
@@ -90,7 +90,7 @@ $historic=$s->document(['kind'=>'bill','party'=>'Historical supplier '.$key,'dat
 $s->approveDocument($historic);
 $s->voidDocument($historic,$today,'Wrong supplier invoice');
 $prior=array_values(array_filter(acc_report($s,'ap_detail',$yesterday,$yesterday),fn($r)=>(string)$r['Reference']===(string)$historic));
-check(count($prior)===1 && $prior[0]['Outstanding']==='GH₵ 75.00','Voiding rewrote historical AP');
+check(count($prior)===1 && $prior[0]['Outstanding']==='GH₵75.00','Voiding rewrote historical AP');
 $current=array_filter(acc_report($s,'ap_detail',$today,$today),fn($r)=>(string)$r['Reference']===(string)$historic);
 check(count($current)===0,'Voided bill remains payable');
 $draft=$s->journal($today,'Cancel draft',[['account'=>$bank,'debit'=>100],['account'=>$income,'credit'=>100]],'manual:cancel-'.$key);
