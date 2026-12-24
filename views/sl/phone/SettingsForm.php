@@ -10,6 +10,7 @@ $form = $d['form'];
 $key = $d['key'];
 $canSave = $user->cdp_hasPermission('view_tools'); // what every one of these endpoints asks for
 $F = $form['fields'];
+if ($key === 'phones') $slPhone['cls'] .= ' one'; // one column on a tablet
 if ($key === 'numbering') unset($F['track_online_shopping']);
 if (isset($F['weight_p'])) $d['values']['weight_p'] = (string) ($core->weight_p_raw ?? $d['values']['weight_p']); // the stored "lb", not the "lbs" shown elsewhere: saving must not change it
 $groups = [ // group => fields; [a, b] stand side by side
@@ -17,6 +18,7 @@ $groups = [ // group => fields; [a, b] stand side by side
     'taxes' => ['Tax' => [['tax', 'min_cost_tax']], 'Declared value' => [['declared_tax', 'min_cost_declared_tax']], 'Insurance and customs' => [['insurance', 'c_tariffs']], 'Price and units' => [['value_weight', 'meter'], ['weight_p', 'units']]],
     'numbering' => ['Shipments' => [['prefix', 'track_digit']], 'Consolidations' => [['prefix_consolidate', 'track_consolidate']], 'Packages' => ['prefix_online_shopping'], 'Random numbers' => ['code_number', 'digit_random'], 'On the invoice' => ['signing_customer', 'signing_company', 'interms']],
     'system' => ['Company' => ['site_name', 'site_url', 'site_email', 'c_nit'], 'Phone and address' => [['c_phone', 'cell_phone'], 'c_address', ['c_city', 'c_postal'], 'c_country'], 'Customer sign-up' => ['reg_allowed', 'reg_verify', 'auto_verify', 'notify_admin', 'active_otp'], 'Lockers' => ['code_number_locker', ['prefix_locker', 'digit_random_locker'], 'locker_address']],
+    'phones' => ['Riders call' => ['dispatch_phone', 'emergency_number']],
     'logo' => ['Pictures' => ['logo', 'logo_web', 'favicon'], 'Sizes in pixels' => [['thumb_w', 'thumb_h'], ['thumb_web', 'thumb_hweb']]],
     'seo' => ['Search results' => ['meta_description', 'meta_keywords'], 'When a link is shared' => ['og_title', 'og_description', 'og_type', 'og_url', 'og_image']],
 ][$key] ?? [];
@@ -48,7 +50,7 @@ $field = function (string $k) use ($F, $d, $max, $canSave): string {
     if ($type === 'number') $a = in_array($k, ['track_digit', 'track_consolidate', 'digit_random', 'digit_random_locker'], true) ? 'type="number" inputmode="numeric" min="1" max="10" step="1"' : 'type="number" inputmode="decimal" step="any" min="0"';
     if ($type === 'email') $a .= ' type="email" inputmode="email" autocapitalize="none"';
     if (preg_match('/url|og_image/', $k)) $a .= ' inputmode="url" autocapitalize="none" spellcheck="false"';
-    if (preg_match('/phone/', $k)) $a .= ' inputmode="tel"';
+    if (preg_match('/phone|emergency/', $k)) $a .= ' type="tel" maxlength="20" inputmode="tel"';
     if (strpos($help, 'Required') === 0) $a .= ' required';
     if ($type === 'password') { $v = ''; $a .= ' type="password" autocomplete="new-password"'; } // a saved secret never goes to the phone
     return '<label class="mx-f"><small>' . h($label) . '</small><input class="mx-in" name="' . h($k) . '" value="' . h($v) . '" ' . $a . $dis . '>' . $hint . '</label>';
@@ -60,7 +62,7 @@ $field = function (string $k) use ($F, $d, $max, $canSave): string {
 <main class="mx-body ndp">
 <?php if ($canSave) include __DIR__ . '/_discard.php'; ?>
 <?php if (count($d['siblings']) > 1) echo r4_seg('Settings forms', array_map(fn($k, $f) => [$f['title'], 'settings_form.php?f=' . $k, $k === $key], array_keys($d['siblings']), $d['siblings'])); ?>
-<p class="mx-note"><?= h($form['lede']) ?>.</p>
+<?php if ($key !== 'phones'): ?><p class="mx-note"><?= h($form['lede']) ?>.</p><?php endif; ?>
 <?php if (!$canSave): ?><div class="mx-ban info"><i class="ic ic-sm i-lock" aria-hidden="true"></i><span>You can read these settings. Someone with access to all settings can change them.</span></div><?php endif; ?>
 <?= r4_err() ?>
 <?php foreach ($groups as $name => $rows):

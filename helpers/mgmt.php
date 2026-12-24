@@ -949,7 +949,7 @@ if (!function_exists('cdp_mgmtData')) {
                 'rows' => array_map(function ($r) { return [$r['name'], $r['job_role'], $r['branch'], $r['shipments'], $r['packages'], $r['tasks_done'], $r['on_time_pct'], $r['attendance_pct'], $r['hours'], $r['score']]; }, $d['employees'])];
         }
         if ($m && $want('costs') && isset($d['costs'])) {
-            $sec['Shipping costs'] = ['head' => ['Mode', 'Shipments', 'Cost', 'Charges', 'Cost / shipment', 'Cost / kg', 'Cost % of charges', '% with cost recorded'],
+            $sec['Shipping costs'] = ['head' => ['Mode', 'Shipments', 'Cost', 'Charges', 'Cost / shipment', 'Cost / ' . (stripos((string) (($GLOBALS['core']->weight_p ?? '') ?: 'lb'), 'kg') === 0 ? 'kg' : 'lb'), 'Cost % of charges', '% with cost recorded'],
                 'rows' => array_map(function ($r) { return [$r['mode'], $r['shipments'], $r['cost'], $r['revenue'], $r['cost_per_shipment'], $r['cost_per_kg'], $r['cost_ratio_pct'], $r['costed_pct']]; }, $d['costs']['by_mode'])];
         }
         if ($m && $want('profit') && isset($d['profit'])) {

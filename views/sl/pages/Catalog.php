@@ -13,7 +13,7 @@ $carUpload = static function (int $id): string {
 ?>
         <div class="sl-head">
           <div><h1 class="sl-title"><?= h($cat['title']) ?></h1><p class="sl-lede"><?= sl_num($d['count']) ?> <?= h($cat['noun']) ?><?= $d['count'] === 1 ? '' : 's' ?> · <?= h($cat['group']) ?> settings</p></div>
-          <div class="row g8 wrap"><a class="sl-btn ghost" href="<?= h(sl_route('SettingsHub')) ?>"><i class="ic ic-sm i-left" aria-hidden="true"></i>Settings</a><?php if ($d['canCreate']): ?><button type="button" class="sl-btn" data-sl-open="cat-dialog" data-cat-new><i class="ic ic-sm i-plus" aria-hidden="true"></i>Add <?= h($cat['noun']) ?></button><?php endif; ?></div>
+          <div class="row g8 wrap"><?php if ($user->cdp_hasPermission('view_tools')): ?><a class="sl-btn ghost" href="<?= h(sl_route('SettingsHub')) ?>"><i class="ic ic-sm i-left" aria-hidden="true"></i>Settings</a><?php endif; ?><?php if ($d['canCreate']): ?><button type="button" class="sl-btn" data-sl-open="cat-dialog" data-cat-new><i class="ic ic-sm i-plus" aria-hidden="true"></i>Add <?= h($cat['noun']) ?></button><?php endif; ?></div>
         </div>
         <?php if (count($d['siblings']) > 1): ?>
         <nav class="sl-tabs" aria-label="<?= h($cat['group']) ?> lists"><?php foreach ($d['siblings'] as $k => $c): ?><a class="<?= $k === $d['key'] ? 'on' : '' ?>" href="catalog.php?c=<?= h($k) ?>"><?= h($c['title']) ?></a><?php endforeach; ?></nav>

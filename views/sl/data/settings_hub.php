@@ -10,6 +10,7 @@ function sl_settingsCatalog($user): array
     return [
         ['label' => 'Company and system', 'icon' => 'i-cog', 'items' => [
             ['Company and system', 'Name, address, sign-up rules, lockers', 'settings_form.php?f=system', 'view_tools'], ['Language, currency and rate', 'Language, time zone, money format, USD rate', 'tools.php#language', 'view_tools'],
+            ['Rider help numbers', 'Who riders call, and what SOS calls', 'settings_form.php?f=phones', 'view_tools'],
             ['Logo and images', 'Logo, web logo, favicon', 'settings_form.php?f=logo', 'view_tools'], ['Search and sharing (SEO)', 'Meta description, keywords, share card', 'settings_form.php?f=seo', 'view_tools'], ['Maps & addresses', 'Google Maps or OpenStreetMap, API keys, map look, address search', 'maps_settings.php', 'view_tools'], ['Taxes and fees', 'Tax, insurance, declared value, weight units', 'taxesadnfees.php', 'view_tools'],
             ['Tracking and invoice numbers', 'Prefixes, digits, terms and signatures', 'track_invoice.php', 'view_tools'], ['New shipment defaults', 'Default service, packaging, courier, payment', 'info_ship_default.php', 'view_tools'],
             ['Backup', 'Download a database backup', 'backup.php', 'view_tools'],

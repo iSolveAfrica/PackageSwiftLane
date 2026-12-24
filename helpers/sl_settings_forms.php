@@ -75,6 +75,13 @@ function sl_settingsForms(): array
                 'digit_random_locker' => ['Locker number digits', 'number', '1 to 10'],
                 'prefix_locker' => ['Locker prefix', 'text', 'Required, e.g. SL-'],
             ]],
+        'phones' => ['title' => 'Rider help numbers', 'lede' => 'The numbers riders call from their app', 'perm' => 'view_tools',
+            'endpoint' => 'ajax/sl/help_numbers_ajax.php', 'source' => 'prefs',
+            'values' => function () { require_once CDP_ROOT . '/helpers/rider_money.php'; return ['dispatch_phone' => sl_riderPref(0, 'dispatch_phone', ''), 'emergency_number' => sl_riderPref(0, 'emergency_number', '')]; },
+            'fields' => [
+                'dispatch_phone' => ['Dispatch phone', 'text', 'With the country code, e.g. +233 …'],
+                'emergency_number' => ['Emergency number', 'text', 'The SOS button calls it. Empty: SOS calls dispatch'],
+            ]],
         'logo' => ['title' => 'Logo and images', 'lede' => 'Logo, web logo and favicon used on labels, receipts, e-mails and the browser tab', 'perm' => 'view_tools',
             'endpoint' => 'ajax/tools/config_logo_ajax.php', 'source' => 'core',
             'fields' => [

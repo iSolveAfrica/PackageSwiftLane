@@ -40,7 +40,7 @@ $p = !empty($_GET['id']) ? ($d['p'] ?? null) : null;
 <label class="pd-f"><small>Lanes</small><input class="pd-in" name="lanes" placeholder="JFK → ACC, Newark → Tema"></label>
 <label class="pd-f"><small>Contact name</small><input class="pd-in" name="contact_name" autocomplete="off"></label>
 <div class="pd-row2"><label class="pd-f"><small>Phone</small><input class="pd-in" type="tel" name="contact_phone" autocomplete="off"></label><label class="pd-f"><small>E-mail</small><input class="pd-in" type="email" name="contact_email" autocomplete="off"></label></div>
-<div class="pd-row2"><label class="pd-f"><small>Rate</small><input class="pd-in mono" type="number" inputmode="decimal" step="0.0001" min="0" name="rate_value"></label><label class="pd-f"><small>Unit</small><input class="pd-in" name="rate_unit" placeholder="per kg"></label><label class="pd-f"><small>Currency</small><input class="pd-in mono" name="rate_currency" maxlength="5" placeholder="USD"></label></div>
+<div class="pd-row2"><label class="pd-f"><small>Rate</small><input class="pd-in mono" type="number" inputmode="decimal" step="0.0001" min="0" name="rate_value"></label><label class="pd-f"><small>Unit</small><input class="pd-in" name="rate_unit" placeholder="per <?= sl_frWt() ?>"></label><label class="pd-f"><small>Currency</small><input class="pd-in mono" name="rate_currency" maxlength="5" placeholder="USD"></label></div>
 <label class="pd-f"><small>API link</small><input class="pd-in" name="api_link" type="url"></label>
 <label class="pd-f"><small>Notes</small><textarea class="pd-in" name="notes" rows="2"></textarea></label>
 <div class="mx-btns"><button type="submit" class="mx-btn">Save</button><button type="button" class="mx-btn sec" data-sheet-close>Cancel</button></div>

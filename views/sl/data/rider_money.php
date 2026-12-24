@@ -327,8 +327,9 @@ function sl_riderShiftsData($user, $core): array
 function sl_rmDispatchContacts($core): array
 {
     $out = [];
-    foreach (['c_phone' => 'Office line', 'cell_phone' => 'Dispatch mobile'] as $k => $label) {
-        $p = trim((string) ($core->$k ?? ''));
+    $own = trim((string) sl_riderPref(0, 'dispatch_phone', '')); // Settings > Dispatch and emergency numbers
+    foreach (['' => 'Dispatch', 'c_phone' => 'Office line', 'cell_phone' => $own !== '' ? 'Office mobile' : 'Dispatch mobile'] as $k => $label) {
+        $p = $k === '' ? $own : trim((string) ($core->$k ?? ''));
         if ($p === '' || sl_rmTel($p) === '' || in_array($p, array_column($out, 'phone'), true)) {
             continue;
         }

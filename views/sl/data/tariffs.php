@@ -18,7 +18,7 @@ function sl_tariffsCan($user): array
     $taxes = $staff && $user->cdp_hasPermission('manage_taxes_and_fees');
     $delivery = $staff && dl_manager($user) && !dl_agency() && $user->cdp_hasPermission(['manage_freight', 'manage_rider_fees']);
     return [
-        'view' => $staff && ($taxes || $delivery || $user->cdp_hasPermission(['view_tools', 'manage_freight'])),
+        'view' => $staff && ($taxes || $delivery || $user->cdp_hasPermission(['view_tools', 'manage_freight', 'view_shipping_tariffs'])),
         'taxes' => $taxes,
         'delivery' => $delivery,
     ];

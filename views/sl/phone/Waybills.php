@@ -28,7 +28,7 @@ $house = $tab === 'house' ? sl_rows('SELECT i.order_track, i.customer_name, i.we
 <section class="mx-card mx-form"><pre class="mono" style="margin:0;font-size:11.5px;white-space:pre;overflow-x:auto"><?= h($d['manifest']) ?></pre></section>
 <?php elseif ($tab === 'house'): ?>
 <?php if ($house): ?>
-<section class="mx-card mx-list"><?php foreach ($house as $hb): ?><a class="mx-row" href="<?= h(sl_route('ShipmentTracking', ['q' => $hb->order_track])) ?>"><span class="mx-li"><i class="ic i-file" aria-hidden="true"></i></span><span class="mx-rm"><b>HAWB <?= h($hb->order_track) ?></b><small><?= h(($hb->customer_name ?: 'No name') . ' · ' . number_format((float) $hb->weight_kg, 1) . ' kg · MAWB ' . $hb->waybill_no) ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endforeach; ?></section>
+<section class="mx-card mx-list"><?php foreach ($house as $hb): ?><a class="mx-row" href="<?= h(sl_route('ShipmentTracking', ['q' => $hb->order_track])) ?>"><span class="mx-li"><i class="ic i-file" aria-hidden="true"></i></span><span class="mx-rm"><b>HAWB <?= h($hb->order_track) ?></b><small><?= h(($hb->customer_name ?: 'No name') . ' · ' . number_format((float) $hb->weight_kg, 1) . ' ' . sl_frWt() . ' · MAWB ' . $hb->waybill_no) ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endforeach; ?></section>
 <?= sl_ePager($houseN, 30, $page) ?>
 <?php else: ?><?= sl_phoneState('file', 'No house bills yet', 'Each parcel on a master waybill gets one.', [['See master waybills', sl_url(['tab' => null]), 1]]) ?><?php endif; ?>
 <?php else: ?>
@@ -59,7 +59,7 @@ $house = $tab === 'house' ? sl_rows('SELECT i.order_track, i.customer_name, i.we
 <label class="pd-f"><small>Carrier</small><input class="pd-in" name="carrier"></label>
 <label class="pd-f"><small>Consolidation no.</small><input class="pd-in mono" name="consolidation_no"></label>
 <div class="pd-row2"><label class="pd-f"><small>From</small><input class="pd-in" name="origin" placeholder="from departure"></label><label class="pd-f"><small>To</small><input class="pd-in" name="destination"></label></div>
-<div class="pd-row2"><label class="pd-f"><small>Rate per kg</small><input class="pd-in mono" type="number" inputmode="decimal" step="0.0001" min="0" name="rate_per_kg"></label><label class="pd-f"><small>Surcharges per kg</small><input class="pd-in mono" type="number" inputmode="decimal" step="0.0001" min="0" name="surcharge_per_kg"></label></div>
+<div class="pd-row2"><label class="pd-f"><small>Rate per <?= sl_frWt() ?></small><input class="pd-in mono" type="number" inputmode="decimal" step="0.0001" min="0" name="rate_per_kg"></label><label class="pd-f"><small>Surcharges per <?= sl_frWt() ?></small><input class="pd-in mono" type="number" inputmode="decimal" step="0.0001" min="0" name="surcharge_per_kg"></label></div>
 <div class="pd-row2"><label class="pd-f"><small>Container no. (sea)</small><input class="pd-in mono" name="container_no"></label><label class="pd-f"><small>Seal no.</small><input class="pd-in mono" name="seal_no"></label></div>
 <label class="pd-f"><small>Container volume ft³</small><input class="pd-in mono" type="number" inputmode="numeric" step="1" min="0" name="container_ft3"></label>
 <div class="mx-btns"><button type="submit" class="mx-btn">Create</button><button type="button" class="mx-btn sec" data-sheet-close>Cancel</button></div>

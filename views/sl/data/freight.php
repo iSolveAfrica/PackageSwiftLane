@@ -45,6 +45,12 @@ function sl_frUnit(string $u): string
     return ['pkgs' => 'pkgs', 'kg' => 'kg', 'ft3' => 'ft³'][$u] ?? $u;
 }
 
+/** Unit of the parcels' weights and of the carrier's rate on a waybill: the weight unit of the settings. The columns are called *_kg for historical reasons. */
+function sl_frWt(): string
+{
+    return stripos((string) (($GLOBALS['core']->weight_p ?? '') ?: 'lb'), 'kg') === 0 ? 'kg' : 'lb';
+}
+
 function sl_frWhen($dt): string
 {
     return $dt ? sl_date($dt, 'D M j H:i') : '—';
@@ -293,7 +299,7 @@ function sl_waybillsData($user, $core): array
         ['l' => 'House bills this month', 'v' => sl_num($h), 's' => 'One per customer shipment'],
         ['l' => 'Waiting for MAWB', 'v' => (string) count($waiting), 's' => $waiting ? $waiting[0]->voyage_no . ' ' . sl_date($waiting[0]->departs_at, 'D') : 'Every departure has one'],
         ['l' => 'Manifests sent', 'v' => (string) $sent, 's' => 'This month'],
-        ['l' => 'Latest container', 'v' => $fillRow ? sl_num($fillRow->kg) . ' kg' : '—', 's' => $fillRow ? $fillRow->waybill_no : 'No container bill open'],
+        ['l' => 'Latest container', 'v' => $fillRow ? sl_num($fillRow->kg) . ' ' . sl_frWt() : '—', 's' => $fillRow ? $fillRow->waybill_no : 'No container bill open'],
     ];
     $open = (int) ($_GET['id'] ?? 0);
     $schedFilter = (int) ($_GET['schedule'] ?? 0);
@@ -311,12 +317,12 @@ function sl_waybillsData($user, $core): array
         if ($isOpen) {
             $items = sl_rows('SELECT * FROM cdb_waybill_items WHERE waybill_id = :w ORDER BY id LIMIT 200', [':w' => (int) $w->id]);
             foreach (array_slice($items, 0, 8) as $i) {
-                $hawbs[] = ['no' => 'H-' . str_pad((string) $i->id, 5, '0', STR_PAD_LEFT), 'cust' => $i->customer_name ?: '—', 'what' => $i->description ?: $i->source, 'trk' => $i->order_track, 'kg' => number_format((float) $i->weight_kg, 1) . ' kg', 'chg' => sl_money($i->charge)];
+                $hawbs[] = ['no' => 'H-' . str_pad((string) $i->id, 5, '0', STR_PAD_LEFT), 'cust' => $i->customer_name ?: '—', 'what' => $i->description ?: $i->source, 'trk' => $i->order_track, 'kg' => number_format((float) $i->weight_kg, 1) . ' ' . sl_frWt(), 'chg' => sl_money($i->charge)];
             }
             $more = count($items) > 8 ? '+ ' . (count($items) - 8) . ' more house bills' : (count($items) === 0 ? 'No house bills yet — add shipments below' : '');
             $cur = $w;
         }
-        $d['mawbs'][] = ['id' => (int) $w->id, 'no' => $w->waybill_no, 'fl' => $w->voyage_no ?: ($w->carrier ?: '—'), 'route' => ($w->origin ?: $w->s_origin ?: '?') . ' → ' . ($w->destination ?: $w->s_dest ?: '?'), 'cons' => $w->consolidation_no ?: 'no consolidation', 'n' => (int) $w->n, 'kg' => number_format((float) $w->kg, 1) . ' kg', 'st' => $st[0], 'pc' => $st[1], 'cls' => $isOpen ? 'on' : '', 'open' => $isOpen, 'hawbs' => $hawbs, 'more' => $more, 'href' => sl_url(['id' => (int) $w->id]), 'isSea' => $w->container_no !== null && $w->container_no !== ''];
+        $d['mawbs'][] = ['id' => (int) $w->id, 'no' => $w->waybill_no, 'fl' => $w->voyage_no ?: ($w->carrier ?: '—'), 'route' => ($w->origin ?: $w->s_origin ?: '?') . ' → ' . ($w->destination ?: $w->s_dest ?: '?'), 'cons' => $w->consolidation_no ?: 'no consolidation', 'n' => (int) $w->n, 'kg' => number_format((float) $w->kg, 1) . ' ' . sl_frWt(), 'st' => $st[0], 'pc' => $st[1], 'cls' => $isOpen ? 'on' : '', 'open' => $isOpen, 'hawbs' => $hawbs, 'more' => $more, 'href' => sl_url(['id' => (int) $w->id]), 'isSea' => $w->container_no !== null && $w->container_no !== ''];
     }
     if ($cur) {
         $kg = (float) $cur->kg;
@@ -325,7 +331,7 @@ function sl_waybillsData($user, $core): array
         $cost = $cur->total_cost > 0 ? (float) $cur->total_cost : $kg * ($rate + $sur);
         $bill = (float) $cur->billed;
         $items = sl_rows('SELECT * FROM cdb_waybill_items WHERE waybill_id = :w ORDER BY COALESCE(slot, 9999), id', [':w' => (int) $cur->id]);
-        $d['cur'] = ['id' => (int) $cur->id, 'no' => $cur->waybill_no, 'fl' => ($cur->voyage_no ?: ($cur->carrier ?: '')) . ' · ' . ($cur->origin ?: $cur->s_origin ?: '?') . ' → ' . ($cur->destination ?: $cur->s_dest ?: '?'), 'status' => $cur->status, 'kg' => number_format($kg, 1) . ' kg', 'rate' => sl_money($rate) . ' / kg', 'sur' => sl_money($sur) . ' / kg', 'cost' => sl_money($cost), 'bill' => sl_money($bill), 'margin' => sl_money($bill - $cost) . ($bill > 0 ? ' (' . round(($bill - $cost) / $bill * 100) . '%)' : ''), 'n' => count($items), 'container' => $cur->container_no ?: '', 'seal' => $cur->seal_no ?: '', 'ft3' => (float) $cur->container_ft3, 'sentTo' => $cur->sent_to ?: '', 'sentAt' => $cur->sent_at ? sl_ago($cur->sent_at) : '', 'issuedAt' => $cur->issued_at ? sl_date($cur->issued_at, 'M j, Y H:i') : '', 'carrier' => $cur->carrier ?: '', 'consolidation' => $cur->consolidation_no ?: ''];
+        $d['cur'] = ['id' => (int) $cur->id, 'no' => $cur->waybill_no, 'fl' => ($cur->voyage_no ?: ($cur->carrier ?: '')) . ' · ' . ($cur->origin ?: $cur->s_origin ?: '?') . ' → ' . ($cur->destination ?: $cur->s_dest ?: '?'), 'status' => $cur->status, 'kg' => number_format($kg, 1) . ' ' . sl_frWt(), 'rate' => sl_moneyExact($rate) . ' / ' . sl_frWt(), 'sur' => sl_moneyExact($sur) . ' / ' . sl_frWt(), 'cost' => sl_money($cost), 'bill' => sl_money($bill), 'margin' => sl_money($bill - $cost) . ($bill > 0 ? ' (' . round(($bill - $cost) / $bill * 100) . '%)' : ''), 'n' => count($items), 'container' => $cur->container_no ?: '', 'seal' => $cur->seal_no ?: '', 'ft3' => (float) $cur->container_ft3, 'sentTo' => $cur->sent_to ?: '', 'sentAt' => $cur->sent_at ? sl_ago($cur->sent_at) : '', 'issuedAt' => $cur->issued_at ? sl_date($cur->issued_at, 'M j, Y H:i') : '', 'carrier' => $cur->carrier ?: '', 'consolidation' => $cur->consolidation_no ?: ''];
         $d['issueLabel'] = $cur->status === 'draft' ? 'Issue ' . $cur->waybill_no : $cur->waybill_no . ' ' . $cur->status;
         $d['issueDisabled'] = $cur->status !== 'draft';
         // manifest text
@@ -354,13 +360,13 @@ function sl_waybillsData($user, $core): array
                 continue;
             }
             $c = (int) $i->fragile ? 'c' : ((float) $i->weight_kg > 30 ? 'b' : ((float) $i->weight_kg > 10 ? 'a' : ''));
-            $cells[] = ['c' => $c, 'l' => (string) $s, 't' => $i->order_track . ' · ' . number_format((float) $i->weight_kg, 1) . ' kg' . ((int) $i->fragile ? ' · fragile' : '')];
+            $cells[] = ['c' => $c, 'l' => (string) $s, 't' => $i->order_track . ' · ' . number_format((float) $i->weight_kg, 1) . ' ' . sl_frWt() . ((int) $i->fragile ? ' · fragile' : '')];
         }
         $d['cells'] = $cells;
         $planned = count($bySlot);
         $d['ldN'] = count($items);
         $d['ldPlanned'] = $planned;
-        $d['ldKg'] = sl_num($kgTot) . ' kg';
+        $d['ldKg'] = sl_num($kgTot) . ' ' . sl_frWt();
         $ft3 = (float) $cur->container_ft3;
         $d['ldVol'] = $ft3 > 0 ? sl_num($planned * ($ft3 / 72), 0) . ' / ' . sl_num($ft3) . ' ft³ (by slots)' : $planned . ' / 72 slots';
         $d['ldW'] = 'width:' . sl_pct($planned, 72) . '%';
@@ -389,11 +395,11 @@ function sl_frManifestText($w, array $items, string $fmt, $core): string
     if ($w->seal_no) $l[] = 'SEAL  ' . $w->seal_no;
     $l[] = str_repeat('-', 72);
     if ($fmt === 'load') {
-        $l[] = str_pad('SLOT', 6) . str_pad('TRACKING', 20) . str_pad('CONSIGNEE', 22) . str_pad('KG', 8) . 'NOTE';
+        $l[] = str_pad('SLOT', 6) . str_pad('TRACKING', 20) . str_pad('CONSIGNEE', 22) . str_pad(strtoupper(sl_frWt()), 8) . 'NOTE';
     } elseif ($fmt === 'customs') {
-        $l[] = str_pad('HAWB', 10) . str_pad('TRACKING', 20) . str_pad('CONSIGNEE', 22) . str_pad('PCS', 5) . str_pad('KG', 8) . 'DESCRIPTION';
+        $l[] = str_pad('HAWB', 10) . str_pad('TRACKING', 20) . str_pad('CONSIGNEE', 22) . str_pad('PCS', 5) . str_pad(strtoupper(sl_frWt()), 8) . 'DESCRIPTION';
     } else {
-        $l[] = str_pad('HAWB', 10) . str_pad('CONSIGNEE', 22) . str_pad('PCS', 5) . str_pad('KG', 8) . 'DESCRIPTION';
+        $l[] = str_pad('HAWB', 10) . str_pad('CONSIGNEE', 22) . str_pad('PCS', 5) . str_pad(strtoupper(sl_frWt()), 8) . 'DESCRIPTION';
     }
     $kg = 0;
     $pcs = 0;
@@ -415,7 +421,7 @@ function sl_frManifestText($w, array $items, string $fmt, $core): string
         $l[] = '(no house bills on this waybill yet)';
     }
     $l[] = str_repeat('-', 72);
-    $l[] = 'TOTAL  ' . count($items) . ' HAWB   ' . $pcs . ' PCS   ' . number_format($kg, 1) . ' KG';
+    $l[] = 'TOTAL  ' . count($items) . ' HAWB   ' . $pcs . ' PCS   ' . number_format($kg, 1) . ' ' . strtoupper(sl_frWt());
     $l[] = 'Generated ' . date('Y-m-d H:i') . ' · ' . $site;
     return implode("\n", $l);
 }

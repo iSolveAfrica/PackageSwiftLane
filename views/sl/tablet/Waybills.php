@@ -11,7 +11,7 @@ if (empty($d['ready'])): ?>
 <main class="tc"><section class="pn"><div class="none"><i class="ic i-file" aria-hidden="true"></i><b>Waybills are not set up</b><span>Ask an administrator to switch them on.</span></div></section></main>
 <?php return; endif;
 $can = !empty($d['canManage']);
-$lb = fn($t) => str_replace(' kg', sl_ftUnit() === 'lb' ? ' lbs' : ' kg', (string) $t); // the parcels' own weight, in the unit of the settings
+$lb = fn($t) => preg_replace('/ lb$/', ' lbs', (string) $t); // the parcels' own weight, in the unit of the settings
 $rate = fn($x) => sl_moneyExact($x) . ' a ' . sl_ftUnit(); // with cents: 3.20 is not 3
 $money = cdp_financeEnabled() && cdp_canViewMoney($user, 'dashboard');
 $q = trim((string) ($_GET['q'] ?? ''));
