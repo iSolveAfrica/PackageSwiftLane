@@ -70,6 +70,8 @@ if ($op === 'login_verify') {
 // ── signed in: manage own passkeys ───────────────────────────────────────────
 if (!$user->cdp_loginCheck()) sl_json(['success' => false, 'message' => 'Sign in first'], 401);
 $uid = (int) $_SESSION['userid'];
+if ($op !== 'list') us_refuseWhileViewing();
+if ($op === 'reg_options' || $op === 'reg_verify') sc_requirePassword(true);
 
 switch ($op) {
     case 'reg_options':

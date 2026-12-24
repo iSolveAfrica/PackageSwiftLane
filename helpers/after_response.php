@@ -46,7 +46,19 @@ if (!function_exists('cdp_afterResponse')) {
                 ob_start();
             }
         }
-        $GLOBALS['cdp_after_response_queue'][] = $task;
+        // Keep what the caller said about this message (source, template...): by the time the queue runs, the
+        // context may describe another one, and a one-time code would be logged readable (helpers/message_log.php).
+        $about = function_exists('cdp_msgContext') ? cdp_msgContext() : [];
+        $GLOBALS['cdp_after_response_queue'][] = $about ? function () use ($task, $about) {
+            $before = cdp_msgContext();
+            cdp_msgSetContext($about);
+            try {
+                $task();
+            } finally {
+                cdp_msgClearContext();
+                cdp_msgSetContext($before);
+            }
+        } : $task;
     }
 
     function cdp_notifyDeferred($set = null)

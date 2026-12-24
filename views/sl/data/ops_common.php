@@ -20,8 +20,9 @@ function sl_opsScope(string $alias = 'a', string $ownerCol = 'sender_id'): strin
         return " AND $alias.driver_id = $uid";
     }
     $ctx = function_exists('cdp_getAgencyContext') ? cdp_getAgencyContext() : ['is_restricted' => false];
-    if (!empty($ctx['is_restricted']) && !empty($ctx['agency_id'])) {
-        return " AND $alias.agency = " . (int) $ctx['agency_id'];
+    if (!empty($ctx['is_restricted'])) {
+        // no agency on file: no rows, never every branch's
+        return !empty($ctx['agency_id']) ? " AND $alias.agency = " . (int) $ctx['agency_id'] : ' AND 1 = 0';
     }
     return '';
 }
@@ -37,8 +38,8 @@ function sl_opsInScope(object $row): bool
         return (int) ($row->driver_id ?? 0) === $uid;
     }
     $ctx = function_exists('cdp_getAgencyContext') ? cdp_getAgencyContext() : ['is_restricted' => false];
-    if (!empty($ctx['is_restricted']) && !empty($ctx['agency_id'])) {
-        return (int) ($row->agency ?? 0) === (int) $ctx['agency_id'];
+    if (!empty($ctx['is_restricted'])) {
+        return !empty($ctx['agency_id']) && (int) ($row->agency ?? 0) === (int) $ctx['agency_id'];
     }
     return true;
 }
@@ -111,12 +112,6 @@ function sl_stageOf($status, bool $inConsolidation = false): int
     if (in_array($s, [3, 5, 7, 14], true)) return 3;
     if ($s === 13 || $inConsolidation) return 2;
     return 1;
-}
-
-function sl_weight($value, int $dec = 1): string
-{
-    global $core;
-    return number_format((float) $value, $dec) . ' ' . ($core->weight_p ?? 'lbs');
 }
 
 /** Users (customers) keyed by id for a set of ids, one query. */
@@ -213,6 +208,21 @@ function sl_trackHistory(string $orderTrack): array
     return sl_rows('SELECT t.t_date, t.status_courier, t.comments, t.t_city, t.t_dest, s.mod_style FROM cdb_courier_track t LEFT JOIN cdb_styles s ON s.id = t.status_courier WHERE t.order_track = :t ORDER BY t.t_date DESC, t.id DESC LIMIT 30', [':t' => $orderTrack]);
 }
 
+/** sl_trackHistory() of many tracking codes in one query: UPPER CASE code => rows (the column ignores case, array keys do not). */
+function sl_trackHistories(array $codes): array
+{
+    $out = []; $b = [];
+    foreach ($codes as $c) $out[mb_strtoupper(trim((string) $c))] = [];
+    unset($out['']);
+    foreach (array_keys($out) as $i => $c) $b[':t' . $i] = (string) $c;
+    if (!$b) return [];
+    foreach (sl_rows('SELECT t.order_track, t.t_date, t.status_courier, t.comments, t.t_city, t.t_dest, s.mod_style FROM cdb_courier_track t LEFT JOIN cdb_styles s ON s.id = t.status_courier WHERE t.order_track IN (' . implode(', ', array_keys($b)) . ') ORDER BY t.t_date DESC, t.id DESC', $b) as $r) {
+        $k = mb_strtoupper(trim((string) $r->order_track));
+        if (count($out[$k] ?? []) < 30) $out[$k][] = $r;
+    }
+    return $out;
+}
+
 /** Pickup-code state for packages (cheap, never throws). */
 function sl_pickupCodeInfo(string $module, array $orderIds): array
 {
@@ -232,6 +242,11 @@ function sl_slSetting(string $key, $default = null)
     if (!sl_tableExists('cdb_sl_settings')) {
         return $default;
     }
-    $v = sl_scalar('SELECT setting_value FROM cdb_sl_settings WHERE setting_key = :k', [':k' => $key], null);
-    return $v === null ? $default : $v;
+    static $all = null;
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') { // a save may have changed it a moment ago: read it fresh
+        $v = sl_scalar('SELECT setting_value FROM cdb_sl_settings WHERE setting_key = :k', [':k' => $key], null);
+        return $v === null ? $default : $v;
+    }
+    if ($all === null) $all = array_column(sl_rows('SELECT setting_key, setting_value FROM cdb_sl_settings'), 'setting_value', 'setting_key');
+    return $all[$key] ?? $default;
 }

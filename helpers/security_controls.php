@@ -158,6 +158,152 @@ if (!function_exists('sc_db')) {
     }
 
     // -----------------------------------------------------------------------
+    // Limits on codes, sign-ups and public checks (cdb_auth_rate_hits)
+    // -----------------------------------------------------------------------
+
+    /** The caller's address as a limit key. Offices and mobile networks share one, so limits by address are generous. */
+    function sc_limitIp()
+    {
+        return substr(trim((string) ($_SERVER['REMOTE_ADDR'] ?? '')), 0, 45);
+    }
+
+    /** Counts one event of $bucket for $who (an address, a user number or a hash; never an e-mail in plain text). */
+    function sc_limitHit($bucket, $who)
+    {
+        $add = function () use ($bucket, $who) {
+            return sc_exec('INSERT INTO cdb_auth_rate_hits (bucket, who, created_at) VALUES (:b, :w, :t)', [':b' => $bucket, ':w' => substr((string) $who, 0, 64), ':t' => date('Y-m-d H:i:s')]);
+        };
+        if (!$add()) {
+            sc_exec('CREATE TABLE IF NOT EXISTS cdb_auth_rate_hits (
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, bucket VARCHAR(30) NOT NULL, who VARCHAR(64) NOT NULL,
+                created_at DATETIME NOT NULL, KEY idx_auth_rate (bucket, who, created_at), KEY idx_auth_rate_age (created_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+            $add();
+        }
+        if (random_int(1, 50) === 1) {
+            sc_exec('DELETE FROM cdb_auth_rate_hits WHERE created_at < :o', [':o' => date('Y-m-d H:i:s', time() - 90000)]);
+        }
+    }
+
+    /** Has $who reached $max events of $bucket in the last $seconds? */
+    function sc_limitReached($bucket, $who, $max, $seconds)
+    {
+        $r = sc_rows('SELECT COUNT(*) AS c FROM cdb_auth_rate_hits WHERE bucket = :b AND who = :w AND created_at >= :s', [':b' => $bucket, ':w' => substr((string) $who, 0, 64), ':s' => date('Y-m-d H:i:s', time() - (int) $seconds)]);
+        return $r && (int) $r[0]->c >= (int) $max;
+    }
+
+    /** Wrong one-time codes: 60 from one address in 15 minutes, 30 a day for one account and purpose. */
+    function sc_codeLimited($purpose = '', $userId = 0)
+    {
+        return sc_limitReached('otp_fail_ip', sc_limitIp(), 60, 900)
+            || ($userId > 0 && sc_limitReached('otp_fail', $purpose . ':' . (int) $userId, 30, 86400));
+    }
+
+    function sc_codeFailed($purpose = '', $userId = 0)
+    {
+        sc_limitHit('otp_fail_ip', sc_limitIp());
+        if ($userId > 0) {
+            sc_limitHit('otp_fail', $purpose . ':' . (int) $userId);
+        }
+    }
+
+    /**
+     * Call after a password was really changed. Remembered devices always stop skipping the code.
+     * $recovery = true when the person may have lost control of the account (reset by e-mail, or changed by
+     * someone else): API keys are revoked and fingerprint sign-in is removed too, since both work without the
+     * password. A change by the owner keeps them, so shop connections and riders' fingerprint sign-in go on working.
+     * Open web sessions end by themselves (sc_sessionPasswordGuard).
+     */
+    function sc_credentialsChanged($userId, $recovery)
+    {
+        $userId = (int) $userId;
+        if ($userId <= 0) {
+            return;
+        }
+        $bind = [':now' => date('Y-m-d H:i:s'), ':u' => $userId];
+        // Each table is made on first use; a missing one means there is nothing to end.
+        if (sc_tableExists('cdb_auth_trusted_devices')) {
+            sc_exec('UPDATE cdb_auth_trusted_devices SET revoked_at = :now WHERE user_id = :u AND revoked_at IS NULL', $bind);
+        }
+        if (!$recovery) {
+            return;
+        }
+        if (sc_tableExists('cdb_api_tokens')) {
+            sc_exec('UPDATE cdb_api_tokens SET revoked_at = :now WHERE user_id = :u AND revoked_at IS NULL', $bind);
+        }
+        if (sc_tableExists('cdb_passkeys')) {
+            sc_exec('DELETE FROM cdb_passkeys WHERE user_id = :u', [':u' => $userId]);
+        }
+    }
+
+    /**
+     * The person's own current password, for changes that decide who can sign in (same limit as
+     * ajax/sl/protect_ajax.php: 5 wrong ones in 15 minutes). Returns '' when right, else what to tell them.
+     */
+    function sc_checkOwnPassword($password)
+    {
+        $tries = array_values(array_filter((array) ($_SESSION['sl_prot_fail'] ?? []), function ($t) { return $t > time() - 900; }));
+        if (count($tries) >= 5) {
+            return 'Too many wrong passwords. Wait 15 minutes, then try again.';
+        }
+        $forgot = ' If you do not know it, sign out and choose "Forgot password".';
+        if (!is_string($password) || $password === '') {
+            return 'Enter your current password.' . $forgot;
+        }
+        $r = sc_rows('SELECT password FROM cdb_users WHERE id = :id AND active = 1', [':id' => (int) ($_SESSION['userid'] ?? 0)]);
+        if (!$r || !password_verify($password, (string) $r[0]->password)) {
+            $tries[] = time();
+            $_SESSION['sl_prot_fail'] = $tries;
+            return 'That is not your current password.' . $forgot;
+        }
+        $_SESSION['sl_prot_fail'] = [];
+        $_SESSION['sc_pw_ok'] = [(int) $_SESSION['userid'], time()];
+        return '';
+    }
+
+    /** Did this person sign in or confirm their password in the last few minutes? */
+    function sc_recentlyConfirmed($seconds = 600)
+    {
+        $uid = (int) ($_SESSION['userid'] ?? 0);
+        $ok = $_SESSION['sc_pw_ok'] ?? null;
+        return (is_array($ok) && (int) $ok[0] === $uid && time() - (int) $ok[1] < $seconds)
+            || time() - (int) ($_SESSION['sl_sess']['at'] ?? 0) < $seconds;
+    }
+
+    /**
+     * Stops a JSON request until the person has confirmed their password in the last few minutes. SL.post asks for it
+     * and sends the request again. $signInCounts: having just signed in (fingerprint included) is enough.
+     */
+    function sc_requirePassword($signInCounts = false)
+    {
+        $ok = $_SESSION['sc_pw_ok'] ?? null;
+        if ($signInCounts ? sc_recentlyConfirmed() : (is_array($ok) && (int) $ok[0] === (int) ($_SESSION['userid'] ?? 0) && time() - (int) $ok[1] < 600)) {
+            return;
+        }
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => false, 'status' => 'error', 'need_password' => true, 'message' => 'Enter your current password to save this change.']);
+        exit;
+    }
+
+    /**
+     * Before a phone number is replaced: password-reset codes also go to it by WhatsApp, so whoever sets it can take the
+     * account. Not through "View as", and on one's own account only after a recent sign-in or the current password.
+     * Nothing is asked when the number stays the same or none was on file. ("0" and "+233" forms count as different.)
+     */
+    function sc_guardPhoneChange($old, $new, $self)
+    {
+        $d = function ($v) { return preg_replace('/\D/', '', (string) $v); };
+        if ($d($old) === $d($new)) {
+            return;
+        }
+        us_refuseWhileViewing();
+        if ($self && $d($old) !== '') {
+            sc_requirePassword(true);
+        }
+    }
+
+    // -----------------------------------------------------------------------
     // Rate limit on change requests
     // -----------------------------------------------------------------------
 

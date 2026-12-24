@@ -12,10 +12,10 @@ echo sl_tmCss() . sl_tabletTop('Running costs', '', $add ? '<button type="button
 if (!$fin || !$d['ready']) { echo '<main class="tc"><section class="pn pad"><div class="none"><i class="ic i-lock" aria-hidden="true"></i><b>' . ($fin ? 'Running costs are not set up yet' : 'Money tools are switched off') . '</b></div></section></main>'; return; }
 if ($add) {
     $o = fn(array $a) => implode('', array_map(fn($k, $v) => '<option value="' . h($k) . '">' . h($v) . '</option>', array_keys($a), $a));
-    sl_phoneSheet('add', 'Add a cost', '<form class="v2-shb" data-sl-form data-sl-reload method="post" action="' . $ajax . '"><input type="hidden" name="op" value="save"><label class="fld">Name<input name="new[name]" required maxlength="120" placeholder="Office rent" autocomplete="off"></label><div class="tm-2"><label class="fld">Amount<input name="new[amt]" required inputmode="decimal" placeholder="0.00" autocomplete="off"></label><label class="fld">Currency<select name="new[cur]"><option>GHS</option><option>USD</option></select></label></div><div class="tm-2"><label class="fld">Kind<select name="new[cat]">' . $o($d['cats']) . '</select></label><label class="fld">How often<select name="new[freq]">' . $o($d['freqs']) . '</select></label></div><button type="submit" class="tbtn red wide">Save the cost</button></form>');
+    sl_phoneSheet('add', 'Add a cost', '<form class="v2-shb" data-sl-form data-sl-reload method="post" action="' . $ajax . '"><input type="hidden" name="op" value="save"><label class="fld">Name<input name="new[name]" required maxlength="120" placeholder="Office rent" autocomplete="off"></label><div class="tm-2"><label class="fld">Amount<input name="new[amt]" required inputmode="decimal" placeholder="0.00" autocomplete="off"></label><label class="fld">Currency<select name="new[cur]"><option>GHS</option><option>USD</option></select></label></div><div class="tm-2"><label class="fld">Kind<select name="new[cat]">' . $o($d['cats']) . '</select></label><label class="fld">How often<select name="new[freq]">' . $o($d['freqs']) . '</select></label></div><button type="submit" class="tbtn pri wide">Save the cost</button></form>');
 }
 [$sum, $byCat] = sl_tmMonth($d['rows']);
-$sent = ['sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'email' => 'E-mail'];
+$sent = ['sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'email' => 'Email'];
 $msg = sl_phoneMayOpen(sl_route('MessageCosts')) ? sl_route('MessageCosts') : '';
 ?>
 <main class="tc"><div class="g">

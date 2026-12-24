@@ -1593,19 +1593,20 @@ function cdp_getAgencyBranchIdForUser($name_off)
 }
 
 /**
- * Contexto de agencia del usuario en sesión. Una sola fuente de verdad para multi-tenant.
- * Usa cdb_users.agency_id (no name_off).
+ * Contexto de agencia del usuario en sesión (o de $userId). Una sola fuente de verdad para multi-tenant.
+ * Usa cdb_users.agency_id; una cuenta de agencia sin agency_id usa la sucursal de name_off.
  * @return array{is_restricted: bool, agency_id: int|null}
  */
-function cdp_getAgencyContext()
+function cdp_getAgencyContext(?int $userId = null)
 {
     $out = ['is_restricted' => false, 'agency_id' => null];
-    if (empty($_SESSION['userid'])) {
+    $userId = $userId ?? (int) ($_SESSION['userid'] ?? 0);
+    if ($userId <= 0) {
         return $out;
     }
     $db = new Conexion;
-    $db->cdp_query('SELECT userlevel, agency_id FROM cdb_users WHERE id = :id LIMIT 1');
-    $db->bind(':id', (int)$_SESSION['userid']);
+    $db->cdp_query('SELECT userlevel, agency_id, name_off FROM cdb_users WHERE id = :id LIMIT 1');
+    $db->bind(':id', $userId);
     $db->cdp_execute();
     $row = $db->cdp_registro();
     if (!$row) {
@@ -1620,7 +1621,8 @@ function cdp_getAgencyContext()
         return $out;
     }
     if ($ul === 6) {
-        return ['is_restricted' => true, 'agency_id' => $aid];
+        // older agency accounts carry only the branch name
+        return ['is_restricted' => true, 'agency_id' => $aid ?? (cdp_getAgencyBranchIdForUser($row->name_off ?? '') ?: null)];
     }
     if (in_array($ul, [2, 4], true) && $aid !== null) {
         return ['is_restricted' => true, 'agency_id' => $aid];
@@ -3536,7 +3538,7 @@ function cdp_updateShipTrackingMultiple($order_track, $status, $comments, $offic
     $db->bind(':office', $office);
     $db->bind(':user_id',  $user);
 
-    $db->cdp_execute();
+    return $db->cdp_execute();
 }
 
 function cdp_updateConsolidateTrackingMultiple($order_track, $status, $comments, $office, $user)
@@ -4987,6 +4989,7 @@ function cdp_updatePaymentPackagesCustomer($datos)
             payment_date=:payment_date          
 
             where  order_id=:order_id     
+            AND (status_invoice IS NULL OR status_invoice NOT IN (1, 19))
         ');
 
 
@@ -4997,7 +5000,7 @@ function cdp_updatePaymentPackagesCustomer($datos)
     $db->bind(':mode_pay', $datos['mode_pay']);
     $db->bind(':order_id', $datos['order_id']);
 
-    return $db->cdp_execute();
+    return $db->cdp_execute() !== false && $db->cdp_rowCount() > 0; // a paid invoice is never put back to "proof sent"
 }
 
 
@@ -5016,6 +5019,7 @@ function cdp_updatePaymentCourierCustomer($datos)
             payment_date=:payment_date          
 
             where  order_id=:order_id     
+            AND (status_invoice IS NULL OR status_invoice NOT IN (1, 19))
         ');
 
 
@@ -5026,7 +5030,7 @@ function cdp_updatePaymentCourierCustomer($datos)
     $db->bind(':mode_pay', $datos['mode_pay']);
     $db->bind(':order_id', $datos['order_id']);
 
-    return $db->cdp_execute();
+    return $db->cdp_execute() !== false && $db->cdp_rowCount() > 0; // a paid invoice is never put back to "proof sent"
 }
 
 
@@ -5044,6 +5048,7 @@ function cdp_updatePaymentConsolidate($datos)
             payment_date=:payment_date          
 
             where  consolidate_id=:order_id     
+            AND (status_invoice IS NULL OR status_invoice NOT IN (1, 19))
         ');
 
 
@@ -5054,7 +5059,7 @@ function cdp_updatePaymentConsolidate($datos)
     $db->bind(':mode_pay', $datos['mode_pay']);
     $db->bind(':order_id', $datos['order_id']);
 
-    return $db->cdp_execute();
+    return $db->cdp_execute() !== false && $db->cdp_rowCount() > 0; // a paid invoice is never put back to "proof sent"
 }
 
 function cdp_updatePaymentConsolidatePackages($datos)
@@ -5071,6 +5076,7 @@ function cdp_updatePaymentConsolidatePackages($datos)
             payment_date=:payment_date          
 
             where  consolidate_id=:order_id     
+            AND (status_invoice IS NULL OR status_invoice NOT IN (1, 19))
         ');
 
 
@@ -5081,7 +5087,7 @@ function cdp_updatePaymentConsolidatePackages($datos)
     $db->bind(':mode_pay', $datos['mode_pay']);
     $db->bind(':order_id', $datos['order_id']);
 
-    return $db->cdp_execute();
+    return $db->cdp_execute() !== false && $db->cdp_rowCount() > 0; // a paid invoice is never put back to "proof sent"
 }
 
 
@@ -8294,7 +8300,7 @@ function cdp_insertCustomerPackages($datos) {
  
         if (!$execute_result) {
             error_log("ERROR: cdp_execute() failed for INSERT cdb_customers_packages");
-            error_log("Data: " . json_encode($datos));
+            cdp_logPackageSaveFailure($datos, $db ?? null);
             return null;
         }
  
@@ -8303,7 +8309,7 @@ function cdp_insertCustomerPackages($datos) {
         
         if (!$lastId || $lastId === 0 || $lastId === '0') {
             error_log("ERROR: lastInsertId() returned invalid value: " . var_export($lastId, true));
-            error_log("Data: " . json_encode($datos));
+            cdp_logPackageSaveFailure($datos, $db ?? null);
             return null;
         }
  
@@ -8317,7 +8323,7 @@ function cdp_insertCustomerPackages($datos) {
  
         if (!$verify_row) {
             error_log("CRITICAL ERROR: Insert returned ID {$lastId} but record not found in cdb_customers_packages!");
-            error_log("Data: " . json_encode($datos));
+            cdp_logPackageSaveFailure($datos, $db ?? null);
             return null;
         }
  
@@ -8327,9 +8333,17 @@ function cdp_insertCustomerPackages($datos) {
     } catch (Exception $e) {
         error_log("EXCEPTION in cdp_insertCustomerPackages: " . $e->getMessage());
         error_log("Stack trace: " . $e->getTraceAsString());
-        error_log("Data: " . json_encode($datos));
+        cdp_logPackageSaveFailure($datos, $db ?? null);
         return null;
     }
+}
+
+// A failed package save: which order and which error, never the customer's details.
+function cdp_logPackageSaveFailure($datos, $db = null)
+{
+    error_log('Package not saved: order ' . ($datos['order_prefix'] ?? '') . ($datos['order_no'] ?? '')
+        . ', sender id ' . (int) ($datos['sender_id'] ?? 0)
+        . ', database error: ' . ($db instanceof Conexion && $db->cdp_error() !== '' ? $db->cdp_error() : 'none reported'));
 }
 
 function cdp_getCustomerPackage($id)
@@ -8722,25 +8736,29 @@ function insertCourierShipmentTrack($datos)
 }
 
 
+/**
+ * Hand a shipment over, only from the status the caller read ('was'). Returns the rows changed
+ * (0 = already in that status or changed by someone else) or false when the database refused.
+ */
 function updateCourierStatusDelivered($data)
 {
     $db = new Conexion;
 
-    $db->cdp_query('UPDATE cdb_add_order SET    
-                         
-    status_courier =:status_courier,
-    person_receives=:person_receives,
-    photo_delivered=:photo_delivered
-    where  order_id=:order_id      
-');
+    $db->cdp_query('UPDATE cdb_add_order SET
+            status_courier = :status_courier,
+            person_receives = :person_receives,
+            photo_delivered = :photo_delivered
+            WHERE order_id = :order_id AND status_courier <=> :was AND status_courier <> :status_same
+        ');
 
     $db->bind(':status_courier', $data['status_courier']);
+    $db->bind(':status_same', $data['status_courier']);
     $db->bind(':person_receives', $data['person_receives']);
     $db->bind(':order_id', $data['shipment_id']);
     $db->bind(':photo_delivered', $data['photo_delivered']);
+    $db->bind(':was', $data['was']);
 
-
-    return $db->cdp_execute();
+    return $db->cdp_execute() === false ? false : $db->cdp_rowCount();
 }
 
 
@@ -8878,12 +8896,17 @@ function cdp_etaOrDelivery($estimated_eta, $order_deli_time = null)
         return $estimated_eta;
     }
     if (!empty($order_deli_time)) {
-        $db = new Conexion;
-        $db->cdp_query("SELECT delitime FROM cdb_delivery_time WHERE id = :id LIMIT 1");
-        $db->bind(':id', (int) $order_deli_time);
-        $r = $db->cdp_registro();
-        if ($r && !empty($r->delitime)) {
-            return $r->delitime;
+        static $names = null; // a handful of names, asked for once per row in lists and exports
+        if ($names === null) {
+            $names = array();
+            $db = new Conexion;
+            $db->cdp_query("SELECT id, delitime FROM cdb_delivery_time");
+            foreach ($db->cdp_registros() ?: array() as $r) {
+                $names[(int) $r->id] = $r->delitime;
+            }
+        }
+        if (!empty($names[(int) $order_deli_time])) {
+            return $names[(int) $order_deli_time];
         }
     }
     return 'N/A';

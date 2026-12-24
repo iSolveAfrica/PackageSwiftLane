@@ -296,7 +296,7 @@
             $weight_itemm = $row->total_weight;
             $weight_item =  (float) $row_order_item->weight;
 
-            $total_metric = $row_order_item->length * $row_order_item->width * $row_order_item->height / $row->volumetric_percentage;
+            $total_metric = $row_order_item->length * $row_order_item->width * $row_order_item->height / ((float) $row->volumetric_percentage ?: (float) ($core->meter ?? 0) ?: 1); // older rows have no divisor: use the one in Settings
 
             $sumador_volumetric += $total_metric; //Sumador
             $sumador_libras += $weight_itemm; //Sumador
@@ -322,15 +322,6 @@
 
             $total_envio = ($sumador_total - $total_descuento) + $total_impuesto + $total_seguro + $total_impuesto_aduanero + $row->total_reexp;
 
-            $sumador_total = cdb_money_format($sumador_total);
-            $sumador_libras = cdb_money_format($sumador_libras);
-            $sumador_volumetric = cdb_money_format($sumador_volumetric);
-            $total_envio = cdb_money_format($total_envio);
-            $total_seguro = cdb_money_format($total_seguro);
-            $total_peso = cdb_money_format($total_peso);
-            $total_impuesto_aduanero = cdb_money_format($total_impuesto_aduanero);
-            $total_impuesto = cdb_money_format($total_impuesto);
-            $total_descuento = cdb_money_format($total_descuento);
 
         ?>
 
@@ -341,7 +332,19 @@
             </tr>
         <?php
 
-        } ?>
+        }
+
+        // Format the totals once, after the last item: they are still added up inside the loop.
+        $sumador_total = cdb_money_format($sumador_total);
+        $sumador_libras = cdb_money_format($sumador_libras);
+        $sumador_volumetric = cdb_money_format($sumador_volumetric);
+        $total_envio = cdb_money_format($total_envio);
+        $total_seguro = cdb_money_format($total_seguro);
+        $total_peso = cdb_money_format($total_peso);
+        $total_impuesto_aduanero = cdb_money_format($total_impuesto_aduanero);
+        $total_impuesto = cdb_money_format($total_impuesto);
+        $total_descuento = cdb_money_format($total_descuento);
+ ?>
 
         <tr class="">
             <td style=" border: 1px solid black; padding: 3px; width: 50%;"></td>
@@ -353,7 +356,7 @@
         <tr class="">
             <td style=" border: 1px solid black; padding: 3px; width: 50%;"><b>Price &nbsp; <?php echo $core->weight_p; ?>:</b> <?php echo $row->value_weight; ?></td>
 
-            <td style=" border: 1px solid black; padding: 3px; width: 25%;" class="text-right"><b>Discount <?php echo $row->tax_discount; ?> %< </b>
+            <td style=" border: 1px solid black; padding: 3px; width: 25%;" class="text-right"><b>Discount <?php echo (float) $row->tax_discount; ?> %< </b>
             </td>
             <td style=" border: 1px solid black; padding: 3px; width: 25%;" class="text-center"><?php echo $total_descuento; ?></td>
 
@@ -362,7 +365,7 @@
         <tr>
             <td style=" border: 1px solid black; padding: 3px; width: 50%;"><b><?php echo $lang['left232'] ?>:</b> <span id="total_libras"><?php echo $sumador_libras; ?></span></td>
 
-            <td style=" border: 1px solid black; padding: 3px; width: 25%;" class="text-right"><b>Shipping insurance <?php echo $row->tax_insurance_value; ?> % </b></td>
+            <td style=" border: 1px solid black; padding: 3px; width: 25%;" class="text-right"><b>Shipping insurance <?php echo (float) $row->tax_insurance_value; ?> % </b></td>
             <td style=" border: 1px solid black; padding: 3px; width: 25%;" class="text-center" id="insurance"><?php echo $total_seguro; ?></td>
 
         </tr>
@@ -370,7 +373,7 @@
         <tr>
             <td style=" border: 1px solid black; padding: 3px; width: 50%;"><b><?php echo $lang['left234'] ?>:</b> <span id="total_volumetrico"><?php echo $sumador_volumetric; ?></span></td>
 
-            <td style=" border: 1px solid black; padding: 3px; width: 25%;" class="text-right"> <b>Customs tariffs <?php echo $row->tax_custom_tariffis_value; ?> %</b></td>
+            <td style=" border: 1px solid black; padding: 3px; width: 25%;" class="text-right"> <b>Customs tariffs <?php echo (float) $row->tax_custom_tariffis_value; ?> %</b></td>
             <td style=" border: 1px solid black; padding: 3px; width: 25%;" class="text-center" id="total_impuesto_aduanero"><?php echo $total_impuesto_aduanero; ?></td>
 
 
@@ -379,7 +382,7 @@
         <tr>
             <td style=" border: 1px solid black; padding: 3px; width: 50%;"><b><?php echo $lang['left236'] ?></b>: <span id="total_peso"><?php echo $total_peso; ?></span></td>
 
-            <td style=" border: 1px solid black; padding: 3px; width: 25%;" class="text-right"><b>Tax <?php echo $row->tax_value; ?> % </b></td>
+            <td style=" border: 1px solid black; padding: 3px; width: 25%;" class="text-right"><b>Tax <?php echo (float) $row->tax_value; ?> % </b></td>
             <td style=" border: 1px solid black; padding: 3px; width: 25%;" class="text-center" id="impuesto"><?php echo $total_impuesto; ?></td>
 
         </tr>
@@ -388,7 +391,7 @@
             <td style=" border: 1px solid black; padding: 3px; width: 50%;"></td>
 
             <td style=" border: 1px solid black; padding: 3px; width: 25%;" class="text-right"><b>Re expedition</b></td>
-            <td style=" border: 1px solid black; padding: 3px; width: 25%;" class="text-center" id="impuesto"><?php echo $row->total_reexp; ?></td>
+            <td style=" border: 1px solid black; padding: 3px; width: 25%;" class="text-center" id="impuesto"><?php echo (float) $row->total_reexp; ?></td>
 
         </tr>
 

@@ -8,7 +8,7 @@ if (!isset($d)) { $d = []; }
 <?php $person = (int) ($d['user'] ?? 0); $embed = !empty($d['embed']); ?>
 <div class="hm<?= $person ? ' hm-person-mode' : '' ?><?= $embed ? ' hm-embed' : '' ?>" id="hm" data-tab="<?= h($d['tab']) ?>" data-sid="<?= (int) $d['sid'] ?>" data-user="<?= $person ?>" data-person="<?= $person ? 1 : 0 ?>" data-embed="<?= $embed ? 1 : 0 ?>" data-days="<?= (int) $d['days'] ?>" data-path="<?= h($d['path'] ?? '') ?>" data-api="ajax/sl/hm_admin.php">
 <?php if ($person): ?>
-  <?php if (!$embed): ?><div class="sl-head"><div><a class="mut sm" href="monitor.php?tab=sessions">Activity monitor</a><h1 class="sl-title">Activity of <?= h($d['name']) ?></h1><p class="sl-lede">Every visit, page, click and tap over the period you choose (up to <?= (int) $d['retention'] ?> days), with replays of the real pages and their own heatmaps. What they typed is never recorded.</p></div></div><?php endif; ?>
+  <?php if (!$embed): ?><div class="sl-head"><div><a class="mut sm" href="monitor.php?tab=sessions">Activity monitor</a><h1 class="sl-title">Activity of <?= h($d['name']) ?></h1><p class="sl-lede say">Up to <?= (int) $d['retention'] ?> days</p></div></div><?php endif; ?>
   <div class="hm-period" data-hm-period>
     <div class="sl-seg boxed" data-hm-pdays><a data-v="1">Today</a><a data-v="7">7 days</a><a data-v="30">30 days</a><a data-v="90">90 days</a><a data-v="180">180 days</a></div>
     <label class="hm-range"><span>From</span><input type="date" class="sl-in" data-hm-from></label><label class="hm-range"><span>to</span><input type="date" class="sl-in" data-hm-to></label>
@@ -24,8 +24,8 @@ if (!isset($d)) { $d = []; }
   <section class="hm-panel" data-hm-panel="live" hidden><div data-hm-live></div></section>
 <?php else: ?>
   <div class="sl-head">
-    <div><h1 class="sl-title">Activity monitor</h1><p class="sl-lede">Who is on the platform right now, every visit by customers, staff, riders and visitors: each page, click and tap in plain words with times, the replay of the real page, live viewing and heatmaps. What people type is always hidden. Visits are kept <?= (int) $d['retention'] ?> days.</p></div>
-    <div class="row g8"><span class="hm-pulse" data-hm-updated>Updating…</span></div>
+    <div><h1 class="sl-title">Activity monitor</h1><p class="sl-lede say">Visits are kept <?= (int) $d['retention'] ?> days</p></div>
+    <div class="row g8 wrap"><?php if (!empty($d['canSet'])): ?><form class="row g8" data-sl-form action="ajax/sl/hm_settings_ajax.php" method="post"><label class="sl-sel native" title="Clicks and taps are kept for every visit. Page recordings use the visitor's data and your storage."><select name="rate" aria-label="Share of visits with a page recording"><?php foreach (array_unique([0, 5, 10, 25, 50, 100, (int) $d['rate']]) as $r): ?><option value="<?= $r ?>"<?= $r === (int) $d['rate'] ? ' selected' : '' ?>><?= $r ? 'Record ' . $r . '% of visits' : 'Record no visits' ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></label><button class="sl-btn sm" type="submit">Save</button></form><?php endif; ?><span class="hm-pulse" data-hm-updated>Updating…</span></div>
   </div>
   <?php if (empty($d['ok'])): ?><div class="sl-banner warn">The monitor tables could not be created. The database user needs the CREATE privilege once.</div><?php endif; ?>
 

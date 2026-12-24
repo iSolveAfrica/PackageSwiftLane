@@ -21,7 +21,7 @@ $d = ['view' => 'public', 'state' => 'missing', 'hash' => $hash, 'error' => ''];
 
 $render = function (array $d, int $code = 200) {
     http_response_code($code);
-    sl_render('FileSharing', ['title' => 'Shared file', 'board' => 'FileSharing', 'plain' => true], $d);
+    sl_render('FileSharing', ['title' => 'Shared file', 'board' => 'FileSharing', 'plain' => true, 'webOnly' => true], $d);
     exit;
 };
 if (!$s) $render($d, 404);

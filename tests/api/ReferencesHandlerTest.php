@@ -4,6 +4,7 @@
  *
  * These are pure unit tests (no DB required) for the formatting logic.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 use PHPUnit\Framework\TestCase;
 

@@ -25,7 +25,7 @@ function sl_notificationsData($user, $core): array
     $binds = [':u' => $uid];
     $base = 'FROM cdb_notifications_users a INNER JOIN cdb_notifications b ON a.notification_id = b.notification_id WHERE ' . $where;
     $count = (int) sl_scalar("SELECT COUNT(*) $base", $binds);
-    $unread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0', [':u' => $uid]);
+    $unread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users JOIN cdb_notifications USING (notification_id) WHERE cdb_notifications_users.user_id = :u AND notification_read = 0', [':u' => $uid]);
     $rows = sl_rows("SELECT a.id_notifi_user, a.notification_read, b.notification_id, b.notification_description, b.notification_date, b.order_id, b.shipping_type $base ORDER BY b.notification_id DESC LIMIT " . (($page - 1) * $per) . ", $per", $binds);
     // A rider opens their own job, never the staff page of the shipment (rider_done.php sends an open stop on to its job).
     $rider = sl_userIs('driver');

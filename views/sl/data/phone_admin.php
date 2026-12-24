@@ -250,7 +250,7 @@ function pa_controls($user): array
     require_once CDP_ROOT . '/helpers/sl_phone_tools.php';
     if (($u = sl_deskPage('accounting')) !== '' && sl_phoneMayOpen($u)) $d['setup'][] = ['lock', 'Finance area', sl_protectedUnlocked('finance') ? 'Open until you stop using it' : 'Locked · asks for your password', $u, null, 'protected password unlock accounting'];
     if (($u = sl_deskPage('devconsole')) !== '') $d['setup'][] = ['lock', 'Developer area', sl_protectedUnlocked('developer') ? 'Open until you stop using it' : 'Locked · asks for your password', $u, null, 'protected password unlock developer'];
-    if (($u = sl_deskPage('aicenter')) !== '') $d['setup'][] = ['cpu', 'AI models', 'Who can use what', $u, null, 'assistant mr gee automation'];
+    if (($u = sl_deskPage('aicenter')) !== '') $d['setup'][] = ['cpu', 'Mr. GEE models', 'Who can use what', $u, null, 'assistant mr gee automation'];
     if (sl_navAllowed('view_tools', [])) $d['setup'][] = ['cog', 'All settings', 'General, branding, email', 'tools.php', null, 'company logo smtp currency'];
 
     foreach (sl_navResolve('') as $g) {

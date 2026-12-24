@@ -22,7 +22,7 @@ $rpRouteLabels = ['planned' => ['Planned', 'plain'], 'loading' => ['Loading', 's
   <div class="rp-veh">
     <div class="rp-veh-t col g4"><span class="up">Vehicle</span><b class="fw5"><?= h($v['typeLabel']) ?></b><span class="rp-plate mono"><?= $v['plate'] ? h($v['plate']) : 'No plate' ?></span><button type="button" class="sl-btn ghost sm" data-sl-open="rp-vehicle"><i class="ic ic-sm i-edit" aria-hidden="true"></i>Edit</button></div>
     <div class="rp-veh-g">
-      <span><small>Payload</small><b class="mono"><?= $v['max_kg'] ? h(rtrim(rtrim(number_format($v['max_kg'], 1), '0'), '.')) . ' kg' : '–' ?></b></span>
+      <span><small>Payload</small><b class="mono"><?= $v['max_kg'] ? h(str_replace('.0 ', ' ', sl_weight($v['max_kg'], 'kg'))) : '–' ?></b></span>
       <span><small>Load volume</small><b class="mono"><?= $v['max_l'] ? h(number_format($v['max_l'])) . ' L' : '–' ?></b></span>
       <span><small>Parcels</small><b class="mono"><?= $v['max_n'] ?: '–' ?></b></span>
       <span><small>Cargo space</small><b class="mono"><?= $v['dims'] ? h($v['dims']) : '–' ?></b></span>
@@ -54,7 +54,7 @@ $rpRouteLabels = ['planned' => ['Planned', 'plain'], 'loading' => ['Loading', 's
   <?php endif; ?>
 
   <?php if ($s['inventory']): $inv = $s['inventory']; ?>
-  <div class="col g8 rp-inv"><div class="row between g8"><span class="up">On board</span><span class="mono sm"><?= (int) $inv['total'] ?> parcels · <?= h($inv['kg']) ?> kg · <?= h($inv['l']) ?> L</span></div>
+  <div class="col g8 rp-inv"><div class="row between g8"><span class="up">On board</span><span class="mono sm"><?= (int) $inv['total'] ?> parcels · <?= h(sl_weight($inv['kg'], 'kg')) ?> · <?= h($inv['l']) ?> L</span></div>
     <div class="rp-inv-g"><?php foreach ($inv['cells'] as [$l, $n, $c]): ?><span class="rp-inv-c c-<?= h($c) ?><?= $n ? '' : ' zero' ?>"><b class="mono"><?= (int) $n ?></b><small><?= h($l) ?></small></span><?php endforeach; ?></div>
     <?php if ($inv['types']): ?><div class="row g6 wrap"><?php foreach ($inv['types'] as $t): ?><span class="sl-badge"><?= h($t['label']) ?> · <?= (int) $t['n'] ?></span><?php endforeach; ?></div><?php endif; ?>
   </div>
@@ -67,7 +67,7 @@ $rpRouteLabels = ['planned' => ['Planned', 'plain'], 'loading' => ['Loading', 's
       <div class="row g12 wrap sm mut"><span><b class="mono" style="color:var(--ink)"><?= (int) $st['delivered'] ?></b> delivered</span><span><b class="mono" style="color:var(--ink)"><?= (int) $st['failed'] ?></b> failed</span><span><b class="mono" style="color:var(--ink)"><?= h($st['distance']) ?></b> driven</span></div>
     </div>
     <div class="col g8"><span class="up">Working time per day</span>
-      <div class="rp-days" role="list"><?php foreach ($st['days'] as $day): ?><div class="rp-day" role="listitem" title="<?= h($day['dow'] . ' ' . $day['date'] . ': ' . $day['label'] . ', ' . $day['stops'] . ' stops') ?>"><span class="rp-day-v mono"><?= $day['work'] ? h(round($day['work'] / 3600, 1)) . 'h' : '' ?></span><span class="rp-day-b"><i style="height:<?= (int) $day['h'] ?>%"></i></span><span class="rp-day-l"><?= h($day['dow']) ?></span></div><?php endforeach; ?></div>
+      <div class="rp-days" role="list"><?php foreach ($st['days'] as $day): ?><div class="rp-day" role="listitem" title="<?= h($day['dow'] . ' ' . $day['date'] . ': ' . $day['label'] . ', ' . $day['stops'] . ' stops') ?>"><span class="rp-day-b" style="--v:<?= (int) $day['h'] ?>"><?= $day['work'] ? h(round($day['work'] / 3600, 1)) . 'h' : '0' ?></span><span class="rp-day-l"><?= h($day['dow']) ?></span></div><?php endforeach; ?></div>
     </div>
   </div>
   <?php endif; ?>

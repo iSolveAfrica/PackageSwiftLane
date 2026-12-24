@@ -11,6 +11,7 @@
 require_once CDP_ROOT . '/helpers/sl_view.php';
 require_once CDP_ROOT . '/helpers/sl_charts.php';
 require_once CDP_ROOT . '/helpers/finance_switch.php';
+require_once CDP_ROOT . '/helpers/money_guard.php';
 require_once CDP_ROOT . '/helpers/rbac.php';
 require_once CDP_ROOT . '/helpers/sl_nav.php';
 if (is_file(CDP_ROOT . '/helpers/fs_status.php')) {
@@ -229,9 +230,12 @@ function sl_recordPaymentData($user, $core, string $type = 'shipment'): array
     $tables = ['shipment' => ['cdb_add_order', 'order_id', 'order_prefix', 'order_no', 'Shipment'], 'package' => ['cdb_customers_packages', 'order_id', 'order_prefix', 'order_no', 'Package'], 'consolidation' => ['cdb_consolidate', 'consolidate_id', 'c_prefix', 'c_no', 'Consolidation'], 'consolidation_packages' => ['cdb_consolidate_packages', 'consolidate_id', 'c_prefix', 'c_no', 'Sea consolidation']];
     [$tbl, $pk, $pre, $no, $label] = $tables[$type] ?? $tables['shipment'];
     $sender = null;
+    $branch = sl_navAgencyWhere('x'); // branch staff only see and pay their own branch's bills
     if ($id) {
-        $sender = sl_row("SELECT sender_id FROM $tbl WHERE $pk = :id", [':id' => $id]);
+        $sender = sl_row("SELECT x.sender_id FROM $tbl x WHERE x.$pk = :id $branch", [':id' => $id]);
         if ($sender) $customerId = (int) $sender->sender_id;
+    } elseif ($customerId && $branch !== '' && !sl_scalar("SELECT 1 FROM $tbl x WHERE x.sender_id = :s $branch LIMIT 1", [':s' => $customerId])) {
+        $customerId = 0;
     }
     $d['customer'] = $customerId ? sl_row('SELECT id, fname, lname, locker, email, phone FROM cdb_users WHERE id = :id', [':id' => $customerId]) : null;
     $d['customerLabel'] = $d['customer'] ? trim($d['customer']->fname . ' ' . $d['customer']->lname) . ($d['customer']->locker ? ' · ' . $d['customer']->locker : '') : 'Pick a customer';
@@ -239,7 +243,7 @@ function sl_recordPaymentData($user, $core, string $type = 'shipment'): array
     $due = sl_columnExists($tbl, 'due_date') ? 'due_date' : 'NULL';
     $invoices = [];
     if ($customerId) {
-        foreach (sl_rows("SELECT $pk AS id, CONCAT($pre, $no) AS track, total_order, $due AS due_date, status_invoice, status_courier FROM $tbl WHERE sender_id = :s AND status_invoice = 23 $deleted ORDER BY $pk DESC LIMIT 20", [':s' => $customerId]) as $r) {
+        foreach (sl_rows("SELECT $pk AS id, CONCAT($pre, $no) AS track, total_order, $due AS due_date, status_invoice, status_courier FROM $tbl x WHERE sender_id = :s AND status_invoice = 23 $deleted $branch ORDER BY $pk DESC LIMIT 20", [':s' => $customerId]) as $r) {
             $overdue = $r->due_date && strtotime($r->due_date) < time();
             $invoices[] = ['id' => (int) $r->id, 'track' => $r->track, 'amt' => (float) $r->total_order, 'amtF' => sl_money($r->total_order), 'due' => $r->due_date ? 'Due ' . sl_date($r->due_date) . ($overdue ? ' · overdue' : '') : 'Unpaid', 'on' => $id ? (int) $r->id === $id : true];
         }
@@ -249,7 +253,7 @@ function sl_recordPaymentData($user, $core, string $type = 'shipment'): array
     $d['selectedTotal'] = array_sum(array_column($selected, 'amt'));
     $d['selectedN'] = count($selected);
     $d['methods'] = sl_rows('SELECT id, label FROM cdb_payment_methods ORDER BY id');
-    $d['customers'] = $customerId ? [] : sl_rows("SELECT id, fname, lname, locker FROM cdb_users WHERE userlevel = 1 AND active = 1 AND id IN (SELECT sender_id FROM cdb_add_order WHERE status_invoice = 23 AND is_deleted = 0 UNION SELECT sender_id FROM cdb_customers_packages WHERE status_invoice = 23 UNION SELECT sender_id FROM cdb_consolidate WHERE status_invoice = 23) ORDER BY fname, lname LIMIT 300");
+    $d['customers'] = $customerId ? [] : sl_rows("SELECT id, fname, lname, locker FROM cdb_users WHERE userlevel = 1 AND active = 1 AND id IN (SELECT sender_id FROM cdb_add_order x WHERE status_invoice = 23 AND is_deleted = 0 $branch UNION SELECT sender_id FROM cdb_customers_packages x WHERE status_invoice = 23 $branch UNION SELECT sender_id FROM cdb_consolidate x WHERE status_invoice = 23 $branch) ORDER BY fname, lname LIMIT 300");
     $d['typeLabel'] = $label;
     $d['types'] = [['k' => 'shipment', 'label' => 'Air shipment'], ['k' => 'package', 'label' => 'Sea package'], ['k' => 'consolidation', 'label' => 'Consolidation'], ['k' => 'consolidation_packages', 'label' => 'Sea consolidation']];
     $d['currency'] = $core->currency ?? 'USD';
@@ -555,7 +559,7 @@ function sl_billingHubData($user, $core): array
     $d['accts'] = array_map(fn($r) => ['id' => (int) $r->id, 'n' => trim($r->fname . ' ' . $r->lname), 'type' => $r->ptype ?: 'Prepaid', 'lim' => (int) $r->days ? (int) $r->days . ' days' : 'pay on collection', 'bal' => sl_money($r->bal), 'c' => (int) $r->od ? 'var(--red-ink)' : 'var(--muted)', 'note' => (int) $r->od ? (int) $r->od . ' overdue' : 'in terms', 'btn' => (float) $r->bal > 0 ? 'Record payment' : 'Statement'], $accts);
     // contract rates / fees from settings
     $d['fees'] = [
-        ['t' => 'Exchange rate', 'v' => 'USD 1 = GHS ' . number_format(sl_finRate(), 2)],
+        ['t' => 'Exchange rate', 'v' => '$1 = GH₵' . number_format(sl_finRate(), 2)],
         ['t' => 'Handling fee (GHS)', 'v' => 'tiered: ₵20 under ₵300 … ₵1,000 over ₵20k'],
         ['t' => 'Insurance', 'v' => (isset($core->tax_insurance) ? (float) $core->tax_insurance : 0) . '% of declared value'],
         ['t' => 'Customs tariff', 'v' => (isset($core->tax_custom_tariffis) ? (float) $core->tax_custom_tariffis : 0) . '%'],

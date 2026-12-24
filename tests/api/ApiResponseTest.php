@@ -10,6 +10,7 @@
  * These tests validate the shape of each response helper WITHOUT touching any
  * database or real HTTP infrastructure.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 use PHPUnit\Framework\TestCase;
 

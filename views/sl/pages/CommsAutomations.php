@@ -13,7 +13,7 @@ if (!isset($d)) { $d = []; }
 $canEdit = !empty($d['canEdit']);
 $isAdmin = !empty($d['isAdmin']);
 $ai = $d['ai'] ?? ['ok' => false, 'name' => 'Mr. GEE', 'message' => '', 'setup_url' => '', 'tones' => [], 'code' => ''];
-$chs = ['whatsapp' => ['WhatsApp', 'i-wa'], 'sms' => ['SMS', 'i-sms'], 'email' => ['E-mail', 'i-mail']];
+$chs = ['whatsapp' => ['WhatsApp', 'i-wa'], 'sms' => ['SMS', 'i-sms'], 'email' => ['Email', 'i-mail']];
 $engineLabel = ['comms' => 'Automation Center', 'legacy' => 'Old screen', 'custom' => 'Custom rules'];
 $ajax = 'ajax/comms/automation_ajax.php';
 $cfg = ['page' => 'automations', 'ajax' => $ajax, 'canEdit' => $canEdit, 'ai' => $ai, 'langs' => $d['langs'] ?? [], 'edit' => $d['edit'] ?? '',
@@ -87,7 +87,7 @@ foreach ((array) ($d['catalogue'] ?? []) as $g) {
     <button type="button" data-ca-f="on" aria-pressed="false">Switched on</button>
     <button type="button" data-ca-f="other" aria-pressed="<?= $d['tab'] === 'other' ? 'true' : 'false' ?>" class="<?= $d['tab'] === 'other' ? 'on' : '' ?>">Other triggers</button>
   </div>
-  <?php if (!$ai['ok']): ?><span class="ca-ai-note mut sm"><span class="ca-k" aria-hidden="true">&#10022;</span><?= h($ai['name']) ?> is not set up<?php if ($ai['setup_url'] !== ''): ?> · <a href="<?= h($ai['setup_url']) ?>">AI centre</a><?php endif; ?></span><?php else: ?><span class="ca-ai-note sm"><span class="ca-k" aria-hidden="true">&#10022;</span>Every editor can write with <?= h($ai['name']) ?></span><?php endif; ?>
+  <?php if (!$ai['ok']): ?><span class="ca-ai-note mut sm"><span class="ca-k" aria-hidden="true">&#10022;</span><?= h($ai['name']) ?> is not set up<?php if ($ai['setup_url'] !== ''): ?> · <a href="<?= h($ai['setup_url']) ?>">Mr. GEE centre</a><?php endif; ?></span><?php else: ?><span class="ca-ai-note sm"><span class="ca-k" aria-hidden="true">&#10022;</span>Every editor can write with <?= h($ai['name']) ?></span><?php endif; ?>
 </div>
 
 <?php if (($d['ch'] ?? '') !== '' && ($d['edit'] ?? '') === '' && ($d['editAsked'] ?? '') === ''): ?>

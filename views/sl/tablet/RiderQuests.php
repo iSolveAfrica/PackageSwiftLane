@@ -17,4 +17,4 @@ echo sl_tabletTop('Quests', $live ? $live . ' running' : 'None running now', rx_
 <?php if (!$d['quests']): ?><section class="pn"><div class="none"><?= rx_ic('flag') ?><b>No quests are running</b><span><?= $d['ready'] ? 'One the office sets appears here.' : 'Quests are not set up yet.' ?></span></div></section><?php endif; ?></div>
 <div class="s5 col"><section class="pn pad"><div class="ph"><h2>Trips this week</h2><small><?= (int) $d['activeDays'] ?> of 7 days</small></div><?= sl_phoneSquareRow('Trips', array_column($d['days'], 'n'), array_column($d['days'], 'l'), ['c' => 1, 'last' => false, 'note' => 'This week']) ?></section>
 <?php if ($d['extra']): ?><section class="pn pad"><div class="ph"><h2>Fee rules</h2></div><?php foreach ($d['extra'] as $r) echo rx_li($r['icon'], $r['label'], $r['kind'], '<b>' . h($r['amount']) . '</b>', '', '', $r['kind'] === 'Deduction' ? 'red' : 'gold'); ?></section><?php endif; ?>
-<a class="tbtn red wide rx-big" href="<?= h(sl_route('RiderQueue')) ?>"><?= rx_ic('box') ?>Open my jobs</a></div></div></main>
+<a class="tbtn pri wide rx-big" href="<?= h(sl_route('RiderQueue')) ?>"><?= rx_ic('box') ?>Open my jobs</a></div></div></main>

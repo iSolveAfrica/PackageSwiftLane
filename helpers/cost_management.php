@@ -338,133 +338,55 @@ function cm_periodMonths(string $start, string $end): array
 
 function cm_palette(): array
 {
-    return ['budget' => '#c7c2ff', 'actual' => '#6b5bff', 'over' => '#e5484d', 'commit' => '#f5a524', 'left' => '#e8e8ef', 'ok' => '#16a34a',
+    return ['budget' => '#c7c2ff', 'actual' => '#6b5bff', 'over' => '#e5484d', 'commit' => '#f5a524', 'left' => 'var(--line-2,#e8e8ef)', 'ok' => '#16a34a',
         'series' => ['#6b5bff', '#0ea5e9', '#16a34a', '#f5a524', '#e5484d', '#a855f7', '#14b8a6', '#64748b']];
 }
 
-/** Nice axis maximum (1, 2, 2.5, 5 × 10^n) above $v. */
-function cm_niceMax(int $v): int
+/** The chart helpers of the app (squares). */
+function cm_squares(): void
 {
-    if ($v <= 0) return 100;
-    $exp = (int) floor(log10($v));
-    $base = 10 ** $exp;
-    foreach ([1, 2, 2.5, 5, 10] as $m) if ($m * $base >= $v) return (int) ceil($m * $base);
-    return $v;
-}
-
-/** Rounded-top bar path. */
-function cm_barPath(float $x, float $y, float $w, float $h, float $r): string
-{
-    if ($h <= 0) return '';
-    $r = min($r, $w / 2, $h);
-    return sprintf('M%.1f,%.1fv%.1fa%.1f,%.1f 0 0 1 %.1f,%.1fh%.1fa%.1f,%.1f 0 0 1 %.1f,%.1fv%.1fz',
-        $x, $y + $h, -($h - $r), $r, $r, $r, -$r, $w - 2 * $r, $r, $r, $r, $r, $h - $r);
+    require_once __DIR__ . '/sl_device.php';
+    require_once __DIR__ . '/../views/sl/phone/_charts.php';
 }
 
 /**
- * Grouped vertical bars. $groups: [['label' => .., 'values' => [minor, ...]]], $series: [['name','color']].
- * A value above the first series (the budget) is drawn in the "over" colour when $opt['flagOver'].
+ * Budget and actual as rows of squares. $groups: [['label' => .., 'values' => [budget, actual] in minor units]], $series: [['name','color']].
+ * The twenty squares are the budget and the filled ones are spent; red when more was spent than planned and $opt['flagOver'].
  */
 function cm_svgBars(array $groups, array $series, array $opt = []): string
 {
     $ccy = $opt['ccy'] ?? 'GHS';
     if (!$groups) return '<div class="cm-chart-empty">No data for this chart yet.</div>';
-    $W = 680; $H = 280; $L = 56; $R = 12; $T = 14; $B = 54;
-    $pw = $W - $L - $R; $ph = $H - $T - $B;
-    $max = 0;
-    foreach ($groups as $g) foreach ($g['values'] as $v) $max = max($max, (int) $v);
-    $max = cm_niceMax($max);
-    $n = count($groups); $s = max(1, count($series));
-    $gw = $pw / $n; $bw = min(28, ($gw * 0.72) / $s); $gap = 4;
-    $pal = cm_palette();
-    $o = '<svg class="cm-svg" viewBox="0 0 ' . $W . ' ' . $H . '" role="img" aria-label="' . cm_e($opt['title'] ?? 'Bar chart') . '" preserveAspectRatio="xMidYMid meet">';
-    for ($i = 0; $i <= 4; $i++) {
-        $y = $T + $ph - $ph * $i / 4;
-        $o .= '<line class="cm-grid" x1="' . $L . '" x2="' . ($W - $R) . '" y1="' . round($y, 1) . '" y2="' . round($y, 1) . '"/>';
-        $o .= '<text class="cm-axis" x="' . ($L - 8) . '" y="' . round($y + 4, 1) . '" text-anchor="end">' . cm_e(cm_compact((int) ($max * $i / 4))) . '</text>';
-    }
-    foreach ($groups as $gi => $g) {
-        $gx = $L + $gi * $gw + ($gw - ($bw * $s + $gap * ($s - 1))) / 2;
-        $budget = (int) ($g['values'][0] ?? 0);
-        foreach ($g['values'] as $si => $v) {
-            $v = (int) $v;
-            $h = $max > 0 ? $ph * $v / $max : 0;
-            $x = $gx + $si * ($bw + $gap);
-            $color = $series[$si]['color'] ?? $pal['series'][$si % 8];
-            if (!empty($opt['flagOver']) && $si > 0 && $v > $budget) $color = $pal['over'];
-            $tip = $g['label'] . ' · ' . ($series[$si]['name'] ?? '') . ': ' . cm_fmt($v, $ccy) . ($si > 0 && $budget > 0 ? ' (' . number_format(cm_usagePct($v, $budget), 1) . '% of budget)' : '');
-            $path = cm_barPath($x, $T + $ph - $h, $bw, max($h, $v > 0 ? 2 : 0), 6);
-            $o .= $path === '' ? '' : '<path class="cm-bar" d="' . $path . '" fill="' . cm_e($color) . '"><title>' . cm_e($tip) . '</title></path>';
-        }
-        $label = mb_strlen($g['label']) > 14 ? mb_substr($g['label'], 0, 13) . '…' : $g['label'];
-        $o .= '<text class="cm-xlab" x="' . round($L + $gi * $gw + $gw / 2, 1) . '" y="' . ($H - $B + 18) . '" text-anchor="middle"><title>' . cm_e($g['label']) . '</title>' . cm_e($label) . '</text>';
-    }
-    $o .= '<line class="cm-base" x1="' . $L . '" x2="' . ($W - $R) . '" y1="' . ($T + $ph) . '" y2="' . ($T + $ph) . '"/>';
-    $lx = $L;
-    foreach ($series as $si => $se) {
-        $o .= '<rect x="' . $lx . '" y="' . ($H - 16) . '" width="10" height="10" rx="3" fill="' . cm_e($se['color'] ?? $pal['series'][$si % 8]) . '"/><text class="cm-leg" x="' . ($lx + 15) . '" y="' . ($H - 7) . '">' . cm_e($se['name']) . '</text>';
-        $lx += 26 + 7.5 * mb_strlen($se['name']);
-    }
-    if (!empty($opt['flagOver'])) $o .= '<rect x="' . $lx . '" y="' . ($H - 16) . '" width="10" height="10" rx="3" fill="' . $pal['over'] . '"/><text class="cm-leg" x="' . ($lx + 15) . '" y="' . ($H - 7) . '">Over budget</text>';
-    return $o . '</svg>';
+    cm_squares();
+    $rows = array_map(function ($g) use ($ccy, $opt) {
+        [$plan, $did] = [(int) ($g['values'][0] ?? 0), (int) ($g['values'][1] ?? 0)];
+        return [$g['label'], $plan > 0 ? $did / $plan : ($did > 0 ? 1 : 0), '', !empty($opt['flagOver']) && $did > $plan ? 5 : 1, cm_fmt($did, $ccy) . ' of ' . cm_fmt($plan, $ccy)];
+    }, $groups);
+    return sl_phoneSquareBox(sl_phoneSquareRows($rows, 1));
 }
 
-/** Donut. $slices: [['label','value' (minor),'color']]. */
+/** A hundred squares split by share; the page prints the names beside it. $slices: [['label','value' (minor),'color']]. */
 function cm_svgDonut(array $slices, string $center, string $sub = '', string $ccy = 'GHS'): string
 {
-    $total = array_sum(array_map(fn($s) => max(0, (int) $s['value']), $slices));
-    $r = 15.9155; $c = 2 * M_PI * $r;
-    $o = '<svg class="cm-svg cm-donut" viewBox="0 0 42 42" role="img" aria-label="' . cm_e($center . ' ' . $sub) . '">';
-    $o .= '<circle cx="21" cy="21" r="' . $r . '" fill="none" stroke="var(--field,#f1f1f5)" stroke-width="5.2"/>';
-    $off = 0.0;
-    foreach ($slices as $s) {
-        $v = max(0, (int) $s['value']);
-        if ($total <= 0 || $v <= 0) continue;
-        $len = $c * $v / $total;
-        $o .= '<circle class="cm-slice" cx="21" cy="21" r="' . $r . '" fill="none" stroke="' . cm_e($s['color']) . '" stroke-width="5.2" stroke-dasharray="'
-            . round(max(0, $len - 0.35), 3) . ' ' . round($c - max(0, $len - 0.35), 3) . '" stroke-dashoffset="' . round(-$off + $c / 4, 3) . '"><title>'
-            . cm_e($s['label'] . ': ' . cm_fmt($v, $ccy) . ' (' . number_format($v / $total * 100, 1) . '%)') . '</title></circle>';
-        $off += $len;
-    }
-    $o .= '<text class="cm-dc" x="21" y="21.2" text-anchor="middle">' . cm_e($center) . '</text>';
-    if ($sub !== '') $o .= '<text class="cm-ds" x="21" y="26" text-anchor="middle">' . cm_e($sub) . '</text>';
-    return $o . '</svg>';
+    cm_squares();
+    $rows = array_map(fn($s) => [$s['label'], (string) $s['color'], max(0, (int) $s['value']), '', cm_fmt((int) $s['value'], $ccy)], $slices);
+    return '<div class="cm-donut">' . sl_phoneSquareBox(sl_phoneSquares(['rows' => $rows, 'say' => $center, 'unit' => $sub, 'total' => 0, 'bare' => true])) . '</div>';
 }
 
-/** Line chart of cumulative series. $labels: x labels; $series: [['name','color','values' => [minor...], 'dash' => bool]]. */
+/** Running totals by month as rows of squares. $labels: names of the months; $series: [['name','color','values' => [minor...]]]; a month to come is null. */
 function cm_svgLine(array $labels, array $series, array $opt = []): string
 {
-    $ccy = $opt['ccy'] ?? 'GHS';
     if (!$labels) return '<div class="cm-chart-empty">No months in this period.</div>';
-    $W = 680; $H = 240; $L = 56; $R = 14; $T = 14; $B = 46;
-    $pw = $W - $L - $R; $ph = $H - $T - $B;
-    $max = 0;
-    foreach ($series as $s) foreach ($s['values'] as $v) $max = max($max, (int) $v);
-    $max = cm_niceMax($max);
-    $n = count($labels);
-    $x = fn($i) => $L + ($n > 1 ? $pw * $i / ($n - 1) : $pw / 2);
-    $y = fn($v) => $T + $ph - ($max > 0 ? $ph * $v / $max : 0);
-    $o = '<svg class="cm-svg" viewBox="0 0 ' . $W . ' ' . $H . '" role="img" aria-label="' . cm_e($opt['title'] ?? 'Line chart') . '">';
-    for ($i = 0; $i <= 4; $i++) {
-        $yy = $T + $ph - $ph * $i / 4;
-        $o .= '<line class="cm-grid" x1="' . $L . '" x2="' . ($W - $R) . '" y1="' . round($yy, 1) . '" y2="' . round($yy, 1) . '"/><text class="cm-axis" x="' . ($L - 8) . '" y="' . round($yy + 4, 1) . '" text-anchor="end">' . cm_e(cm_compact((int) ($max * $i / 4))) . '</text>';
+    cm_squares();
+    $at = null;
+    $rows = [];
+    foreach (array_values($series) as $k => $s) {
+        $v = array_values($s['values']);
+        while ($v && end($v) === null) array_pop($v);
+        if ($k > 0 && $v) $at = count($v) - 1; // the reading starts at the latest month with real figures
+        $rows[] = [$s['name'], $k === 0 ? 2 : (($s['color'] ?? '') === cm_palette()['over'] ? 5 : 1), array_map(fn($x) => $x === null ? null : $x / 100, $v)];
     }
-    $step = max(1, (int) ceil($n / 12));
-    foreach ($labels as $i => $lab) if ($i % $step === 0 || $i === $n - 1) $o .= '<text class="cm-xlab" x="' . round($x($i), 1) . '" y="' . ($H - $B + 18) . '" text-anchor="middle">' . cm_e($lab) . '</text>';
-    foreach ($series as $s) {
-        $pts = [];
-        foreach ($s['values'] as $i => $v) if ($v !== null) $pts[] = round($x($i), 1) . ',' . round($y((int) $v), 1);
-        if (!$pts) continue;
-        if (!empty($s['area'])) $o .= '<polygon class="cm-area" fill="' . cm_e($s['color']) . '" points="' . round($x(0), 1) . ',' . ($T + $ph) . ' ' . implode(' ', $pts) . ' ' . explode(',', end($pts))[0] . ',' . ($T + $ph) . '"/>';
-        $o .= '<polyline class="cm-line" fill="none" stroke="' . cm_e($s['color']) . '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"' . (!empty($s['dash']) ? ' stroke-dasharray="6 5"' : '') . ' points="' . implode(' ', $pts) . '"/>';
-        foreach ($s['values'] as $i => $v) if ($v !== null) $o .= '<circle class="cm-pt" cx="' . round($x($i), 1) . '" cy="' . round($y((int) $v), 1) . '" r="3.4" fill="' . cm_e($s['color']) . '"><title>' . cm_e($labels[$i] . ' · ' . $s['name'] . ': ' . cm_fmt((int) $v, $ccy)) . '</title></circle>';
-    }
-    $lx = $L;
-    foreach ($series as $s) {
-        $o .= '<rect x="' . $lx . '" y="' . ($H - 14) . '" width="10" height="10" rx="3" fill="' . cm_e($s['color']) . '"/><text class="cm-leg" x="' . ($lx + 15) . '" y="' . ($H - 5) . '">' . cm_e($s['name']) . '</text>';
-        $lx += 26 + 7.5 * mb_strlen($s['name']);
-    }
-    return $o . '</svg>';
+    return sl_phoneSquareBox(sl_phoneSquareTable(['x' => $labels, 'series' => $rows, 'title' => $opt['title'] ?? 'Spent so far', 'pre' => cm_symbol($opt['ccy'] ?? 'GHS'), 'avg' => true, 'nc' => true, 'last' => true, 'at' => $at]));
 }
 
 function cm_statusPill(string $status): array
@@ -1048,7 +970,7 @@ function cm_notify(array $b, array $lvl, array $fig): int
             try {
                 $r = cdp_commQueueRaw($u['email'], 'email', [], ['event' => 'budget_alert', 'body' => $body, 'subject' => $subject]);
                 if ((int) ($r['queued'] ?? 0) > 0) $n++;
-            } catch (Throwable $e) { error_log('Budget alert e-mail failed: ' . $e->getMessage()); }
+            } catch (Throwable $e) { error_log('Budget alert email failed: ' . $e->getMessage()); }
         }
     } catch (Throwable $e) {
         error_log('Budget alert notify failed: ' . $e->getMessage());

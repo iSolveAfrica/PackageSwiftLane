@@ -72,7 +72,7 @@
   function stop() { if (P) { try { P.pause(); } catch (e) {} try { if (P.$destroy) P.$destroy(); } catch (e) {} } P = null; playing = false; face(); }
   function load(pv, start, go) {
     var mine = ++run; stop(); ready(false); V.pv = pv; total = 0; at(0); $('[data-rep-all]').textContent = '0:00'; sel.value = pv; say('Loading the recording…');
-    var p = V.pages.filter(function (x) { return x.id === pv; })[0]; if (!p || !p.rec) { say('This page has no recording. It was closed before the first picture was saved, or it is a protected area.'); return; }
+    var p = V.pages.filter(function (x) { return x.id === pv; })[0]; if (!p || !p.rec) { say('This page has no recording. Only a share of the visits is recorded, and a page closed at once or a protected area is not. Every tap is still listed below.'); return; }
     var ev = [], after = 0, n = 0;
     (function next() {
       get({ action: 'rec', pv: pv, after: after }).then(function (r) {

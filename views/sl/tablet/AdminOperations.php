@@ -57,7 +57,7 @@ foreach ([['upload', 'Add many at once', $user->cdp_hasPermission('add_multiple_
 sl_phoneSheet('more', 'More actions', implode('', array_map('sl_phoneSheetRow', $more)));
 $nl = count($d['landing']);
 $find = '<a class="find" aria-label="Find a parcel, load or customer" href="' . h(sl_route('LockerSearch')) . '"><i class="ic i-search" aria-hidden="true"></i><span>Find a parcel, load or customer</span></a>';
-$new = $user->cdp_hasPermission('add_shipment') && sl_moduleEnabled('air') ? '<a class="tbtn red" href="' . h(sl_route('NewShipment')) . '"><i class="ic i-plus" aria-hidden="true"></i>New shipment</a>' : '';
+$new = $user->cdp_hasPermission('add_shipment') && sl_moduleEnabled('air') ? '<a class="tbtn pri" href="' . h(sl_route('NewShipment')) . '"><i class="ic i-plus" aria-hidden="true"></i>New shipment</a>' : '';
 $sched = sl_deskPage('frsched');
 $tabs = array_filter([['Shipments', 'New'], ['Delivered', 'Delivered'], ['Pre-alerts', 'Pre-alerts']], fn($t) => isset($charts[$t[0]]));
 ?>
@@ -77,7 +77,7 @@ $tabs = array_filter([['Shipments', 'New'], ['Delivered', 'Delivered'], ['Pre-al
 <?php if ($modes): ?>
 <section class="pn"><div class="ph in"><h2>Where they are now</h2><?php if (count($modes) > 1): ?><div class="ts-seg" role="group" aria-label="Air or sea" data-tb-tabs><?php foreach ($modes as $i => $m): ?><button type="button" class="<?= $i ? '' : 'on' ?>" aria-pressed="<?= $i ? 'false' : 'true' ?>" aria-controls="ts-<?= $m ?>"><?= ucfirst($m) ?></button><?php endforeach; ?></div><?php endif; ?></div>
 <?php foreach ($modes as $i => $m): $sum = max(1, array_sum(array_map(fn($g) => $at($m, $g), $groups))); ?>
-<div class="ts-stg" id="ts-<?= $m ?>"<?= $i ? ' hidden' : '' ?>><?php foreach ($groups as $l => $g): $n = $at($m, $g); $u = $m === 'sea' ? sl_route('SeaPackages', ['status' => $g[0]]) : ($m === 'air' ? sl_route('AirShipments', ['status' => $g[0]]) : ''); ?><<?= $u !== '' && count($g) === 1 ? 'a href="' . h($u) . '"' : 'div' ?>><small><?= $l ?></small><b><?= sl_num($n) ?></b><div class="bar"><i class="k1" style="width:<?= round($n / $sum * 100, 1) ?>%"></i></div></<?= $u !== '' && count($g) === 1 ? 'a' : 'div' ?>><?php endforeach; ?></div>
+<div class="ts-stg" id="ts-<?= $m ?>"<?= $i ? ' hidden' : '' ?>><?php foreach ($groups as $l => $g): $n = $at($m, $g); $u = $m === 'sea' ? sl_route('SeaPackages', ['status' => $g[0]]) : ($m === 'air' ? sl_route('AirShipments', ['status' => $g[0]]) : ''); ?><<?= $u !== '' && count($g) === 1 ? 'a href="' . h($u) . '"' : 'div' ?>><small><?= $l ?></small><b><?= sl_num($n) ?></b><div class="sqr c<?= [1 => 0, 3 => 2, 2 => 0, 6 => 3, 7 => 2][$g[0]] ?>" aria-hidden="true" title="<?= round($n / $sum * 100) ?>%"><?php for ($c = 0; $c < 10; $c++): ?><i<?= $c < ($n ? max(1, round($n / $sum * 10)) : 0) ? ' class="f"' : '' ?>></i><?php endfor; ?></div></<?= $u !== '' && count($g) === 1 ? 'a' : 'div' ?>><?php endforeach; ?></div>
 <?php endforeach; ?></section>
 <?php endif; ?>
 <section class="g">

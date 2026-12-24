@@ -8,6 +8,7 @@
  * highest alert crossed; a revised version does not change the variance reported for the earlier approved
  * version; unbalanced or invalid input is rejected.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__) . '/helpers/cost_management.php';
 
 $pass = 0;
@@ -120,13 +121,17 @@ t('CSV formula injection neutralised', cm_csvCell('=SUM(A1)') === "'=SUM(A1)" &&
 t('period months', cm_periodMonths('2026-11-15', '2027-02-01') === ['2026-11', '2026-12', '2027-01', '2027-02']);
 
 echo "Charts\n";
-$svg = cm_svgBars([['label' => 'Fuel <b>', 'values' => [100000, 120000]]], [['name' => 'Budget', 'color' => '#ccc'], ['name' => 'Actual', 'color' => '#66f']], ['flagOver' => true]);
-t('bar chart is SVG with tooltips, escaped labels and over colour', str_starts_with($svg, '<svg') && str_contains($svg, '<title>') && str_contains($svg, 'Fuel &lt;b&gt;') && str_contains($svg, '#e5484d'));
-t('empty bar chart shows a message', str_contains(cm_svgBars([], []), 'No data'));
+defined('CDP_ROOT') || define('CDP_ROOT', dirname(__DIR__));
+if (!function_exists('h')) { function h($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); } }
+if (!function_exists('cdp_asset')) { function cdp_asset(string $p): string { return $p; } }
+if (!function_exists('sl_num')) { function sl_num($v): string { return number_format((float) $v); } }
+$bars = cm_svgBars([['label' => 'Fuel <b>', 'values' => [100000, 120000]], ['label' => 'Rent', 'values' => [100000, 50000]]], [['name' => 'Budget', 'color' => '#ccc'], ['name' => 'Actual', 'color' => '#66f']], ['flagOver' => true]);
+t('budget rows are squares with escaped labels, red when over', str_contains($bars, 'Fuel &lt;b&gt;') && substr_count($bars, 'sqr c5') === 1 && substr_count($bars, '<i class="f"></i>') === 30);
+t('empty chart shows a message', str_contains(cm_svgBars([], []), 'No data'));
 $don = cm_svgDonut([['label' => 'Spent', 'value' => 800, 'color' => '#66f'], ['label' => 'Left', 'value' => 200, 'color' => '#eee']], '80%', 'used');
-t('donut has two slices', substr_count($don, 'class="cm-slice"') === 2 && str_contains($don, '80.0%'));
+t('shares are a hundred squares', substr_count($don, 'data-q="0"') === 80 && substr_count($don, 'data-q="1"') === 20);
 $line = cm_svgLine(['Jan', 'Feb'], [['name' => 'Budget', 'color' => '#ccc', 'values' => [100, 200]], ['name' => 'Actual', 'color' => '#66f', 'values' => [50, null]]]);
-t('line chart skips missing points', substr_count($line, 'class="cm-pt"') === 3);
+t('a month to come has a dashed square', substr_count($line, 'data-i="') === 3 && substr_count($line, 'class="fu"') === 1);
 
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

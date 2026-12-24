@@ -210,7 +210,7 @@
         if (mine !== seq) return;
         if (j && j.success && j.user) render(j); else failed((j && j.message) || 'Could not load this person.');
       })
-      .catch(function () { if (mine === seq) failed('Network error. Check the connection and try again.'); })
+      .catch(function () { if (mine === seq) failed('No connection. Try again.'); })
       .finally(function () { if (mine === seq) body.removeAttribute('aria-busy'); });
   }
 

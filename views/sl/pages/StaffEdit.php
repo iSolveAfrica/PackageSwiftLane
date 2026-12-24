@@ -13,7 +13,7 @@ $back = $drv ? sl_route('Drivers') : sl_route('StaffRoles');
 ?>
 <div class="row g8 mut sm"><a href="<?= h($back) ?>"><?= $drv ? 'Riders' : 'Staff and roles' ?></a><i class="ic ic-sm i-right" aria-hidden="true"></i><span style="color:var(--ink)"><?= h($d['name']) ?></span></div>
 <div class="sl-head">
-  <div><h1 class="sl-title"><?= $d['isOwn'] ? 'My profile' : 'Edit ' . h($d['name']) ?></h1><p class="sl-lede"><?= $drv ? 'Rider' : h($d['roleName'] ?: 'Staff') ?> · username <?= h($r->username) ?><?= !$drv && $r->name_off ? ' · ' . h($r->name_off) : '' ?></p></div>
+  <div><h1 class="sl-title"><?= $d['isOwn'] ? 'My profile' : 'Edit ' . h($d['name']) ?></h1><p class="sl-lede say"><?= $drv ? 'Rider' : h($d['roleName'] ?: 'Staff') ?> · username <?= h($r->username) ?><?= !$drv && $r->name_off ? ' · ' . h($r->name_off) : '' ?></p></div>
   <div class="row g8 wrap">
     <?php if (!$d['driver']): ?><a class="sl-btn ghost" href="staff_profile.php?user=<?= $id ?>"><i class="ic ic-sm i-user" aria-hidden="true"></i>Full profile</a><?php endif; ?>
     <?php if ($d['canPerms']): ?><a class="sl-btn ghost" href="user_permissions.php?user=<?= $id ?>"><i class="ic ic-sm i-key" aria-hidden="true"></i>Permissions</a><?php endif; ?>
@@ -30,10 +30,10 @@ $back = $drv ? sl_route('Drivers') : sl_route('StaffRoles');
         <div class="grid cols2" style="gap:12px">
           <?= sl_fInput('First name', 'fname', $r->fname) ?>
           <?= sl_fInput('Last name', 'lname', $r->lname) ?>
-          <?= sl_fInput('E-mail', 'email', $r->email, 'email') ?>
+          <?= sl_fInput('Email', 'email', $r->email, 'email') ?>
           <?= sl_fInput('Phone', 'phone', $r->phone, 'tel', 'placeholder="+233 20 000 0000"') ?>
           <?= sl_fSelect('Gender', 'gender', ['Male' => 'Male', 'Female' => 'Female', 'Other' => 'Other'], $r->gender, '—') ?>
-          <?= sl_fInput('New password', 'password', '', 'text', 'autocomplete="new-password"', 'Leave blank to keep the current password') ?>
+          <?= sl_fInput('New password', 'password', '', 'text', 'autocomplete="new-password"', 'Leave blank to keep the current password.' . ($d['isOwn'] ? '' : ' A new one also ends their connected apps and fingerprint sign-in, which they then set up again.')) ?>
           <?php if ($drv): ?>
           <?= sl_fInput('Vehicle registration', 'enrollment', $r->enrollment ?? '') ?>
           <?= sl_fInput('Vehicle code', 'vehiclecode', $r->vehiclecode ?? '') ?>

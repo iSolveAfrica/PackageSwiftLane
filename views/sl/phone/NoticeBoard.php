@@ -25,7 +25,7 @@ $csrf = '<input type="hidden" name="_csrf_token" value="' . h(cdp_csrf_token()) 
 <div class="na-rich"><?= $n['body'] !== '' ? $n['body'] : '<p class="mx-note">No details.</p>' ?></div>
 <?php if ($n['file_name']): ?><a class="na-file" href="notice_board.php?file=<?= (int) $n['id'] ?>" target="_blank" rel="noopener"><span class="mx-li"><i class="ic i-file" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($n['file_name']) ?></b><small>Open attachment<?= !empty($n['file_size']) ? ' · ' . h(sl_num((int) $n['file_size'] / 1024)) . ' KB' : '' ?></small></span></a><?php endif; ?>
 <?php if ($manage): $pct = $d['targetN'] ? (int) round(100 * $d['readN'] / $d['targetN']) : 0; ?>
-<div class="na-seen"><div><b>Seen by <?= (int) $d['readN'] ?> of <?= (int) $d['targetN'] ?></b><small>Delivered in the app, WhatsApp and e-mail as each person has set</small></div><span class="mx-trk"><i style="width:<?= $pct ?>%"></i></span></div>
+<div class="na-seen"><div><b>Seen by <?= (int) $d['readN'] ?> of <?= (int) $d['targetN'] ?></b><small>Delivered in the app, WhatsApp and email as each person has set</small></div><span class="mx-trk"><i style="width:<?= $pct ?>%"></i></span></div>
 <?php if ($d['readers']): ?><ul class="na-readers"><?php foreach ($d['readers'] as $r): ?><li><span class="mx-ava na-avs"<?= $r['avatar'] ? ' style="background-image:url(\'' . h($r['avatar']) . '\');background-size:cover"' : '' ?>><?= $r['avatar'] ? '' : h(sl_initials($r['name'])) ?></span><span><?= h($r['name']) ?></span><small><?= h(sl_ago($r['at'])) ?></small></li><?php endforeach; ?></ul>
 <?php else: ?><p class="mx-note">Nobody has opened it yet.</p><?php endif; ?>
 <?php endif; ?>
@@ -58,7 +58,7 @@ $csrf = '<input type="hidden" name="_csrf_token" value="' . h(cdp_csrf_token()) 
 <label class="na-drop"><i class="ic i-paperclip" aria-hidden="true"></i><span><b data-nb-file-t>Choose a file</b><small>PDF, image, Word, Excel, PowerPoint · up to 15 MB</small></span><input type="file" name="file" data-nb-file accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.pptx,.txt,.csv,.zip" hidden></label>
 </section>
 <section class="mx-card mx-tgs">
-<div class="mx-tg"><span class="mx-rm"><b>Also send by WhatsApp and e-mail</b><small>Each person's notification settings apply</small></span><input type="hidden" name="send" value="1" id="nb-send"><button type="button" class="mx-sw on" role="switch" aria-checked="true" aria-label="Also send by WhatsApp and e-mail" data-input="#nb-send"></button></div>
+<div class="mx-tg"><span class="mx-rm"><b>Also send by WhatsApp and email</b><small>Each person's notification settings apply</small></span><input type="hidden" name="send" value="1" id="nb-send"><button type="button" class="mx-sw on" role="switch" aria-checked="true" aria-label="Also send by WhatsApp and email" data-input="#nb-send"></button></div>
 <div class="mx-tg" data-nb-staff><span class="mx-rm"><b>Post in Chat › Company announcements</b><small>When it is for all employees</small></span><input type="hidden" name="to_chat" value="1" id="nb-chat"><button type="button" class="mx-sw on" role="switch" aria-checked="true" aria-label="Post in Chat › Company announcements" data-input="#nb-chat"></button></div>
 </section>
 <div class="mx-btns"><button type="submit" class="mx-btn"><i class="ic ic-sm i-check" aria-hidden="true"></i>Publish notice</button><a class="mx-btn sec" href="notice_board.php">Cancel</a></div>

@@ -12,7 +12,7 @@ The code base is fully readable: there is no ionCube or other source encoding
 
 - PHP 8.2 or newer (8.3 tested) with `pdo_mysql`, `mbstring`, `gd`, `curl`, `zip`, `json`, `openssl`
 - MySQL 8.0+ (9.7 tested) or MariaDB 10.6+
-- Apache with `mod_rewrite` (the shipped `.htaccess`) or nginx with equivalent rewrites for `/api/v1/*`
+- Apache with `mod_rewrite` and `AllowOverride All` (the shipped `.htaccess` files), or nginx with the rules under [Web server](#web-server)
 - Node 18+ only for the development helpers in `scripts/` (screenshots, legacy page check)
 - Composer for `spipu/html2pdf` (`composer install`); `helpers/vendor` ships the SMS client libraries
 
@@ -25,10 +25,46 @@ cp config/config.example.php config/config.php      # database credentials, app 
 mysql -u root -p -e "CREATE DATABASE swiftlane CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci"
 mysql -u root -p swiftlane < database/fresh_install_schema.sql
 php scripts/create_admin.php --username=admin --email=you@example.com --name="Your Name"
-chown -R www-data:www-data assets/uploads support_files driver_files order_files pre_alert_files
+chown -R www-data:www-data assets/uploads assets/payment_packages support_files driver_files order_files pre_alert_files files doc_signs uploads
 ```
 
 Point the web server document root at the repository root. Open `/login.php`.
+
+## Web server
+
+The document root is the whole repository, so the web server has to refuse everything a browser does not
+need: code folders, SQL dumps, docs, tests, scripts, `.git`. Customers' files (photos, invoices, ID cards,
+signatures, delivery proofs) keep their addresses, but `private_file.php` answers for them and checks who
+is asking.
+
+**Apache**: the shipped `.htaccess` files do all of this. The site needs `AllowOverride All` and
+`mod_rewrite`. In a sub-folder install, change `ErrorDocument 404 /error404.php` to the full path.
+
+**nginx** (also when nginx stands in front of Apache and serves files itself) ignores `.htaccess`. Put this in
+the `server` block, above the general `location ~ \.php$`:
+
+```nginx
+location ~ ^/views/print/print_financial_sheet(_excel)?\.php$ { include fastcgi.conf; fastcgi_pass unix:/run/php/php8.3-fpm.sock; }
+location ~ /\.(?!well-known) { return 403; }
+location ~* ^/(config|database|migrations|scripts|docs|tests|helpers|lib|cron|views|pdf|vendor|install\.done|stageshow|backups|logs|dev_reports|support_files|hr_files|sql|tmp)(/|$) { return 403; }
+location ~* ^/api/v1/(migrations|handlers|storage)(/|$) { return 403; }
+location ~* \.(sql|sql\.gz|md|lock|log|dist|bak|orig|old|swp|sh|py|cjs|tsx?)$ { return 403; }
+location ~* ^/(composer|phpunit|skills-lock|package|package-lock)\. { return 403; }
+location ~* ^/(?<private>(order_files|pre_alert_files|files|doc_signs|driver_files|uploads/claims|uploads/freight|assets/payment_packages|assets/uploads/documents)/.+|assets/uploads/users/(docphoto|document)_[^/]+)$ {
+    include fastcgi.conf;
+    fastcgi_param SCRIPT_FILENAME $document_root/private_file.php;
+    fastcgi_param SCRIPT_NAME /private_file.php;
+    fastcgi_param QUERY_STRING f=$private;
+    fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+}
+location ~ ^/uploads(/|$) { return 403; }
+location ~ ^/iclock/(cdata|getrequest|devicecmd|registry|push|ping)(\.aspx|\.php)?$ { rewrite ^/iclock/([a-z]+) /iclock.php?op=$1 last; }
+location /api/v1/ { try_files $uri /api/v1/index.php?$query_string; }
+error_page 404 /error404.php;
+```
+
+After each deploy, check from outside: `/.git/HEAD`, `/install.done/swiftlane_database.sql`, `/README.md` must
+answer 403 (or 404), and a file under `/doc_signs/` must ask you to sign in.
 
 ## Upgrading an existing installation
 
@@ -65,6 +101,11 @@ under Settings and API Connections and stored in the database.
 */5 * * * *  php /path/to/cron/comms_worker.php          # status messages (WhatsApp, SMS, e-mail, in-app)
 ```
 
+The nightly backup is one point in time for all InnoDB tables, but it holds no triggers. Straight after
+restoring one, run `php cron/recycle_bin.php` and `php cron/security_controls.php`, which put them back.
+
+Uptime monitor: `GET /api/v1/health` (200 `{"status":"ok"}`, or 503 when the database does not answer).
+
 ## Project layout
 
 | Path | Contents |
@@ -78,7 +119,8 @@ under Settings and API Connections and stored in the database.
 | `api/v1/` | REST API (token auth, OpenAPI in `api/v1/docs/openapi.yaml`) |
 | `migrations/`, `database/` | Schema migrations and the operator database package |
 | `docs/handover/` | Developer guide, feature matrix, decision log, security evidence, test report |
-| `tests/` | PHPUnit tests (`php vendor/bin/phpunit`) |
+| `private_file.php` | Sends customers' files after checking who is asking (rules: `helpers/private_files.php`) |
+| `tests/` | API unit tests (`php vendor/bin/phpunit`) and stand-alone tests (`php tests/<name>_test.php`) |
 
 ## Development
 
@@ -86,7 +128,7 @@ under Settings and API Connections and stored in the database.
 php -S 127.0.0.1:8084
 php scripts/dev_seed.php --i-know-this-is-a-dev-database      # sample data on a local DB only
 node scripts/dev_shot.cjs http://127.0.0.1:8084/index.php out.png 1440 admin 'password'
-php vendor/bin/phpunit
+composer install && php vendor/bin/phpunit                    # with the development packages
 ```
 
 Read `docs/handover/DEV_GUIDE.md` before adding a page.

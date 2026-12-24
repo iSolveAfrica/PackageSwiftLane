@@ -23,6 +23,8 @@
 require_once(__DIR__ . '/fs_gateways.php');
 require_once(__DIR__ . '/fs_status.php');
 
+require_once __DIR__ . '/money_guard.php';
+
 if (!function_exists('cdp_fsLogPaymentEvent')) {
     /**
      * Append to the payment audit trail. Append-only and never fatal: an event
@@ -381,11 +383,18 @@ if (!function_exists('cdp_fsCreateIntent')) {
             $db->bind(':mode', $mode);
             $db->bind(':ord', json_encode(array_values(array_map('intval', $orderIds))));
             $db->bind(':by', $createdBy !== null ? (int) $createdBy : null);
-            $db->cdp_execute();
+            // Never open the checkout without the row: that payment could not be matched to anyone.
+            cdp_mustExecute($db);
         } catch (Throwable $e) {
+            error_log('Payment intent not saved: ' . $e->getMessage());
             return ['ok' => false, 'reference' => '', 'url' => '',
-                    'message' => 'Payment ledger not found — run sql/fs_customer_payments.sql, then try again.'];
+                    'message' => 'The payment could not be started because of a problem on our side. Nothing was charged. Try again in a few minutes, or pay at the office.'];
         }
+        // The caller's lock ends here, before the slow call to the gateway.
+        if (isset($ctx['on_saved']) && is_callable($ctx['on_saved'])) {
+            $ctx['on_saved']();
+        }
+        unset($ctx['on_saved']);
 
         $init = cdp_fsGatewayInit($mode, $amountGhs, $reference, $ctx);
         if (empty($init['ok'])) {
@@ -429,6 +438,64 @@ if (!function_exists('cdp_fsMarkIntent')) {
     }
 }
 
+if (!function_exists('cdp_fsIntentHasClaimTime')) {
+    /** claimed_at exists (migrations/2026_12_24_money_guards.sql). Checked first: naming a missing
+     *  column would make the claim fail silently and no online payment could be confirmed. */
+    function cdp_fsIntentHasClaimTime(): bool
+    {
+        static $has = null;
+        if ($has === null) {
+            $db = new Conexion;
+            $db->cdp_query("SHOW COLUMNS FROM cdb_fs_payment_intents LIKE 'claimed_at'");
+            $has = $db->cdp_execute() !== false && (bool) $db->cdp_registro();
+        }
+        return $has;
+    }
+
+    // A confirmation that started this many minutes ago and did not finish has died: it may be done again.
+    define('CDP_FS_CLAIM_MINUTES', 5);
+    // A checkout page younger than this is opened again instead of starting a second one.
+    define('CDP_FS_CHECKOUT_MINUTES', 15);
+
+    /**
+     * An open attempt of this customer to pay (part of) the same packages of this bill.
+     * ['state' => 'confirming', 'reference'] money may already have moved: do not charge again
+     * ['state' => 'reuse', 'reference', 'url'] the same payment page is still open
+     * ['state' => 'opening'] a first tap is creating that page right now
+     * null: nothing open, start a checkout
+     */
+    function cdp_fsOpenAttempt(int $cid, int $sid, string $mode, float $amount, array $orderIds): ?array
+    {
+        $db = new Conexion;
+        $db->cdp_query("SELECT reference, mode, amount_ghs, orders, status, checkout_url,
+                               TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age
+                        FROM cdb_fs_payment_intents
+                        WHERE consolidate_id = :c AND sender_id = :s
+                          AND (status = 'processing' OR (status = 'pending' AND created_at > NOW() - INTERVAL " . CDP_FS_CHECKOUT_MINUTES . " MINUTE))
+                        ORDER BY id DESC");
+        $db->bind(':c', $cid);
+        $db->bind(':s', $sid);
+        $rows = $db->cdp_registros() ?: [];
+        sort($orderIds);
+        $reuse = null;
+        foreach ($rows as $r) {
+            $theirs = array_map('intval', (array) json_decode((string) $r->orders, true));
+            sort($theirs);
+            if ($r->status === 'processing' && array_intersect($theirs, $orderIds)) {
+                return ['state' => 'confirming', 'reference' => (string) $r->reference];
+            }
+            if ($reuse === null && $r->status === 'pending' && $r->mode === $mode && $theirs === $orderIds && abs((float) $r->amount_ghs - $amount) < 0.005) {
+                if (trim((string) $r->checkout_url) !== '') {
+                    $reuse = ['state' => 'reuse', 'reference' => (string) $r->reference, 'url' => (string) $r->checkout_url];
+                } elseif ((int) $r->age < 60) {
+                    $reuse = ['state' => 'opening'];
+                }
+            }
+        }
+        return $reuse;
+    }
+}
+
 if (!function_exists('cdp_fsCompleteIntent')) {
     /**
      * Verify an intent against the gateway and, if genuinely paid, promote it
@@ -466,13 +533,17 @@ if (!function_exists('cdp_fsCompleteIntent')) {
         // MoMo prompt on the SAME reference, so a later success (webhook or
         // return URL) must still be booked. Re-verification below decides;
         // a genuinely failed intent just goes back to 'failed'.
+        // A 'processing' row whose claim is old was left by a request that died half way
+        // (server restart, timeout): it is claimable again, otherwise a paid bill stays unpaid.
         $claimed = false;
+        $timed = cdp_fsIntentHasClaimTime();
         try {
             $db->cdp_query("UPDATE cdb_fs_payment_intents
-                            SET status = 'processing'
-                            WHERE reference = :r AND status IN ('pending', 'failed')");
+                            SET status = 'processing'" . ($timed ? ", claimed_at = NOW()" : '') . "
+                            WHERE reference = :r AND (status IN ('pending', 'failed')" . ($timed ? "
+                               OR (status = 'processing' AND COALESCE(claimed_at, created_at) < NOW() - INTERVAL " . CDP_FS_CLAIM_MINUTES . " MINUTE)" : '') . ")");
             $db->bind(':r', $reference);
-            $db->cdp_execute();
+            cdp_mustExecute($db);
             $claimed = ($db->cdp_rowCount() > 0);
         } catch (Throwable $e) {
             return ['ok' => false, 'status' => 'failed', 'amount' => null,
@@ -521,101 +592,127 @@ if (!function_exists('cdp_fsCompleteIntent')) {
         $orders = json_decode((string) $intent->orders, true);
         $orders = is_array($orders) ? array_values(array_unique(array_map('intval', $orders))) : [];
 
-        // Re-check clearance at completion time: staff may have cleared these
-        // packages by cash while the customer was on the checkout page. The
-        // payment is still recorded in full (they did pay) — we just don't
-        // re-clear what is already cleared.
-        $toClear = [];
-        if ($orders) {
-            $in = implode(',', $orders);
-            $db->cdp_query("SELECT order_id FROM cdb_add_order
-                            WHERE order_id IN ($in) AND sender_id = :sid AND fs_cleared_for_delivery <> 1");
-            $db->bind(':sid', (int) $intent->sender_id);
-            $db->cdp_execute();
-            foreach ((array) $db->cdp_registros() as $r) {
-                $toClear[] = (int) $r->order_id;
-            }
-        }
-
         $paymentId = null;
+        $toClear = [];
         $gd = $verify['detail'] ?? [];
+        // The gateway call is over: ledger row, clearance and intent are saved together or not at all,
+        // one payment at a time for this customer's bill (staff use the same lock).
+        $billLock = 'bill:' . (int) $intent->consolidate_id . ':' . (int) $intent->sender_id;
+        $pdo = $db->dbh;
         try {
-            $db->cdp_query("INSERT INTO cdb_fs_payments
-                                (consolidate_id, sender_id, amount_ghs, mode, reference,
-                                 gateway_status, gateway_raw_status, gateway_response, gateway_channel,
-                                 gateway_currency, gateway_fees_ghs, gateway_customer, gateway_paid_at,
-                                 gateway_checked_at, gateway_payload,
-                                 cleared_for_delivery, cleared_orders,
-                                 note, exchange_rate, recorded_by, recorded_at)
-                            VALUES
-                                (:cid, :sid, :amt, :mode, :ref,
-                                 'success', :graw, :gresp, :gchan,
-                                 :gcur, :gfees, :gcust, :gpaid,
-                                 NOW(), :gp,
-                                 1, :co,
-                                 :note, :rate, :by, NOW())");
-            $db->bind(':cid', (int) $intent->consolidate_id);
-            $db->bind(':sid', (int) $intent->sender_id);
-            $db->bind(':amt', $paid);
-            $db->bind(':mode', (string) $intent->mode);
-            $db->bind(':ref', $reference);
-            $db->bind(':graw', !empty($gd['raw_status']) ? $gd['raw_status'] : 'success');
-            $db->bind(':gresp', !empty($gd['response']) ? $gd['response'] : null);
-            $db->bind(':gchan', !empty($gd['channel']) ? $gd['channel'] : null);
-            $db->bind(':gcur', !empty($gd['currency']) ? $gd['currency'] : null);
-            $db->bind(':gfees', isset($gd['fees']) && $gd['fees'] !== null ? (float) $gd['fees'] : null);
-            $db->bind(':gcust', !empty($gd['customer']) ? $gd['customer'] : null);
-            $db->bind(':gpaid', !empty($gd['paid_at']) ? date('Y-m-d H:i:s', strtotime($gd['paid_at'])) : null);
-            $db->bind(':gp', $verify['payload'] ?? null);
-            $db->bind(':co', json_encode($toClear));
-            $db->bind(':note', 'Paid online by the customer.');
-            $db->bind(':rate', $intent->exchange_rate !== null ? (float) $intent->exchange_rate : null);
-            $db->bind(':by', (int) $intent->sender_id);
-            // PDO runs in silent mode: a failed insert (e.g. the unique gateway-reference key from
-            // migrations/2026_11_22_payment_reference_unique.sql) returns false instead of throwing.
-            // Throw so the catch below parks the intent instead of clearing packages with no ledger row.
-            if ($db->cdp_execute() === false) {
-                throw new RuntimeException('ledger insert failed for reference ' . $reference);
+            cdp_lockTake($billLock);
+            $pdo->beginTransaction();
+            // Re-check clearance at completion time: staff may have cleared these
+            // packages by cash while the customer was on the checkout page. The
+            // payment is still recorded in full (they did pay) — we just don't
+            // re-clear what is already cleared.
+            $toClear = [];
+            if ($orders) {
+                $in = implode(',', $orders);
+                $db->cdp_query("SELECT order_id FROM cdb_add_order
+                                WHERE order_id IN ($in) AND sender_id = :sid AND fs_cleared_for_delivery <> 1");
+                $db->bind(':sid', (int) $intent->sender_id);
+                cdp_mustExecute($db);
+                foreach ((array) $db->cdp_registros() as $r) {
+                    $toClear[] = (int) $r->order_id;
+                }
             }
-            $paymentId = (int) $db->dbh->lastInsertId();
-            if ($paymentId <= 0) {
-                throw new RuntimeException('ledger insert returned no id for reference ' . $reference);
+
+            // Already in the ledger: an earlier try booked it and died before the packages were
+            // released, or staff recorded it by hand. Finish that one, never book a second row.
+            $db->cdp_query("SELECT id, consolidate_id, sender_id, cleared_orders, reversed_at FROM cdb_fs_payments
+                            WHERE reference = :r AND mode = :m ORDER BY id LIMIT 1");
+            $db->bind(':r', $reference);
+            $db->bind(':m', (string) $intent->mode);
+            $booked = $db->cdp_registro();
+            if ($booked) {
+                if ((int) $booked->sender_id !== (int) $intent->sender_id || (int) $booked->consolidate_id !== (int) $intent->consolidate_id) {
+                    throw new RuntimeException('reference ' . $reference . ' is already booked on another bill, payment #' . (int) $booked->id);
+                }
+                $paymentId = (int) $booked->id;
+                $kept = json_decode((string) $booked->cleared_orders, true);
+                $toClear = $booked->reversed_at ? [] : array_values(array_intersect($toClear, is_array($kept) ? array_map('intval', $kept) : []));
+            } else {
+                $db->cdp_query("INSERT INTO cdb_fs_payments
+                                    (consolidate_id, sender_id, amount_ghs, mode, reference,
+                                     gateway_status, gateway_raw_status, gateway_response, gateway_channel,
+                                     gateway_currency, gateway_fees_ghs, gateway_customer, gateway_paid_at,
+                                     gateway_checked_at, gateway_payload,
+                                     cleared_for_delivery, cleared_orders,
+                                     note, exchange_rate, recorded_by, recorded_at)
+                                VALUES
+                                    (:cid, :sid, :amt, :mode, :ref,
+                                     'success', :graw, :gresp, :gchan,
+                                     :gcur, :gfees, :gcust, :gpaid,
+                                     NOW(), :gp,
+                                     1, :co,
+                                     :note, :rate, :by, NOW())");
+                $db->bind(':cid', (int) $intent->consolidate_id);
+                $db->bind(':sid', (int) $intent->sender_id);
+                $db->bind(':amt', $paid);
+                $db->bind(':mode', (string) $intent->mode);
+                $db->bind(':ref', $reference);
+                $db->bind(':graw', !empty($gd['raw_status']) ? $gd['raw_status'] : 'success');
+                $db->bind(':gresp', !empty($gd['response']) ? $gd['response'] : null);
+                $db->bind(':gchan', !empty($gd['channel']) ? $gd['channel'] : null);
+                $db->bind(':gcur', !empty($gd['currency']) ? $gd['currency'] : null);
+                $db->bind(':gfees', isset($gd['fees']) && $gd['fees'] !== null ? (float) $gd['fees'] : null);
+                $db->bind(':gcust', !empty($gd['customer']) ? $gd['customer'] : null);
+                $db->bind(':gpaid', !empty($gd['paid_at']) ? date('Y-m-d H:i:s', strtotime($gd['paid_at'])) : null);
+                $db->bind(':gp', $verify['payload'] ?? null);
+                $db->bind(':co', json_encode($toClear));
+                $db->bind(':note', 'Paid online by the customer.');
+                $db->bind(':rate', $intent->exchange_rate !== null ? (float) $intent->exchange_rate : null);
+                $db->bind(':by', (int) $intent->sender_id);
+                // PDO runs in silent mode: a failed insert (e.g. the unique gateway-reference key from
+                // migrations/2026_11_22_payment_reference_unique.sql) returns false instead of throwing.
+                // Throw so the catch below parks the intent instead of clearing packages with no ledger row.
+                if ($db->cdp_execute() === false) {
+                    throw new RuntimeException('ledger insert failed for reference ' . $reference);
+                }
+                $paymentId = (int) $db->dbh->lastInsertId();
+                if ($paymentId <= 0) {
+                    throw new RuntimeException('ledger insert returned no id for reference ' . $reference);
+                }
             }
+            foreach ($toClear as $oid) {
+                $db->cdp_query("UPDATE cdb_add_order
+                                SET fs_cleared_for_delivery = 1, fs_cleared_at = NOW(), fs_cleared_by = :by,
+                                    status_invoice = 1
+                                WHERE order_id = :oid");
+                $db->bind(':by', (int) $intent->sender_id);
+                $db->bind(':oid', $oid);
+                cdp_mustExecute($db);
+            }
+            $db->cdp_query("UPDATE cdb_fs_payment_intents
+                            SET status = 'success', payment_id = :pid, gateway_payload = :gp,
+                                fail_reason = NULL, completed_at = NOW()
+                            WHERE reference = :r");
+            $db->bind(':pid', $paymentId);
+            $db->bind(':gp', ($verify['payload'] ?? null) !== null ? mb_substr((string) $verify['payload'], 0, 4000) : null);
+            $db->bind(':r', $reference);
+            cdp_mustExecute($db);
+            cdp_fsSyncBillingCache((int) $intent->consolidate_id, (int) $intent->sender_id);
+            if (!$pdo->commit()) {
+                throw new RuntimeException('commit refused for reference ' . $reference);
+            }
+            cdp_lockDrop($billLock);
         } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            cdp_lockDrop($billLock);
+            error_log('Online payment not booked: ' . $e->getMessage());
             // Money left the customer but we could not book it. Park the intent
             // as processing so it is visibly stuck rather than silently lost —
-            // never mark it failed, and never mark it success.
+            // never mark it failed, and never mark it success. The next check after
+            // CDP_FS_CLAIM_MINUTES tries to book it again.
             cdp_fsMarkIntent($reference, 'processing',
                              'PAID BUT NOT BOOKED — reconcile manually: ' . $e->getMessage(),
                              $verify['payload'] ?? null);
             return ['ok' => false, 'status' => 'failed', 'amount' => $paid,
                     'message' => 'Your payment went through but we could not record it. Please contact support with reference ' . $reference . '.'];
         }
-
-        foreach ($toClear as $oid) {
-            $db->cdp_query("UPDATE cdb_add_order
-                            SET fs_cleared_for_delivery = 1, fs_cleared_at = NOW(), fs_cleared_by = :by,
-                                status_invoice = 1
-                            WHERE order_id = :oid");
-            $db->bind(':by', (int) $intent->sender_id);
-            $db->bind(':oid', $oid);
-            $db->cdp_execute();
-        }
-
-        try {
-            $db->cdp_query("UPDATE cdb_fs_payment_intents
-                            SET status = 'success', payment_id = :pid, gateway_payload = :gp,
-                                fail_reason = NULL, completed_at = NOW()
-                            WHERE reference = :r");
-            $db->bind(':pid', $paymentId);
-            $db->bind(':gp', $verify['payload'] !== null ? mb_substr((string) $verify['payload'], 0, 4000) : null);
-            $db->bind(':r', $reference);
-            $db->cdp_execute();
-        } catch (Throwable $e) {
-            // The payment is booked; the intent's own bookkeeping is secondary.
-        }
-
-        cdp_fsSyncBillingCache((int) $intent->consolidate_id, (int) $intent->sender_id);
 
         cdp_fsLogPaymentEvent([
             'payment_id' => $paymentId,

@@ -21,12 +21,12 @@
   function ic(n, sm) { return '<i class="ic' + (sm === false ? '' : ' ic-sm') + ' i-' + n + '" aria-hidden="true"></i>'; }
   function get(action, params) {
     var p = Object.assign({ action: action }, params || {});
-    return SL.get(AJAX, p).catch(function () { return { ok: false, error: 'Network error. Check your connection.' }; });
+    return SL.get(AJAX, p).catch(function (e) { return { ok: false, error: e.message || SL.netError }; });
   }
   function post(action, data) {
     var body;
     if (data instanceof FormData) { body = data; body.append('action', action); } else { body = Object.assign({ action: action }, data || {}); }
-    return SL.post(AJAX + '?action=' + encodeURIComponent(action), body).catch(function (e) { return { ok: false, error: e.message || 'Network error.' }; });
+    return SL.post(AJAX + '?action=' + encodeURIComponent(action), body).catch(function (e) { return { ok: false, error: e.message || SL.netError }; });
   }
   function fail(j, fallback) { SL.toast((j && (j.error || j.message)) || fallback || 'Something went wrong.', true); }
   function fmt(text) {
@@ -547,7 +547,7 @@
     closeQuick();
     if (!CFG.ai || !CFG.ai.ok) {
       k.innerHTML = '<div class="ww-pop-h"><b>' + esc(KING) + '</b><button type="button" class="ww-ib" data-ww="king-close" aria-label="Close">' + ic('x') + '</button></div><p class="mut sm">' +
-        esc(CFG.ai && CFG.ai.message ? CFG.ai.message : KING + ' is not set up yet.') + '</p>' + (CFG.ai && CFG.ai.setup ? '<a class="sl-btn ghost sm" href="' + esc(CFG.ai.setup) + '">Open the AI centre</a>' : '');
+        esc(CFG.ai && CFG.ai.message ? CFG.ai.message : KING + ' is not set up yet.') + '</p>' + (CFG.ai && CFG.ai.setup ? '<a class="sl-btn ghost sm" href="' + esc(CFG.ai.setup) + '">Open the Mr. GEE centre</a>' : '');
       k.hidden = false; b.setAttribute('aria-expanded', 'true');
       return;
     }
@@ -560,7 +560,7 @@
         return '<button type="button" class="ww-chip" data-ww-tone="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
       if (!j.ok) {
         k.innerHTML = '<div class="ww-pop-h"><b>' + esc(KING) + '</b><button type="button" class="ww-ib" data-ww="king-close" aria-label="Close">' + ic('x') + '</button></div><p class="ww-err sm">' + esc(j.error || 'No suggestion.') + '</p>' +
-          (j.setup_url && (j.code === 'not_configured' || j.code === 'not_allowed') ? '<a class="sl-btn ghost sm" href="' + esc(j.setup_url) + '">Open the AI centre</a>' : '<button type="button" class="sl-btn ghost sm" data-ww="king-again">Try again</button>');
+          (j.setup_url && (j.code === 'not_configured' || j.code === 'not_allowed') ? '<a class="sl-btn ghost sm" href="' + esc(j.setup_url) + '">Open the Mr. GEE centre</a>' : '<button type="button" class="sl-btn ghost sm" data-ww="king-again">Try again</button>');
         return;
       }
       k.innerHTML = '<div class="ww-pop-h"><b>' + ic('spark') + ' ' + esc(j.assistant || KING) + ' suggests</b><button type="button" class="ww-ib" data-ww="king-close" aria-label="Close">' + ic('x') + '</button></div>' +
@@ -590,7 +590,7 @@
     if (!c.group) {
       if (cu) {
         h += '<section class="ww-pc"><h3>Customer</h3><dl class="ww-dl"><dt>Locker</dt><dd><b class="mono">' + esc(cu.locker || '—') + '</b></dd>' +
-          (cu.email ? '<dt>E-mail</dt><dd>' + esc(cu.email) + '</dd>' : '') +
+          (cu.email ? '<dt>Email</dt><dd>' + esc(cu.email) + '</dd>' : '') +
           (cu.balance != null ? '<dt>Balance</dt><dd class="' + (cu.balance > 0 ? 'ww-owe' : '') + '">GHS ' + esc(Number(cu.balance).toFixed(2)) + '</dd>' : '') + '</dl>' +
           '<div class="row g8 wrap">' + (cu.url ? '<a class="sl-btn ghost sm" href="' + esc(cu.url) + '">Profile</a>' : '') + '<a class="sl-btn ghost sm" href="' + esc(cu.history_url) + '">Message history</a></div></section>';
         h += '<section class="ww-pc"><h3>Shipments</h3>';
@@ -755,7 +755,7 @@
         case 'offline': showApp(true); loadChats(false); showNote('WhatsApp is not connected. You are reading saved chats; replies cannot be sent until it is back.'); return;
         case 'restart': instance(a, 'restart'); return;
         case 'takeover': instance(a, 'takeover'); return;
-        case 'logout': if (confirm('Unlink the company WhatsApp phone from this instance? Nothing is sent or received until a phone is linked again.')) instance(a, 'logout'); return;
+        case 'logout': SL.ask('Unlink the company WhatsApp phone from this instance? Nothing is sent or received until a phone is linked again.', 'Unlink', function () { instance(a, 'logout'); }); return;
         case 'relink': $('ww_dlg_conn').hidden = true; connScreen({ state: 'qr', configured: true }); return;
         case 'webhook': a.classList.add('loading'); post('webhook_setup').then(function (j) { a.classList.remove('loading'); if (!j.ok) fail(j); else { SL.toast(j.message); openConnection(); } }); return;
       }
@@ -842,14 +842,15 @@
     });
   }
   function saveContacts(btn, data, question) {
-    if (!confirm(question)) return;
-    btn.classList.add('loading'); btn.disabled = true;
-    post('save_contacts', data).then(function (j) {
-      btn.classList.remove('loading'); btn.disabled = false;
-      if (!j.ok) { fail(j); return; }
-      SL.toast(j.message || 'Saved.');
-      if (data.what === 'group') loadMembers(false);
-      if (data.what === 'contacts') openContacts();
+    SL.ask(question, 'Save').then(function (yes) { if (!yes) return;
+      btn.classList.add('loading'); btn.disabled = true;
+      post('save_contacts', data).then(function (j) {
+        btn.classList.remove('loading'); btn.disabled = false;
+        if (!j.ok) { fail(j); return; }
+        SL.toast(j.message || 'Saved.');
+        if (data.what === 'group') loadMembers(false);
+        if (data.what === 'contacts') openContacts();
+      });
     });
   }
   function saveQuick(btn) {
@@ -869,14 +870,15 @@
   }
 
   function resetQuick(btn) {
-    if (!confirm('Bring back the built-in quick replies? Replies you added are replaced.')) return;
-    btn.classList.add('loading');
-    post('quick_replies_reset').then(function (j) {
-      btn.classList.remove('loading');
-      if (!j.ok) { fail(j); return; }
-      S.quick = { rows: j.rows, vars: j.vars || {}, can_edit: true };
-      $('ww_dlg_qr').hidden = true; closeQuick();
-      SL.toast(j.message || 'Restored.');
+    SL.ask('Bring back the built-in quick replies? Replies you added are replaced.', 'Bring back').then(function (yes) { if (!yes) return;
+      btn.classList.add('loading');
+      post('quick_replies_reset').then(function (j) {
+        btn.classList.remove('loading');
+        if (!j.ok) { fail(j); return; }
+        S.quick = { rows: j.rows, vars: j.vars || {}, can_edit: true };
+        $('ww_dlg_qr').hidden = true; closeQuick();
+        SL.toast(j.message || 'Restored.');
+      });
     });
   }
   /* Exports are a POST with the CSRF token (they are recorded); the file comes back as a download. */

@@ -50,12 +50,32 @@ switch ($op) {
         if (!$u) sl_json(['success' => false, 'message' => 'Pick a customer', 'errors' => ['user_id' => 'Pick a customer']], 422);
         if ($pts === 0 || abs($pts) > 100000) sl_json(['success' => false, 'message' => 'Points must be non-zero', 'errors' => ['points' => 'Between -100,000 and 100,000']], 422);
         if ($note === '') sl_json(['success' => false, 'message' => 'Say why', 'errors' => ['note' => 'Required']], 422);
-        $acc = sl_loyaltyAccount($uid);
-        if ($pts < 0 && (int) $acc->points_balance + $pts < 0) sl_json(['success' => false, 'message' => 'The balance would go below zero', 'errors' => ['points' => 'Balance is ' . (int) $acc->points_balance]], 422);
-        $ok = sl_loyaltyAward($uid, $pts, 'adjust', null, null, $note, $actor);
         $name = trim($u->fname . ' ' . $u->lname);
-        if ($ok) $log('award', ($pts > 0 ? 'gave ' : 'took ') . abs($pts) . " points " . ($pts > 0 ? 'to ' : 'from ') . "$name ($note)", $uid);
-        sl_json(['success' => (bool) $ok, 'message' => $ok ? "$name: " . ($pts > 0 ? '+' : '') . $pts . ' points' : 'Could not save']);
+        $once = (string) ($_POST['once'] ?? '');
+        $said = "$name: " . ($pts > 0 ? '+' : '') . $pts . ' points';
+        $db = new Conexion();
+        try {
+            $before = cdp_txRun($db, function () use ($db, $actor, $once, $uid, $pts, $note, $said) {
+                $before = cdp_onceClaim($db, 'loyalty_award', $actor, $once, [$uid, $pts, $note]);
+                if ($before !== null) return $before;
+                $acc = sl_loyaltyAccount($uid);
+                if (!sl_loyaltyAward($uid, $pts, 'adjust', null, null, $note, $actor)) {
+                    $has = (int) sl_scalar('SELECT points_balance FROM cdb_loyalty_accounts WHERE user_id = :u LOCK IN SHARE MODE', [':u' => $uid]);
+                    if ($acc && $pts < 0 && $has + $pts < 0) throw new CdpRefused('The balance would go below zero. It is ' . $has . ' points now.', 422);
+                    throw new RuntimeException('points refused');
+                }
+                cdp_onceKeep($db, 'loyalty_award', $actor, $once, ['message' => $said]);
+                return null;
+            });
+        } catch (CdpRefused $e) {
+            sl_json(['success' => false, 'message' => $e->getMessage(), 'errors' => $e->getCode() === 422 ? ['points' => $e->getMessage()] : []], $e->getCode());
+        } catch (Throwable $e) {
+            error_log('Loyalty award: ' . $e->getMessage());
+            sl_json(['success' => false, 'message' => 'The points were not saved because of a problem on our side. Nothing was changed. Try again in a minute.'], 500);
+        }
+        if ($before !== null) sl_json(['success' => true, 'repeat' => true, 'message' => ($before['message'] ?? $said) . '. Already saved, not added again.']);
+        $log('award', ($pts > 0 ? 'gave ' : 'took ') . abs($pts) . " points " . ($pts > 0 ? 'to ' : 'from ') . "$name ($note)", $uid);
+        sl_json(['success' => true, 'message' => $said]);
         break;
     case 'reward_save':
         $code = strtoupper(preg_replace('/[^A-Z0-9-]/i', '', (string) ($_POST['code'] ?? '')));

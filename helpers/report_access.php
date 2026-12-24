@@ -21,6 +21,23 @@ function cdp_reportIsMoneyOnly(string $page): bool
     return (bool) preg_match('/^report_(payments_received|customers_balance|summary)_/', $page);
 }
 
+/**
+ * The ?range= value of the report pages: two dates joined by " - " (the pickers send 2026/1/31 - 2026/2/28),
+ * or '' for "no date filter". Anything else counts as no filter, so it can never reach the page or a query.
+ */
+function cdp_reportRange($range): string
+{
+    $range = is_string($range) ? trim($range) : '';
+    $date = '\d{4}[\/-]\d{1,2}[\/-]\d{1,2}';
+    return preg_match("/^$date - $date\z/", $range) ? $range : '';
+}
+
+/** The dates of a report as its header prints them. */
+function cdp_reportRangeLabel(string $range): string
+{
+    return $range === '' ? 'All dates' : str_replace('-', '/', str_replace(' - ', ' to ', $range));
+}
+
 /** Stop a user without the money right on a report that holds nothing but amounts. */
 function cdp_reportMoneyGuard($user): void
 {
@@ -50,5 +67,8 @@ function cdp_reportExportGuard($user, string $page): void
     if ($user->cdp_loginCheck() == true && (!cdp_reportExportAllowed($user, $page) || (cdp_reportIsMoneyOnly($page) && !cdp_reportShowMoney($user)))) {
         http_response_code(403);
         exit('You do not have access to this report.');
+    }
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close(); // reports only read: a long one must not hold up this person's other pages
     }
 }

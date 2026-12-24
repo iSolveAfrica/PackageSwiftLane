@@ -38,7 +38,7 @@ $rows = [
 ];
 if ($d['canApprove']) {
     if ($waiting) {
-        sl_phoneSheet('ce-approve', 'Approve this customer?', '<div class="v2-shb"><p class="mx-note">' . h($d['name']) . ' can sign in from now on and gets the activation e-mail.</p><div class="mx-btns"><button type="button" class="mx-btn" data-sl-action="' . $status . '" data-p-id="' . $id . '" data-p-approve="1" data-sl-reload>Approve and tell them</button><button type="button" class="mx-btn sec" data-sheet-close>Not yet</button></div></div>');
+        sl_phoneSheet('ce-approve', 'Approve this customer?', '<div class="v2-shb"><p class="mx-note">' . h($d['name']) . ' can sign in from now on and gets the activation email.</p><div class="mx-btns"><button type="button" class="mx-btn" data-sl-action="' . $status . '" data-p-id="' . $id . '" data-p-approve="1" data-sl-reload>Approve and tell them</button><button type="button" class="mx-btn sec" data-sheet-close>Not yet</button></div></div>');
         $rows[] = ['icon' => 'check', 'label' => 'Approve this customer', 'attrs' => 'data-sheet="ce-approve"'];
     } elseif ((int) $r->active) {
         $rows[] = ['icon' => 'ban', 'label' => 'Switch this account off', 'bad' => true, 'attrs' => 'data-sheet="' . sl_gConfirm('ce-off', 'Switch this account off?', $d['name'] . ' can no longer sign in. Their packages, bills and history stay. You can switch it on again at any time.', 'Switch it off', $status, ['id' => $id, 'stat' => 0]) . '"'];
@@ -59,7 +59,7 @@ sl_phoneSheet('r3-adel', 'Delete this address?', '<div class="v2-shb"><p class="
 <main class="mx-body">
 <?php include __DIR__ . '/_discard.php'; ?>
 <input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="approve" value="<?= (int) $r->approve ?>"><input type="hidden" name="username" value="<?= h($r->username) ?>">
-<?php if ($waiting): ?><div class="mx-ban warn"><i class="ic ic-sm i-clock" aria-hidden="true"></i><span>This account waits for approval. Saving any change here also approves it, without an e-mail.<?php if ($d['canApprove']): ?> <button type="button" class="mx-lnk" data-sheet="ce-approve" aria-haspopup="dialog">Approve and tell them</button><?php endif; ?></span></div><?php endif; ?>
+<?php if ($waiting): ?><div class="mx-ban warn"><i class="ic ic-sm i-clock" aria-hidden="true"></i><span>This account waits for approval. Saving any change here also approves it, without an email.<?php if ($d['canApprove']): ?> <button type="button" class="mx-lnk" data-sheet="ce-approve" aria-haspopup="dialog">Approve and tell them</button><?php endif; ?></span></div><?php endif; ?>
 <section class="mx-card">
 <div class="r3-ph"><span class="mx-ava"<?= $photo !== '' ? ' style="background-image:url(\'' . h($photo) . '\');color:transparent"' : '' ?>><?= h(sl_initials($d['name'])) ?></span><span class="mx-rm"><b><?= h($d['name']) ?></b><small><?= h($r->username) ?></small></span><?= $waiting ? sl_pill('Waiting', 'pending') : ((int) $r->active ? sl_pill('Active', 'delivered') : sl_pill('Off', 'plain')) ?></div>
 <div class="mx-kv"><?= sl_gKv('box', 'Locker', '<span class="mono">' . h($r->locker ?: '—') . '</span>') ?><?= sl_gKv('calendar', 'Customer since', h(sl_date($r->created) ?: '—')) ?><?= sl_gKv('clock', 'Last sign-in', h(sl_date($r->lastlogin, 'j M Y, H:i') ?: 'Never')) ?></div>
@@ -67,15 +67,15 @@ sl_phoneSheet('r3-adel', 'Delete this address?', '<div class="v2-shb"><p class="
 <?= sl_gSec('Details', 'Blank keeps what is stored') ?>
 <section class="mx-card mx-form">
 <div class="mx-two"><?= r3_in('First name', 'fname', $r->fname) ?><?= r3_in('Last name', 'lname', $r->lname) ?></div>
-<?= r3_in('E-mail', 'email', $r->email, 'email', 'inputmode="email" autocapitalize="none" spellcheck="false"') ?>
+<?= r3_in('Email', 'email', $r->email, 'email', 'inputmode="email" autocapitalize="none" spellcheck="false"') ?>
 <?= r3_in('Phone (WhatsApp)', 'phone', $r->phone, 'tel', 'inputmode="tel" placeholder="+233 20 000 0000"') ?>
 <?= r3_in('Company (optional)', 'company', $r->company ?? '') ?>
 <?= r3_sel('Gender', 'gender', ['Male' => 'Male', 'Female' => 'Female', 'Other' => 'Other'], $r->gender, 'Not set') ?>
-<?= r3_in('New password', 'password', '', 'text', 'autocomplete="new-password" minlength="6" autocapitalize="none" spellcheck="false"', 'At least 6 characters. Leave blank to keep the current one.') ?>
+<?= r3_in('New password', 'password', '', 'text', 'autocomplete="new-password" minlength="6" autocapitalize="none" spellcheck="false"', 'At least 6 characters. Leave blank to keep the current one. A new one also ends their connected apps and fingerprint sign-in, which they then set up again.') ?>
 </section>
 <section class="mx-card mx-tgs">
 <?= r3_switch('Can sign in', 'Off: the customer cannot open the app', 'active', (bool) (int) $r->active, 'ce-active') ?>
-<?= r3_switch('Offers and news by e-mail', '', 'newsletter', (bool) (int) $r->newsletter, 'ce-news') ?>
+<?= r3_switch('Offers and news by email', '', 'newsletter', (bool) (int) $r->newsletter, 'ce-news') ?>
 </section>
 <?= sl_gSec('ID card', $doc['complete'] ? 'Complete' : 'Missing: ' . implode(', ', $doc['missing'])) ?>
 <section class="mx-card mx-form">

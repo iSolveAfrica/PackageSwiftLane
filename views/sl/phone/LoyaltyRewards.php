@@ -10,19 +10,14 @@ require_once __DIR__ . '/_desk.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
 $EP = 'ajax/sl/loyalty_ajax.php';
-$sp = function (array $bars): string {
-    if (!$bars) return '';
-    $out = '<div class="mx-sp" aria-hidden="true">';
-    foreach ($bars as $i => $b) $out .= '<i class="' . ($i === count($bars) - 1 ? 'now' : '') . '" style="' . h($b['s']) . '"></i>';
-    return $out . '</div>';
-};
+$sp = fn(array $bars): string => sl_spSquares(array_column($bars, 's'));
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-centres.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-desk.css')) ?>">
 <?= sl_phoneTop('Loyalty & referrals', '', ['back' => 'menu.php'], sl_deskMore(array_merge(sl_deskPage('broadcast') !== '' ? [['icon' => 'send', 'label' => 'Send a campaign', 'href' => sl_deskPage('broadcast')]] : [], [['icon' => 'monitor', 'label' => 'Rules, coupons and awards', 'sub' => 'On the full website', 'href' => 'loyalty_rewards.php?view=web']]))) ?>
 <main class="mx-body">
 <?php if (!$d['ready']): ?>
-<?= sl_mxEmpty('star', 'The loyalty tables are missing', 'Run migrations/2026_11_06_support_ai_loyalty.sql.') ?>
+<?= sl_mxEmpty('star', sl_notSetUp(), '') ?>
 <?php else: $s = $d['settings']; $tMax = max(1, ...array_map(fn($x) => (int) $x['n'], $d['tiers'])); ?>
 <section class="mx-k c2">
 <?php foreach (array_slice($d['kpis'], 0, 4) as $k): ?>

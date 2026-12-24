@@ -219,7 +219,7 @@ function ic_notify(PDO $db, int $chatId, int $senderId, string $text): void
 function ic_lookup(InternalChat $s, $user, string $q): array
 {
     $q = trim($q);
-    if ($q === '' || mb_strlen($q) > 80) throw new DomainException('Type a locker ID, tracking number, phone or e-mail');
+    if ($q === '' || mb_strlen($q) > 80) throw new DomainException('Type a locker ID, tracking number, phone or email');
     $canCust = $user->cdp_hasPermission('view_client_list');
     $canShip = $user->cdp_hasPermission('view_shipment_list') || $canCust;
     $route = fn($n, $a) => function_exists('sl_route') ? sl_route($n, $a) : '#';

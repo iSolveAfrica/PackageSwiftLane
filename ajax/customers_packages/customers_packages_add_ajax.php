@@ -25,6 +25,7 @@ require_once("../../loader.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_login();
 require_permission('view_client_list');
+require_staff(); // customers, riders and agency users never key in packages
 
 require_once("../../helpers/querys.php");
 
@@ -36,6 +37,16 @@ require_once(__DIR__ . '/../../helpers/uploads.php');
 $order_id = (int) ($_POST['order_id'] ?? $_GET['order_id'] ?? 0); // the sea-package screens post it in the form body
 if ($order_id <= 0) {
     $errors['order_id'] = $lang['message_ajax_error2'];
+} elseif (!cdp_ajaxScopedRecord('cdb_customers_packages', $order_id)) {
+    $errors['order_id'] = 'Package not found in your branch. Open it from the list and try again.';
+} else {
+    $paidDb = new Conexion;
+    $paidDb->cdp_query('SELECT status_invoice FROM cdb_customers_packages WHERE order_id = :id');
+    $paidDb->bind(':id', $order_id);
+    $paidRow = $paidDb->cdp_registro();
+    if ($paidRow && in_array((int) $paidRow->status_invoice, [1, 19], true)) {
+        $errors['order_id'] = 'This invoice is already paid, so no new proof is needed. Reload the page to see its payment.';
+    }
 }
 
 

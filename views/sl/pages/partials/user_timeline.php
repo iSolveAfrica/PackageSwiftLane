@@ -9,7 +9,7 @@ $tlGroups = sl_u360Groups($tlAud);
 ?>
 <div class="u3-tl" id="<?= h($tlAnchor) ?>">
   <div class="u3-chips" role="tablist" aria-label="Filter the timeline">
-    <a role="tab" aria-selected="<?= $tl['k'] === '' ? 'true' : 'false' ?>" class="<?= $tl['k'] === '' ? 'on' : '' ?>" href="<?= h(sl_url(['k' => null, 'n' => null])) ?>#<?= h($tlAnchor) ?>"><i class="ic ic-sm i-activity" aria-hidden="true"></i>Everything<b><?= sl_num($tl['all']) ?></b></a>
+    <a role="tab" aria-selected="<?= $tl['k'] === '' ? 'true' : 'false' ?>" class="<?= $tl['k'] === '' ? 'on' : '' ?>" href="<?= h(sl_url(['k' => null, 'n' => null])) ?>#<?= h($tlAnchor) ?>"><i class="ic ic-sm i-activity" aria-hidden="true"></i>All<b><?= sl_num($tl['all']) ?></b></a>
     <?php foreach ($tl['groups'] as $gk => [$gl, $gi, $gn]): ?>
       <a role="tab" aria-selected="<?= $tl['k'] === $gk ? 'true' : 'false' ?>" class="<?= $tl['k'] === $gk ? 'on' : '' ?>" href="<?= h(sl_url(['k' => $gk, 'n' => null])) ?>#<?= h($tlAnchor) ?>"><i class="ic ic-sm <?= h($gi) ?>" aria-hidden="true"></i><?= h($gl) ?><b><?= sl_num($gn) ?></b></a>
     <?php endforeach; ?>

@@ -59,7 +59,7 @@ switch ($op) {
         elseif (sl_row("SELECT id FROM cdb_insurance_claims WHERE order_track = :t AND status NOT IN ('rejected')", [':t' => $track])) $errors['order_track'] = 'This shipment already has an open or paid claim';
         $amount = (float) ($_POST['claim_amount'] ?? 0);
         if ($amount <= 0) $errors['claim_amount'] = 'Enter the amount claimed';
-        $declared = $o ? (float) ($o->total_declared_value ?: $o->declared_value) : 0;
+        $declared = $o ? ((float) $o->total_declared_value ?: (float) $o->declared_value) : 0;
         $insured = $o ? (float) $o->total_insured_value : 0;
         $cap = $insured > 0 ? $insured : $declared;
         if ($o && $cap > 0 && $amount > $cap) $errors['claim_amount'] = 'More than the declared / insured value (' . sl_money($cap) . ')';

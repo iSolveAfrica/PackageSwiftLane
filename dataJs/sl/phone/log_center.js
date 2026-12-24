@@ -36,7 +36,7 @@
       });
       (j.segments || []).forEach(function (g) { long.push(g.start + ' to ' + g.end + ', ' + g.minutes + ' min ' + (g.type === 'active' ? 'busy' : 'quiet') + (g.actions.length ? '\n' + g.actions.map(function (a) { return '  ' + a.at + ' ' + a.label; }).join('\n') : '')); });
       if (long.length) pre.textContent = long.join('\n\n').slice(0, 6000);
-    }).catch(function (x) { if (mine === n) SL.toast(x.message || 'No connection', true); });
+    }).catch(function (x) { if (mine === n) SL.toast(x.message || SL.netError, true); });
   });
   var ex = $('[data-lc-explain]');
   if (ex) ex.addEventListener('click', function () {
@@ -44,7 +44,7 @@
     SL.post(EP, { action: 'ai_explain', source: src, id: id, range: range }).then(function (j) {
       if (mine !== n) return; if (!j.ok) throw new Error(msg(j, 'No answer. Try again later.'));
       var a = $('[data-lc-answer]'); a.querySelector('span').textContent = String(j.answer || '').replace(/\*\*/g, ''); a.querySelector('span').style.whiteSpace = 'pre-line'; a.hidden = false; a.scrollIntoView({ block: 'nearest' });
-    }).catch(function (x) { SL.toast(x.message || 'No connection', true); }).finally(function () { ex.disabled = false; ex.removeAttribute('aria-busy'); ex.innerHTML = t; });
+    }).catch(function (x) { SL.toast(x.message || SL.netError, true); }).finally(function () { ex.disabled = false; ex.removeAttribute('aria-busy'); ex.innerHTML = t; });
   });
   document.addEventListener('mx:switch', function (e) {
     var s = e.target.closest('[data-lc-alert]'); if (!s) return; var on = e.detail.on, old = s.getAttribute('data-lc-alert');
@@ -54,6 +54,6 @@
       if (!j.ok) { back(msg(j, 'Not saved')); return; }
       var mine = (j.saved || []).filter(function (q) { return q.mine && q.q === 'level:err' && q.alert && q.alert.threshold === 10 && q.alert.window === '1h'; })[0];
       s.setAttribute('data-lc-alert', mine ? mine.id : 0); SL.toast(on ? 'You will see it here when errors pass 10 an hour' : 'Alert is off');
-    }).catch(function (x) { back(x.message || 'No connection'); }).finally(function () { s.removeAttribute('aria-busy'); });
+    }).catch(function (x) { back(x.message || SL.netError); }).finally(function () { s.removeAttribute('aria-busy'); });
   });
 })();

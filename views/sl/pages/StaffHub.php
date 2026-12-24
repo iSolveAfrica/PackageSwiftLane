@@ -12,7 +12,7 @@ $tabs = [];
 foreach ($groups as $g) foreach ($g as $k => $v) $tabs[$k] = $v[0];
 ?>
 <div class="ops">
-<div class="sl-head"><div><h1 class="sl-title" style="font-size:20px">Staff &amp; Branches</h1><p class="sl-lede">Branches in every country, staff and their roles, shifts, tasks, transfers, approvals and agents</p></div></div>
+<div class="sl-head"><div><h1 class="sl-title">Staff &amp; Branches</h1><p class="sl-lede">Branches in every country, staff and their roles, shifts, tasks, transfers, approvals and agents</p></div></div>
 <?php if (empty($d['ready'])): ?><div class="swl-ops-banner is-danger">The staff tables could not be created. The database user needs the CREATE privilege once.</div><?php endif; ?>
 <div class="sh-layout">
 <aside class="sh-side" aria-label="Staff and branches menu">

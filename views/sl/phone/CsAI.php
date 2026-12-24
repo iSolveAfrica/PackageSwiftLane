@@ -20,13 +20,13 @@ $sw = function (string $key, bool $on, string $label, bool $enabled) use ($s) {
 };
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-desk.css')) ?>">
-<?= sl_phoneTop('AI for customers', '', ['back' => sl_route('CsInbox')], cs_more('CsAI', sl_navAllowed('ai:manage', []) ? [['icon' => 'ai', 'label' => 'AI centre', 'href' => sl_route('AiCenter')]] : [])) ?>
+<?= sl_phoneTop('Mr. GEE for customers', '', ['back' => sl_route('CsInbox')], cs_more('CsAI', sl_navAllowed('ai:manage', []) ? [['icon' => 'ai', 'label' => 'Mr. GEE centre', 'href' => sl_route('AiCenter')]] : [])) ?>
 <main class="mx-body">
-<section class="mx-hero"><div class="mx-hk">AI answered<span class="mx-tag"><?= $agentOn && $ready ? 'On' : 'Off' ?></span></div><b class="mx-hv"><?= sl_num($m['n']) ?> chat<?= $m['n'] === 1 ? '' : 's' ?></b><small>this month<?= $m['n'] ? ' · ' . $handPct . '% passed to staff' : '' ?></small><?php if ($m['n']): ?><div class="mx-prog"><i style="width:<?= 100 - $handPct ?>%"></i></div><?php endif; ?></section>
-<?php if (!$ready): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h($d['king']) ?> stays off until a super admin sets the AI provider, key and model in the AI centre. People answer customers meanwhile.</span></div><?php endif; ?>
+<section class="mx-hero"><div class="mx-hk">Mr. GEE answered<span class="mx-tag"><?= $agentOn && $ready ? 'On' : 'Off' ?></span></div><b class="mx-hv"><?= sl_num($m['n']) ?> chat<?= $m['n'] === 1 ? '' : 's' ?></b><small>this month<?= $m['n'] ? ' · ' . $handPct . '% passed to staff' : '' ?></small><?php if ($m['n']): ?><div class="mx-prog"><i style="width:<?= 100 - $handPct ?>%"></i></div><?php endif; ?></section>
+<?php if (!$ready): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h($d['king']) ?> stays off until a super admin sets the provider, key and model in the Mr. GEE centre. People answer customers meanwhile.</span></div><?php endif; ?>
 <section class="mx-card mx-tgs">
 <div class="mx-tg"><span class="mx-rm"><b>Answer customers in the web chat</b><small>From their own records and published help · hands over to staff when unsure</small></span><?= $sw('agent', $agentOn, 'Answer customers in the web chat', $admin && ($ready || $agentOn)) ?></div>
-<div class="mx-tg"><span class="mx-rm"><b>Suggest replies to staff</b><small>Drafts, summaries and text clean-up · nothing is sent by the AI</small></span><?= $sw('copilot', $copOn, 'Suggest replies to staff', $admin) ?></div>
+<div class="mx-tg"><span class="mx-rm"><b>Suggest replies to staff</b><small>Drafts, summaries and text clean-up · nothing is sent by itself</small></span><?= $sw('copilot', $copOn, 'Suggest replies to staff', $admin) ?></div>
 </section>
 <section class="mx-card mx-list">
 <a class="mx-row" href="<?= h(sl_route('CsPlaybook')) ?>"><span class="mx-li"><i class="ic i-book" aria-hidden="true"></i></span><span class="mx-rm"><b>Knowledge it uses</b><small><?= (int) ($d['kbPublished'] ?? 0) ?> published article<?= (int) ($d['kbPublished'] ?? 0) === 1 ? '' : 's' ?><?php $pbn = sl_tableExists('cdb_cs_canned') ? (int) sl_scalar('SELECT COUNT(*) FROM cdb_cs_canned', [], 0) : 0; if ($pbn): ?> · <?= $pbn ?> playbook<?= $pbn === 1 ? '' : 's' ?><?php endif; ?></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>

@@ -27,6 +27,9 @@ if (!$user->cdp_hasPermission('view_developer') || !sl_dvxAllowed($user, 'overvi
     exit;
 }
 
+require_once CDP_ROOT . '/helpers/ajax_guard.php';
+require_protected('developer');
+
 $section = (string) ($_GET['section'] ?? 'overview');
 $range = in_array($_GET['range'] ?? '24h', ['24h', '7d', '30d'], true) ? (string) $_GET['range'] : '24h';
 $w = [];
@@ -151,7 +154,7 @@ try {
             $rows = sl_dvxLogsPublic(sl_dvxLogs(['window' => 1440, 'limit' => 80]));
             $sub = 'All sources, newest first · last 24 hours';
             $w[] = ['type' => 'table', 'title' => 'Latest log lines', 'icon' => 'ph-terminal-window',
-                'sub' => 'PHP errors, activity, messages, cron runs, AI runs and alerts, merged',
+                'sub' => 'PHP errors, activity, messages, cron runs, Mr. GEE runs and alerts, merged',
                 'cols' => [
                     ['key' => 'time', 'label' => 'Time'],
                     ['key' => 'level', 'label' => 'Level'],

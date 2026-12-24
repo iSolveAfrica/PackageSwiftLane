@@ -119,48 +119,331 @@
     else if (nav && mobile.matches && nav.checked) trapFocus(e, side);
   });
 
-  /* ---------- toast ---------- */
-  var toastTimer;
-  SL.toast = function (msg, bad) {
-    var el = document.getElementById('sl-toast');
-    if (!el) return;
-    el.textContent = msg; el.classList.toggle('bad', !!bad); el.hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.hidden = true; }, 4000);
+  /* ---------- a message under each wrong field, tied to it for screen readers: {field name: message} ---------- */
+  var errorNo = 0;
+  SL.clearFieldErrors = function (f) {
+    f.querySelectorAll('.sl-err').forEach(function (x) {
+      if (x.id) f.querySelectorAll('[aria-describedby~="' + x.id + '"]').forEach(function (i) {
+        var rest = i.getAttribute('aria-describedby').split(/\s+/).filter(function (id) { return id !== x.id; }).join(' ');
+        if (rest) i.setAttribute('aria-describedby', rest); else i.removeAttribute('aria-describedby');
+      });
+      x.remove();
+    });
+    f.querySelectorAll('.is-invalid').forEach(function (x) { x.classList.remove('is-invalid'); x.removeAttribute('aria-invalid'); });
+  };
+  SL.fieldErrors = function (f, errors) {
+    Object.keys(errors).forEach(function (k) {
+      var inp = f.elements.namedItem(k); if (inp && !inp.tagName) inp = inp[0]; if (!inp) return;
+      inp.classList.add('is-invalid');
+      inp.setAttribute('aria-invalid', 'true');
+      var s = document.createElement('span'); s.className = 'sl-err'; s.id = 'sl-err-' + (++errorNo); s.textContent = errors[k];
+      (inp.closest('.sl-field') || inp.parentNode).appendChild(s);
+      inp.setAttribute('aria-describedby', ((inp.getAttribute('aria-describedby') || '') + ' ' + s.id).trim());
+    });
+    var invalid = f.querySelector('.is-invalid'); if (invalid) invalid.focus();
   };
 
+  /* ---------- toast ---------- */
+  /* SL.toast(message, bad, { label, run }): good ones stay 4 s, bad ones 8 s with a close button, one with an action 7 s. */
+  var toastTimer, signedOut = false, said = null;
+  function make(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; if (tag === 'button') n.type = 'button'; return n; }
+  SL.toast = function (msg, bad, opt) {
+    if (bad && /^(failed to fetch|load failed|networkerror when)/i.test(msg)) msg = navigator.onLine ? SL.noAnswer : SL.netError; // a script that calls fetch itself
+    if (bad && /^(unexpected (token|end)|json\.parse)/i.test(msg)) msg = SL.failed;
+    var el = document.getElementById('sl-toast');
+    if (!el || (signedOut && bad)) return; // the sign-in notice stays until the person is back
+    function off() { el.hidden = true; }
+    var ic = make('i', 'ic ' + (bad ? 'i-alert' : 'i-check')); ic.setAttribute('aria-hidden', 'true');
+    el.setAttribute('role', bad ? 'alert' : 'status');
+    el.replaceChildren(ic, make('span', 'sl-toast-t', String(msg || (bad ? 'Not saved. Try again.' : 'Done'))));
+    if (opt && opt.label && opt.run) { var go = make('button', 'sl-toast-a', opt.label); go.addEventListener('click', function () { off(); opt.run(); }); el.appendChild(go); }
+    if (bad) { var x = make('button', 'sl-toast-x'), xi = make('i', 'ic i-x'); xi.setAttribute('aria-hidden', 'true'); x.setAttribute('aria-label', 'Close'); x.appendChild(xi); x.addEventListener('click', off); el.appendChild(x); }
+    el.classList.toggle('bad', !!bad); el.hidden = false; said = bad || !msg ? null : { m: String(msg), t: Date.now() };
+    clearTimeout(toastTimer); toastTimer = setTimeout(off, bad ? 8000 : opt && opt.label ? 7000 : 4000);
+  };
+
+  /* ---------- working buttons, and messages that survive the next page ---------- */
+  var locks = [], leaving = false, flying = new Set();
+  function off() { leaving = true; setTimeout(freed, 15000); } // another script opened the next page
+  function lock(box, btn) {
+    [box, btn].forEach(function (n) { if (n) n.setAttribute('aria-busy', 'true'); });
+    if (btn) { btn.classList.add('loading'); if (box !== btn) btn.disabled = true; }
+    var l = function () {
+      [box, btn].forEach(function (n) { if (n) n.removeAttribute('aria-busy'); });
+      if (btn) { btn.classList.remove('loading'); if (box !== btn) btn.disabled = false; }
+      locks = locks.filter(function (x) { return x !== l; }); if (!locks.length) window.removeEventListener('beforeunload', off);
+    };
+    if (!locks.length) window.addEventListener('beforeunload', off);
+    locks.push(l); return l;
+  }
+  function freed() { leaving = false; locks.slice().forEach(function (l) { l(); }); }
+  function kept() {
+    var j = null; try { j = JSON.parse(sessionStorage.getItem('sl-toast')); sessionStorage.removeItem('sl-toast'); } catch (e) {}
+    if (j && j.m && Date.now() - j.t < 60000) SL.toast(j.m);
+  }
+  function keep(msg) { try { sessionStorage.setItem('sl-toast', JSON.stringify({ m: String(msg), t: Date.now() })); } catch (e) {} }
+  // a good message that was only just shown goes along to the page that replaces this one
+  window.addEventListener('pagehide', function () { if (said && Date.now() - said.t < 1200) keep(said.m); });
+  function leave(msg, go) {
+    leaving = true;
+    if (msg) keep(msg);
+    setTimeout(function () { freed(); kept(); }, 15000); // the next page never came
+    // what is still being sent goes out first, for a moment at most
+    if (!flying.size) return go();
+    Promise.race([Promise.allSettled(Array.from(flying)), new Promise(function (r) { setTimeout(r, 1200); })]).then(go);
+  }
+  /* The message shows on the page that comes next. Buttons stay locked until then. */
+  SL.reload = function (msg) { leave(msg, function () { location.reload(); }); };
+  SL.go = function (url, msg) {
+    leave(msg, function () {
+      var u = new URL(url, document.baseURI), here = u.origin + u.pathname + u.search === location.origin + location.pathname + location.search;
+      location.href = u.href; if (here && u.hash) location.reload(); // only the part after # differs: load it anyway
+    });
+  };
+  window.addEventListener('pageshow', function (e) { if (!e.persisted) return; freed(); document.querySelectorAll('button.loading').forEach(function (b) { b.disabled = false; b.classList.remove('loading'); b.removeAttribute('aria-busy'); }); });
+  kept();
+
+  /* ---------- questions: SL.ask(question, yes text, then, soft) resolves true or false ---------- */
+  var RED = /^(delete|remove|cancel|close|stop|switch off|refuse|forget|revoke|lock|take|leave)\b/i, pending = null, askSheet = null;
+  /* the second tap of a double tap on the answer must not press what was under the question */
+  var answeredAt = 0;
+  window.addEventListener('click', function (e) { if (e.isTrusted && e.detail && Date.now() - answeredAt < 450) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  /* buttons: [text, value, 'main' | 'bad' | 'ghost']. The answer is one value; false when the person closes it. */
+  function question(q, buttons, cross) {
+    if (pending) pending(false);
+    var old = document.getElementById('sl-toast'); if (old && !signedOut) old.hidden = true; // never over the buttons
+    q = String(q || ''); var cut = q.indexOf('?'), title = cut > 0 ? q.slice(0, cut + 1) : 'Are you sure?', text = cut > 0 ? q.slice(cut + 1).trim() : q;
+    var modal = document.querySelector('dialog:modal'), phone = document.body.classList.contains('mx-page') && SL.sheet && app && !modal;
+    return new Promise(function (resolve) {
+      var over = false, end;
+      function answer(v, after) { if (over) return; over = true; answeredAt = Date.now(); if (pending === answer) pending = null; end(v, function () { resolve(v); }); }
+      pending = answer;
+      function put(box, look) {
+        box.replaceChildren(); return buttons.map(function (b) { var n = make('button', look[b[2]], b[0]); n.addEventListener('click', function () { answer(b[1]); }); box.appendChild(n); return n; });
+      }
+      if (phone) {
+        if (!askSheet) {
+          if (!app.querySelector('.v2-scrim')) { var s = make('button', 'v2-scrim'); s.tabIndex = -1; s.setAttribute('data-sheet-close', ''); s.setAttribute('aria-label', 'Close'); app.append(s); }
+          askSheet = make('section', 'v2-sheet'); askSheet.id = 'sheet-na-ask'; askSheet.inert = true; askSheet.tabIndex = -1;
+          askSheet.setAttribute('role', 'alertdialog'); askSheet.setAttribute('aria-modal', 'true'); askSheet.setAttribute('aria-labelledby', 'na-ask-t'); askSheet.setAttribute('aria-describedby', 'na-ask-x');
+          var grab = make('div', 'mx-grab'), head = make('div', 'v2-shh'), body = make('div', 'v2-shb'), t = make('b'), p = make('p', 'na-askx');
+          grab.setAttribute('aria-hidden', 'true'); t.id = 'na-ask-t'; p.id = 'na-ask-x';
+          head.append(t); body.append(p, make('div', 'mx-btns')); askSheet.append(grab, head, body); app.append(askSheet);
+        }
+        askSheet.querySelector('#na-ask-t').textContent = title;
+        var px = askSheet.querySelector('#na-ask-x'); px.textContent = text; px.hidden = !text;
+        put(askSheet.querySelector('.mx-btns'), { main: 'mx-btn', bad: 'mx-btn bad', ghost: 'mx-btn sec' });
+        SL.sheet('na-ask', document.activeElement);
+        var gone = new MutationObserver(function () { if (!askSheet.classList.contains('on')) answer(false); });
+        gone.observe(askSheet, { attributes: true, attributeFilter: ['class'] });
+        end = function (v, done) {
+          gone.disconnect();
+          if (!askSheet.classList.contains('on')) return done();
+          // the sheet takes one step back in the history: wait for it, so what follows is not undone by it
+          var ran = false, once = function () { if (ran) return; ran = true; removeEventListener('popstate', once); done(); };
+          addEventListener('popstate', once); setTimeout(once, 300); SL.sheetClose();
+        };
+        return;
+      }
+      var back = document.activeElement, box = make('div', 'sl-dialog sl-ask'), m = make('div', 'sl-modal'), h = make('h2', 'sl-ct', title), tx = make('p', 'mut', text), row = make('div', 'row g8 wrap');
+      m.setAttribute('role', 'alertdialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'sl-ask-t'); m.setAttribute('aria-describedby', 'sl-ask-x'); m.tabIndex = -1;
+      h.id = 'sl-ask-t'; tx.id = 'sl-ask-x'; tx.hidden = !text;
+      var made = put(row, { main: 'sl-btn', bad: 'sl-btn danger', ghost: 'sl-btn ghost' });
+      if (cross) { var x = make('button', 'sl-ask-x'), xi = make('i', 'ic i-x'); xi.setAttribute('aria-hidden', 'true'); x.setAttribute('aria-label', 'Close'); x.appendChild(xi); x.addEventListener('click', function () { answer(false); }); m.appendChild(x); }
+      m.append(h, tx, row); box.appendChild(m);
+      function keys(e) {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); answer(false); }
+        else if (e.key === 'Tab') { e.stopImmediatePropagation(); trapFocus(e, m); }
+      }
+      window.addEventListener('keydown', keys, true);
+      box.addEventListener('click', function (e) { e.stopPropagation(); if (e.target === box) answer(false); });
+      var scroll = document.body.style.overflow; document.body.style.overflow = 'hidden';
+      end = function (v, done) { window.removeEventListener('keydown', keys, true); box.remove(); document.body.style.overflow = scroll; if (back && back.isConnected) back.focus(); done(); };
+      (modal || document.body).appendChild(box);
+      (buttons[0][2] === 'bad' ? made[made.length - 1] : made[0]).focus();
+    });
+  }
+  SL.ask = function (q, yes, then, soft) {
+    var bad = !soft && RED.test(String(q || '').trim());
+    return question(q, [[yes || 'Yes, go on', true, bad ? 'bad' : 'main'], [bad ? 'Keep it' : 'Not now', false, 'ghost']]).then(function (ok) { if (ok && then) then(); return ok; });
+  };
+  /* Two ways to go on, and a way out: SL.choose(question, [[text, value], [text, value]]) resolves to the value, or false. */
+  SL.choose = function (q, ways) { return question(q, ways.map(function (w, i) { return [w[0], w[1], i ? 'ghost' : 'main']; }), true); };
+
+  /* data-sl-confirm (and the older names) on a button, link or form: stop, ask, then press the same thing once more
+     without the question on it. Runs before every other listener. */
+  var ASK = ['data-sl-confirm', 'data-op-sure', 'data-rt-sure', 'data-pm-confirm', 'data-hr-confirm'];
+  function askOf(n) { for (var i = 0; i < ASK.length; i++) if (n.getAttribute(ASK[i])) return ASK[i]; return ''; }
+  function yesText(n, q) {
+    var t = n.getAttribute('data-sl-yes'); if (t) return t;
+    if (n.tagName !== 'FORM') {
+      var b = n.querySelector('b,strong');
+      t = (n.value && n.tagName === 'INPUT' ? n.value : n.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t.length > 28 && b) t = b.textContent.replace(/\s+/g, ' ').trim();
+      t = t || n.getAttribute('aria-label') || '';
+      if (t && t.length <= 28) return t;
+    }
+    var w = q.match(RED); return w ? w[0] : 'Yes, go on';
+  }
+  function askFirst(x, attr, sub) {
+    var q = x.getAttribute(attr), own = x.getAttribute('data-sl-yes') || !sub ? x : sub;
+    SL.ask(q, yesText(own, q), function () {
+      if (!x.isConnected) return;
+      x.removeAttribute(attr);
+      try { if (x.tagName !== 'FORM') x.click(); else if (x.requestSubmit) x.requestSubmit(sub && sub.isConnected ? sub : undefined); else x.submit(); }
+      finally { x.setAttribute(attr, q); }
+    }, x.hasAttribute('data-sl-soft'));
+  }
+  window.addEventListener('click', function (e) {
+    var x = e.target.closest && e.target.closest('[data-sl-confirm],[data-op-sure],[data-rt-sure],[data-pm-confirm],[data-hr-confirm]'), attr = x && x.tagName !== 'FORM' ? askOf(x) : '';
+    if (!attr) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (x.disabled || x.getAttribute('aria-disabled') === 'true' || x.getAttribute('aria-busy') === 'true') return;
+    askFirst(x, attr);
+  }, true);
+  window.addEventListener('submit', function (e) {
+    var f = e.target, attr = f.getAttribute ? askOf(f) : ''; if (!attr) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (f.getAttribute('aria-busy') !== 'true') askFirst(f, attr, e.submitter);
+  }, true);
+
   /* ---------- CSRF + fetch helpers ---------- */
+  SL.netError = 'No connection. Nothing was saved. Try again.';
+  SL.noAnswer = 'No answer from the server. Check the list before you try again.';
+  SL.failed = 'That did not work. Try again, or tell the office.';
+  /* A script that calls fetch itself also gets a lost connection in plain words, not the browser's "Failed to fetch". */
+  var ownFetch = window.fetch;
+  window.fetch = function (u, o) {
+    return ownFetch.call(window, u, o).catch(function (err) {
+      if (!(err instanceof TypeError) || !/fetch|load failed|network/i.test(err.message)) throw err;
+      throw new TypeError(o && /post/i.test(o.method || '') ? (navigator.onLine === false ? SL.netError : SL.noAnswer) : navigator.onLine === false ? 'No connection. Try again.' : 'No answer from the server. Try again.');
+    });
+  };
+  /* A lost connection in plain words. Nothing is sent again by itself: an answer that got lost may have been saved. */
+  function call(url, o, save) {
+    var off = navigator.onLine === false;
+    function lost(err) { throw err && err.name === 'AbortError' ? err : new TypeError(off ? (save ? SL.netError : 'No connection. Try again.') : save ? SL.noAnswer : 'No answer from the server. Try again.'); }
+    var p = fetch(url, o).then(function (r) { return r.text().then(function (t) { return { r: r, t: t }; }); }).catch(lost);
+    if (save) { flying.add(p); p.catch(function () {}).then(function () { flying.delete(p); }); }
+    return p;
+  }
   function csrf() {
     var m = document.querySelector('meta[name="csrf-token"]'), p = document.querySelector('meta[name="csrf-param"]');
     return { token: m ? m.content : '', param: p ? p.content : 'csrf_token' };
   }
+  /* The session ended while a page was open. The form stays as it is; the notice offers sign-in in a new tab. Back on
+     this page the new session's token is fetched and put in place, so the same form can be saved. */
+  SL.signedOut = function () {
+    var el = document.getElementById('sl-toast');
+    if (!el || signedOut) return;
+    signedOut = true;
+    clearTimeout(toastTimer);
+    var a = document.createElement('a');
+    a.href = 'login.php'; a.target = '_blank'; a.textContent = 'Sign in'; a.style.cssText = 'color:inherit;font-weight:600;text-decoration:underline';
+    var t = make('span', 'sl-toast-t', 'Your session ended. What you typed is still here. ');
+    t.appendChild(a); t.appendChild(document.createTextNode(' (opens a new tab), then come back and save.')); el.setAttribute('role', 'alert'); el.replaceChildren(t);
+    el.classList.add('bad'); el.hidden = false;
+  };
+  function newToken() {
+    var url = new URL('ajax/sl/session_token_ajax.php', document.baseURI);
+    return fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.token) return '';
+      var m = document.querySelector('meta[name="csrf-token"]'), u = document.querySelector('meta[name="sl-user"]');
+      if (u && u.content !== '0' && u.content !== String(j.user)) {
+        signedOut = false; SL.toast('You are signed in with another account. Load this page again.', true); signedOut = true;
+        return '';
+      }
+      var old = m ? m.content : '';
+      if (m) m.content = j.token;
+      document.querySelectorAll('input[type="hidden"]').forEach(function (i) { if (i.name === csrf().param || (old && i.value === old)) i.value = j.token; });
+      document.querySelectorAll('[data-csrf]').forEach(function (i) { i.setAttribute('data-csrf', j.token); });
+      if (signedOut) { signedOut = false; SL.toast('You are signed in again. You can save now.'); }
+      return j.token;
+    }).catch(function () { return ''; });
+  }
+  window.addEventListener('focus', function () { if (signedOut) newToken(); });
+  document.addEventListener('visibilitychange', function () { if (signedOut && !document.hidden) newToken(); });
   /* Legacy endpoints answer with Bootstrap alert HTML instead of JSON: read it as a result. */
   SL.fromHtml = function (html, httpOk) {
     var box = document.createElement('div'); box.innerHTML = html;
     var bad = !httpOk || !!box.querySelector('.alert-danger, .alert-warning, .error') || !box.querySelector('.alert-success, .success');
     var items = Array.prototype.map.call(box.querySelectorAll('li'), function (li) { return li.textContent.trim(); }).filter(Boolean);
     var text = items.length ? items.join(' · ') : box.textContent.replace(/\s+/g, ' ').trim();
-    if (!text) text = bad ? 'The server returned an unexpected response. Please try again.' : 'Saved';
+    if (!text) text = bad ? SL.failed : 'Saved';
     return { success: !bad, message: text.slice(0, 300) };
   };
-  SL.post = function (url, data) {
-    var c = csrf(), body;
-    if (data instanceof FormData) { body = data; body.append(c.param, c.token); }
-    else { body = new URLSearchParams(); Object.keys(data || {}).forEach(function (k) { body.append(k, data[k]); }); body.append(c.param, c.token); }
-    return fetch(url, { method: 'POST', body: body, headers: { 'X-CSRF-Token': c.token, 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
-      .then(function (r) {
-        if (r.redirected && /\/(login|auth-otp)\.php(?:[?#]|$)/.test(r.url)) throw new Error('Your session expired. Sign in again before saving.');
-        return r.text().then(function (t) {
-          var j; try { j = JSON.parse(t); } catch (e) { j = SL.fromHtml(t, r.ok); }
-          if (!j || typeof j !== 'object') j = { success: false, message: 'The server returned an unexpected response. Please try again.' };
-          if (!r.ok) { j.success = false; j.ok = false; j.status = 'error'; }
-          return j;
-        });
+  /* The server wants the person's own password before this change (helpers/security_controls.php sc_requirePassword):
+     ask for it once. Resolves true when it was right, false when they cancelled. */
+  SL.askPassword = function (message) {
+    return new Promise(function (resolve) {
+      var back = document.activeElement, box = document.createElement('div');
+      box.className = 'sl-dialog'; box.hidden = true;
+      box.innerHTML = '<form class="sl-modal" role="dialog" aria-modal="true" aria-labelledby="slpw-h" style="max-width:420px"><h2 id="slpw-h" class="sl-ct" style="margin:0">Confirm it is you</h2><p class="mut" style="margin:0"></p>'
+        + '<label class="sl-field"><span class="sl-lab">Current password</span><input class="sl-in" type="password" name="password" autocomplete="current-password" required></label><p class="sl-err" role="alert" style="margin:0" hidden></p>'
+        + '<div class="row g8 wrap"><button type="submit" class="sl-btn">Confirm</button><button type="button" class="sl-btn ghost">Cancel</button></div></form>';
+      var form = box.firstChild, input = form.elements.password, err = form.querySelector('.sl-err'), go = form.querySelector('[type=submit]'), over = false;
+      form.querySelector('p').textContent = message || 'Enter your current password to go on.';
+      function end(ok) { if (over) return; over = true; box.remove(); if (back && back.isConnected) back.focus(); resolve(ok); }
+      form.querySelector('[type=button]').addEventListener('click', function () { end(false); });
+      box.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); end(false); } });
+      form.addEventListener('submit', function (e) {
+        e.preventDefault(); go.disabled = true; err.hidden = true;
+        SL.post('ajax/sl/confirm_password_ajax.php', { password: input.value }).then(function (j) {
+          if (j.success === true) return end(true);
+          err.textContent = j.message || SL.failed; err.hidden = false; go.disabled = false; input.value = ''; input.focus();
+        }).catch(function (x) { err.textContent = x.message || SL.netError; err.hidden = false; go.disabled = false; });
       });
+      // Clicking outside hides a .sl-dialog (below): that is Cancel.
+      new MutationObserver(function () { if (box.hidden) end(false); }).observe(box, { attributes: true, attributeFilter: ['hidden'] });
+      document.body.appendChild(box); box.hidden = false; input.focus();
+    });
+  };
+  var saves = new Map();
+  SL.post = function (url, data, again) {
+    var c = csrf(), body;
+    if (data instanceof FormData) { body = data; body.set(c.param, c.token); }
+    else { body = new URLSearchParams(); Object.keys(data || {}).forEach(function (k) { body.append(k, data[k]); }); body.append(c.param, c.token); }
+    // the same save pressed again while the first one is still on its way: one request, one answer
+    var all = Array.from(body.entries()), key = again || all.some(function (x) { return typeof x[1] !== 'string'; }) ? '' : url + ' ' + JSON.stringify(all);
+    if (key && saves.has(key)) return saves.get(key);
+    var sent = call(url, { method: 'POST', body: body, headers: { 'X-CSRF-Token': c.token, 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' }, true)
+      .then(function (a) {
+        var r = a.r, t = a.t;
+        if (r.redirected && /\/(login|auth-otp)\.php(?:[?#]|$)/.test(r.url)) throw new Error('Your session expired. Sign in again before saving.');
+        var j; try { j = JSON.parse(t); } catch (e) { j = SL.fromHtml(t, r.ok); }
+        if (!j || typeof j !== 'object') j = { success: false, message: SL.failed };
+        if (!r.ok) { j.success = false; j.ok = false; j.status = 'error'; }
+        if (r.status === 401 && j.signin) SL.signedOut();
+        // The page is older than the session (signed in again in another tab): nothing was saved, send it once more.
+        if (r.status === 419 && !again) return newToken().then(function (t) { return t ? SL.post(url, data, true) : j; });
+        if (j.need_password && again !== 'pw') return SL.askPassword(j.message).then(function (ok) { return ok ? SL.post(url, data, 'pw') : { success: false, status: 'error', message: 'Not saved: your current password is needed for this change.' }; });
+        return j;
+      });
+    if (key) { saves.set(key, sent); sent.catch(function () {}).then(function () { saves.delete(key); }); }
+    return sent;
   };
   SL.get = function (url, params) {
     var u = new URL(url, location.href); Object.keys(params || {}).forEach(function (k) { u.searchParams.set(k, params[k]); });
-    return fetch(u, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' }).then(function (r) { return r.json(); });
+    return call(u, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' }).then(function (a) {
+      var j; try { j = JSON.parse(a.t); } catch (e) { throw new Error(SL.failed); }
+      if (a.r.status === 401 && j && j.signin) SL.signedOut();
+      return j;
+    });
   };
+
+  /* After sl:done: a listener may have opened the next page itself, or have set j.redirect. */
+  function next(j, ok, going, msg) {
+    if (leaving) return true;
+    if (!ok || !(going || j.redirect)) return false;
+    if (j.redirect) SL.go(j.redirect, msg); else SL.reload(msg);
+    return true;
+  }
+  /* The button opens again, but not while the next page is on its way (a listener may open it a moment later). */
+  function rest(going, free, ok) {
+    if (going) return;
+    if (!ok) return free();
+    setTimeout(function () { if (!leaving) free(); }, 800);
+  }
 
   /* ---------- forms: data-sl-form posts via fetch, shows result ---------- */
   document.addEventListener('submit', function (e) {
@@ -168,57 +451,40 @@
     if (!f.matches('form[data-sl-form]')) return;
     e.preventDefault();
     if (f.getAttribute('aria-busy') === 'true') return;
-    f.setAttribute('aria-busy', 'true');
-    var btn = e.submitter || f.querySelector('[type="submit"]');
-    if (btn) { btn.classList.add('loading'); btn.disabled = true; }
-    f.querySelectorAll('.sl-err').forEach(function (x) { x.remove(); });
-    f.querySelectorAll('.is-invalid').forEach(function (x) { x.classList.remove('is-invalid'); x.removeAttribute('aria-invalid'); });
-    SL.post(f.getAttribute('action') || location.href, new FormData(f)).then(function (j) {
+    var btn = e.submitter || f.querySelector('[type="submit"]'), going = false, went = false, free = null;
+    SL.clearFieldErrors(f);
+    var data = new FormData(f); // read before the button is locked
+    free = lock(f, btn);
+    SL.post(f.getAttribute('action') || location.href, data).then(function (j) {
       var ok = j.success === true || j.status === 'success';
-      var msg = j.message || (ok ? 'Saved' : 'Something went wrong');
+      var msg = j.message || (ok ? (btn && btn.getAttribute('data-sl-done')) || f.getAttribute('data-sl-done') || 'Saved' : 'Not saved. Try again.');
+      went = ok; going = ok && !!(j.redirect || f.hasAttribute('data-sl-reload'));
       if (j.errors && typeof j.errors === 'object') {
-        Object.keys(j.errors).forEach(function (k) {
-          var inp = f.elements.namedItem(k); if (inp && !inp.tagName) inp = inp[0]; if (!inp) return;
-          inp.classList.add('is-invalid');
-          inp.setAttribute('aria-invalid', 'true');
-          var s = document.createElement('span'); s.className = 'sl-err'; s.textContent = j.errors[k];
-          (inp.closest('.sl-field') || inp.parentNode).appendChild(s);
-        });
-        var invalid = f.querySelector('.is-invalid'); if (invalid) invalid.focus();
+        SL.fieldErrors(f, j.errors);
       }
-      SL.toast(msg, !ok);
-      if (ok && j.redirect) setTimeout(function () { location.href = j.redirect; }, 300);
-      else if (ok && f.hasAttribute('data-sl-reload')) setTimeout(function () { location.reload(); }, 300);
+      if (!going) SL.toast(msg, !ok);
       f.dispatchEvent(new CustomEvent('sl:done', { detail: j, bubbles: true }));
-    }).catch(function (err) { SL.toast(err.message || 'Network error. Please try again.', true); })
-      .finally(function () { f.removeAttribute('aria-busy'); if (btn) { btn.classList.remove('loading'); btn.disabled = false; } });
+      going = next(j, ok, going, msg);
+    }).catch(function (err) { SL.toast(err.message || SL.netError, true); })
+      .finally(function () { rest(going, free, went); });
   });
 
-  /* ---------- data-sl-action: one-click POST actions (with optional confirm) ---------- */
+  /* ---------- data-sl-action: one-click POST actions ---------- */
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-sl-action]');
     if (!a) return;
     e.preventDefault();
     if (a.getAttribute('aria-busy') === 'true' || a.disabled || a.getAttribute('aria-disabled') === 'true') return;
-    var msg = a.getAttribute('data-sl-confirm');
-    if (msg && !confirm(msg)) return;
-    var data = {};
+    var data = {}, going = false, went = false, free = lock(a, a);
     Array.prototype.forEach.call(a.attributes, function (at) { if (at.name.indexOf('data-p-') === 0) data[at.name.slice(7)] = at.value; });
-    a.classList.add('loading');
-    a.setAttribute('aria-busy', 'true');
     SL.post(a.getAttribute('data-sl-action'), data).then(function (j) {
       var ok = j.success === true || j.status === 'success';
-      SL.toast(j.message || (ok ? 'Done' : 'Failed'), !ok);
-      if (ok && (a.hasAttribute('data-sl-reload') || j.reload)) setTimeout(function () { location.reload(); }, 300);
-      if (ok && j.redirect) location.href = j.redirect;
+      var msg = j.message || (ok ? a.getAttribute('data-sl-done') || 'Done' : 'Not saved. Try again.');
+      went = ok; going = ok && !!(j.redirect || j.reload || a.hasAttribute('data-sl-reload'));
+      if (!going) SL.toast(msg, !ok);
       a.dispatchEvent(new CustomEvent('sl:done', { detail: j, bubbles: true }));
-    }).catch(function (err) { SL.toast(err.message || 'Network error', true); }).finally(function () { a.classList.remove('loading'); a.removeAttribute('aria-busy'); });
-  });
-
-  /* ---------- confirm on plain links/forms ---------- */
-  document.addEventListener('click', function (e) {
-    var a = e.target.closest('a[data-sl-confirm]:not([data-sl-action])');
-    if (a && !confirm(a.getAttribute('data-sl-confirm'))) e.preventDefault();
+      going = next(j, ok, going, msg);
+    }).catch(function (err) { SL.toast(err.message || SL.netError, true); }).finally(function () { rest(going, free, went); });
   });
 
   /* ---------- dialogs ---------- */
@@ -234,7 +500,11 @@
         dialogFocus.set(dialog, document.activeElement);
         var first = focusable(modal)[0]; (first || modal).focus();
       } else {
-        var previous = dialogFocus.get(dialog); if (previous && previous.isConnected) previous.focus();
+        var previous = dialogFocus.get(dialog);
+        // the menu it was opened from may have closed meanwhile: then back to the button of that menu
+        var menu = previous && previous.closest && previous.closest('details:not([open])');
+        if (menu) previous = menu.querySelector('summary') || previous;
+        if (previous && previous.isConnected) previous.focus();
       }
       document.body.style.overflow = document.querySelector('.sl-dialog:not([hidden])') || (nav && mobile.matches && nav.checked) ? 'hidden' : '';
     }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
@@ -316,7 +586,7 @@
       sw.setAttribute('aria-busy', 'true');
       function rollback(msg) { sw.classList.toggle('on', !on); sw.setAttribute('aria-checked', String(!on)); if (inp) inp.value = on ? '0' : '1'; SL.toast(msg || 'Not saved', true); }
       SL.post(sw.getAttribute('data-sl-save'), data).then(function (j) { var ok = j.success === true || j.status === 'success'; if (!ok) rollback(j.message); else if (j.message) SL.toast(j.message); })
-        .catch(function (err) { rollback(err.message || 'Network error. Please try again.'); }).finally(function () { sw.removeAttribute('aria-busy'); });
+        .catch(function (err) { rollback(err.message || SL.netError); }).finally(function () { sw.removeAttribute('aria-busy'); });
     }
   });
   document.querySelectorAll('.sl-toggle[role="switch"]').forEach(function (sw) { if (sw.hasAttribute('data-static')) { sw.setAttribute('aria-disabled', 'true'); sw.tabIndex = -1; } else if (!sw.hasAttribute('tabindex')) sw.tabIndex = 0; });
@@ -327,7 +597,8 @@
     var c = e.target.closest('[data-sl-copy]');
     if (!c) return; e.preventDefault();
     if (!navigator.clipboard) { SL.toast('Clipboard access is unavailable in this browser.', true); return; }
-    navigator.clipboard.writeText(c.getAttribute('data-sl-copy')).then(function () { SL.toast('Copied'); }).catch(function () { SL.toast('Could not copy. Please select and copy the text.', true); });
+    var v = c.getAttribute('data-sl-copy');
+    navigator.clipboard.writeText(v).then(function () { SL.toast(v && v.length <= 30 ? 'Copied ' + v : 'Copied'); }).catch(function () { SL.toast('Could not copy. Please select and copy the text.', true); });
   });
 
   /* ---------- table sort ---------- */

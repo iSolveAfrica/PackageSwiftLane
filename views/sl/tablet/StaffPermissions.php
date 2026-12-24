@@ -41,7 +41,7 @@ else: foreach ($d['roles'] as $r) echo mg_row($r['wild'] ? 'shield' : ($r['id'] 
     $may = $one && $canUser && $one['id'] !== (int) $_SESSION['userid']; ?>
 <section class="pn clip mg-sp mg-pm" aria-label="Exceptions"<?= $one && $d['hasOvr'] ? ' data-pmx="user" data-id="' . (int) $one['id'] . '" data-ep="' . $ep . '"' : '' ?>>
 <?php if (!$one): echo mg_none('lock', 'You cannot manage this person', 'Their role is not below your own.', '<a class="tbtn" href="' . h($self(['tab' => 'members'])) . '">People with a role</a>');
-elseif (!$d['hasOvr']): echo mg_none('user', 'Exceptions are not available yet', 'The database upgrade for them has not been run.');
+elseif (!$d['hasOvr']): echo mg_none('user', 'Exceptions are not available yet', sl_notSetUp());
 else: ?>
 <div class="mg-h"><?= mg_up() ?><span class="av lg" aria-hidden="true"><?= h($one['ini']) ?></span><div><h2><?= h($one['name']) ?></h2><small><?= h('Exceptions for this person only · ' . $one['role'] . ($d['userDepts'] ? ' · ' . implode(', ', $d['userDepts']) : '')) ?></small></div><a class="tbtn" href="staff_profile.php?user=<?= (int) $one['id'] ?>">Profile</a></div>
 <div class="mg-body mx-body"><div data-pm-list class="mg-pane"><?= ($may ? '' : $lock('You can look, not change.')) . $find ?><div class="mg-grps"><?php $list('user', $d['userState'], $d['userBase'], $may); ?></div></div><?php $review(explode(' ', $one['name'])[0], 'The change works on the next page this person opens. They stay signed in.'); ?></div>

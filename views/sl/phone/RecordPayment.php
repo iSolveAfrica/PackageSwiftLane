@@ -23,6 +23,7 @@ $pay = fn(float $n) => $sym . number_format($n, 2);
 </main>
 <?php else: ?>
 <form data-sl-form action="ajax/sl/record_payment_ajax.php" method="post" id="rp-form" class="sp-form">
+<input type="hidden" name="once" value="<?= h(cdp_onceToken()) ?>">
 <main class="mx-body">
 <input type="hidden" name="type" value="<?= h($d['type']) ?>"><input type="hidden" name="customer_id" value="<?= (int) $cur->id ?>">
 <section class="mx-card mx-form">
@@ -47,7 +48,7 @@ $pay = fn(float $n) => $sym . number_format($n, 2);
   <label class="mx-f"><small>Note</small><input class="mx-in" name="note" maxlength="190" placeholder="optional"></label>
 </section>
 <section class="mx-card mx-tgs">
-  <div class="mx-tg"><span class="mx-rm"><b>Send receipt on WhatsApp / e-mail</b><?php if (!$d['hasWhatsapp']): ?><small>No phone number on file</small><?php endif; ?></span><button type="button" class="mx-sw<?= $d['hasWhatsapp'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $d['hasWhatsapp'] ? 'true' : 'false' ?>" aria-label="Send receipt on WhatsApp or e-mail" data-input="#rp-notify"></button><input type="hidden" name="notify" id="rp-notify" value="<?= $d['hasWhatsapp'] ? '1' : '0' ?>"></div>
+  <div class="mx-tg"><span class="mx-rm"><b>Send receipt on WhatsApp / email</b><?php if (!$d['hasWhatsapp']): ?><small>No phone number on file</small><?php endif; ?></span><button type="button" class="mx-sw<?= $d['hasWhatsapp'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $d['hasWhatsapp'] ? 'true' : 'false' ?>" aria-label="Send receipt on WhatsApp or email" data-input="#rp-notify"></button><input type="hidden" name="notify" id="rp-notify" value="<?= $d['hasWhatsapp'] ? '1' : '0' ?>"></div>
 <?php if ($d['held']): ?>
   <div class="mx-tg"><span class="mx-rm"><b>Release held parcels</b><small><?= (int) $d['held'] ?> parcel<?= $d['held'] > 1 ? 's' : '' ?> on hold for this customer</small></span><button type="button" class="mx-sw on" role="switch" aria-checked="true" aria-label="Release held parcels" data-input="#rp-release"></button><input type="hidden" name="release" id="rp-release" value="1"></div>
 <?php endif; ?>

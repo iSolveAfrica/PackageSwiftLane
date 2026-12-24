@@ -167,6 +167,20 @@ if (!function_exists('cdp_processPickupAging')) {
      */
     function cdp_processPickupAging()
     {
+        // Cron and an open page can start it together: only one runs, the other does nothing.
+        require_once __DIR__ . '/money_guard.php';
+        if (!cdp_lockTake('pickup_aging', 0)) {
+            return ['discovered' => 0, 'not_picked' => 0, 'auction' => 0, 'dropped' => 0, 'pending' => 0];
+        }
+        try {
+            return cdp_processPickupAgingRun();
+        } finally {
+            cdp_lockDrop('pickup_aging');
+        }
+    }
+
+    function cdp_processPickupAgingRun()
+    {
         $db = new Conexion;
         $auctionId = cdp_pickupAgingAuctionId();
         $summary = ['discovered' => 0, 'not_picked' => 0, 'auction' => 0, 'dropped' => 0, 'pending' => 0];

@@ -44,13 +44,13 @@ function sl_cmReceiptData(int $uid, string $ref, $core): ?array
         }
         $lines = [];
         if ((float) $o->total_weight > 0) $lines[] = ['Original weight', number_format((float) $o->total_weight, 1) . ' ' . ($core->weight_p ?? 'kg')];
-        if ((float) $o->sub_total != 0) $lines[] = ['Freight', sl_money($o->sub_total)];
+        if ((float) $o->sub_total != 0) $lines[] = ['Freight', sl_moneyDue($o->sub_total)];
         foreach ([['total_tax_insurance', 'Insurance'], ['total_tax_custom_tariffis', 'Customs tariff'], ['total_tax', 'Tax'], ['total_declared_value', 'Declared value fee'], ['total_fixed_value', 'Handling'], ['total_reexp', 'Re-shipping']] as [$col, $lab]) {
-            if ((float) ($o->$col ?? 0) != 0) $lines[] = [$lab, sl_money($o->$col)];
+            if ((float) ($o->$col ?? 0) != 0) $lines[] = [$lab, sl_moneyDue($o->$col)];
         }
-        if ((float) ($o->total_tax_discount ?? 0) != 0) $lines[] = ['Discount', '−' . sl_money($o->total_tax_discount)];
+        if ((float) ($o->total_tax_discount ?? 0) != 0) $lines[] = ['Discount', '−' . sl_moneyDue($o->total_tax_discount)];
         $r['charges'] = $lines;
-        $r['total'] = sl_money($o->total_order);
+        $r['total'] = sl_moneyDue($o->total_order);
         $r['totalRaw'] = (float) $o->total_order;
         $r['detailHref'] = sl_route('ShipmentDetail', ['id' => $id]);
         if ($paid) {
@@ -59,7 +59,7 @@ function sl_cmReceiptData(int $uid, string $ref, $core): ?array
             $gw = sl_row('SELECT gateway, type_transaccition_courier, payment_transaction, date_payment FROM cdb_payments_gateway WHERE order_track = :t AND order_track_customer_id = :u ORDER BY id DESC', [':t' => $r['no'], ':u' => $uid]);
             if ($pay) {
                 $r['payment'] = ['Method' => ucfirst((string) ($pay->gateway_channel ?: $pay->mode)), 'Reference' => (string) ($pay->reference ?: 'FS-' . $pay->id), 'Paid on' => sl_date($pay->gateway_paid_at ?: $pay->recorded_at, 'j M Y · H:i'), 'Received by' => $pay->mode === 'cash' ? 'At the office' : 'Online'];
-                if ((float) $pay->exchange_rate > 0) $r['rateNote'] = 'USD 1 = GHS ' . number_format((float) $pay->exchange_rate, 2) . ' on the payment date';
+                if ((float) $pay->exchange_rate > 0) $r['rateNote'] = '$1 = GH₵' . number_format((float) $pay->exchange_rate, 2) . ' on the payment date';
             } elseif ($gw) {
                 $r['payment'] = ['Method' => ucfirst((string) $gw->gateway), 'Reference' => (string) $gw->payment_transaction, 'Paid on' => sl_date($gw->date_payment, 'j M Y · H:i'), 'Received by' => 'Online'];
             } elseif ($chg) {
@@ -101,7 +101,7 @@ function sl_cmReceiptData(int $uid, string $ref, $core): ?array
     $r['charges'] = $lines;
     $r['total'] = sl_cmGhs($r['paid'] ? $net : $bal);
     $r['totalRaw'] = $r['paid'] ? $net : $bal;
-    if ((float) $b->exchange_rate > 0) $r['rateNote'] = 'USD 1 = GHS ' . number_format((float) $b->exchange_rate, 2) . ' on the invoice date';
+    if ((float) $b->exchange_rate > 0) $r['rateNote'] = '$1 = GH₵' . number_format((float) $b->exchange_rate, 2) . ' on the invoice date';
     $r['detailHref'] = sl_route('ConsolidationDetail', ['id' => $id]);
     if ($r['paid'] && $pay) {
         $r['payment'] = ['Method' => ucfirst((string) ($pay->gateway_channel ?: $pay->mode)), 'Reference' => (string) ($pay->reference ?: 'FS-' . $pay->id), 'Paid on' => sl_date($pay->gateway_paid_at ?: $pay->recorded_at, 'j M Y · H:i'), 'Received by' => $pay->mode === 'cash' ? 'At the office' : 'Online'];

@@ -44,9 +44,8 @@ function sl_phoneAccOverview(SwiftAccounting $s, array $dash, string $from, stri
         $bars[] = ['l' => date('M', strtotime($t['month'] . '-01')), 'h' => max(4, (int) round(abs($p) / $max * 100)), 'c' => $p < 0 ? 'bad' : '', 'n' => $p, 'm' => $t['month']];
     }
     $spark = function (string $k) use ($trend): array {
-        $vals = array_map(fn($t) => (int) $t[$k], array_slice($trend, -12));
-        $m = max(1, ...array_merge([0], array_map('abs', $vals)));
-        return array_map(fn($v) => ['c' => '', 'h' => 'height:' . max(8, (int) round(abs($v) / $m * 100)) . '%'], $vals);
+        require_once CDP_ROOT . '/helpers/sl_phone.php';
+        return array_map(fn($x) => ['c' => $x[1], 'h' => '--v:' . $x[0]], sl_sparkCells(array_map(fn($t) => abs((int) $t[$k]), $trend)));
     };
     $banks = [];
     foreach ((array) $dash['banks'] as $b) {

@@ -1,5 +1,6 @@
 <?php
 /** Dashboard chart permission, scope and date-bucket checks without a database. */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require dirname(__DIR__) . '/views/sl/data/overview_charts.php';
 
 $queries = [];

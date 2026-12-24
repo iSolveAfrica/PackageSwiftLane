@@ -36,6 +36,11 @@ $permissions = $user->cdp_getUserPermissions();
 
 // Verifica si estamos autenticados
 if ($user->cdp_loginCheck() == true) {
+    require_once __DIR__ . "/helpers/sl_mobile.php";
+    sl_appRoute();
+    // A forced or expired password is changed before any home page opens, for every role.
+    require_once __DIR__ . "/helpers/sl_auth.php";
+    sl_passwordRotationGuard();
     // Route to a dashboard by the role's dashboard_type flag (not a hardcoded
     // userlevel switch) so new department roles land somewhere sensible:
     //   'admin'  -> full admin dashboard   'client' -> customer dashboard

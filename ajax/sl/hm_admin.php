@@ -76,6 +76,8 @@ switch ($a) {
     case 'session':
         $s = hm_one("$sel WHERE s.id = :id", [':id' => (int) ($_GET['id'] ?? 0)]);
         if (!$s) $reply(['ok' => false, 'error' => 'That visit is not on record (visits are kept ' . HM_RETENTION_DAYS . ' days).'], 404);
+        // a visit still going on is recorded while it is watched, also outside the recorded share (hm_collect.php tells the tab)
+        if ($s->ended_at === null && (string) $s->last_seen_at >= $liveCut) hm_exec('UPDATE cdb_hm_sessions SET watch_at = :t WHERE id = :i', [':t' => hm_now(), ':i' => (int) $s->id]);
         $pvs = array_map(fn($p) => ['id' => (int) $p->id, 'url' => (string) $p->url, 'path' => (string) $p->path, 'title' => (string) $p->title, 'vw' => (int) $p->vw, 'vh' => (int) $p->vh, 'dh' => (int) $p->dh, 'device' => (string) $p->device,
             'started' => $z($p->started_at), 'last' => $z($p->last_at), 'ended' => $z($p->ended_at), 'active_ms' => (int) $p->active_ms, 'idle_ms' => (int) $p->idle_ms, 'hidden_ms' => (int) $p->hidden_ms,
             'scroll' => (int) $p->scroll_pct, 'clicks' => (int) $p->clicks, 'rec' => (int) $p->rec_seq, 'rec_kb' => (int) round($p->rec_bytes / 1024)],

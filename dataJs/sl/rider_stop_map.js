@@ -18,7 +18,7 @@
         if (a.getAttribute('aria-busy') === 'true') return;
         a.setAttribute('aria-busy', 'true');
         SL.post('ajax/sl/rider_route_ajax.php', { op: 'arrive', route_id: a.dataset.route, stop_id: a.dataset.stop }).then(function (j) { if (SL.toast) SL.toast(j.message || (j.success ? 'Arrived' : 'Arrival was not saved'), !j.success); })
-          .catch(function () { if (SL.toast) SL.toast('No connection. Arrival was not saved.', true); })
+          .catch(function (e) { if (SL.toast) SL.toast((e && e.message) || SL.netError, true); })
           .finally(function () { a.removeAttribute('aria-busy'); setTimeout(function () { location.href = a.href; }, 500); });
       });
     });

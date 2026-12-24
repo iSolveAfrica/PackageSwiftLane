@@ -105,7 +105,7 @@ if ($edit) sl_phoneSheet('r3-adel', 'Delete this address?', '<div class="v2-shb"
 <?= sl_gSec('Recipient') ?>
 <section class="mx-card mx-form">
 <div class="mx-two"><?= $in('First name', 'fname', $edit ? $plain($r->fname) : '', 'text', 'autocapitalize="words"') ?><?= $in('Last name', 'lname', $edit ? $plain($r->lname) : '', 'text', 'autocapitalize="words"') ?></div>
-<?= $in('E-mail', 'email', $edit ? $plain($r->email) : '', 'email', 'inputmode="email" autocapitalize="none" spellcheck="false"', 'Must not belong to another recipient') ?>
+<?= $in('Email', 'email', $edit ? $plain($r->email) : '', 'email', 'inputmode="email" autocapitalize="none" spellcheck="false"', 'Must not belong to another recipient') ?>
 <?= $in('Phone', 'phone_custom', $edit ? $plain($r->phone) : '', 'tel', 'inputmode="tel" placeholder="+233 20 000 0000"') ?>
 </section>
 <?= sl_gSec('Addresses') ?>

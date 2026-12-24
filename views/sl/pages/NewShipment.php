@@ -117,7 +117,7 @@ $unit = h($d['rates']['weight']);
         <div class="col g12 ns-party ns-sender">
           <div class="col g8" data-ns-search>
             <label class="sl-field"><span class="sl-lab">Find the sender</span>
-              <span class="ns-find"><span class="sl-search grow"><i class="ic ic-sm i-lock" aria-hidden="true"></i><input aria-label="Locker ID, name, phone or e-mail" data-ns-find placeholder="Start typing a name, locker ID or phone" value="<?= h($pa['locker'] ?? '') ?>" autocomplete="off"></span><button type="button" class="sl-btn ghost" data-ns-findbtn>Search</button></span>
+              <span class="ns-find"><span class="sl-search grow"><i class="ic ic-sm i-lock" aria-hidden="true"></i><input aria-label="Locker ID, name, phone or email" data-ns-find placeholder="Start typing a name, locker ID or phone" value="<?= h($pa['locker'] ?? '') ?>" autocomplete="off"></span><button type="button" class="sl-btn ghost" data-ns-findbtn>Search</button></span>
             </label>
             <div class="ns-results col" data-ns-results hidden></div>
           </div>

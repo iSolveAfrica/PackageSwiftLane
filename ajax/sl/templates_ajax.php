@@ -63,7 +63,7 @@ switch ($op) {
         sl_json(['success' => (bool) $ok, 'message' => $ok ? 'Template saved' : 'Could not save']);
         break;
     case 'add':
-        if ($kind !== 'whatsapp') sl_json(['success' => false, 'message' => 'Only WhatsApp templates can be added; SMS and e-mail templates are fixed system messages'], 422);
+        if ($kind !== 'whatsapp') sl_json(['success' => false, 'message' => 'Only WhatsApp templates can be added; SMS and email templates are fixed system messages'], 422);
         $ok = addTemplatesWhatsaApp(['title' => $name, 'description' => $subject !== '' ? $subject : $name, 'body' => $body]);
         $nid = (int) sl_scalar('SELECT MAX(id) FROM whatsapp_templates');
         if ($ok) $log('add', "added WhatsApp template \"$name\"", $nid, $name);

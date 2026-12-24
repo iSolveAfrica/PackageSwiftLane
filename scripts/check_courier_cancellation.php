@@ -4,6 +4,7 @@
  * loader, session, database connection, notifications or records are used.
  * Run: php scripts/check_courier_cancellation.php
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 error_reporting(E_ALL);
 set_error_handler(function ($severity, $message, $file, $line) {
     throw new ErrorException($message, 0, $severity, $file, $line);

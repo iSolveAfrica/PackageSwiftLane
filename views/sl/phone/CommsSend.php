@@ -1,6 +1,6 @@
 <?php
 /**
- * M-Compose for comms_send.php (compose_message.php opens it too): one message by WhatsApp, SMS or e-mail to people you
+ * M-Compose for comms_send.php (compose_message.php opens it too): one message by WhatsApp, SMS or email to people you
  * pick, typed addresses, or a group. Posts to ajax/comms/send_ajax.php like the web page: action reach | preview_person |
  * search | send | test for people, campaign_submit for a group (needs the campaign permission, may need an approval).
  */
@@ -44,7 +44,7 @@ $tags = array_slice(array_keys((array) ($d['tags'] ?? [])), 0, 12);
 <div class="mx-chips" data-ns-chips></div>
 <label class="mx-f"><small>Find a customer</small><input class="mx-in" type="search" data-ns-q autocomplete="off" placeholder="Name, phone or locker"></label>
 <div class="pm-sug" data-ns-sug></div>
-<label class="mx-f"><small>Or type e-mails or phone numbers</small><input class="mx-in" name="list" autocomplete="off" value="<?= h($d['list'] ?? '') ?>" placeholder="With a comma between them"></label>
+<label class="mx-f"><small>Or type emails or phone numbers</small><input class="mx-in" name="list" autocomplete="off" value="<?= h($d['list'] ?? '') ?>" placeholder="With a comma between them"></label>
 </div>
 <?php if ($camp): ?><label class="mx-f" data-ns-name hidden><small>Name of this campaign</small><input class="mx-in" name="name" maxlength="160" placeholder="Only your team sees it"></label><?php endif; ?>
 <?php if ($start): ?><label class="mx-f"><small>Template</small><span class="pm-sel"><select class="mx-in" data-ns-start aria-label="Start from an earlier campaign"><option value="">Write my own</option><?php foreach ($start as $i => $x): ?><option value="<?= $i ?>"><?= h($x['name']) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label><?php endif; ?>
@@ -55,10 +55,19 @@ $tags = array_slice(array_keys((array) ($d['tags'] ?? [])), 0, 12);
 <section class="mx-card pm-wa"><div class="mx-msg"><p data-ns-pv>Your message shows here.</p><small data-ns-for>Preview</small></div></section>
 <section class="mx-card mx-kv"><div><span><i class="ic ic-sm i-users" aria-hidden="true"></i>Gets it</span><b data-ns-reach>Nobody yet</b></div><?php if (!empty($d['rates']['available'])): ?><div class="fin"><span><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Cost</span><b data-ns-cost><?= h($d['rates']['currency']) ?> 0.00</b></div><?php endif; ?><div><span><i class="ic ic-sm i-clock" aria-hidden="true"></i>Send</span><b data-ns-when>Now</b></div></section>
 <p class="mx-note" data-ns-skip hidden></p>
-<div class="mx-btns"><button class="mx-btn" type="submit" data-ns-go>Send</button><button class="mx-btn sec" type="button" data-sheet="ns-when" aria-haspopup="dialog">Schedule</button></div>
+<div class="mx-btns"><button class="mx-btn" type="submit" data-ns-go disabled>Send</button><button class="mx-btn sec" type="button" data-sheet="ns-when" aria-haspopup="dialog">Schedule</button></div>
 <button class="mx-btn sec" type="button" data-ns-test>Send me a test</button>
 </form>
 <?php sl_phoneSheet('ns-when', 'When to send it', '<div class="v2-shb"><label class="mx-f"><small>Date and time</small><input class="na-sel" type="datetime-local" id="ns-at" min="' . h(date('Y-m-d\TH:i')) . '"></label><div class="mx-btns"><button type="button" class="mx-btn" id="ns-later">Use this time</button><button type="button" class="mx-btn sec" id="ns-now">Send it now instead</button></div></div>'); ?>
+<script>
+/* The button says how many people get it and stays off while nobody is chosen (na_send.js writes the number). */
+(function () {
+  var go = document.querySelector('[data-ns-go]'), reach = document.querySelector('[data-ns-reach]'), wait = false;
+  function sync() { var none = !reach || /^(nobody|0\b)/i.test(reach.textContent.trim()); if (none) { go.disabled = true; wait = true; } else if (wait) { go.disabled = false; wait = false; } }
+  if (reach) new MutationObserver(sync).observe(reach, { childList: true, characterData: true, subtree: true });
+  sync();
+})();
+</script>
 <script type="application/json" id="na-send-data"><?= json_encode(['pre' => $d['pre'], 'health' => array_map(fn($x) => ['ok' => (bool) $x['ok'], 'state' => (string) $x['state']], (array) $d['health']), 'rates' => $d['rates'], 'why' => $d['reasons'], 'start' => $start, 'outbox' => $d['outboxUrl'], 'campaign' => sl_route('Campaigns'), 'max' => (int) $d['directMax']], JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <?php endif; ?>
 </main>

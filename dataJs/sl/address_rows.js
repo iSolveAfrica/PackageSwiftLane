@@ -53,12 +53,13 @@
     var r = rm.closest('[data-addr-row]'), l = rm.closest('[data-addr-list]');
     var url = rm.getAttribute('data-addr-delete');
     if (!url) { r.remove(); count(l); return; }
-    if (!confirm('Delete this saved address? This cannot be undone.')) return;
-    SL.post(url, { id: rm.getAttribute('data-id') }).then(function (j) {
-      var ok = j.success === true || j.status === 'success';
-      var msg = j.message || (j.messages && j.messages.join ? j.messages.join(' ') : '') || (j.errors ? Object.keys(j.errors).map(function (k) { return j.errors[k]; }).join(' ') : '');
-      SL.toast(msg || (ok ? 'Address deleted' : 'Could not delete the address'), !ok);
-      if (ok) { r.remove(); count(l); }
-    }).catch(function () { SL.toast('Network error', true); });
+    SL.ask('Delete this saved address? This cannot be undone.', 'Delete').then(function (yes) { if (!yes) return;
+      SL.post(url, { id: rm.getAttribute('data-id') }).then(function (j) {
+        var ok = j.success === true || j.status === 'success';
+        var msg = j.message || (j.messages && j.messages.join ? j.messages.join(' ') : '') || (j.errors ? Object.keys(j.errors).map(function (k) { return j.errors[k]; }).join(' ') : '');
+        SL.toast(msg || (ok ? 'Address deleted' : 'Could not delete the address'), !ok);
+        if (ok) { r.remove(); count(l); }
+      }).catch(function (err) { SL.toast((err && err.message) || SL.netError, true); });
+    });
   });
 })();

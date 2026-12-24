@@ -8,7 +8,7 @@ function sl_rcScope(): string
     if (sl_userIs('client')) return ' AND r.sender_id = ' . (int) $_SESSION['userid'];
     if (function_exists('cdp_getAgencyContext')) {
         $ctx = cdp_getAgencyContext();
-        if (!empty($ctx['is_restricted']) && $ctx['agency_id'] !== null) return ' AND (r.agency_id = ' . (int) $ctx['agency_id'] . ' OR u.agency_id = ' . (int) $ctx['agency_id'] . ')';
+        if (!empty($ctx['is_restricted'])) { $a = (int) ($ctx['agency_id'] ?: -1); return " AND (r.agency_id = $a OR u.agency_id = $a)"; }
     }
     return '';
 }
@@ -19,7 +19,7 @@ function sl_recipientsData($user, $core): array
     $q = trim((string) ($_GET['q'] ?? ''));
     $country = (int) ($_GET['country'] ?? 0);
     $owner = $client ? 0 : (int) ($_GET['owner'] ?? 0);
-    $page = max(1, (int) ($_GET['page'] ?? 1)); $per = 25;
+    [$page, $per] = sl_listPage(max(1, (int) ($_GET['page'] ?? 1)), 25);
     $w = '1=1' . sl_rcScope(); $b = [];
     if ($q !== '') { $w .= " AND (CONCAT(r.fname,' ',r.lname) LIKE :q OR r.phone LIKE :q OR r.email LIKE :q OR CONCAT(u.fname,' ',u.lname) LIKE :q OR EXISTS (SELECT 1 FROM cdb_recipients_addresses a WHERE a.recipient_id = r.id AND a.address LIKE :q))"; $b[':q'] = "%$q%"; }
     if ($country) { $w .= ' AND EXISTS (SELECT 1 FROM cdb_recipients_addresses a WHERE a.recipient_id = r.id AND a.country = :c)'; $b[':c'] = $country; }

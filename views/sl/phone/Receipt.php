@@ -6,6 +6,7 @@
 require_once __DIR__ . '/_cmore.php';
 $slPhone['tab'] = 'Bills';
 $paid = !empty($d['paid']);
+if ($d['kind'] === 'order' && isset($d['totalRaw'])) $d['total'] = sl_moneyDue($d['totalRaw']); // to the cent, as in the lists
 $kv = function (array $pairs, array $mono = []): string {
     $out = '';
     foreach ($pairs as $k => $v) $out .= '<span><small>' . h($k) . '</small><b' . (in_array($k, $mono, true) ? ' class="mono"' : '') . '>' . h($v !== '' ? $v : '—') . '</b></span>';
@@ -34,6 +35,6 @@ $cmShare = 'Receipt ' . $d['no'] . ' · ' . $d['total'] . ($paid ? ' paid' : ' d
 <?php endif; ?>
 </section>
 <div class="b2-row2"><a class="b2-gh" href="<?= h($print) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-print" aria-hidden="true"></i>Print</a><button type="button" class="b2-gh" data-mx-share="<?= h($print) ?>" data-title="Receipt <?= h($d['no']) ?>" data-text="<?= h($cmShare) ?>"><i class="ic ic-sm i-send" aria-hidden="true"></i>Share PDF</button></div>
-<?php if (!$paid && $d['payHref'] !== ''): ?><a class="b2-cta" href="<?= h($d['payHref']) ?>"><i class="ic ic-sm i-card" aria-hidden="true"></i>Pay now · <?= h($d['total']) ?></a><?php endif; ?>
+<?php if (!$paid && $d['payHref'] !== ''): ?><a class="b2-cta pay" href="<?= h($d['payHref']) ?>"><i class="ic ic-sm i-card" aria-hidden="true"></i>Pay <?= h($d['total']) ?></a><?php endif; ?>
 <?php if ($d['detailHref'] !== ''): ?><a class="b2-gh" href="<?= h($d['detailHref']) ?>">Open the <?= $d['kind'] === 'order' ? 'shipment' : 'consolidation' ?></a><?php endif; ?>
 </main>

@@ -86,7 +86,7 @@
       box.textContent = '';
       Array.prototype.forEach.call(sel.options, function (o) {
         if (!o.value) { if (sel.options.length === 1 && !rec) box.append(el('span', 'cu-mu', o.textContent)); return; }
-        var on = o.selected, b = el('button', 'cu-ch' + (on ? ' on' : '')), cut = o.textContent.split(rec ? /\s*[·|(]\s*/ : /,\s*/), name = cut.shift().trim(), t = el('span', 'tx'), g = el('span', icon ? 'gi' : 'av');
+        var on = o.selected, b = el('button', 'cu-ch' + (on ? ' on' : '')), cut = o.textContent.split(rec ? /\s*[·|(]\s*/ : /,\s*/), name = cut.shift().trim() || 'No name', t = el('span', 'tx'), g = el('span', icon ? 'gi' : 'av');
         b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.dataset.v = o.value;
         if (icon) g.innerHTML = '<i class="ic i-' + icon + '" aria-hidden="true"></i>'; else g.textContent = name.split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase();
         t.append(el('b', '', name)); if (cut.length) t.append(el('small', '', cut.join(', ').replace(/\)$/, '')));

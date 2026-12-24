@@ -130,7 +130,7 @@ if (!function_exists('hr_settingSchema')) {
             'leave_workflow' => ['leave', 'Leave approval route', 'select:manager_hr,manager,hr', 'manager_hr', 'employee -> line manager -> HR'],
             'leave_allow_negative' => ['leave', 'Allow negative leave balance', 'bool', '0', ''],
             'leave_year_start' => ['leave', 'Leave year starts (month)', 'number', '1', ''],
-            'leave_notify' => ['leave', 'Notify at each step (e-mail)', 'bool', '1', ''],
+            'leave_notify' => ['leave', 'Notify at each step (email)', 'bool', '1', ''],
             // Loans & advances
             'loan_max_months' => ['loans', 'Longest loan (months)', 'number', '24', ''],
             'loan_max_multiple' => ['loans', 'Largest loan (x monthly basic)', 'number', '3', ''],
@@ -162,7 +162,7 @@ if (!function_exists('hr_settingSchema')) {
             'geo_max_accuracy_m' => ['signin', 'Reject locations less precise than (metres)', 'number', '100', 'Stops sign-in from a rough Wi-Fi / IP location'],
             'geo_scope' => ['signin', 'Offices a person may sign in at', 'select:any_assigned,home', 'any_assigned', 'any_assigned = HR branch or any branch they have access to'],
             'geo_unassigned' => ['signin', 'Staff with no office location set', 'select:allow,block', 'allow', 'allow = let them in (recorded); block = refuse until HR assigns an office'],
-            'geo_drivers' => ['signin', 'Apply to drivers / riders too', 'bool', '0', 'Riders usually work on the road'],
+            'geo_drivers' => ['signin', 'Riders too', 'bool', '0', 'Riders usually work on the road'],
             'work_start' => ['signin', 'Work starts at (HH:MM)', 'text', '08:00', 'Sign-ins after this time plus the grace minutes count as late on staff profiles'],
             'late_grace_minutes' => ['signin', 'Grace minutes before a sign-in is late', 'number', '15', ''],
             'idle_logout' => ['signin', 'Sign staff out after inactivity', 'bool', '1', ''],
@@ -321,9 +321,8 @@ if (!function_exists('hr_can')) {
 
     function hr_money($p, $currency = 'GHS')
     {
-        $p = (int) $p;
-        $s = number_format(abs($p) / 100, 2);   // display only
-        return ($p < 0 ? '-' : '') . ($currency === 'USD' ? 'USD ' : 'GHS ') . $s;
+        require_once __DIR__ . '/sl_money.php';
+        return sl_moneyFmt((int) $p / 100, $currency === 'USD' ? 'USD' : 'GHS', 2);   // display only
     }
 }
 

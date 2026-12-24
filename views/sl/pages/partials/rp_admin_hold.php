@@ -10,7 +10,7 @@ $rpHoldKg = array_sum(array_column((array) ($d['holdAll'] ?? []), 'kg'));
 $rpHoldN2 = array_sum(array_column((array) ($d['holdAll'] ?? []), 'n'));
 ?>
 <aside class="rp-hold col g10" aria-label="Cargo hold" data-rp-drop="0" data-rp-hold>
-  <div class="row between g8"><div class="col"><h2 class="sl-ct">Cargo hold · <span data-rp-hold-n><?= (int) $rpHoldN ?></span></h2><span class="mut sm"><?= (int) $rpHoldN2 ?> parcels · <?= h(rtrim(rtrim(number_format($rpHoldKg, 1), '0'), '.')) ?> kg ready for door delivery</span></div></div>
+  <div class="row between g8"><div class="col"><h2 class="sl-ct">Cargo hold · <span data-rp-hold-n><?= (int) $rpHoldN ?></span></h2><span class="mut sm"><?= (int) $rpHoldN2 ?> parcels · <?= h(sl_weight($rpHoldKg, 'kg')) ?> ready for door delivery</span></div></div>
   <div class="col g6 rp-hold-f">
     <div class="sl-search"><i class="ic ic-sm i-search" aria-hidden="true"></i><input type="search" data-rp-hold-q placeholder="Name, address or tracking" aria-label="Search the hold"></div>
     <div class="row g6">

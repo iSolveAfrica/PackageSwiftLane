@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/sl_money.php';
 
 
 function cdb_money_format($amount)
@@ -16,26 +17,13 @@ function cdb_money_format($amount)
         $curr_currency = $data_currency->for_currency ?? 's';
         $curr_symbol = $data_currency->for_symbol ?? '';
         $curr_decimal = $data_currency->for_decimal ?? 'true';
-        $curr_point = $data_currency->dec_point ?? '.';
-        $curr_sep = $data_currency->thousands_sep ?? ',';
 
         $amount = function_exists('sl_displayAmount') ? sl_displayAmount($amount) : (float) $amount;
         $currency_code = ($curr_symbol == '') ? $curr_money : $curr_symbol;
-        if (function_exists('sl_showGhs') && sl_showGhs()) {
-            $currency_code = '₵';
-            $curr_symbol = '₵';
-        }
+        if (function_exists('sl_showGhs') && sl_showGhs()) $currency_code = 'GHS';
         $dec_digit = ($curr_decimal == 'true') ? 2 : 0;
 
-        $retval = number_format($amount, $dec_digit, $curr_point, $curr_sep);
-
-        if (strlen($curr_symbol) > 1) {
-            $retval = $currency_code . ' ' . $retval;
-        } else {
-            $retval = $currency_code . $retval;
-        }
-
-        return $retval;
+        return sl_moneyFmt($amount, (string) $currency_code, $dec_digit);
     } else {
         return "Error: No se pudo obtener la configuración de la moneda";
     }
@@ -53,21 +41,12 @@ function cdb_money_format_bar($amount)
 	$data_currency = $db->cdp_registro();
 
     if ($data_currency) {
-        $curr_money = $data_currency->currency ?? 'USD';
-        $curr_symbol = $data_currency->for_symbol ?? '';
         $curr_decimal = $data_currency->for_decimal ?? 'true';
-        $curr_point = $data_currency->dec_point ?? '.';
-        $curr_sep = $data_currency->thousands_sep ?? ',';
 
         $amount = function_exists('sl_displayAmount') ? sl_displayAmount($amount) : (float) $amount;
-        $currency_code = ($curr_symbol == '') ? $curr_money : $curr_symbol;
-        if (function_exists('sl_showGhs') && sl_showGhs()) {
-            $currency_code = '₵';
-            $curr_symbol = '₵';
-        }
         $dec_digit = ($curr_decimal == 'true') ? 2 : 0;
 
-        $retval = number_format($amount, $dec_digit, $curr_point, $curr_sep);
+        $retval = number_format($amount, $dec_digit, '.', ',');
 
         return $retval;
     } else {

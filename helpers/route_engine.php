@@ -170,7 +170,8 @@ function rp_unitFromRequest(array $req, array $parcels): array
 function rp_vehicleEligible(array $vehicle, array $unit): ?string
 {
     $h = (array) ($unit['handling'] ?? []);
-    if (!empty($vehicle['agency_id']) && !empty($unit['agency_id']) && (int) $vehicle['agency_id'] !== (int) $unit['agency_id']) return 'rider is in another agency';
+    // Same rule as the assignment itself (DeliveryService::rider): a branch's delivery needs a rider of that branch.
+    if (isset($vehicle['agency_id']) && !empty($unit['agency_id']) && (int) $vehicle['agency_id'] !== (int) $unit['agency_id']) return (int) $vehicle['agency_id'] ? 'rider is in another agency' : 'rider has no agency set';
     if (in_array('cold', $h, true) && empty($vehicle['can_cold'])) return 'needs cold box';
     if (in_array('fragile', $h, true) && empty($vehicle['can_fragile'])) return 'fragile: needs a car or van';
     if (in_array('high_value', $h, true) && empty($vehicle['can_high_value'])) return 'high value: needs a secure vehicle';

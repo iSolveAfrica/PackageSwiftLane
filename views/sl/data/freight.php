@@ -51,9 +51,25 @@ function sl_frWt(): string
     return stripos((string) (($GLOBALS['core']->weight_p ?? '') ?: 'lb'), 'kg') === 0 ? 'kg' : 'lb';
 }
 
+/** Booked space of a departure, with the whole space after a stroke when given. The table keeps kilos; they are shown in the weight unit of the settings. */
+function sl_frSpace($n, $unit, $of = null): string
+{
+    $lb = $unit === 'kg' && sl_frWt() === 'lb';
+    $f = fn($x) => sl_num($lb ? (float) $x * 2.20462262 : $x);
+    return $f($n) . ($of === null ? '' : ' / ' . ((float) $of > 0 ? $f($of) : '—')) . ' ' . ($lb ? 'lb' : sl_frUnit((string) $unit));
+}
+
 function sl_frWhen($dt): string
 {
     return $dt ? sl_date($dt, 'D M j H:i') : '—';
+}
+
+/** A partner's price per unit, with its cents, as it was typed ("$3.20 / kg"). */
+function sl_frRate($p): string
+{
+    $x = rtrim(rtrim(number_format((float) $p->rate_value, 4, '.', ''), '0'), '.');
+    $u = preg_replace('/^(per |\/ ?)/i', '', trim((string) $p->rate_unit));
+    return sl_moneyFmt($p->rate_value, $p->rate_currency ?: '$', max(2, strlen((string) substr(strrchr($x, '.') ?: '.', 1)))) . ($u !== '' ? ' / ' . $u : '');
 }
 
 /** Rows for the schedule select boxes. */
@@ -112,7 +128,7 @@ function sl_freightHubData($user, $core): array
         foreach (sl_rows("SELECT * FROM cdb_freight_schedules WHERE arrived_at IS NULL AND (status = 'in_transit' OR (status = 'delayed' AND departs_at < NOW())) ORDER BY arrives_at IS NULL, arrives_at LIMIT 4") as $s) {
             $pred = sl_frPredict($s);
             $st = sl_frSchedStatus($s->status);
-            $d['arrs'][] = ['id' => (int) $s->id, 'icon' => $s->mode === 'sea' ? 'i-ship' : 'i-plane', 't' => $s->voyage_no . ' · ' . $s->origin . ' → ' . $s->destination, 's' => 'Lands ' . ($pred['eta'] ?: sl_frWhen($s->arrives_at)) . ' · ' . sl_num($s->capacity_booked) . ' ' . sl_frUnit($s->capacity_unit), 'st' => $st[0], 'pc' => $st[1]];
+            $d['arrs'][] = ['id' => (int) $s->id, 'icon' => $s->mode === 'sea' ? 'i-ship' : 'i-plane', 't' => $s->voyage_no . ' · ' . $s->origin . ' → ' . $s->destination, 's' => 'Lands ' . ($pred['eta'] ?: sl_frWhen($s->arrives_at)) . ' · ' . sl_frSpace($s->capacity_booked, $s->capacity_unit), 'st' => $st[0], 'pc' => $st[1]];
         }
         $acts = [];
         foreach (sl_rows("SELECT id, title, entity_ref, type, severity, created_at FROM cdb_cargo_exceptions WHERE status IN ('open','in_progress') ORDER BY FIELD(severity,'urgent','high','medium','low'), created_at LIMIT 3") as $e) {
@@ -204,8 +220,8 @@ function sl_freightScheduleData($user, $core): array
             $evs[$day][] = ['t' => $t, 's' => $sub, 'cls' => (($sel === (int) $s->id) ? 'on ' : '') . ($co ? 'co' : ''), 'href' => sl_url(['id' => (int) $s->id])];
         };
         $isSoon = $s->cutoff_at && strtotime($s->cutoff_at) <= time() + 2 * 86400 && strtotime($s->cutoff_at) >= time() - 86400;
-        $add($s->cutoff_at, $s->voyage_no . ' cut-off', sl_date($s->cutoff_at, 'H:i') . ' · ' . sl_num($s->capacity_booked) . ' / ' . ($s->capacity_total > 0 ? sl_num($s->capacity_total) : '—'), $isSoon);
-        $add($s->departs_at, $s->voyage_no . ' ' . ($s->status === 'in_transit' || $s->status === 'arrived' ? 'departed' : 'departs'), sl_date($s->departs_at, 'H:i') . ' · ' . sl_num($s->capacity_booked) . ' ' . sl_frUnit($s->capacity_unit), $isSoon);
+        $add($s->cutoff_at, $s->voyage_no . ' cut-off', sl_date($s->cutoff_at, 'H:i') . ' · ' . sl_frSpace($s->capacity_booked, $s->capacity_unit, $s->capacity_total), $isSoon);
+        $add($s->departs_at, $s->voyage_no . ' ' . ($s->status === 'in_transit' || $s->status === 'arrived' ? 'departed' : 'departs'), sl_date($s->departs_at, 'H:i') . ' · ' . sl_frSpace($s->capacity_booked, $s->capacity_unit), $isSoon);
         $add($s->arrived_at ?: $s->arrives_at, $s->voyage_no . ($s->arrived_at ? ' landed' : ' arrives'), sl_date($s->arrived_at ?: $s->arrives_at, 'H:i'));
     }
     for ($i = 0; $i < 7; $i++) {
@@ -222,7 +238,7 @@ function sl_freightScheduleData($user, $core): array
         $cap = (float) $s->capacity_total;
         $pct = $cap > 0 ? sl_pct($s->capacity_booked, $cap) : 0;
         $pred = sl_frPredict($s);
-        $r = ['id' => (int) $s->id, 'n' => $s->voyage_no, 'icon' => $s->mode === 'sea' ? 'i-ship' : 'i-plane', 'route' => $s->origin . ' → ' . $s->destination . ($s->partner ? ' · ' . $s->partner : ($s->carrier_name ? ' · ' . $s->carrier_name : '')), 'dep' => sl_frWhen($s->departs_at), 'cut' => sl_frWhen($s->cutoff_at), 'fill' => sl_num($s->capacity_booked) . ' / ' . ($cap > 0 ? sl_num($cap) : '—') . ' ' . sl_frUnit($s->capacity_unit), 'w' => 'width:' . $pct . '%', 'hi' => $pct > 80 ? 'hi' : '', 'eta' => $s->arrived_at ? sl_frWhen($s->arrived_at) : ($pred['eta'] ?: sl_frWhen($s->arrives_at)), 'conf' => $pred['conf'], 'st' => $st[0], 'pc' => $st[1], 'cls' => $sel === (int) $s->id ? 'on' : '', 'href' => sl_url(['id' => (int) $s->id]), 'mode' => $s->mode, 'status' => $s->status, 'left' => $s->departs_at && strtotime($s->departs_at) < time()];
+        $r = ['id' => (int) $s->id, 'n' => $s->voyage_no, 'icon' => $s->mode === 'sea' ? 'i-ship' : 'i-plane', 'route' => $s->origin . ' → ' . $s->destination . ($s->partner ? ' · ' . $s->partner : ($s->carrier_name ? ' · ' . $s->carrier_name : '')), 'dep' => sl_frWhen($s->departs_at), 'cut' => sl_frWhen($s->cutoff_at), 'fill' => sl_frSpace($s->capacity_booked, $s->capacity_unit, $cap), 'w' => 'width:' . $pct . '%', 'hi' => $pct > 80 ? 'hi' : '', 'eta' => $s->arrived_at ? sl_frWhen($s->arrived_at) : ($pred['eta'] ?: sl_frWhen($s->arrives_at)), 'conf' => $pred['conf'], 'st' => $st[0], 'pc' => $st[1], 'cls' => $sel === (int) $s->id ? 'on' : '', 'href' => sl_url(['id' => (int) $s->id]), 'mode' => $s->mode, 'status' => $s->status, 'left' => $s->departs_at && strtotime($s->departs_at) < time()];
         $d['rows'][] = $r;
         if ($first === null) $first = $s;
     }
@@ -251,7 +267,7 @@ function sl_freightScheduleData($user, $core): array
         $consHref = $consIds ? sl_route('Consolidations', ['q' => reset($consIds)]) : sl_route('Consolidations');
         $loc = fn($x) => $x ? date('Y-m-d\\TH:i', strtotime($x)) : '';
         $d['edit'] = ['id' => (int) $cur->id, 'mode' => $cur->mode, 'voyage_no' => $cur->voyage_no, 'partner_id' => (int) $cur->partner_id, 'carrier_name' => $cur->carrier_name, 'origin' => $cur->origin, 'destination' => $cur->destination, 'cutoff_at' => $loc($cur->cutoff_at), 'departs_at' => $loc($cur->departs_at), 'arrives_at' => $loc($cur->arrives_at), 'capacity_total' => $cur->capacity_total, 'capacity_unit' => $cur->capacity_unit, 'consolidation_ids' => $cur->consolidation_ids, 'notes' => $cur->notes];
-        $d['d'] = ['id' => (int) $cur->id, 'n' => $cur->voyage_no, 'icon' => $cur->mode === 'sea' ? 'i-ship' : 'i-plane', 'route' => $cur->origin . ' → ' . $cur->destination . ($cur->partner ? ' · ' . $cur->partner : ($cur->carrier_name ? ' · ' . $cur->carrier_name : '')), 'st' => $st[0], 'pc' => $st[1], 'status' => $cur->status, 'dep' => sl_frWhen($cur->departs_at), 'cut' => sl_frWhen($cur->cutoff_at), 'fill' => sl_num($cur->capacity_booked) . ' / ' . ($cap > 0 ? sl_num($cap) : '—') . ' ' . sl_frUnit($cur->capacity_unit), 'cons' => $consIds ? implode(', ', $consIds) : '—', 'consHref' => $consHref, 'eta0' => sl_frWhen($cur->arrives_at), 'eta' => $cur->arrived_at ? sl_frWhen($cur->arrived_at) . ' (actual)' : ($pred['eta'] ?: '—'), 'bars' => $bars, 'hist' => $hist ? $lateN . ' of the last ' . count($hist) . ' were late · average ' . ($avg >= 0 ? '+' : '') . round($avg, 1) . ' h vs carrier ETA' : 'No arrivals recorded on this route yet', 'notes' => (string) $cur->notes, 'unit' => sl_frUnit($cur->capacity_unit), 'mode' => $cur->mode];
+        $d['d'] = ['id' => (int) $cur->id, 'n' => $cur->voyage_no, 'icon' => $cur->mode === 'sea' ? 'i-ship' : 'i-plane', 'route' => $cur->origin . ' → ' . $cur->destination . ($cur->partner ? ' · ' . $cur->partner : ($cur->carrier_name ? ' · ' . $cur->carrier_name : '')), 'st' => $st[0], 'pc' => $st[1], 'status' => $cur->status, 'dep' => sl_frWhen($cur->departs_at), 'cut' => sl_frWhen($cur->cutoff_at), 'fill' => sl_frSpace($cur->capacity_booked, $cur->capacity_unit, $cap), 'cons' => $consIds ? implode(', ', $consIds) : '—', 'consHref' => $consHref, 'eta0' => sl_frWhen($cur->arrives_at), 'eta' => $cur->arrived_at ? sl_frWhen($cur->arrived_at) . ' (actual)' : ($pred['eta'] ?: '—'), 'bars' => $bars, 'hist' => $hist ? $lateN . ' of the last ' . count($hist) . ' were late · average ' . ($avg >= 0 ? '+' : '') . round($avg, 1) . ' h vs carrier ETA' : 'No arrivals recorded on this route yet', 'notes' => (string) $cur->notes, 'unit' => sl_frUnit($cur->capacity_unit), 'mode' => $cur->mode];
     }
     $d['count'] = count($rows);
     return $d;
@@ -341,7 +357,7 @@ function sl_waybillsData($user, $core): array
         $d['fmt'] = $fmt;
         $sentKeys = array_filter(array_map('trim', explode(',', (string) $cur->sent_to)));
         $d['sends'] = [];
-        foreach ([['carrier', 'i-plane', 'Carrier cargo desk', 'E-mail the manifest to ' . ($cur->carrier ?: 'the carrier')], ['customs', 'i-shield', 'Customs broker', 'Pre-arrival declaration'], ['hub', 'i-warehouse', 'Destination hub', 'So they can prepare bays'], ['pdf', 'i-print', 'Printable manifest', 'Open the print view']] as $x) {
+        foreach ([['carrier', 'i-plane', 'Carrier cargo desk', 'Email the manifest to ' . ($cur->carrier ?: 'the carrier')], ['customs', 'i-shield', 'Customs broker', 'Pre-arrival declaration'], ['hub', 'i-warehouse', 'Destination hub', 'So they can prepare bays'], ['pdf', 'i-print', 'Printable manifest', 'Open the print view']] as $x) {
             $done = in_array($x[0], $sentKeys, true);
             $d['sends'][] = ['key' => $x[0], 'icon' => $x[1], 't' => $x[2], 'd' => $x[3], 'st' => $x[0] === 'pdf' ? 'Open' : ($done ? 'Marked sent' : 'Ready'), 'pc' => $done ? 'delivered' : '', 'href' => $x[0] === 'pdf' ? 'waybill_print.php?id=' . (int) $cur->id . '&fmt=' . $fmt : ''];
         }
@@ -541,7 +557,7 @@ function sl_insuranceClaimsData($user, $core): array
     $prem = $val * $rate / 100;
     $d['val'] = rtrim(rtrim(number_format($val, 2, '.', ''), '0'), '.');
     $d['prem'] = sl_money($prem);
-    $d['premG'] = $fx > 0 ? 'GHS ' . number_format($prem * $fx, 2) : 'Exchange rate not set';
+    $d['premG'] = $fx > 0 ? 'GH₵' . number_format($prem * $fx, 2) : 'Exchange rate not set';
     $d['cover'] = sl_money($val);
     $d['exc'] = sl_money(0);
     $insurer = sl_tableExists('cdb_freight_partners') ? sl_row("SELECT * FROM cdb_freight_partners WHERE type = 'insurer' AND active = 1 ORDER BY id") : null;
@@ -660,12 +676,12 @@ function sl_freightPartnersData($user, $core): array
         $pf = $perfs[$p->id];
         $isSel = $sel ? $sel === (int) $p->id : $cur === null;
         if ($isSel) $cur = $p;
-        $rate = $p->rate_value !== null ? sl_money($p->rate_value, $p->rate_currency ?: null) . ($p->rate_unit ? ' ' . $p->rate_unit : '') : '—';
+        $rate = $p->rate_value !== null ? sl_frRate($p) : '—';
         $d['rows'][] = ['id' => (int) $p->id, 'n' => $p->name, 'type' => sl_frTypes()[$p->type] ?? $p->type, 'icon' => sl_frTypeIcon($p->type), 'lane' => $p->lanes ?: '—', 'rate' => $rate, 'ot' => $pf['ot'] !== null ? $pf['ot'] . '%' : '—', 'w' => 'width:' . (int) ($pf['ot'] ?? 0) . '%', 'hi' => $pf['ot'] !== null && $pf['ot'] < 80 ? 'hi' : '', 'iss' => (string) $pf['issues'], 'con' => $p->contract_ends ? sl_date($p->contract_ends) : '—', 'dot' => $pf['ot'] === null ? 'var(--line)' : ($pf['ot'] >= 90 ? 'var(--green)' : ($pf['ot'] >= 80 ? 'var(--yellow)' : 'var(--red)')), 'cls' => $isSel ? 'on' : '', 'href' => sl_url(['id' => (int) $p->id])];
     }
     if ($cur) {
         $pf = $perfs[$cur->id];
-        $d['p'] = ['id' => (int) $cur->id, 'n' => $cur->name, 'type' => sl_frTypes()[$cur->type] ?? $cur->type, 'typeKey' => $cur->type, 'icon' => sl_frTypeIcon($cur->type), 'lane' => $cur->lanes ?: '—', 'rate' => $cur->rate_value !== null ? sl_money($cur->rate_value, $cur->rate_currency ?: null) . ($cur->rate_unit ? ' ' . $cur->rate_unit : '') : '—', 'rateValue' => $cur->rate_value, 'rateUnit' => $cur->rate_unit ?: '', 'ot' => $pf['ot'] !== null ? $pf['ot'] . '%' : '—', 'iss' => $pf['issues'] . ' this year', 'con' => $cur->contract_ends ? sl_date($cur->contract_ends) : '—', 'who' => $cur->contact_name ?: '—', 'ph' => trim(($cur->contact_phone ?: '') . ' ' . ($cur->contact_email ?: '')) ?: '—', 'spend' => sl_money($pf['spend']), 'vol' => (string) $pf['vol'], 'api' => $cur->api_link ?: 'None', 'delay' => $pf['delay'] !== null ? round($pf['delay'] / 60, 1) . ' h' : '—', 'code' => $cur->code ?: '', 'notes' => (string) $cur->notes, 'email' => $cur->contact_email ?: '', 'phone' => $cur->contact_phone ?: '', 'contractRaw' => $cur->contract_ends ?: ''];
+        $d['p'] = ['id' => (int) $cur->id, 'n' => $cur->name, 'type' => sl_frTypes()[$cur->type] ?? $cur->type, 'typeKey' => $cur->type, 'icon' => sl_frTypeIcon($cur->type), 'lane' => $cur->lanes ?: '—', 'rate' => $cur->rate_value !== null ? sl_frRate($cur) : '—', 'rateValue' => $cur->rate_value, 'rateUnit' => $cur->rate_unit ?: '', 'ot' => $pf['ot'] !== null ? $pf['ot'] . '%' : '—', 'iss' => $pf['issues'] . ' this year', 'con' => $cur->contract_ends ? sl_date($cur->contract_ends) : '—', 'who' => $cur->contact_name ?: '—', 'ph' => trim(($cur->contact_phone ?: '') . ' ' . ($cur->contact_email ?: '')) ?: '—', 'spend' => sl_money($pf['spend']), 'vol' => (string) $pf['vol'], 'api' => $cur->api_link ?: 'None', 'delay' => $pf['delay'] !== null ? round($pf['delay'] / 60, 1) . ' h' : '—', 'code' => $cur->code ?: '', 'notes' => (string) $cur->notes, 'email' => $cur->contact_email ?: '', 'phone' => $cur->contact_phone ?: '', 'contractRaw' => $cur->contract_ends ?: ''];
     }
     $d['count'] = count($d['rows']);
     return $d;

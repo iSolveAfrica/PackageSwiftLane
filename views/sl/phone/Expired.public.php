@@ -12,7 +12,7 @@ $known = $d['known'] !== '' && $d['known'] === $d['username'];
 $why = ['idle' => 'There was no activity for a while, so your session ended. Nothing you saved is lost.',
     'password' => 'The password of this account was changed, so every open session ended. Sign in with the new password.',
     'account' => 'This account is no longer open here. Ask the team if you think that is wrong.',
-    'other_device' => 'This session was signed out from another device.'][$d['why']] ?? 'Your session ended. Sign in again and carry on where you were.';
+    'other_device' => 'This session was signed out from another device.', 'too_old' => 'It has been a while since you last signed in here.'][$d['why']] ?? 'Your session ended. Sign in again and carry on where you were.';
 $back = $d['back'];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-auth.css')) ?>">

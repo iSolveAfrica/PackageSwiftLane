@@ -13,6 +13,7 @@
  */
 
 // ── DB constants ─────────────────────────────────────────────────────────────
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 if (!defined('CDP_DB_HOST')) define('CDP_DB_HOST', getenv('CDP_DB_HOST') ?: '127.0.0.1');
 if (!defined('CDP_DB_NAME')) define('CDP_DB_NAME', getenv('CDP_DB_NAME') ?: 'test_db');
 if (!defined('CDP_DB_USER')) define('CDP_DB_USER', getenv('CDP_DB_USER') ?: 'root');

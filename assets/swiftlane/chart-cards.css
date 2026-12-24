@@ -1,11 +1,11 @@
 /* Shared chart cards: one expressive accent, a clear figure and calm surfaces. */
-.sl-viz-card{--sl-viz-accent:var(--ch-2);--sl-viz-tint:color-mix(in srgb,var(--sl-viz-accent) 10%,var(--card));display:flex;flex-direction:column;gap:14px;min-width:0;padding:22px;border:1px solid var(--line);border-color:color-mix(in srgb,var(--sl-viz-accent) 18%,var(--line));border-radius:22px;background:var(--card);background:linear-gradient(145deg,var(--sl-viz-tint),var(--card) 55%);color:var(--ink)}
+.sl-viz-card{--sl-viz-accent:var(--ch-2);--sl-viz-tint:color-mix(in srgb,var(--sl-viz-accent) 10%,var(--card));display:flex;flex-direction:column;gap:14px;min-width:0;padding:22px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--ink)}
 .sl-viz-card--blue{--sl-viz-accent:var(--ch-2)}
 .sl-viz-card--violet{--sl-viz-accent:var(--ch-4)}
 .sl-viz-card--mint{--sl-viz-accent:var(--ch-1)}
 .sl-viz-card--amber{--sl-viz-accent:var(--ch-3)}
 .sl-viz-card__head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.sl-viz-card__eyebrow{font:600 12px var(--font);letter-spacing:.07em;text-transform:uppercase;color:var(--sl-viz-accent)}
+.sl-viz-card__eyebrow{font:600 12px var(--font);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .sl-viz-card__head h3{margin:8px 0 0;font:600 clamp(23px,2.7vw,36px)/1.1 var(--font);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 .sl-viz-card__head h3 small{font:500 14px var(--font);letter-spacing:0;color:var(--muted)}
 .sl-viz-card__period{flex:none;font-size:13px;color:var(--muted)}
@@ -41,6 +41,7 @@
   --data-track: var(--active);
   border-color: var(--line);
 }
+.sl-data-card--plain { --data-ink: var(--ink); border-color: var(--line); }
 .sl-data-card--violet { --data-accent: var(--ch-4); --data-ink: var(--violet-ink); }
 .sl-data-card--mint { --data-accent: var(--ch-1); --data-ink: var(--green-ink); }
 .sl-data-card--amber { --data-accent: var(--ch-3); --data-ink: var(--amber-ink); }

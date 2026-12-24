@@ -139,8 +139,8 @@ function sl_dataCenterData($user, $core): array
          'sub' => sl_num($activeAir) . ' air · ' . sl_num($activeSea) . ' sea · ' . sl_num($activeRoad) . ' road', 'delta' => dc_delta($newIn($cur), $newIn($prv)), 'deltaL' => 'new vs prior', 'up' => true, 'spark' => $sp($dBook), 'href' => sl_route('LiveTracking')],
         ['id' => 'quotes', 'icon' => 'file', 'tone' => 'violet', 'l' => 'Quotes generated', 'v' => sl_num($qN),
          'sub' => sl_num($bN) . ' bookings in the period', 'delta' => dc_delta($qN, $qP), 'up' => true, 'spark' => $sp($dQuote), 'href' => sl_route('DeliveryDispatch')],
-        ['id' => 'ai', 'icon' => 'ai', 'tone' => 'green', 'l' => 'AI conversations', 'v' => sl_num($aiN),
-         'sub' => sl_num($aiCust($cur)) . ' Mr. GEE · ' . sl_num($aiStaff($cur)) . ' staff AI · ' . sl_num($aiCare($cur)) . ' care', 'delta' => dc_delta($aiN, $aiP), 'up' => true, 'spark' => $sp($dAi), 'href' => sl_route('AiCenter')],
+        ['id' => 'ai', 'icon' => 'ai', 'tone' => 'green', 'l' => 'Chats', 'v' => sl_num($aiN),
+         'sub' => sl_num($aiCust($cur)) . ' Mr. GEE · ' . sl_num($aiStaff($cur)) . ' staff · ' . sl_num($aiCare($cur)) . ' care', 'delta' => dc_delta($aiN, $aiP), 'up' => true, 'spark' => $sp($dAi), 'href' => sl_route('AiCenter')],
         ['id' => 'late', 'icon' => 'alert', 'tone' => 'orange', 'l' => 'Delayed shipments', 'v' => sl_num($late),
          'sub' => $active > 0 ? sl_pct($late, $active) . '% of active · ' . sl_num($held) . ' on hold' : sl_num($held) . ' on hold', 'delta' => null, 'up' => false, 'spark' => [], 'href' => sl_route('LiveTracking') . '?filter=late'],
         ['id' => 'conv', 'icon' => 'chart', 'tone' => 'amber', 'l' => 'Conversion rate', 'v' => $cN === null ? '—' : number_format($cN, 1) . '%',
@@ -217,71 +217,26 @@ function sl_dataCenterData($user, $core): array
     ];
 }
 
-/** Line chart of counts: [[name, values, colour], …]. */
+/** Counts by month as squares, a row for each name; a tap reads one month. $series: [[name, values, colour], …]. */
 function dc_svgLines(array $labels, array $series, string $title, int $h = 230): string
 {
-    $n = count($labels);
-    $all = [];
-    foreach ($series as $s) foreach ($s[1] as $v) $all[] = (float) $v;
-    if (!$n || !array_filter($all)) return '<div class="dc-empty"><i class="ic i-chart" aria-hidden="true"></i><span>No activity in the last six months yet.</span></div>';
-    $W = 560; $L = 34; $R = 14; $T = 14; $B = 28; $ih = $h - $T - $B; $iw = $W - $L - $R;
-    $max = max(1, max($all));
-    $mag = pow(10, floor(log10($max))); $max = ceil($max / $mag * 2) / 2 * $mag; if ($max < 4) $max = 4;
-    $y = fn($v) => $T + $ih - $v / $max * $ih;
-    $x = fn($i) => $L + ($n > 1 ? $iw * $i / ($n - 1) : $iw / 2);
-    $o = '';
-    for ($k = 0; $k <= 4; $k++) {
-        $val = $max * $k / 4; $yy = round($y($val), 1);
-        $o .= '<line class="dc-grid" x1="' . $L . '" x2="' . ($W - $R) . '" y1="' . $yy . '" y2="' . $yy . '"/><text class="dc-ax" x="' . ($L - 8) . '" y="' . ($yy + 4) . '" text-anchor="end">' . h((string) round($val)) . '</text>';
-    }
-    foreach ($labels as $i => $lb) $o .= '<text class="dc-ax" x="' . round($x($i), 1) . '" y="' . ($h - 8) . '" text-anchor="middle">' . h($lb) . '</text>';
-    foreach ($series as $j => [$name, $vals, $col]) {
-        $pts = [];
-        foreach ($vals as $i => $v) $pts[] = round($x($i), 1) . ',' . round($y((float) $v), 1);
-        if ($j === 0) $o .= '<path class="dc-area" d="M' . implode(' L', $pts) . ' L' . round($x($n - 1), 1) . ',' . ($T + $ih) . ' L' . $L . ',' . ($T + $ih) . ' Z" fill="' . h($col) . '"/>';
-        $o .= '<polyline class="dc-line" points="' . implode(' ', $pts) . '" stroke="' . h($col) . '"' . ($j > 0 ? ' stroke-dasharray="0"' : '') . '/>';
-        foreach ($pts as $p) { [$px, $py] = explode(',', $p); $o .= '<circle class="dc-dot" cx="' . $px . '" cy="' . $py . '" r="3.5" stroke="' . h($col) . '"/>'; }
-    }
-    $attrs = function_exists('sl_chartAttrs') ? sl_chartAttrs(array_map(fn($s) => ['name' => $s[0], 'values' => array_map('floatval', $s[1])], $series), $labels, $title, $L, $W - $R) : '';
-    return '<svg class="dc-svg" viewBox="0 0 ' . $W . ' ' . $h . '" role="img" aria-label="' . h($title) . '" ' . $attrs . '>' . $o . '</svg>';
+    require_once CDP_ROOT . '/views/sl/phone/_charts.php';
+    if (!array_filter(array_merge(...array_map(fn($s) => array_map('floatval', array_values($s[1])), $series)))) return '<div class="dc-empty">Nothing in these months yet.</div>';
+    return sl_phoneSquareBox(sl_phoneSquareTable(['x' => array_values($labels), 'series' => array_map(fn($s) => [$s[0], sl_phoneRowTone($s[2]), array_values($s[1])], $series), 'title' => $title, 'last' => true, 'nc' => true]));
 }
 
-/** Grouped bars of counts: [[name, values, colour], …]. */
+/** The same squares; kept for its callers. */
 function dc_svgBars(array $labels, array $series, string $title, int $h = 230): string
 {
-    $n = count($labels);
-    $all = [];
-    foreach ($series as $s) foreach ($s[1] as $v) $all[] = (float) $v;
-    if (!$n || !array_filter($all)) return '<div class="dc-empty"><i class="ic i-chart" aria-hidden="true"></i><span>No shipments in the last six months yet.</span></div>';
-    $W = 560; $L = 34; $R = 10; $T = 14; $B = 28; $ih = $h - $T - $B; $iw = $W - $L - $R;
-    $max = max(1, max($all));
-    $mag = pow(10, floor(log10($max))); $max = ceil($max / $mag * 2) / 2 * $mag; if ($max < 4) $max = 4;
-    $y = fn($v) => $T + $ih - $v / $max * $ih;
-    $o = '';
-    for ($k = 0; $k <= 4; $k++) {
-        $val = $max * $k / 4; $yy = round($y($val), 1);
-        $o .= '<line class="dc-grid" x1="' . $L . '" x2="' . ($W - $R) . '" y1="' . $yy . '" y2="' . $yy . '"/><text class="dc-ax" x="' . ($L - 8) . '" y="' . ($yy + 4) . '" text-anchor="end">' . h((string) round($val)) . '</text>';
-    }
-    $step = $iw / $n; $g = count($series); $bw = min(18, $step * .72 / $g);
-    for ($i = 0; $i < $n; $i++) {
-        $cx = $L + $step * ($i + .5);
-        foreach ($series as $j => [$name, $vals, $col]) {
-            $v = (float) ($vals[$i] ?? 0); $y0 = $y($v); $bx = $cx - $g * $bw / 2 + $j * $bw;
-            $o .= '<rect class="dc-col" x="' . round($bx + 1, 1) . '" y="' . round($y0, 1) . '" width="' . round($bw - 2, 1) . '" height="' . round(max(1, $T + $ih - $y0), 1) . '" rx="' . round(min(5, $bw / 3), 1) . '" fill="' . h($col) . '"><title>' . h($name . ' · ' . $labels[$i] . ': ' . (int) $v) . '</title></rect>';
-        }
-        $o .= '<text class="dc-ax" x="' . round($cx, 1) . '" y="' . ($h - 8) . '" text-anchor="middle">' . h($labels[$i]) . '</text>';
-    }
-    $attrs = function_exists('sl_chartAttrs') ? sl_chartAttrs(array_map(fn($s) => ['name' => $s[0], 'values' => array_map('floatval', $s[1])], $series), $labels, $title, $L + $step / 2, $W - $R - $step / 2) : '';
-    return '<svg class="dc-svg" viewBox="0 0 ' . $W . ' ' . $h . '" role="img" aria-label="' . h($title) . '" ' . $attrs . '>' . $o . '</svg>';
+    return dc_svgLines($labels, $series, $title);
 }
 
-/** Small sparkline. */
+/** The last seven figures as small squares; '' when there is too little to draw. */
 function dc_spark(array $values, string $colour): string
 {
-    $n = count($values);
-    if ($n < 2 || !array_filter($values)) return '<svg class="dc-spark" viewBox="0 0 120 36" aria-hidden="true"><line x1="2" x2="118" y1="30" y2="30" stroke="' . h($colour) . '" stroke-opacity=".35" stroke-width="2" stroke-dasharray="3 4"/></svg>';
-    $max = max($values) ?: 1;
-    $pts = [];
-    foreach ($values as $i => $v) $pts[] = round(2 + 116 * $i / ($n - 1), 1) . ',' . round(3 + 29 * (1 - $v / $max), 1);
-    return '<svg class="dc-spark" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"><path d="M' . implode(' L', $pts) . ' L118,34 L2,34 Z" fill="' . h($colour) . '" opacity=".14"/><polyline points="' . implode(' ', $pts) . '" fill="none" stroke="' . h($colour) . '" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+    require_once CDP_ROOT . '/helpers/sl_phone.php';
+    require_once CDP_ROOT . '/views/sl/phone/_charts.php';
+    $o = '';
+    foreach (sl_sparkCells($values) as [$v, $c]) $o .= '<i class="' . $c . '" style="--v:' . $v . '"></i>';
+    return $o === '' ? '' : sl_phoneChartCssOnce() . '<span class="pc-sq" aria-hidden="true">' . $o . '</span>';
 }

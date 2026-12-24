@@ -13,6 +13,7 @@ require_once __DIR__ . '/../../helpers/sl_view.php';
 require_once __DIR__ . '/../../helpers/sl_auth.php';
 require_once __DIR__ . '/../../helpers/activity_log.php';
 require_once __DIR__ . '/../../helpers/unique_ids.php';
+require_once __DIR__ . '/../../helpers/money_guard.php';
 require_once CDP_ROOT . '/views/sl/data/consolidations.php';
 $user = new User; $core = new Core;
 require_login();
@@ -39,20 +40,28 @@ function slc_pick(array $M, array $ids): array
     foreach ($rows as $r) if (sl_opsInScope($r)) $out[(int) $r->order_id] = $r;
     return $out;
 }
+/** Run a write as one transaction and answer the request when it fails; nothing is half saved. */
+function slc_whole(callable $work)
+{
+    try {
+        return cdp_txRun(new Conexion, $work);
+    } catch (Throwable $e) {
+        sl_json(['success' => false, 'message' => cdp_failText($e, 'consolidation')], $e instanceof CdpRefused ? $e->getCode() : 500);
+    }
+}
+/** Packing-list rows; every parcel is claimed first, so it can be in one consolidation only. Call inside slc_whole(). */
 function slc_addDetails(array $M, int $cid, array $pkgs, $core): float
 {
     $db = new Conexion;
     $meter = (float) ($core->meter ?: 500);
     $w = 0;
     foreach ($pkgs as $p) {
+        if (!cdp_consolidateClaim($M['orders'], (int) $p->order_id)) throw new CdpRefused(cdp_consolidateTakenText($p->order_prefix . $p->order_no));
         $vol = (float) $p->l * (float) $p->wd * (float) $p->ht / max(1, $meter);
         $db->cdp_query("INSERT INTO {$M['detail']} (consolidate_id, order_id, order_prefix, order_no, weight, length, width, height, weight_vol) VALUES (:c, :o, :p, :n, :w, :l, :wd, :h, :v)");
         $db->bind(':c', $cid); $db->bind(':o', (int) $p->order_id); $db->bind(':p', $p->order_prefix); $db->bind(':n', $p->order_no);
         $db->bind(':w', (string) (float) $p->total_weight); $db->bind(':l', (string) (float) $p->l); $db->bind(':wd', (string) (float) $p->wd); $db->bind(':h', (string) (float) $p->ht); $db->bind(':v', (string) round($vol, 2));
-        $db->cdp_execute();
-        $db->cdp_query("UPDATE {$M['orders']} SET is_consolidate = 1 WHERE order_id = :id");
-        $db->bind(':id', (int) $p->order_id);
-        $db->cdp_execute();
+        cdp_mustExecute($db);
         $w += (float) $p->total_weight;
     }
     return $w;
@@ -62,7 +71,7 @@ function slc_recalcWeight(array $M, int $cid): void
     $db = new Conexion;
     $db->cdp_query("UPDATE {$M['head']} SET total_weight = (SELECT COALESCE(SUM(CAST(weight AS DECIMAL(12,2))),0) FROM {$M['detail']} WHERE consolidate_id = :c) WHERE consolidate_id = :c2");
     $db->bind(':c', $cid); $db->bind(':c2', $cid);
-    $db->cdp_execute();
+    cdp_mustExecute($db);
 }
 function slc_notify(array $M, int $cid, string $code, int $status, ?array $only = null): void
 {
@@ -116,15 +125,18 @@ switch ($op) {
             'seals_package' => mb_substr(cdp_sanitize($_POST['seals'] ?? ''), 0, 300), 'status_invoice' => 2, 'recipient_type' => 'recipient'];
         if ($awbCol) $cols['awb_no'] = cdp_awbNormalize($_POST['awb_no'] ?? '');
         if (sl_columnExists($M['head'], 'is_dangerous_good')) $cols['is_dangerous_good'] = $dg;
-        $db = new Conexion;
-        $db->cdp_query("INSERT INTO {$M['head']} (" . implode(', ', array_keys($cols)) . ') VALUES (:' . implode(', :', array_keys($cols)) . ')');
-        foreach ($cols as $k => $v) $db->bind(':' . $k, $v);
-        if (!$db->cdp_execute()) sl_json(['success' => false, 'message' => 'The consolidation could not be saved'], 500);
-        $cid = (int) $db->dbh->lastInsertId();
-        slc_addDetails($M, $cid, $pkgs, $core);
-        if (!empty($_POST['estimated_eta'])) cdp_setConsolidationEta($cid, cdp_sanitize($_POST['estimated_eta']), $M['sea']);
         $code = $prefix . $no;
-        cdp_insertCourierShipmentTrack(['user_id' => $uid, 'order_id' => $cid, 'order_track' => $code, 't_date' => date('Y-m-d H:i:s'), 'status_courier' => $status, 'comments' => 'Consolidation created with ' . count($pkgs) . ' package(s)', 'office' => (int) ($_POST['origin_off'] ?? 0)]);
+        $cid = slc_whole(function () use ($M, $cols, $pkgs, $core, $uid, $code, $status) {
+            $db = new Conexion;
+            $db->cdp_query("INSERT INTO {$M['head']} (" . implode(', ', array_keys($cols)) . ') VALUES (:' . implode(', :', array_keys($cols)) . ')');
+            foreach ($cols as $k => $v) $db->bind(':' . $k, $v);
+            cdp_mustExecute($db);
+            $cid = (int) $db->dbh->lastInsertId();
+            slc_addDetails($M, $cid, $pkgs, $core);
+            if (cdp_insertCourierShipmentTrack(['user_id' => $uid, 'order_id' => $cid, 'order_track' => $code, 't_date' => date('Y-m-d H:i:s'), 'status_courier' => $status, 'comments' => 'Consolidation created with ' . count($pkgs) . ' package(s)', 'office' => (int) ($_POST['origin_off'] ?? 0)]) === false) throw new RuntimeException('tracking entry refused');
+            return $cid;
+        });
+        if (!empty($_POST['estimated_eta'])) cdp_setConsolidationEta($cid, cdp_sanitize($_POST['estimated_eta']), $M['sea']);
         if (!empty($_FILES['files']['name'][0])) {
             // Type from the file contents, not the client's extension (helpers/uploads.php):
             // order_files/ is web-served, so an HTML file renamed .pdf must not be stored.
@@ -151,8 +163,10 @@ switch ($op) {
         if (!$M['sea'] && sl_columnExists('cdb_add_order', 'is_dangerous_good')) {
             foreach ($pkgs as $p) if ((int) ($p->is_dangerous_good ?? 0) !== (int) ($c->is_dangerous_good ?? 0)) sl_json(['success' => false, 'message' => 'Dangerous goods and normal goods cannot share a consolidation.'], 422);
         }
-        slc_addDetails($M, (int) $c->consolidate_id, $pkgs, $core);
-        slc_recalcWeight($M, (int) $c->consolidate_id);
+        slc_whole(function () use ($M, $c, $pkgs, $core) {
+            slc_addDetails($M, (int) $c->consolidate_id, $pkgs, $core);
+            slc_recalcWeight($M, (int) $c->consolidate_id);
+        });
         slc_notify($M, (int) $c->consolidate_id, $c->c_prefix . $c->c_no, (int) $c->status_courier, array_keys($pkgs));
         cdp_activityLog(['module' => 'consolidations', 'action' => 'add_items', 'action_label' => 'Added packages', 'verb' => 'update', 'outcome' => 'ok', 'summary' => count($pkgs) . ' package(s) added to ' . $c->c_prefix . $c->c_no, 'entity_type' => $M['module'], 'entity_id' => (int) $c->consolidate_id, 'entity_label' => $c->c_prefix . $c->c_no]);
         sl_json(['success' => true, 'message' => count($pkgs) . ' package(s) added']);
@@ -175,19 +189,27 @@ switch ($op) {
         if (count($rows) !== count($ids)) sl_json(['success' => false, 'message' => 'A picked package is no longer in this consolidation. Reload the page.'], 409);
         foreach ($rows as $row) if (cdp_isHandedOver($row->status_courier)) sl_json(['success' => false, 'message' => $row->order_prefix . $row->order_no . ' is handed over and stays on the packing list'], 409);
         require_once CDP_ROOT . '/helpers/delivery_service.php';
-        $db = new Conexion;
+        // All of them or none: the packing list, the parcels and their tracking stay in step.
+        slc_whole(function () use ($M, $rows, $cid, $status, $note, $uid) {
+            $db = new Conexion;
+            foreach ($rows as $row) {
+                $oid = (int) $row->order_id; $track = $row->order_prefix . $row->order_no;
+                $db->cdp_query("DELETE FROM {$M['detail']} WHERE consolidate_id = :c AND order_id = :o"); $db->bind(':c', $cid); $db->bind(':o', $oid);
+                cdp_mustExecute($db);
+                if ($db->cdp_rowCount() < 1) throw new CdpRefused($track . ' is no longer in this consolidation. Reload the page. Nothing was taken out.');
+                $db->cdp_query("UPDATE {$M['orders']} SET status_courier = :s, is_consolidate = 0 WHERE order_id = :o"); $db->bind(':s', $status); $db->bind(':o', $oid);
+                cdp_mustExecute($db);
+                if (cdp_insertCourierShipmentTrack(['user_id' => $uid, 'order_id' => $oid, 'order_track' => $track, 't_date' => date('Y-m-d H:i:s'), 'status_courier' => $status, 'comments' => $note !== '' ? $note : 'Status updated', 'office' => (int) $row->origin_off]) === false) throw new RuntimeException('tracking entry refused');
+            }
+            slc_recalcWeight($M, $cid);
+        });
         $names = [];
         foreach ($rows as $row) {
             $oid = (int) $row->order_id; $track = $row->order_prefix . $row->order_no; $prev = (int) $row->status_courier;
-            $db->cdp_query("UPDATE {$M['orders']} SET status_courier = :s, is_consolidate = 0 WHERE order_id = :o"); $db->bind(':s', $status); $db->bind(':o', $oid);
-            if (!$db->cdp_execute()) sl_json(['success' => false, 'message' => $track . ' could not be updated; nothing more was taken out'], 500);
-            $db->cdp_query("DELETE FROM {$M['detail']} WHERE consolidate_id = :c AND order_id = :o"); $db->bind(':c', $cid); $db->bind(':o', $oid); $db->cdp_execute();
-            cdp_insertCourierShipmentTrack(['user_id' => $uid, 'order_id' => $oid, 'order_track' => $track, 't_date' => date('Y-m-d H:i:s'), 'status_courier' => $status, 'comments' => $note !== '' ? $note : 'Status updated', 'office' => (int) $row->origin_off]);
             cdp_activityLogStatus($M['sea'] ? 'packages' : 'shipments', $M['sea'] ? 'package' : 'shipment', $oid, $track, $status, $label, sl_statusLabel($prev));
             if ($prev !== $status) dl_queueReady($M['mode'], $oid, $status, $label);
             $names[] = $track;
         }
-        slc_recalcWeight($M, $cid);
         $n = count($names);
         cdp_activityLog(['module' => 'consolidations', 'action' => 'remove_item', 'action_label' => $n === 1 ? 'Removed package' : 'Removed packages', 'verb' => 'update', 'outcome' => 'ok', 'summary' => mb_substr(implode(', ', $names), 0, 200) . ' taken out of ' . $code . ' as ' . $label . ($note !== '' ? ': ' . $note : ''), 'entity_type' => $M['module'], 'entity_id' => $cid, 'entity_label' => $code]);
         sl_json(['success' => true, 'message' => ($n === 1 ? $names[0] : $n . ' packages') . ' taken out of ' . $code . ' · ' . $label]);
@@ -197,15 +219,14 @@ switch ($op) {
         require_permission($M['p']['delete']);
         $c = slc_head($M, (int) ($_POST['id'] ?? 0));
         if (cdp_isHandedOver($c->status_courier)) sl_json(['success' => false, 'message' => 'A handed-over consolidation cannot be cancelled'], 409);
-        if ($M['sea']) {
-            cdp_deleteConsolidatePackages(['id' => (int) $c->consolidate_id]);
-            foreach (cdp_getItemdeleteConsolidatePackages(['id' => (int) $c->consolidate_id]) ?: [] as $k) {
-                $db = new Conexion; $db->cdp_query('UPDATE cdb_customers_packages SET is_consolidate = 0 WHERE order_id = :id'); $db->bind(':id', (int) $k->order_id); $db->cdp_execute();
+        slc_whole(function () use ($M, $c) {
+            $id = ['id' => (int) $c->consolidate_id];
+            if (($M['sea'] ? cdp_deleteConsolidatePackages($id) : cdp_deleteConsolidate($id)) === false) throw new RuntimeException('cancel refused');
+            foreach (($M['sea'] ? cdp_getItemdeleteConsolidatePackages($id) : cdp_getItemdeleteConsolidate($id)) ?: [] as $k) {
+                $db = new Conexion; $db->cdp_query("UPDATE {$M['orders']} SET is_consolidate = 0 WHERE order_id = :id"); $db->bind(':id', (int) $k->order_id);
+                cdp_mustExecute($db);
             }
-        } else {
-            cdp_deleteConsolidate(['id' => (int) $c->consolidate_id]);
-            foreach (cdp_getItemdeleteConsolidate(['id' => (int) $c->consolidate_id]) ?: [] as $k) cdp_updateConsolidateDelete((int) $k->order_id);
-        }
+        });
         cdp_activityLog(['module' => 'consolidations', 'action' => 'cancel', 'action_label' => 'Cancelled consolidation', 'verb' => 'update', 'outcome' => 'ok', 'summary' => 'Cancelled ' . $c->c_prefix . $c->c_no, 'entity_type' => $M['module'], 'entity_id' => (int) $c->consolidate_id, 'entity_label' => $c->c_prefix . $c->c_no, 'status_id' => 21]);
         sl_json(['success' => true, 'message' => $c->c_prefix . $c->c_no . ' cancelled', 'redirect' => sl_route('Consolidations', ['mode' => $M['mode']])]);
         break;
@@ -214,10 +235,10 @@ switch ($op) {
         require_permission($M['p']['driver']);
         $c = slc_head($M, (int) ($_POST['id'] ?? 0));
         $drv = (int) ($_POST['driver_id'] ?? 0);
-        if (!sl_row('SELECT id FROM cdb_users WHERE id = :id AND userlevel = 3', [':id' => $drv])) sl_json(['success' => false, 'message' => 'Pick a driver', 'errors' => ['driver_id' => 'Required']], 422);
+        if (!sl_row('SELECT id FROM cdb_users WHERE id = :id AND userlevel = 3', [':id' => $drv])) sl_json(['success' => false, 'message' => 'Choose a rider', 'errors' => ['driver_id' => 'Required']], 422);
         $M['sea'] ? cdp_updateDriverConsolidatePackages(['id_shipment' => (int) $c->consolidate_id, 'driver_id' => $drv]) : cdp_updateDriverConsolidate(['id_shipment' => (int) $c->consolidate_id, 'driver_id' => $drv]);
-        cdp_activityLog(['module' => 'consolidations', 'action' => 'assign_driver', 'action_label' => 'Assigned driver', 'verb' => 'update', 'outcome' => 'ok', 'summary' => 'Driver #' . $drv . ' assigned to ' . $c->c_prefix . $c->c_no, 'entity_type' => $M['module'], 'entity_id' => (int) $c->consolidate_id, 'entity_label' => $c->c_prefix . $c->c_no]);
-        sl_json(['success' => true, 'message' => 'Driver assigned']);
+        cdp_activityLog(['module' => 'consolidations', 'action' => 'assign_driver', 'action_label' => 'Assigned rider', 'verb' => 'update', 'outcome' => 'ok', 'summary' => 'Rider #' . $drv . ' assigned to ' . $c->c_prefix . $c->c_no, 'entity_type' => $M['module'], 'entity_id' => (int) $c->consolidate_id, 'entity_label' => $c->c_prefix . $c->c_no]);
+        sl_json(['success' => true, 'message' => 'Rider assigned']);
         break;
 
     default:

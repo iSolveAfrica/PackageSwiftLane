@@ -1,5 +1,6 @@
 <?php
 /** Runs only against the isolated CI database. */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 $dsn=getenv('SL_TEST_DSN')?:'';
 if(!str_contains($dsn,'dbname=swiftlane_test'))throw new RuntimeException('A scratch test database is required');
 define('CDP_ROOT',dirname(__DIR__));

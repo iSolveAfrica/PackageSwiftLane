@@ -55,7 +55,7 @@ $dest = 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($r-
 <form class="mx-card mx-form" data-sl-form data-sl-redirect action="ajax/sl/delivery_ajax.php" method="post">
   <input type="hidden" name="op" value="assign"><input type="hidden" name="id" value="<?= (int) $r->id ?>">
   <label class="mx-f"><small>Assign or reassign a rider</small><select class="mx-in" name="driver_id" required><option value="">Choose a rider</option><?php foreach ($d['riders'] as $rider): if ($r->agency_id && (int) ($rider->agency_id ?? 0) !== (int) $r->agency_id) continue; ?><option value="<?= (int) $rider->id ?>"<?= (int) $rider->id === (int) $r->driver_id ? ' selected' : '' ?>><?= h($rider->name) ?></option><?php endforeach; ?></select></label>
-  <div class="pc-acts"><button class="mx-btn pc-btn" type="submit">Assign delivery</button><button class="mx-btn bad" type="button" data-sl-action="ajax/sl/delivery_ajax.php" data-p-op="cancel" data-p-id="<?= (int) $r->id ?>" data-sl-confirm="Cancel this delivery? The customer will have to ask again." data-sl-reload>Cancel request</button></div>
+  <div class="pc-acts"><button class="mx-btn pc-btn" type="submit">Assign rider</button><button class="mx-btn bad" type="button" data-sl-action="ajax/sl/delivery_ajax.php" data-p-op="cancel" data-p-id="<?= (int) $r->id ?>" data-sl-confirm="Cancel this delivery? The customer will have to ask again." data-sl-reload>Cancel request</button></div>
 </form>
 <?php elseif ($r->state === 'onroute'): ?>
 <form class="mx-card mx-form" data-sl-form data-sl-redirect action="ajax/sl/delivery_ajax.php" method="post">
@@ -77,7 +77,7 @@ $dest = 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($r-
 <?= sl_phoneTop('Delivery requests', '', ['back' => 'menu.php'], $acts) ?>
 <main class="mx-body">
 <?php if (!$d['ready']): ?>
-<div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Install the courier delivery database migration.</span></div>
+<div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h(sl_notSetUp()) ?></span></div>
 <?php else: ?>
 <?php if (!empty($d['notFound'])): ?><div class="mx-ban bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Request not found in your agency.</span></div><?php endif; ?>
 <?php if (($d['filter'] ?? '') === 'offers'):

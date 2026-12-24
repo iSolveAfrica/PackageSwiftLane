@@ -22,6 +22,8 @@ require_login();
 // windows and revoked_at must use the same clock.
 $core = new Core();
 
+require_protected('developer', true); // only the Security Center page calls this
+
 $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 $readOps = ['user_detail'];
 

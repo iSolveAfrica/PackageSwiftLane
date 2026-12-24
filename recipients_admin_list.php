@@ -15,8 +15,9 @@ if (($_GET['export'] ?? '') === 'csv') {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="recipients-' . date('Ymd') . '.csv"');
     $out = fopen('php://output', 'w');
-    fputcsv($out, ['Name', 'Phone', 'E-mail', 'Country', 'Address', 'Added by', 'Parcels']);
+    fputcsv($out, ['Name', 'Phone', 'Email', 'Country', 'Address', 'Added by', 'Parcels']);
     foreach ($d['rows'] as $r) fputcsv($out, [$r['name'], $r['phone'], $r['mail'], $r['region'], $r['addr'], $r['by'], $r['n']]);
+    sl_exportLeftOut($out, $d['count'], count($d['rows']));
     fclose($out);
     exit;
 }

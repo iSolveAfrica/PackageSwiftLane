@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__.'/../helpers/delivery_pricing.php';
 function check($ok,$message){if(!$ok)throw new RuntimeException($message);}
 $r=['base_cents'=>500,'minimum_cents'=>1500,'per_km_cents'=>275,'per_package_cents'=>900];

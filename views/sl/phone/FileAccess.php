@@ -8,8 +8,8 @@ $f = $d['file'];
 $csrf = '<input type="hidden" name="_csrf_token" value="' . h(cdp_csrf_token()) . '">';
 $day = fn($x) => $x ? sl_date($x, 'j M Y') : '';
 $live = array_filter($d['shares'], fn($s) => $s['eff'] === 'active');
-$who = fn($s) => ['public' => 'Anyone with the link', 'email' => ($s['recipient_name'] ?: 'E-mail'), 'customer' => ($s['recipient_name'] ?: 'Customer'), 'staff' => ($s['recipient_name'] ?: 'Staff member')][$s['type']] ?? $s['type'];
-$kind = ['public' => 'public link', 'email' => 'e-mail', 'customer' => 'customer', 'staff' => 'staff'];
+$who = fn($s) => ['public' => 'Anyone with the link', 'email' => ($s['recipient_name'] ?: 'Email'), 'customer' => ($s['recipient_name'] ?: 'Customer'), 'staff' => ($s['recipient_name'] ?: 'Staff member')][$s['type']] ?? $s['type'];
+$kind = ['public' => 'public link', 'email' => 'email', 'customer' => 'customer', 'staff' => 'staff'];
 $quick = ['' => 'Never', date('Y-m-d', strtotime('+1 day')) => '1 day', date('Y-m-d', strtotime('+7 days')) => '7 days', date('Y-m-d', strtotime('+30 days')) => '30 days'];
 $more = [$d['canDownload'] && $f['vid'] ? ['icon' => 'download', 'label' => 'Download the file', 'href' => 'file_sharing.php?get=' . (int) $f['vid']] : null, ['icon' => 'folder', 'label' => 'Open in File sharing', 'href' => $d['back']]];
 ?>
@@ -48,10 +48,10 @@ endforeach; ?>
 <?php if ($d['canShare']):
     $opt = fn(array $rows) => implode('', array_map(fn($u) => '<option value="' . $u['id'] . '">' . h($u['name']) . '</option>', $rows));
     sl_phoneSheet('fa-new', 'New link', '<form class="v2-shb" data-fs-post data-fs-new action="file_sharing.php" method="post">' . $csrf . '<input type="hidden" name="op" value="share_create"><input type="hidden" name="id" value="' . (int) $f['id'] . '"><input type="hidden" name="type" id="fa-type" value="customer"><input type="hidden" name="expires_at" id="fa-exp" value="' . date('Y-m-d', strtotime('+7 days')) . '">'
-        . '<div class="mx-f"><small id="fa-l1">Who is it for</small><div class="mx-fseg" role="group" aria-labelledby="fa-l1" data-mx-pick="#fa-type"><button type="button" class="on" data-value="customer" aria-pressed="true">A customer</button><button type="button" data-value="staff" aria-pressed="false">Staff</button><button type="button" data-value="email" aria-pressed="false">E-mail</button><button type="button" data-value="public" aria-pressed="false">Anyone</button></div></div>'
+        . '<div class="mx-f"><small id="fa-l1">Who is it for</small><div class="mx-fseg" role="group" aria-labelledby="fa-l1" data-mx-pick="#fa-type"><button type="button" class="on" data-value="customer" aria-pressed="true">A customer</button><button type="button" data-value="staff" aria-pressed="false">Staff</button><button type="button" data-value="email" aria-pressed="false">Email</button><button type="button" data-value="public" aria-pressed="false">Anyone</button></div></div>'
         . '<label class="mx-f" data-for="customer"><small>Customer</small><select class="mx-in mx-inp" name="recipient_customer"><option value="">Choose</option>' . $opt($d['customers']) . '</select></label>'
         . '<label class="mx-f" data-for="staff" hidden><small>Staff member</small><select class="mx-in mx-inp" name="recipient_staff"><option value="">Choose</option>' . $opt($d['staff']) . '</select></label>'
-        . '<label class="mx-f" data-for="email" hidden><small>E-mail address</small><input class="mx-in" type="email" name="recipient_email" autocomplete="off"></label>'
+        . '<label class="mx-f" data-for="email" hidden><small>Email address</small><input class="mx-in" type="email" name="recipient_email" autocomplete="off"></label>'
         . '<p class="mx-note" data-for="public" hidden>Anyone who has the link can open the file, without signing in.</p>'
         . '<div class="mx-f"><small id="fa-l2">Link stops working after</small><div class="mx-fseg" role="group" aria-labelledby="fa-l2" data-mx-pick="#fa-exp">' . implode('', array_map(fn($v, $l) => '<button type="button" data-value="' . h((string) $v) . '"' . ($l === '7 days' ? ' class="on"' : '') . ' aria-pressed="' . ($l === '7 days' ? 'true' : 'false') . '">' . $l . '</button>', array_keys($quick), $quick)) . '</div></div>'
         . '<label class="mx-f"><small>How many times it can be opened (optional)</small><input class="mx-in" type="number" inputmode="numeric" name="download_limit" min="1" step="1"></label>'

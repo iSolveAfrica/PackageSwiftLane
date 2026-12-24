@@ -232,7 +232,7 @@ if (!function_exists('rx_ic')) {
         $problem = '<a class="tbtn rx-sq" href="' . h(rk_url('issue', $s['key'])) . '" aria-label="Report a problem">' . rx_ic('alert') . '<span>Problem</span></a>';
         if ($s['state'] === 'done') return '<a class="tbtn pri rx-go" href="' . h($s['donePage']) . '" data-tb-pane>' . rx_ic('check') . 'See the trip</a>';
         if ($s['state'] === 'failed') return '<a class="tbtn rx-go" href="' . h(sl_route('RiderChat')) . '">' . rx_ic('message') . 'Message dispatch</a><a class="tbtn pri rx-go" href="' . h(rk_url('return')) . '">' . rx_ic('reply') . 'Take it back to the hub</a>';
-        if ($held) return $problem . '<a class="tbtn red rx-go" href="' . h(rk_url('hold', $s['key'])) . '" data-tb-pane>' . rx_ic('lock') . 'See the hold</a>';
+        if ($held) return $problem . '<a class="tbtn pri rx-go" href="' . h(rk_url('hold', $s['key'])) . '" data-tb-pane>' . rx_ic('lock') . 'See the hold</a>';
         if ($s['rp'] && $s['grp'] === 'route') {
             if (!$rv['onroute']) return $go('') . '<a class="tbtn red rx-go" href="' . h(sl_route('RiderMap', ['view' => 'load'])) . '">' . rx_ic('scan') . 'Load the parcels to start</a>';
             $mine = $s['rp']['status'] === 'arrived';

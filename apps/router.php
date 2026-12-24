@@ -10,7 +10,8 @@ define('SL_PWA_ROOT_URL',substr($script,0,$pos).'/');
 $scope=SL_PWA_ROOT_URL.'apps/'.SL_PWA_ROLE.'/';
 $path=ltrim((string)($_SERVER['PATH_INFO']??''),'/');
 if($path===''){$path=SL_PWA_ROLE==='rider'?'driver_app.php':'index.php';}
-if(!preg_match('#^[a-zA-Z0-9_.\-/]+$#',$path)||str_contains($path,'..')||str_contains($path,'//')){http_response_code(404);exit;}
+// File names of uploaded logos may hold a space; page names never do (they end in .php).
+if(!preg_match(str_ends_with($path,'.php')?'#^[a-zA-Z0-9_.\-/]+$#':'#^[a-zA-Z0-9_.\-/ ]+$#',$path)||str_contains($path,'..')||str_contains($path,'//')){http_response_code(404);exit;}
 // Capability probe lets phone browsers retain the working website if a host disables PATH_INFO.
 if($path==='pwa-check.php'){
     header('Content-Type: application/json');header('Cache-Control: no-store');
@@ -18,10 +19,10 @@ if($path==='pwa-check.php'){
 }
 // Relative public assets emitted by older templates resolve through the app base.
 // Redirect resources to their original URLs so relative CSS/fonts retain their base.
-if(preg_match('#^(?:assets|dataJs|driver_files|uploads|support_files)/#',$path)&&preg_match('/\.(?:css|js|svg|png|jpg|jpeg|webp|gif|ico|woff2?|ttf|mp3|mp4|pdf)$/i',$path)){
+if(preg_match('#^(?:assets|dataJs|driver_files|order_files|pre_alert_files|files|doc_signs|uploads|support_files)/#',$path)&&preg_match('/\.(?:css|js|svg|png|jpg|jpeg|webp|gif|ico|woff2?|ttf|mp3|mp4|pdf)$/i',$path)){
     $file=realpath($root.'/'.$path);
     if(!$file||!str_starts_with($file,$root.'/')||!is_file($file)){http_response_code(404);exit;}
-    header('Location: '.SL_PWA_ROOT_URL.$path.(isset($_SERVER['QUERY_STRING'])&&$_SERVER['QUERY_STRING']!==''?'?'.$_SERVER['QUERY_STRING']:''),302);exit;
+    header('Location: '.SL_PWA_ROOT_URL.str_replace(' ','%20',$path).(isset($_SERVER['QUERY_STRING'])&&$_SERVER['QUERY_STRING']!==''?'?'.$_SERVER['QUERY_STRING']:''),302);exit;
 }
 $controller=realpath($root.'/'.$path);
 $publicPage=!str_contains($path,'/')&&str_ends_with($path,'.php')&&!preg_match('/^(?:loader|cron|install|config|dashboard_admin|dashboard_roles)/i',$path);
@@ -42,7 +43,7 @@ if($user->cdp_loginCheck()&&$actual!==SL_PWA_ROLE&&$path!=='logout.php'&&!$ajax)
     header('Location: '.sl_pwa_scope($actual).'app.php/'.$page.($q!==''&&preg_match('#^[a-z0-9_./?=&%+,\[\]-]+$#i',$q)?'?'.$q:''),true,302);exit;
 }
 if(!$user->cdp_loginCheck()&&!in_array($path,$authPages,true)){
-    if($ajax){header('Content-Type: application/json');http_response_code(401);echo json_encode(['success'=>false,'message'=>'Your session ended. Sign in to continue.']);exit;}
+    if($ajax){header('Content-Type: application/json');http_response_code(401);echo json_encode(['success'=>false,'signin'=>true,'message'=>'Your session ended. Sign in again to save.']);exit;}
     $return=$path.(!empty($_SERVER['QUERY_STRING'])?'?'.$_SERVER['QUERY_STRING']:'');
     if($_SERVER['REQUEST_METHOD']==='GET'&&preg_match('#^[a-z0-9_./?=&%+,\[\]-]+$#i',$return))$_SESSION['pwa_return'][SL_PWA_ROLE]=['target'=>$return,'at'=>time()];
     header('Location: '.$scope.'app.php/login.php?next='.rawurlencode($return));exit;

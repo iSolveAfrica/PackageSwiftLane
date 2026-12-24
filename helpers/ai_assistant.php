@@ -349,7 +349,7 @@ if (!function_exists('cdp_aiSettings')) {
     {
         return [
             'voice' => ['label' => 'Voice conversations', 'hint' => 'Questions spoken to it. Pick a fast model: it is waited for while the person listens.'],
-            'page'  => ['label' => 'Page pop-up',         'hint' => 'Questions asked from the AI button on any page.'],
+            'page'  => ['label' => 'Page pop-up',         'hint' => 'Questions asked from the Mr. GEE button on any page.'],
             'tasks' => ['label' => 'Writing and background jobs', 'hint' => 'Drafts, summaries, replies, SMS and email text, analysis and reports.'],
         ];
     }
@@ -482,7 +482,7 @@ if (!function_exists('cdp_aiPageCatalogue')) {
             ['payments_gateways_list.php', 'Package Payments', 'Online payments received for packages.', 'view_payment_list'],
             ['pickup_add_full.php', 'Create Pickup', 'Book a pickup of goods from a customer.', 'add_full_pickup'],
             ['pickup_list.php', 'Pickups List', 'Pickup requests and their status.', 'view_pickup_list'],
-            ['pickup_aging.php', 'Pickup Aging', 'Items waiting too long to be collected.', 'view_pickup_aging'],
+            ['pickup_aging.php', 'Waiting parcels', 'Items waiting too long to be collected.', 'view_pickup_aging'],
             ['dashboard_admin_pickup.php', 'Pickups Dashboard', 'Charts and counts for pickups.', 'view_dashboard_pick'],
             ['consolidate_add.php', 'Create Consolidation', 'Group several shipments into one consolidated shipment (container / master airway bill).', 'add_consolidate_shipment'],
             ['consolidate_list.php', 'Air Consolidations', 'Air consolidations (shared flight loads) with status, unpaid, missing MAWB and past-ETA counts.', 'view_consolidate_list'],
@@ -512,9 +512,9 @@ if (!function_exists('cdp_aiPageCatalogue')) {
             ['push_notifications.php', 'Push Notifications', 'Send notifications to customers.', 'push_notifications'],
             ['activity_logs.php', 'Activity Logs', 'Audit trail of every action by every user.', 'view_activity_logs'],
             ['system_logs.php', 'System Logs', 'Technical errors and events.', 'view_system_logs'],
-            ['message_logs.php', 'Message Logs', 'Every SMS, WhatsApp and e-mail sent.', 'view_message_logs'],
+            ['message_logs.php', 'Message Logs', 'Every SMS, WhatsApp and email sent.', 'view_message_logs'],
             ['staff_productivity.php', 'Staff Productivity', 'Staff activity and active time.', 'view_activity_logs'],
-            ['tools.php', 'Settings', 'Company, e-mail, SMS, WhatsApp and system settings.', 'view_tools'],
+            ['tools.php', 'Settings', 'Company, email, SMS, WhatsApp and system settings.', 'view_tools'],
             ['status_courier_list.php', 'Statuses', 'The shipment statuses used across the system.', 'view_statuses'],
             ['offices_list.php', 'Offices', 'Offices.', 'view_offices'],
             ['branchoffices_list.php', 'Branch Offices / Agencies', 'Branches and agencies.', 'view_branches'],

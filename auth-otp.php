@@ -114,7 +114,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !cdp_csrf_validate_request()) {
             // Decoy: mirror the real cooldown and "sent" message, send nothing.
             if (time() - (int) $forgotDecoy['at'] < 60) {
                 $error = 'Please wait before requesting a new code.';
+            } elseif (sc_limitReached('reset_decoy', hash('sha256', strtolower((string) ($forgotDecoy['email'] ?? ''))), 5, 1800)) {
+                $error = 'Too many OTP requests. Please try again in 30 minutes.';
             } else {
+                sc_limitHit('reset_decoy', hash('sha256', strtolower((string) ($forgotDecoy['email'] ?? ''))));
                 $forgotDecoy = ['email' => (string) ($forgotDecoy['email'] ?? ''), 'at' => time(), 'attempts' => 0];
                 $_SESSION['otp_forgot_decoy'] = $forgotDecoy;
                 $message = 'A new OTP has been sent to your email.';
@@ -180,7 +183,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !cdp_csrf_validate_request()) {
                     if (!empty($emailResult['ok'])) { $sentTo[] = 'email'; }
                     if (!empty($waResult['ok']))    { $sentTo[] = 'WhatsApp'; }
 
-                    if ($sentTo) {
+                    if ($flow === 'forgot') {
+                        // One answer for every address: which channels exist, or a mail
+                        // failure, would show that the account is real.
+                        $message = 'A new OTP has been sent to your email.';
+                        if (empty($emailResult['ok'])) {
+                            error_log('auth-otp: reset code email failed for user ' . (int) $u->id . ': ' . (string) ($emailResult['error'] ?? 'unknown error'));
+                            $emailResult['ok'] = true;
+                        }
+                    } elseif ($sentTo) {
                         $message = 'A new OTP has been sent to your ' . implode(' and ', $sentTo) . '.';
                     }
                     // Surface a failed channel instead of silently swallowing it
@@ -198,10 +209,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !cdp_csrf_validate_request()) {
             $attempts = (int) ($forgotDecoy['attempts'] ?? 0);
             if (time() - (int) $forgotDecoy['at'] > 300) {
                 $verify = ['ok' => false, 'error' => 'OTP expired. Request a new code.'];
-            } elseif ($attempts >= 5) {
+            } elseif ($attempts >= 5 || sc_codeLimited()) {
                 $verify = ['ok' => false, 'error' => 'Too many attempts. Request a new code.'];
             } else {
                 $attempts++;
+                sc_codeFailed();
                 $_SESSION['otp_forgot_decoy']['attempts'] = $attempts;
                 $remaining = 5 - $attempts;
                 $verify = $remaining <= 0

@@ -88,7 +88,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'POST') {
 $action = (string) ($_POST['action'] ?? '');
 $needManage = in_array($action, ['save', 'test', 'models', 'el_voices', 'voice_test'], true);
 if ($needManage && !$canManage) {
-    $reply(['ok' => false, 'error' => 'Only a super admin can change the AI provider and keys.'], 403);
+    $reply(['ok' => false, 'error' => 'Only a super admin can change the provider and keys.'], 403);
 }
 if (!$needManage && !$canInsights) {
     $reply(['ok' => false, 'error' => 'No permission.'], 403);

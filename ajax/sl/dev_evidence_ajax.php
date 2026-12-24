@@ -7,6 +7,7 @@ require_once CDP_ROOT . '/helpers/dev_evidence.php';
 require_once CDP_ROOT . '/helpers/activity_log.php';
 require_login(); // Includes CSRF validation for POST.
 require_permission('view_developer');
+require_protected('developer');
 header('Cache-Control: no-store');
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') sl_json(['success'=>false],405);
 if (defined('CDP_APP_MODE_DEMO') && CDP_APP_MODE_DEMO) sl_json(['success'=>false,'message'=>'Demo mode: changes are disabled'],403);

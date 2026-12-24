@@ -24,7 +24,7 @@ document.getElementById('pz-form').addEventListener('submit', function (e) {
   e.preventDefault(); var f = e.target, b = f.querySelector('[type=submit]'), err = document.getElementById('pz-err'); b.disabled = true; err.hidden = true;
   fetch('ajax/sl/protect_ajax.php', { method: 'POST', body: new FormData(f), credentials: 'same-origin', headers: { 'X-CSRF-Token': '<?= h($csrf) ?>', 'X-Requested-With': 'XMLHttpRequest' } })
     .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) location.reload(); else { err.textContent = (j && j.message) || 'That did not work. Try again.'; err.hidden = false; b.disabled = false; f.password.value = ''; f.password.focus(); } })
-    .catch(function () { err.textContent = 'Network error. Try again.'; err.hidden = false; b.disabled = false; });
+    .catch(function () { err.textContent = 'No connection. Try again.'; err.hidden = false; b.disabled = false; });
 });
 </script>
 </body></html>

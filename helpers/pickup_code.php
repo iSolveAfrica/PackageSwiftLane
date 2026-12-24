@@ -215,7 +215,7 @@ if (!function_exists('cdp_pickupCodeEnsureTables')) {
             $channels[] = 'WhatsApp ' . cdp_pickupCodeMask($phone);
         }
         if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $channels[] = 'E-mail ' . cdp_pickupCodeMask($email, true);
+            $channels[] = 'Email ' . cdp_pickupCodeMask($email, true);
         }
         return $channels;
     }
@@ -469,7 +469,7 @@ if (!function_exists('cdp_pickupCodeEnsureTables')) {
         $phone = trim((string) ($owner->phone ?? ''));
         $email = trim((string) ($owner->email ?? ''));
         if ($phone === '' && ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL))) {
-            return ['success' => false, 'message' => 'The owner has no phone number or e-mail on record, so the code cannot be sent.'];
+            return ['success' => false, 'message' => 'The owner has no phone number or email on record, so the code cannot be sent.'];
         }
 
         $codeId = (int) $res['code_id'];
@@ -566,7 +566,7 @@ if (!function_exists('cdp_pickupCodeEnsureTables')) {
                 ], $subject . ($site !== '' ? ' — ' . $site : ''));
             }
         } catch (Throwable $e) {
-            error_log('pickup code e-mail: ' . $e->getMessage());
+            error_log('pickup code email: ' . $e->getMessage());
         }
 
         if (function_exists('cdp_msgClearContext')) {
@@ -752,6 +752,44 @@ if (!function_exists('cdp_pickupCodeEnsureTables')) {
             'missing'   => array_map(function ($p) { return (int) $p->order_id; }, $missing),
             'trackings' => $tracks,
         ];
+    }
+
+    /**
+     * Air packages leave only once Accounts has cleared them, on every route that can mark
+     * them Delivered or Picked up (the warehouse screens already check the same flag). With
+     * the finance module off everything counts as cleared. Sea packages carry no such flag.
+     * A pickup job being collected FROM the customer is not a hand-over and is let through.
+     *
+     * @return string '' when the hand-over may go on, otherwise what to tell the staff member
+     */
+    function cdp_handoverClearance($module, array $orderIds, $newStatus)
+    {
+        if (cdp_pickupCodeModule($module) !== 'air' || !cdp_isHandedOver($newStatus)) {
+            return '';
+        }
+        require_once __DIR__ . '/finance_switch.php';
+        $ids = array_values(array_unique(array_filter(array_map('intval', $orderIds))));
+        if (!$ids || !cdp_financeEnabled()) {
+            return '';
+        }
+        $db = new Conexion;
+        $db->cdp_query('SELECT order_prefix, order_no, status_courier, is_pickup, fs_cleared_for_delivery
+                        FROM cdb_add_order WHERE order_id IN (' . implode(',', $ids) . ')');
+        if ($db->cdp_execute() === false) {
+            return 'The payment clearance could not be checked. Try again in a moment.';
+        }
+        $blocked = [];
+        foreach ((array) $db->cdp_registros() as $r) {
+            $now = (int) $r->status_courier;
+            $collecting = (int) $r->is_pickup === 1 && (int) $newStatus === CDP_STATUS_PICKED_UP && in_array($now, [1, 14], true);
+            // "Picked up" on a pickup job only says we collected it from the customer: Delivered still needs the clearance.
+            $handed = cdp_isHandedOver($now) && !((int) $r->is_pickup === 1 && $now === CDP_STATUS_PICKED_UP && (int) $newStatus !== $now);
+            if (!$handed && !$collecting && !cdp_fsIsCleared($r->fs_cleared_for_delivery)) {
+                $blocked[] = $r->order_prefix . $r->order_no;
+            }
+        }
+        return $blocked ? implode(', ', $blocked) . (count($blocked) > 1 ? ' are' : ' is')
+            . ' not cleared by Accounts yet. Ask Accounts to record the payment or clear it, then hand it over.' : '';
     }
 
     /**

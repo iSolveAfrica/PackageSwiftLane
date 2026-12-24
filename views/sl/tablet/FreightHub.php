@@ -11,7 +11,7 @@ array_push($slPhone['scripts'], 'dataJs/sl/phone/charts.js', 'dataJs/sl/tablet/f
 echo sl_ftCss() . sl_phoneChartCss();
 if (empty($d['ready'])): ?>
 <?= sl_tabletTop('Freight') ?>
-<main class="tc"><section class="pn"><div class="none"><i class="ic i-plane" aria-hidden="true"></i><b>Freight is not set up</b><span>Ask an administrator to run the freight migration.</span></div></section></main>
+<main class="tc"><section class="pn"><div class="none"><i class="ic i-plane" aria-hidden="true"></i><b>Freight</b><span><?= h(sl_notSetUp()) ?></span></div></section></main>
 <?php return; endif;
 $sea = sl_moduleEnabled('sea');
 $onlyAir = $sea ? '' : " AND s.mode = 'air'";

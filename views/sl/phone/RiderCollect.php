@@ -21,7 +21,7 @@ if (!$take): ?>
   <div><span><i class="ic ic-sm i-truck" aria-hidden="true"></i>To</span><b><?= h($d['name'] . ($d['vehicle'] !== '' ? ' · ' . $d['vehicle'] : '')) ?></b></div>
   <div><span><i class="ic ic-sm i-clock" aria-hidden="true"></i>Time</span><b><?= h(sl_date(date('Y-m-d H:i:s'), 'D j M, H:i')) ?></b></div>
 </section>
-<?php if (!$d['scanReady']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The checklist needs a database upgrade. Ask the office.</span></div><?php endif; ?>
+<?php if (!$d['scanReady']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The checklist is not set up yet. Ask the office.</span></div><?php endif; ?>
 <div data-rk-collect>
 <div class="mx-sec"><h2><span data-rk-n><?= (int) $d['nTicked'] ?></span> of <?= (int) $n ?> parcel<?= $n === 1 ? '' : 's' ?></h2><a href="<?= h(sl_route('RiderScan')) ?>">Scan</a></div>
 <?php foreach ($take as $s): ?>

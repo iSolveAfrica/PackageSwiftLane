@@ -61,13 +61,14 @@ $slPhone['scripts'][] = 'dataJs/sl/ops_forms.js';
       if (j.ok) { SL.toast(j.message || (act === 'undo_package' ? 'Reopened' : 'Handed over')); setTimeout(function () { location.reload(); }, 500); return; }
       if (j.pickup_code && SL.pickupCode) { SL.toast(j.message || 'Pickup code required', true); SL.pickupCode(j.pickup_code.module || 'air', (j.pickup_code.order_ids || []).map(String), b.getAttribute('data-owner') || '', function () { run(b); }); return; }
       SL.toast(j.message || 'Not saved', true);
-    }).catch(function () { SL.toast('Network error', true); }).finally(function () { b.disabled = false; });
+    }).catch(function (e) { SL.toast((e && e.message) || SL.netError, true); }).finally(function () { setTimeout(function () { b.disabled = false; }, 900); }); // after a save the next page opens first
   }
   root.addEventListener('click', function (e) {
     var b = e.target.closest('[data-wc]'); if (!b) return;
-    if (b.getAttribute('data-wc') === 'undo_package' && !confirm('Reopen this package? It goes back to the warehouse.')) return;
-    if (b.getAttribute('data-wc') === 'deliver_user' && !confirm('Hand over every ready package for ' + b.getAttribute('data-owner') + '?')) return;
-    run(b);
+    var act = b.getAttribute('data-wc'), go = function () { run(b); };
+    if (act === 'undo_package') SL.ask('Reopen this package? It goes back to the warehouse.', 'Reopen', go);
+    else if (act === 'deliver_user') SL.ask('Hand over every ready package for ' + b.getAttribute('data-owner') + '?', 'Hand over', go);
+    else go();
   });
 })();
 </script>

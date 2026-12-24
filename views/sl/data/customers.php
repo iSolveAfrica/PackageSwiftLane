@@ -28,7 +28,7 @@ function sl_customersScope(): array
 /**
  * Who may see the customer list and its statistics: view_client_list, held by staff or an agency.
  * Customer and driver accounts never see other customers, even where a role grants the permission
- * (names, phones and e-mails of every customer).
+ * (names, phones and emails of every customer).
  */
 function sl_customersCanView($user): bool
 {
@@ -237,7 +237,7 @@ function sl_customersData($user, $core, bool $listOnly = false): array
     if ($filter === 'month' && !$ym) $filter = 'all';
     $city = trim((string) ($_GET['city'] ?? ''));
     $page = max(1, (int) ($_GET['page'] ?? 1));
-    $per = 25;
+    [$page, $per] = sl_listPage($page, 25);
     $where = "u.userlevel = 1 $scope";
     $binds = $sb;
     if ($q !== '') {
@@ -289,7 +289,7 @@ function sl_customersData($user, $core, bool $listOnly = false): array
     $d['canEdit'] = $user->cdp_hasPermission('edit_client');
     $d['canDelete'] = $user->cdp_hasPermission('delete_client');
     // Row "more" menu (Customers list): the same actions as the profile page, without opening it.
-    $d['canViewAs'] = function_exists('cdp_canViewAs') && cdp_canViewAs((int) $user->userlevel, 1);
+    $d['canViewAs'] = function_exists('cdp_canViewAs') && cdp_canViewAs((int) $user->userlevel, 1) && $d['canEdit'];
     $d['canShip'] = $user->cdp_hasPermission('add_shipment');
     $d['canShipList'] = $user->cdp_hasPermission(['view_shipment_list', 'view_general_shipments']);
     $d['canPkgList'] = $user->cdp_hasPermission(['view_package_list', 'view_general_package_records']);

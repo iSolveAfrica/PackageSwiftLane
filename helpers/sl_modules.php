@@ -33,14 +33,14 @@ function sl_modules(): array
         'sea'           => ['label' => 'Sea shipping', 'group' => 'ops', 'desc' => 'Sea packages registered to lockers and sea consolidations', 'nav' => ['sea', 'seatower', 'seatrack'], 'customer' => true, 'api' => ['packages'], 'jobs' => []],
         'consolidation' => ['label' => 'Consolidations', 'group' => 'ops', 'desc' => 'Air and sea consolidations: group shipments and packages into one load', 'nav' => ['consol', 'airloads', 'airnewcon', 'sealoads', 'seanewcon'], 'customer' => false, 'api' => ['consolidations'], 'jobs' => []],
         'prealerts'     => ['label' => 'Pre-alerts', 'group' => 'ops', 'desc' => 'Customers announce parcels before they arrive', 'nav' => ['prealert'], 'customer' => true, 'api' => ['pre-alerts'], 'jobs' => []],
-        'pickups'       => ['label' => 'Pickups', 'group' => 'ops', 'desc' => 'Home pickup requests, pickup aging and pickup reports', 'nav' => ['pickup'], 'customer' => true, 'api' => ['pickups'], 'jobs' => ['cron/pickup_aging.php']],
+        'pickups'       => ['label' => 'Pickups', 'group' => 'ops', 'desc' => 'Home pickup requests, waiting parcels and pickup reports', 'nav' => ['pickup'], 'customer' => true, 'api' => ['pickups'], 'jobs' => ['cron/pickup_aging.php']],
         'warehouse'     => ['label' => 'Warehouse', 'group' => 'ops', 'desc' => 'Package intake, hand-out, warehouse delivery, pickup codes and locker search', 'nav' => ['warehouse', 'whpick', 'handout', 'locker', 'intake', 'codes'], 'customer' => false, 'api' => [], 'jobs' => []],
         'delivery'      => ['label' => 'Delivery system', 'group' => 'ops', 'desc' => 'Last mile, customers\' delivery requests, rider dispatch, delivery tracking and rider fees', 'nav' => ['lastmile', 'deliverydispatch', 'dispatch', 'dtrack', 'rfees', 'deliveries', 'ridertrack', 'smartrouting', 'routeplanner'], 'customer' => true, 'api' => ['deliveries'], 'jobs' => []],
         'freight'       => ['label' => 'Freight', 'group' => 'ops', 'desc' => 'Freight hub, departures and arrivals, waybills, cargo exceptions, partners', 'nav' => ['frhub', 'frsched', 'frwb', 'frex', 'frpart'], 'customer' => false, 'api' => [], 'jobs' => []],
         'insurance'     => ['label' => 'Insurance', 'group' => 'ops', 'desc' => 'Cargo insurance settings and claims', 'nav' => ['frins'], 'customer' => false, 'api' => [], 'jobs' => []],
         // People
         'customers'     => ['label' => 'Customers', 'group' => 'people', 'desc' => 'Customer accounts and recipients', 'nav' => ['cust', 'recip'], 'customer' => false, 'api' => ['customers', 'recipients'], 'jobs' => [], 'core' => true],
-        'drivers'       => ['label' => 'Drivers and riders', 'group' => 'people', 'desc' => 'Rider accounts and the rider app', 'nav' => ['drivers', 'drvapp'], 'customer' => false, 'api' => [], 'jobs' => []],
+        'drivers'       => ['label' => 'Riders', 'group' => 'people', 'desc' => 'Rider accounts and the rider app', 'nav' => ['drivers', 'drvapp'], 'customer' => false, 'api' => [], 'jobs' => []],
         'hrm'           => ['label' => 'HR & Payroll', 'group' => 'hr', 'desc' => 'Employees, office sign-in and attendance, leave, hourly rates, Ghana payroll, loans, performance, training, cases and exits', 'nav' => ['attendance', 'hrm_dashboard', 'hrm_employees', 'hrm_attendance', 'hrm_leave', 'hrm_time', 'hrm_payroll', 'hrm_approvals', 'hrm_loans', 'hrm_performance', 'hrm_training', 'hrm_cases', 'hrm_exits', 'hrm_insights', 'hrm_reports', 'hrm_settings', 'hrm_my'], 'customer' => false, 'api' => [], 'jobs' => []],
         'workplace'     => ['label' => 'Team chat, notices and files', 'group' => 'people', 'desc' => 'Internal chat, the notice board and file sharing (customers see their notices and shared files)', 'nav' => ['internalchat', 'noticeboard', 'filesharing', 'myfiles'], 'customer' => true, 'api' => [], 'jobs' => []],
         'staff'         => ['label' => 'Staff and roles', 'group' => 'people', 'desc' => 'Staff accounts, roles and permissions', 'nav' => ['staff', 'perm'], 'customer' => false, 'api' => [], 'jobs' => [], 'core' => true],
@@ -53,9 +53,9 @@ function sl_modules(): array
         'automations'   => ['label' => 'Automations', 'group' => 'messaging', 'desc' => 'When this happens, do that', 'nav' => ['auto'], 'customer' => false, 'api' => [], 'jobs' => []],
         // Support and AI
         'support'       => ['label' => 'Customer care', 'group' => 'support', 'desc' => 'Support desk, tickets, rules, playbooks, channels, customer chat', 'nav' => ['supporthub', 'servicepanel', 'tickets', 'csrules', 'playbook', 'knowledge', 'csrep', 'cschan', 'cssupai'], 'customer' => true, 'api' => [], 'jobs' => ['cron/support_worker.php']],
-        'ai'            => ['label' => 'AI and Mr. GEE', 'group' => 'support', 'desc' => 'Ask Mr. GEE staff assistant and the AI Automation Center', 'nav' => ['aicenter', 'csai'], 'customer' => false, 'api' => [], 'jobs' => []],
+        'ai'            => ['label' => 'Mr. GEE', 'group' => 'support', 'desc' => 'Ask Mr. GEE and the Mr. GEE centre', 'nav' => ['aicenter', 'csai'], 'customer' => false, 'api' => [], 'jobs' => []],
         // Command centers and business-wide pages
-        'centers'       => ['label' => 'Command center dashboards', 'group' => 'centers', 'desc' => 'Data Center, Management Center, Gerald Master View and Control Panels', 'nav' => ['datacenter', 'execdash', 'masterview', 'panels'], 'customer' => false, 'api' => [], 'jobs' => []],
+        'centers'       => ['label' => 'Command center dashboards', 'group' => 'centers', 'desc' => 'Data Center, Manage, Gerald Master View and Control Panels', 'nav' => ['datacenter', 'execdash', 'masterview', 'panels'], 'customer' => false, 'api' => [], 'jobs' => []],
         'livetrack'     => ['label' => 'Live tracking map', 'group' => 'centers', 'desc' => 'The live map of parcels and riders, for staff and for customers (Track my parcels)', 'nav' => ['livetrack'], 'customer' => true, 'api' => [], 'jobs' => []],
         'documents'     => ['label' => 'Documents', 'group' => 'centers', 'desc' => 'The documents library', 'nav' => ['docs'], 'customer' => false, 'api' => [], 'jobs' => []],
         'partners'      => ['label' => 'Partner portal', 'group' => 'people', 'desc' => 'The portal for agents and partners', 'nav' => ['agentportal'], 'customer' => false, 'api' => [], 'jobs' => []],
@@ -82,7 +82,7 @@ function sl_moduleGroups(): array
         'centers' => ['label' => 'Command centers and tools', 'icon' => 'i-grid', 'desc' => 'Business dashboards, live map, documents and print designers'],
         'finance' => ['label' => 'Finance', 'icon' => 'i-dollar', 'desc' => 'Billing, payments and loyalty'],
         'messaging' => ['label' => 'Communications', 'icon' => 'i-message', 'desc' => 'Messages and automations'],
-        'support' => ['label' => 'Support and AI', 'icon' => 'i-ticket', 'desc' => 'Customer care and assistants'],
+        'support' => ['label' => 'Support and Mr. GEE', 'icon' => 'i-ticket', 'desc' => 'Customer care and assistants'],
         'insights' => ['label' => 'Insights and developer', 'icon' => 'i-chart', 'desc' => 'Reports, logs, API and the developer console'],
         'portal' => ['label' => 'Customer portal', 'icon' => 'i-globe', 'desc' => 'Public and customer-only features'],
     ];

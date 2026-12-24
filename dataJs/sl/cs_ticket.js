@@ -27,7 +27,6 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-tk-field]');
     if (!b) return;
-    var c = b.getAttribute('data-sl-confirm'); if (c && !confirm(c)) return;
     var f = {}; f[b.getAttribute('data-tk-field')] = b.getAttribute('data-value');
     if (b.getAttribute('data-value') === 'open') f.quick = 1;
     update(f);
@@ -46,7 +45,7 @@
     if (force) data.force = 1;
     files.forEach(function (t, i) { data['files[' + i + ']'] = t; });
     CS.post(CS.desk, 'send', data).then(function (j) {
-      if (!j.success && j.collision) { if (confirm(j.message + '\n\nSend anyway?')) send(mode, true); return; }
+      if (!j.success && j.collision) { SL.ask('Send anyway? ' + j.message, 'Send anyway', function () { send(mode, true); }, true); return; }
       SL.toast(j.success ? (mode === 'note' ? 'Note added' : 'Reply sent') : j.message, !j.success);
       if (j.success) reload();
     });
@@ -93,7 +92,7 @@
     CS.post(CS.desk, 'ai_draft', { id: id }).then(function (j) { if (j.success) showPreview(j.draft || j.text || ''); else SL.toast(j.message, true); }).finally(function () { draft.classList.remove('loading'); });
   });
   var pop = document.getElementById('tk-aipop'), tg = document.getElementById('tk-ai-toggle');
-  if (tg && pop) tg.addEventListener('click', function () { if (pop.getAttribute('data-ai') !== '1') { SL.toast(((window.SL_KING || 'Mr. GEE') + ' needs a provider key: see the AI centre'), true); return; } pop.style.display = pop.style.display === 'none' ? 'flex' : 'none'; });
+  if (tg && pop) tg.addEventListener('click', function () { if (pop.getAttribute('data-ai') !== '1') { SL.toast(((window.SL_KING || 'Mr. GEE') + ' needs a provider key: see the Mr. GEE centre'), true); return; } pop.style.display = pop.style.display === 'none' ? 'flex' : 'none'; });
   document.addEventListener('click', function (e) {
     var r = e.target.closest('[data-tk-refine]'); if (!r) return;
     if (!body.value.trim()) { SL.toast('Write a reply first, then improve it', true); return; }

@@ -5,7 +5,7 @@ require_once 'helpers/customer_workspace.php';
 $s=new CustomerWorkspace((new Conexion())->dbh,$user,(int)$_SESSION['userid']);
 $client=(int)$user->userlevel===1;
 $id=$client?(int)$_SESSION['userid']:(int)($_GET['customer_id']??0);
-try{$owner=$s->customer($id);}catch(DomainException $e){header('Location: error403.php');exit;}
+try{$owner=$s->customer($id);}catch(DomainException $e){header('Location: error403.php?from=customer_workspace');exit;}
 $ready=sl_tableExists('cdb_customer_accounts');
 $d=['ready'=>$ready,'id'=>$id,'client'=>$client,'canEdit'=>$client||$user->cdp_hasPermission('edit_client'),'contacts'=>[],'locations'=>[],'groups'=>[],'members'=>[],'events'=>[],'requests'=>[],'account'=>null,'invites'=>[],'delegations'=>[],'duplicates'=>[]];
 if($ready){

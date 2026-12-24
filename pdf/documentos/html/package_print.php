@@ -300,7 +300,7 @@
                 $length_item =  (float) $row_item->order_item_length;
                 $width_item =  (float) $row_item->order_item_width;
                 $height_item =  (float) $row_item->order_item_height;
-                $meter = (float) $row->volumetric_percentage;
+                $meter = (float) $row->volumetric_percentage ?: (float) ($core->meter ?? 0) ?: 1; // older rows have no divisor: use the one in Settings
 
 
                 $total_metric =  ($length_item *  $width_item *  $height_item) /  $meter;
@@ -387,7 +387,7 @@
             <td style=" border: 1px solid black; padding: 3px;"></td>
             <td style=" border: 1px solid black; padding: 3px;"></td>
             <td style=" border: 1px solid black; padding: 3px;"></td>
-            <td style=" border: 1px solid black; padding: 3px;" colspan="3" class="text-right"><b>Discount <?php echo $row->tax_discount; ?> % </b>
+            <td style=" border: 1px solid black; padding: 3px;" colspan="3" class="text-right"><b>Discount <?php echo (float) $row->tax_discount; ?> % </b>
             </td>
             <td style=" border: 1px solid black; padding: 3px;" class="text-center"><?php echo $total_descuento; ?></td>
 
@@ -398,7 +398,7 @@
             <td style=" border: 1px solid black; padding: 3px;"></td>
             <td style=" border: 1px solid black; padding: 3px;"></td>
             <td style=" border: 1px solid black; padding: 3px;"></td>
-            <td style=" border: 1px solid black; padding: 3px;" colspan="3" class="text-right"><b>Shipping insurance <?php echo $row->tax_insurance_value; ?> % </b></td>
+            <td style=" border: 1px solid black; padding: 3px;" colspan="3" class="text-right"><b>Shipping insurance <?php echo (float) $row->tax_insurance_value; ?> % </b></td>
             <td style=" border: 1px solid black; padding: 3px;" class="text-center" id="insurance"><?php echo $total_seguro; ?></td>
 
         </tr>
@@ -408,7 +408,7 @@
             <td style=" border: 1px solid black; padding: 3px;"></td>
             <td style=" border: 1px solid black; padding: 3px;"></td>
             <td style=" border: 1px solid black; padding: 3px;"></td>
-            <td style=" border: 1px solid black; padding: 3px;" colspan="3" class="text-right"> <b>Customs tariffs <?php echo $row->tax_custom_tariffis_value; ?> %</b></td>
+            <td style=" border: 1px solid black; padding: 3px;" colspan="3" class="text-right"> <b>Customs tariffs <?php echo (float) $row->tax_custom_tariffis_value; ?> %</b></td>
             <td style=" border: 1px solid black; padding: 3px;" class="text-center" id="total_impuesto_aduanero"><?php echo $total_impuesto_aduanero; ?></td>
 
 
@@ -419,7 +419,7 @@
             <td style=" border: 1px solid black; padding: 3px;"></td>
             <td style=" border: 1px solid black; padding: 3px;"></td>
             <td style=" border: 1px solid black; padding: 3px;"></td>
-            <td style=" border: 1px solid black; padding: 3px;" colspan="3" class="text-right"><b>Tax <?php echo $row->tax_value; ?> % </b></td>
+            <td style=" border: 1px solid black; padding: 3px;" colspan="3" class="text-right"><b>Tax <?php echo (float) $row->tax_value; ?> % </b></td>
             <td style=" border: 1px solid black; padding: 3px;" class="text-center" id="impuesto"><?php echo $total_impuesto; ?></td>
 
         </tr>
@@ -429,7 +429,7 @@
             <td style=" border: 1px solid black; padding: 3px;"></td>
             <td style=" border: 1px solid black; padding: 3px;"></td>
             <td style=" border: 1px solid black; padding: 3px;"></td>
-            <td style=" border: 1px solid black; padding: 3px;" colspan="3" class="text-right"><b>Declared tax <?php echo $row->declared_value; ?> %</b></td>
+            <td style=" border: 1px solid black; padding: 3px;" colspan="3" class="text-right"><b>Declared tax <?php echo (float) $row->declared_value; ?> %</b></td>
             <td style=" border: 1px solid black; padding: 3px;" class="text-center" id="impuesto"><?php echo $total_valor_declarado; ?></td>
 
         </tr>
@@ -440,7 +440,7 @@
             <td style=" border: 1px solid black; padding: 3px;"></td>
             <td style=" border: 1px solid black; padding: 3px;"></td>
             <td style=" border: 1px solid black; padding: 3px;" colspan="3" class="text-right"><b>Re expedition</b></td>
-            <td style=" border: 1px solid black; padding: 3px;" class="text-center" id="impuesto"><?php echo $row->total_reexp; ?></td>
+            <td style=" border: 1px solid black; padding: 3px;" class="text-center" id="impuesto"><?php echo (float) $row->total_reexp; ?></td>
 
         </tr>
 

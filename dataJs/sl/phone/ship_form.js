@@ -33,7 +33,7 @@
     wait = setTimeout(function () {
       get('ajax/select2_sender.php', { q: t }).then(function (j) {
         if (my !== last) return;
-        if (!Array.isArray(j) || !j.length) { say('No customer matches.'); return; }
+        if (!Array.isArray(j) || !j.length) { say('No customer matches. Try the full locker code or phone number.'); return; }
         found.replaceChildren();
         j.slice(0, 25).forEach(function (c) {
           var b = document.createElement('button'), s = document.createElement('span'), n = document.createElement('b');

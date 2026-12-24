@@ -27,6 +27,7 @@ require_login();
 require_permission('view_role_assignment');
 
 require_once("../../../helpers/querys.php");
+require_once("../../../helpers/rbac.php");
 
 $user = new User;
 $core = new Core;
@@ -45,7 +46,21 @@ $response = [];
 $roleId = intval($_POST['role_id']);
 $roleName = $_POST['role_name'] ?? null;
 $description = $_POST['description'] ?? null;
-$permissions = $_POST['permissions'] ?? [];
+$permissions = is_array($_POST['permissions'] ?? null) ? $_POST['permissions'] : [];
+
+if (!cdp_canEditRole($user, $roleId)) {
+    echo json_encode(['status' => 'error', 'message' => 'You cannot edit a role at or above your own rank. Ask a super admin to make the change.']);
+    exit;
+}
+$db->cdp_query('SELECT module_action_id FROM cdb_user_role_permissions WHERE role_id = :r AND permitted = 1');
+$db->bind(':r', $roleId);
+$db->cdp_execute();
+$hasNow = array_map(fn($r) => (int) $r->module_action_id, $db->cdp_registros() ?: []);
+$notHeld = cdp_permissionsNotHeld($user, $permissions, $hasNow); // "id:module": the cast keeps the id
+if ($notHeld) {
+    echo json_encode(['status' => 'error', 'message' => 'You cannot give permissions you do not have: ' . implode(', ', $notHeld) . '. Ask a super admin to add them.']);
+    exit;
+}
 
 
 

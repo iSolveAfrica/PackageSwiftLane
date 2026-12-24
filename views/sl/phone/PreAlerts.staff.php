@@ -10,7 +10,7 @@ foreach (['open', 'matched', 'week', 'overdue', 'closed', 'all'] as $f) foreach 
     $tabs[] = [($label[$f] ?? $x['label']) . (isset($count[$f]) ? ' ' . sl_num($count[$f]) : ''), sl_route('PreAlerts', array_filter(['filter' => $f, 'q' => $d['q']])), $d['filter'] === $f];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-ops.css')) ?>">
-<?= sl_eTop('Pre-alerts', '', 'menu.php', $canIntake ? [['icon' => 'scan', 'label' => 'Scan a parcel in', 'href' => sl_route('PackageIntake')]] : []) ?>
+<?= sl_eTop('Pre-alerts', '', 'menu.php', $canIntake ? [['icon' => 'scan', 'label' => 'Scan a parcel in', 'href' => sl_route('PackageIntake')]] : [], $d['canAdd'] ? sl_spPlus('Add pre-alert', 'new') : '') ?>
 <main class="mx-body">
 <?= sl_eSeg($tabs) ?>
 <form method="get" action="<?= h(sl_route('PreAlerts')) ?>" role="search" class="mx-srch"><input type="hidden" name="filter" value="<?= h($d['filter']) ?>"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q']) ?>" aria-label="Tracking, store, contents or customer" placeholder="Tracking, store or customer" autocomplete="off" enterkeyhint="search"></label><?php if ($canIntake): ?><a class="mx-ib" href="<?= h(sl_route('PackageIntake')) ?>" aria-label="Scan"><i class="ic i-scan" aria-hidden="true"></i></a><?php endif; ?></form>
@@ -19,7 +19,7 @@ foreach (['open', 'matched', 'week', 'overdue', 'closed', 'all'] as $f) foreach 
 <?php foreach ($d['rows'] as $r):
     $e = $r['edit'];
     $href = $e['refHref'] !== '' ? $e['refHref'] : ($r['open'] && $canIntake ? sl_route('PackageIntake', ['tracking' => $r['trk']]) : sl_route('LockerSearch', ['q' => $r['trk']]));
-    $pill = $r['open'] ? ($r['lateBy'] ? [$r['lateBy'] . ' days late', 'overdue'] : ['Expected', 'transit']) : ($e['state'] === 1 ? ['Matched', 'delivered'] : [$r['st'], $r['cls']]);
+    $pill = $r['open'] ? ($r['lateBy'] ? [$r['lateBy'] . ((int) $r['lateBy'] === 1 ? ' day late' : ' days late'), 'overdue'] : ['Expected', 'transit']) : ($e['state'] === 1 ? ['Matched', 'delivered'] : [$r['st'], $r['cls']]);
 ?>
 <article class="pa-card"><div class="pa-top"><span class="pa-store"><?= h($r['sup'] !== '' ? $r['sup'] : 'Store not given') ?></span><span class="sl-pill <?= h($pill[1]) ?>"><?= h($pill[0]) ?></span></div>
 <a class="pa-name" href="<?= h($href) ?>"><?= h($r['what'] !== '' ? $r['what'] : 'Contents not given') ?></a>
@@ -33,7 +33,7 @@ foreach (['open', 'matched', 'week', 'overdue', 'closed', 'all'] as $f) foreach 
 <?php endif; ?>
 <div class="mx-ban ok"><i class="ic ic-sm i-bolt" aria-hidden="true"></i><span>When a scanned parcel matches a pre-alert, it is linked and the customer is told automatically.</span></div>
 </main>
-<?php if ($d['canAdd']): ?><button type="button" class="mx-fab" data-sheet="new" aria-haspopup="dialog" aria-label="Add pre-alert"><i class="ic i-plus" aria-hidden="true"></i></button>
+<?php if ($d['canAdd']): ?>
 <?php ob_start(); ?>
 <form class="v2-shb" data-sl-form data-sl-reload action="ajax/sl/prealert_ajax.php" method="post" enctype="multipart/form-data">
 <input type="hidden" name="op" value="create">

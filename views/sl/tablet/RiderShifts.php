@@ -34,5 +34,5 @@ echo sl_tabletTop('Shifts', sl_date($mon, 'j') . (substr($mon, 5, 2) !== substr(
 <section class="pn pad rx-bk" aria-label="Book a shift"><form class="rx-rs" data-sl-form data-sl-reload action="ajax/sl/rider_app_ajax.php" method="post"><input type="hidden" name="op" value="shift_book"><input type="hidden" name="day" value="<?= h($d['sel']) ?>"><div class="ph"><h2>Book <?= h(sl_date($d['sel'], 'l j F')) ?></h2></div>
 <div class="rowx"><label class="fld">Start<select name="start_time" required><?= $hrs('') ?></select></label><label class="fld">End<select name="end_time" required><?= $hrs('') ?></select></label></div>
 <label class="fld">Area<select name="hub"><option value="">Any area</option><?php foreach ($d['hubs'] as $x): ?><option><?= h($x) ?></option><?php endforeach; ?></select></label>
-<button type="submit" class="tbtn red wide rx-big"><?= rx_ic('plus') ?>Book this shift</button><small class="rx-say">Pay stays per finished trip.</small></form></section>
+<button type="submit" class="tbtn pri wide rx-big"><?= rx_ic('plus') ?>Book this shift</button><small class="rx-say">Pay stays per finished trip.</small></form></section>
 </div></div></main>

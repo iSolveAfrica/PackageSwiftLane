@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__.'/../helpers/delivery_storage.php';
 $expected=['cdb_delivery_config','cdb_delivery_zone_rules','cdb_delivery_requests','cdb_delivery_items','cdb_delivery_claims','cdb_delivery_events','cdb_delivery_outbox','cdb_delivery_zones','cdb_rider_positions','cdb_consolidation_load_plans'];
 $found=[];

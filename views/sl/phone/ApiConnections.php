@@ -9,7 +9,7 @@ require_once CDP_ROOT . '/views/sl/data/dev_phone.php'; // sl_phSetMore(): the "
 $ajax = 'ajax/sl/api_connections_ajax.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
-$icons = ['Payments' => 'i-card', 'Messages' => 'i-message', 'AI' => 'i-ai', 'Maps' => 'i-pin', 'Couriers' => 'i-route', 'Team' => 'i-users'];
+$icons = ['Payments' => 'i-card', 'Messages' => 'i-message', 'Mr. GEE' => 'i-ai', 'Maps' => 'i-pin', 'Couriers' => 'i-route', 'Team' => 'i-users'];
 $pill = function (array $p) {
     if (!$p['configured']) return ['Not set', 'plain'];
     if (!$p['on']) return ['Off', 'pending'];

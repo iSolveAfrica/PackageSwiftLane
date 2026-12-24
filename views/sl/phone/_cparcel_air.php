@@ -7,7 +7,7 @@ $status = $sid ? sl_customerStatus($sid, (string) ($d['status'] ?? ''))['label']
 $ready = stripos($status, 'ready') !== false || in_array($sid, [6, 32], true);
 $done = in_array($sid, [8, 15], true) || $step >= $n - 1;
 $air = ($d['mode'] ?? 'Air') === 'Air';
-$stCls = $done || $ready ? 'ok' : (($d['stCls'] ?? '') === 'overdue' ? 'bad' : ($step >= 5 ? 'sky' : 'gr'));
+$stCls = sl_customerTone($sid);
 $tags = [[$air ? 'Air freight' : 'Sea freight', $air ? 'air' : 'sea']];
 if (!empty($d['consol'])) $tags[] = ['In consolidation ' . $d['consol']['code'], ''];
 $tags[] = !empty($d['dangerous']) ? ['Dangerous goods' . (($d['dgTags'] ?? '') !== '' ? ': ' . $d['dgTags'] : ''), 'bad'] : ['No dangerous goods', 'ok'];
@@ -15,8 +15,7 @@ if (!cdp_financeEnabled()) $d['canPay'] = $d['canPrint'] = false; // no bill and
 $acts = [['Full journey', 'i-route', sl_route('LiveTracking') . '?q=' . rawurlencode((string) $d['track']), 'amb']];
 if (!empty($d['canLabel'])) $acts[] = ['Label', 'i-print', sl_route('Label4x6', ['id' => (int) $d['id']]), '', true];
 if (!empty($d['canPrint'])) $acts[] = ['Invoice', 'i-receipt', sl_route('ReceiptNotPaid', ['id' => (int) $d['id'], 'type' => 'air']), '', true];
-if (!empty($d['canPay'])) $acts[] = ['Pay now', 'i-card', 'add_payment_gateways_courier.php?id_order=' . (int) $d['id'], ''];
-elseif (cdp_financeEnabled()) $acts[] = [(string) ($d['pay'] ?? 'Payment'), 'i-card', '#cp-pay', 'off'];
+if (!empty($d['canPay'])) $payText = 'Pay ' . sl_moneyDue((float) ($d['charge'] ?? 0) ?: sl_caNum($d['total'] ?? ''));
 $acts[] = ['Print or share', 'i-send', sl_route('MyPrint', ['items' => 'a' . (int) $d['id']]), ''];
 // a recorded change of the price (activity log) gets its own screen
 if (cdp_financeEnabled()) {
@@ -38,6 +37,7 @@ $p = [
     'files' => (array) ($d['files'] ?? []),
     'pay' => [['Total', ($d['total'] ?? '—') . ' · ' . strtolower((string) ($d['pay'] ?? ''))], ['Method', (string) ($d['payMethod'] ?? '')], ['Terms', (string) ($d['terms'] ?? '')], ['Reference', (string) ($d['payRef'] ?? '')], ['Paid on', (string) ($d['paidOn'] ?? '')], ['Due', (string) ($d['due'] ?? '')]],
     'payLink' => !empty($d['canPay']) ? 'add_payment_gateways_courier.php?id_order=' . (int) $d['id'] : '',
+    'payText' => $payText ?? '', 'ready' => $ready && !$done, 'out' => in_array($sid, [5, 7], true), 'printHref' => sl_route('MyPrint', ['items' => 'a' . (int) $d['id']]),
     'code' => !empty($pc['verified']) ? 'verified' : (!empty($pc['live']) ? 'ready' : ($done ? 'done' : '')),
     'driver' => !empty($d['driver']) ? ['name' => $d['driver']['name'], 'ini' => $d['driver']['ini'], 'phone' => (string) ($d['driver']['phone'] ?? '')] : null,
     'getHref' => $ready && !$done ? 'get_parcel.php?id=' . (int) $d['id'] . '&t=air' : '',

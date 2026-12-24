@@ -8,7 +8,7 @@ require_once 'loader.php';
 $user = new User(); $core = new Core();
 require_once 'helpers/sl_view.php';
 sl_gate();
-if (!sl_userIs('client')) { header('Location: error403.php'); exit; }
+if (!sl_userIs('client')) { header('Location: error403.php?from=my_account'); exit; }
 require_once 'helpers/sl_mx.php';
 require_once 'helpers/sl_phone.php';
 require_once 'views/sl/data/customer_app.php';

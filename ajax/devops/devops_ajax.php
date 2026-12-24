@@ -29,6 +29,8 @@ if (!cdp_devCanUse($user)) {
     exit;
 }
 
+require_protected('developer');
+
 $action = (string) ($_REQUEST['action'] ?? 'overview');
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 $send = function (array $d) {

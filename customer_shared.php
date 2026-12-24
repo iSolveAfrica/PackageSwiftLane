@@ -1,6 +1,6 @@
 <?php
 require_once 'loader.php';$user=new User();$core=new Core();require_once 'helpers/sl_view.php';sl_gate();
-if(!sl_userIs('client')){header('Location: error403.php');exit;}
+if(!sl_userIs('client')){header('Location: error403.php?from=customer_shared');exit;}
 require_once 'helpers/customer_workspace.php';require_once 'helpers/customer_bill_records.php';require_once 'helpers/finance_switch.php';
 $s=new CustomerWorkspace((new Conexion())->dbh,$user,(int)$_SESSION['userid']);
 if(!sl_tableExists('cdb_customer_contacts')){header('Location: error403.php');exit;}

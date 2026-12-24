@@ -7,46 +7,40 @@
  */
 if (!isset($d)) { $d = []; }
 $st = $d['stats'];
-$bars = function (array $bars, string $tone = '') {
-    if (!$bars) return '';
-    $o = '<div class="ovh-bars" role="img" aria-label="Chart"' . ($tone ? ' style="--tone:' . h($tone) . '"' : '') . '>';
-    foreach ($bars as $b) $o .= '<i style="' . h($b['s']) . '" title="' . h($b['t']) . '"></i>';
-    return $o . '</div>';
-};
+require_once CDP_ROOT . '/views/sl/pages/partials/square_bars.php';
 $cols = $d['isClient'] ? 6 : 7;
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/overview-hero.css')) ?>">
         <div class="sl-head">
-          <div><h1 class="sl-title">Pre-Alerts</h1><p class="sl-lede"><?= $d['isClient'] ? 'Tell us what is coming before it reaches the warehouse' : 'Customers tell us what is coming before it reaches the warehouse' ?> · <?= sl_num($d['openN']) ?> open · <?= sl_num($d['weekN']) ?> sent this week</p></div>
+          <div><h1 class="sl-title">Pre-Alerts</h1><p class="sl-lede say"><?= sl_num($d['openN']) ?> open · <?= sl_num($d['weekN']) ?> sent this week</p></div>
           <?php if ($d['canAdd']): ?><button type="button" class="sl-btn" data-sl-open="pa-new"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New Pre-Alert</button><?php endif; ?>
         </div>
 
         <?php $paPeek = [['label' => 'Expected', 'value' => sl_num($st['open']) . ' open'], ['label' => 'Overdue', 'value' => sl_num($st['overdue']) . ' late'], ['label' => 'Arrived', 'value' => (int) $st['rate'] . '%']]; if ($st['showValue']) { $paPeek[] = ['label' => 'Declared value', 'value' => (string) $st['value']]; }
         sl_statsFoldOpen('prealerts', 'Expected · overdue · arrived · ' . ($st['showValue'] ? 'declared value' : 'top shops'), $paPeek); ?>
         <div class="pa-stats" data-sf-tiles>
-          <a class="ovh-card t-blue" href="<?= h(sl_url(['filter' => 'week', 'page' => null])) ?>">
-            <div class="ovh-ch"><span class="ovh-eyebrow"><i class="ic ic-sm i-inbox" aria-hidden="true"></i>Expected</span><i class="ic ic-sm i-expand ovh-go" aria-hidden="true"></i></div>
+          <article class="ovh-card t-blue">
+            <a class="ovh-ch" href="<?= h(sl_url(['filter' => 'week', 'page' => null])) ?>"><span class="ovh-eyebrow"><i class="ic ic-sm i-inbox" aria-hidden="true"></i>Expected</span><i class="ic ic-sm i-expand ovh-go" aria-hidden="true"></i></a>
             <b class="ovh-big"><?= sl_num($st['open']) ?> <small class="pa-small">open</small></b>
             <span class="ovh-lede"><?= sl_num($st['today']) ?> due today · <?= sl_num($st['week']) ?> in the next 7 days</span>
-            <?= $bars($st['fwd']) ?>
+            <?= sl_squareBars($st['fwd'], 2, 'Arrivals by expected date') ?>
             <div class="ovh-foot"><span>Arrivals by expected date, next 14 days</span><span><?= sl_num($st['fwdN']) ?></span></div>
-          </a>
-          <a class="ovh-card t-rose" href="<?= h(sl_url(['filter' => 'overdue', 'page' => null])) ?>">
-            <div class="ovh-ch"><span class="ovh-eyebrow"><i class="ic ic-sm i-alert" aria-hidden="true"></i>Overdue</span><?php if ($st['late7']): ?><span class="ovh-alert"><?= sl_num($st['late7']) ?> over 7 days</span><?php else: ?><i class="ic ic-sm i-expand ovh-go" aria-hidden="true"></i><?php endif; ?></div>
+          </article>
+          <article class="ovh-card t-rose">
+            <a class="ovh-ch" href="<?= h(sl_url(['filter' => 'overdue', 'page' => null])) ?>"><span class="ovh-eyebrow"><i class="ic ic-sm i-alert" aria-hidden="true"></i>Overdue</span><?php if ($st['late7']): ?><span class="ovh-alert"><?= sl_num($st['late7']) ?> over 7 days</span><?php else: ?><i class="ic ic-sm i-expand ovh-go" aria-hidden="true"></i><?php endif; ?></a>
             <b class="ovh-big"><?= sl_num($st['overdue']) ?> <small class="pa-small">late</small></b>
             <span class="ovh-lede"><?= $st['overdue'] ? 'Past the expected date and not yet received · oldest ' . (int) $st['oldest'] . ' d' : 'Everything due has arrived' ?></span>
-            <?= $bars($st['late']) ?>
-            <div class="pa-axis"><?php foreach ($st['lateL'] as $l): ?><span><?= h($l) ?></span><?php endforeach; ?></div>
+            <?= sl_squareBars($st['late'], 5, 'Open pre-alerts by days late') ?>
             <div class="ovh-foot"><span>Open pre-alerts by days late</span></div>
-          </a>
-          <a class="ovh-card t-mint" href="<?= h(sl_url(['filter' => 'matched', 'page' => null])) ?>">
-            <div class="ovh-ch"><span class="ovh-eyebrow"><i class="ic ic-sm i-check" aria-hidden="true"></i>Arrived</span><i class="ic ic-sm i-expand ovh-go" aria-hidden="true"></i></div>
+          </article>
+          <article class="ovh-card t-mint">
+            <a class="ovh-ch" href="<?= h(sl_url(['filter' => 'matched', 'page' => null])) ?>"><span class="ovh-eyebrow"><i class="ic ic-sm i-check" aria-hidden="true"></i>Arrived</span><i class="ic ic-sm i-expand ovh-go" aria-hidden="true"></i></a>
             <b class="ovh-big"><?= (int) $st['rate'] ?>%</b>
             <span class="ovh-lede"><?= sl_num($st['matched30']) ?> of <?= sl_num($st['sent30']) ?> sent in the last 30 days have arrived · <?= sl_num($st['matchedAll']) ?> in total</span>
             <div class="pa-meter" role="img" aria-label="<?= (int) $st['rate'] ?>% matched"><i style="width:<?= (int) $st['rate'] ?>%"></i></div>
-            <?= $bars($st['sent'], 'var(--green)') ?>
+            <?= sl_squareBars($st['sent'], 3, 'Pre-alerts sent per day') ?>
             <div class="ovh-foot"><span>Pre-alerts sent per day, 14 days</span><span><?= sl_num($st['sentN']) ?></span></div>
-          </a>
+          </article>
           <div class="ovh-card t-amber">
             <div class="ovh-ch"><span class="ovh-eyebrow"><i class="ic ic-sm i-tag" aria-hidden="true"></i><?= $st['showValue'] ? 'Declared value' : 'Top shops' ?></span></div>
             <?php if ($st['showValue']): ?><b class="ovh-big"><?= h($st['value']) ?></b><span class="ovh-lede">purchase price of open pre-alerts</span><?php endif; ?>

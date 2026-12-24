@@ -1,5 +1,5 @@
-/* Phone design, version 2 (helpers/sl_phone.php): bottom sheets, dark mode, comfort settings, connection strip,
-   two-tap confirmation. Saved on this phone only: sl-pf-ts (text size), sl-pf-mo (movement), sl-pf-gl (outdoor contrast). */
+/* Phone design, version 2 (helpers/sl_phone.php): bottom sheets, dark mode, comfort settings, connection strip.
+   Saved on this phone only: sl-pf-ts (text size), sl-pf-mo (movement), sl-pf-gl (outdoor contrast). */
 (function () {
   'use strict';
   var app = document.getElementById('sl-app'), root = document.documentElement, SL = window.SL || {};
@@ -85,7 +85,7 @@
 
   /* ---- connection ---- */
   function net() { app.classList.toggle('net-bad', !navigator.onLine); app.classList.toggle('net-off', !navigator.onLine); }
-  addEventListener('online', net); addEventListener('offline', net); net();
+  addEventListener('online', function () { net(); if (SL.toast) SL.toast('Back online'); }); addEventListener('offline', net); net();
   document.addEventListener('click', function (e) { if (e.target.closest('[data-v2-retry]')) location.reload(); });
 
   /* ---- tabs inside a page: <div class="mx-seg" role="tablist" data-v2-tabs> <button role="tab" aria-controls="id"> ---- */
@@ -133,4 +133,17 @@ document.addEventListener('formdata', function (e) {
     timer = setTimeout(reset, 15000); /* the page never came: back to how it was */
   });
   window.addEventListener('pageshow', function (e) { if (e.persisted) reset(); });
+})();
+
+/* Mr. GEE steps aside while the page goes down and comes back when it goes up (phone-ai.css). */
+(function () {
+  'use strict';
+  var last = 0, el = null;
+  document.addEventListener('scroll', function (e) {
+    var t = e.target === document ? document.scrollingElement : e.target;
+    if (!t || !(t === document.scrollingElement || t.matches('.mx-body,main'))) return;
+    var y = t.scrollTop; if (t !== el) { el = t; last = 0; }
+    if (Math.abs(y - last) < 8) return;
+    document.body.classList.toggle('gee-off', y > last && y > 40); last = y;
+  }, { capture: true, passive: true });
 })();

@@ -26,7 +26,7 @@ function sl_permPlain(string $k): string
 {
     $k = preg_replace('/^sl_/', 'Swift Lane: ', $k);
     $t = strtolower(trim(preg_replace('/[_\-.:]+/', ' ', $k)));
-    $t = strtr(' ' . $t . ' ', [' qr ' => ' QR ', ' ai ' => ' AI ', ' api ' => ' API ', ' sms ' => ' SMS ', ' pdf ' => ' PDF ', ' csv ' => ' CSV ', ' hr ' => ' HR ', ' kyc ' => ' KYC ', ' id ' => ' ID ', ' gps ' => ' GPS ', ' pos ' => ' POS ']);
+    $t = strtr(' ' . $t . ' ', [' qr ' => ' QR ', ' ai ' => ' Mr. GEE ', ' api ' => ' API ', ' sms ' => ' SMS ', ' pdf ' => ' PDF ', ' csv ' => ' CSV ', ' hr ' => ' HR ', ' kyc ' => ' KYC ', ' id ' => ' ID ', ' gps ' => ' GPS ', ' pos ' => ' POS ']);
     return ucfirst(trim($t));
 }
 switch ($op) {
@@ -55,6 +55,7 @@ switch ($op) {
         if (!isset($roles[$roleId])) sl_json(['success' => false, 'message' => 'Unknown role'], 404);
         if (!cdp_canAssignRole($user, $roleId) || cdp_roleHasFlag($roleId, 'is_superadmin')) sl_json(['success' => false, 'message' => 'You cannot edit a role at or above your own rank'], 403);
         $granted = array_values(array_intersect($validIds, array_map('intval', array_filter(explode(',', (string) ($_POST['granted'] ?? '')), 'strlen'))));
+        if ($no = cdp_permissionsNotHeldText($user, $granted, 'cdb_user_role_permissions', 'role_id', $roleId)) sl_json(['success' => false, 'message' => $no], 403);
         // Mirror asingpermissions_update_ajax.php: rewrite the role's grant set.
         $db->cdp_query('DELETE FROM cdb_user_role_permissions WHERE role_id = :r'); $db->bind(':r', $roleId); $db->cdp_execute();
         foreach ($granted as $aid) {
@@ -70,6 +71,7 @@ switch ($op) {
         $target = sl_managedUser($user, $uid);
         if (!$target || $uid === (int) $_SESSION['userid']) sl_json(['success' => false, 'message' => 'No permission to manage this user'], 403);
         $changes = json_decode((string) ($_POST['changes'] ?? '{}'), true) ?: [];
+        if ($no = cdp_permissionsNotHeldText($user, array_keys($changes, 'allow', true), 'cdb_user_permission_overrides', 'user_id', $uid)) sl_json(['success' => false, 'message' => $no], 403);
         $n = 0;
         foreach ($changes as $aid => $state) {
             $aid = (int) $aid;
@@ -129,6 +131,7 @@ switch ($op) {
         $dept = sl_row('SELECT * FROM cdb_departments WHERE id = :id', [':id' => $id]);
         if (!$dept || !cdp_canAssignRole($user, (int) $dept->base_role_id)) sl_json(['success' => false, 'message' => 'No permission for this department'], 403);
         $changes = json_decode((string) ($_POST['changes'] ?? '{}'), true) ?: [];
+        if ($no = cdp_permissionsNotHeldText($user, array_keys($changes, 'allow', true), 'cdb_department_permissions', 'department_id', $id)) sl_json(['success' => false, 'message' => $no], 403);
         $n = 0;
         foreach ($changes as $aid => $state) {
             $aid = (int) $aid;

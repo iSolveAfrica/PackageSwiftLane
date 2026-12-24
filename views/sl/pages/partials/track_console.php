@@ -209,7 +209,7 @@ $chip = function (float $x, float $y, string $k, string $v, string $anchor = 'le
               <div class="tc-k"><div class="tc-kh"><i class="ic i-box" aria-hidden="true"></i><span class="mut"><?= h($it['modeL']) ?></span></div><div class="tc-kv"><span>Weight</span><b><?= h($it['weight']) ?></b></div></div>
               <?php endif; ?>
             </div>
-            <?php if (!empty($it['office'])): ?><img class="tc-agent" src="<?= h(cdp_asset('assets/swiftlane/brand/swift-agent-parcel.webp')) ?>" alt="Swift Logistics agent holding your parcel" loading="lazy"><?php endif; ?>
+            <?php if (!empty($it['office'])): ?><img class="tc-agent" src="<?= h(cdp_asset('assets/swiftlane/brand/swift-agent-parcel-web.webp')) ?>" alt="Swift Logistics agent holding your parcel" loading="lazy"><?php endif; ?>
           </div>
         </div>
 

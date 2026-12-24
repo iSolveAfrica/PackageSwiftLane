@@ -26,7 +26,7 @@ $rows = array_merge($back, [['icon' => 'print', 'label' => 'Print jobs', 'href' 
     [['icon' => 'sliders', 'label' => 'Paper and printer', 'sub' => 'Opens the full page', 'href' => sl_url(['view' => 'web']) . '#printer']]);
 sl_phoneSheet('more', 'More', implode('', array_map('sl_phoneSheetRow', $rows)));
 ?>
-<?= sl_tabletTop('Studio', $l ? $l['track'] . ', ' . ucwords(strtolower($l['name'])) : '', sl_tabletIcon('more', 'More', '', 'data-sheet="more" aria-haspopup="dialog"') . ($l ? '<a class="tbtn red" target="_blank" rel="noopener" href="' . h('print_label_ship.php?id=' . (int) $l['id'] . '&size=' . $size . '&copies=' . $copies) . '"><i class="ic i-print" aria-hidden="true"></i>Print' . ($copies > 1 ? ' ' . $copies : '') . '</a>' : '')) ?>
+<?= sl_tabletTop('Studio', $l ? $l['track'] . ', ' . ucwords(strtolower($l['name'])) : '', sl_tabletIcon('more', 'More', '', 'data-sheet="more" aria-haspopup="dialog"') . ($l ? '<a class="tbtn pri" target="_blank" rel="noopener" href="' . h('print_label_ship.php?id=' . (int) $l['id'] . '&size=' . $size . '&copies=' . $copies) . '"><i class="ic i-print" aria-hidden="true"></i>Print' . ($copies > 1 ? ' ' . $copies : '') . '</a>' : '')) ?>
 <main class="tc fit"><?= $stTabs ?><div class="ca-sq">
 <section class="pn clip" aria-label="On the label"><div class="ph in"><h2>On the label</h2><?php if ($edit && !$small): ?><button type="button" class="mx-ib push" data-st-reset aria-label="Back to standard"><i class="ic i-refresh" aria-hidden="true"></i></button><?php endif; ?></div>
 <div class="ca-lo"><?php if ($small): ?>

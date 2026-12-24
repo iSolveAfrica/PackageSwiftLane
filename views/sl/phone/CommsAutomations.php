@@ -3,7 +3,7 @@
  * M-CommsAuto: Notifications & Messages > Automations on a phone (comms_automations.php). Same $d as the web view
  * (views/sl/data/comms_automations.php: catalogue of trigger groups with rules per channel, master switch, sent counts).
  * Channel chips and the master switch post to ajax/comms/automation_ajax.php (save_rule / master) like the web page;
- * Edit opens the trigger's editor on the full page (the e-mail builder needs the wide layout).
+ * Edit opens the trigger's editor on the full page (the email builder needs the wide layout).
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 $slPhone['tab'] = 'Menu';
@@ -12,7 +12,7 @@ $slPhone['scripts'][] = 'dataJs/sl/phone/na.js';
 $canEdit = !empty($d['canEdit']);
 $isAdmin = !empty($d['isAdmin']);
 $ajax = 'ajax/comms/automation_ajax.php';
-$chs = ['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'E-mail'];
+$chs = ['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'Email'];
 $sends = function (array $t): bool {
     if ($t['key'] === 'status:*') return (int) ($t['summary']['on'] ?? 0) > 0;
     foreach ((array) $t['rules'] as $c => $v) if ($v && empty($t['missing'][$c])) return true;
@@ -37,7 +37,7 @@ $editUrl = fn($key) => sl_url(['view' => 'web', 'edit' => $key]);
 <?= na_kpi('send', 'Sent this month', sl_num($sent), $bars) ?>
 </section>
 <section class="mx-card mx-tgs">
-<?= sl_mxToggle('Automatic messages', ($d['master'] ? 'Status messages, reminders and surveys from the Automation Center. ' : 'Nothing below is sent while this is off. ') . h($d['quiet']), !empty($d['master']), $isAdmin ? $ajax : '', 'master', ['action' => 'master'], !$isAdmin) ?>
+<?= sl_mxToggle('Automatic messages', ($d['master'] ? 'On' : 'Off: nothing below is sent') . (preg_match('/\d\d:\d\d to \d\d:\d\d/', (string) $d['quiet'], $qh) ? ' · quiet ' . $qh[0] : ''), !empty($d['master']), $isAdmin ? $ajax : '', 'master', ['action' => 'master'], !$isAdmin) ?>
 </section>
 <div class="mx-seg" role="tablist" data-na-seg><button type="button" role="tab" aria-selected="true" class="on" data-na-f="all">All <?= $total ?></button><button type="button" role="tab" aria-selected="false" data-na-f="on">Switched on <?= $on ?></button><button type="button" role="tab" aria-selected="false" data-na-f="other">Other triggers</button></div>
 <?php foreach ($d['catalogue'] as $g): $trigs = array_filter($g['triggers'], fn($t) => $t['engine'] !== 'custom'); if (!$trigs) continue; ?>
@@ -46,7 +46,7 @@ $editUrl = fn($key) => sl_url(['view' => 'web', 'edit' => $key]);
 <section class="mx-card na-trigs">
 <?php foreach ($trigs as $t): $key = (string) $t['key']; $legacy = $t['engine'] === 'legacy'; $locked = !empty($t['locked']); $un = !empty($t['unassigned']); $f = trim(($sends($t) ? 'on ' : '') . ($legacy ? 'other' : '')); ?>
 <div class="na-trig" data-na-row data-f="<?= h($f) ?>">
-<div class="na-th"><div class="mx-rm"><b><?= h($t['label']) ?></b><small><?= h($t['desc']) ?></small></div>
+<div class="na-th"><div class="mx-rm"><b><?= h($t['label']) ?></b></div>
 <?php if ($key === 'status:*'): ?><span class="sl-pill plain">Per status</span><a class="mx-lnk" href="<?= h($d['statusesUrl'] ?? sl_route('CommsStatuses')) ?>">Open</a>
 <?php elseif ($locked): ?><span class="sl-pill plain">Locked</span><?php if ($t['editable']): ?><a class="mx-lnk" href="<?= h($editUrl($key)) ?>"><?= $canEdit ? 'Edit' : 'View' ?></a><?php endif; ?>
 <?php elseif ($t['editable']): ?><a class="mx-lnk" href="<?= h($editUrl($key)) ?>"><?= $canEdit ? 'Edit' : 'View' ?></a>

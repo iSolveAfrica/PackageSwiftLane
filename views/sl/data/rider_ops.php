@@ -168,7 +168,7 @@ function ro_data($user, $core): array
     $d['sub'] = implode(' · ', array_filter([ucfirst((string) ($me->vehicle_type ?? '')), (string) ($me->enrollment ?? ''), (string) ($me->zone ?? '')]));
     $d['zone'] = (string) ($me->zone ?? '');
     $d['duty'] = ro_duty($me);
-    $d['unread'] = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0', [':u' => $id]);
+    $d['unread'] = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users JOIN cdb_notifications USING (notification_id) WHERE cdb_notifications_users.user_id = :u AND notification_read = 0', [':u' => $id]);
     $stops = ro_stops($me);
     $d['stops'] = $stops;
     $pick = fn(string $state) => array_values(array_filter($stops, fn($s) => $s['state'] === $state));

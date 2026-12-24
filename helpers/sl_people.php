@@ -124,5 +124,11 @@ function sl_staffInviteMail($target, string $password): bool
         $subject = 'Your ' . $core->site_name . ' account';
         $body = '<p>Hello ' . h($name) . ',</p><p>An account was created for you. Username: <b>' . h($target->username) . '</b>, temporary password: <b>' . h($password) . '</b>.</p><p>Sign in at <a href="' . h($url) . '">' . h($url) . '</a> and change your password.</p>';
     }
-    return sl_sendMail((string) $target->email, $subject, $body);
+    // The mail holds a password: the message log keeps only that it was sent.
+    if (function_exists('cdp_msgSetContext')) cdp_msgSetContext(['sensitive_body' => true]);
+    try {
+        return sl_sendMail((string) $target->email, $subject, $body);
+    } finally {
+        if (function_exists('cdp_msgClearContext')) cdp_msgClearContext(['sensitive_body']);
+    }
 }

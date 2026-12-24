@@ -59,7 +59,7 @@ $opt = function (array $rows, $selected, string $labelKey = 'label') { $o = ''; 
               <div class="row between"><span class="fw5">Total due</span><span class="big" id="np-total"><?= h(sl_money(0)) ?></span></div>
               <button type="submit" class="sl-btn block">Create package</button>
             </section>
-            <section class="sl-card col g10"><div class="row between"><span class="sl-ct">Customer is told</span></div><div class="row g10"><span class="sl-toggle on" role="switch" aria-checked="true" aria-label="WhatsApp"><input type="hidden" name="notify_whatsapp" value="1"></span><span>WhatsApp with the tracking number</span></div><div class="row g10"><span class="sl-toggle on" role="switch" aria-checked="true" aria-label="E-mail"><input type="hidden" name="notify_email" value="1"></span><span>E-mail with the package details</span></div><p class="mut sm">SMS follows the "package registered" automation in Settings.</p></section>
+            <section class="sl-card col g10"><div class="row between"><span class="sl-ct">Customer is told</span></div><div class="row g10"><span class="sl-toggle on" role="switch" aria-checked="true" aria-label="WhatsApp"><input type="hidden" name="notify_whatsapp" value="1"></span><span>WhatsApp with the tracking number</span></div><div class="row g10"><span class="sl-toggle on" role="switch" aria-checked="true" aria-label="Email"><input type="hidden" name="notify_email" value="1"></span><span>Email with the package details</span></div><p class="mut sm">SMS follows the "package registered" automation in Settings.</p></section>
           </aside>
         </div>
 </form>

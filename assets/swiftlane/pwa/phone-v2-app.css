@@ -73,7 +73,6 @@ body.mx-page .mx .sl-err{color:var(--red-ink);font-size:calc(13px*var(--ts,1))}
 :is(.ts130,.ts160,.ts200) :is(input:not([type=checkbox]):not([type=radio]).mx-in,.mx-in>input,.mx-in>textarea,textarea.mx-in,select.mx-in,select.mx-inp,.mx-inp,.mx-srch input,.pd-in){font-size:calc(16px*var(--ts,1))!important;height:auto;min-height:48px}
 :is(.ts160,.ts200) .sl-pill{height:auto;min-height:24px;padding-top:3px;padding-bottom:3px;line-height:1.2}
 body.mx-page .mx :is(select.mx-in,.mx-fld>select):not([multiple]){appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A8983' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px;padding-right:34px}
-html.sl-dark body.mx-page .sl-toast.bad{background:#C8281F;color:#fff}
 .mx .pa-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px*var(--ts,1),100%),1fr));gap:8px;margin-top:10px}
 /* small round controls: 44px to the finger, same size to the eye */
 .mx :is(.la-ib,.ns-tchip-x){position:relative}
@@ -111,3 +110,52 @@ body.mx-page .mx-ai-fab .ic{width:28px;height:28px;background:#1F1A17}
 body.mx-page .v2-as~.mx-top{padding-top:10px}.mx-page .v2-as .ic{margin:0}.mx:has(>.v2-as):has(.b1-trk) .mx-top{top:calc(64px + env(safe-area-inset-top))}
 body.mx-page .tb .v2-as{order:-9;margin:12px 24px 0}body.mx-page .tf>.tm>.v2-as{position:sticky;top:0;margin-top:0;box-shadow:0 -14px 0 14px var(--bg);z-index:7}body.mx-page .tf>.tm:has(>.v2-as)>.mx-top{top:56px}
 body.mx-page #hp-scroll.mx-body{max-height:none!important} /* the chat fills the phone screen */
+
+/* ---- one button shape, room for the raised centre button, readable rows ---- */
+body.mx-page .mx.mx.mx:not(.tb) :is(.mx-btn,.b1-amb,.b1-wht,.b2-cta,.b2-gh,.b3-cta,.pay,.go){border-radius:16px;min-height:52px;font-weight:600}
+body.mx-page .mx.mx.mx:not(.tb) :is(.ra-big,.rx-big){min-height:62px}
+body.mx-page .mx:not(.tb) .sl-btn{min-height:44px}
+body.mx-page .mx:not(.tb):has(.mx-tab) .mx-foot:is(.pp-foot,.ph-foot,.pc-foot,.sp-foot,.r4-foot,.j-foot,.nx-foot),
+body.mx-page .mx:not(.tb):has(.mx-tab) .mx-foot :is(.pp-foot,.ph-foot,.pc-foot,.sp-foot,.r4-foot,.j-foot,.nx-foot){padding-bottom:24px}
+.mx .mx-list .mx-rm>b:not(.mono){white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mx .mx-kh small{letter-spacing:.02em}
+body.mx-page .mx .mx-cpy{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:0;max-width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.mx .mx-cpy .ic{flex:none;width:16px;height:16px;color:var(--muted)}
+/* filter button beside the search box: a gold dot with the number shows when a filter is on */
+body.mx-page .mx .mx-flt{position:relative;flex:none;width:48px;height:48px;border-radius:calc(14px*var(--rd,1));border:1px solid var(--line);background:var(--field);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.mx .mx-flt b{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--orange);color:#1B1505;font-size:12px;line-height:20px;font-weight:600;text-align:center}
+.mx .mx-seg :is(a,button) em{font-style:normal;margin-left:6px;opacity:.75}
+.mx .mx-sqc{padding:6px 16px}
+.mx .nx-foot{padding:10px 16px;border-top:1px solid var(--line);background:var(--bg)}.mx .nx-foot .mx-btn{width:100%}
+/* give a parcel to the suggested rider: initials with a small plus */
+.mx .pc-pb .mx-ava{position:relative}.mx .pc-pb .mx-ava em{position:absolute;right:-6px;bottom:-6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--inverse)}.mx .pc-pb .mx-ava em .ic{width:12px;height:12px}
+.mx button.mx-rwb{border:0;background:none;padding:0;min-height:44px;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;justify-content:center}
+.mx .pm-wa .mx-msg small{color:var(--ink-2)}
+.mx .e-sel{position:relative;display:block}body.mx-page .mx .e-sel select.mx-in{appearance:none;-webkit-appearance:none;background-image:none;padding-right:36px;width:100%}
+.mx .e-sel>.ic{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted)}
+body.mx-page .mx .mx-chips a,body.mx-page .mx .mx-chips button{font-size:calc(12.5px*var(--ts,1))}
+body.mx-page .mx .mx-segl{font-size:calc(12.5px*var(--ts,1))}
+.mx.tb .nx-foot{background:none;border:0}
+/* the step it is on now: gold dot, red ring; solid red is for the bar only */
+.mx.mx.mx .mx-tl li.cur .mx-td{background:var(--gold,#F6AD00);color:#16120A;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--brand,#EA1C24)}
+.mx .mx-hero:not(.lt) .mx-hk:has(.mx-tag.ok){opacity:1}.mx .mx-hero:not(.lt) .mx-hk .mx-tag.ok{color:#075A3F}
+/* the old purple is a warm grey here too, as on the computer: colour means status */
+html.mx-html .mx.mx.mx:not(.dk){--violet:#7D7260;--violet-ink:#5E5546;--violet-bg:#F0EBE0}
+html.mx-html .mx.mx.mx.dk{--violet:#857A68;--violet-ink:#D2C8B5;--violet-bg:rgba(210,200,181,.14)}
+body.mx-page .mx .sl-pill.onway{background:var(--sky-bg);color:var(--sky-ink)}
+.mx .b2-st.sky{background:var(--sky-bg);color:var(--sky-ink)}
+.mx .b3-bell>i:not(.ic){background:#D9141F}
+.mx .cpc-a .mx-btn.mx-btn{min-height:44px;border-radius:14px}
+/* the same gold dot with a red ring for the stop or step it is on, in every list; send is the main action, so ink */
+.mx.mx.mx:not(.tb) :is(.ra-ns li.next .ra-n,.nb-stop.cur .nb-sn,.cd-st li.cur i,.rb-ck.cur .rb-cki,.rc-tl.cur i){background:var(--gold,#F6AD00);border-color:var(--gold,#F6AD00);color:#16120A;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--brand,#EA1C24)}
+.mx.mx.mx:not(.tb) .ra-ns li.next .ra-n::after{display:none}
+.mx.mx.mx.mx:not(.tb) .mx-send{background:var(--ink);color:var(--inverse)}
+.mx .rs-bell>b[aria-hidden]{min-width:18px;width:auto;height:18px;padding:0 5px;border-radius:9px;background:#D9141F;color:#fff;font:600 calc(11px*var(--ts,1))/18px var(--font);text-align:center;opacity:1}
+.mx .b3-qa em{background:#D9141F}
+.mx:not(.dk) .b1-tf .b1-up{color:#075A3F}
+#hp-scroll .b3-ls a:nth-child(2){flex:1.7}
+.mx .b3-ls a.on{flex-shrink:0}
+.mx .rs-hi small{white-space:nowrap}
+@media (max-width:374px){.mx .b3-of em{font-size:11px;letter-spacing:-.02em}.mx .b3-of{padding-left:8px}}
+.mx .b3-kp .warn em{white-space:normal;overflow-wrap:anywhere}
+.mx.mx.mx .mx-foot .ra-ofoot.job{background:none;border:0;box-shadow:none}

@@ -50,7 +50,7 @@ if (!defined('RB_LOADED')) {
         '~^cdb_activity_log$~', '~^cdb_message_log$~', '~^cdb_exchange_rate_log$~',
         '~_outbox$~', '~_queue$~', '~^cdb_cron_runs$~', '~^cdb_automation_runs$~', '~_rule_runs$~', '~_ai_runs$~',
         '~^cdb_dev_requests$~', '~^cdb_dev_request_daily$~', '~^cdb_dev_gh_~', '~^cdb_dev_unlock_attempts$~',
-        '~^cdb_hm_~', '~^cdb_unique_ids$~', '~^cdb_password_reset_sessions$~', '~^cdb_notice_reads$~',
+        '~^cdb_hm_~', '~^cdb_auth_rate_hits$~', '~^cdb_unique_ids$~', '~^cdb_password_reset_sessions$~', '~^cdb_notice_reads$~',
         '~^cdb_internal_chat_events$~', '~^cdb_cs_events$~', '~^cdb_customer_workspace_events$~',
         '~^cdb_package_pickup_aging$~', '~^cdb_comm_inapp_sent$~', '~^cm_alert_sent$~',
         // Rewritten wholesale on every save (delete all, insert again): not deletions anyone makes.

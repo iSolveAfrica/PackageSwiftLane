@@ -8,7 +8,7 @@ $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-settings.css')) ?>">
-<?= sl_phoneTop('Add a connection', 'Payments, messages, carriers, maps and AI', ['back' => sl_route('ApiConnections')]) ?>
+<?= sl_phoneTop('Add a connection', 'Payments, messages, carriers, maps and Mr. GEE', ['back' => sl_route('ApiConnections')]) ?>
 <main class="mx-body">
 <?php foreach ($d['groups'] as $g): ?>
 <div class="mx-sec"><h2><?= h($g['title']) ?></h2></div>

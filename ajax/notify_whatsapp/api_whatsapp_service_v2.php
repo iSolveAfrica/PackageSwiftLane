@@ -228,8 +228,8 @@ function cdp_wa_postUltraMsg($settings, $endpoint, array $params, $phone)
         CURLOPT_CONNECTTIMEOUT    => 5,
         // Media is fetched by UltraMsg before it answers: allow it longer.
         CURLOPT_TIMEOUT           => $endpoint === 'messages/chat' ? 15 : 30,
-        CURLOPT_SSL_VERIFYHOST    => 0,
-        CURLOPT_SSL_VERIFYPEER    => 0,
+        CURLOPT_SSL_VERIFYHOST    => 2,
+        CURLOPT_SSL_VERIFYPEER    => true,
         CURLOPT_HTTPHEADER        => ["Content-Type: application/x-www-form-urlencoded"],
     ]);
 

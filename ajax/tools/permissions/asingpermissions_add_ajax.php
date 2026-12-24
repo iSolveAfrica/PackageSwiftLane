@@ -25,13 +25,20 @@ require_login();
 require_permission('view_role_assignment');
 
 require_once("../../../helpers/querys.php");
+require_once("../../../helpers/rbac.php");
 
 $errors = [];
 $response = [];
 
 $roleName = $_POST['role_name'] ?? null;
 $description = $_POST['description'] ?? null;
-$permissions = $_POST['permissions'] ?? [];
+$permissions = is_array($_POST['permissions'] ?? null) ? $_POST['permissions'] : [];
+$notHeld = cdp_permissionsNotHeld($user, $permissions);
+if ($notHeld) {
+    header('Content-type: application/json; charset=UTF-8');
+    echo json_encode(['status' => 'error', 'message' => 'You cannot give permissions you do not have: ' . implode(', ', $notHeld) . '. Ask a super admin to add them.']);
+    exit;
+}
 
 // Validar datos
 if (empty($roleName)) {

@@ -34,7 +34,7 @@ if ($view === 'sharing' || $view === 'manager') {
 }
 $words = ['manager' => ['folder', 'Files'], 'sharing' => ['link', 'Links'], 'downloads' => ['download', 'Downloads'], 'reports' => ['chart', 'Report'], 'settings' => ['cog', 'Settings']];
 $nav = '';
-if ($view !== 'mine' && count($d['views']) > 1) foreach ($d['views'] as $k) $nav .= '<a href="file_sharing.php?view=' . h($k) . '"' . ($k === $view ? ' class="on" aria-current="page"' : '') . '>' . $words[$k][1] . '</a>';
+if ($view !== 'mine' && count($d['views'] ?? []) > 1) foreach ($d['views'] as $k) $nav .= '<a href="file_sharing.php?view=' . h($k) . '"' . ($k === $view ? ' class="on" aria-current="page"' : '') . '>' . $words[$k][1] . '</a>';
 if ($nav !== '') $nav = '<nav class="ca-t" aria-label="File sharing">' . $nav . '</nav>';
 
 if ($view === 'mine'): $rows = $d['rows']; ?>
@@ -79,7 +79,7 @@ if ($mayFolder) $sheet('fs-folder', 'New folder', 'folder_new', 0, '<label class
 $fo = $d['folder'];
 $mine = $fo && !(int) $fo['is_public'] && fs_canChange((int) $fo['owner_id'], $fo['parent_id'] ? (int) $fo['parent_id'] : null);
 if ($mine) $sheet('fs-fren', 'Change the folder', 'folder_rename', $fid, '<label class="fld">Name<input name="name" maxlength="180" required value="' . h($fo['name']) . '"></label>', 'Save');
-$canLog = in_array('downloads', $d['views'], true);
+$canLog = in_array('downloads', $d['views'] ?? [], true);
 $sum = $d['ctx']['audit'] || $d['ctx']['full'] ? fs_q("SELECT SUM(outcome='ok') ok, SUM(outcome<>'ok') no FROM cdb_fs_download WHERE at >= NOW() - INTERVAL 30 DAY")->fetch(PDO::FETCH_ASSOC) : null;
 $up = 'file_upload.php' . ($fid ? '?folder=' . $fid : '');
 $ftab = in_array($_GET['part'] ?? '', ['versions', 'opened'], true) ? $_GET['part'] : 'links';

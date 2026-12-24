@@ -34,6 +34,11 @@ define('CDP_DISPLAY_ERRORS', false);
 // Signed-in sessions idle longer than this many seconds are ended (minimum 1440, default 8 hours).
 // define('CDP_SESSION_LIFETIME', 28800);
 
+// Longest one sign-in may last even when used every day, in seconds. 0 = no limit.
+// Staff and agencies: 14 days. Customers and riders: 60 days.
+// define('CDP_SESSION_MAX_STAFF', 14 * 86400);
+// define('CDP_SESSION_MAX_CUSTOMER', 60 * 86400);
+
 // Most changes (POST requests) one signed-in session may send per minute before it is
 // asked to wait (default 600). 0 turns the limit off.
 // define('CDP_WRITE_RATE_LIMIT', 600);

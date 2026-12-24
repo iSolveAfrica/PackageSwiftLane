@@ -7,7 +7,7 @@
 .fr-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;width:100%;text-align:left;font:inherit;color:var(--ink)}
 .fr-row.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .fr-pre{margin:0;padding:16px;border-radius:12px;background:#fff;color:#111;font:12px/1.55 var(--mono);border:1px solid var(--line);white-space:pre;overflow:auto}
-.fr-split{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:16px;align-items:start}@media (max-width:1200px){.fr-split{grid-template-columns:1fr}}
+.fr-split{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:16px;align-items:start}@media (max-width:1500px){.fr-split{grid-template-columns:minmax(0,1fr)}}
 .fs-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 .fs-day{display:flex;flex-direction:column;gap:6px;min-height:150px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .fs-day.today{border-color:var(--ink)}

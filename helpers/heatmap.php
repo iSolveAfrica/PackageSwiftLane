@@ -12,9 +12,14 @@
  * Privacy: every input value is masked in the recordings (passwords, card numbers, OTP codes, everything typed);
  * elements with class "hm-block" are not recorded at all; recordings are kept HM_RETENTION_DAYS days.
  * Only people with the view_system_logs permission open the console.
+ *
+ * Weight: actions (clicks, taps, forms) are kept for everyone; the page itself is recorded for a share of the visits
+ * (cdb_sl_settings hm_sample_rate, HM_SAMPLE_RATE when unset), and for any visit somebody is watching live.
  */
 const HM_RETENTION_DAYS = 180; // six months: a person's activity can be reviewed over any period up to this
 const HM_LIVE_SECONDS = 45;      // a tab that sent nothing for this long is no longer "on the site"
+const HM_SAMPLE_RATE = 10;       // percent of visits whose pages are recorded, until an administrator picks another share
+const HM_WATCH_SECONDS = 30;     // a live visit opened in the console is recorded until this long after the last look
 const HM_IDLE_SECONDS = 60;      // no mouse, key, touch or scroll for this long: idle
 
 function hm_db()
@@ -47,12 +52,27 @@ function hm_exec(string $sql, array $bind = []): int
     return (int) $db->dbh->lastInsertId();
 }
 
-/** Creates the four tables once (CREATE IF NOT EXISTS). */
+/** The monitor's switches: on (hm_enabled) and rate, the share of visits whose pages are recorded (0-100). */
+function hm_settings(): array
+{
+    $s = ['hm_enabled' => '1', 'hm_sample_rate' => (string) HM_SAMPLE_RATE];
+    foreach (hm_q("SELECT setting_key k, setting_value v FROM cdb_sl_settings WHERE setting_key IN ('hm_enabled', 'hm_sample_rate')") as $r) $s[$r->k] = (string) $r->v;
+    return ['on' => $s['hm_enabled'] !== '0', 'rate' => is_numeric($s['hm_sample_rate']) ? max(0, min(100, (int) $s['hm_sample_rate'])) : HM_SAMPLE_RATE];
+}
+
+/** Is somebody looking at this visit in the console right now? */
+function hm_watched(int $sessionId): bool
+{
+    return (bool) hm_one('SELECT id FROM cdb_hm_sessions WHERE id = :i AND watch_at >= :c', [':i' => $sessionId, ':c' => gmdate('Y-m-d H:i:s', time() - HM_WATCH_SECONDS)]);
+}
+
+/** Creates the four tables when they are missing. */
 function hm_ensure(): bool
 {
     static $ok = null;
     if ($ok !== null) return $ok;
     try {
+        if (count(hm_q("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('cdb_hm_sessions', 'cdb_hm_pageviews', 'cdb_hm_events', 'cdb_hm_recordings')")) === 4) return $ok = true;
         $t = ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
         foreach ([
             // one browser tab visit: from the first page to the last heartbeat
@@ -62,7 +82,7 @@ function hm_ensure(): bool
                 device VARCHAR(12) NULL, os VARCHAR(40) NULL, browser VARCHAR(40) NULL, ua VARCHAR(255) NULL, ip VARCHAR(45) NULL,
                 screen VARCHAR(20) NULL, entry_url VARCHAR(500) NULL, exit_url VARCHAR(500) NULL, referrer VARCHAR(500) NULL,
                 started_at DATETIME NOT NULL, last_seen_at DATETIME NOT NULL, ended_at DATETIME NULL, end_reason VARCHAR(20) NULL,
-                state VARCHAR(10) NOT NULL DEFAULT 'active', state_at DATETIME NULL, cur_pv INT NULL, cur_title VARCHAR(255) NULL,
+                state VARCHAR(10) NOT NULL DEFAULT 'active', state_at DATETIME NULL, watch_at DATETIME NULL, cur_pv INT NULL, cur_title VARCHAR(255) NULL,
                 pages INT NOT NULL DEFAULT 0, clicks INT NOT NULL DEFAULT 0, active_ms BIGINT NOT NULL DEFAULT 0, idle_ms BIGINT NOT NULL DEFAULT 0, hidden_ms BIGINT NOT NULL DEFAULT 0,
                 PRIMARY KEY (id), UNIQUE KEY uq_sid (sid), KEY idx_seen (last_seen_at), KEY idx_user (user_id, started_at), KEY idx_role (role, started_at))$t",
             // one page opened in that tab

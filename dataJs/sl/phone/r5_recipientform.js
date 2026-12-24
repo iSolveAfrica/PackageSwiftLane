@@ -105,10 +105,10 @@
   function check() {
     var bad = [];
     f.querySelectorAll('[aria-invalid]').forEach(function (e) { if (!e.rfFailed) clear(e); });
-    [['fname', 'Enter the first name', 50], ['lname', 'Enter the last name', 50], ['email', 'Enter the e-mail address', 50], ['phone_custom', 'Enter the phone number', 255]].forEach(function (x) {
+    [['fname', 'Enter the first name', 50], ['lname', 'Enter the last name', 50], ['email', 'Enter the email address', 50], ['phone_custom', 'Enter the phone number', 255]].forEach(function (x) {
       var e = field(x[0]), v = e.value.trim();
       if (!v || v === '0') bad.push(fail(e, x[1]));
-      else if (x[0] === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) bad.push(fail(e, 'Enter a valid e-mail address, like name@example.com'));
+      else if (x[0] === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) bad.push(fail(e, 'Enter a valid email address, like name@example.com'));
       else if (size(v) > x[2]) bad.push(fail(e, 'Too long. Use at most ' + x[2] + ' characters.'));
     });
     var send = [];
@@ -152,20 +152,20 @@
       if (c.bad.length) { c.bad[0].focus(); c.bad[0].closest('.mx-f').scrollIntoView({ block: 'center' }); stop(c.bad.length === 1 ? 'One field needs attention' : c.bad.length + ' fields need attention'); return; }
       var data = body(c.rows), mail = data.get('email');
       return (edit && mail === f.getAttribute('data-original') ? Promise.resolve({ status: 'success' }) : SL.post('ajax/recipients/' + (edit ? 'recipients_check_email_exist_ajax.php' : 'recipients_check_email_ajax.php'), { email: mail })).then(function (j) {
-        if (j.status !== 'success') { var m = field('email'); fail(m, j.message || 'This e-mail belongs to another recipient').focus(); stop(j.message || 'This e-mail belongs to another recipient'); return; }
+        if (j.status !== 'success') { var m = field('email'); fail(m, j.message || 'This email belongs to another recipient').focus(); stop(j.message || 'This email belongs to another recipient'); return; }
         return SL.post('ajax/recipients/' + (edit ? 'recipients_edit_ajax.php' : 'recipients_add_ajax.php'), data).then(function (r) {
           if (r.status !== 'success' && r.success !== true) { stop(r.message || 'Not saved. Please check the form.'); return; }
           done = true; told({ success: true }); SL.toast(r.message || 'Saved');
           setTimeout(function () { location.href = f.getAttribute('data-list'); }, 700);
         });
       });
-    }).catch(function (x) { stop(x instanceof TypeError ? 'No connection. Nothing was saved.' : x.message || 'Not saved. Please try again.'); })
+    }).catch(function (x) { stop(x.message || SL.netError); })
       .then(function () { busy = done; btn.disabled = done; btn.classList.remove('loading'); f.removeAttribute('aria-busy'); });
   });
   addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); }); /* back after a save: show what is stored now */
 
   document.addEventListener('sl:done', function (e) {
     var j = e.detail || {};
-    if (e.target.matches && e.target.matches('[data-rf-deleted]') && (j.success === true || j.status === 'success')) setTimeout(function () { location.replace(f.getAttribute('data-list')); }, 500);
+    if (e.target.matches && e.target.matches('[data-rf-deleted]') && (j.success === true || j.status === 'success')) j.redirect = f.getAttribute('data-list');
   });
 })();

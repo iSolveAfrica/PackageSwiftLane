@@ -19,7 +19,7 @@
   var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   var escH = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
   function busy(btn, on) { if (!btn) return; btn.disabled = on; btn.classList.toggle('loading', on); if (on) btn.setAttribute('aria-busy', 'true'); else btn.removeAttribute('aria-busy'); }
-  var chLabels = D.channelLabels || { email: 'E-mail', sms: 'SMS', whatsapp: 'WhatsApp', inapp: 'In-app' };
+  var chLabels = D.channelLabels || { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp', inapp: 'In-app' };
   // SL.post without a way to stop it: the bulk redraft needs to give up on a
   // status that takes too long, and Stop must end the request in flight.
   function postAbortable(data, signal) {
@@ -30,7 +30,7 @@
     return fetch(URL_AJAX, { method: 'POST', body: body, signal: signal, credentials: 'same-origin', headers: { 'X-CSRF-Token': token, 'X-Requested-With': 'XMLHttpRequest' } })
       .then(function (r) {
         if (r.redirected && /\/(login|auth-otp)\.php(?:[?#]|$)/.test(r.url)) throw new Error('Your session expired. Sign in again.');
-        return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { j = null; } if (!j || typeof j !== 'object') j = { success: false, message: 'The server returned an unexpected response.' }; if (!r.ok) j.success = false; return j; });
+        return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { j = null; } if (!j || typeof j !== 'object') j = { success: false, message: SL.failed }; if (!r.ok) j.success = false; return j; });
       });
   }
   // Keep the open status visible in the list (it can sit far down).
@@ -83,14 +83,15 @@
       var on = master.classList.contains('on');
       var q = on ? 'Send the message drafted for each status again (for every status without a saved message)?'
         : 'Go back to the old shared messages? Every status without a saved message will send the same shared message again.';
-      if (!window.confirm(q)) { master.classList.toggle('on', !on); master.setAttribute('aria-checked', String(!on)); return; }
-      master.setAttribute('aria-busy', 'true');
-      SL.post(URL_AJAX, { op: 'drafts', on: on ? 1 : 0 }).then(function (j) {
-        SL.toast(j.message || (j.success ? 'Saved' : 'Not saved'), !j.success);
-        if (j.success) setTimeout(function () { location.reload(); }, 700);
-        else { master.classList.toggle('on', !on); master.setAttribute('aria-checked', String(!on)); }
-      }).catch(function (err) { SL.toast(err.message || 'Network error. Please try again.', true); master.classList.toggle('on', !on); master.setAttribute('aria-checked', String(!on)); })
-        .finally(function () { master.removeAttribute('aria-busy'); });
+      SL.ask(q, on ? 'Use the drafts' : 'Go back').then(function (yes) { if (!yes) { master.classList.toggle('on', !on); master.setAttribute('aria-checked', String(!on)); return; }
+        master.setAttribute('aria-busy', 'true');
+        SL.post(URL_AJAX, { op: 'drafts', on: on ? 1 : 0 }).then(function (j) {
+          SL.toast(j.message || (j.success ? 'Saved' : 'Not saved'), !j.success);
+          if (j.success) setTimeout(function () { location.reload(); }, 700);
+          else { master.classList.toggle('on', !on); master.setAttribute('aria-checked', String(!on)); }
+        }).catch(function (err) { SL.toast(err.message || SL.netError, true); master.classList.toggle('on', !on); master.setAttribute('aria-checked', String(!on)); })
+          .finally(function () { master.removeAttribute('aria-busy'); });
+      });
     }, 0);
   });
 
@@ -127,7 +128,7 @@
       if (cls === 'working') li.scrollIntoView({ block: 'nearest' });
     }
     open.addEventListener('click', function () { dlg.hidden = false; draw(); });
-    $b('[data-nsd-bulk-close]').addEventListener('click', function () { if (running && !window.confirm('Stop redrafting? Proposals made so far are kept.')) return; stopAsked = true; if (ctrl) ctrl.abort(); dlg.hidden = true; });
+    $b('[data-nsd-bulk-close]').addEventListener('click', function () { (running ? SL.ask('Stop redrafting? Proposals made so far are kept.', 'Stop') : Promise.resolve(true)).then(function (yes) { if (!yes) return; stopAsked = true; if (ctrl) ctrl.abort(); dlg.hidden = true; }); });
     skip.addEventListener('change', draw);
     stopB.addEventListener('click', function () { stopAsked = true; stopB.disabled = true; ptext.textContent = 'Stopping…'; if (ctrl) ctrl.abort(); });
     start.addEventListener('click', function () {
@@ -157,7 +158,7 @@
         }).catch(function (err) {
           failN++;
           if (err && err.name === 'AbortError') row(s.key, 'failed', timedOut ? 'No answer after ' + Math.round(PER_STATUS_MS / 1000) + ' seconds: skipped' : 'Stopped');
-          else row(s.key, 'failed', (err && err.message) || 'Network error');
+          else row(s.key, 'failed', (err && err.message) || SL.netError);
         }).finally(function () { clearTimeout(timer); ctrl = null; i++; markProposals(); next(); });
       }
       function finish() {
@@ -170,33 +171,35 @@
       next();
     });
     clearB.addEventListener('click', function () {
-      if (!window.confirm('Discard every proposal ' + KING + ' made for the statuses?')) return;
-      propAll().forEach(function (p) { if (p.key.indexOf('status:') === 0) propDel(p.key, p.ch); });
-      markProposals(); draw(); SL.toast('Proposals discarded');
+      SL.ask('Discard every proposal ' + KING + ' made for the statuses?', 'Discard').then(function (yes) { if (!yes) return;
+        propAll().forEach(function (p) { if (p.key.indexOf('status:') === 0) propDel(p.key, p.ch); });
+        markProposals(); draw(); SL.toast('Proposals discarded');
+      });
     });
     saveB.addEventListener('click', function () {
       var all = propAll().filter(function (p) { return p.key.indexOf('status:') === 0; });
       if (!all.length) return;
-      if (!window.confirm('Save ' + all.length + ' proposals as custom messages? They replace what those statuses send now, on each channel. You can reset any of them to its draft later.')) return;
-      running = true; busy(saveB, true); clearB.hidden = true; prog.hidden = false;
-      var i = 0, okN = 0, failN = 0;
-      function next() {
-        if (i >= all.length) {
-          running = false; busy(saveB, false);
-          SL.toast(okN + ' message' + (okN === 1 ? '' : 's') + ' saved' + (failN ? ', ' + failN + ' not saved' : ''), failN > 0);
-          setTimeout(function () { location.reload(); }, 900);
-          return;
+      SL.ask('Save ' + all.length + ' proposals as custom messages? They replace what those statuses send now, on each channel. You can reset any of them to its draft later.', 'Save them').then(function (yes) { if (!yes) return;
+        running = true; busy(saveB, true); clearB.hidden = true; prog.hidden = false;
+        var i = 0, okN = 0, failN = 0;
+        function next() {
+          if (i >= all.length) {
+            running = false; busy(saveB, false);
+            SL.toast(okN + ' message' + (okN === 1 ? '' : 's') + ' saved' + (failN ? ', ' + failN + ' not saved' : ''), failN > 0);
+            setTimeout(function () { location.reload(); }, 900);
+            return;
+          }
+          var p = all[i], data = propGet(p.key, p.ch);
+          bar.style.width = Math.round(i / all.length * 100) + '%';
+          ptext.textContent = 'Saving ' + (i + 1) + ' of ' + all.length + '…';
+          if (!data) { i++; return next(); }
+          SL.post(URL_AJAX, { op: 'save', key: p.key, channel: p.ch, enabled: 1, via_ai: 1, subject: data.subject || '', body: data.body || '', blocks: JSON.stringify(data.blocks || []) })
+            .then(function (j) { if (j.success) { okN++; propDel(p.key, p.ch); } else { failN++; } })
+            .catch(function () { failN++; })
+            .finally(function () { i++; next(); });
         }
-        var p = all[i], data = propGet(p.key, p.ch);
-        bar.style.width = Math.round(i / all.length * 100) + '%';
-        ptext.textContent = 'Saving ' + (i + 1) + ' of ' + all.length + '…';
-        if (!data) { i++; return next(); }
-        SL.post(URL_AJAX, { op: 'save', key: p.key, channel: p.ch, enabled: 1, via_ai: 1, subject: data.subject || '', body: data.body || '', blocks: JSON.stringify(data.blocks || []) })
-          .then(function (j) { if (j.success) { okN++; propDel(p.key, p.ch); } else { failN++; } })
-          .catch(function () { failN++; })
-          .finally(function () { i++; next(); });
-      }
-      next();
+        next();
+      });
     });
   })();
 
@@ -445,7 +448,7 @@
     SL.post(URL_AJAX, payload('save')).then(function (j) {
       SL.toast(j.message || (j.success ? 'Saved' : 'Not saved'), !j.success);
       if (j.success) { setDirty(false); propDel(D.key, D.channel); setTimeout(function () { location.reload(); }, 500); }
-    }).catch(function (err) { SL.toast(err.message || 'Network error. Please try again.', true); })
+    }).catch(function (err) { SL.toast(err.message || SL.netError, true); })
       .finally(function () { busy(btn, false); });
   });
   var reset = $('[data-nsd-reset]');
@@ -453,13 +456,14 @@
     var q = D.kind === 'comms' ? 'Put back the default text for this automation? Your text for this channel is replaced.'
       : (D.kind === 'status' && D.draftsOn ? 'Go back to the message drafted for this status? Your saved ' + D.channelLabel + ' message is removed.'
         : 'Go back to the built-in message for this channel? Your saved message is removed.');
-    if (!window.confirm(q)) return;
-    busy(reset, true);
-    SL.post(URL_AJAX, payload('reset')).then(function (j) {
-      SL.toast(j.message || (j.success ? 'Done' : 'Not done'), !j.success);
-      if (j.success) { setDirty(false); setTimeout(function () { location.reload(); }, 400); }
-    }).catch(function (err) { SL.toast(err.message || 'Network error. Please try again.', true); })
-      .finally(function () { busy(reset, false); });
+    SL.ask(q, 'Go back to it').then(function (yes) { if (!yes) return;
+      busy(reset, true);
+      SL.post(URL_AJAX, payload('reset')).then(function (j) {
+        SL.toast(j.message || (j.success ? 'Done' : 'Not done'), !j.success);
+        if (j.success) { setDirty(false); setTimeout(function () { location.reload(); }, 400); }
+      }).catch(function (err) { SL.toast(err.message || SL.netError, true); })
+        .finally(function () { busy(reset, false); });
+    });
   });
   function loadContent(c) {
     if (isEmail) {
@@ -469,15 +473,17 @@
     } else if (ta) { ta.value = c.body || ''; drawText(); grow(ta); }
   }
   if (undoBtn) undoBtn.addEventListener('click', function () {
-    if (!D.draft || !window.confirm('Put back the drafted message? Your unsaved changes are lost.')) return;
-    loadContent(D.draft); if (sw && !sw.classList.contains('on')) { sw.classList.add('on'); sw.setAttribute('aria-checked', 'true'); }
-    setDirty(false); SL.toast('Back to the drafted message');
+    if (!D.draft) return;
+    SL.ask('Put back the drafted message? Your unsaved changes are lost.', 'Put it back').then(function (yes) { if (!yes) return;
+      loadContent(D.draft); if (sw && !sw.classList.contains('on')) { sw.classList.add('on'); sw.setAttribute('aria-checked', 'true'); }
+      setDirty(false); SL.toast('Back to the drafted message');
+    });
   });
   var test = $('[data-nsd-test]');
   if (test) test.addEventListener('click', function () {
     busy(test, true);
     SL.post(URL_AJAX, payload('test')).then(function (j) { SL.toast(j.message || (j.success ? 'Test sent' : 'Not sent'), !j.success); })
-      .catch(function (err) { SL.toast(err.message || 'Network error. Please try again.', true); })
+      .catch(function (err) { SL.toast(err.message || SL.netError, true); })
       .finally(function () { busy(test, false); });
   });
 
@@ -513,7 +519,7 @@
         ? 'Proposals ready for ' + chs.map(function (c2) { return chLabels[c2] || c2; }).join(', ') + '. The other channels show a dot on their tab.'
         : 'Proposal ready: compare it below.';
       markProposals(); showProposal(true);
-    }).catch(function (err) { aiStatus.textContent = err.message || 'Network error. Please try again.'; SL.toast(aiStatus.textContent, true); })
+    }).catch(function (err) { aiStatus.textContent = err.message || SL.netError; SL.toast(aiStatus.textContent, true); })
       .finally(function () { busy(btn, false); });
   }
   aiBox.querySelectorAll('[data-nsd-ai-go]').forEach(function (b) { b.addEventListener('click', function () { aiRun(b.getAttribute('data-nsd-ai-go'), b); }); });
@@ -556,12 +562,12 @@
     var meta = '';
     if (D.channel === 'sms' && p.chars != null) meta = '<p class="sm ' + (p.chars > 160 ? 'nsd-over' : 'mut') + '">' + p.chars + ' characters with sample values · ' + (p.parts || 1) + ' SMS part' + ((p.parts || 1) === 1 ? '' : 's') + '</p>';
     var tone = (AI.tones && AI.tones[p.tone]) || '';
-    propBox.innerHTML = '<div class="nsd-prop-head"><span class="nsd-ai-t"><i class="ic ic-sm i-spark" aria-hidden="true"></i>' + escH(KING) + '’s proposal · ' + escH(D.channelLabel) + '</span>'
+    propBox.innerHTML = '<div class="nsd-prop-head"><span class="nsd-ai-t"><i class="ic ic-sm i-ai" aria-hidden="true"></i>' + escH(KING) + '’s proposal · ' + escH(D.channelLabel) + '</span>'
       + '<span class="mut sm">' + (tone && p.tone !== 'keep' ? escH(tone) + ' · ' : '') + (p.instruction ? '“' + escH(p.instruction) + '” · ' : '') + 'not saved</span></div>'
       + (warn ? '<ul class="nsd-prop-warn sm">' + warn + '</ul>' : '')
       + '<div class="nsd-cmp"><div><div class="nsd-cmp-l">Now</div><div class="nsd-cmp-t">' + d.a + '</div></div>'
       + '<div><div class="nsd-cmp-l">Proposed</div><div class="nsd-cmp-t">' + d.b + '</div></div></div>' + meta
-      + (isEmail && p.preview && p.preview.html ? '<details class="nsd-prop-mail"><summary class="sm">See the proposed e-mail</summary><iframe class="nsd-prop-frame" sandbox="" title="Proposed e-mail"></iframe></details>' : '')
+      + (isEmail && p.preview && p.preview.html ? '<details class="nsd-prop-mail"><summary class="sm">See the proposed email</summary><iframe class="nsd-prop-frame" sandbox="" title="Proposed email"></iframe></details>' : '')
       + '<div class="row g8 wrap"><button type="button" class="sl-btn" data-p="accept"><i class="ic ic-sm i-check" aria-hidden="true"></i>Accept into the editor</button>'
       + '<button type="button" class="sl-btn ghost" data-p="retry"><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Try again</button>'
       + '<button type="button" class="sl-btn ghost" data-p="discard"><i class="ic ic-sm i-x" aria-hidden="true"></i>Discard</button></div>';

@@ -3,7 +3,7 @@
 .cb-modes.one { grid-template-columns: 1fr; }
 .cb-mode { --tone: var(--sky); display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; border-radius: var(--r-xl); background: var(--card); border: 1px solid var(--line);
   background-image: radial-gradient(120% 60% at 100% 0%, color-mix(in srgb, var(--tone) 9%, transparent), transparent 60%); }
-.cb-mode.m-sea { --tone: var(--violet); }
+.cb-mode.m-sea { --tone: var(--violet-ink); }
 .cb-mode.on { border-color: color-mix(in srgb, var(--tone) 45%, var(--line)); box-shadow: 0 10px 30px -20px color-mix(in srgb, var(--tone) 70%, transparent); }
 .cb-mh { display: flex; align-items: center; gap: 12px; }
 .cb-mh h2 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
@@ -24,8 +24,6 @@
 .cb-facts dt { font-size: 12px; color: var(--muted); }
 .cb-facts dd { margin: 1px 0 0; font-size: 14.5px; font-weight: 500; }
 .cb-spark { display: flex; flex-direction: column; gap: 6px; --tone: inherit; }
-.cb-spark .ovh-bars { height: 44px; }
-.cb-mode .ovh-bars { --tone: var(--tone); }
 .cb-showing { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 14.5px; }
 @media (max-width: 1280px) { .cb-modes { grid-template-columns: 1fr; } }
 @media (max-width: 700px) {

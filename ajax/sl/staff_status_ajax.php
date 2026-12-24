@@ -45,7 +45,7 @@ switch ($op) {
         $password = bin2hex(random_bytes(5));
         $db->cdp_query('UPDATE cdb_users SET password = :p, password_changed_at = NULL WHERE id = :id');
         $db->bind(':p', password_hash($password, PASSWORD_DEFAULT)); $db->bind(':id', $id);
-        $db->cdp_execute();
+        if ($db->cdp_execute()) sc_credentialsChanged($id, true);
         $sent = sl_staffInviteMail($target, $password);
         cdp_activityLog(['module' => 'users', 'action' => 'reinvite', 'action_label' => 'Re-sent invitation', 'verb' => 'notify', 'outcome' => $sent ? 'ok' : 'failure', 'summary' => "re-sent invitation to $name", 'entity_type' => 'user', 'entity_id' => $id, 'entity_label' => $name]);
         sl_json(['success' => $sent, 'message' => $sent ? "Invitation sent to {$target->email}" : 'Mail could not be sent (check the mailer settings)']);

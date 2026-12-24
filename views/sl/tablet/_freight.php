@@ -34,7 +34,7 @@ if (!function_exists('sl_ftField')) {
     /** Space of a departure in words. The table keeps kilos; they are shown in the unit of the settings. */
     function sl_ftSpace($n, $unit): string
     {
-        return $unit === 'kg' && sl_ftUnit() === 'lb' ? sl_num((float) $n * 2.20462262) . ' lbs' : sl_num($n) . ' ' . (sl_frUnit((string) $unit) === 'pkgs' ? 'parcels' : sl_frUnit((string) $unit));
+        return $unit === 'kg' && sl_ftUnit() === 'lb' ? sl_num((float) $n * 2.20462262) . ' lb' : sl_num($n) . ' ' . (sl_frUnit((string) $unit) === 'pkgs' ? 'parcels' : sl_frUnit((string) $unit));
     }
 
     /** Marks a form whose field $name is typed in pounds and saved in kilos (freight.js). */

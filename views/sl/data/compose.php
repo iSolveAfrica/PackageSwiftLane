@@ -15,12 +15,12 @@ function sl_composeSegments(): array
     ];
 }
 
-/** Recipient ids from customer ids, a segment and a pasted list of e-mails/phones. Agency-scoped. */
+/** Recipient ids from customer ids, a segment and a pasted list of emails/phones. Agency-scoped. */
 function sl_composeRecipients(array $ids, string $segment, string $list): array
 {
     $out = [];
     $ctx = function_exists('cdp_getAgencyContext') ? cdp_getAgencyContext() : [];
-    $scope = !empty($ctx['is_restricted']) && !empty($ctx['agency_id']) ? ' AND agency_id = ' . (int) $ctx['agency_id'] : '';
+    $scope = !empty($ctx['is_restricted']) ? ' AND agency_id = ' . (int) ($ctx['agency_id'] ?: -1) : '';
     $ids = array_values(array_filter(array_map('intval', $ids)));
     if ($ids) {
         foreach (sl_rows('SELECT id FROM cdb_users WHERE userlevel = 1 AND active = 1 AND id IN (' . implode(',', $ids) . ")$scope") as $r) $out[] = (int) $r->id;

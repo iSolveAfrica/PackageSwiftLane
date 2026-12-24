@@ -5,6 +5,7 @@
  * Provides helpers for capturing ApiResponse output and asserting on
  * the JSON envelope without requiring a running web server or database.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 use PHPUnit\Framework\TestCase;
 

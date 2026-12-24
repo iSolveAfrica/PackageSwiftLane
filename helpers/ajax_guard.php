@@ -62,7 +62,7 @@ function require_login() {
         $user = new User();
     }
     if (empty($user->logged_in)) {
-        _ajax_guard_send(401, ['success' => false, 'error' => 'Unauthorized', 'message' => 'Sesión requerida']);
+        _ajax_guard_send(401, ['success' => false, 'error' => 'Unauthorized', 'message' => 'Your session ended. Sign in again to save.']);
     }
 
     _ajax_guard_require_csrf();
@@ -111,7 +111,7 @@ function require_permission($permission) {
         $user = new User();
     }
     if (empty($user->logged_in)) {
-        _ajax_guard_send(401, ['success' => false, 'error' => 'Unauthorized', 'message' => 'Session Required']);
+        _ajax_guard_send(401, ['success' => false, 'error' => 'Unauthorized', 'message' => 'Your session ended. Sign in again to save.']);
     }
     $perms = is_array($permission) ? $permission : [$permission];
     // Always reload permissions fresh from DB — loader.php may have created $user
@@ -122,8 +122,17 @@ function require_permission($permission) {
     require_once __DIR__ . '/activity_log.php';
     cdp_activityArmAuto();
 
+    if (!function_exists('cdp_roleRankById')) {
+        require_once __DIR__ . '/rbac.php';
+    }
+    $rank = cdp_roleRankById((int) $user->userlevel);
+    // The Customers role was seeded with staff permissions (verify_payments, delete_shipment,
+    // assign_drivers, view_client_list ...). For a customer a grant counts only when the endpoint
+    // asks for a permission on the customer list; otherwise it is refused, whatever the role holds.
+    $customerAllowed = $rank > 0 || array_intersect($perms, array_merge(cdp_ajaxCustomerFacingPerms(), cdp_ajaxCustomerOwnPerms()));
+
     $user->cdp_getUserPermissions();
-    if ($user->cdp_hasPermission($perms)) {
+    if ($customerAllowed && $user->cdp_hasPermission($perms)) {
         return;
     }
 
@@ -140,22 +149,20 @@ function require_permission($permission) {
     // Default is 'audit': config.php is gitignored, so an env without the constant
     // must never fail closed.
     $mode = defined('CDP_RBAC_MODE') ? strtolower((string)CDP_RBAC_MODE) : 'audit';
-    if ($mode === 'off') {
+    // 'off' does not reopen staff endpoints to customers.
+    if ($mode === 'off' && $customerAllowed) {
         return;
     }
 
-    // Rank: staff-and-up = enforce; below = audit. cdp_roleRankById lives in
-    // helpers/rbac.php (rank 2+ = staff/admin/superadmin).
-    if (!function_exists('cdp_roleRankById')) {
-        require_once __DIR__ . '/rbac.php';
-    }
-    $isStaffUp = cdp_roleRankById((int)$user->userlevel) >= 2;
+    // Rank: staff-and-up = enforce; below = audit.
+    $isStaffUp = $rank >= 2;
     $shouldEnforce = ($mode === 'enforce') && $isStaffUp;
     // Customers, drivers and agency users keep the soft pass ONLY for the customer-facing permission
     // names their own screens still use (viewing/adding their own shipments, packages, pickups,
     // recipients, pre-alerts). Anything else (settings, roles, payments, other people's accounts,
     // deletes, reports) is refused for them in every mode except 'off', so a self-service account
     // can never reach a staff endpoint. Those endpoints must still scope rows to the owner.
+    // (a customer-owned permission the role does not hold is refused here too)
     if (!$isStaffUp && !array_intersect($perms, cdp_ajaxCustomerFacingPerms())) {
         $shouldEnforce = true;
     }
@@ -200,6 +207,7 @@ function require_permission($permission) {
 function _ajax_guard_send($httpCode, array $body) {
     if ($httpCode === 401) {
         header('HTTP/1.1 401 Unauthorized');
+        $body += ['signin' => true]; // SL.post (assets/swiftlane/swiftlane.js) keeps the form and offers a sign-in link
     } elseif ($httpCode === 403) {
         header('HTTP/1.1 403 Forbidden');
     } elseif ($httpCode === 419) {
@@ -241,6 +249,19 @@ function cdp_ajaxCustomerFacingPerms(): array
     ];
 }
 
+/**
+ * Permissions a customer may use on ajax endpoints because the role really holds them (never a
+ * soft pass): each endpoint asking for one acts only on the signed-in customer's own account.
+ * Do not add view_client_list, edit_client, verify_payments, delete_* or assign_*: let the
+ * endpoint accept one of these names as well when it scopes its rows to the owner.
+ */
+function cdp_ajaxCustomerOwnPerms(): array
+{
+    return [
+        'pay_my_bills', 'customers_profile_edit', 'client_virtual_mail_box_addresses',
+        'use_api_tokens', 'manage_api_clients', 'view_store_orders', 'sync_store_orders', 'manage_store_connections',
+    ];
+}
 
 /**
  * Staff-only gate (role rank 2+: staff, admin, superadmin). require_permission() soft-passes
@@ -249,17 +270,30 @@ function cdp_ajaxCustomerFacingPerms(): array
  * order number) must also call this, or any signed-in customer could move anyone's shipment.
  */
 function require_staff() {
+    _ajax_guard_require_role(function ($rank) { return $rank >= 2; }, 'staff only');
+}
+
+/** Staff and agency users: refuses customers and riders. Rows still need the agency check. */
+function require_staff_or_agency() {
+    _ajax_guard_require_role(function ($rank, $level) {
+        return $rank >= 2 || ($rank === 1 && $level !== 3 && !cdp_roleHasFlag($level, 'is_driver'));
+    }, 'staff or agency only');
+}
+
+/** 401 when signed out, 403 (recorded as a denied attempt) when $allowed(rank, role id) is false. */
+function _ajax_guard_require_role(callable $allowed, string $need) {
     global $user;
     if (!isset($user) || !($user instanceof User)) {
         $user = new User();
     }
     if (empty($user->logged_in)) {
-        _ajax_guard_send(401, ['success' => false, 'error' => 'Unauthorized', 'message' => 'Session Required']);
+        _ajax_guard_send(401, ['success' => false, 'error' => 'Unauthorized', 'message' => 'Your session ended. Sign in again to save.']);
     }
     if (!function_exists('cdp_roleRankById')) {
         require_once __DIR__ . '/rbac.php';
     }
-    if (cdp_roleRankById((int) $user->userlevel) >= 2) {
+    $level = (int) $user->userlevel;
+    if ($allowed(cdp_roleRankById($level), $level)) {
         return;
     }
     // A hard denial is a security event: record it like require_permission() does.
@@ -270,8 +304,8 @@ function require_staff() {
         'verb'    => $denied['verb'],
         'outcome' => 'denied',
         'label'   => $denied['label'],
-        'summary' => 'Blocked — staff only',
-        'meta'    => ['source' => 'rbac', 'required' => 'staff'],
+        'summary' => 'Blocked — ' . $need,
+        'meta'    => ['source' => 'rbac', 'required' => $need],
     ]);
     _ajax_guard_send(403, ['success' => false, 'error' => 'Forbidden', 'message' => 'No permission for this action']);
 }
@@ -303,6 +337,22 @@ function require_safe_write() {
 }
 
 /**
+ * Developer / Finance endpoints: 401 unless the password was confirmed for the area in the last 15 minutes, as the
+ * pages ask (helpers/protected_area.php). A write, or $renew for something the person clicked, restarts the 15 minutes;
+ * a page refreshing itself does not. Call before session_write_close().
+ */
+function require_protected(string $area, bool $renew = false): void {
+    require_once __DIR__ . '/protected_area.php';
+    if (!sl_protectedUnlocked($area)) {
+        _ajax_guard_send(401, ['success' => false, 'ok' => false, 'error' => 'protected_locked', 'signin' => false, 'area' => $area,
+            'message' => 'This area is locked. Open the page again and confirm your password, then try again.']);
+    }
+    if ($renew || strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        $_SESSION['sl_prot'][$area] = time();
+    }
+}
+
+/**
  * True when a shipment / package / consolidation row (any table with an `agency` column) is
  * inside the signed-in user's agency. Agency-restricted staff (helpers/querys.php
  * cdp_getAgencyContext) may only act on their own agency's rows (none when no agency is on
@@ -325,6 +375,23 @@ function cdp_ajaxRowInAgencyScope($row): bool {
         return false;
     }
     return is_object($row) && (int) ($row->agency ?? 0) === (int) $ctx['agency_id'];
+}
+
+/**
+ * Load a parcel or consolidation by id for a staff write: null when it does not exist or belongs
+ * to another branch, so both get the same "not found" answer. $table is a trusted constant.
+ */
+function cdp_ajaxScopedRecord(string $table, int $id) {
+    $pk = in_array($table, ['cdb_consolidate', 'cdb_consolidate_packages'], true) ? 'consolidate_id' : 'order_id';
+    if ($id <= 0 || !in_array($table, ['cdb_add_order', 'cdb_customers_packages', 'cdb_consolidate', 'cdb_consolidate_packages'], true)) {
+        return null;
+    }
+    $db = new Conexion;
+    $db->cdp_query("SELECT * FROM $table WHERE $pk = :id LIMIT 1");
+    $db->bind(':id', $id);
+    $db->cdp_execute();
+    $row = $db->cdp_registro();
+    return $row && cdp_ajaxRowInAgencyScope($row) ? $row : null;
 }
 
 /**

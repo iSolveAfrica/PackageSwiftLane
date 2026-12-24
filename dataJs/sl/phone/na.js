@@ -21,7 +21,7 @@
     var data = params(b); data.key = b.getAttribute('data-key') || ''; data.value = on ? 1 : 0;
     b.setAttribute('aria-busy', 'true');
     SL.post(b.getAttribute('data-sl-save'), data).then(function (j) { if (!isOk(j)) { set(!on); toast(j.message || 'Not saved', true); } else if (j.message) toast(j.message); })
-      .catch(function (err) { set(!on); toast(err.message || 'Network error', true); }).finally(function () { b.removeAttribute('aria-busy'); });
+      .catch(function (err) { set(!on); toast(err.message || SL.netError, true); }).finally(function () { b.removeAttribute('aria-busy'); });
   });
 
   /* search box [data-na-q] + segments [data-na-seg] [data-na-f] over [data-na-row] (data-f = space separated tokens) */
@@ -62,13 +62,14 @@
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-na-post]'); if (!a) return; e.preventDefault();
     if (a.getAttribute('aria-busy') === 'true') return;
-    var msg = a.getAttribute('data-sl-confirm'); if (msg && !SL.ask && !confirm(msg)) return;
-    a.setAttribute('aria-busy', 'true');
+    a.setAttribute('aria-busy', 'true'); a.classList.add('loading');
+    var going = false;
     SL.post(a.getAttribute('data-na-post'), params(a)).then(function (j) {
-      var ok = isOk(j); toast(j.message || (ok ? 'Done' : 'Failed'), !ok);
-      if (ok && a.hasAttribute('data-sl-reload')) setTimeout(function () { location.reload(); }, 400);
+      var ok = isOk(j), msg = j.message || (ok ? a.getAttribute('data-sl-done') || 'Done' : 'Not saved. Try again.');
+      going = ok && a.hasAttribute('data-sl-reload');
+      if (going) SL.reload(msg); else toast(msg, !ok);
       a.dispatchEvent(new CustomEvent('na:done', { bubbles: true, detail: j }));
-    }).catch(function (err) { toast(err.message || 'Network error', true); }).finally(function () { a.removeAttribute('aria-busy'); });
+    }).catch(function (err) { toast(err.message || SL.netError, true); }).finally(function () { if (going) return; a.removeAttribute('aria-busy'); a.classList.remove('loading'); });
   });
 
   /* Outbox: "Explain this failure" writes Mr. GEE's answer into [data-ob-explain-out] */
@@ -87,7 +88,7 @@
     if (data.whatsapp === 0 && data.sms === 0 && data.email === 0) data.opted_out_all = 1; else data.opted_out_all = 0;
     b.setAttribute('aria-busy', 'true');
     SL.post(box.getAttribute('data-cp-ajax'), data).then(function (j) { toast(j.message || (isOk(j) ? 'Saved' : 'Not saved'), !isOk(j)); })
-      .catch(function (err) { toast(err.message || 'Network error', true); }).finally(function () { b.removeAttribute('aria-busy'); });
+      .catch(function (err) { toast(err.message || SL.netError, true); }).finally(function () { b.removeAttribute('aria-busy'); });
   });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-cp-source] button'); if (!b) return;

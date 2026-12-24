@@ -62,7 +62,7 @@ function sl_secopsMenu($user): array
         ]],
         ['Settings', [
             ['modules', 'Modules', 'ModuleController', 'i-sliders', $p('view_developer'), 'Switch platform modules on and off'],
-            ['ai', 'AI centre', 'AiCenter', 'i-ai', $p('ai:manage'), 'AI provider, model, voice and usage'],
+            ['ai', 'Mr. GEE', 'AiCenter', 'i-ai', $p('ai:manage'), 'Provider, model, voice and usage'],
         ]],
     ];
     $out = [];

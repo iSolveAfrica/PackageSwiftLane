@@ -63,7 +63,7 @@ $notifUrl = sl_route('MyNotifications');
 </div>
 <div data-ic-people id="people">
 <div class="mx-sec"><h2>People in the company</h2><span><?= count($people) ?> people</span></div>
-<p class="na-hint">Tap a person to chat. Tick two or more to start a group.</p>
+
 <?php if ($people): ?>
 <section class="mx-card mx-list" data-na-group>
 <?php foreach ($people as $u): $nm = trim($u['fname'] . ' ' . $u['lname']) ?: 'User ' . $u['id']; ?>
@@ -82,13 +82,13 @@ $notifUrl = sl_route('MyNotifications');
 </div>
 <div class="mx-sec"><h2>Tell me also by</h2></div>
 <section class="mx-card na-prefs" data-ic-prefs>
-<span></span><b>WhatsApp</b><b>E-mail</b>
+<span></span><b>WhatsApp</b><b>Email</b>
 <span>Chats and groups<small>At most one alert per conversation every 30 minutes</small></span>
 <button type="button" class="mx-sw<?= $prefs['chat_whatsapp'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $prefs['chat_whatsapp'] ? 'true' : 'false' ?>" aria-label="Chats by WhatsApp" data-ic-pref="chat_whatsapp"></button>
-<button type="button" class="mx-sw<?= $prefs['chat_email'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $prefs['chat_email'] ? 'true' : 'false' ?>" aria-label="Chats by e-mail" data-ic-pref="chat_email"></button>
+<button type="button" class="mx-sw<?= $prefs['chat_email'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $prefs['chat_email'] ? 'true' : 'false' ?>" aria-label="Chats by email" data-ic-pref="chat_email"></button>
 <span>Company announcements<small>Holidays, notices, polls for everyone</small></span>
 <button type="button" class="mx-sw<?= $prefs['announce_whatsapp'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $prefs['announce_whatsapp'] ? 'true' : 'false' ?>" aria-label="Announcements by WhatsApp" data-ic-pref="announce_whatsapp"></button>
-<button type="button" class="mx-sw<?= $prefs['announce_email'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $prefs['announce_email'] ? 'true' : 'false' ?>" aria-label="Announcements by e-mail" data-ic-pref="announce_email"></button>
+<button type="button" class="mx-sw<?= $prefs['announce_email'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $prefs['announce_email'] ? 'true' : 'false' ?>" aria-label="Announcements by email" data-ic-pref="announce_email"></button>
 </section>
 <?php if (cdp_opsRank($user) >= 2 || $user->cdp_hasPermission(['push_notifications', 'manage_newsletter', 'view_message_logs'])): /* the rule of comms_center.php */ ?><a class="mx-card mx-row" href="<?= h(sl_route('CommsCenter')) ?>"><span class="mx-li"><i class="ic i-send" aria-hidden="true"></i></span><span class="mx-rm"><b>Communication center</b><small>Staff announcements and team channels</small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a><?php endif; ?>
 </main>

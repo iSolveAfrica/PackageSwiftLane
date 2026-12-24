@@ -62,6 +62,57 @@ if (!function_exists('us_check')) {
     /** Is an administrator looking at this account through "View as"? */
     function us_viewingAs(): bool { return !empty($_SESSION['imp_original_userid']); }
 
+    /**
+     * Is the person behind this session still allowed in? While viewing as someone the operator's own account is
+     * tested, so support can still open a suspended customer, but a suspended operator is stopped.
+     */
+    function us_accountActive($row): bool
+    {
+        if (!us_viewingAs()) return (int) ($row->active ?? 0) === 1;
+        static $ok = [];
+        $id = us_owner((int) $row->id);
+        if (!isset($ok[$id])) $ok[$id] = (bool) us_q('SELECT id FROM cdb_users WHERE id = :u AND active = 1', [':u' => $id]);
+        return $ok[$id];
+    }
+
+    /**
+     * Longest a sign-in may last however busy it is: 60 days for customers and riders, 14 days for everyone else
+     * (CDP_SESSION_MAX_CUSTOMER / CDP_SESSION_MAX_STAFF in config/config.php, seconds; 0 = no limit). Only checked when a
+     * page is opened, so nobody loses a half-filled form, an upload or a delivery in progress. Start unknown (0) never expires.
+     */
+    function us_tooOld($row): bool
+    {
+        $at = (int) ($_SESSION['sl_sess']['at'] ?? 0);
+        if ($at <= 0 || us_skip() || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET' || us_background()) return false;
+        $customer = defined('CDP_SESSION_MAX_CUSTOMER') ? (int) CDP_SESSION_MAX_CUSTOMER : 60 * 86400;
+        $staff = defined('CDP_SESSION_MAX_STAFF') ? (int) CDP_SESSION_MAX_STAFF : 14 * 86400;
+        $old = fn(int $max): bool => $max > 0 && time() - $at > $max;
+        if (!$old($customer) && !$old($staff)) return false; // the usual case: no need to look at the role
+        require_once __DIR__ . '/rbac.php';
+        $level = (int) (us_viewingAs() ? ($_SESSION['imp_original_userlevel'] ?? 0) : ($row->userlevel ?? 0));
+        return $old(cdp_roleRankById($level) === 0 || cdp_roleHasFlag($level, 'is_driver') ? $customer : $staff);
+    }
+
+    /** A GET to ajax/: usually a screen refreshing itself, not a person at the keyboard. */
+    function us_background(): bool
+    {
+        return ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && strpos((string) ($_SERVER['SCRIPT_NAME'] ?? ''), '/ajax/') !== false;
+    }
+
+    /**
+     * Stops a request that would change how the viewed person signs in (password, fingerprint, API key, phone code).
+     * Otherwise an operator could leave View as with a way to sign in as that person later.
+     */
+    function us_refuseWhileViewing(): void
+    {
+        if (!us_viewingAs()) return;
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => false, 'status' => 'error', 'message' => us_viewingMessage()]);
+        exit;
+    }
+    function us_viewingMessage(): string { return 'You are viewing someone else\'s account. Exit view first: only they can change how they sign in.'; }
+
     function us_ip(): string { return substr(trim((string) ($_SERVER['REMOTE_ADDR'] ?? '')), 0, 45); }
     function us_ua(): string { return substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255); }
 

@@ -12,6 +12,8 @@ $core = new Core();
 require_once 'helpers/sl_view.php';
 require_once 'views/sl/data/dev_observe.php';
 sl_dvxGate($user, 'overview');
+require_once 'helpers/protected_area.php';
+sl_protectedGuard('developer', 'Developer Console');
 
 $ok = [];
 foreach (['services', 'logs', 'metrics', 'alerts', 'deployments', 'issues'] as $k) {

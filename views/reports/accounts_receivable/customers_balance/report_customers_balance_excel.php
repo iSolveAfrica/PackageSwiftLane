@@ -33,8 +33,9 @@ header("Cache-Control: private", false);
 
 $db = new Conexion;
 
-$customer_id = intval($_REQUEST['customer_id']);
-$range = cdp_sanitize($_REQUEST['range']);
+$customer_id = (int) ($_REQUEST['customer_id'] ?? 0);
+require_once(dirname(__DIR__, 4) . '/helpers/report_access.php');
+$range = cdp_reportRange($_REQUEST['range'] ?? '');
 
 
 // Financial Sheet ledger — same source as the on-screen report.
@@ -50,7 +51,6 @@ $data = cdp_fsCustomerBalances([
 ]);
 $numrows = count($data);
 
-$fecha = str_replace('-', '/', $fecha);
 
 $html = '
 	<html>
@@ -59,7 +59,7 @@ $html = '
 		<h2>' . $core->site_name . '<br>
 		' . $lang['report-text81'] . ' <br>
 
-		[' . $fecha[0] . ' - ' . $fecha[1] . ']
+		[' . cdp_reportRangeLabel($range) . ']
 		
 		</h2>
 

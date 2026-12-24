@@ -39,7 +39,7 @@ if (!isset($d)) { $d = []; }
       <a href="<?= sl_route('Main') ?>"><i class="ic i-grid" aria-hidden="true"></i>Home</a>
       <a href="<?= sl_route('AirShipments') ?>"><i class="ic i-plane" aria-hidden="true"></i>Shipments</a>
       <a href="<?= sl_route('CsInbox') ?>"><i class="ic i-ticket" aria-hidden="true"></i>Inbox</a>
-      <a class="on" href="<?= sl_route('AiChatMobile') ?>"><i class="ic i-spark" aria-hidden="true"></i>Assistant</a>
+      <a class="on" href="<?= sl_route('AiChatMobile') ?>"><i class="ic i-ai" aria-hidden="true"></i>Assistant</a>
       <a href="<?= sl_route('ControlPanelsMobile') ?>"><i class="ic i-layers" aria-hidden="true"></i>Panels</a>
     </nav>
   </div>
@@ -53,7 +53,7 @@ if (!isset($d)) { $d = []; }
     <section class="ai-sheet" role="dialog" aria-label="Chat with <?= h(cdp_kingName()) ?>">
       <div class="ai-handle" aria-hidden="true"></div>
       <div class="ai-head">
-        <span class="ai-orb"><i class="ic i-spark" aria-hidden="true"></i></span>
+        <span class="ai-orb"><i class="ic i-ai" aria-hidden="true"></i></span>
         <div class="grow"><b><?= h(cdp_kingName()) ?></b><small><span class="ai-live"></span>Online · knows your shipments, tickets and rates</small></div>
         <a class="sl-ib" href="<?= sl_route('CsAI') ?>" aria-label="Open the full chat with <?= h(cdp_kingName()) ?>"><i class="ic ic-sm i-expand" aria-hidden="true"></i></a>
         <button class="sl-ib" data-sl-on="click:close" aria-label="Close chat"><i class="ic ic-sm i-x" aria-hidden="true"></i></button>

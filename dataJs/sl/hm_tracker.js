@@ -1,5 +1,5 @@
 /* Activity monitor tracker (views/sl/inc/hm_tracker.php, every page). See helpers/heatmap.php.
-   Records the real page with rrweb (every typed value masked), and in plain words what the person does:
+   Records the real page with rrweb for a share of the visits (every typed value masked), and for everyone in plain words what the person does:
    pages, clicks and taps (with the button / link / field they hit), form steps, scroll depth, idle, away, back,
    leave, page errors. Sends to ajax/sl/hm_collect.php every few seconds and when the page closes. */
 (function () {
@@ -128,14 +128,19 @@
     if (!sentFirst) { sentFirst = true; o.first = { url: location.href, title: document.title, vw: innerWidth, vh: innerHeight, dw: d.scrollWidth, dh: d.scrollHeight, ref: document.referrer, scr: screen.width + 'x' + screen.height }; }
     return o;
   }
+  /* gzip before upload where the browser can; not while the page is closing (compressing would finish too late) */
+  function pack(j, now) {
+    if (now || j.length < 2000 || !window.CompressionStream || !window.Response) return Promise.resolve(j);
+    try { return new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('gzip'))).blob().catch(function () { return j; }); } catch (e) { return Promise.resolve(j); }
+  }
   var busy = false, lastSent = 0;
   function flush(bye, beacon) {
     if (busy && !bye && !beacon) return;
     var o = body(bye), j = JSON.stringify(o); lastSent = Date.now();
     if ((bye || beacon) && navigator.sendBeacon && j.length < 60000) { if (navigator.sendBeacon(C.url, new Blob([j], { type: 'text/plain' }))) return; }
     busy = true;
-    fetch(C.url, { method: 'POST', body: j, keepalive: j.length < 60000, credentials: 'same-origin', headers: { 'Content-Type': 'text/plain' } })
-      .then(function (r) { if (r.status === 403) stop(); }).catch(function () { if (o.rr.length && rr.length < 5000) { rr = o.rr.concat(rr); seq--; } ev = o.ev.concat(ev); })
+    pack(j, bye || beacon).then(function (b) { return fetch(C.url, { method: 'POST', body: b, keepalive: (b.size || b.length) < 60000, credentials: 'same-origin', headers: { 'Content-Type': 'text/plain' } }); })
+      .then(function (r) { if (r.status === 403) return stop(); if (r.ok) return r.json().then(function (a) { if (a && a.rec) loadRec(); }).catch(function () {}); }).catch(function () { if (o.rr.length && rr.length < 5000) { rr = o.rr.concat(rr); seq--; } ev = o.ev.concat(ev); })
       .then(function () { busy = false; });
   }
   var timer = setInterval(function () { if (rr.length || ev.length || Date.now() - lastSent > 15000) flush(); }, C.every || 4000);
@@ -154,11 +159,16 @@
       stopRec = rec({
         emit: function (e) { rr.push(e); rrBytes += 1; if (rr.length > 600) flush(); },
         maskAllInputs: true, maskInputOptions: { password: true }, blockClass: 'hm-block', maskTextClass: 'hm-mask', maskTextSelector: '[contenteditable=""],[contenteditable="true"]', ignoreClass: 'hm-ignore',
-        checkoutEveryNms: 60000, // a fresh full picture every minute: a live viewer can join at any time
-        sampling: { mousemove: 80, scroll: 150, input: 'last', media: 800 }, inlineStylesheet: true, collectFonts: false, recordCanvas: false
+        checkoutEveryNms: 300000, // a fresh full picture every 5 minutes (a viewer always reads from the first one)
+        sampling: { mousemove: 80, scroll: 150, input: 'last', media: 800 }, inlineStylesheet: false, /* the player loads the site's own CSS by address */ collectFonts: false, recordCanvas: false
       });
     } catch (e) { stopRec = null; }
   }
-  if (C.rec === false) return;
-  var s = document.createElement('script'); s.src = C.lib; s.async = true; s.onload = startRec; document.head.appendChild(s);
+  var recAsked = false;
+  function loadRec() {
+    if (C.rec === false || recAsked) return; recAsked = true;
+    var s = document.createElement('script'); s.src = C.lib; s.async = true; s.onload = startRec; document.head.appendChild(s);
+  }
+  // the visit id is random, so its first digits pick a steady share: a whole visit is recorded or none of it
+  if (parseInt(SID.slice(0, 8), 16) / 4294967296 * 100 < (C.rate === undefined ? 100 : C.rate)) loadRec();
 })();

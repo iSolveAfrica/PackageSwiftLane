@@ -48,7 +48,7 @@
     if (fromCam && code === lastCode && Date.now() - lastAt < 4000) return; /* the same label still in view */
     lastCode = code; lastAt = Date.now(); busy = true;
     var btn = form && form.querySelector('[type=submit]'); if (btn) btn.disabled = true;
-    (live ? count(code) : find(code, fromCam)).catch(function (e) { SL.toast(e && /session/i.test(e.message || '') ? e.message : 'No connection. This scan was not saved: scan it again.', true); say('Not saved. Scan it again.', 'miss'); buzz(false); lastCode = ''; })
+    (live ? count(code) : find(code, fromCam)).catch(function (e) { SL.toast((e && e.message) || SL.netError, true); say('Not saved. Scan it again.', 'miss'); buzz(false); lastCode = ''; })
       .finally(function () { busy = false; lastAt = Date.now(); if (btn) btn.disabled = false; });
   }
   if (form) form.addEventListener('submit', function (e) { e.preventDefault(); if (!input.value.trim()) { SL.toast('Type a number first', true); input.focus(); return; } read(input.value, false); });
@@ -85,7 +85,7 @@
     if (u) { data.op = 'undo'; data.what = u.getAttribute('data-ws-undo'); } else { data.op = 'damage'; data.on = m.getAttribute('data-on'); }
     b.disabled = true;
     SL.post(EP, data).then(function (j) { SL.toast(j.message || 'Saved', !j.success); SL.sheetClose(); if (j.success) { lastCode = ''; return refresh(); } })
-      .catch(function () { SL.toast('No connection. Nothing was changed.', true); }).finally(function () { b.disabled = false; });
+      .catch(function (e) { SL.toast((e && e.message) || SL.netError, true); }).finally(function () { b.disabled = false; });
   });
   if (live) return;
 
@@ -146,7 +146,7 @@
     e.preventDefault(); var b = recv.querySelector('[type=submit]'), code = recv.elements.tracking.value; b.disabled = true;
     SL.post('ajax/sl/warehouse_ajax.php', { op: 'receive', tracking: code, bay: recv.elements.bay.value }).then(function (j) {
       SL.toast(j.message || 'Saved', !j.success); if (j.success) { SL.sheetClose(); lastCode = ''; return find(code); }
-    }).catch(function () { SL.toast('No connection. Nothing was saved.', true); }).finally(function () { b.disabled = false; });
+    }).catch(function (e) { SL.toast((e && e.message) || SL.netError, true); }).finally(function () { b.disabled = false; });
   });
   if (input && input.value) read(input.value, false);
 })();

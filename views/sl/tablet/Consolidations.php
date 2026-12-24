@@ -34,6 +34,7 @@ foreach (['air' => 'Air', 'sea' => 'Sea'] as $m => $l) if (isset($modes[$m])) $s
 $seg = count($modes) > 1 ? $seg . '</nav>' : '';
 $more = [['icon' => $board ? 'check' : 'layers', 'label' => $board ? 'Closed loads' : 'Open loads', 'href' => sl_route('Consolidations', array_filter(['mode' => $d['mode'], 'stage' => $board ? 'done' : null]))],
     ['icon' => 'route', 'label' => 'On the map', 'href' => sl_route('LiveTracking', ['f' => 'con'])], ['icon' => 'download', 'label' => 'Loads to unload', 'href' => sl_route('Consolidations', ['stage' => 'ready'])]];
+if (!sl_moduleEnabled('sea')) unset($new['sea']);
 if (count($new) > 1) foreach ($new as $m => $u) $more[] = ['icon' => $m === 'sea' ? 'ship' : 'plane', 'label' => $m === 'sea' ? 'New sea load' : 'New air load', 'href' => $u];
 sl_phoneSheet('more', 'More actions', implode('', array_map('sl_phoneSheetRow', $more)));
 $add = $new[$d['mode']] ?? reset($new);
@@ -46,6 +47,6 @@ $title = ['done' => 'Closed loads', 'late' => 'Late loads', 'ready' => 'Arrived 
 <div class="ts-wrap" data-tb-part="list">
 <?php if (!$modes): ?><section class="pn"><div class="none"><i class="ic i-lock" aria-hidden="true"></i><b>You cannot see loads</b></div></section>
 <?php elseif ($board && !$total && $d['q'] !== ''): ?><section class="pn"><div class="none"><i class="ic i-layers" aria-hidden="true"></i><b>Nothing matches</b><a class="tbtn" href="<?= h(sl_route('Consolidations', $d['mode'] !== '' ? ['mode' => $d['mode']] : [])) ?>">Show all</a></div></section>
-<?php elseif ($board): ?><div class="ts-kb"><?php foreach ($cols as $f => [$l, $items, $n]): ?><section aria-label="<?= h($l) ?>"><header><h2><?= h($l) ?></h2><span><?= sl_num($n) ?></span><small><?php $p = array_sum(array_map($size, $items)); echo $n ? sl_num($p) . ($p === 1 ? ' parcel' : ' parcels') : ''; ?></small></header><div class="ts-cs" data-tb-scroll="<?= $f ?>"><?= implode('', array_map($card, $items)) ?><?php if (!$items): ?><p>None now</p><?php endif; ?></div></section><?php endforeach; ?></div>
+<?php elseif ($board): ?><div class="ts-kb"><?php foreach ($cols as $f => [$l, $items, $n]): ?><section aria-label="<?= h($l) ?>"><header><h2><?= h($l) ?></h2><span><?= sl_num($n) ?></span><small><?php $p = array_sum(array_map($size, $items)); echo $n && $p ? sl_num($p) . ($p === 1 ? ' parcel' : ' parcels') : ''; ?></small></header><div class="ts-cs" data-tb-scroll="<?= $f ?>"><?= implode('', array_map($card, $items)) ?><?php if (!$items): ?><p>None now</p><?php endif; ?></div></section><?php endforeach; ?></div>
 <?php else: ?><div class="ts-cg" data-tb-scroll="g"><?= implode('', array_map($card, $d['tracking']['items'])) ?></div><?php if (!$d['tracking']['items']): ?><section class="pn"><div class="none"><i class="ic i-layers" aria-hidden="true"></i><b><?= $d['q'] !== '' ? 'Nothing matches' : 'None now' ?></b></div></section><?php elseif ($d['tracking']['shown'] < $d['tracking']['total']): ?><small class="ts-n">Newest <?= sl_num($d['tracking']['shown']) ?> of <?= sl_num($d['tracking']['total']) ?></small><?php endif; ?><?php endif; ?>
 </div></main>

@@ -79,6 +79,30 @@ if (!empty($ctx['is_restricted']) && (int) ($ctx['agency_id'] ?? 0) > 0) {
 if (cdp_roleRankById((int) $__u->userlevel) < 1) {
 	$extraWhere .= " AND id = " . (int) $__u->uid;
 }
+if (cdp_roleIsRider($scopeLevel)) {
+	// One customer by the full locker code, phone or e-mail; a name only finds customers on the rider's own jobs.
+	$riderQ = trim((string) ($_REQUEST['q'] ?? ''));
+	$riderTel = substr(preg_replace('/\D/', '', $riderQ), -9);
+	if (mb_strlen($riderQ) >= 5) {
+		$db->cdp_query("SELECT id FROM cdb_users WHERE userlevel IN (" . implode(',', $scopeCustomerRoles) . ") AND (locker = :l OR email = :e"
+			. (strlen($riderTel) === 9 ? " OR RIGHT(REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '(', ''), ')', ''), 9) = '$riderTel'" : '') . ") LIMIT 5");
+		$db->bind(':l', $riderQ);
+		$db->bind(':e', $riderQ);
+		$db->cdp_execute();
+		$riderIds = array_map(function ($r) { return (int) $r->id; }, $db->cdp_registros() ?: []);
+		// Locker codes run in order: 60 new customers a day is plenty for bookings, not for copying the list.
+		if (array_diff($riderIds, (array) ($_SESSION['rider_found'] ?? []))) {
+			require_once(__DIR__ . '/../helpers/security_controls.php');
+			sc_limitReached('rider_lookup', $__u->uid, 60, 86400) ? $riderIds = [] : sc_limitHit('rider_lookup', $__u->uid);
+		}
+		$_SESSION['rider_found'] = array_slice(array_unique(array_merge($riderIds, (array) ($_SESSION['rider_found'] ?? []))), 0, 50);
+		if ($riderIds) {
+			$search = '';
+			$extraWhere .= " AND id IN (" . implode(',', $riderIds) . ")";
+		}
+	}
+	$extraWhere .= " AND " . cdp_riderKnownSql($__u->uid);
+}
 
 $sql = "SELECT * FROM cdb_users
  WHERE

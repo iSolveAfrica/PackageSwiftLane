@@ -48,7 +48,7 @@ if ($it) {
     $facts = '<div class="kv cu-kv3"><div><small>Weight</small><b>' . h($it['weight']) . '</b></div>' . (!empty($it['money']) ? '<div><small>Total</small><b>' . h($it['total']) . '</b></div><div><small>Payment</small><b>' . h($it['pay']) . '</b></div>' : '') . '</div>';
     $open = $pk($it) !== '' ? sl_route('MyParcels') . '?filter=all&q=' . rawurlencode((string) $it['code']) . '&sel=' . $pk($it) : $it['href'];
     $go = '<div class="rowx"><a class="tbtn pri" style="flex:1" href="' . h($open) . '">Open parcel</a><a class="tbtn" href="' . h('support.php?q=' . rawurlencode('Help with ' . $it['code'])) . '"><i class="ic i-headset" aria-hidden="true"></i>Help</a></div>';
-    $h2 = !empty($it['arrived']) ? 'Arrived in ' . $it['to']['city'] : ($it['eta'] !== 'Not set' ? 'Expected ' . $it['eta'] : 'Now in ' . $it['where']);
+    $h2 = !empty($it['arrived']) ? 'Arrived in ' . $it['to']['city'] : ($it['eta'] !== 'Not set' ? 'Expected ' . $it['eta'] : (preg_match('/^(en route|on the|out for|with|in |at )/i', (string) $it['where']) ? $it['where'] : 'Now in ' . $it['where']));
     $top = '<div class="rowx"><span class="tx"><b style="font-size:17px">' . h($name($it)) . '</b>' . ($name($it) !== $it['code'] ? '<small class="mono">' . h($it['code']) . '</small>' : '') . '</span><span class="sl-pill ' . $pill($it) . '">' . h(!empty($it['late']) ? 'Delayed' : sl_eSt((string) $it['st'])) . '</span></div>';
 }
 $total = (int) ($counts[$filter] ?? count($items));

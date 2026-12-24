@@ -19,6 +19,31 @@ function sl_bodyRole(): string
     if ($role !== '') return $role;
     return empty($_SESSION['userid']) ? '' : 'staff';
 }
+/**
+ * A signed-in phone goes to its own app before the website page is built, instead of after it has loaded.
+ * Only when assets/swiftlane/pwa/app.js found out on this phone that the app addresses work here: it then leaves
+ * the cookie sl_approute (one day, so a host that stops serving them is noticed).
+ */
+function sl_appRoute(): void
+{
+    if (defined('SL_PWA_ROLE') || empty($_COOKIE['sl_approute']) || PHP_SAPI === 'cli' || headers_sent()) return;
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET' || ($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '') !== 'document') return; // not frames, not fetch()
+    $role = sl_bodyRole();
+    if ($role === '' || $_COOKIE['sl_approute'] !== $role) return;
+    require_once __DIR__ . '/sl_device.php';
+    if (!sl_isPhone() || sl_device()['form'] !== 'phone') return; // sl_isPhone(): not when this person chose the web page
+    require_once __DIR__ . '/pwa.php';
+    $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    $page = str_starts_with($path, sl_pwa_root()) ? substr($path, strlen(sl_pwa_root())) : '-';
+    if ($page === '') $page = 'index.php';
+    if (!preg_match('/^[a-z0-9_-]+\.php$/i', $page) || preg_match('/^(print_|download|login|logout|auth-otp|sign-up|forgot|payment_return|send_email)|(_print|_excel|_export)\.php$|label/i', $page)) return;
+    if (array_intersect(['export', 'format', 'fmt', 'download', 'pdf'], array_keys($_GET))) return; // files
+    if ($role === 'rider' && $page === 'index.php') $page = 'driver_app.php';
+    $q = (string) ($_SERVER['QUERY_STRING'] ?? '');
+    header('Cache-Control: private, no-store');
+    header('Location: ' . sl_pwa_scope($role) . 'app.php/' . $page . ($q !== '' ? '?' . $q : ''), true, 302);
+    exit;
+}
 function sl_mobileLinks($user): array
 {
     // Rider app (design: M-RHome tab bar): Home, Jobs, Scan raised in the middle, Earnings, Account.

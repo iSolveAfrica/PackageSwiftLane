@@ -33,9 +33,10 @@ header("Cache-Control: private", false);
 
 $db = new Conexion;
 
-$customer_id = intval($_REQUEST['customer_id']);
-$pay_mode = intval($_REQUEST['pay_mode']);
-$range = $_REQUEST['range'];
+$customer_id = (int) ($_REQUEST['customer_id'] ?? 0);
+$pay_mode = (int) ($_REQUEST['pay_mode'] ?? 0);
+require_once(dirname(__DIR__, 4) . '/helpers/report_access.php');
+$range = cdp_reportRange($_REQUEST['range'] ?? '');
 
 
 // Financial Sheet ledger — same source as the on-screen report, so print and
@@ -47,7 +48,6 @@ $data = cdp_fsPaymentsReceived([
 ]);
 $numrows = count($data);
 
-$fecha = str_replace('-', '/', $fecha);
 
 $html = '
 	<html>
@@ -56,7 +56,7 @@ $html = '
 		<h2>' . $core->site_name . '<br>
 		' . $lang['report-text86'] . '<br>
 
-		[' . $fecha[0] . ' - ' . $fecha[1] . ']
+		[' . cdp_reportRangeLabel($range) . ']
 		
 		</h2>
 

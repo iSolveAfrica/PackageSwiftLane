@@ -5,7 +5,7 @@ $slPhone['tab'] = 'Menu';
 $slPhone['scripts'][] = 'dataJs/sl/phone/cust_menu.js';
 // Other words people type for the same page (the search box above the menu).
 $caWords = [
-    'Ship a parcel' => 'create shipment send book new', 'My parcels' => 'packages orders all', 'Air shipments' => 'plane flight', 'Sea shipments' => 'boat container ocean packages',
+    'Ship a parcel' => 'create shipment send book new', 'My parcels' => 'packages orders all', 'Air parcels' => 'plane flight shipments', 'Sea parcels' => 'boat container ocean packages shipments',
     'Pre-alerts' => 'announce incoming invoice tell us', 'Deliver to my door' => 'delivery request home rider', 'My deliveries' => 'rider door delivery', 'Delivery prices' => 'cost fee zone',
     'Pickup codes' => 'collect collection hand-out code locker', 'Track my parcels' => 'live tracking where map', 'Track a parcel' => 'search number where', 'My pickups' => 'collect from me',
     'My shipping addresses' => 'warehouse locker suite copy', 'Recipients' => 'people receiver contacts', 'Payments' => 'paid history money', 'My bills' => 'invoice owe pay balance due money', 'Receipts' => 'paid proof',
@@ -23,6 +23,9 @@ $caRows = function (array $rows) use ($caWords): string {
     return $out;
 };
 $d['account'] = array_values(array_filter($d['account'], fn($r) => $r[1] !== 'Account details & contacts')); // already under My shipping
+foreach ($d['shipping'] as &$r) $r[1] = ['Air shipments' => 'Air parcels', 'Sea shipments' => 'Sea parcels'][$r[1]] ?? $r[1]; // one word in every list
+unset($r);
+if (!sl_moduleEnabled('sea')) $d['shipping'] = array_values(array_filter($d['shipping'], fn($r) => $r[1] !== 'Sea parcels'));
 $d['account'][] = ['tag', 'My offers', 'my_offers.php', 0];
 $d['account'][] = ['print', 'Print or share', sl_route('MyPrint'), 0];
 $addrs = (array) ($d['addressesRaw'] ?? []);

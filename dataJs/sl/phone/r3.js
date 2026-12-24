@@ -56,6 +56,6 @@
       if (t) t.value = n;
       if (em) em.hidden = n > 0;
       SL.sheetClose();
-    }).catch(function () { SL.toast('No connection. Nothing was deleted.', true); }).finally(function () { go.disabled = false; });
+    }).catch(function (e) { SL.toast((e && e.message) || SL.netError, true); }).finally(function () { go.disabled = false; });
   });
 })();

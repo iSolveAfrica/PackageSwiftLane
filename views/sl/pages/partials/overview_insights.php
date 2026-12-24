@@ -10,6 +10,7 @@
         $y = $plotBottom - ($plotBottom - $plotTop) * $value / $ch['peak'];
         $priorPath .= ($i ? ' L' : 'M') . round($x, 2) . ',' . round($y, 2);
     }
+require_once __DIR__ . '/square_bars.php';
 ?>
 <section class="sl-insights" aria-labelledby="insights-title" data-overview-refresh="ajax/sl/overview_insights.php?chart_days=<?= (int) $ch['days'] ?>">
   <div class="sl-insights__head">
@@ -31,12 +32,12 @@
       </p>
       <?php if (!$ch['total']): ?><p class="mut sm">No registrations in this period.</p><?php endif; ?>
       <div class="sl-insights__plot">
-        <svg <?= sl_chartAttrs([['name' => 'This period', 'values' => $ch['current'], 'color' => 'var(--ch-2)'], ['name' => 'Previous period', 'values' => $ch['previous'], 'color' => 'var(--ch-3)']], $ch['labels'], 'Daily registrations', $plotLeft + $step / 2, $plotRight - $step / 2) ?> viewBox="0 0 760 220" role="img" aria-label="Daily registrations for <?= (int) $ch['days'] ?> days compared with the previous period">
+        <?php if (count($ch['labels']) <= 31): echo sl_chartSquares([['name' => 'This period', 'values' => $ch['current'], 'color' => 'var(--ch-2)'], ['name' => 'Previous period', 'values' => $ch['previous'], 'color' => 'var(--ch-3)']], $ch['labels'], 'Daily registrations'); else: ?><svg <?= sl_chartAttrs([['name' => 'This period', 'values' => $ch['current'], 'color' => 'var(--ch-2)'], ['name' => 'Previous period', 'values' => $ch['previous'], 'color' => 'var(--ch-3)']], $ch['labels'], 'Daily registrations', $plotLeft + $step / 2, $plotRight - $step / 2) ?> viewBox="0 0 760 220" role="img" aria-label="Daily registrations for <?= (int) $ch['days'] ?> days compared with the previous period">
           <?php foreach (array_unique([0, intdiv((int) $ch['peak'], 2), $ch['peak']]) as $tick): $y = $plotBottom - ($plotBottom - $plotTop) * $tick / $ch['peak']; ?><line class="sl-insights__gridline" x1="<?= $plotLeft ?>" x2="<?= $plotRight ?>" y1="<?= $y ?>" y2="<?= $y ?>"/><text class="sl-insights__axis" x="30" y="<?= $y + 4 ?>" text-anchor="end"><?= sl_num($tick) ?></text><?php endforeach; ?>
           <?php foreach ($ch['current'] as $i => $value): $x = $plotLeft + $step * ($i + .5) - $barWidth / 2; $height = ($plotBottom - $plotTop) * $value / $ch['peak']; ?><rect class="sl-insights__bar" x="<?= round($x, 2) ?>" y="<?= round($plotBottom - $height, 2) ?>" width="<?= round($barWidth, 2) ?>" height="<?= round($height, 2) ?>" rx="3"><title><?= h($ch['labels'][$i]) ?>: <?= (int) $value ?> registrations</title></rect><?php endforeach; ?>
           <path class="sl-insights__prior" d="<?= h($priorPath) ?>"/>
           <?php foreach (array_unique([0, (int) floor(($count - 1) / 2), $count - 1]) as $i): ?><text class="sl-insights__axis" x="<?= round($plotLeft + $step * ($i + .5), 2) ?>" y="214" text-anchor="middle"><?= h($ch['labels'][$i]) ?></text><?php endforeach; ?>
-        </svg>
+        </svg><?php endif; ?>
       </div>
       <div class="sl-viz-card__legend"><span><i class="sl-viz-card__key sl-viz-card__key--blue"></i>This period</span><span><i class="sl-viz-card__key sl-viz-card__key--amber"></i>Previous period</span></div>
       <div class="sl-insights__totals"><?php foreach ($ch['series'] as $series): ?><span><?= h($series['name']) ?> <strong><?= sl_num($series['total']) ?></strong></span><?php endforeach; ?></div>

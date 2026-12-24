@@ -218,19 +218,19 @@ switch ($action) {
             $blocks = json_decode($P('blocks'), true);
             if ($P('html') !== '') {
                 if (strlen($P('design_json')) > 2 * 1024 * 1024) {
-                    sl_json(['success' => false, 'message' => 'This e-mail design is too large (over 2 MB). Remove an image or a block.'], 422);
+                    sl_json(['success' => false, 'message' => 'This email design is too large (over 2 MB). Remove an image or a block.'], 422);
                 }
                 $d['html'] = $P('html');
                 $d['design_json'] = $P('design_json');
             } elseif (is_array($blocks) && $blocks) {
                 $blocks = cdp_notifyCleanBlocks($blocks);
                 if (!$blocks) {
-                    sl_json(['success' => false, 'message' => 'The e-mail is empty.'], 422);
+                    sl_json(['success' => false, 'message' => 'The email is empty.'], 422);
                 }
                 $d['html'] = cdp_notifyCompileBlocks($blocks);
                 $d['design_json'] = json_encode(cdp_commBlocksToCanvas($blocks), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             } else {
-                sl_json(['success' => false, 'message' => 'The e-mail is empty.'], 422);
+                sl_json(['success' => false, 'message' => 'The email is empty.'], 422);
             }
         } else {
             $d['body'] = $P('body');
@@ -346,10 +346,10 @@ switch ($action) {
         if ($channel === 'email') {
             $html = $P('html');
             if ($html === '') {
-                sl_json(['success' => false, 'message' => 'The e-mail is empty.'], 422);
+                sl_json(['success' => false, 'message' => 'The email is empty.'], 422);
             }
             if (!filter_var((string) $me->email, FILTER_VALIDATE_EMAIL)) {
-                sl_json(['success' => false, 'message' => 'Your account has no valid e-mail address.'], 422);
+                sl_json(['success' => false, 'message' => 'Your account has no valid email address.'], 422);
             }
             $limit('test', 10);
             $html = sl_caCleanHtml($html, $legacy);
@@ -368,7 +368,7 @@ switch ($action) {
             sl_json(['success' => false, 'message' => 'Write the message first.'], 422);
         }
         if (trim((string) ($me->phone ?? '')) === '') {
-            sl_json(['success' => false, 'message' => 'Your account has no phone number. Add one in My Account, or send the test by e-mail.'], 422);
+            sl_json(['success' => false, 'message' => 'Your account has no phone number. Add one in My Account, or send the test by email.'], 422);
         }
         $limit('test', 10);
         $text = $channel === 'sms' ? '[Test] ' . $text : "[Test]\n" . $text;
@@ -431,16 +431,16 @@ switch ($action) {
         if ($channel === 'email') {
             $body = sl_caCleanHtml($P('html'), true);
             if (trim(strip_tags($body, '<img>')) === '') {
-                sl_json(['success' => false, 'message' => 'The e-mail is empty.'], 422);
+                sl_json(['success' => false, 'message' => 'The email is empty.'], 422);
             }
             if ($subject === '') {
-                sl_json(['success' => false, 'message' => 'The e-mail needs a subject.'], 422);
+                sl_json(['success' => false, 'message' => 'The email needs a subject.'], 422);
             }
             if (strlen($P('design_json')) > 2 * 1024 * 1024) {
-                sl_json(['success' => false, 'message' => 'This e-mail design is too large (over 2 MB). Remove an image or a block.'], 422);
+                sl_json(['success' => false, 'message' => 'This email design is too large (over 2 MB). Remove an image or a block.'], 422);
             }
             if (strlen($body) > 65000) {
-                sl_json(['success' => false, 'message' => 'This e-mail is too large for the old template table (64 KB). Remove an image or a block.'], 422);
+                sl_json(['success' => false, 'message' => 'This email is too large for the old template table (64 KB). Remove an image or a block.'], 422);
             }
         } else {
             $body = trim(str_replace("\r\n", "\n", $P('body')));
@@ -488,10 +488,10 @@ function sl_caMailSetupProblem(): string
 {
     $s = cdp_getSettingsCourier();
     if (!$s || !filter_var(trim((string) ($s->email_address ?? '')), FILTER_VALIDATE_EMAIL)) {
-        return 'E-mail is not set up (no sender address)';
+        return 'Email is not set up (no sender address)';
     }
     if (($s->mailer ?? '') !== 'PHP' && trim((string) ($s->smtp_host ?? '')) === '') {
-        return 'E-mail is not set up (no SMTP server)';
+        return 'Email is not set up (no SMTP server)';
     }
     return '';
 }
@@ -503,8 +503,8 @@ function sl_caMailError(string $e): string
         '/could not authenticate|authentication|535/i' => 'The mail server refused the login. Check the SMTP user and password in Communications > Settings.',
         '/connect\(\) failed|could not connect|connection (refused|timed out)|getaddrinfo/i' => 'The mail server could not be reached. Check the SMTP host, port and security in Communications > Settings.',
         '/invalid address.*setfrom|setfrom/i' => 'The sender address is not valid. Check it in Communications > Settings.',
-        '/invalid address/i' => 'An e-mail address is not valid.',
-        '/data not accepted|recipient/i' => 'The mail server did not accept this e-mail.',
+        '/invalid address/i' => 'An email address is not valid.',
+        '/data not accepted|recipient/i' => 'The mail server did not accept this email.',
     ];
     foreach ($map as $re => $text) {
         if (preg_match($re, $e)) {
@@ -588,7 +588,7 @@ function sl_caLegacyAi(string $key, string $channel, string $tone, string $instr
     $company = cdp_commAiCompany();
     $rules = ['sms' => 'An SMS: plain text, at most 160 characters with the tags filled, no emoji, no formatting.',
         'whatsapp' => 'A WhatsApp message: short paragraphs, *bold* for the key fact, at most 900 characters, at most one emoji.',
-        'email' => 'An e-mail: a subject line (at most 70 characters) and a body of 2 to 4 short paragraphs separated by blank lines, plain text (no HTML).'][$channel];
+        'email' => 'An email: a subject line (at most 70 characters) and a body of 2 to 4 short paragraphs separated by blank lines, plain text (no HTML).'][$channel];
     $system = 'You write customer messages for ' . $company . ', a parcel forwarding company shipping from the United States to Ghana. '
         . 'Write clear, warm, professional English. Never invent facts, prices, dates or links. Reply with JSON only.';
     $prompt = "Message: " . $t['label'] . " (" . $t['desc'] . ")\nChannel: " . SL_CA_CHANNELS[$channel] . "\n" . $rules . "\n"

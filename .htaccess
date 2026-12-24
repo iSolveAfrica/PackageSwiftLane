@@ -1,4 +1,24 @@
 # ---------------------------------------------------------------------------
+# Not for browsers. The document root is the whole repository, so everything
+# below is refused here: code folders, SQL dumps, docs, tools, git and dot files.
+# The code folders also carry their own "Require all denied" .htaccess, which
+# still works on a host without mod_rewrite. nginx ignores this file: use the
+# equivalent rules in README.md ("Web server").
+# ---------------------------------------------------------------------------
+Options -Indexes
+ErrorDocument 404 /error404.php
+
+<FilesMatch "(?i)(\.(sql|sql\.gz|md|lock|log|dist|bak|orig|old|swp|sh|py|cjs|tsx?)$|^(composer|phpunit|skills-lock|package|package-lock)\.|^\.(?!well-known))">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# ---------------------------------------------------------------------------
 # Static assets: compress them and let browsers keep them.
 #
 # Without this every CSS/JS/font/image was re-validated on every page view and
@@ -27,6 +47,21 @@
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+
+    # The Financial sheet opens these two print pages by their own address.
+    RewriteRule ^views/print/print_financial_sheet(_excel)?\.php$ - [L]
+    # Git, editor and other dot files and folders (.well-known stays open).
+    RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+    # Folders used by the code, the command line or the developers only.
+    RewriteRule ^(config|database|migrations|scripts|docs|tests|helpers|lib|cron|views|pdf|vendor|install\.done|stageshow|backups|logs|dev_reports|support_files|hr_files|sql|tmp)(/|$) - [F,L,NC]
+    RewriteRule ^api/v1/(migrations|handlers|storage)(/|$) - [F,L,NC]
+
+    # Customers' files (photos, invoices, ID cards, signatures, proofs): private_file.php
+    # checks who is asking and sends the file. The addresses stay the same.
+    RewriteRule ^((?:order_files|pre_alert_files|files|doc_signs|driver_files|uploads/claims|uploads/freight|assets/payment_packages|assets/uploads/documents)/.+)$ private_file.php?f=$1 [B,L,NC]
+    RewriteRule ^(assets/uploads/users/(?:docphoto|document)_[^/]+)$ private_file.php?f=$1 [B,L,NC]
+    RewriteRule ^(order_files|pre_alert_files|files|doc_signs|driver_files|uploads)(/|$) - [F,L,NC]
+
     # Mark requests whose URL carries a version tag (cdp_asset adds ?v=mtime).
     RewriteCond %{QUERY_STRING} (^|&)v=[0-9]+
     RewriteRule ^ - [E=CDP_VERSIONED:1]
@@ -55,4 +90,8 @@
     ExpiresByType font/woff2 "access plus 1 day"
     ExpiresByType font/woff "access plus 1 day"
     ExpiresByType font/ttf "access plus 1 day"
+    # Pictures sent by PHP (customers' files, proofs) set their own cache rules.
+    <FilesMatch "\.php$">
+        ExpiresActive Off
+    </FilesMatch>
 </IfModule>

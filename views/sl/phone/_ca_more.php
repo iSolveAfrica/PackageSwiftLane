@@ -21,13 +21,10 @@ if (!function_exists('sl_caMore')) {
         return sl_phoneMore($rows);
     }
 
-    /** The number behind a printed amount, whatever separators the settings use ("$1.263" can be 1263). */
+    /** The number behind a printed amount ("$1,263.50" is 1263.5): see sl_moneyFmt(). */
     function sl_caNum($money): float
     {
-        global $core;
-        $dec = (string) ($core->dec_point ?? '.');
-        $s = preg_replace('/[^0-9' . preg_quote($dec, '/') . '-]/', '', str_replace((string) ($core->thousands_sep ?? ','), '', (string) $money));
-        return (float) str_replace($dec !== '' ? $dec : '.', '.', $s);
+        return (float) preg_replace('/[^0-9.-]/', '', (string) $money);
     }
 
     function sl_caCss(): string

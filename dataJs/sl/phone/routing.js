@@ -12,7 +12,7 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = text; return e; }
   function ic(i) { var e = el('i', 'ic i-' + i); e.setAttribute('aria-hidden', 'true'); return e; }
   function post(op, data) { data = data || {}; data.op = op; return SL.post(cfg.ajax || URL_, data); }
-  function say(j, bad) { SL.toast((j && j.message) || 'No connection', bad); }
+  function say(j, bad) { SL.toast((j && j.message) || SL.netError, bad); }
   /* the page again: only what changed on a tablet, all of it on a phone */
   function again(url) {
     var u = url || location.href;
@@ -48,7 +48,6 @@
     if (f.matches('[data-rt-note]')) { e.preventDefault(); return note(f); }
     if (!f.matches('form[data-rt-form]')) return;
     e.preventDefault();
-    var q = f.getAttribute('data-rt-sure'); if (q && !confirm(q)) return;
     send(f);
   });
 
@@ -147,8 +146,8 @@
       if (o.parcels.length) { var l = el('div', 'rt-list'); o.parcels.forEach(function (x) { var d = el('div', 'rt-r'), y = el('span', 'rt-tx'); y.append(el('b', 'mono', x.tracking || 'Parcel'), el('small', '', [x.contents, wt(x.kg), (x.handling || []).join(', ').replace(/_/g, ' ')].filter(Boolean).join(' · '))); d.append(ico(o.module === 'sea' ? 'ship' : 'plane'), y); l.append(d); }); box.append(l); }
       var f = el('form', 'rt-fm'), ta = el('textarea'), lb = el('label', 'rt-f'); f.setAttribute('data-rt-note', id); ta.name = 'note'; ta.maxLength = 1000; ta.rows = 2; ta.value = j.note.text; lb.append(el('span', '', j.note.by ? 'Note, ' + j.note.by + ' ' + j.note.at : 'Note for the office'), ta); var sv = el('button', 'rt-b', 'Save note'); sv.type = 'submit'; f.append(lb, sv); box.append(f);
       if (o.events.length) { var ev = el('details', 'rt-more'), ul = el('ul', 'rt-ev'); ev.append(el('summary', '', 'History')); o.events.forEach(function (x) { var li = el('li'); li.append(el('b', '', x.state.replace(/_/g, ' ')), el('small', '', [x.at, x.by, x.note].filter(Boolean).join(' · '))); ul.append(li); }); ev.append(ul); box.append(ev); }
-      if ((cfg.removable || []).indexOf(+id) >= 0) { var rm = el('button', 'rt-b bad wide'); rm.type = 'button'; rm.append(ic('trash'), el('span', '', 'Take off the route')); rm.addEventListener('click', function () { if (!confirm('Take ' + (r.name || 'this stop') + ' off the route? The delivery waits for a rider again.')) return; rm.disabled = true; post('remove_stop', { route_id: j.route.id, stop_id: id }).then(function (x) { say(x, !x.success); if (x.success) again(); else rm.disabled = false; }).catch(function (e) { say(e, true); rm.disabled = false; }); }); box.append(rm); }
-    }).catch(function (e) { box.textContent = ''; box.append(el('p', '', e.message || 'No connection')); });
+      if ((cfg.removable || []).indexOf(+id) >= 0) { var rm = el('button', 'rt-b bad wide'); rm.type = 'button'; rm.append(ic('trash'), el('span', '', 'Take off the route')); rm.addEventListener('click', function () { SL.ask('Take ' + (r.name || 'this stop') + ' off the route? The delivery waits for a rider again.', 'Take off the route').then(function (yes) { if (!yes) return; rm.disabled = true; post('remove_stop', { route_id: j.route.id, stop_id: id }).then(function (x) { say(x, !x.success); if (x.success) again(); else rm.disabled = false; }).catch(function (e) { say(e, true); rm.disabled = false; }); }); }); box.append(rm); }
+    }).catch(function (e) { box.textContent = ''; box.append(el('p', '', e.message || SL.netError)); });
   }
   function note(f) {
     var b = $('[type=submit]', f); b.disabled = true;

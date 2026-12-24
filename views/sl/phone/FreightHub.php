@@ -16,7 +16,7 @@ if (!sl_moduleEnabled('sea')) array_pop($acts);
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-desk.css')) ?>">
 <?= sl_eTop('Freight hub', '', 'menu.php') ?>
 <main class="mx-body">
-<?php if (empty($d['ready'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The freight tables are missing. Ask an administrator to run the freight migration.</span></div>
+<?php if (empty($d['ready'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h(sl_notSetUp()) ?></span></div>
 <?php else: ?>
 <section class="mx-k c2">
 <?= $tile('plane', 'Flights this week', 'Departing this week', sl_eDays("cdb_freight_schedules WHERE status <> 'cancelled'", 'departs_at')) ?>

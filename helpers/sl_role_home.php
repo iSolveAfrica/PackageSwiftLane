@@ -19,6 +19,7 @@
 require_once __DIR__ . '/sl_view.php';
 require_once __DIR__ . '/sl_routes.php';
 require_once __DIR__ . '/rbac.php';
+require_once __DIR__ . '/querys.php'; // cdp_getAgencyContext
 require_once __DIR__ . '/finance_switch.php';
 if (defined('CDP_ROOT') && is_file(CDP_ROOT . '/views/sl/data/phone_home.php')) {
     require_once CDP_ROOT . '/views/sl/data/phone_home.php';
@@ -28,9 +29,9 @@ if (defined('CDP_ROOT') && is_file(CDP_ROOT . '/views/sl/data/phone_home.php')) 
 function sl_roleHomeCatalog(): array
 {
     return [
-        'superadmin' => ['label' => 'Super Admin', 'dept' => 'Management', 'badge' => 'super-admin', 'icon' => 'shield', 'artboard' => 'M-HSuper',
+        'superadmin' => ['label' => 'Super Admin', 'dept' => 'Manage', 'badge' => 'super-admin', 'icon' => 'shield', 'artboard' => 'M-HSuper',
             'rule' => 'user level with is_superadmin', 'blurb' => 'Sees every module, branch and setting; can view the app as any role.'],
-        'admin' => ['label' => 'Director', 'dept' => 'Management', 'badge' => 'director', 'icon' => 'star', 'artboard' => 'M-HAdmin',
+        'admin' => ['label' => 'Director', 'dept' => 'Manage', 'badge' => 'director', 'icon' => 'star', 'artboard' => 'M-HAdmin',
             'rule' => 'user level with is_admin, job role "administrator"', 'blurb' => 'Everything except Developer tools.'],
         'branch_manager' => ['label' => 'Branch manager', 'dept' => 'Branch', 'badge' => 'manager', 'icon' => 'warehouse', 'artboard' => 'M-HBranch',
             'rule' => 'staff job role "branch_manager"', 'blurb' => 'Branch-scoped: sees only the branch’s parcels, staff and till.'],
@@ -254,6 +255,11 @@ function sl_roleHomeMenuSize(): array
 function sl_roleHomePreviewUsers(): array
 {
     $out = [];
+    // someone tied to a branch may only view accounts of that branch (cdp_canViewAsAccount)
+    $ctx = cdp_getAgencyContext((int) ($_SESSION['imp_original_userid'] ?? 0) ?: null);
+    $mine = $ctx['is_restricted'] ? ' AND %sagency_id = ' . (int) ($ctx['agency_id'] ?: -1) : '';
+    $b1 = str_replace('%s', '', $mine);
+    $b2 = str_replace('%s', 'u.', $mine);
     $pick = function (string $key, string $sql, array $b = []) use (&$out) {
         if (isset($out[$key])) return;
         $r = sl_rhRow($sql, $b);
@@ -266,29 +272,29 @@ function sl_roleHomePreviewUsers(): array
     };
     $in = fn(array $ids) => $ids ? implode(',', $ids) : '0';
     $adminIds = array_diff($flagIds('is_admin'), $flagIds('is_superadmin'));
-    $pick('admin', 'SELECT id, fname, lname FROM cdb_users WHERE active = 1 AND userlevel IN (' . $in(array_values($adminIds) ?: [2]) . ') ORDER BY lastlogin DESC LIMIT 1');
+    $pick('admin', 'SELECT id, fname, lname FROM cdb_users WHERE active = 1 AND userlevel IN (' . $in(array_values($adminIds) ?: [2]) . ')' . $b1 . ' ORDER BY lastlogin DESC LIMIT 1');
     if (sl_rhHas('cdb_staff_profiles')) {
         foreach (['branch_manager' => "'branch_manager'", 'operations' => "'operations','operations_officer'", 'warehouse' => "'warehouse_operator','warehouse'", 'dispatch' => "'dispatch_officer','dispatch'",
             'customer_service' => "'customer_service'", 'finance' => "'finance_officer','finance'", 'cashier' => "'cashier'", 'hr' => "'hr','hr_officer'", 'agent' => "'agent'"] as $key => $roles) {
-            $pick($key, "SELECT u.id, u.fname, u.lname FROM cdb_staff_profiles p JOIN cdb_users u ON u.id = p.user_id WHERE p.status = 'active' AND p.job_role IN ($roles) AND u.active = 1 ORDER BY u.lastlogin DESC LIMIT 1");
+            $pick($key, "SELECT u.id, u.fname, u.lname FROM cdb_staff_profiles p JOIN cdb_users u ON u.id = p.user_id WHERE p.status = 'active' AND p.job_role IN ($roles) AND u.active = 1$b2 ORDER BY u.lastlogin DESC LIMIT 1");
         }
     }
     if (sl_rhHas('cdb_department_members', 'cdb_departments')) {
-        foreach (sl_rhRows('SELECT d.name, MIN(u.id) id FROM cdb_departments d JOIN cdb_department_members m ON m.department_id = d.id JOIN cdb_users u ON u.id = m.user_id AND u.active = 1 GROUP BY d.id, d.name') as $r) {
+        foreach (sl_rhRows('SELECT d.name, MIN(u.id) id FROM cdb_departments d JOIN cdb_department_members m ON m.department_id = d.id JOIN cdb_users u ON u.id = m.user_id AND u.active = 1' . $b2 . ' GROUP BY d.id, d.name') as $r) {
             $k = sl_rhDeptKey((string) $r->name);
             if ($k !== '') $pick($k, 'SELECT id, fname, lname FROM cdb_users WHERE id = :id', [':id' => (int) $r->id]);
         }
     }
-    $pick('agent', 'SELECT id, fname, lname FROM cdb_users WHERE active = 1 AND userlevel IN (' . $in($flagIds('is_agency') ?: [6]) . ') ORDER BY lastlogin DESC LIMIT 1');
-    $pick('driver', 'SELECT id, fname, lname FROM cdb_users WHERE active = 1 AND userlevel IN (' . $in($flagIds('is_driver') ?: [3]) . ') ORDER BY lastlogin DESC LIMIT 1');
-    $pick('client', 'SELECT id, fname, lname FROM cdb_users WHERE active = 1 AND userlevel IN (' . $in($flagIds('is_client') ?: [1]) . ') ORDER BY lastlogin DESC LIMIT 1');
+    $pick('agent', 'SELECT id, fname, lname FROM cdb_users WHERE active = 1 AND userlevel IN (' . $in($flagIds('is_agency') ?: [6]) . ')' . $b1 . ' ORDER BY lastlogin DESC LIMIT 1');
+    $pick('driver', 'SELECT id, fname, lname FROM cdb_users WHERE active = 1 AND userlevel IN (' . $in($flagIds('is_driver') ?: [3]) . ')' . $b1 . ' ORDER BY lastlogin DESC LIMIT 1');
+    $pick('client', 'SELECT id, fname, lname FROM cdb_users WHERE active = 1 AND userlevel IN (' . $in($flagIds('is_client') ?: [1]) . ')' . $b1 . ' ORDER BY lastlogin DESC LIMIT 1');
     // a developer: anyone whose role carries view_developer (resolved per role)
     if (!isset($out['developer'])) {
         foreach (cdp_roleFlagsMap() as $rid => $r) {
             if (cdp_roleHasFlag((int) $rid, 'is_superadmin') || cdp_roleHasFlag((int) $rid, 'is_admin') || cdp_roleHasFlag((int) $rid, 'is_client') || cdp_roleHasFlag((int) $rid, 'is_driver')) continue;
             $perms = function_exists('cdp_resolveRolePermissions') ? (array) cdp_resolveRolePermissions((int) $rid) : [];
             if (in_array('view_developer', $perms, true)) {
-                $pick('developer', 'SELECT id, fname, lname FROM cdb_users WHERE active = 1 AND userlevel = :l ORDER BY lastlogin DESC LIMIT 1', [':l' => (int) $rid]);
+                $pick('developer', 'SELECT id, fname, lname FROM cdb_users WHERE active = 1 AND userlevel = :l' . $b1 . ' ORDER BY lastlogin DESC LIMIT 1', [':l' => (int) $rid]);
                 if (isset($out['developer'])) break;
             }
         }
@@ -478,13 +484,13 @@ function sl_roleHome($user, $userData, array $d = [], array $ph = []): array
             foreach (array_slice(array_filter($d['brief'] ?? [], fn($b) => in_array($b['lvl'] ?? '', ['hi', 'md'], true)), 0, 3) as $b) {
                 $W(str_replace('i-', '', (string) ($b['icon'] ?? 'i-alert')), $b['big'] . ' ' . $b['bigS'], (string) ($b['tag'] ?? ''), $b['lvl'] === 'hi' ? 'Review' : 'Watch', $b['lvl'] === 'hi' ? 'overdue' : 'pending', (string) ($b['href'] ?? '#'));
             }
-            $A('chart', 'Management', sl_route('ExecDashboard'));
+            $A('chart', 'Manage', sl_route('ExecDashboard'));
             $A('gauge', 'Master view', sl_route('MasterView'));
             if ($money) $A('dollar', 'Finance', sl_route('FinancialOverview'));
             $A('chart', 'Reports', sl_route('Reports'));
             $A('users', 'Staff', sl_route('StaffRoles'));
             $A('users', 'Customers', sl_route('Customers'));
-            if ($nav('ai:manage')) $A('ai', 'AI centre', sl_route('AiCenter'));
+            if ($nav('ai:manage')) $A('ai', 'Mr. GEE centre', sl_route('AiCenter'));
             if ($can('manage_loyalty')) $A('star', 'Loyalty', sl_route('LoyaltyRewards'));
             break;
 
@@ -604,7 +610,7 @@ function sl_roleHome($user, $userData, array $d = [], array $ph = []): array
             $t = $cs ? sl_rhRow("SELECT COUNT(*) AS n, SUM(priority = 'urgent') AS urgent, SUM(assignee_id = :u) AS mine FROM cdb_cs_tickets WHERE disposition = 'none' AND merged_into IS NULL AND status NOT IN ('resolved','closed')", [':u' => $uid]) : null;
             $K('ticket', 'Open tickets', $cs ? sl_num((int) ($t->n ?? 0)) : '—', $cs ? ((int) ($t->urgent ?? 0) ? $pl((int) $t->urgent, 'urgent') : ((int) ($t->mine ?? 0) ? (int) $t->mine . ' mine' : 'none urgent')) : 'support desk not set up', (int) ($t->urgent ?? 0) ? 'warn' : '', $cs ? sl_rhSpark('SELECT DATE(created_at) AS d, COUNT(*) AS n FROM cdb_cs_tickets WHERE created_at >= :from GROUP BY DATE(created_at)') : []);
             $wa = sl_rhHas('cdb_comm_threads') ? (int) sl_rhVal("SELECT COUNT(*) FROM cdb_comm_threads WHERE status = 'open'") : null;
-            $K('message', 'WhatsApp waiting', $wa === null ? '—' : sl_num($wa), $wa === null ? 'WhatsApp inbox not set up' : 'chats handed to the team', $wa ? 'warn' : '', $wa !== null ? sl_rhSpark('SELECT DATE(created_at) AS d, COUNT(*) AS n FROM cdb_comm_threads WHERE created_at >= :from GROUP BY DATE(created_at)') : []);
+            $K('message', 'WhatsApp', $wa === null ? '—' : sl_num($wa), $wa === null ? 'WhatsApp inbox not set up' : 'chats handed to the team', $wa ? 'warn' : '', $wa !== null ? sl_rhSpark('SELECT DATE(created_at) AS d, COUNT(*) AS n FROM cdb_comm_threads WHERE created_at >= :from GROUP BY DATE(created_at)') : []);
             $fr = $cs && sl_rhHas('cdb_cs_messages') ? sl_rhRow("SELECT AVG(TIMESTAMPDIFF(MINUTE, t.created_at, m.first)) AS mins FROM cdb_cs_tickets t JOIN (SELECT ticket_id, MIN(created_at) first FROM cdb_cs_messages WHERE visibility = 'public' AND author_type <> 'customer' GROUP BY ticket_id) m ON m.ticket_id = t.id WHERE t.created_at >= CURDATE() - INTERVAL 7 DAY") : null;
             require_once CDP_ROOT . '/views/sl/data/support.php'; // sl_csMinutes()
             $K('clock', 'First reply', $fr && $fr->mins !== null ? sl_csMinutes($fr->mins) : '—', $fr && $fr->mins !== null ? 'average · 7 days' : 'no replies measured yet', '');

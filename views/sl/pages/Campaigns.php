@@ -4,11 +4,11 @@
  * Data: views/sl/data/campaigns.php. Prices per channel are set in Message Costs (Developer).
  */
 if (!isset($d)) { $d = []; }
-$chL = ['email' => ['E-mail', 'i-mail'], 'sms' => ['SMS', 'i-sms'], 'whatsapp' => ['WhatsApp', 'i-phone']];
+$chL = ['email' => ['Email', 'i-mail'], 'sms' => ['SMS', 'i-sms'], 'whatsapp' => ['WhatsApp', 'i-phone']];
 $dt = $d['detail'] ?? null;
 ?>
-<div class="sl-head"><div><h1 class="sl-title row g8"><i class="ic i-send" aria-hidden="true"></i>Campaigns</h1><p class="sl-lede">Every e-mail, SMS and WhatsApp campaign on the platform: who got it, who opened and clicked, what failed and what it cost.</p></div>
-<div class="row g8 wrap"><a class="sl-btn ghost" href="<?= sl_route('EmailBuilder') ?>"><i class="ic ic-sm i-mail" aria-hidden="true"></i>New e-mail</a><a class="sl-btn ghost" href="<?= sl_route('CommsCenter') ?>"><i class="ic ic-sm i-message" aria-hidden="true"></i>New SMS / WhatsApp</a><?php if ($d['canCost']): ?><a class="sl-btn ghost" href="<?= sl_route('MessageCosts') ?>"><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Message prices</a><?php endif; ?></div></div>
+<div class="sl-head"><div><h1 class="sl-title row g8"><i class="ic i-send" aria-hidden="true"></i>Campaigns</h1><p class="sl-lede">Every email, SMS and WhatsApp campaign on the platform: who got it, who opened and clicked, what failed and what it cost.</p></div>
+<div class="row g8 wrap"><a class="sl-btn ghost" href="<?= sl_route('EmailBuilder') ?>"><i class="ic ic-sm i-mail" aria-hidden="true"></i>New email</a><a class="sl-btn ghost" href="<?= sl_route('CommsCenter') ?>"><i class="ic ic-sm i-message" aria-hidden="true"></i>New SMS / WhatsApp</a><?php if ($d['canCost']): ?><a class="sl-btn ghost" href="<?= sl_route('MessageCosts') ?>"><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Message prices</a><?php endif; ?></div></div>
 <?php if (!$d['ready']): ?><div class="sl-card"><div class="sl-empty">Message logging is not set up yet. Run the database upgrade.</div></div><?php else: ?>
 
 <nav class="cm-f"><?php foreach ([7 => '7 days', 30 => '30 days', 90 => '90 days', 365 => 'Year'] as $k => $v): ?><a class="<?= $d['days'] === $k ? 'on' : '' ?>" href="<?= h(sl_url(['days' => $k === 30 ? null : $k, 'batch' => null])) ?>"><?= $v ?></a><?php endforeach; ?><span class="grow"></span>
@@ -42,7 +42,7 @@ $dt = $d['detail'] ?? null;
       <?php if ($dt['timeline']): $tp = max(1, max(array_map(fn($t) => max($t['o'], $t['c']), $dt['timeline']))); ?><div class="col g6"><h3 class="sl-ct">Activity by hour</h3><div class="cm-tl"><?php foreach ($dt['timeline'] as $t): ?><span title="<?= h($t['h']) ?>: <?= (int) $t['o'] ?> opens, <?= (int) $t['c'] ?> clicks"><i class="o" style="height:<?= max(2, (int) round($t['o'] / $tp * 100)) ?>%"></i><i class="c" style="height:<?= (int) round($t['c'] / $tp * 100) ?>%"></i></span><?php endforeach; ?></div><span class="mut sm"><i class="cm-dot o"></i> opens <i class="cm-dot c"></i> clicks</span></div><?php endif; ?>
       <?php if ($dt['links']): ?><div class="col g6"><h3 class="sl-ct">Links clicked</h3><?php foreach ($dt['links'] as $lk): ?><div class="cm-link"><span title="<?= h($lk->url) ?>"><?= h(preg_replace('#^https?://#', '', $lk->url)) ?></span><b><?= (int) $lk->n ?></b><small><?= (int) $lk->u ?> people</small></div><?php endforeach; ?></div><?php endif; ?>
       <?php if ($dt['fails']): ?><div class="col g6"><h3 class="sl-ct">Why messages failed</h3><?php foreach ($dt['fails'] as $why => $n): ?><div class="cm-link"><span><?= h($why) ?></span><b><?= (int) $n ?></b></div><?php endforeach; ?></div><?php endif; ?>
-      <?php if (!$dt['timeline'] && !$dt['links']): ?><p class="mut sm">No opens or clicks recorded. E-mails sent before tracking was switched on, and SMS or WhatsApp, only show delivery.</p><?php endif; ?>
+      <?php if (!$dt['timeline'] && !$dt['links']): ?><p class="mut sm">No opens or clicks recorded. Emails sent before tracking was switched on, and SMS or WhatsApp, only show delivery.</p><?php endif; ?>
     </div>
   </div>
 </section>

@@ -89,6 +89,15 @@
   document.addEventListener('input', function (e) { var f = e.target.closest('form[data-tb-swap]'); if (!f || e.target.type !== 'search') return; clearTimeout(f._t); f._t = setTimeout(function () { swap(formUrl(f), { keep: true, top: true }); }, 350); });
   document.addEventListener('change', function (e) { var f = e.target.closest('form[data-tb-swap]'); if (f && e.target.type !== 'search') swap(formUrl(f), { top: true }); });
 
+  /* ---- an empty list says so once: its empty detail goes (class nolist). Not while something is typed in its search box ---- */
+  function empty() {
+    document.querySelectorAll('.sp2,.sp3').forEach(function (s) {
+      var l = s.querySelector(':scope>[data-tb-part=list],:scope>:first-child [data-tb-part=list]'), d = s.querySelector(':scope>[data-tb-part=detail]'), box = s.querySelector(':scope>:first-child input[type=search]');
+      s.classList.toggle('nolist', !!l && !l.querySelector('.lr,tbody tr') && !!l.querySelector('.none') && !!d && !!d.querySelector('.none') && !d.querySelector('form') && !s.querySelector(':scope>[data-tb-part=map]') && !(box && box.value.trim()));
+    });
+  }
+  empty(); document.addEventListener('tb:swap', empty);
+
   /* ---- a real page in a side panel (a[data-tb-pane]) or beside a list (a[data-tb-frame="name"]) ---- */
   function watch(f) {
     f.dataset.depth = 0;

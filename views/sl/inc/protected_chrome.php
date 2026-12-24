@@ -15,18 +15,14 @@ $pzX = fn($t) => htmlspecialchars($t, ENT_QUOTES | ENT_XML1);
 $pzSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="460" height="240"><g transform="rotate(-24 230 120)" font-family="sans-serif" fill="#000"><text x="20" y="114" font-size="14" font-weight="700">' . $pzX($pzLine1) . '</text><text x="20" y="134" font-size="12">' . $pzX($pzLine2) . '</text></g></svg>';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/protected.css')) ?>">
-<?php $pzFirst = isset($pzU) && $pzU ? (trim((string) $pzU->fname) ?: (string) $pzU->username) : ''; $pzMin = (int) (SL_PROT_IDLE / 60); $pzTls = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'); ?>
+<?php $pzMin = (int) (SL_PROT_IDLE / 60); ?>
 <section class="pz-strip" role="note" aria-label="Secured area">
-  <span class="pz-seal" aria-hidden="true"><i class="ic i-shield"></i><i class="ic ic-sm i-lock pz-seal-lock"></i></span>
-  <div class="pz-s-main"><span class="pz-s-k"><i class="pz-live" aria-hidden="true"></i>Secured area</span><b><?= h($pzLabel) ?></b><small>Highly sensitive. Only people with this permission who confirmed their password can see it.</small></div>
+  <span class="pz-seal" aria-hidden="true"><i class="ic i-lock"></i></span>
+  <div class="pz-s-main"><b><?= h($pzLabel) ?></b></div>
   <ul class="pz-facts">
-    <li><i class="ic ic-sm i-user" aria-hidden="true"></i><span><small>Password confirmed</small><b><?= h($pzFirst ?: 'You') ?></b></span></li>
-    <li><i class="ic ic-sm i-activity" aria-hidden="true"></i><span><small>Audit trail</small><b>Every action recorded</b></span></li>
-    <li><i class="ic ic-sm i-eye" aria-hidden="true"></i><span><small>Watermark</small><b>Your name on screen</b></span></li>
-    <li><i class="ic ic-sm i-key" aria-hidden="true"></i><span><small>Connection</small><b><?= $pzTls ? 'Encrypted (HTTPS)' : 'Not encrypted' ?></b></span></li>
-    <li class="pz-count"><i class="ic ic-sm i-clock" aria-hidden="true"></i><span><small>Locks when idle in</small><b data-pz-count><?= $pzMin ?>:00</b></span></li>
+    <li class="pz-count"><span>Locks in <b data-pz-count><?= $pzMin ?>:00</b></span></li>
   </ul>
-  <button type="button" class="pz-lock-now" data-pz-lock><i class="ic ic-sm i-lock" aria-hidden="true"></i>Lock now</button>
+  <button type="button" class="sl-btn ghost pz-lock-now" data-pz-lock>Lock now</button>
 </section>
 <div class="pz-wm" aria-hidden="true" style="--pz-wm:url('data:image/svg+xml;utf8,<?= rawurlencode($pzSvg) ?>')"></div>
 <div class="pz-idle" data-pz-idle hidden role="dialog" aria-modal="true" aria-labelledby="pz-ih">
@@ -39,11 +35,13 @@ $pzSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="460" height="240"><g tr
     <button class="sl-btn" type="submit">Unlock</button>
   </form>
 </div>
+<script src="<?= h(cdp_asset('dataJs/sl/protected_lock.js')) ?>"></script>
 <script>
 (function () {
   var IDLE = <?= (int) SL_PROT_IDLE ?> * 1000, last = Date.now(), box = document.querySelector('[data-pz-idle]'), form = box.querySelector('[data-pz-form]'), err = box.querySelector('[data-pz-err]');
   function lock() { if (!box.hidden) return; box.hidden = false; document.documentElement.classList.add('pz-locked'); setTimeout(function () { form.password.focus(); }, 30); }
   ['pointerdown', 'keydown', 'wheel', 'touchstart', 'mousemove'].forEach(function (k) { addEventListener(k, function () { if (box.hidden) last = Date.now(); }, { passive: true, capture: true }); });
+  document.addEventListener('sl:protected-locked', lock); // an answer said the confirmation ran out
   var cnt = document.querySelector('[data-pz-count]');
   setInterval(function () { if (!cnt || !box.hidden) return; var left = Math.max(0, Math.round((IDLE - (Date.now() - last)) / 1000)); cnt.textContent = Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2); cnt.parentNode.parentNode.classList.toggle('soon', left <= 60); }, 1000);
   setInterval(function () { if (box.hidden && Date.now() - last > IDLE) { lock(); if (window.SL && SL.post) SL.post('ajax/sl/protect_ajax.php', { action: 'lock', area: form.area.value }); } }, 5000);
@@ -51,7 +49,7 @@ $pzSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="460" height="240"><g tr
   form.addEventListener('submit', function (e) {
     e.preventDefault(); err.hidden = true;
     SL.post('ajax/sl/protect_ajax.php', { area: form.area.value, password: form.password.value }).then(function (j) {
-      if (j && j.ok) { box.hidden = true; document.documentElement.classList.remove('pz-locked'); form.password.value = ''; last = Date.now(); }
+      if (j && j.ok) { box.hidden = true; document.documentElement.classList.remove('pz-locked'); form.password.value = ''; last = Date.now(); document.dispatchEvent(new CustomEvent('sl:protected-unlocked')); }
       else { err.textContent = (j && j.message) || 'Wrong password.'; err.hidden = false; form.password.value = ''; form.password.focus(); }
     });
   });

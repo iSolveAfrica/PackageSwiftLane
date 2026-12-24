@@ -101,7 +101,7 @@
       if (v.length !== 6) { say('Type the 6 digits first.', true); cf.elements.code.focus(); return; }
       b.disabled = true;
       ask({ action: 'verify', code: v }).then(function (r) { if (okOf(r)) checked(); else { say(plain(r.message) || 'Wrong code', true); cf.elements.code.value = ''; cf.elements.code.focus(); } })
-        .catch(function () { say('No connection. Try again.', true); }).finally(function () { b.disabled = false; });
+        .catch(function (err) { say((err && err.message) || SL.netError, true); }).finally(function () { b.disabled = false; });
     });
     box.querySelector('[data-oc-send]').addEventListener('click', function (e) {
       var b = e.currentTarget; if (b.disabled) return; b.disabled = true;
@@ -127,8 +127,8 @@
       SL.toast(words(j, ok), !ok);
       if (first) { (first.closest('.mx-f') || first).scrollIntoView({ block: 'center' }); if (first.type !== 'file') first.focus({ preventScroll: true }); }
       if (ok) { gone = true; setTimeout(function () { location.replace(j.redirect || f.getAttribute('data-ok')); }, 600); }
-    }).catch(function (e) { SL.toast(e && /session/i.test(e.message || '') ? e.message : 'No connection. Nothing was saved: try again.', true); })
-      .finally(function () { busy = false; b.classList.remove('loading'); if (!gone) b.disabled = false; });
+    }).catch(function (e) { SL.toast((e && e.message) || SL.netError, true); })
+      .finally(function () { if (gone) return; busy = false; b.classList.remove('loading'); b.disabled = false; });
   }
   f.addEventListener('submit', function (e) { e.preventDefault(); resend = false; send(); });
 })();

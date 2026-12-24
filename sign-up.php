@@ -45,7 +45,7 @@
         $home = $byCode ? (string) reset($byCode)->name : (class_exists('Locale') ? (string) Locale::getDisplayRegion('-' . strtoupper($home), 'en') : $home);
     }
     $pics = sl_loginPicturesHtml('register', 'fs');
-    sl_render('SignUp', ['title' => 'Create your account', 'board' => 'SignUp', 'plain' => true, 'scripts' => ['dataJs/sl/auth.js']], [
+    sl_render('SignUp', ['title' => 'Create your account', 'board' => 'SignUp', 'plain' => true, 'robots' => 'index, follow', 'description' => 'Create a Swift Lane account to ship to Ghana, follow your parcels and pay your bills online.', 'canonical' => 'sign-up.php', 'scripts' => ['dataJs/sl/auth.js']], [
         'countries' => $countries,
         'locker' => (string) $lockerauto,
         'prefix' => (string) ($core->prefix_locker ?? ''),

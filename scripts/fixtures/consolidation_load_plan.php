@@ -1,4 +1,5 @@
 <?php
+if (!in_array(PHP_SAPI, ['cli', 'cli-server'], true)) { http_response_code(404); exit; } // check_load_plan_ui.cjs serves it with php -S
 require_once __DIR__.'/../../helpers/sl_chart_interactions.php';
 function h($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
 function sl_weight($v,$digits=1){return number_format((float)$v,$digits).' kg';}

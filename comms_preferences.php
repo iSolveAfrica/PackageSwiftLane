@@ -86,7 +86,7 @@ $chk = function ($on) { return $on ? ' checked' : ''; };
         <p class="muted">Messages about your own shipments, packages, deliveries and payments.</p>
         <label class="chk"><input type="checkbox" name="whatsapp" value="1"<?php echo $chk($p['whatsapp']); ?>> WhatsApp</label>
         <label class="chk"><input type="checkbox" name="sms" value="1"<?php echo $chk($p['sms']); ?>> SMS</label>
-        <label class="chk"><input type="checkbox" name="email" value="1"<?php echo $chk($p['email']); ?>> E-mail</label>
+        <label class="chk"><input type="checkbox" name="email" value="1"<?php echo $chk($p['email']); ?>> Email</label>
     </fieldset>
     <fieldset>
         <legend>Which updates</legend>
@@ -99,7 +99,7 @@ $chk = function ($on) { return $on ? ' checked' : ''; };
         <p class="muted">Promotions and announcements. We only send these if you say yes.</p>
         <label class="chk"><input type="checkbox" name="mkt_whatsapp" value="1"<?php echo $chk($p['mkt_whatsapp']); ?>> WhatsApp</label>
         <label class="chk"><input type="checkbox" name="mkt_sms" value="1"<?php echo $chk($p['mkt_sms']); ?>> SMS</label>
-        <label class="chk"><input type="checkbox" name="mkt_email" value="1"<?php echo $chk($p['mkt_email']); ?>> E-mail</label>
+        <label class="chk"><input type="checkbox" name="mkt_email" value="1"<?php echo $chk($p['mkt_email']); ?>> Email</label>
     </fieldset>
     <fieldset>
         <legend>Stop everything</legend>

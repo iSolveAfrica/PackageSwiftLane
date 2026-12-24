@@ -3,6 +3,7 @@
  * TrackUiHelpersTest – unit tests for helpers/track_ui.php, the pure
  * presentation helpers behind the public tracking pages' journey rail.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 use PHPUnit\Framework\TestCase;
 
@@ -108,7 +109,7 @@ class TrackUiHelpersTest extends TestCase
 
     public function testIsoDateIsMachineReadable(): void
     {
-        $this->assertMatchesRegularExpression('/^2026-11-08T09:00:00[+-]\d\d:\d\d$/', cdp_trackIsoDate('2026-11-08 09:00:00'));
+        $this->assertSame(1, preg_match('/^2026-11-08T09:00:00[+-]\d\d:\d\d$/', cdp_trackIsoDate('2026-11-08 09:00:00')));
     }
 
     // ── Colours ──────────────────────────────────────────────────────────────

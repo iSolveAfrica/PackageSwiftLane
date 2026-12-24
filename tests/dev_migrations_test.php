@@ -5,6 +5,7 @@
  *   DMG_TEST_DB=acc_test DMG_TEST_USER=acct DMG_TEST_PASS=acct DMG_FIXTURE=/some/empty/dir php tests/dev_migrations_test.php
  *        → also runs fixture migrations against a throwaway database (fixture dir gets migrations/ and private/).
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 $fixture = getenv('DMG_FIXTURE') ?: '';
 define('CDP_ROOT', $fixture !== '' ? $fixture : dirname(__DIR__));
 $pass = 0; $fail = 0;

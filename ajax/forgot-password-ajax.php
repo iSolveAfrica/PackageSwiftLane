@@ -24,6 +24,13 @@
         exit;
     }
 
+    // Same for every address asked about, so it tells nothing about accounts.
+    if (sc_limitReached('reset_ip', sc_limitIp(), 30, 900)) {
+        echo json_encode(['success' => false, 'errors' => 'Too many reset requests from this network. Wait 15 minutes, then try again.']);
+        exit;
+    }
+    sc_limitHit('reset_ip', sc_limitIp());
+
     // Security: answer the same way whether or not the address has an account,
     // so this endpoint cannot be used to discover registered emails. A code is
     // only created and sent when the account exists.
@@ -46,6 +53,9 @@
     };
 
     if (!$u) {
+        // Count the pretended code like a real one, so "Resend" runs into the same limit.
+        $decoyKey = hash('sha256', strtolower($email));
+        if (!sc_limitReached('reset_decoy', $decoyKey, 1, 60)) sc_limitHit('reset_decoy', $decoyKey);
         $startDecoy();
         echo json_encode($genericReply);
         exit;

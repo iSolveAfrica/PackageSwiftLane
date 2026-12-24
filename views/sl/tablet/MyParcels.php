@@ -15,7 +15,7 @@ foreach ($tabs as $k => $l) $n[$k] = $k === $filter ? (int) $d['count'] : sl_por
 $key = preg_match('/^[ap]\d+$/', (string) ($_GET['sel'] ?? '')) ? (string) $_GET['sel'] : (string) ($d['rows'][0]['key'] ?? '');
 $what = sl_cuWhat(array_column($d['rows'], 'key'));
 $canShip = $user->cdp_hasPermission('courier_add_client');
-$pill = fn(array $r) => stripos($r['st'], 'ready') !== false || in_array($r['st'], ['Delivered', 'Picked up'], true) ? 'delivered' : ($r['cls'] === 'overdue' || stripos($r['st'], 'payment') !== false ? 'overdue' : (in_array($r['cls'], ['sorting', 'pending'], true) ? 'pending' : 'transit'));
+$pill = fn(array $r) => ['sky' => 'transit', 'ok' => 'delivered', '' => 'pending', 'bad' => 'overdue', 'gr' => 'plain'][sl_customerTone((int) $r['sid'])];
 $rows = [['icon' => 'plane', 'label' => 'Air only', 'href' => sl_route('AirShipments')], ['icon' => 'ship', 'label' => 'Sea only', 'href' => sl_route('SeaPackages')], ['icon' => 'truck', 'label' => 'Bring parcels to my door', 'href' => sl_route('DeliveryRequest')], ['icon' => 'search', 'label' => 'Track any number', 'href' => sl_route('PublicTracking')], ['icon' => 'image', 'label' => 'Delivery history and proof', 'href' => sl_route('DeliveryDone')]];
 sl_phoneSheet('more', 'More actions', implode('', array_map('sl_phoneSheetRow', $rows)));
 $sub = array_filter([$n['active'] ? sl_num($n['active']) . ' on the way' : '', $n['ready'] ? sl_num($n['ready']) . ' ready' : '']);

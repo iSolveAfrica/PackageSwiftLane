@@ -10,6 +10,7 @@ require_once("../../helpers/querys.php");
 require_once("../../lib/OtpService.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_login();
+require_staff_or_agency();
 require_permission('view_client_list');
 
 header('Content-Type: application/json; charset=UTF-8');

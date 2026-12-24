@@ -6,7 +6,7 @@
  */
 if (!isset($d)) { $d = []; }
 $ph = !empty($GLOBALS['slRmPhone']);
-echo sl_rmOpen($ph ? 'Messages' : 'Help and contact', 'Dispatch and your customers', ['back' => sl_route('RiderAccount')], $d['isRider'] ? sl_mxIcon('shield', 'Safety', sl_route('RiderSafety')) : '', true);
+echo sl_rmOpen($ph ? 'Chat' : 'Help and contact', $ph ? '' : 'Dispatch and your customers', ['back' => sl_route('RiderAccount')], $d['isRider'] ? sl_mxIcon('shield', 'Safety', sl_route('RiderSafety')) : '', true);
 if (!$d['isRider']) { echo sl_rmNotRider(), sl_rmClose(); return; }
 $msg = fn(string $text, string $wa, string $sms) => $wa !== '' ? $wa . '?text=' . rawurlencode($text) : ($sms !== '' ? $sms . '?&body=' . rawurlencode($text) : '');
 ?>
@@ -27,7 +27,7 @@ $msg = fn(string $text, string $wa, string $sms) => $wa !== '' ? $wa . '?text=' 
 <?php else: ?>
 <?= sl_mxEmpty('phone', 'No dispatch number is set', 'The office has not added a phone number in the company settings yet. Ask your supervisor for the number to call.') ?>
 <?php endif; ?>
-<p class="mx-note">There is no in-app chat yet. Calls and messages use your own phone and number.</p>
+<?php if (!$ph): ?><p class="mx-note">There is no in-app chat yet. Calls and messages use your own phone and number.</p><?php endif; ?>
 <?= sl_mxSec('More help') ?>
 <section class="mx-card mx-list">
   <?= sl_mxRow('shield', 'Safety', 'Emergency numbers and your emergency contact', '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>', sl_route('RiderSafety')) ?>
@@ -38,12 +38,12 @@ $msg = fn(string $text, string $wa, string $sms) => $wa !== '' ? $wa . '?text=' 
 <div class="mxp-col"<?= $ph ? ' id="rc-cust" role="tabpanel"' : '' ?>>
 <?= sl_mxSec('Customers on your open jobs', $d['stops'] ? 'All jobs' : '', sl_route('RiderQueue')) ?>
 <?php if (!$d['stops']): ?>
-<?= sl_mxEmpty('user', 'No open jobs', 'When a job is assigned to you, its customer appears here so you can call or message them.') ?>
+<?= sl_mxEmpty('user', 'No open jobs', $ph ? '' : 'When a job is assigned to you, its customer appears here so you can call or message them.') ?>
 <?php endif; ?>
 <?php foreach ($d['stops'] as $i => $s): $sms = $s['tel'] !== '' ? 'sms:' . substr($s['tel'], 4) : ''; ?>
 <section class="rd-cj">
   <div class="rd-cjh"><span class="mx-ava"><?= h($s['ini']) ?></span><span class="mx-rm"><b><?= h($s['name']) ?></b><small><?= h($s['addr'] !== '' ? $s['addr'] : 'No address on the job') ?></small></span><?php if ($s['tel'] !== ''): ?><a class="rd-call" href="<?= h($s['tel']) ?>" aria-label="Call <?= h($s['name']) ?>"><i class="ic i-phone" aria-hidden="true"></i></a><?php endif; ?></div>
-  <div class="rd-cjm"><span><i class="ic ic-sm i-box" aria-hidden="true"></i><?php if ($ph): ?><b><?= h($s['ref']) ?></b><?php else: ?><a href="<?= h($s['href']) ?>"><b><?= h($s['ref']) ?></b></a><?php endif; ?></span><span class="sl-pill <?= h($s['cls']) ?>"><?= h($s['state']) ?></span><?php if ($s['tel'] === ''): ?><span><i class="ic ic-sm i-alert" aria-hidden="true"></i> No phone number on this job</span><?php endif; ?></div>
+  <div class="rd-cjm"><span><i class="ic ic-sm i-box" aria-hidden="true"></i><?php if ($ph): ?><b><?= h($s['ref']) ?></b><?php else: ?><a href="<?= h($s['href']) ?>"><b><?= h($s['ref']) ?></b></a><?php endif; ?></span><span class="sl-pill <?= h(['To collect' => 'plain', 'Not started' => 'plain', 'On the way' => 'transit', 'On route' => 'transit'][$s['state']] ?? $s['cls']) ?>"><?= h($s['state'] === 'On route' ? 'On the way' : $s['state']) ?></span><?php if ($s['tel'] === ''): ?><span><i class="ic ic-sm i-alert" aria-hidden="true"></i> No phone number on this job</span><?php endif; ?></div>
   <?php if ($ph && ($s['wa'] !== '' || $sms !== '')): ?><details class="rm-msg"<?= $i === 0 ? ' open' : '' ?>><summary><i class="ic ic-sm i-message" aria-hidden="true"></i>Quick message<i class="ic ic-sm i-down" aria-hidden="true"></i></summary><?php endif; ?>
   <?php if ($s['wa'] !== '' || $sms !== ''): ?>
   <div class="rd-qrs rm-qrs" role="group" aria-label="Quick messages to <?= h($s['name']) ?>"><?php foreach ($d['quick'] as $q): ?><a class="rd-qr" aria-label="<?= h($q) ?>" href="<?= h($msg($q, $s['wa'], $sms)) ?>"<?= $s['wa'] !== '' ? ' target="_blank" rel="noopener"' : '' ?>><?= h($q) ?></a><?php endforeach; ?></div>

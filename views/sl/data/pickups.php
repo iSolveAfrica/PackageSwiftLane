@@ -77,13 +77,13 @@ function sl_pickupsData($user, $core): array
     $lab = fn($x) => date('D j M', strtotime($x));
     $daily = function (string $sql) use ($lab) { $m = sl_ovDaily($sql, []); return sl_sparkBars(array_values($m), 4, array_map($lab, array_keys($m))); };
     $d['cards'] = [
-        ['tone' => 'blue', 'icon' => 'i-route', 'eyebrow' => 'Today\'s collections', 'big' => sl_num($colToday) . ' / ' . sl_num($colToday + $dueToday), 'lede' => sl_num($dueToday) . ' still to collect today · ' . sl_num($riders) . ' rider' . ($riders === 1 ? '' : 's') . ' out',
+        ['tone' => 'blue', 'icon' => 'i-route', 'eyebrow' => 'Collected today', 'big' => sl_num($colToday) . ' / ' . sl_num($colToday + $dueToday), 'lede' => sl_num($dueToday) . ' still to collect today · ' . sl_num($riders) . ' rider' . ($riders === 1 ? '' : 's') . ' out',
             'bars' => $daily("SELECT DATE(t.t_date) AS day, COUNT(DISTINCT a.order_id) AS n FROM cdb_add_order a JOIN cdb_courier_track t ON t.order_track = CONCAT(a.order_prefix, a.order_no) WHERE a.is_pickup = 1 AND a.is_deleted = 0 AND t.status_courier = 15 AND t.t_date >= :d0 $scope GROUP BY DATE(t.t_date)"),
             'foot' => 'Collected per day, 14 days', 'alert' => $noRider && !$isClient ? $noRider . ' without a rider' : '', 'f' => 'scheduled'],
         ['tone' => 'amber', 'icon' => 'i-clock', 'eyebrow' => 'Time to collect', 'big' => $fmtH($avg($toCol)), 'lede' => 'average from request to collection · last 30 days' . ($toCol ? ' · ' . count($toCol) . ' pickups' : ''),
             'bars' => $daily("SELECT DATE(a.order_datetime) AS day, COUNT(*) AS n $base AND a.order_datetime >= :d0 GROUP BY DATE(a.order_datetime)"),
             'foot' => 'Requests per day, 14 days', 'alert' => $waiting24 ? $waiting24 . ' waiting over 24 h' : '', 'f' => 'requested'],
-        ['tone' => 'mint', 'icon' => 'i-warehouse', 'eyebrow' => 'Into the warehouse', 'big' => $fmtH($avg($toWh)), 'lede' => 'average from collection to the US warehouse · ' . sl_num($withRider) . ' with riders now',
+        ['tone' => 'mint', 'icon' => 'i-warehouse', 'eyebrow' => 'To warehouse', 'big' => $fmtH($avg($toWh)), 'lede' => 'average from collection to the US warehouse · ' . sl_num($withRider) . ' with riders now',
             'bars' => $daily("SELECT DATE(t.t_date) AS day, COUNT(DISTINCT a.order_id) AS n FROM cdb_add_order a JOIN cdb_courier_track t ON t.order_track = CONCAT(a.order_prefix, a.order_no) WHERE a.is_pickup = 1 AND a.is_deleted = 0 AND t.status_courier IN (2,4) AND t.t_date >= :d0 $scope GROUP BY DATE(t.t_date)"),
             'foot' => 'Received at the warehouse per day, 14 days', 'alert' => $withRiderOld ? $withRiderOld . ' collected over 24 h ago' : '', 'f' => 'collected'],
         ['tone' => 'rose', 'icon' => 'i-chart', 'eyebrow' => 'This month', 'big' => sl_num($month) . ' pickups', 'lede' => sl_pct($monthDone, max(1, $month)) . '% reached the warehouse · ' . sl_num($monthFail) . ' not collected' . ($money ? ' · ' . sl_money($fees) . ' in fees' : ''),
@@ -103,7 +103,7 @@ function sl_pickupsData($user, $core): array
     $booked = array_sum(array_column($slots, 'n'));
     $d['lede'] = $isClient
         ? 'We collect parcels from your home in the US and take them to our US warehouse for shipping'
-        : 'Collect parcels from customers\' homes in the US and bring them to the US warehouse · ' . date('l, M j') . ' · ' . $booked . ' of ' . ($cap * count($slots)) . ' slots booked';
+        : date('l, M j') . ' · ' . $booked . ' of ' . ($cap * count($slots)) . ' slots booked';
     $drv = sl_rows("SELECT a.driver_id, COUNT(*) AS n, SUM(a.status_courier NOT IN (1,14)) AS done FROM cdb_add_order a WHERE a.is_pickup = 1 AND a.is_deleted = 0 AND a.driver_id > 0 AND DATE(a.order_datetime) = CURDATE() $scope GROUP BY a.driver_id ORDER BY n DESC LIMIT 6");
     $du = sl_usersById(array_map(fn($r) => $r->driver_id, $drv));
     $d['noRider'] = $noRider;

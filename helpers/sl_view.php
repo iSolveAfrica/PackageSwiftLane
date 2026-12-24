@@ -3,6 +3,7 @@
  * View helpers for the Swift Lane design system pages (views/sl/*).
  */
 require_once __DIR__ . '/sl_routes.php';
+require_once __DIR__ . '/sl_money.php';
 require_once __DIR__ . '/sl_chart_interactions.php';
 require_once __DIR__ . '/asset.php';
 require_once __DIR__ . '/csrf.php';
@@ -70,18 +71,16 @@ function sl_initials(string $name): string
     return $ini !== '' ? $ini : '?';
 }
 
-/** Money in the installation currency (cdb_settings), e.g. $1,234.50. */
+/** Money in the installation currency (cdb_settings), whole or with the decimals of the settings, e.g. $1,234. */
 function sl_money($amount, ?string $currency = null): string
 {
     global $core;
     $symbol = $currency ?? ($core->for_symbol ?? ($core->currency ?? '$'));
     if ($currency === null && function_exists('sl_showGhs') && sl_showGhs()) {
         $amount = sl_displayAmount($amount);
-        $symbol = '₵';
+        $symbol = 'GHS';
     }
-    $dec = isset($core->for_decimal) ? (int) $core->for_decimal : 2;
-    $formatted = number_format((float) $amount, $dec, $core->dec_point ?? '.', $core->thousands_sep ?? ',');
-    return ($core->cformat ?? '1') == '2' ? $formatted . ' ' . $symbol : $symbol . $formatted;
+    return sl_moneyFmt($amount, (string) $symbol, isset($core->for_decimal) ? (int) $core->for_decimal : 2);
 }
 
 /** Money with at least two decimals: for prices per unit and quotes, where a 3.55 rate must not show as 4. */
@@ -91,10 +90,52 @@ function sl_moneyExact($amount): string
     $symbol = (string) ($core->for_symbol ?? ($core->currency ?? '$'));
     if (function_exists('sl_showGhs') && sl_showGhs()) {
         $amount = sl_displayAmount($amount);
-        $symbol = '₵';
+        $symbol = 'GHS';
     }
-    $text = number_format((float) $amount, max(2, (int) ($core->for_decimal ?? 2)), $core->dec_point ?? '.', $core->thousands_sep ?? ',');
-    return ($core->cformat ?? '1') == '2' ? $text . ' ' . $symbol : $symbol . $text;
+    return sl_moneyFmt($amount, $symbol, max(2, (int) ($core->for_decimal ?? 2)));
+}
+
+/** What a customer owes or pays: always two decimals ($25.21). */
+function sl_moneyDue($amount): string
+{
+    return sl_moneyExact($amount);
+}
+
+/** The weight unit as a word on the screen: "lbs" of the settings is read as "lb". */
+function sl_unitWord(string $unit): string
+{
+    return strtolower(trim($unit)) === 'lbs' ? 'lb' : $unit;
+}
+
+/** Weight in the company unit, e.g. "7.1 lb". $from: 'kg' when the figure is stored in kilograms; it is converted only when the company unit is lb. A number there is the count of decimals. */
+function sl_weight($v, $from = ''): string
+{
+    global $core;
+    $dec = is_int($from) ? $from : 1;
+    [$v, $from] = [(float) $v, is_int($from) ? '' : (string) $from];
+    $unit = strtolower(trim((string) ($core->weight_p ?? ''))) ?: 'lb';
+    if (in_array($unit, ['lbs', 'pound', 'pounds'], true)) $unit = 'lb';
+    if (strtolower($from) === 'kg' && $unit === 'lb') $v *= 2.20462262;
+    elseif (strtolower($from) === 'kg') $unit = 'kg';
+    return number_format($v, $dec) . ' ' . $unit;
+}
+
+/** Most rows one CSV export writes. The files must hold the whole filtered list, not one page of it. */
+const SL_EXPORT_MAX = 20000;
+
+/** Page number and page size of a list: with export=csv everything from the first row, else what the page asked for. */
+function sl_listPage(int $page, int $per): array
+{
+    if (($_GET['export'] ?? '') !== 'csv') return [$page, $per];
+    if (session_status() === PHP_SESSION_ACTIVE) session_write_close(); // a long export must not hold up this person's other pages
+    set_time_limit(300);
+    return [1, SL_EXPORT_MAX];
+}
+
+/** Last line of an export that did not fit. */
+function sl_exportLeftOut($out, int $count, int $written): void
+{
+    if ($count > $written) fputcsv($out, ['Not in this file: ' . number_format($count - $written) . ' more rows. Choose a filter or a shorter period, then export again.']);
 }
 
 function sl_num($n, int $dec = 0): string
@@ -125,13 +166,13 @@ function sl_ago($value): string
     return date('M j', $ts);
 }
 
-/** Status pill class for a cdb_styles status id. */
+/** Status pill class for a cdb_styles status id: grey waits with us, blue moves, green is ready or done, gold waits for the customer, red is a problem. */
 function sl_statusClass($statusId): string
 {
     $map = [
-        1 => 'pending', 2 => 'sorting', 3 => 'transit', 4 => 'sorting', 5 => 'onway', 6 => 'delivered', 7 => 'onway',
-        8 => 'delivered', 10 => 'delivered', 11 => 'pending', 12 => 'overdue', 13 => 'sorting', 14 => 'onway',
-        15 => 'delivered', 16 => 'overdue', 17 => 'plain', 18 => 'pending', 19 => 'paid', 21 => 'overdue',
+        1 => 'sorting', 2 => 'sorting', 3 => 'transit', 4 => 'sorting', 5 => 'transit', 6 => 'delivered', 7 => 'transit',
+        8 => 'delivered', 10 => 'delivered', 11 => 'pending', 12 => 'overdue', 13 => 'sorting', 14 => 'sorting',
+        15 => 'delivered', 16 => 'overdue', 17 => 'pending', 18 => 'pending', 19 => 'pending', 21 => 'overdue',
         23 => 'pending', 25 => 'overdue', 28 => 'overdue', 29 => 'overdue', 32 => 'delivered',
     ];
     return $map[(int) $statusId] ?? 'plain';
@@ -139,8 +180,44 @@ function sl_statusClass($statusId): string
 
 function sl_pill($label, $cls = 'plain', $style = ''): string
 {
+    if (in_array(trim((string) $label), ['', '—', '-'], true)) [$label, $cls] = ['No status yet', 'plain'];
     $st = $style ? ' style="' . h($style) . '"' : '';
     return '<span class="sl-pill ' . h($cls) . '"' . $st . '>' . h($label) . '</span>';
+}
+
+/**
+ * The one main action of a parcel page, from its status: ['label', 'icon', 'href' (a page) or 'attrs' (opens a sheet), 'red'], or null when nothing is left to do.
+ * With an 'href', 'attrs' may hold data-tb-pane, so the tablet opens it beside the list. $d: sl_shipmentDetailData() ('air') or sl_packageDetailData() ('sea').
+ * $can: what this person may do: 'verify', 'pay', 'hand', 'track' => bool.
+ */
+function sl_parcelNext(array $d, string $module, array $can): ?array
+{
+    $sea = $module === 'sea';
+    $id = (int) $d['id'];
+    $own = (int) ($sea ? $d['raw'] : $d['statusId']);
+    $shown = (int) ($d['shownId'] ?? $own);
+    if (($sea ? !empty($d['done']) : !empty($d['ch']['done'])) || array_intersect([$own, $shown], [8, 12, 15, 21])) return null;
+    $go = fn(string $label, string $icon, string $href, string $attrs = '', bool $red = false) => ['label' => $label, 'icon' => $icon, 'href' => $href, 'attrs' => $attrs, 'red' => $red];
+    $sheet = fn(string $label, string $icon, string $name) => ['label' => $label, 'icon' => $icon, 'attrs' => 'data-sheet="' . $name . '" aria-haspopup="dialog"', 'red' => false];
+    $finance = function_exists('cdp_financeEnabled') && cdp_financeEnabled();
+    if ($finance && !empty($can['verify'])) return $sea ? $sheet('Confirm payment', 'check', 'paid') : $go('Confirm payment', 'check', 'payments_verify.php');
+    $ready = in_array($shown, [6, 32], true);
+    $due = (float) ($d['charge'] ?? 0);
+    if ($ready && $finance && !empty($can['pay']) && ($d['payCls'] ?? '') === 'overdue' && $due > 0) { // 'overdue' is the class of an unpaid bill
+        $part = !$sea && sl_tableExists('cdb_charges_order') && (float) sl_scalar('SELECT COALESCE(SUM(total), 0) FROM cdb_charges_order WHERE order_id = :o', [':o' => $id]) > 0;
+        return $go('Take payment' . ($part ? '' : ' ' . sl_moneyDue($due)), 'card', sl_route('RecordPayment', ['type' => $sea ? 'package' : 'shipment', 'id_order' => $id]));
+    }
+    if ($ready && !empty($can['hand'])) return $go('Hand out', 'key', sl_route('HandOut', ['customer' => (int) ($d[$sea ? 'owner' : 'sender']['id'] ?? 0)]), '', true);
+    $load = $d[$sea ? 'con' : 'consol'] ?? null;
+    if ($load && !empty($d['inherits'])) return $go('Open load ' . $load['code'], 'layers', sl_route('ConsolidationDetail', ['id' => (int) $load['id']] + ($sea ? ['type' => 'sea'] : [])), 'data-tb-pane');
+    if (empty($can['track'])) return null;
+    $steps = array_values((array) ($d['steps'] ?? []));
+    $at = (int) ($d[$sea ? 'stage' : 'step'] ?? 1);
+    $blank = in_array(trim((string) ($d[$sea ? 'st' : 'status'] ?? '')), ['', '—', '-'], true);
+    if ($shown === 7) $step = $sea ? '' : 'Delivered'; // out with a rider
+    else $step = $blank ? ($steps[0] ?? '') : ($ready ? '' : ($steps[$at] ?? '')); // $at counts from 1, so this is the step after it
+    $label = $step !== '' ? 'Update: ' . $step : 'Update status';
+    return $sea ? $sheet($label, 'route', 'status') : $go($label, 'route', sl_route('ShipmentTracking', ['id' => $id]), 'data-tb-pane');
 }
 
 /** Percentage (0-100) safe for width styles. */
@@ -194,6 +271,25 @@ function sl_pager(int $page, int $perPage, int $total, string $noun = 'rows', st
 }
 
 /**
+ * Send a Dev & Sec page that was opened on its own to the Shield, on its view. Controllers call it right after their
+ * gate, so that the page's figures are not worked out only to be thrown away. Not inside the Shield (frame or
+ * embed=shield), not with noshield, not on tablets.
+ */
+function sl_shieldRedirect(string $board): void
+{
+    global $user;
+    require_once CDP_ROOT . '/helpers/secops.php';
+    require_once CDP_ROOT . '/helpers/sl_device.php';
+    if ($board === '' || $board === 'AiCenter' || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' || !empty($_GET['noshield']) || ($_GET['embed'] ?? '') === 'shield'
+        || ($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '') === 'iframe' || sl_isTablet() || !in_array($board, sl_shieldBoards(), true)
+        || !is_object($user) || !sl_shieldOpenable($user) || ($view = sl_shieldViewOf($board)) === '') return;
+    $uri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+    $src = basename((string) parse_url($uri, PHP_URL_PATH)) . ((string) parse_url($uri, PHP_URL_QUERY) !== '' ? '?' . parse_url($uri, PHP_URL_QUERY) : '');
+    header('Location: dev_console.php' . (str_contains($src, '?') ? '?src=' . rawurlencode($src) : '') . '#' . $view);
+    exit;
+}
+
+/**
  * Render a design page inside the application shell.
  * $page: id (nav key), title, board (artboard name for CSS), actions (html), lede, primary (['href','label']),
  *        theme ('dk' for the dark pages), wide (bool), plain (bool: no shell, e.g. auth pages).
@@ -216,12 +312,8 @@ function sl_render(string $view, array $page, array $d = []): void
             $GLOBALS['slEmbed'] = true;
             $page['wide'] = true;
             $slPage = $page;
-        } elseif (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && $slDest !== 'iframe' && $page['board'] !== 'AiCenter' && empty($_GET['noshield'])
-            && is_object($user) && sl_shieldOpenable($user) && ($slView = sl_shieldViewOf($page['board'])) !== '') {
-            $slUri = (string) ($_SERVER['REQUEST_URI'] ?? '');
-            $slSrc = basename((string) parse_url($slUri, PHP_URL_PATH)) . ((string) parse_url($slUri, PHP_URL_QUERY) !== '' ? '?' . parse_url($slUri, PHP_URL_QUERY) : '');
-            header('Location: dev_console.php' . (str_contains($slSrc, '?') ? '?src=' . rawurlencode($slSrc) : '') . '#' . $slView);
-            exit;
+        } else {
+            sl_shieldRedirect($page['board']); // for pages that did not ask before they gathered their data
         }
     }
     // Developer and Finance pages: password confirmation, audit, no caching (helpers/protected_area.php)
@@ -231,7 +323,7 @@ function sl_render(string $view, array $page, array $d = []): void
     // Phones and tablets get the app screen of this page when there is one (helpers/sl_phone.php, helpers/sl_tablet.php);
     // computers always get the web page.
     require_once CDP_ROOT . '/helpers/sl_phone.php';
-    $slPhoneFile = sl_phoneView($view);
+    $slPhoneFile = empty($page['webOnly']) ? sl_phoneView($view) : ''; // webOnly: a page the app screen has no version of (share.php)
     // No phone screen of its own: on a phone, signed in, the web page's content still opens in the phone app
     // frame (views/sl/phone/_web.php: app bar, tab bar, AI), so every page has the app feel.
     $slPhoneGeneric = false;
@@ -376,10 +468,11 @@ function sl_postalRow(string $nos, string $addHref = ''): string
 {
     $none = in_array(trim($nos), ['', '—', '0'], true);
     if ($none && $addHref === '') return '';
+    $copy = $none ? '' : '<button type="button" data-sl-copy="' . h(trim($nos)) . '" aria-label="Copy the postal number" style="display:grid;place-items:center;flex:none;width:44px;height:44px;margin:-6px -6px -6px 0;border:0;border-radius:12px;background:none;color:inherit;cursor:pointer"><i class="ic i-copy" aria-hidden="true"></i></button>';
     return '<div class="sl-postal" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);min-width:0">'
         . '<i class="ic i-track" style="flex:none" aria-hidden="true"></i><span style="flex:1;min-width:0;display:block"><small style="display:block;color:var(--muted);font-size:13.5px">Postal tracking</small>'
         . '<b class="' . ($none ? '' : 'mono') . '" style="display:block;font-size:16.5px;font-weight:600;overflow-wrap:anywhere;user-select:all">' . h($none ? 'Not added yet' : $nos) . '</b></span>'
-        . ($none ? '<a href="' . h($addHref) . '" style="display:inline-flex;align-items:center;min-height:44px;padding:0 6px;color:inherit;font-weight:600;text-decoration:underline">Add</a>' : '') . '</div>';
+        . ($none ? '<a href="' . h($addHref) . '" style="display:inline-flex;align-items:center;min-height:44px;padding:0 6px;color:inherit;font-weight:600;text-decoration:underline">Add</a>' : $copy) . '</div>';
 }
 
 /** SQL (for alias $a of cdb_add_order): the shipment's postal tracking number, NULL when none. Same order as sl_postalNos(). */
@@ -411,9 +504,44 @@ function sl_columnExists(string $table, string $column): bool
     return $cache[$k];
 }
 
+/** Said when a part of the app has no tables or keys yet. */
+function sl_notSetUp(): string
+{
+    return 'This part is not set up yet. Ask an administrator.';
+}
+
+/** A refusal in plain words: programmer and permission texts become one short sentence that says what to do. */
+function sl_plainRefusal(string $text): string
+{
+    static $say = null;
+    if ($say === null) {
+        $say = [];
+        foreach ([
+            'This page is out of date. Reload it and try again.' => ['post required', 'get only', 'unknown operation', 'unknown action', 'unknown request', 'invalid request'],
+            'Your role cannot do this. Ask an administrator.' => ['not allowed', 'no permission for this action'],
+            'Only dispatch can do this.' => ['dispatch access required'],
+            'Only riders can do this.' => ['rider access required'],
+            'You are signed out. Sign in again.' => ['session required', 'sign in again'],
+            'Some boxes need a change.' => ['check the form', 'please check the form'],
+        ] as $new => $old) foreach ($old as $o) $say[$o] = $new;
+    }
+    $new = $say[strtolower(rtrim(trim($text), '.!'))] ?? null;
+    if ($new !== null) return $new;
+    // Developer pages keep the exact text: there it says which update to run or which file is accepted.
+    $dev = strpos(basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')), 'dev_') === 0;
+    return !$dev && preg_match('/migrat|database upgrade|\.sql\b|cdb_|tables? (is|are) missing/i', $text) ? sl_notSetUp() : $text;
+}
+
 /** JSON response for the sl AJAX endpoints. */
 function sl_json($data, int $status = 200): void
 {
+    if (is_array($data) && array_key_exists('success', $data) && !$data['success']) {
+        foreach (['message', 'error'] as $k) {
+            if (!isset($data[$k]) || !is_string($data[$k]) || ($plain = sl_plainRefusal($data[$k])) === $data[$k]) continue;
+            if (!isset($data['detail']) && !empty($_SESSION['userid']) && sl_userIs('superadmin')) $data['detail'] = $data[$k];
+            $data[$k] = $plain;
+        }
+    }
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -429,6 +557,8 @@ function sl_gate($permission = null): void
         header('Location: login.php' . ($next ? '?next=' . $next : ''));
         exit;
     }
+    require_once __DIR__ . '/sl_mobile.php';
+    sl_appRoute();
     // Staff tools show company-wide data with no per-customer filter: they never open for customer or rider
     // accounts, whatever permissions an old role carries (the vendor's Customers role grants e.g.
     // view_dashboard_ship, assign_drivers and view_pickup_list). Customers add recipients with ?type=recipient.
@@ -505,6 +635,8 @@ function sl_brandLogo(string $variant = 'color', int $height = 34, string $class
 {
     global $core;
     $file = ['color' => 'swift-logo.png', 'white' => 'swift-logo-white.png', 'black' => 'swift-logo-black.png', 'mark' => 'swift-mark.png'][$variant] ?? 'swift-logo.png';
+    // screens show it small: a quarter of the bytes. Receipts and labels (larger, or black) keep the PNG for print.
+    if ($height <= 48 && ($file === 'swift-logo.png' || $file === 'swift-logo-white.png')) $file = substr($file, 0, -4) . '-web.webp';
     $src = 'assets/swiftlane/brand/' . $file;
     $src = function_exists('cdp_asset') ? cdp_asset($src) : $src;
     $ratio = $variant === 'mark' ? 1 : 720 / 400;

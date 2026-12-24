@@ -39,7 +39,7 @@
       if (current !== id) return;
       if (!j.success) { panel.innerHTML = '<div class="ho-empty"><span class="mut">' + esc(j.message || 'Could not open this customer.') + '</span></div>'; return; }
       panel.innerHTML = j.html; init();
-    }).catch(function () { panel.innerHTML = '<div class="ho-empty"><span class="mut">Network error. Try again.</span></div>'; });
+    }).catch(function () { panel.innerHTML = '<div class="ho-empty"><span class="mut">No connection. Try again.</span></div>'; });
   }
   function close() { current = 0; mark(); setUrl(); panel.innerHTML = emptyHtml || '<div class="ho-empty"><span class="mut">Pick a customer on the left.</span></div>'; q.focus(); q.select(); }
 
@@ -82,7 +82,7 @@
       SL.post(WH, { op: 'verify_customer', customer: cust, code: code() }).then(function (j) {
         if (j.success) { verified = j.verified || []; unlock(verified, 'Code verified'); SL.toast(j.message || 'Code verified'); }
         else { showBad(j.message || 'Wrong code'); digits.forEach(function (i) { i.value = ''; }); }
-      }).catch(function () { showBad('Network error. Type the code again.'); })
+      }).catch(function () { showBad('No connection. Type the code again.'); })
         .finally(function () { busy = false; digits.forEach(function (i) { i.disabled = false; }); if (!unlocked) digits[0].focus(); });
     }
     var send = $('[data-ho-send]');

@@ -17,6 +17,9 @@ if (!cdp_canAssignRole($user, $roleId)) sl_json(['success' => false, 'message' =
 if (cdp_roleHasFlag($roleId, 'is_superadmin')) sl_json(['success' => false, 'message' => 'The super admin role always has every permission'], 422);
 $areas = (array) ($_POST['area'] ?? []);
 $db = new Conexion();
+$give = [];
+foreach (sl_staffAreas() as $key => $a) if (!empty($areas[$key])) foreach ($a[2] as $action) $give[] = (int) sl_scalar('SELECT id FROM cdb_user_module_actions WHERE action_name = :a', [':a' => $action]);
+if ($no = cdp_permissionsNotHeldText($user, array_filter($give), 'cdb_user_role_permissions', 'role_id', $roleId)) sl_json(['success' => false, 'message' => $no], 403);
 $changed = [];
 foreach (sl_staffAreas() as $key => $a) {
     if (!array_key_exists($key, $areas)) continue;

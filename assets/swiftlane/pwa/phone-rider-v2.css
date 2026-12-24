@@ -73,3 +73,42 @@ body.mx-page .mx.rs-r .ra-ns li.done .ra-n{color:#06281B}
 
 /* one very long word in a detail line breaks instead of leaving the card */
 body.mx-page .mx .mx-kv>div>b{min-width:0;overflow-wrap:anywhere}
+
+/* Today: tiles, the next stop, on and off duty in one row */
+.mx.rs-r a.mx-kt{color:inherit;min-height:44px}
+.mx.rs-r .ra-nh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mx.rs-r .ra-nh small{font-size:calc(13px*var(--ts,1));color:var(--muted)}
+.mx.rs-r .ra-nh>b{font-size:calc(15px*var(--ts,1));font-weight:600}
+.mx.rs-r .ra-nh a{min-height:44px;display:inline-flex;align-items:center;font-size:calc(13px*var(--ts,1));color:var(--ink-2)}
+.mx.rs-r .ra-next,.mx.rs-r .ra-wk{padding:6px 16px 16px;display:flex;flex-direction:column;gap:10px;flex:none}
+.mx.rs-r .ra-nb{display:flex;flex-direction:column;gap:3px;color:inherit;min-width:0;overflow-wrap:anywhere}
+.mx.rs-r .ra-nb b{font-size:calc(21px*min(var(--ts,1),1.4));font-weight:600;line-height:1.2}
+.mx.rs-r .ra-nb span{font-size:calc(14px*var(--ts,1));color:var(--ink-2)}
+.mx.rs-r .ra-nb small{font-size:calc(13px*var(--ts,1));color:var(--muted)}
+.mx.rs-r .ra-na{display:flex;gap:10px;margin-top:2px}
+.mx.rs-r .ra-na .mx-btn{flex:1;min-height:56px;width:auto}
+.mx.rs-r .ra-na .ra-call{flex:none}
+.mx.rs-r .ra-duty{display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 14px 4px 16px;flex:none}
+.mx.rs-r .ra-duty .mx-rm b{font-size:calc(15px*var(--ts,1));font-weight:600}
+.mx.rs-r .ra-duty.off{background:#F6AD00;border-color:#F6AD00;color:#1B1505;padding:8px 8px 8px 16px}
+.mx.rs-r .ra-duty.off .mx-rm :is(b,small){color:#1B1505}
+.mx.rs-r .ra-duty.off .ra-pulse{display:none}
+.mx.rs-r .ra-duty.off .ra-go{width:auto;min-height:48px;padding:0 20px;border:0;background:#161615!important;color:#FAF9F7!important}
+.mx.rs-r .ra-tog{border:0;background:none;min-width:60px;min-height:48px;padding:0;display:grid;place-items:center;cursor:pointer}
+.mx.rs-r .rs-sp .ra-in{width:44px;height:44px;margin-right:-12px;display:grid;place-items:center;color:var(--ink);flex:none}
+
+/* Menu: rows that open a sheet, the choice of navigation app, the payout form */
+.mx.rs-r button.rd-pf.rm-app{display:flex;align-items:center}
+.mx.rs-r button.mx-row.rm-app{background:none}
+.mx.rs-r .rm-navr{flex-wrap:wrap}
+.mx.rs-r .rm-navr .mx-fseg{flex:none;width:auto}
+.mx.rs-r .rm-navr .mx-fseg button{min-height:44px;padding:0 14px}
+body.mx-page .mx .rm-pay{display:flex;flex-direction:column;gap:12px}
+body.mx-page .mx .rm-pay .rm-fields{display:flex;flex-direction:column;gap:12px}
+body.mx-page .mx .rm-pay .rm-fields[hidden]{display:none}
+body.mx-page .mx .rm-pay .mx-btn{border:0;width:100%}
+/* status colours: blue = moving, grey = waiting with us */
+.mx.rs-r .rs-st.mv,.mx.rs-r .sl-pill.onway{background:var(--sky-bg);color:var(--sky-ink)}
+.mx.rs-r .rs-st.wait{background:var(--active);color:var(--ink-2)}
+.mx.rs-r .mx-sec[hidden]{display:none}
+@media (max-width:374px){.mx.rs-r .mx-kh small{letter-spacing:-.01em;font-size:11px;overflow-wrap:normal}.mx.rs-r .mx-kh{gap:4px}}

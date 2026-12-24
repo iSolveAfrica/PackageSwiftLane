@@ -24,16 +24,11 @@ function sl_phHomeDaily(string $sql, int $days): array
     return $out;
 }
 
-/** 12 sparkline bars (.mx-sp) from a series; the last bar is "now". */
+/** The last seven figures as small squares (.mx-sp): style and class of each, see sl_sparkCells(). */
 function sl_phHomeSpark(array $values): array
 {
-    $values = array_slice(array_values($values), -12);
-    $peak = max(1, max($values ?: [0]));
-    $out = [];
-    foreach ($values as $i => $v) {
-        $out[] = ['h' => 'height:' . max(6, (int) round($v / $peak * 100)) . '%', 'c' => $i === count($values) - 1 ? 'now' : ''];
-    }
-    return $out;
+    require_once CDP_ROOT . '/helpers/sl_phone.php';
+    return array_map(fn($x) => ['h' => '--v:' . $x[0], 'c' => $x[1]], sl_sparkCells($values));
 }
 
 function sl_phoneHomeData($user): array
@@ -92,6 +87,6 @@ function sl_phoneHomeData($user): array
             $p['activity'][] = ['who' => (string) ($r->actor_name ?: 'System'), 'ini' => sl_initials($r->actor_name ?: 'S'), 'what' => $what, 'sub' => trim((string) ($r->entity_label ?: ucfirst((string) $r->module))), 'at' => sl_ago($r->created_at), 'bad' => $r->outcome === 'fail'];
         }
     }
-    $p['unread'] = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0', [':u' => (int) ($_SESSION['userid'] ?? 0)]);
+    $p['unread'] = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users JOIN cdb_notifications USING (notification_id) WHERE cdb_notifications_users.user_id = :u AND notification_read = 0', [':u' => (int) ($_SESSION['userid'] ?? 0)]);
     return $p;
 }

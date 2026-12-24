@@ -7,7 +7,7 @@
  *     acts[[label,icon,href,cls]], items[{qty,desc,w,val}], kv[[label,value,lead?]] (lead: trusted HTML before the value, e.g. the carrier logo), files[{name,url,img}],
  *     pay[[label,value]], payLink, code ('ready'|'verified'|'done'|''), driver{name,ini,phone}|null, publicUrl, deliver(bool)
  */
-$slPhone['nav'] = 'none';
+$slPhone['tab'] = 'Parcels';
 $pct = max(0, min(100, (int) $p['pct']));
 // Route on the map: quadratic curve (96,132) → (300,262), control (214,96); the plane sits at $pct.
 $t = max(0.04, min(0.96, $pct / 100));
@@ -47,7 +47,7 @@ $sum = ['qty' => 0];
 <section class="mx-card mx-kv"><?php foreach ((array) $p['kv'] as $kv): if ((string) $kv[1] === '') continue; ?><div><span><i class="ic ic-sm i-<?= $kvIc[$kv[0]] ?? 'info' ?>" aria-hidden="true"></i><?= h($kv[0]) ?></span><?php if (!empty($kv[2])): ?><b class="sl-carmark"><?= $kv[2] . h($kv[1]) ?></b><?php else: ?><b><?= h($kv[1]) ?></b><?php endif; ?></div><?php endforeach; ?></section>
 <?php if (!empty($p['deliverHref'])): ?>
 <?= sl_mxSec('Delivery location') ?>
-<section class="mx-card b1-dlv"><div class="b1-dlv-r"><span class="mx-li"><i class="ic i-pin" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h(($p['deliverTo'] ?? '') !== '' && ($p['deliverTo'] ?? '') !== '—' ? $p['deliverTo'] : 'No delivery address set yet') ?></b><small>Want it brought to your door? Drop a pin on Google Maps so the rider finds you exactly.</small></span></div>
+<section class="mx-card b1-dlv"><div class="b1-dlv-r"><span class="mx-li"><i class="ic i-pin" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h(($p['deliverTo'] ?? '') !== '' && ($p['deliverTo'] ?? '') !== '—' ? $p['deliverTo'] : 'No delivery address set yet') ?></b><small>Drop a pin so the rider finds you.</small></span></div>
 <a class="b3-cta" href="<?= h($p['deliverHref']) ?>"><i class="ic ic-sm i-truck" aria-hidden="true"></i>Home delivery · choose on Google Maps</a></section>
 <?php endif; ?>
 <?php if ($p['files']): ?>
@@ -56,10 +56,10 @@ $sum = ['qty' => 0];
 <?php endif; ?>
 <?php if (cdp_financeEnabled()): ?><?= sl_mxSec('Payment') ?>
 <section class="mx-card mx-kv" id="cp-pay"><?php foreach ((array) $p['pay'] as $kv): if ((string) $kv[1] === '' || $kv[1] === '—') continue; ?><div><span><i class="ic ic-sm i-<?= $kvIc[$kv[0]] ?? 'info' ?>" aria-hidden="true"></i><?= h($kv[0]) ?></span><b><?= h($kv[1]) ?></b></div><?php endforeach; ?></section>
-<?php if ($p['payLink'] !== ''): ?><a class="mx-btn or" href="<?= h($p['payLink']) ?>"><i class="ic ic-sm i-card" aria-hidden="true"></i>Pay now</a><?php endif; ?><?php endif; ?>
+<?php if ($p['payLink'] !== '' && !empty($p['ready'])): // the footer shows the code then ?><a class="mx-btn or pay" href="<?= h($p['payLink']) ?>"><i class="ic ic-sm i-card" aria-hidden="true"></i><?= h($p['payText']) ?></a><?php endif; ?><?php endif; ?>
 <section class="b1-card"><b style="font-size:15px">Pickup code</b><?php if ($p['code'] === 'verified'): ?><small class="mx-note">Verified at hand-over.</small><?php elseif ($p['code'] === 'done'): ?><small class="mx-note">This parcel has been handed over.</small><?php elseif ($p['code'] === 'ready'): ?><small class="mx-note">Your code is ready. Show it with your ID at the hub.</small><a class="mx-btn sec" href="<?= h(sl_route('PickupCodes')) ?>"><i class="ic ic-sm i-key" aria-hidden="true"></i>Open my pickup codes</a><?php else: ?><div class="b1-code" aria-label="No pickup code yet"><span class="m">•</span><span class="m">•</span><span class="m">•</span><i></i><span class="m">•</span><span class="m">•</span><span class="m">•</span></div><small class="mx-note">It arrives when the parcel is ready for pickup. Bring it with your ID.</small><?php endif; ?></section>
 <?php if (!empty($p['driver'])): $dr = $p['driver']; ?>
-<section class="b1-card"><b class="b1-ct" style="margin-top:0;font-size:16px">Assigned driver</b><div class="b1-drv"><span class="b1-dav"><?= h($dr['ini']) ?></span><div><b><?= h($dr['name']) ?></b><small>Delivers this parcel</small></div><a href="support.php" aria-label="Chat with support about <?= h($dr['name']) ?>"><i class="ic i-headset" aria-hidden="true"></i></a><?php if (($dr['phone'] ?? '') !== ''): ?><a class="amb" href="tel:<?= h(preg_replace('/[^0-9+]/', '', $dr['phone'])) ?>" aria-label="Call <?= h($dr['name']) ?>"><i class="ic i-phone" aria-hidden="true"></i></a><?php endif; ?></div></section>
+<section class="b1-card"><b class="b1-ct" style="margin-top:0;font-size:16px">Your rider</b><div class="b1-drv"><span class="b1-dav"><?= h($dr['ini']) ?></span><div><b><?= h($dr['name']) ?></b><small>Delivers this parcel</small></div><a href="support.php" aria-label="Chat with support about <?= h($dr['name']) ?>"><i class="ic i-headset" aria-hidden="true"></i></a><?php if (($dr['phone'] ?? '') !== ''): ?><a class="amb" href="tel:<?= h(preg_replace('/[^0-9+]/', '', $dr['phone'])) ?>" aria-label="Call <?= h($dr['name']) ?>"><i class="ic i-phone" aria-hidden="true"></i></a><?php endif; ?></div></section>
 <?php endif; ?>
 <?= sl_mxSec($p['code'] === 'done' ? 'Print or share' : 'Collect, deliver or print') ?>
 <section class="mx-card mx-list">
@@ -70,4 +70,7 @@ $sum = ['qty' => 0];
 </section>
 </div>
 </main>
-<div class="mx-foot"><div class="b1-fb"><?php if (!empty($p['driver']['phone'])): ?><a class="b1-amb" href="tel:<?= h(preg_replace('/[^0-9+]/', '', $p['driver']['phone'])) ?>"><i class="ic ic-sm i-phone" aria-hidden="true"></i>Call driver</a><?php else: ?><a class="b1-amb" href="<?= h(sl_route('LiveTracking') . '?q=' . rawurlencode($p['trk'])) ?>"><i class="ic ic-sm i-route" aria-hidden="true"></i>Live tracking</a><?php endif; ?><a class="b1-wht" href="support.php?q=<?= rawurlencode('Help with ' . $p['trk']) ?>"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Chat support</a></div></div>
+<?php $tel = preg_replace('/[^0-9+]/', '', (string) ($p['driver']['phone'] ?? ''));
+// The one next action of this parcel: collect, pay, call the rider, or follow it.
+$go = $p['code'] === 'done' || $p['code'] === 'verified' ? ['Print or share', 'i-send', $p['printHref'] ?? sl_route('LiveTracking')] : (!empty($p['ready']) ? ['Show code', 'i-key', sl_route('PickupCodes')] : ($p['payLink'] !== '' ? [$p['payText'], 'i-card', $p['payLink']] : (!empty($p['out']) && $tel !== '' ? ['Call rider', 'i-phone', 'tel:' . $tel] : ['Track live', 'i-route', sl_route('LiveTracking') . '?q=' . rawurlencode($p['trk'])]))); ?>
+<div class="mx-foot"><div class="b1-fb"><a class="b1-amb<?= $go[1] === 'i-card' ? ' pay' : '' ?>" href="<?= h($go[2]) ?>"><i class="ic ic-sm <?= $go[1] ?>" aria-hidden="true"></i><?= h($go[0]) ?></a><a class="b1-wht" href="support.php?q=<?= rawurlencode('Help with ' . $p['trk']) ?>"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Chat support</a></div></div>

@@ -94,7 +94,7 @@
             + field('Close resolved tickets after (days)', '<input type="number" min="0" class="form-control" id="cs_k_close" name="auto_close_days" value="' + CS.esc(s.auto_close_days) + '"' + dis() + '>', '0 = never. A customer reply reopens a resolved ticket; a closed one needs a new request.', 'cs_k_close', 'col-md-3')
             + field('Rating request delay (minutes)', '<input type="number" min="0" class="form-control" id="cs_k_csd" name="csat_delay_min" value="' + CS.esc(s.csat_delay_min) + '"' + dis() + '>', 'After resolving. Skipped if the ticket reopens first.', 'cs_k_csd', 'col-md-3')
             + '<div class="col-md-3 form-group"><label>Customer updates also go by</label><div>' + ['email', 'whatsapp', 'sms'].map(function (k) {
-                return '<label class="mr-3 swl-cs-small"><input type="checkbox" name="notify_channels[]" value="' + k + '"' + (ch.indexOf(k) > -1 ? ' checked' : '') + dis() + '> ' + ({ email: 'E-mail', whatsapp: 'WhatsApp', sms: 'SMS' })[k] + '</label>';
+                return '<label class="mr-3 swl-cs-small"><input type="checkbox" name="notify_channels[]" value="' + k + '"' + (ch.indexOf(k) > -1 ? ' checked' : '') + dis() + '> ' + ({ email: 'Email', whatsapp: 'WhatsApp', sms: 'SMS' })[k] + '</label>';
             }).join('') + '</div><small class="form-text swl-cs-muted">In-app notifications are always on.</small></div>'
             + '</div>';
         h += check('ack_enabled', 'Acknowledge each new ticket once, with its reference', s.ack_enabled === '1');

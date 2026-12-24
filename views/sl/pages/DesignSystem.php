@@ -42,25 +42,24 @@ if (!isset($d)) { $d = []; }
         <div class="grid cols5">
           <?php foreach ((array) sl_get($d, 'inks', []) as $__i => $s): ?><div class="col g8"><div style="height: 56px; border-radius: 12px; border: 1px solid var(--line-2); background: <?= sl_v($s, 'hex') ?>"></div><div><div class="fw5"><?= sl_v($s, 'name') ?></div><div class="mono mut sm"><?= sl_v($s, 'hex') ?> · <?= sl_v($s, 'use') ?></div></div></div><?php endforeach; ?>
         </div>
-        <div class="up">Signals</div>
-        <div class="grid cols5">
-          <?php foreach ((array) sl_get($d, 'signals', []) as $__i => $s): ?><div class="col g8"><div style="height: 56px; border-radius: 12px; border: 1px solid var(--line-2); background: <?= sl_v($s, 'hex') ?>"></div><div><div class="fw5"><?= sl_v($s, 'name') ?></div><div class="mono mut sm"><?= sl_v($s, 'hex') ?> · <?= sl_v($s, 'use') ?></div></div></div><?php endforeach; ?>
-        </div>
         <div class="up">Activity heat</div>
         <div class="row g12 wrap"><div class="sl-heat" style="grid-template-rows: 18px; grid-template-columns: repeat(4, 40px)"><b class="h0"></b><b class="h1"></b><b class="h2"></b><b class="h3"></b></div><span class="mono mut sm">#D6D5CF · #BDE9D6 · #6FCDA6 · #0EAD78</span></div>
       </div>
-      <div class="col g8">
-        <h3 class="sl-ct">Surface colours</h3>
-        <p class="mut">Navigation groups set a default tint for cards, table headers and selected tabs. Use a surface tone on a card to give it its own accent.</p>
+      <div class="sl-card col g16">
+        <div class="up">Brand and status</div>
         <div class="grid cols4">
-          <?php foreach (['blue' => 'Freight and riders', 'violet' => 'Insights and people', 'mint' => 'Operations and shipping', 'amber' => 'Finance and settings'] as $tone => $example): ?>
-            <div class="sl-card col g8" data-surface-tone="<?= h($tone) ?>">
-              <span class="sl-tile"><i class="ic i-layers" aria-hidden="true"></i></span>
-              <strong><?= h(ucfirst($tone)) ?></strong>
-              <span class="mut sm"><?= h($example) ?></span>
-            </div>
+          <?php foreach ([['var(--accent)', 'Gold #F6AD00', 'Logo, and the customer must act'], ['var(--brand)', 'Red #EA1C24', 'Logo, and a real problem'], ['var(--gray-dot)', 'Grey', 'Waiting with us'], ['var(--sky)', 'Blue', 'Moving'], ['var(--green)', 'Green', 'Ready or done']] as [$bg, $name, $use]): ?>
+          <div class="col g8"><div style="height:56px;border-radius:12px;border:1px solid var(--line-2);background:<?= $bg ?>"></div><div><div class="fw5"><?= h($name) ?></div><div class="mut sm"><?= h($use) ?></div></div></div>
           <?php endforeach; ?>
         </div>
+      </div>
+      <div class="grid cols2">
+        <div class="sl-card col g12"><h3 class="sl-ct">Buttons</h3>
+          <?php foreach ([['', 'Save', 'The one main action'], ['accent', 'Pay now', 'The customer pays'], ['ghost', 'Export', 'All other actions'], ['danger', 'Delete', 'Remove, cancel or refuse']] as [$c, $t, $use]): ?>
+          <div class="row g12"><span style="width:110px;flex:none"><button type="button" class="sl-btn <?= $c ?>"><?= h($t) ?></button></span><span class="mut sm"><?= h($use) ?></span></div>
+          <?php endforeach; ?></div>
+        <div class="sl-card col g12"><h3 class="sl-ct">Words we use</h3>
+          <div class="row g8 wrap"><?php foreach (['Manage', 'Costs', 'Mr. GEE centre', 'All', 'Assign rider', 'Hand out', 'Hand over', 'Book pickup', 'Request pickup', 'Waiting parcels', 'Email'] as $w): ?><span class="sl-badge"><?= h($w) ?></span><?php endforeach; ?></div></div>
       </div>
     </section>
 
@@ -193,7 +192,7 @@ if (!isset($d)) { $d = []; }
           <div class="col g8"><div class="sl-ticks v" role="img" aria-label="40 percent"><i style="width: 40%"></i></div><span class="mut sm">Neutral · violet</span></div>
         </div>
         <div class="sl-steps" aria-label="Step 3 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
-        <div class="row g12 wrap"><div class="sl-seg"><button>All</button><button class="on">7d</button><button>1m</button><button>6m</button><button>1y</button></div><div class="sl-seg boxed"><button class="on">Overview</button><button>Items</button><button>Payments</button></div></div>
+        <div class="row g12 wrap"><div class="sl-seg"><button>All</button><button class="on">7 days</button><button>30 days</button><button>6 months</button><button>1 year</button></div><div class="sl-seg boxed"><button class="on">Overview</button><button>Items</button><button>Payments</button></div></div>
       </div>
 
       <div class="grid cols2">

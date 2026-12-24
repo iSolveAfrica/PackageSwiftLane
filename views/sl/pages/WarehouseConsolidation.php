@@ -12,12 +12,12 @@ if (!isset($d)) { $d = []; }
 ?>
 <style>/* no money on consolidation pages: no exchange-rate chip or USD / GHS switch (billing is in Finance) */ #sl-app .fx-chip, #sl-app .sl-ccy-rail { display: none; }</style>
 <?php if ($d['cid'] <= 0): ?>
-<div class="sl-head"><div><a href="<?= sl_route('WarehouseDelivery') ?>" class="row g6 mut sm"><i class="ic ic-sm i-left" aria-hidden="true"></i>Warehouse Delivery</a><h1 class="sl-title" style="font-size:20px;margin-top:4px">By consolidation</h1><p class="sl-lede"><?= $d['finance'] ? 'Consolidations with packages Accounts has cleared for delivery.' : 'Consolidations with packages waiting in Ghana.' ?></p></div><form method="get" class="sl-search" style="min-width:280px"><input type="hidden" name="view" value="consolidations"><i class="ic ic-sm i-search" aria-hidden="true"></i><input name="q" value="<?= h($d['q']) ?>" placeholder="Consolidation, customer, locker or package" aria-label="Search"></form></div>
+<div class="sl-head"><div><a href="<?= sl_route('WarehouseDelivery') ?>" class="row g6 mut sm"><i class="ic ic-sm i-left" aria-hidden="true"></i>Warehouse Delivery</a><h1 class="sl-title" style="margin-top:4px">By consolidation</h1><p class="sl-lede"><?= $d['finance'] ? 'Consolidations with packages Accounts has cleared for delivery.' : 'Consolidations with packages waiting in Ghana.' ?></p></div><form method="get" class="sl-search" style="min-width:280px"><input type="hidden" name="view" value="consolidations"><i class="ic ic-sm i-search" aria-hidden="true"></i><input name="q" value="<?= h($d['q']) ?>" placeholder="Consolidation, customer, locker or package" aria-label="Search"></form></div>
 <section class="sl-card flush"><div class="sl-tw"><table class="sl-table"><thead><tr><th>Consolidation</th><th>Date</th><th class="num">Weight</th><th class="num">Customers</th><th>Handed over</th><th>Awaiting clearance</th><th></th></tr></thead><tbody>
 <?php foreach ($d['list'] as $c): ?><tr><td><a class="id mono" href="warehouse_delivery_consolidation.php?id=<?= (int) $c['id'] ?>"><?= h($c['ref']) ?></a></td><td class="sm"><?= h($c['date']) ?></td><td class="num mono"><?= h(sl_weight($c['weight'], 2)) ?></td><td class="num mono"><?= (int) $c['customers'] ?></td><td><div class="row g8"><div class="sl-ticks" style="width:90px" role="img" aria-label="<?= (int) $c['pct'] ?>%"><i style="width:<?= (int) $c['pct'] ?>%"></i></div><span class="mono sm"><?= (int) $c['delivered'] ?>/<?= (int) $c['total'] ?></span><?php if ($c['total'] > 0 && $c['delivered'] >= $c['total']): ?><span class="sl-pill delivered">Handed over</span><?php endif; ?></div></td><td><?php if ($c['awaiting']): ?><span class="sl-pill pending"><?= (int) $c['awaiting'] ?> awaiting</span><?php else: ?><span class="mut sm">—</span><?php endif; ?></td><td><a class="sl-btn ghost sm" href="warehouse_delivery_consolidation.php?id=<?= (int) $c['id'] ?>">Open<i class="ic ic-sm i-right" aria-hidden="true"></i></a></td></tr><?php endforeach; ?>
 </tbody></table></div><?php if (!$d['list']): ?><div class="sl-empty"><i class="ic ic-lg i-warehouse" aria-hidden="true"></i><?= $d['q'] !== '' ? 'Nothing matches "' . h($d['q']) . '".' : 'No consolidations have packages waiting right now.' ?></div><?php endif; ?></section>
 <?php return; endif; $s = $d['sum']; ?>
-<div class="sl-head"><div><a href="warehouse_delivery.php?view=consolidations" class="row g6 mut sm"><i class="ic ic-sm i-left" aria-hidden="true"></i>All consolidations</a><h1 class="sl-title mono" style="font-size:20px;margin-top:4px"><?= h($d['ref']) ?></h1><p class="sl-lede"><?= h($d['date']) ?> · <?= h(sl_weight($s['weight'], 2)) ?> · <?= (int) $s['customers'] ?> customers</p></div>
+<div class="sl-head"><div><a href="warehouse_delivery.php?view=consolidations" class="row g6 mut sm"><i class="ic ic-sm i-left" aria-hidden="true"></i>All consolidations</a><h1 class="sl-title mono" style="font-size:20px;margin-top:4px"><?= h($d['ref']) ?></h1><p class="sl-lede say"><?= h($d['date']) ?> · <?= h(sl_weight($s['weight'], 2)) ?> · <?= (int) $s['customers'] ?> customers</p></div>
 <div class="row g8 wrap"><span class="sl-badge"><?= (int) $s['delivered'] ?>/<?= (int) $s['total'] ?> handed over</span><?php if ($s['awaiting']): ?><span class="sl-pill pending"><?= (int) $s['awaiting'] ?> awaiting clearance</span><?php endif; ?><div class="sl-seg boxed" id="wc-kind"><button type="button" class="on" data-v="picked_up">Picked up</button><button type="button" data-v="delivered">Delivered</button></div></div></div>
 <div class="col g12" id="wc" data-cid="<?= (int) $d['cid'] ?>">
 <?php foreach ($d['customers'] as $c): ?>
@@ -48,13 +48,14 @@ if (!isset($d)) { $d = []; }
       if (j.ok) { SL.toast(j.message || (act === 'undo_package' ? 'Reopened' : 'Handed over')); setTimeout(function () { location.reload(); }, 500); return; }
       if (j.pickup_code) { SL.toast(j.message || 'Pickup code required', true); SL.pickupCode(j.pickup_code.module || 'air', (j.pickup_code.order_ids || []).map(String), b.getAttribute('data-owner') || '', function () { run(b); }); return; }
       SL.toast(j.message || 'Not saved', true);
-    }).catch(function () { SL.toast('Network error', true); }).finally(function () { b.classList.remove('loading'); b.disabled = false; });
+    }).catch(function (e) { SL.toast((e && e.message) || SL.netError, true); }).finally(function () { setTimeout(function () { b.classList.remove('loading'); b.disabled = false; }, 900); }); // after a save the next page opens first
   }
   root.addEventListener('click', function (e) {
     var b = e.target.closest('[data-wc]'); if (!b) return;
-    if (b.getAttribute('data-wc') === 'undo_package' && !confirm('Reopen this package? It goes back to the warehouse.')) return;
-    if (b.getAttribute('data-wc') === 'deliver_user' && !confirm('Hand over every ready package for ' + b.getAttribute('data-owner') + '?')) return;
-    run(b);
+    var what = b.getAttribute('data-wc');
+    if (what === 'undo_package') SL.ask('Reopen this package? It goes back to the warehouse.', 'Reopen', function () { run(b); });
+    else if (what === 'deliver_user') SL.ask('Hand over every ready package for ' + b.getAttribute('data-owner') + '?', 'Hand over', function () { run(b); });
+    else run(b);
   });
 })();
 </script>

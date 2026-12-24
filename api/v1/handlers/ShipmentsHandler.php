@@ -14,6 +14,17 @@
  */
 class ShipmentsHandler
 {
+    /** Row scope of the calling account (ApiAuth::scopeSql). */
+    private static function scope(): string
+    {
+        return ApiAuth::scopeSql('a.sender_id', 'a.driver_id', 'a.agency');
+    }
+
+    private static function requireInScope(int $id): void
+    {
+        ApiAuth::requireRow('SELECT 1 FROM cdb_add_order a WHERE a.order_id = :id' . self::scope(), $id);
+    }
+
     // ── GET /api/v1/shipments ─────────────────────────────────────────────────
 
     public function index(): void
@@ -38,21 +49,10 @@ class ShipmentsHandler
         $params = [];
         $where  = 'WHERE a.status_courier != 14';   // exclude cancelled/deleted
 
-        // Role-based scoping (integer IDs – safe to inline after (int) cast)
-        $ulevel = (int)$authUser->userlevel;
-        if ($ulevel === 1) {
-            $where .= ' AND a.sender_id = ' . (int)$authUser->id;
-        } elseif ($ulevel === 3) {
-            $where .= ' AND a.driver_id = ' . (int)$authUser->id;
-        } elseif ($ulevel === 6) {
-            $agBranch = (int)cdp_getAgencyBranchIdForUser($authUser->name_off ?? '');
-            if ($agBranch > 0) {
-                $where .= ' AND a.agency = ' . $agBranch;
-            }
-        } else {
-            if ($agencyId > 0) {
-                $where .= ' AND a.agency = ' . $agencyId;
-            }
+        // Only the rows this account may see; staff may narrow by agency.
+        $where .= self::scope();
+        if ($agencyId > 0 && ApiAuth::rank($authUser) >= 2) {
+            $where .= ' AND a.agency = ' . $agencyId;
         }
 
         // Filter on the status the API REPORTS (a consolidated shipment reports
@@ -119,6 +119,17 @@ class ShipmentsHandler
     {
         $authUser = ApiAuth::requirePermission('add_shipment');
         $data     = ApiResponse::getRequestData();
+        $rank     = ApiAuth::rank($authUser);
+
+        // Customers book for themselves; the starting status and the rider are ours to choose.
+        if ($rank === 0) {
+            $data['sender_id'] = (int)$authUser->id;
+        }
+        if ($rank < 2) {
+            $defaults = cdp_getInfoShipDefault();
+            $data['status_courier'] = (int)($defaults->status_default8 ?? 0) ?: 11;
+            $data['driver_id']      = $rank === 1 && cdp_roleHasFlag((int)$authUser->userlevel, 'is_driver') ? (int)$authUser->id : 0;
+        }
 
         $errors = ApiValidator::validate($data, [
             'sender_id'             => 'required|integer',
@@ -140,6 +151,10 @@ class ShipmentsHandler
 
         if (!empty($errors)) {
             ApiResponse::validationError($errors);
+        }
+        $data['agency'] = ApiAuth::agencyForNew($authUser, (int)$data['agency']);
+        if ($rank < 2) {
+            self::requireOwnParties($data, $data['driver_id'] > 0);
         }
 
         $core       = new Core();
@@ -239,11 +254,37 @@ class ShipmentsHandler
         ApiResponse::created(self::formatRow($row), 'Shipment created successfully.');
     }
 
+    /**
+     * Below staff rank the recipient and both addresses must belong to the sender
+     * (as in ajax/courier/add_courier_client_ajax.php), so nobody can put another
+     * customer's contact or address on a label by guessing its number. An agency
+     * user books for customers of the agency and may use the agency's recipients.
+     */
+    private static function requireOwnParties(array $data, bool $rider): void
+    {
+        $sender = (int)$data['sender_id'];
+        $self   = ($data['recipient_type'] ?? 'recipient') === 'user';
+        $to     = (int)$data['recipient_id'];
+        $checks = [
+            ['SELECT 1 FROM cdb_users WHERE id = :id AND id = ' . $sender . " AND userlevel = '1'"
+                . ($rider ? '' : ApiAuth::scopeSql('cdb_users.id', null, 'cdb_users.agency_id')), $sender],
+            ['SELECT 1 FROM cdb_senders_addresses WHERE id_addresses = :id AND user_id = ' . $sender, (int)$data['sender_address_id']],
+            $self ? ['SELECT 1 FROM cdb_users WHERE id = :id AND id = ' . $sender, $to]
+                  : ['SELECT 1 FROM cdb_recipients r WHERE r.id = :id AND (r.sender_id = ' . $sender
+                    . ($rider ? '' : ' OR (1=1' . ApiAuth::scopeSql('r.sender_id', null, 'r.agency_id') . ')') . ')', $to],
+            [$self ? 'SELECT 1 FROM cdb_senders_addresses WHERE id_addresses = :id AND user_id = ' . $sender
+                   : 'SELECT 1 FROM cdb_recipients_addresses WHERE id_addresses = :id AND recipient_id = ' . $to, (int)$data['recipient_address_id']],
+        ];
+        foreach ($checks as [$sql, $id]) {
+            ApiAuth::requireRow($sql, $id);
+        }
+    }
+
     // ── GET /api/v1/shipments/{id} ────────────────────────────────────────────
 
     public function show(int $id): void
     {
-        $authUser = ApiAuth::requirePermission('view_shipment_list');
+        ApiAuth::requirePermission('view_shipment_list');
 
         $db = new Conexion();
         $db->cdp_query("
@@ -265,13 +306,10 @@ class ShipmentsHandler
             ApiResponse::notFound("Shipment #{$id} not found.");
         }
 
-        // Access control: customers only see own
-        if ((int)$authUser->userlevel === 1 && (int)$row->sender_id !== (int)$authUser->id) {
-            ApiResponse::forbidden();
-        }
+        self::requireInScope($id);
 
         // Package lines
-        $db->cdp_query('SELECT * FROM cdb_add_order_item WHERE order_id = :id ORDER BY id ASC');
+        $db->cdp_query('SELECT * FROM cdb_add_order_item WHERE order_id = :id ORDER BY order_item_id ASC');
         $db->bind(':id', $id);
         $db->cdp_execute();
         $lines = $db->cdp_registros();
@@ -300,6 +338,10 @@ class ShipmentsHandler
     public function updateStatus(int $id): void
     {
         $authUser = ApiAuth::requirePermission(['edit_shipment', 'select_change_status_courier']);
+        // Same limit as delete(): a customer never moves a shipment, whatever the role is given.
+        if (ApiAuth::rank($authUser) < 1) {
+            ApiResponse::forbidden('Only staff and riders can change the status of a shipment.');
+        }
         $data     = ApiResponse::getRequestData();
 
         $errors = ApiValidator::validate($data, [
@@ -318,6 +360,7 @@ class ShipmentsHandler
         if (!$row) {
             ApiResponse::notFound("Shipment #{$id} not found.");
         }
+        self::requireInScope($id);
 
         // Delivered (8) / Picked up (15) only after staff verified the owner's
         // pickup code in the app (helpers/pickup_code.php).
@@ -325,6 +368,9 @@ class ShipmentsHandler
         $gate = cdp_pickupCodeGate('air', [$id], (int) $data['status']);
         if (!$gate['ok']) {
             ApiResponse::validationError(['status' => $gate['message']], 'Pickup code not verified');
+        }
+        if ($held = cdp_handoverClearance('air', [$id], (int) $data['status'])) {
+            ApiResponse::validationError(['status' => $held], 'Not cleared by Accounts');
         }
 
         // Update status_courier directly by order_id
@@ -357,7 +403,11 @@ class ShipmentsHandler
 
     public function delete(int $id): void
     {
-        ApiAuth::requirePermission('delete_shipment');
+        $authUser = ApiAuth::requirePermission('delete_shipment');
+        // The Customers role holds this permission for its own screens; cancelling by id is for staff.
+        if (ApiAuth::rank($authUser) < 2) {
+            ApiResponse::forbidden('Only staff can cancel a shipment here. Contact support if you need one cancelled.');
+        }
 
         $db = new Conexion();
         $db->cdp_query('SELECT order_id FROM cdb_add_order WHERE order_id = :id LIMIT 1');
@@ -367,6 +417,7 @@ class ShipmentsHandler
         if (!$row) {
             ApiResponse::notFound("Shipment #{$id} not found.");
         }
+        self::requireInScope($id);
 
         // Soft-delete: set status to 14 (deleted/cancelled)
         $db->cdp_query('UPDATE cdb_add_order SET status_courier = 14 WHERE order_id = :id');

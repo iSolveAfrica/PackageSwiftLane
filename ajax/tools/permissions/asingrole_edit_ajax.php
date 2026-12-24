@@ -27,6 +27,7 @@ require_login();
 require_permission('view_role_assignment');
 
 require_once("../../../helpers/querys.php");
+require_once("../../../helpers/rbac.php");
 
 $user = new User;
 $core = new Core;
@@ -42,7 +43,20 @@ $db = new Conexion;
 $id = $_POST['id'];
 $module_name = $_POST['module_name'];
 $description = $_POST['description'];
-$module_actions = $_POST['action_name'];
+$module_actions = is_array($_POST['action_name'] ?? null) ? $_POST['action_name'] : [];
+
+// The key is what the code checks: renaming one you hold would turn it into any other permission.
+if (cdp_roleRankById((int) $user->userlevel) < 4 && $module_actions) {
+    $db->cdp_query('SELECT id, action_name FROM cdb_user_module_actions WHERE id IN (' . implode(',', array_map('intval', array_keys($module_actions))) . ')');
+    $db->cdp_execute();
+    foreach ($db->cdp_registros() ?: [] as $a) {
+        if ((string) $module_actions[$a->id] !== (string) $a->action_name) {
+            header('Content-type: application/json; charset=UTF-8');
+            echo json_encode(['status' => 'error', 'message' => 'Only a super admin can rename a permission. Change the description instead, or ask a super admin.']);
+            exit;
+        }
+    }
+}
 
 
 if (CDP_APP_MODE_DEMO === true) {

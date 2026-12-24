@@ -29,7 +29,7 @@
     <p class="sm"><?= count($d['migrationPlan']['tables']) ?> tables contain import data.</p>
     <?php if ($d['migrationPlan']['issues']): ?><div class="sl-banner warn"><div><b>Import blocked</b><ul><?php foreach ($d['migrationPlan']['issues'] as $issue): ?><li><?= h($issue) ?></li><?php endforeach; ?></ul></div></div>
     <?php else: ?>
-    <form method="post" class="col g8" onsubmit="return confirm('Import data into the empty tables on this database?');">
+    <form method="post" class="col g8" data-sl-yes="Import" data-sl-confirm="Import data into the empty tables on this database?">
       <input type="hidden" name="_csrf_token" value="<?= h(cdp_csrf_token()) ?>">
       <input type="hidden" name="migration_action" value="apply">
       <label class="sm fw5" for="confirm_import">Type IMPORT to confirm</label>
@@ -63,12 +63,13 @@
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-bk]'); if (!b) return;
   var file = b.getAttribute('data-file');
-  if (!confirm('Delete ' + file + '? This cannot be undone.')) return;
+  SL.ask('Delete ' + file + '? This cannot be undone.', 'Delete', function () {
   var data = {deleteBackup: file};
   b.classList.add('loading');
   SL.post('ajax/tools/backup/backup_delete_ajax.php', data).then(function (j) {
     SL.toast(j.message || (j.success ? 'Done' : 'Failed'), !j.success);
     if (j.success) setTimeout(function () { location.reload(); }, 400);
-  }).catch(function () { SL.toast('Network error', true); }).finally(function () { b.classList.remove('loading'); });
+  }).catch(function (e) { SL.toast((e && e.message) || SL.netError, true); }).finally(function () { b.classList.remove('loading'); });
+  });
 });
 </script>

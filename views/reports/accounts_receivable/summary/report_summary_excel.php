@@ -36,10 +36,11 @@ header("Cache-Control: private", false);
 
 $db = new Conexion;
 
-$range = $_REQUEST['range'];
-$agency_courier = intval($_REQUEST['agency_courier']);
-$pay_mode = intval($_REQUEST['pay_mode']);
-$customer_id = intval($_REQUEST['customer_id']);
+require_once(dirname(__DIR__, 4) . '/helpers/report_access.php');
+$range = cdp_reportRange($_REQUEST['range'] ?? '');
+$agency_courier = (int) ($_REQUEST['agency_courier'] ?? 0);
+$pay_mode = (int) ($_REQUEST['pay_mode'] ?? 0);
+$customer_id = (int) ($_REQUEST['customer_id'] ?? 0);
 
 $sWhere = "";
 
@@ -82,7 +83,6 @@ $data = cdp_fsBillingSummary([
 ]);
 $numrows = count($data);
 
-$fecha = str_replace('-', '/', $fecha);
 
 $html = '
 	<html>
@@ -91,7 +91,7 @@ $html = '
 		<h2>' . $core->site_name . '<br>
 		' . $lang['report-text85'] . ' <br>
 
-		[' . $fecha[0] . ' - ' . $fecha[1] . ']
+		[' . cdp_reportRangeLabel($range) . ']
 		
 		</h2>
 

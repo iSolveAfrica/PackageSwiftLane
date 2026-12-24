@@ -1,7 +1,7 @@
 <?php
 /**
  * Data for the Send page (comms_send.php, views/sl/pages/CommsSend.php):
- * one person, several people or a campaign, by WhatsApp, SMS, e-mail and
+ * one person, several people or a campaign, by WhatsApp, SMS, email and
  * the in-app bell. Sending: ajax/comms/send_ajax.php (helpers/comms_campaigns.php).
  */
 require_once CDP_ROOT . '/helpers/sl_view.php';

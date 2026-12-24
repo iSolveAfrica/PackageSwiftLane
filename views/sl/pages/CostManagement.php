@@ -18,18 +18,18 @@ $tabOn = ['plan' => 'planning', 'new' => 'planning', 'edit' => 'planning'][$view
 $pal = cm_palette();
 ?>
 <div class="cm-page">
-<div class="sl-head"><div><h1 class="sl-title">Cost Management</h1><p class="sl-lede">Plan budgets, get them approved and track spending against the ledger.</p></div>
-  <?php if ($manage && $view !== 'unavailable'): ?><div class="row g8 wrap"><a class="sl-btn" href="cost_management.php?view=new"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New budget</a></div><?php endif; ?>
+<div class="sl-head"><div><h1 class="sl-title">Costs</h1><p class="sl-lede">Plan budgets, get them approved and track spending against the ledger.</p></div>
+  <?php if ($view !== 'unavailable'): ?><div class="row g8 wrap"><?php if ($view === 'dashboard' && $d['ai']): ?><button type="button" class="sl-btn ghost" aria-expanded="false" aria-controls="cm-ai" onclick="var b=document.getElementById('cm-ai');b.hidden=!b.hidden;this.setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden)b.querySelector('input[name=question]').focus()"><i class="ic ic-sm i-ai" aria-hidden="true"></i>Ask Mr. GEE</button><?php endif; ?><?php if ($manage): ?><a class="sl-btn" href="cost_management.php?view=new"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New budget</a><?php endif; ?></div><?php endif; ?>
 </div>
 <?php if ($view !== 'unavailable'): ?>
-<nav class="sl-tabs cm-tabs" aria-label="Cost Management sections"><?php foreach ($tabs as $k => [$label, $ic]): ?><a class="<?= $tabOn === $k ? 'on' : '' ?>" href="cost_management.php?view=<?= h($k) ?>"<?= $tabOn === $k ? ' aria-current="page"' : '' ?>><i class="ic ic-sm i-<?= h($ic) ?>" aria-hidden="true"></i> <?= h($label) ?></a><?php endforeach; ?></nav>
+<nav class="sl-tabs cm-tabs" aria-label="Cost sections"><?php foreach ($tabs as $k => [$label, $ic]): ?><a class="<?= $tabOn === $k ? 'on' : '' ?>" href="cost_management.php?view=<?= h($k) ?>"<?= $tabOn === $k ? ' aria-current="page"' : '' ?>><i class="ic ic-sm i-<?= h($ic) ?>" aria-hidden="true"></i> <?= h($label) ?></a><?php endforeach; ?></nav>
 <?php endif; ?>
 <?php if ($d['flash'] ?? ''): ?><div class="sl-banner ok" role="status"><i class="ic ic-sm i-check" aria-hidden="true"></i><span><?= h($d['flash']) ?></span></div><?php endif; ?>
 <?php if ($d['error'] ?? ''): ?><div class="sl-banner bad" role="alert"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h($d['error']) ?></span></div><?php endif; ?>
 <?php if ($view !== 'unavailable' && empty($d['ledger'])): ?><div class="sl-banner info" role="status"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>The accounting ledger is not set up yet, so actual spend shows as zero. Open Accounting once to install it.</span></div><?php endif; ?>
 
 <?php if ($view === 'unavailable'): ?>
-<section class="sl-card cm-empty"><h2 class="sl-ct">Cost Management is not available</h2><p class="mut">Its tables could not be installed. Ask an administrator to check the database connection and run migrations/2026_12_02_cost_management.sql.</p></section>
+<section class="sl-card cm-empty"><h2 class="sl-ct">Costs is not available</h2><p class="mut">Its tables could not be installed. Ask an administrator to check the database connection and run migrations/2026_12_02_cost_management.sql.</p></section>
 
 <?php elseif ($view === 'dashboard'): $dash = $d['dash']; $k = $dash['kpi']; $ccy = $dash['ccy']; ?>
 <form class="sl-card cm-filters" method="get"><input type="hidden" name="view" value="dashboard">
@@ -53,7 +53,7 @@ $pal = cm_palette();
   <div class="sl-card cm-kpi"><span class="cm-kl">Budget used</span><b class="cm-kv"><?= h(number_format($k['pct'], 1)) ?>%</b><?= $bar($k['pct']) ?></div>
 </div>
 <div class="cm-grid2">
-  <section class="sl-card cm-chart"><div class="cm-ch"><h2 class="sl-ct">Budget vs actual by category</h2><span class="mut sm">Hover a bar for the amount</span></div>
+  <section class="sl-card cm-chart"><div class="cm-ch"><h2 class="sl-ct">Budget vs actual by category</h2></div>
     <?= cm_svgBars(array_map(fn($c) => ['label' => $c['label'], 'values' => [$c['budget'], $c['actual']]], $dash['cats']), [['name' => 'Budget', 'color' => $pal['budget']], ['name' => 'Actual', 'color' => $pal['actual']]], ['ccy' => $ccy, 'flagOver' => true, 'title' => 'Budget vs actual by category']) ?>
   </section>
   <section class="sl-card cm-chart"><div class="cm-ch"><h2 class="sl-ct">Budget usage</h2></div>
@@ -65,7 +65,7 @@ $pal = cm_palette();
 </div>
 <div class="cm-grid2">
   <section class="sl-card cm-list"><div class="cm-ch"><h2 class="sl-ct">Over budget</h2><a class="mut sm" href="cost_management.php?view=reports&report=over">Report →</a></div>
-    <?php if (!$dash['over']): ?><div class="sl-empty">Nothing is over budget. 🎉</div><?php else: ?>
+    <?php if (!$dash['over']): ?><div class="sl-empty">Nothing is over budget</div><?php else: ?>
     <ul class="cm-rows"><?php foreach (array_slice($dash['over'], 0, 8) as $o): ?><li><a href="cost_management.php?view=plan&id=<?= (int) $o['budget']['id'] ?>"><b><?= h($o['budget']['name']) ?></b><span class="mut sm"><?= h($o['scope']) ?></span></a><span class="tr"><b class="cm-red">+<?= h($money($o['actual'] - $o['budgeted'], $o['ccy'])) ?></b><span class="mut sm"><?= h(number_format(cm_usagePct($o['actual'], $o['budgeted']), 0)) ?>% used</span></span></li><?php endforeach; ?></ul>
     <?php endif; ?>
   </section>
@@ -75,13 +75,11 @@ $pal = cm_palette();
     <?php endif; ?>
   </section>
 </div>
-<section class="sl-card cm-ai" data-cm-ai data-type="<?= (int) $d['f']['type'] ?>" data-role="<?= (int) $d['f']['role'] ?>">
-  <div class="cm-ch"><h2 class="sl-ct">✨ AI insights</h2><?php if ($d['ai']): ?><button class="sl-btn ghost sm" type="button" data-cm-ai-go>✨ Get insights</button><?php endif; ?></div>
-  <?php if (!$d['ai']): ?><p class="mut sm">The AI assistant is not switched on for your account. An administrator can enable it in AI settings.</p><?php else: ?>
+<?php if ($d['ai']): ?><section class="sl-card cm-ai" id="cm-ai" hidden data-cm-ai data-type="<?= (int) $d['f']['type'] ?>" data-role="<?= (int) $d['f']['role'] ?>">
+  <div class="cm-ch"><h2 class="sl-ct"><i class="ic ic-sm i-ai" aria-hidden="true"></i> Ask Mr. GEE</h2><button class="sl-btn ghost sm" type="button" data-cm-ai-go>Explain these budgets</button></div>
   <form class="cm-ask" data-cm-ask><?= $csrf ?><input class="sl-in" name="question" maxlength="500" placeholder="Ask about budgets, e.g. “Which budget will run out first?”" aria-label="Ask about budgets"><button class="sl-btn" type="submit"><i class="ic ic-sm i-send" aria-hidden="true"></i>Ask</button></form>
   <div class="cm-ai-out" data-cm-ai-out aria-live="polite" hidden></div>
-  <?php endif; ?>
-</section>
+</section><?php endif; ?>
 <?php endif; ?>
 
 <?php elseif ($view === 'planning'): $f = $d['f']; ?>
@@ -122,7 +120,7 @@ $pal = cm_palette();
     <?php if ($cur && in_array($cur['status'], ['draft', 'rejected'], true)): ?>
       <a class="sl-btn ghost" href="cost_management.php?view=edit&id=<?= (int) $b['id'] ?>"><i class="ic ic-sm i-edit" aria-hidden="true"></i>Edit v<?= (int) $cur['version_no'] ?></a>
       <form method="post"><?= $csrf ?><input type="hidden" name="op" value="submit"><input type="hidden" name="id" value="<?= (int) $b['id'] ?>"><button class="sl-btn" type="submit"><i class="ic ic-sm i-send" aria-hidden="true"></i>Send for approval</button></form>
-      <form method="post" onsubmit="return confirm('<?= $b['approved_version'] ? 'Discard this draft version? The approved baseline stays.' : 'Delete this draft budget?' ?>')"><?= $csrf ?><input type="hidden" name="op" value="discard"><input type="hidden" name="id" value="<?= (int) $b['id'] ?>"><button class="sl-btn ghost" type="submit"><i class="ic ic-sm i-trash" aria-hidden="true"></i><?= $b['approved_version'] ? 'Discard draft' : 'Delete' ?></button></form>
+      <form method="post" data-sl-confirm="<?= $b['approved_version'] ? 'Discard this draft version? The approved baseline stays.' : 'Delete this draft budget?' ?>"><?= $csrf ?><input type="hidden" name="op" value="discard"><input type="hidden" name="id" value="<?= (int) $b['id'] ?>"><button class="sl-btn ghost" type="submit"><i class="ic ic-sm i-trash" aria-hidden="true"></i><?= $b['approved_version'] ? 'Discard draft' : 'Delete' ?></button></form>
     <?php elseif ($b['status'] === 'approved' && (int) $b['current_version'] === (int) $b['approved_version']): ?>
       <details class="cm-pop"><summary class="sl-btn ghost"><i class="ic ic-sm i-edit" aria-hidden="true"></i>Request adjustment</summary>
         <form method="post" class="cm-pop-body"><?= $csrf ?><input type="hidden" name="op" value="adjust"><input type="hidden" name="id" value="<?= (int) $b['id'] ?>">
@@ -319,7 +317,7 @@ $pal = cm_palette();
   <?php elseif ($g === 'types'): $edit = $d['types'][$eid] ?? null; ?>
     <section class="sl-card cm-table"><div class="sl-tw"><table class="sl-table"><thead><tr><th scope="col">Budget type</th><th scope="col">Description</th><th scope="col">Status</th><th scope="col"></th></tr></thead><tbody>
       <?php foreach ($d['types'] as $id => $t): ?><tr><td data-l="Type"><b><?= h($t['name']) ?></b></td><td data-l="Description"><?= h($t['description']) ?></td><td data-l="Status"><?= (int) $t['active'] ? sl_pill('Active', 'delivered') : sl_pill('Off', 'plain') ?></td>
-        <td class="tr nw"><a class="sl-btn ghost sm" href="cost_management.php?view=settings&group=types&edit=<?= (int) $id ?>">Edit</a> <form class="inline" method="post" onsubmit="return confirm('Delete this type?')"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="<?= (int) $id ?>"><button class="sl-btn ghost sm" type="submit">Delete</button></form></td></tr><?php endforeach; ?>
+        <td class="tr nw"><a class="sl-btn ghost sm" href="cost_management.php?view=settings&group=types&edit=<?= (int) $id ?>">Edit</a> <form class="inline" method="post" data-sl-confirm="Delete this type?"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="<?= (int) $id ?>"><button class="sl-btn ghost sm" type="submit">Delete</button></form></td></tr><?php endforeach; ?>
       <?php if (!$d['types']): ?><tr><td colspan="4" class="sl-empty">No budget types yet.</td></tr><?php endif; ?>
     </tbody></table></div></section>
     <form class="sl-card cm-fcard" method="post"><?= $csrf ?><input type="hidden" name="op" value="save"><input type="hidden" name="id" value="<?= (int) ($edit['id'] ?? 0) ?>">
@@ -335,7 +333,7 @@ $pal = cm_palette();
       <?php foreach ($d['cats'] as $id => $c): ?><tr><td data-l="Category"><span style="padding-left:<?= (int) $c['depth'] * 18 ?>px"><?= (int) $c['depth'] ? '└ ' : '' ?><b><?= h($c['name']) ?></b></span></td><td data-l="Code"><?= h($c['code']) ?></td>
         <td data-l="Account"><?= $c['account_id'] && isset($d['accounts'][(int) $c['account_id']]) ? h($d['accounts'][(int) $c['account_id']]['code'] . ' ' . $d['accounts'][(int) $c['account_id']]['name']) : '<span class="mut">—</span>' ?></td>
         <td data-l="Status"><?= (int) $c['active'] ? sl_pill('Active', 'delivered') : sl_pill('Off', 'plain') ?></td>
-        <td class="tr nw"><a class="sl-btn ghost sm" href="cost_management.php?view=settings&group=categories&edit=<?= (int) $id ?>">Edit</a> <form class="inline" method="post" onsubmit="return confirm('Delete this category?')"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="<?= (int) $id ?>"><button class="sl-btn ghost sm" type="submit">Delete</button></form></td></tr><?php endforeach; ?>
+        <td class="tr nw"><a class="sl-btn ghost sm" href="cost_management.php?view=settings&group=categories&edit=<?= (int) $id ?>">Edit</a> <form class="inline" method="post" data-sl-confirm="Delete this category?"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="<?= (int) $id ?>"><button class="sl-btn ghost sm" type="submit">Delete</button></form></td></tr><?php endforeach; ?>
       <?php if (!$d['cats']): ?><tr><td colspan="5" class="sl-empty">No categories yet.</td></tr><?php endif; ?>
     </tbody></table></div></section>
     <form class="sl-card cm-fcard" method="post"><?= $csrf ?><input type="hidden" name="op" value="save"><input type="hidden" name="id" value="<?= (int) ($edit['id'] ?? 0) ?>">
@@ -356,7 +354,7 @@ $pal = cm_palette();
       <?php foreach ($d['steps'] as $st): ?><tr><td data-l="Order"><?= (int) $st['step_order'] ?></td><td data-l="Step"><b><?= h($st['name']) ?></b></td>
         <td data-l="Approver"><?= $st['approver_user_id'] ? h(cm_userName((int) $st['approver_user_id'])) : ($st['approver_role_id'] ? 'Role: ' . h($d['depts'][(int) $st['approver_role_id']] ?? '#' . (int) $st['approver_role_id']) : 'Any budget manager') ?></td>
         <td data-l="Status"><?= (int) $st['active'] ? sl_pill('Active', 'delivered') : sl_pill('Off', 'plain') ?></td>
-        <td class="tr nw"><a class="sl-btn ghost sm" href="cost_management.php?view=settings&group=approval&edit=<?= (int) $st['id'] ?>">Edit</a> <form class="inline" method="post" onsubmit="return confirm('Remove this step?')"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="<?= (int) $st['id'] ?>"><button class="sl-btn ghost sm" type="submit">Remove</button></form></td></tr><?php endforeach; ?>
+        <td class="tr nw"><a class="sl-btn ghost sm" href="cost_management.php?view=settings&group=approval&edit=<?= (int) $st['id'] ?>">Edit</a> <form class="inline" method="post" data-sl-confirm="Remove this step?"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="<?= (int) $st['id'] ?>"><button class="sl-btn ghost sm" type="submit">Remove</button></form></td></tr><?php endforeach; ?>
       <?php if (!$d['steps']): ?><tr><td colspan="5" class="sl-empty">No steps: any budget manager can approve.</td></tr><?php endif; ?>
       </tbody></table></div></section>
     <form class="sl-card cm-fcard" method="post"><?= $csrf ?><input type="hidden" name="op" value="save"><input type="hidden" name="id" value="<?= (int) ($edit['id'] ?? 0) ?>">
@@ -377,7 +375,7 @@ $pal = cm_palette();
     <section class="sl-card cm-table"><div class="cm-ch cm-pad"><h2 class="sl-ct">Currency rates</h2><span class="mut sm">1 unit of “from” = rate × “to”. The inverse is used when only the opposite pair exists.</span></div>
       <div class="sl-tw"><table class="sl-table"><thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col" class="num">Rate</th><th scope="col">Updated</th><th scope="col"></th></tr></thead><tbody>
       <?php foreach ($d['rates'] as $rt): ?><tr><td data-l="From"><b><?= h($rt['from_ccy']) ?></b></td><td data-l="To"><b><?= h($rt['to_ccy']) ?></b></td><td data-l="Rate" class="num"><?= h(rtrim(rtrim($rt['rate'], '0'), '.')) ?></td><td data-l="Updated"><?= h(sl_date($rt['updated_at'], 'j M Y H:i')) ?> · <?= h(cm_userName((int) $rt['updated_by'])) ?></td>
-        <td class="tr"><form class="inline" method="post" onsubmit="return confirm('Remove this rate?')"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="<?= (int) $rt['id'] ?>"><button class="sl-btn ghost sm" type="submit">Remove</button></form></td></tr><?php endforeach; ?>
+        <td class="tr"><form class="inline" method="post" data-sl-confirm="Remove this rate?"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="<?= (int) $rt['id'] ?>"><button class="sl-btn ghost sm" type="submit">Remove</button></form></td></tr><?php endforeach; ?>
       <?php if (!$d['rates']): ?><tr><td colspan="5" class="sl-empty">No rates yet. Budgets in <?= h($s['base_currency']) ?> need none.</td></tr><?php endif; ?>
       </tbody></table></div></section>
     <form class="sl-card cm-fcard" method="post"><?= $csrf ?><input type="hidden" name="op" value="save">
@@ -407,7 +405,7 @@ $pal = cm_palette();
       <div class="cm-fgrid"><label class="sl-field"><span class="sl-lab">Name <b class="req">*</b></span><input class="sl-in" name="name" maxlength="80" required value="<?= h($d['post']['name'] ?? $edit['name'] ?? '') ?>" placeholder="e.g. Watch"></label>
         <label class="sl-field"><span class="sl-lab">Usage % <b class="req">*</b></span><input class="sl-in" name="percent" inputmode="decimal" value="<?= h($d['post']['percent'] ?? (isset($edit['percent']) ? rtrim(rtrim($edit['percent'], '0'), '.') : '')) ?>" placeholder="75"><?= $fe('percent') ?></label></div>
       <?php $sel = array_map('intval', (array) ($d['post']['recipients'] ?? json_decode((string) ($edit['recipients'] ?? '[]'), true))); ?>
-      <fieldset class="cm-recip"><legend class="sl-lab">E-mail these people</legend><?php foreach ($d['staff'] as $u): ?><label><input type="checkbox" name="recipients[]" value="<?= (int) $u['id'] ?>" <?= in_array($u['id'], $sel, true) ? 'checked' : '' ?>> <?= h($u['name']) ?><?= $u['email'] === '' ? ' <span class="mut sm">(no e-mail)</span>' : '' ?></label><?php endforeach; ?><?php if (!$d['staff']): ?><span class="mut sm">No staff found.</span><?php endif; ?></fieldset>
+      <fieldset class="cm-recip"><legend class="sl-lab">Email these people</legend><?php foreach ($d['staff'] as $u): ?><label><input type="checkbox" name="recipients[]" value="<?= (int) $u['id'] ?>" <?= in_array($u['id'], $sel, true) ? 'checked' : '' ?>> <?= h($u['name']) ?><?= $u['email'] === '' ? ' <span class="mut sm">(no email)</span>' : '' ?></label><?php endforeach; ?><?php if (!$d['staff']): ?><span class="mut sm">No staff found.</span><?php endif; ?></fieldset>
       <?php if ($edit): ?><label class="cm-toggle"><input type="checkbox" name="active" value="1" <?= (int) $edit['active'] ? 'checked' : '' ?>><span>Active</span></label><?php endif; ?>
       <div class="row g8"><button class="sl-btn" type="submit">Save</button><?php if ($edit): ?><a class="sl-btn ghost" href="cost_management.php?view=settings&group=alerts">Cancel</a><?php endif; ?></div>
     </form>
@@ -460,7 +458,7 @@ $pal = cm_palette();
       var t = minor(total.value);
       if (!t) { total.focus(); total.setCustomValidity('Enter the total first'); total.reportValidity(); total.setCustomValidity(''); return; }
       var rows = Array.prototype.filter.call(body.querySelectorAll('[data-cm-line]'), function (tr) { return tr.querySelector('[data-cm-cat]').value; });
-      if (!rows.length) { alert('Choose a category on at least one line first.'); return; }
+      if (!rows.length) { SL.toast('Choose a category on at least one line first.', true); return; }
       var base = Math.floor(t / rows.length), rest = t - base * rows.length;
       rows.forEach(function (tr, i) { tr.querySelector('[data-cm-amt]').value = ((base + (i < rest ? 1 : 0)) / 100).toFixed(2); });
       recalc();
@@ -480,7 +478,7 @@ $pal = cm_palette();
       fetch('ajax/sl/cost_management_ai.php', {method: 'POST', body: fd, credentials: 'same-origin', headers: {'X-CSRF-Token': token}})
         .then(function (r) { return r.json(); })
         .then(function (j) { out.className = 'cm-ai-out' + (j.success ? '' : ' bad'); out.textContent = j.text || 'No answer.'; })
-        .catch(function () { out.className = 'cm-ai-out bad'; out.textContent = 'The AI assistant could not be reached.'; })
+        .catch(function () { out.className = 'cm-ai-out bad'; out.textContent = 'Mr. GEE could not be reached. Try again.'; })
         .finally(function () { if (btn) btn.disabled = false; });
     };
     if (go) go.addEventListener('click', function () { call('insights', '', go); });

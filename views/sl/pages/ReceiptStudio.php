@@ -14,7 +14,7 @@ $dis = $canEdit ? '' : ' disabled';
 $byBlock = [];
 foreach ($cat['fields'] as $k => [$label, $blk]) $byBlock[$blk][$k] = $label;
 ?>
-<div class="sl-head"><div><h1 class="sl-title" style="font-size:20px">Receipt Studio</h1><p class="sl-lede">Choose what the package receipt shows. Drag sections into order, switch off what you don't need, preview live.</p></div><div class="row g8 wrap"><a class="sl-btn ghost" href="<?= sl_route('LabelStudio') ?>"><i class="ic ic-sm i-tag" aria-hidden="true"></i>Label Studio</a><?php if ($l): ?><a class="sl-btn" href="<?= h('print_invoice_package.php?id=' . (int) $l['id'] . '&type=air') ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-print" aria-hidden="true"></i>Open receipt</a><?php endif; ?></div></div>
+<div class="sl-head"><div><h1 class="sl-title">Receipt Studio</h1><p class="sl-lede">Choose what the package receipt shows. Drag sections into order, switch off what you don't need, preview live.</p></div><div class="row g8 wrap"><a class="sl-btn ghost" href="<?= sl_route('LabelStudio') ?>"><i class="ic ic-sm i-tag" aria-hidden="true"></i>Label Studio</a><?php if ($l): ?><a class="sl-btn" href="<?= h('print_invoice_package.php?id=' . (int) $l['id'] . '&type=air') ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-print" aria-hidden="true"></i>Open receipt</a><?php endif; ?></div></div>
 <form method="get" class="row g8 wrap sm"><span class="mut">Preview with shipment:</span><span class="sl-search" style="max-width:260px"><i class="ic ic-sm i-search" aria-hidden="true"></i><input name="q" value="<?= h($d['q']) ?>" placeholder="Tracking number" aria-label="Shipment for the preview"></span><input type="hidden" name="as" value="<?= h($d['as']) ?>"><button class="sl-btn sm ghost" type="submit">Load</button><?php foreach ($d['recent'] as $r): ?><a class="sl-btn sm <?= $l && $r['id'] === $l['id'] ? '' : 'ghost' ?>" href="<?= h(sl_url(['id' => $r['id'], 'q' => null])) ?>"><?= h($r['track']) ?></a><?php endforeach; ?></form>
 <?php if (!$canEdit): ?><div class="sl-banner warn">You can preview receipts. Changing the receipt layout needs the Settings (view_tools) permission.</div><?php endif; ?>
 <?php if ($d['q'] !== '' && !$l): ?><div class="sl-banner warn">No shipment matches “<?= h($d['q']) ?>”. Showing a sample receipt.</div><?php endif; ?>
@@ -66,7 +66,7 @@ foreach ($cat['fields'] as $k => [$label, $blk]) $byBlock[$blk][$k] = $label;
       status.textContent = 'Saved · preview updated';
       document.querySelector('[data-rs-count]').textContent = list.querySelectorAll('[data-rs-show][aria-checked="true"]').length;
       frame.src = frame.src.replace(/&_=\d+/, '') + '&_=' + Date.now();
-    }).catch(function (e) { status.textContent = ''; SL.toast(e.message || 'Network error', true); });
+    }).catch(function (e) { status.textContent = ''; SL.toast(e.message || SL.netError, true); });
   }
   function later() { clearTimeout(timer); timer = setTimeout(save, 500); }
   list.addEventListener('lo:change', function () { save(); });
@@ -86,7 +86,7 @@ foreach ($cat['fields'] as $k => [$label, $blk]) $byBlock[$blk][$k] = $label;
     });
   });
   ['rs-title', 'rs-note'].forEach(function (id) { document.getElementById(id).addEventListener('input', later); });
-  document.getElementById('rs-reset').addEventListener('click', function () { if (confirm('Put every receipt section back to the default order and show them all?')) save(true); });
+  document.getElementById('rs-reset').addEventListener('click', function () { SL.ask('Put every receipt section back to the default order and show them all?', 'Put back', function () { save(true); }); });
 })();
 </script>
 <?php endif; ?>

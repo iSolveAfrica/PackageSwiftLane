@@ -46,7 +46,7 @@ if ($view === 'print' && isset($_GET['t'])) {
     $iid = ib_verifyToken((string) $_GET['t']);
     $inv = $iid > 0 && $iid === (int) ($_GET['id'] ?? 0) ? ib_invoice($iid) : null;
     if (!$inv) { header('Location: error403.php'); exit; }
-    ib_outputPrint($inv, ib_invoiceDoc($inv, null), false, '&t=' . rawurlencode((string) $_GET['t']), 0, 'Customer (e-mailed link)');
+    ib_outputPrint($inv, ib_invoiceDoc($inv, null), false, '&t=' . rawurlencode((string) $_GET['t']), 0, 'Customer (emailed link)');
 }
 
 sl_gate();
@@ -79,7 +79,7 @@ function ib_liveDoc(array $inv): array
 
 $error = '';
 $flash = ['saved' => 'Draft saved.', 'published' => 'Published. New invoices use this version; invoices already issued keep theirs.', 'cloned' => 'Template copied as a new draft.',
-    'deleted' => 'Template deleted.', 'built' => 'Invoice built.', 'emailed' => 'E-mail queued. It goes out with the next message run.'][$_GET['done'] ?? ''] ?? '';
+    'deleted' => 'Template deleted.', 'built' => 'Invoice built.', 'emailed' => 'Email queued. It goes out with the next message run.'][$_GET['done'] ?? ''] ?? '';
 
 // ---- live preview of unsaved settings (editor iframe) ------------------------------------------
 if ($view === 'render') {
@@ -134,7 +134,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 if (!$inv) throw new DomainException('Invoice not found.');
                 ib_guardOrder($inv);
                 $to = trim((string) ($_POST['to'] ?? ''));
-                if (!filter_var($to, FILTER_VALIDATE_EMAIL)) throw new DomainException('Enter a valid e-mail address.');
+                if (!filter_var($to, FILTER_VALIDATE_EMAIL)) throw new DomainException('Enter a valid email address.');
                 $doc = ib_invoiceDoc($inv, null);
                 $link = ib_siteUrl() . 'invoice_builder.php?view=print&id=' . (int) $inv['id'] . '&t=' . rawurlencode(ib_token((int) $inv['id']));
                 require_once 'helpers/comms.php';
@@ -144,7 +144,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $res = cdp_commQueueRaw($to, 'email', [], ['event' => 'invoice_builder', 'kind' => 'transactional', 'name' => $name,
                     'subject' => 'Invoice ' . $inv['invoice_no'] . ' from ' . $co,
                     'body' => 'Hello' . ($name !== '' ? ' ' . $name : '') . ",\n\nYour invoice " . $inv['invoice_no'] . ($amount !== '' ? ' for ' . $amount : '') . " is ready.\n\nView, print or save it as PDF here:\n" . $link . "\n\nThe link works for 30 days.\n\nThank you,\n" . $co]);
-                if (empty($res['queued'])) throw new DomainException('The e-mail was not queued: ' . (implode('; ', (array) ($res['skipped'] ?? [])) ?: 'messaging is not set up') . '.');
+                if (empty($res['queued'])) throw new DomainException('The email was not queued: ' . (implode('; ', (array) ($res['skipped'] ?? [])) ?: 'messaging is not set up') . '.');
                 ib_logDelivery((int) $inv['id'], 'emailed', $uid, $me, $to);
                 header('Location: invoice_builder.php?view=built&id=' . (int) $inv['id'] . '&done=emailed'); exit;
             }

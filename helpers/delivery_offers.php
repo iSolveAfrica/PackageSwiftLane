@@ -9,7 +9,7 @@
 require_once __DIR__ . '/delivery_service.php';
 
 const DL_OFFER_DAYS = 14;
-const DL_OFFER_CHANNELS = ['app' => 'In-app', 'whatsapp' => 'WhatsApp', 'email' => 'E-mail', 'sms' => 'SMS'];
+const DL_OFFER_CHANNELS = ['app' => 'In-app', 'whatsapp' => 'WhatsApp', 'email' => 'Email', 'sms' => 'SMS'];
 
 function dl_offerReady(): bool
 {

@@ -46,7 +46,7 @@ function sl_handoverLogData($user, $core): array
     $w = 'h.created_at BETWEEN :f AND :t';
     $b = [':f' => $from . ' 00:00:00', ':t' => $to . ' 23:59:59'];
     $ctx = cdp_getAgencyContext();
-    if (!empty($ctx['is_restricted']) && !empty($ctx['agency_id'])) $w .= ' AND h.agency = ' . (int) $ctx['agency_id'];
+    if (!empty($ctx['is_restricted'])) $w .= ' AND h.agency = ' . (int) ($ctx['agency_id'] ?: -1);
     $base = $w; $bBase = $b;          // period (+ agency) only: for the staff table and the staff picker
     if ($staff) { $w .= ' AND h.handed_by = :s'; $b[':s'] = $staff; }
     if ($method) { $w .= ' AND h.code_method = :m'; $b[':m'] = $method; }
@@ -88,7 +88,7 @@ function sl_handoverLogData($user, $core): array
     // per staff member: period + this week + this month + today
     $wk = date('Y-m-d', strtotime('monday this week')); $mo = date('Y-m-01'); $td = date('Y-m-d');
     $staffRows = [];
-    $agency = !empty($ctx['is_restricted']) && !empty($ctx['agency_id']) ? ' AND h.agency = ' . (int) $ctx['agency_id'] : '';
+    $agency = !empty($ctx['is_restricted']) ? ' AND h.agency = ' . (int) ($ctx['agency_id'] ?: -1) : '';
     $sw = $base . ($method ? ' AND h.code_method = :m' : '') . ($mode ? ' AND h.module = :md' : '');
     $sb = $bBase + ($method ? [':m' => $method] : []) + ($mode ? [':md' => $mode] : []);
     if (!$all) { $sw .= ' AND h.handed_by = :s'; $sb[':s'] = $me; }
@@ -136,7 +136,7 @@ function sl_handoverLogData($user, $core): array
     return $d + [
         'n' => $n, 'count' => $count, 'rows' => $rows, 'export' => $export, 'staffRows' => $staffRows, 'staffOpts' => $staffOpts,
         'kpi' => [
-            ['l' => 'Packages handed out', 'v' => sl_num($n), 's' => $trend === null ? $rangeL : ($trend >= 0 ? '▲ ' : '▼ ') . abs($trend) . '% vs previous ' . $days . ' day' . ($days === 1 ? '' : 's'), 'icon' => 'i-box'],
+            ['l' => 'Handed out', 'v' => sl_num($n), 's' => $trend === null ? $rangeL : ($trend >= 0 ? '▲ ' : '▼ ') . abs($trend) . '% vs previous ' . $days . ' day' . ($days === 1 ? '' : 's'), 'icon' => 'i-box'],
             ['l' => 'Customers served', 'v' => sl_num((int) ($k->cust ?? 0)), 's' => $n ? number_format($n / max(1, (int) $k->cust), 1) . ' packages each' : '—', 'icon' => 'i-users'],
             ['l' => 'Per day', 'v' => number_format($n / $days, 1), 's' => 'busiest ' . $busy[0] . ($busy[1] ? ' (' . $busy[1] . ')' : ''), 'icon' => 'i-calendar'],
             ['l' => 'Staff handing out', 'v' => sl_num((int) ($k->staff ?? 0)), 's' => 'peak hour ' . ($n ? sprintf('%02d:00', $peakH) : '—'), 'icon' => 'i-user'],

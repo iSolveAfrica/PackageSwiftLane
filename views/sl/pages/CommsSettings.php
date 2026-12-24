@@ -31,13 +31,13 @@ $secretPh = fn(bool $set) => $set ? '•••••••• saved - leave blan
 /** "Remove" next to a saved secret: clears it on the next save (clear_secrets). */
 $clearBtn = fn(string $name, bool $set) => $sec && $set ? '<button type="button" class="sl-btn ghost sm cs-clr" data-cs-clear="' . h($name) . '" aria-pressed="false">Remove saved</button>' : '';
 $sections = [
-    'cs-whatsapp' => ['WhatsApp', 'i-wa'], 'cs-sms' => ['SMS', 'i-sms'], 'cs-email' => ['E-mail', 'i-mail'], 'cs-rules' => ['Sending rules', 'i-bolt'],
+    'cs-whatsapp' => ['WhatsApp', 'i-wa'], 'cs-sms' => ['SMS', 'i-sms'], 'cs-email' => ['Email', 'i-mail'], 'cs-rules' => ['Sending rules', 'i-bolt'],
     'cs-consent' => ['Consent and opt-out', 'i-shield'], 'cs-king' => [$kg['name'] . ' (WhatsApp bot)', 'i-ai'], 'cs-costs' => ['Costs', 'i-dollar'], 'cs-test' => ['Test send', 'i-send'],
 ];
 $cur = $cost['currency'];
 $money = fn($v) => trim($cur . ' ' . number_format((float) $v, (float) $v > 0 && (float) $v < 0.1 ? 4 : 2));
 ?>
-<div class="sl-head"><div><h1 class="sl-title">Message settings</h1><p class="sl-lede">Providers, sending rules, consent, <?= h($kg['name']) ?>, costs and test sends for WhatsApp, SMS and e-mail - all in one place.</p></div>
+<div class="sl-head"><div><h1 class="sl-title">Message settings</h1><p class="sl-lede">Providers, sending rules, consent, <?= h($kg['name']) ?>, costs and test sends for WhatsApp, SMS and email - all in one place.</p></div>
 <div class="row g8 wrap"><a class="sl-btn ghost" href="<?= h($d['links']['automations']) ?>"><i class="ic ic-sm i-bolt" aria-hidden="true"></i>Automations</a><a class="sl-btn ghost" href="<?= h($d['links']['outbox']) ?>"><i class="ic ic-sm i-archive" aria-hidden="true"></i>Outbox</a></div></div>
 
 <?php if (!$d['ready']): ?><div class="sl-banner bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The message tables could not be created. The database user needs the CREATE privilege once.</span></div><?php endif; ?>
@@ -106,16 +106,16 @@ $money = fn($v) => trim($cur . ' ' . number_format((float) $v, (float) $v > 0 &&
 <label class="row g10 cs-sw"><?= $tg('sms_fallback', $sms['fallback'], 'Use the other provider when one fails', !$sec) ?><span>Use the other provider when one fails</span></label></div>
 </form>
 
-<!-- E-mail -->
+<!-- Email -->
 <form class="sl-card col g16 cs-sec" id="cs-email" data-sl-form action="<?= h($ajax) ?>" method="post" autocomplete="off">
 <input type="hidden" name="action" value="save_email"><input type="hidden" name="clear_secrets" value="">
-<div class="sl-ch" style="margin:0"><div><h2 class="sl-ct">E-mail</h2><span class="mut sm">The mail server and the one address every e-mail comes from.</span></div><?php if ($sec): ?><button class="sl-btn sm" type="submit">Save e-mail</button><?php else: ?><span class="sl-badge">Read-only</span><?php endif; ?></div>
+<div class="sl-ch" style="margin:0"><div><h2 class="sl-ct">Email</h2><span class="mut sm">The mail server and the one address every email comes from.</span></div><?php if ($sec): ?><button class="sl-btn sm" type="submit">Save email</button><?php else: ?><span class="sl-badge">Read-only</span><?php endif; ?></div>
 <div class="sl-field"><span class="sl-lab" id="cs-mailer-l">Send with</span><div class="sl-seg boxed" role="radiogroup" aria-labelledby="cs-mailer-l" data-cs-seg="mailer">
 <?php foreach (['SMTP' => 'SMTP server (recommended)', 'PHP' => 'PHP mail() on this server'] as $k => $l): ?><button type="button" role="radio" aria-checked="<?= $em['mailer'] === $k ? 'true' : 'false' ?>" class="<?= $em['mailer'] === $k ? 'on' : '' ?>" data-v="<?= h($k) ?>"<?= $ro ?>><?= h($l) ?></button><?php endforeach; ?>
 </div><input type="hidden" name="mailer" value="<?= h($em['mailer']) ?>"></div>
 <div class="grid cols2 cs-g"><label class="sl-field"><span class="sl-lab">From name</span><input class="sl-in" name="smtp_names" value="<?= h($em['from_name']) ?>" maxlength="120"<?= $ro ?>></label>
 <label class="sl-field"><span class="sl-lab">From address</span><input class="sl-in" name="email_address" type="email" value="<?= h($em['from']) ?>" placeholder="hello@yourcompany.com"<?= $ro ?>></label></div>
-<label class="row g10 sm cs-sw"><?= $tg('sync_site_email', $em['site_email'] === '' || strcasecmp($em['site_email'], $em['from']) === 0, 'Use this address everywhere', !$sec) ?><span class="col"><span>Use the same address as the company support e-mail</span><span class="mut sm">Some older screens send from the support e-mail<?= $em['site_email'] !== '' && strcasecmp($em['site_email'], $em['from']) !== 0 ? ' (now ' . h($em['site_email']) . ')' : '' ?>. One address avoids spam filters.</span></span></label>
+<label class="row g10 sm cs-sw"><?= $tg('sync_site_email', $em['site_email'] === '' || strcasecmp($em['site_email'], $em['from']) === 0, 'Use this address everywhere', !$sec) ?><span class="col"><span>Use the same address as the company support email</span><span class="mut sm">Some older screens send from the support email<?= $em['site_email'] !== '' && strcasecmp($em['site_email'], $em['from']) !== 0 ? ' (now ' . h($em['site_email']) . ')' : '' ?>. One address avoids spam filters.</span></span></label>
 <div class="col g12" data-cs-when="mailer=SMTP"<?= $em['mailer'] === 'SMTP' ? '' : ' hidden' ?>>
 <div class="grid cols2 cs-g"><label class="sl-field"><span class="sl-lab">SMTP host</span><input class="sl-in mono" name="smtp_host" value="<?= h($em['host']) ?>" placeholder="smtp.yourmail.com"<?= $ro ?>></label>
 <label class="sl-field"><span class="sl-lab">User name</span><input class="sl-in mono" name="smtp_user" value="<?= h($em['user']) ?>" autocomplete="off"<?= $ro ?>></label>
@@ -162,18 +162,18 @@ $money = fn($v) => trim($cur . ' ' . number_format((float) $v, (float) $v > 0 &&
 <div class="sl-ch" style="margin:0"><div><h2 class="sl-ct" id="cs-consent-h">Consent and opt-out</h2><span class="mut sm">Always on: a customer's choice beats every setting on this page.</span></div><a class="sl-btn ghost sm" href="<?= h($d['links']['customers']) ?>"><i class="ic ic-sm i-user" aria-hidden="true"></i>Change for a customer</a></div>
 <div class="cs-kpis">
 <div class="cs-k"><span class="mut sm">Opted out of everything</span><b><?= sl_num($co['optout']) ?></b></div>
-<div class="cs-k"><span class="mut sm">No WhatsApp / SMS / e-mail</span><b><?= sl_num($co['wa_off']) ?> / <?= sl_num($co['sms_off']) ?> / <?= sl_num($co['email_off']) ?></b></div>
-<div class="cs-k"><span class="mut sm">Said yes to offers (WhatsApp / SMS / e-mail)</span><b><?= sl_num($co['mkt']['whatsapp']) ?> / <?= sl_num($co['mkt']['sms']) ?> / <?= sl_num($co['mkt']['email']) ?></b></div>
+<div class="cs-k"><span class="mut sm">No WhatsApp / SMS / email</span><b><?= sl_num($co['wa_off']) ?> / <?= sl_num($co['sms_off']) ?> / <?= sl_num($co['email_off']) ?></b></div>
+<div class="cs-k"><span class="mut sm">Said yes to offers (WhatsApp / SMS / email)</span><b><?= sl_num($co['mkt']['whatsapp']) ?> / <?= sl_num($co['mkt']['sms']) ?> / <?= sl_num($co['mkt']['email']) ?></b></div>
 <div class="cs-k"><span class="mut sm">Newsletter unsubscribes</span><b><?= sl_num($co['unsub']) ?></b></div>
 </div>
 <div class="cs-kw"><div class="col g6"><b class="fw5 sm">Keywords customers can send by WhatsApp</b>
-<ul class="cs-kwl"><li><span class="cs-kwt">STOP</span><span class="cs-kwt">UNSUBSCRIBE</span><span class="cs-kwt">OPT OUT</span><span class="mut sm">stops WhatsApp messages and every offer (WhatsApp, SMS and e-mail); status SMS and e-mails still go</span></li>
+<ul class="cs-kwl"><li><span class="cs-kwt">STOP</span><span class="cs-kwt">UNSUBSCRIBE</span><span class="cs-kwt">OPT OUT</span><span class="mut sm">stops WhatsApp messages and every offer (WhatsApp, SMS and email); status SMS and emails still go</span></li>
 <li><span class="cs-kwt">START</span><span class="cs-kwt">SUBSCRIBE</span><span class="mut sm">turns messages back on</span></li>
 <li><span class="cs-kwt">AGENT</span><span class="cs-kwt">HUMAN</span><span class="mut sm">hands the chat from <?= h($kg['name']) ?> to a person in WhatsApp</span></li></ul></div>
 <ul class="cs-rl mut sm">
 <li>Transactional messages (statuses, codes, reminders) go unless the customer switched that channel off. A customer who wants nothing at all switches everything off in their preferences.</li>
 <li>Campaigns only reach customers who said yes to offers on that channel. Contacts saved from WhatsApp groups are reachable by campaigns; a STOP from them is honoured the same way.</li>
-<li>Every e-mail carries an unsubscribe link and every SMS campaign says "Reply STOP to opt out".</li>
+<li>Every email carries an unsubscribe link and every SMS campaign says "Reply STOP to opt out".</li>
 <li>Customers change their choices on <a href="<?= h($d['links']['prefs']) ?>">Notification preferences</a> (the only preferences the senders read).</li></ul></div>
 </section>
 
@@ -181,17 +181,17 @@ $money = fn($v) => trim($cur . ' ' . number_format((float) $v, (float) $v > 0 &&
 <form class="sl-card col g16 cs-sec" id="cs-king" data-sl-form action="<?= h($ajax) ?>" method="post">
 <input type="hidden" name="action" value="save_king">
 <div class="sl-ch" style="margin:0"><div><h2 class="sl-ct"><?= h($kg['name']) ?> on WhatsApp</h2><span class="mut sm"><?= h($kg['name']) ?> answers customers in WhatsApp first and hands over to a person when asked or unsure.</span></div><button class="sl-btn sm" type="submit">Save</button></div>
-<?php if (empty($kg['ai']['ok'])): ?><div class="sl-banner warn"><i class="ic ic-sm i-ai" aria-hidden="true"></i><span><?= h($kg['ai']['message'] ?: $kg['name'] . ' is not set up yet.') ?> <a href="<?= h($kg['ai']['setup_url'] ?: $d['links']['ai']) ?>">Open the AI centre</a>. Writing with <?= h($kg['name']) ?> on the message pages needs it too.</span></div><?php endif; ?>
+<?php if (empty($kg['ai']['ok'])): ?><div class="sl-banner warn"><i class="ic ic-sm i-ai" aria-hidden="true"></i><span><?= h($kg['ai']['message'] ?: $kg['name'] . ' is not set up yet.') ?> <a href="<?= h($kg['ai']['setup_url'] ?: $d['links']['ai']) ?>">Open the Mr. GEE centre</a>. Writing with <?= h($kg['name']) ?> on the message pages needs it too.</span></div><?php endif; ?>
 <label class="row g10 cs-sw"><?= $tg('bot_enabled', $kg['on'], $kg['name'] . ' answers WhatsApp') ?><span class="col"><span><?= h($kg['name']) ?> answers WhatsApp</span><span class="mut sm"><?= sl_num($kg['today']) ?> answers today.</span></span></label>
 <div class="grid cols3 cs-g"><label class="sl-field"><span class="sl-lab">Answers per day, at most</span><input class="sl-in" type="number" min="0" max="10000" name="bot_daily_cap" value="<?= (int) $kg['cap'] ?>"><span class="sl-hint">After that, chats wait for a person.</span></label></div>
-<label class="sl-field"><span class="sl-lab">Persona and instructions</span><textarea class="sl-in" name="bot_instructions" rows="5" maxlength="4000" placeholder="Friendly and short. Answer in the customer's language. Never promise a delivery date. Offer a person for complaints."><?= h($kg['instructions']) ?></textarea><span class="sl-hint">Added to what <?= h($kg['name']) ?> already knows about the customer and their parcels. The name is set in <a href="<?= h($kg['persona_url']) ?>">AI for customers</a>.</span></label>
+<label class="sl-field"><span class="sl-lab">Persona and instructions</span><textarea class="sl-in" name="bot_instructions" rows="5" maxlength="4000" placeholder="Friendly and short. Answer in the customer's language. Never promise a delivery date. Offer a person for complaints."><?= h($kg['instructions']) ?></textarea><span class="sl-hint">Added to what <?= h($kg['name']) ?> already knows about the customer and their parcels. The name is set in <a href="<?= h($kg['persona_url']) ?>">Mr. GEE for customers</a>.</span></label>
 </form>
 
 <!-- Costs -->
 <section class="sl-card col g16 cs-sec" id="cs-costs" aria-labelledby="cs-costs-h">
 <div class="sl-ch" style="margin:0"><div><h2 class="sl-ct" id="cs-costs-h">Costs</h2><span class="mut sm">Price per message, from Message costs. Used for the Outbox, campaign estimates and the Overview.</span></div><?php if ($cost['canView']): ?><a class="sl-btn ghost sm" href="<?= h($cost['url']) ?>"><i class="ic ic-sm i-dollar" aria-hidden="true"></i><?= $cost['canEdit'] ? 'Change prices' : 'See costs' ?></a><?php endif; ?></div>
 <div class="cs-kpis">
-<?php foreach (['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'E-mail'] as $ch => $l): $r = (float) ($cost['rates'][$ch] ?? 0); ?>
+<?php foreach (['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'Email'] as $ch => $l): $r = (float) ($cost['rates'][$ch] ?? 0); ?>
 <div class="cs-k"><span class="mut sm"><?= h($l) ?> per message<?= $ch === 'sms' && $cost['sms_parts'] ? ' part' : '' ?></span><b><?= $r > 0 ? h($money($r)) : '<span class="mut">not set</span>' ?></b><span class="mut sm">This month <?= h($money($cost['spent'][$ch] ?? 0)) ?></span></div>
 <?php endforeach; ?>
 <div class="cs-k"><span class="mut sm">Spent this month</span><b><?= h($money($cost['total'])) ?></b></div>
@@ -202,11 +202,11 @@ $money = fn($v) => trim($cur . ' ' . number_format((float) $v, (float) $v > 0 &&
 <form class="sl-card col g16 cs-sec" id="cs-test" data-cs-test action="<?= h($ajax) ?>" method="post">
 <div class="sl-ch" style="margin:0"><div><h2 class="sl-ct">Test send</h2><span class="mut sm">Sends one short message with the saved settings. It shows in the Outbox as a test.</span></div></div>
 <div class="sl-seg boxed" role="radiogroup" aria-label="Channel to test" data-cs-seg="test_channel">
-<?php foreach (['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'E-mail'] as $k => $l): ?><button type="button" role="radio" aria-checked="<?= $k === 'whatsapp' ? 'true' : 'false' ?>" class="<?= $k === 'whatsapp' ? 'on' : '' ?>" data-v="<?= $k ?>"><?= $l ?></button><?php endforeach; ?>
+<?php foreach (['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'Email'] as $k => $l): ?><button type="button" role="radio" aria-checked="<?= $k === 'whatsapp' ? 'true' : 'false' ?>" class="<?= $k === 'whatsapp' ? 'on' : '' ?>" data-v="<?= $k ?>"><?= $l ?></button><?php endforeach; ?>
 </div><input type="hidden" name="test_channel" value="whatsapp">
 <div class="grid cols3 cs-g">
 <label class="sl-field" data-cs-when="test_channel=whatsapp,sms"><span class="sl-lab">Phone number</span><input class="sl-in mono" name="test_phone" inputmode="tel" value="<?= h($d['me']['phone']) ?>" placeholder="+233 24 551 0921"></label>
-<label class="sl-field" data-cs-when="test_channel=email" hidden><span class="sl-lab">E-mail address</span><input class="sl-in" name="test_email" type="email" value="<?= h($d['me']['email']) ?>"></label>
+<label class="sl-field" data-cs-when="test_channel=email" hidden><span class="sl-lab">Email address</span><input class="sl-in" name="test_email" type="email" value="<?= h($d['me']['email']) ?>"></label>
 <label class="sl-field" data-cs-when="test_channel=sms" hidden><span class="sl-lab">Through</span><span class="sl-sel native"><select name="test_provider"><option value="">Default provider</option><?php foreach ($sms['providers'] as $k => $l): ?><option value="<?= h($k) ?>"><?= h($l) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
 </div>
 <div class="row g8 wrap"><button class="sl-btn" type="submit"><i class="ic ic-sm i-send" aria-hidden="true"></i>Send test</button><span class="sm" data-cs-out="test" role="status" aria-live="polite"></span></div>

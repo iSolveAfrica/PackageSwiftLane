@@ -49,8 +49,8 @@ function sl_navAgencyWhere(string $alias = 'a'): string
         return '';
     }
     $ctx = cdp_getAgencyContext();
-    if (!empty($ctx['is_restricted']) && !empty($ctx['agency_id'])) {
-        return " AND {$alias}.agency = " . (int) $ctx['agency_id'];
+    if (!empty($ctx['is_restricted'])) { // -1: no agency on file, so no rows
+        return " AND {$alias}.agency = " . (int) ($ctx['agency_id'] ?: -1);
     }
     return '';
 }
@@ -114,9 +114,9 @@ function sl_navStaff(): array
         ]],
         ['label' => 'Command Centers', 'items' => [
             ['id' => 'datacenter', 'label' => 'Data Center', 'icon' => 'globe', 'board' => 'DataCenter', 'perm' => ['main_dashboard_index', 'view_exec_dashboard', 'view_dashboard']],
-            ['id' => 'execdash', 'label' => 'Management Center', 'icon' => 'chart', 'board' => 'ExecDashboard', 'perm' => ['main_dashboard_index', 'view_exec_dashboard']],
+            ['id' => 'execdash', 'label' => 'Manage', 'icon' => 'chart', 'board' => 'ExecDashboard', 'perm' => ['main_dashboard_index', 'view_exec_dashboard']],
             ['id' => 'masterview', 'label' => 'Gerald Master View', 'icon' => 'gauge', 'board' => 'MasterView', 'perm' => 'ops:mgmt'],
-            ['id' => 'aicenter', 'label' => 'AI Automation Center', 'icon' => 'ai', 'board' => 'AiCenter', 'perm' => 'ai:manage'],
+            ['id' => 'aicenter', 'label' => 'Mr. GEE centre', 'icon' => 'ai', 'board' => 'AiCenter', 'perm' => 'ai:manage'],
             ['id' => 'pay', 'label' => 'Payment Gateways', 'icon' => 'card', 'board' => 'Payments', 'perm' => 'view_global_payments', 'finance' => true],
             ['id' => 'loyalty', 'label' => 'Loyalty & Referrals', 'icon' => 'star', 'board' => 'LoyaltyRewards', 'perm' => 'manage_loyalty'],
             ['id' => 'supporthub', 'label' => 'Customer Care', 'icon' => 'ticket', 'board' => 'SupportHub', 'perm' => 'cs:agent'],
@@ -146,7 +146,7 @@ function sl_navStaff(): array
             ['id' => 'cschan', 'label' => 'Support Settings', 'icon' => 'sliders', 'board' => 'CsChannels', 'perm' => 'cs:manage'],
             ['id' => 'csrules', 'label' => 'Ticket Rules', 'icon' => 'filter', 'board' => 'CsRules', 'perm' => 'cs:manage'],
             ['id' => 'csai', 'label' => 'Ask Mr. GEE', 'icon' => 'ai', 'board' => 'StaffAI', 'perm' => 'ai:use'],
-            ['id' => 'cssupai', 'label' => 'AI for Customers', 'icon' => 'spark', 'board' => 'CsAI', 'perm' => 'cs:manage'],
+            ['id' => 'cssupai', 'label' => 'Mr. GEE for customers', 'icon' => 'spark', 'board' => 'CsAI', 'perm' => 'cs:manage'],
         ]],
         // Team chat, notice board and file sharing sit below the work groups (Operations comes first).
         ['label' => 'Chat', 'items' => [
@@ -188,7 +188,7 @@ function sl_navStaff(): array
         ['label' => 'Finance & Accounting', 'finance' => true, 'items' => [
             ['id' => 'accounting', 'label' => 'Accounting', 'icon' => 'dollar', 'board' => 'Accounting', 'perm' => ['accounting_view', 'view_financial_overview']],
             ['id' => 'invoicebuilder', 'label' => 'Invoice Builder', 'icon' => 'receipt', 'board' => 'InvoiceBuilder', 'href' => 'invoice_builder.php?view=built', 'perm' => ['view_financial_overview', 'manage_finance_switch']],
-            ['id' => 'costmgmt', 'label' => 'Cost Management', 'icon' => 'chart', 'board' => 'CostManagement', 'href' => 'cost_management.php', 'perm' => ['accounting_view', 'accounting_budget']],
+            ['id' => 'costmgmt', 'label' => 'Costs', 'icon' => 'chart', 'board' => 'CostManagement', 'href' => 'cost_management.php', 'perm' => ['accounting_view', 'accounting_budget']],
             ['id' => 'billhub', 'label' => 'Billing & Finance', 'icon' => 'dollar', 'board' => 'BillingHub', 'perm' => ['financial_sheet', 'manage_finance_switch']],
             ['id' => 'trans', 'label' => 'Shipping transactions', 'icon' => 'activity', 'board' => 'Transactions', 'perm' => 'view_transactions'],
             ['id' => 'sendp', 'label' => 'Send Prices', 'icon' => 'send', 'board' => 'SendPrices', 'perm' => 'send_prices'],
@@ -301,7 +301,7 @@ function sl_navCustomer(): array
             ['id' => 'noticeboard', 'label' => 'Notice Board', 'icon' => 'bell', 'board' => 'NoticeBoard', 'perm' => null],
             ['id' => 'myfiles', 'label' => 'Shared files', 'icon' => 'folder', 'board' => 'FileSharing', 'href' => 'file_sharing.php?view=mine', 'perm' => null],
             ['id' => 'notif', 'label' => 'Notifications', 'icon' => 'bell', 'board' => 'MyNotifications', 'perm' => null,
-                'count' => fn() => sl_navCount("SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0", [':u' => $uid])],
+                'count' => fn() => sl_navCount("SELECT COUNT(*) FROM cdb_notifications_users JOIN cdb_notifications USING (notification_id) WHERE cdb_notifications_users.user_id = :u AND notification_read = 0", [':u' => $uid])],
             ['id' => 'rewards', 'label' => 'Rewards', 'icon' => 'star', 'board' => 'MyRewards', 'perm' => null, 'loyalty' => true],
             ['id' => 'notifset', 'label' => 'Notification settings', 'icon' => 'sliders', 'board' => 'CustomerNotifications', 'perm' => null],
         ]],

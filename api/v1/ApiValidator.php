@@ -80,7 +80,7 @@ class ApiValidator
                     $param    = null;
                 }
 
-                $error = self::applyRule($field, $value, $ruleName, $param);
+                $error = self::applyRule($field, $value, $ruleName, $param, in_array('string', $ruleParts, true));
                 if ($error !== null) {
                     $errors[$field] = $error;
                     break; // stop on first error per field
@@ -96,7 +96,7 @@ class ApiValidator
      *
      * @return string|null Error message or null if valid
      */
-    private static function applyRule(string $field, $value, string $rule, ?string $param): ?string
+    private static function applyRule(string $field, $value, string $rule, ?string $param, bool $isText = false): ?string
     {
         switch ($rule) {
             case 'string':
@@ -147,7 +147,8 @@ class ApiValidator
                     break;
                 }
                 $n = (float)$param;
-                if (is_numeric($value)) {
+                // An all-digit phone or password is text: its length counts, not its value.
+                if (!$isText && is_numeric($value)) {
                     if ((float)$value < $n) {
                         return "The {$field} must be at least {$param}.";
                     }
@@ -163,7 +164,7 @@ class ApiValidator
                     break;
                 }
                 $n = (float)$param;
-                if (is_numeric($value)) {
+                if (!$isText && is_numeric($value)) {
                     if ((float)$value > $n) {
                         return "The {$field} must not exceed {$param}.";
                     }

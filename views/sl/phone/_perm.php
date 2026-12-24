@@ -48,7 +48,7 @@ $review = function (string $who, string $warn) { ?>
 /** The panels: ready sets for a role, change one person, a new department. */
 $sheetStart = function () use ($d, $role, $count) {
     $o = '<div class="v2-shb"><p class="mx-note">This only sets the switches. You see every change before it is saved.</p></div>';
-    foreach ([['all', 'check', 'Everything', 'Every permission on'], ['view', 'eye', 'Look only', 'See lists and details, change nothing'], ['none', 'ban', 'Nothing', 'Every permission off']] as $x) $o .= sl_phoneSheetRow(['icon' => $x[1], 'label' => $x[2], 'sub' => $x[3], 'attrs' => 'data-pm-preset="' . $x[0] . '" data-sheet-close']);
+    foreach ([['all', 'check', 'All', 'Every permission on'], ['view', 'eye', 'Look only', 'See lists and details, change nothing'], ['none', 'ban', 'Nothing', 'Every permission off']] as $x) $o .= sl_phoneSheetRow(['icon' => $x[1], 'label' => $x[2], 'sub' => $x[3], 'attrs' => 'data-pm-preset="' . $x[0] . '" data-sheet-close']);
     foreach ($d['roles'] as $r) if ($r['id'] !== $role['id'] && !$r['wild']) $o .= sl_phoneSheetRow(['icon' => 'copy', 'label' => 'The same as ' . $r['name'], 'sub' => $count($r) . ' permissions', 'attrs' => 'data-pm-copy="' . h(implode(',', $r['allowed'])) . '" data-sheet-close']);
     sl_phoneSheet('pm-start', 'Start from a ready set', $o);
 };

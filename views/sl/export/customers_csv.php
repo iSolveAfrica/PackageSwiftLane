@@ -8,4 +8,5 @@ fputcsv($out, ['Name', 'Email', 'Locker', 'Phone', 'City', 'Parcels', 'Balance',
 foreach ($d['rows'] as $r) {
     fputcsv($out, [$r['name'], $r['mail'], $r['locker'], $r['phone'], $r['city'], $r['n'], $r['bal'], $r['st']]);
 }
+sl_exportLeftOut($out, $d['count'], count($d['rows']));
 fclose($out);

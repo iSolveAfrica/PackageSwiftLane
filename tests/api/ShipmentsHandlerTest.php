@@ -5,6 +5,7 @@
  * The formatter is a pure PHP function with no DB dependency, so it can be
  * tested without @group integration.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 use PHPUnit\Framework\TestCase;
 

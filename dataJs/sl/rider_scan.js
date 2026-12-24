@@ -50,7 +50,7 @@
         SL.toast(j.message || 'Not on your jobs', true);
         if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([80, 60, 80]);
       }
-    }).catch(function (err) { say('Could not check', err.message || 'Network error. Try again.'); SL.toast(err.message || 'Network error. Try again.', true); })
+    }).catch(function (err) { say('Could not check', err.message || SL.netError); SL.toast(err.message || SL.netError, true); })
       .finally(function () { busy = false; });
   }
   form.addEventListener('submit', function (e) { e.preventDefault(); check(input.value); });
@@ -61,7 +61,7 @@
     busy = true;
     SL.post(url, { op: 'unscan', parcel: parcel }).then(function (j) {
       if (j.success) { mark(parcel, false); SL.toast(j.message); } else SL.toast(j.message || 'Not changed', true);
-    }).catch(function (err) { SL.toast(err.message || 'Network error. Try again.', true); }).finally(function () { busy = false; });
+    }).catch(function (err) { SL.toast(err.message || SL.netError, true); }).finally(function () { busy = false; });
   });
   // Arriving from the home search box (?q=): check it straight away.
   if (input.value.trim() && !input.disabled) check(input.value);

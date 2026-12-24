@@ -36,6 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             unset($_SESSION['forgot_reset_token']);
             $otp->revokeAllTrustedDevices($userId);
+            if (function_exists('sc_credentialsChanged')) sc_credentialsChanged($userId, true);
             
             $message = 'Password updated successfully. You can now log in.';
         }

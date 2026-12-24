@@ -22,3 +22,5 @@
 .sl-mobile-shortcuts{display:none}
 @media(max-width:900px){.sl-nav-shortcut-row .sl-shortcut-pin{opacity:1}.sl-mobile-shortcuts{display:block;padding:8px 6px}.sl-mobile-shortcuts .sl-shortcuts-list{align-items:stretch}.sl-mobile-shortcuts .sl-shortcut{flex-direction:row;gap:10px;padding-right:26px}.sl-mobile-shortcuts .sl-shortcut>a{flex:none}.sl-mobile-shortcuts .sl-shortcut>span{font:500 15px var(--font)}.sl-mobile-shortcuts .sl-shortcut-remove{right:4px;top:12px}.sl-rail [data-sl-tip]::after{display:none}}
 @media(prefers-reduced-motion:reduce){.sl-rail [data-sl-tip]::after{transition:none}}
+/* Nothing pinned yet: the box only shows while a menu line is being dragged (class set in experience.js). */
+html:not(.sl-pinning) .sl-rail .sl-shortcuts:not(:has(.sl-shortcut)){display:none}

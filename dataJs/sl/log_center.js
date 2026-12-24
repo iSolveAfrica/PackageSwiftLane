@@ -304,11 +304,11 @@
     var mode = state.mode[src] || 'lql';
     var seg = el('div', { class: 'sl-seg boxed lc-mode' },
       el('button', { type: 'button', class: mode === 'lql' ? 'on' : '', 'data-m': 'lql' }, icon('i-terminal'), 'Query'),
-      C.ai ? el('button', { type: 'button', class: mode === 'ai' ? 'on' : '', 'data-m': 'ai' }, icon('i-spark'), 'Plain English') : null);
+      C.ai ? el('button', { type: 'button', class: mode === 'ai' ? 'on' : '', 'data-m': 'ai' }, icon('i-ai'), 'Plain English') : null);
     var ta = el('textarea', { class: 'lc-q mono', rows: '1', spellcheck: 'false', autocomplete: 'off', 'data-lc-q': '', 'aria-label': 'Query',
       placeholder: mode === 'ai' ? 'Describe what you want, e.g. failed sign-ins from new IP addresses this week' : 'e.g. outcome:failure | top 10 user   (press / to focus, Enter to run)' });
     ta.value = mode === 'ai' ? '' : (state.q[src] || '');
-    var run = el('button', { type: 'button', class: 'sl-btn', 'data-lc-run': '' }, icon(mode === 'ai' ? 'i-spark' : 'i-play'), mode === 'ai' ? 'Translate & run' : 'Run');
+    var run = el('button', { type: 'button', class: 'sl-btn', 'data-lc-run': '' }, icon(mode === 'ai' ? 'i-ai' : 'i-play'), mode === 'ai' ? 'Translate & run' : 'Run');
     var sug = el('div', { class: 'lc-sug', hidden: true, role: 'listbox' });
     bar.appendChild(seg);
     bar.appendChild(el('div', { class: 'lc-qwrap' }, ta, sug));
@@ -441,7 +441,7 @@
       render();
       setTimeout(function () {
         var m = body.querySelector('[data-lc-meta]');
-        if (m && j.explain) m.insertBefore(el('div', { class: 'lc-ai-note' }, icon('i-spark'), el('span', { text: j.explain })), m.firstChild);
+        if (m && j.explain) m.insertBefore(el('div', { class: 'lc-ai-note' }, icon('i-ai'), el('span', { text: j.explain })), m.firstChild);
       }, 400);
     });
   }
@@ -757,8 +757,9 @@
           if (s.shared) extra.push(el('span', { class: 'mut', text: ' · shared' }));
           if (s.mine) extra.push(el('span', { class: 'lc-chip-x', title: 'Delete', onclick: function (e) {
             e.stopPropagation();
-            if (!confirm('Delete the saved query "' + s.name + '"?')) return;
-            api('delete_query', { source: src, id: s.id }).then(function (r) { if (r.ok) loadLibrary(src, box); else toast(r.error, true); });
+            SL.ask('Delete the saved query "' + s.name + '"?', 'Delete').then(function (yes) { if (!yes) return;
+              api('delete_query', { source: src, id: s.id }).then(function (r) { if (r.ok) loadLibrary(src, box); else toast(r.error, true); });
+            });
           }, text: '×' }));
           box.appendChild(mk(s.name, s.q, 'saved', extra, s.id));
         });
@@ -853,7 +854,7 @@
         actions.appendChild(el('a', { class: 'sl-btn ghost sm', href: C.links.staffDay + (C.links.staffDay.indexOf('?') < 0 ? '?' : '&') + 'id=' + row.user_id + '&day=' + row.date }, icon('i-ext'), 'Day view'));
         actions.appendChild(el('button', { type: 'button', class: 'sl-btn ghost sm', onclick: function () { openPerson(row.user_id); } }, icon('i-user'), 'Profile'));
       }
-      if (C.ai && src !== 'staff') actions.appendChild(el('button', { type: 'button', class: 'sl-btn sm', onclick: function (e) { explain(src, id, e.currentTarget, aiOut); } }, icon('i-spark'), 'Explain with ' + C.king));
+      if (C.ai && src !== 'staff') actions.appendChild(el('button', { type: 'button', class: 'sl-btn sm', onclick: function (e) { explain(src, id, e.currentTarget, aiOut); } }, icon('i-ai'), 'Explain with ' + C.king));
       b.appendChild(actions);
       var aiOut = el('div', { class: 'lc-ai-out', hidden: true });
       b.appendChild(aiOut);
@@ -947,7 +948,7 @@
     var f = el('form', { class: 'lc-ask' },
       el('textarea', { class: 'sl-in', name: 'question', rows: '2', placeholder: hint, 'aria-label': 'Question' }),
       el('div', { class: 'col g6' },
-        el('button', { class: 'sl-btn', type: 'submit' }, icon('i-spark'), 'Ask'),
+        el('button', { class: 'sl-btn', type: 'submit' }, icon('i-ai'), 'Ask'),
         src !== 'all' ? el('button', { class: 'sl-btn ghost sm', type: 'button', 'data-analyze': '' }, icon('i-chart'), 'Analyse results') : null));
     var histBtn = el('button', { type: 'button', class: 'lc-link sm' }, icon('i-clock'), 'Earlier questions');
     cd.appendChild(cardHead(title, 'Plans queries, runs them with your access, and answers only from what the logs show. Follow-up questions keep the context.', el('div', { class: 'row g8' }, hist.length ? el('button', { type: 'button', class: 'lc-link sm', onclick: function () { state.chat[src] = []; render(); } }, 'New conversation') : null, histBtn)));
@@ -1135,7 +1136,7 @@
         el('button', { type: 'button', class: 'sl-btn ghost sm', onclick: function () { closeDrawer(); switchTab('activity', 'user_id:' + uid); } }, icon('i-clock'), 'Their activity'),
         el('button', { type: 'button', class: 'sl-btn ghost sm', onclick: function () { closeDrawer(); switchTab('staff', 'user_id:' + uid); } }, icon('i-calendar'), 'Their days'),
         el('a', { class: 'sl-btn ghost sm', href: C.links.staffDay + (C.links.staffDay.indexOf('?') < 0 ? '?' : '&') + 'id=' + uid }, icon('i-ext'), 'Day-by-day timeline'),
-        C.ai ? el('button', { type: 'button', class: 'sl-btn sm', onclick: function (e) { coach(j, e.currentTarget, coachOut); } }, icon('i-spark'), 'Coaching summary') : null);
+        C.ai ? el('button', { type: 'button', class: 'sl-btn sm', onclick: function (e) { coach(j, e.currentTarget, coachOut); } }, icon('i-ai'), 'Coaching summary') : null);
       b.appendChild(acts);
       var coachOut = el('div', { class: 'lc-ai-out', hidden: true });
       b.appendChild(coachOut);

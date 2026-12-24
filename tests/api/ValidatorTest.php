@@ -4,6 +4,7 @@
  *
  * These tests exercise all validation rules without touching the database.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 use PHPUnit\Framework\TestCase;
 

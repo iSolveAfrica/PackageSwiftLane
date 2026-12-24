@@ -8,14 +8,8 @@
  */
 $v = (string) ($d['view'] ?? 'me');
 $tm = fn($dt) => $dt ? date('H:i', strtotime($dt)) : '—';
-$pill = function (string $st): string { [$l, $c] = att_statusLabel($st); return sl_pill($l, $c); };
-$spark = function (array $vals, string $cls = ''): string {
-    $vals = array_slice(array_pad(array_values($vals), -12, 0), -12);
-    $max = max(1, ...array_merge([0], $vals));
-    $h = '<div class="mx-sp" aria-hidden="true">';
-    foreach ($vals as $x) $h .= '<i class="' . h($cls) . '" style="height:' . max(8, (int) round($x / $max * 100)) . '%"></i>';
-    return $h . '</div>';
-};
+$pill = function (string $st): string { [$l, $c] = $st === 'notin' ? ['Not in yet', 'plain'] : att_statusLabel($st); return sl_pill($l, $c); };
+$spark = fn(array $vals): string => sl_phoneSpark($vals);
 $kpi = fn(string $icon, string $label, string $value, string $note, string $tone = '', string $sp = '', string $href = '') =>
     '<' . ($href ? 'a' : 'div') . ' class="mx-kt"' . ($href ? ' href="' . h($href) . '"' : '') . '><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-' . h($icon) . '" aria-hidden="true"></i></span><small>' . h($label) . '</small></div><b>' . h($value) . '</b><em class="' . h($tone) . '">' . h($note) . '</em>' . $sp . '</' . ($href ? 'a' : 'div') . '>';
 $seg = function (string $on) use ($d): string {
@@ -41,7 +35,7 @@ $offices = array_values(array_filter(array_map(fn($b) => (string) ($b['name'] ??
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-hrm.css')) ?>">
 <?php if (empty($d['ready'])): ?>
 <?= sl_gTop('Attendance', '', $back, $moreRows) ?>
-<main class="mx-body"><div class="mx-ban bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The attendance tables could not be created. Run migrations/2026_12_03_attendance.sql (the database user needs the CREATE privilege).</span></div></main>
+<main class="mx-body"><div class="mx-ban bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h(sl_notSetUp()) ?></span></div></main>
 <?php return; endif; ?>
 <?php if ($d['flash']): ?><div class="mx-ban ok" role="status" style="margin:8px 16px 0"><i class="ic ic-sm i-check" aria-hidden="true"></i><span><?= h($d['flash']) ?></span></div><?php endif; ?>
 <?php /* ================================================================ M-HrCheckin */ if ($v === 'me'):
@@ -116,6 +110,8 @@ $offices = array_values(array_filter(array_map(fn($b) => (string) ($b['name'] ??
 <?php endif; ?>
 </main>
 <?php /* ================================================================ M-Attendance */ elseif ($v === 'today'):
+    // Absent is red only once the planned start has passed; nobody planned a start for a person without a shift.
+    if ($d['date'] === date('Y-m-d')) foreach ($d['staff'] as $i => $s) if (($s['day']['status'] ?? 'pending') === 'pending' || (($s['day']['status'] ?? '') === 'absent' && empty($s['shift_id']))) $d['staff'][$i]['day']['status'] = 'notin';
     $st = array_count_values(array_map(fn($s) => $s['day']['status'] ?? 'pending', $d['staff']));
     $late = count(array_filter($d['staff'], fn($s) => (int) ($s['day']['is_late'] ?? 0)));
     $in = ($st['present'] ?? 0) + ($st['working'] ?? 0) + ($st['out'] ?? 0) + ($st['half_day'] ?? 0) + ($st['incomplete'] ?? 0) + ($st['extra'] ?? 0);
@@ -127,7 +123,7 @@ $offices = array_values(array_filter(array_map(fn($b) => (string) ($b['name'] ??
     $hrs = range(5, 20); $hourly = array_map(fn($x) => (int) ($d['hourly'][$x] ?? 0), $hrs); $hmax = max(1, ...array_merge([0], $hourly));
     $filter = (string) ($_GET['show'] ?? 'all');
     $tagsOf = function (array $s): array { $dy = $s['day'] ?? ['status' => 'pending']; $t = [$dy['status']]; if ((int) ($dy['is_late'] ?? 0)) $t[] = 'late'; if (in_array($dy['status'], ['present', 'working', 'out', 'half_day', 'incomplete', 'extra'], true)) $t[] = 'in'; return $t; };
-    $counts = ['in' => $in, 'late' => $late, 'absent' => (int) ($st['absent'] ?? 0), 'leave' => (int) ($st['leave'] ?? 0), 'incomplete' => (int) ($st['incomplete'] ?? 0)];
+    $counts = ['in' => $in, 'late' => $late, 'notin' => (int) ($st['notin'] ?? 0), 'absent' => (int) ($st['absent'] ?? 0), 'leave' => (int) ($st['leave'] ?? 0), 'incomplete' => (int) ($st['incomplete'] ?? 0)];
     $isToday = $d['date'] === date('Y-m-d');
 ?>
 <?= sl_gTop('Attendance', sl_date($d['date'], 'D j M') . ($offices ? ' · ' . implode(', ', array_slice($offices, 0, 3)) : ''), $back, $moreRows) ?>
@@ -136,7 +132,7 @@ $offices = array_values(array_filter(array_map(fn($b) => (string) ($b['name'] ??
 <?= $kpi('users', 'Checked in', $in . ' / ' . $due, $due ? round(100 * $in / $due) . '% of staff due today' : 'no one due today', '', $spark($hourly)) ?>
 <?= $kpi('clock', 'At work now', (string) ($st['working'] ?? 0), 'not yet out', ($st['working'] ?? 0) ? 'up' : '') ?>
 <?= $kpi('alert', 'Late', (string) $late, 'after ' . date('H:i', strtotime($startAt) + $grace * 60), $late ? 'warn' : '', '', 'attendance.php?view=daily&status=late&from=' . $d['date'] . '&to=' . $d['date']) ?>
-<?= $kpi('x', 'Absent', (string) ($st['absent'] ?? 0), 'no check-in', ($st['absent'] ?? 0) ? 'down' : '') ?>
+<?= $kpi('x', 'Absent', (string) ($st['absent'] ?? 0), !empty($st['notin']) ? $st['notin'] . ' not in yet' : 'no check-in', ($st['absent'] ?? 0) ? 'down' : '') ?>
 <?= $kpi('calendar', 'On leave', (string) ($st['leave'] ?? 0), 'approved') ?>
 <?= $kpi('activity', 'Avg arrival', $avgIn, count($firsts) . ' check-in' . (count($firsts) === 1 ? '' : 's')) ?>
 </section>
@@ -145,13 +141,13 @@ $offices = array_values(array_filter(array_map(fn($b) => (string) ($b['name'] ??
 <?php $ah = array_filter($hrs, fn($hh) => $hh >= 6 && $hh <= 19); echo sl_phoneSquareRow('Arrivals by hour', array_intersect_key($hourly, $ah), array_map(fn($x) => sprintf('%02d', $x), $ah), ['xl' => array_map(fn($x) => sprintf('%02d:00', $x), $ah), 'last' => false, 'nc' => true, 'note' => 'Today', 'c' => 2]); ?></section>
 <?= sl_gSec('Workforce', $due . ' due today') ?>
 <div class="mx-chips nc-chips">
-<?php foreach (['all' => 'All', 'in' => 'In', 'late' => 'Late', 'absent' => 'Absent', 'leave' => 'Leave', 'incomplete' => 'No check-out'] as $k => $l): ?>
+<?php foreach (['all' => 'All', 'in' => 'In', 'late' => 'Late', 'notin' => 'Not in yet', 'absent' => 'Absent', 'leave' => 'Leave', 'incomplete' => 'No check-out'] as $k => $l): ?>
 <a class="<?= $k === $filter ? 'on' : '' ?>" href="<?= h(sl_url(['show' => $k === 'all' ? null : $k])) ?>"><?= h($l) ?><?= $k !== 'all' && $counts[$k] ? ' ' . $counts[$k] : '' ?></a>
 <?php endforeach; ?>
 </div>
 <?php $shown = array_values(array_filter($d['staff'], fn($s) => $filter === 'all' || in_array($filter, $tagsOf($s), true))); if ($shown): ?>
 <div class="nc-ppl">
-<?php foreach ($shown as $si => $s): if ($si === 20 && count($shown) > 24): ?></div><details class="g-more"><summary>Show <?= count($shown) - 20 ?> more</summary><div class="nc-ppl"><?php endif; $dy = $s['day'] ?? ['status' => 'pending']; $live = $dy['status'] === 'working' && !empty($dy['first_in']) && $isToday; ?>
+<?php foreach ($shown as $si => $s): if ($si === 20 && count($shown) > 24): ?></div><details class="g-more"><summary>Show <?= count($shown) - 20 ?> more</summary><div class="nc-ppl"><?php endif; $dy = $s['day'] ?? ['status' => 'notin']; $live = $dy['status'] === 'working' && !empty($dy['first_in']) && $isToday; ?>
 <a class="nc-pp" href="<?= h(sl_route('StaffProfile')) ?>?user=<?= (int) $s['id'] ?>">
 <div class="nc-pph"><span class="mx-ava"><?= h(sl_initials((string) $s['name'])) ?></span><span class="mx-rm"><b><?= h($s['name']) ?></b><small><?= h($s['role'] ?: 'Staff') ?></small></span></div>
 <div class="nc-ppp"><?= (int) ($dy['is_late'] ?? 0) && $dy['status'] === 'working' ? sl_pill('At work', 'pending') : $pill($dy['status']) ?><?php if ((int) ($dy['is_late'] ?? 0)): ?><span class="nc-tag">Late <?= (int) $dy['late_min'] ?>m</span><?php endif; ?><?php if ((int) ($dy['is_early'] ?? 0)): ?><span class="nc-tag">Left <?= (int) $dy['early_min'] ?>m early</span><?php endif; ?></div>

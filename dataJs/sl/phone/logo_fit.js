@@ -78,7 +78,7 @@
     }).then(function (j) {
       if (!j || !j.success) throw new Error((j && j.message) || 'The logo was not saved.');
       dirty = false; SL.toast(j.message || 'Logo saved'); setTimeout(function () { location.href = 'carrier_logo_settings.php'; }, 600);
-    }).catch(function (e) { b.disabled = false; SL.toast(/fetch|network/i.test(e.message) ? 'No connection. The logo was not saved.' : e.message, true); });
+    }).catch(function (e) { b.disabled = false; SL.toast(e.message || SL.netError, true); });
   });
   document.addEventListener('click', function (e) {
     if (!e.target.closest('[data-lf-remove]')) return;
@@ -86,7 +86,7 @@
       SL.ask('Remove this logo? ' + root.getAttribute('data-name') + ' shows the standard logo or its name again. The picture is deleted.', 'Remove logo', function () {
         SL.post('ajax/sl/carrier_logo_ajax.php', { op: 'remove', id: root.getAttribute('data-id') }).then(function (j) {
           SL.toast(j.message || (j.success ? 'Logo removed' : 'Not removed'), !j.success); if (j.success) { dirty = false; setTimeout(function () { location.href = 'carrier_logo_settings.php'; }, 600); }
-        }).catch(function () { SL.toast('No connection. Nothing was removed.', true); });
+        }).catch(function (e) { SL.toast((e && e.message) || SL.netError, true); });
       });
     }, 350);
   });

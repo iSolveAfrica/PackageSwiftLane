@@ -1,7 +1,7 @@
 <?php
 /**
  * File Sharing: a company file manager (folders, files, immutable versions) with share links
- * (public / e-mail / customer / staff), passwords, expiry, download limits, revocation and a
+ * (public / email / customer / staff), passwords, expiry, download limits, revocation and a
  * download log. Controllers: file_sharing.php (staff + client "Shared with me"), share.php (public).
  *
  * Rules: a share is valid only when it is active, not expired, under its download limit, meant
@@ -16,7 +16,7 @@
 // Pure functions
 // ===========================================================================
 
-const FS_TYPES = ['public' => 'Public link', 'email' => 'E-mail', 'customer' => 'Customer', 'staff' => 'Staff'];
+const FS_TYPES = ['public' => 'Public link', 'email' => 'Email', 'customer' => 'Customer', 'staff' => 'Staff'];
 const FS_OUTCOMES = ['ok' => 'Downloaded', 'denied_expired' => 'Denied · expired', 'denied_revoked' => 'Denied · revoked',
     'denied_limit' => 'Denied · limit reached', 'denied_password' => 'Denied · wrong password', 'denied_access' => 'Denied · not the recipient'];
 
@@ -57,7 +57,7 @@ function fs_shareDecision(array $s, int $now, array $ctx = []): string
     return 'ok';
 }
 
-/** Is the person asking the share's recipient? Public and e-mail links work for whoever holds them. */
+/** Is the person asking the share's recipient? Public and email links work for whoever holds them. */
 function fs_recipientOk(array $s, ?int $uid, bool $isClient): bool
 {
     $t = (string) ($s['type'] ?? 'public');
@@ -623,7 +623,7 @@ function fs_shareInput(array $in, array $file, bool $isNew): array
         $rec = null;
         if ($type === 'email') {
             $rec = strtolower(trim((string) ($in['recipient_email'] ?? '')));
-            if (!filter_var($rec, FILTER_VALIDATE_EMAIL)) throw new DomainException('Enter the e-mail address to share with.');
+            if (!filter_var($rec, FILTER_VALIDATE_EMAIL)) throw new DomainException('Enter the email address to share with.');
         } elseif ($type === 'customer') {
             $rec = (int) ($in['recipient_customer'] ?? 0);
             if (!$rec || !fs_one('SELECT id FROM cdb_users WHERE id=? AND userlevel=1 AND active=1', [$rec])) throw new DomainException('Choose the customer to share with.');
@@ -717,7 +717,7 @@ function fs_deleteShare(int $id): void
     fs_audit('share_delete', 'share', $id, '');
 }
 
-/** E-mail the link (never the password). $to null = the share's own recipient. */
+/** Email the link (never the password). $to null = the share's own recipient. */
 function fs_emailShare(int $id, ?string $to): bool
 {
     $s = fs_share($id);
@@ -744,7 +744,7 @@ function fs_emailShare(int $id, ?string $to): bool
         fs_audit('share_email', 'share', $id, $to);
         return !empty($r['queued']);
     } catch (Throwable $e) {
-        error_log('File share e-mail failed: ' . $e->getMessage());
+        error_log('File share email failed: ' . $e->getMessage());
         return false;
     }
 }
@@ -831,8 +831,12 @@ function fs_stream(array $v, string $name): void
 // Lists (sharing, downloads, reports)
 // ===========================================================================
 
-const FS_STATUS_SQL = "CASE WHEN s.status='revoked' OR s.deleted=1 THEN 'revoked' WHEN s.status='expired' OR (s.expires_at IS NOT NULL AND s.expires_at <= NOW()) THEN 'expired'
+/** A link's state now, for table alias s. */
+function fs_statusSql(): string
+{
+    return "CASE WHEN s.status='revoked' OR s.deleted=1 THEN 'revoked' WHEN s.status='expired' OR (s.expires_at IS NOT NULL AND s.expires_at <= " . Conexion::appNow() . ") THEN 'expired'
     WHEN s.download_limit IS NOT NULL AND s.downloads >= s.download_limit THEN 'used' ELSE 'active' END";
+}
 
 function fs_date($v): string
 {
@@ -863,7 +867,7 @@ function fs_shareRows(array $f): array
     if ($f['from']) { $w .= ' AND s.created_at >= ?'; $a[] = $f['from'] . ' 00:00:00'; }
     if ($f['to']) { $w .= ' AND s.created_at <= ?'; $a[] = $f['to'] . ' 23:59:59'; }
     if ($f['hash']) { $w .= ' AND s.hash LIKE ?'; $a[] = $f['hash'] . '%'; }
-    $st = FS_STATUS_SQL;
+    $st = fs_statusSql();
     if ($f['status']) { $w .= " AND ($st)=?"; $a[] = $f['status']; }
     return fs_q("SELECT s.*, ($st) eff, f.name file_name, CONCAT(u.fname,' ',u.lname) sharer,
         CASE WHEN s.type IN ('customer','staff') THEN (SELECT CONCAT(r.fname,' ',r.lname) FROM cdb_users r WHERE r.id=s.recipient) ELSE s.recipient END recipient_name

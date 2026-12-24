@@ -45,7 +45,7 @@ if (!function_exists('sl_tbMap')) {
                 $isSea = $f->mode === 'sea';
                 // the schedule may count in kg; weights are shown in the unit of the settings
                 $lb = stripos((string) ($core->weight_p ?? 'lbs'), 'lb') === 0 && strtolower((string) $f->capacity_unit) === 'kg';
-                $unit = $lb ? (string) ($core->weight_p ?? 'lbs') : $f->capacity_unit;
+                $unit = $lb ? 'lb' : $f->capacity_unit;
                 if ($lb) $f->capacity_booked = round((float) $f->capacity_booked * 2.20462262);
                 $booked = (float) $f->capacity_booked > 0 ? rtrim(rtrim(number_format((float) $f->capacity_booked, 1), '0'), '.') . ' ' . $unit . ' booked' : '';
                 $out[] = ['id' => 's' . (int) $f->id, 'name' => $f->voyage_no, 'mode' => $isSea ? 'sea' : 'air', 'from' => (string) $f->origin, 'to' => (string) $f->destination, 'pct' => $pct, 'late' => $late || $past,

@@ -368,7 +368,7 @@ if (!function_exists('cdp_aiModules')) {
                     'group_by' => ['type' => 'string', 'enum' => ['status', 'day', 'month', 'branch', 'driver', 'customer', 'shipping_mode', 'payment', 'none']],
                     'status'   => ['type' => 'string', 'description' => 'Only this status (name like "In Transit" or numeric id). Optional.'],
                     'payment'  => ['type' => 'string', 'enum' => ['', 'paid', 'unpaid', 'verify']],
-                    'customer' => ['type' => 'string', 'description' => 'Customer name, e-mail, phone or locker. Optional.'],
+                    'customer' => ['type' => 'string', 'description' => 'Customer name, email, phone or locker. Optional.'],
                 ] + $dateProps,
                 'required' => ['module', 'group_by'],
                 'additionalProperties' => false,
@@ -383,7 +383,7 @@ if (!function_exists('cdp_aiModules')) {
                     'module'    => ['type' => 'string', 'enum' => $moduleEnum],
                     'status'    => ['type' => 'string', 'description' => 'Status name or id. Optional.'],
                     'search'    => ['type' => 'string', 'description' => 'Part of a tracking number. Optional.'],
-                    'customer'  => ['type' => 'string', 'description' => 'Customer name, e-mail, phone or locker. Optional.'],
+                    'customer'  => ['type' => 'string', 'description' => 'Customer name, email, phone or locker. Optional.'],
                     'payment'   => ['type' => 'string', 'enum' => ['', 'paid', 'unpaid', 'verify']],
                     'open_only' => ['type' => 'boolean', 'description' => 'Only records that are not delivered / picked up / cancelled.'],
                     'sort'      => ['type' => 'string', 'enum' => ['newest', 'oldest', 'highest_value']],
@@ -456,7 +456,7 @@ if (!function_exists('cdp_aiModules')) {
         if ($ctx['scope']['type'] === 'all' && $ctx['user']->cdp_hasPermission('view_client_list')) {
             $tools[] = [
                 'name' => 'find_customer',
-                'description' => 'Find customers by name, e-mail, phone or locker number and see how many shipments and packages each has and what they owe.',
+                'description' => 'Find customers by name, email, phone or locker number and see how many shipments and packages each has and what they owe.',
                 'parameters' => [
                     'type' => 'object',
                     'properties' => ['query' => ['type' => 'string']],
@@ -527,7 +527,7 @@ if (!function_exists('cdp_aiModules')) {
                     'type' => 'object',
                     'properties' => [
                         'view'   => ['type' => 'string', 'enum' => ['online_now', 'today', 'person', 'top_pages'], 'description' => 'online_now: people on the platform now; today: visit figures for today; person: one person\'s recent visits and actions; top_pages: most used pages in the last 7 days.'],
-                        'person' => ['type' => 'string', 'description' => 'Name, username or e-mail of the person (for view=person).'],
+                        'person' => ['type' => 'string', 'description' => 'Name, username or email of the person (for view=person).'],
                         'role'   => ['type' => 'string', 'enum' => ['customer', 'staff', 'rider', 'visitor', 'all'], 'description' => 'Limit to one kind of user. Optional.'],
                     ],
                     'required' => ['view'],

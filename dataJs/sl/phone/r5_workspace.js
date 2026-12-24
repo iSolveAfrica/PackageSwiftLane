@@ -31,7 +31,7 @@
 
   var RULES = {
     'cw-account': { company: [190, ''] },
-    'cw-cform': { first_name: [100, 'Enter the first name'], last_name: [100, 'Enter the last name'], email: [190, 'Enter the e-mail address'], phone: [30, ''], position: [100, ''] },
+    'cw-cform': { first_name: [100, 'Enter the first name'], last_name: [100, 'Enter the last name'], email: [190, 'Enter the email address'], phone: [30, ''], position: [100, ''] },
     'cw-pform': { label: [80, 'Enter a label, for example Home'] },
     'cw-nform': { request_id: [20, 'Choose a destination'], label: [80, 'Enter a label, for example Home'] },
     'cw-gform': { name: [80, 'Enter the group name'] },
@@ -45,7 +45,7 @@
       if (e.type === 'file') { if (!e.files.length) bad.push(fail(e, r[n][1])); else if (e.files[0].size > 524288) bad.push(fail(e, 'This file is larger than 512 KB. Choose a smaller one.')); return; }
       if (!v) { if (r[n][1]) bad.push(fail(e, r[n][1])); }
       else if (bytes(e.value) > r[n][0]) bad.push(fail(e, 'Too long. Shorten this.'));
-      else if (n === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) bad.push(fail(e, 'Enter a valid e-mail address, like name@example.com'));
+      else if (n === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) bad.push(fail(e, 'Enter a valid email address, like name@example.com'));
       else if (n === 'phone' && !/^\+?[0-9 ()-]{7,30}$/.test(v)) bad.push(fail(e, 'Enter a valid phone number, like +233 20 000 0000'));
       else if (n === 'confirmation' && v !== 'IMPORT') bad.push(fail(e, 'Type IMPORT in capital letters'));
     });
@@ -62,7 +62,7 @@
     for (var i = 0; i < map.length; i++) {
       var m = map[i][0].exec(msg); if (!m) continue;
       var e = field(f, map[i][1] || m[1]); if (!e || e.type === 'hidden') continue;
-      return fail(e, /already exists/.test(msg) && fid(f) === 'cw-cform' ? 'This customer already has a contact with that e-mail.' : msg);
+      return fail(e, /already exists/.test(msg) && fid(f) === 'cw-cform' ? 'This customer already has a contact with that email.' : msg);
     }
     return null;
   }

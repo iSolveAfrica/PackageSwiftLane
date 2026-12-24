@@ -228,6 +228,46 @@ function att_audit(int $actor, string $action, string $entity, $id, array $detai
     att_q('INSERT INTO cdb_att_audit(actor,action,entity,entity_id,detail,created_at) VALUES(?,?,?,?,?,NOW())', [$actor ?: null, $action, $entity, (string) $id, json_encode($detail, JSON_UNESCAPED_UNICODE)]);
 }
 
+/**
+ * Is $ip in a device's list of addresses ("41.66.10.5, 41.66.10.0/24")? An empty list allows every address.
+ * Works for IPv4 and IPv6; an entry without /n is one address.
+ */
+function att_ipAllowed(string $ip, ?string $list): bool
+{
+    $list = preg_split('/[\s,;]+/', (string) $list, -1, PREG_SPLIT_NO_EMPTY);
+    if (!$list) return true;
+    $bin = @inet_pton($ip);
+    if ($bin === false) return false;
+    foreach ($list as $e) {
+        [$net, $bits] = explode('/', $e, 2) + [1 => null];
+        $n = @inet_pton($net);
+        if ($n === false || strlen($n) !== strlen($bin)) continue;
+        $bits = $bits === null ? strlen($n) * 8 : (int) $bits;
+        $whole = intdiv($bits, 8);
+        if (strncmp($bin, $n, $whole) !== 0) continue;
+        $rest = $bits % 8;
+        if ($rest === 0 || (ord($bin[$whole]) >> (8 - $rest)) === (ord($n[$whole]) >> (8 - $rest))) return true;
+    }
+    return false;
+}
+
+/** The cleaned list for saving, or an exception that says which entry is wrong. */
+function att_ipListClean(string $list): string
+{
+    $out = [];
+    foreach (preg_split('/[\s,;]+/', $list, -1, PREG_SPLIT_NO_EMPTY) as $e) {
+        [$net, $bits] = explode('/', $e, 2) + [1 => null];
+        $n = @inet_pton($net);
+        if ($n === false || ($bits !== null && (!ctype_digit($bits) || (int) $bits < 8 || (int) $bits > strlen($n) * 8))) {
+            throw new DomainException('"' . $e . '" is not an address. Write one like 41.66.10.5, or a network like 41.66.10.0/24.');
+        }
+        $out[] = $e;
+    }
+    $s = implode(', ', array_unique($out));
+    if (strlen($s) > 255) throw new DomainException('That is too many addresses. Use a network like 41.66.10.0/24 instead.');
+    return $s;
+}
+
 /** 'view' (reports, everyone's attendance) or 'manage' (devices, mapping, shifts, corrections). */
 function att_can($user, string $what = 'view'): bool
 {
@@ -242,7 +282,7 @@ function att_staff(): array
 {
     require_once __DIR__ . '/internal_chat.php';
     $roles = ic_roleIds() ?: [0];
-    $rows = att_rows("SELECT u.id, u.fname, u.lname, u.avatar, u.userlevel, r.role_name role, m.pin, a.shift_id
+    $rows = att_rows("SELECT u.id, u.fname, u.lname, u.avatar, u.userlevel, IF(r.is_driver = 1, 'Rider', r.role_name) role, m.pin, a.shift_id
         FROM cdb_users u LEFT JOIN cdb_user_roles r ON r.role_id=u.userlevel LEFT JOIN cdb_att_staff_map m ON m.user_id=u.id LEFT JOIN cdb_att_shift_assign a ON a.user_id=u.id
         WHERE u.active=1 AND u.userlevel IN (" . implode(',', array_map('intval', $roles)) . ") ORDER BY u.fname, u.lname");
     foreach ($rows as &$r) {
@@ -275,16 +315,22 @@ function att_onLeave(string $date): array
 }
 
 /** Recompute and store the daily record of one person for one date. */
-function att_recomputeDay(int $userId, string $date, ?array $shifts = null, ?array $leave = null): array
+function att_recomputeDay(int $userId, string $date, ?array $shifts = null, ?array $leave = null, ?array $bulk = null): array
 {
     $shifts = $shifts ?? att_shifts();
-    $sid = (int) att_val('SELECT shift_id FROM cdb_att_shift_assign WHERE user_id=?', [$userId]);
+    $sid = $bulk ? (int) ($bulk['shift'][$userId] ?? 0) : (int) att_val('SELECT shift_id FROM cdb_att_shift_assign WHERE user_id=?', [$userId]);
     $shift = $shifts[$sid] ?? att_defaultShift($shifts);
     [$wf, $wt] = att_window($shift, $date);
-    $p = att_rows('SELECT punched_at, source FROM cdb_att_punches WHERE user_id=? AND voided=0 AND punched_at BETWEEN ? AND ? ORDER BY punched_at', [$userId, $wf, $wt]);
+    $p = $bulk ? array_values(array_filter($bulk['punches'][$userId] ?? [], fn($x) => $x['punched_at'] >= $wf && $x['punched_at'] <= $wt))
+        : att_rows('SELECT punched_at, source FROM cdb_att_punches WHERE user_id=? AND voided=0 AND punched_at BETWEEN ? AND ? ORDER BY punched_at', [$userId, $wf, $wt]);
     $leave = $leave ?? att_onLeave($date);
     $c = att_consolidate(array_column($p, 'punched_at'), $shift, $date, isset($leave[$userId]), null, (int) att_setting('min_gap_min', '2'));
     $sources = implode(',', array_values(array_unique(array_column($p, 'source'))));
+    // opening the page must not rewrite rows that say the same already
+    $now = ['shift_id' => $shift['id'] ?? null, 'sources' => $sources] + array_intersect_key($c, array_flip(['first_in', 'last_out', 'punches', 'worked_min', 'expected_min', 'late_min', 'early_min', 'variance_min', 'status', 'is_late', 'is_early']));
+    $was = $bulk['daily'][$userId][$date] ?? null;
+    $text = fn($v) => is_bool($v) ? (string) (int) $v : ($v === null ? null : (string) $v);
+    if ($was && !array_filter(array_keys($now), fn($k) => $text($now[$k]) !== $text($was[$k]))) return $c + ['shift' => $shift['name'] ?? '', 'sources' => $sources];
     att_q('INSERT INTO cdb_att_daily(user_id,work_date,shift_id,first_in,last_out,punches,worked_min,expected_min,late_min,early_min,variance_min,status,is_late,is_early,sources,computed_at)
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW()) ON DUPLICATE KEY UPDATE shift_id=VALUES(shift_id),first_in=VALUES(first_in),last_out=VALUES(last_out),punches=VALUES(punches),worked_min=VALUES(worked_min),
         expected_min=VALUES(expected_min),late_min=VALUES(late_min),early_min=VALUES(early_min),variance_min=VALUES(variance_min),status=VALUES(status),is_late=VALUES(is_late),is_early=VALUES(is_early),sources=VALUES(sources),computed_at=NOW()',
@@ -300,10 +346,16 @@ function att_recomputeRange(string $from, string $to, ?array $userIds = null): i
     $n = 0;
     $d = new DateTimeImmutable($from);
     $end = new DateTimeImmutable(min($to, date('Y-m-d')));
+    if (!$ids) return 0;
+    // shifts, punches and saved days of everybody in three queries instead of three per person and day
+    $in = implode(',', array_map('intval', $ids));
+    $bulk = ['shift' => array_column(att_rows("SELECT user_id, shift_id FROM cdb_att_shift_assign WHERE user_id IN ($in)"), 'shift_id', 'user_id'), 'punches' => [], 'daily' => []];
+    foreach (att_rows("SELECT user_id, punched_at, source FROM cdb_att_punches WHERE user_id IN ($in) AND voided=0 AND punched_at BETWEEN ? AND ? ORDER BY punched_at", [$d->modify('-2 days')->format('Y-m-d 00:00:00'), $end->modify('+2 days')->format('Y-m-d 23:59:59')]) as $x) $bulk['punches'][(int) $x['user_id']][] = $x;
+    foreach (att_rows("SELECT * FROM cdb_att_daily WHERE user_id IN ($in) AND work_date BETWEEN ? AND ?", [$d->format('Y-m-d'), $end->format('Y-m-d')]) as $x) $bulk['daily'][(int) $x['user_id']][$x['work_date']] = $x;
     for ($i = 0; $d <= $end && $i < 93; $d = $d->modify('+1 day'), $i++) {
         $date = $d->format('Y-m-d');
         $leave = att_onLeave($date);
-        foreach ($ids as $uid) { att_recomputeDay((int) $uid, $date, $shifts, $leave); $n++; }
+        foreach ($ids as $uid) { att_recomputeDay((int) $uid, $date, $shifts, $leave, $bulk); $n++; }
     }
     return $n;
 }

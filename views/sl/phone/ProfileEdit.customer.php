@@ -1,6 +1,6 @@
 <?php
 /**
- * M-CDetails "Details and addresses": the customer's own name, e-mail, gender, delivery notes, photo and
+ * M-CDetails "Details and addresses": the customer's own name, email, gender, delivery notes, photo and
  * addresses (customers_profile_edit.php?edit=1, sl_profileEditData()). Password, WhatsApp number and the ID card
  * are on "Security and ID" (account_security.php, views/sl/phone/AccountSecurity.customer.php).
  * Writes go to the same legacy endpoints and field names as views/sl/pages/ProfileEdit.php:
@@ -63,7 +63,7 @@ $pct = (int) ($d['items'] ?? 0) > 0 ? (int) round((int) $d['done'] / (int) $d['i
 <input type="hidden" name="id" value="<?= $id ?>">
 <section class="mx-card mx-form">
 <div class="mx-two"><label class="mx-f"><small>First name</small><input class="mx-in mx-inp" name="fname" value="<?= h($r->fname) ?>" autocomplete="given-name" required></label><label class="mx-f"><small>Last name</small><input class="mx-in mx-inp" name="lname" value="<?= h($r->lname) ?>" autocomplete="family-name" required></label></div>
-<label class="mx-f"><small>E-mail</small><input class="mx-in mx-inp" name="email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="email" value="<?= h($r->email) ?>" required></label>
+<label class="mx-f"><small>Email</small><input class="mx-in mx-inp" name="email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="email" value="<?= h($r->email) ?>" required></label>
 <div class="mx-f"><small>Gender</small><input type="hidden" name="gender" id="pe-gender" value="<?= h(in_array((string) ($r->gender ?? ''), ['Female', 'Male'], true) ? $r->gender : '') ?>"><div class="mx-fseg" role="radiogroup" aria-label="Gender" id="pe-gseg"><?php foreach (['Female' => 'Female', 'Male' => 'Male', '' => 'Prefer not to say'] as $gv => $gl): $on = (string) ($r->gender ?? '') === $gv || ($gv === '' && !in_array((string) ($r->gender ?? ''), ['Female', 'Male'], true)); ?><button type="button" role="radio" aria-checked="<?= $on ? 'true' : 'false' ?>" class="<?= $on ? 'on' : '' ?>" data-g="<?= h($gv) ?>"><?= h($gl) ?></button><?php endforeach; ?></div></div>
 <label class="mx-f"><small>Notes for delivery</small><textarea class="mx-in mx-inp pc-ta" name="notes" rows="2" placeholder="Gate colour, a landmark, when to call"><?= h(trim((string) ($r->notes ?? ''))) ?></textarea><small class="mx-fh">Riders see this on every delivery</small></label>
 </section>

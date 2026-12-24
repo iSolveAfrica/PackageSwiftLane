@@ -4,6 +4,7 @@
  * dataJs/sl/phone/charts.js makes them answer to touch. Two forms: a day grid (type "grid", a year of days) and a hundred
  * squares split by share (type "parts"). A chart with 'half' takes half the width of a phone.
  */
+require_once CDP_ROOT . '/helpers/sl_device.php';
 if (!function_exists('sl_phoneChartDeck')) {
     function sl_phoneChartDeck(array $charts, string $title = 'How it is going'): string
     {
@@ -23,6 +24,42 @@ if (!function_exists('sl_phoneChartDeck')) {
     function sl_phoneChartCss(): string
     {
         return '<link rel="stylesheet" href="' . h(cdp_asset('assets/swiftlane/pwa/phone-charts.css')) . '">';
+    }
+
+    /** The stylesheet once on a page, for helpers that print a single chart. */
+    function sl_phoneChartCssOnce(): string
+    {
+        static $css = false;
+        [$out, $css] = [$css ? '' : sl_phoneChartCss(), true];
+        return $out;
+    }
+
+    /** Charts of squares anywhere, computer pages included: colours, stylesheet and script come with them, the last two once. */
+    function sl_phoneSquareBox(string $html): string
+    {
+        static $js = false;
+        $GLOBALS['slPhoneSquares'] = true; // views/sl/phone/_end.php loads the script there
+        $script = $js || sl_isPhone() ? '' : '<script src="' . h(cdp_asset('dataJs/sl/phone/charts.js')) . '" defer></script>';
+        $js = true;
+        return sl_phoneChartCssOnce() . '<div class="pc">' . $html . '</div>' . $script;
+    }
+
+    /** Number of the chart colour (0-5) for a colour of the computer pages, e.g. 'var(--ch-5)'. */
+    function sl_phoneTone(string $css): int
+    {
+        return preg_match('/--ch-([1-6])/', $css, $m) ? [1 => 3, 2 => 2, 3 => 1, 4 => 4, 5 => 5, 6 => 0][(int) $m[1]] : 0;
+    }
+
+    /** The same for a row of figures: gold in place of red, which is kept for problems. */
+    function sl_phoneRowTone(string $css): int
+    {
+        return [5 => 1][$t = sl_phoneTone($css)] ?? $t;
+    }
+
+    /** Attributes of one square: a chart colour 0-5, or a colour in CSS when the page prints its own names beside it. */
+    function sl_phoneSquareColour($k): string
+    {
+        return is_string($k) ? ' style="--c:' . h($k) . '"' : ' class="c' . (int) $k . '"';
     }
 
     /**
@@ -60,6 +97,7 @@ if (!function_exists('sl_phoneChartDeck')) {
 
     /**
      * A hundred squares split by share, each part with its own row: $c['rows'] = [[label, colour 0-5, number, address or '', words instead of the number]], $c['total'] (or $c['say'], words), $c['unit'].
+     * 'bare' => true leaves out the rows, for a page that prints its own; a colour may then be CSS.
      */
     function sl_phoneSquares(array $c): string
     {
@@ -75,20 +113,20 @@ if (!function_exists('sl_phoneChartDeck')) {
         while ($sum > 0 && array_sum($n) > 100) $n[array_search(max($n), $n)]--;
         $sq = $rows = '';
         foreach ($c['rows'] as $i => [$l, $k, $v, $u]) {
-            $sq .= str_repeat('<i class="c' . (int) $k . '" data-q="' . $i . '"></i>', $n[$i]);
-            $in = '<i class="c' . (int) $k . '"></i><span>' . h($l) . '</span><b>' . h($c['rows'][$i][4] ?? (($c['pre'] ?? '') . sl_num($v))) . '</b><small>' . ($sum > 0 ? round($v / $sum * 100) : 0) . '%</small>';
+            $sq .= str_repeat('<i' . sl_phoneSquareColour($k) . ' data-q="' . $i . '"></i>', $n[$i]);
+            $in = '<i' . sl_phoneSquareColour($k) . '></i><span>' . h($l) . '</span><b>' . h($c['rows'][$i][4] ?? (($c['pre'] ?? '') . sl_num($v))) . '</b><small>' . ($sum > 0 ? round($v / $sum * 100) : 0) . '%</small>';
             $rows .= $u !== '' ? '<a data-qr="' . $i . '" href="' . h($u) . '">' . $in . '</a>' : '<div data-qr="' . $i . '">' . $in . '</div>';
         }
-        return '<div class="sqs" data-sq><div class="agn" aria-live="polite"><b data-sq-n>' . h($c['say'] ?? (($c['pre'] ?? '') . sl_num($c['total']))) . '</b><span><strong data-sq-t>' . h($c['unit'] ?? 'open shipments') . '</strong></span></div>' . ($sq !== '' ? '<div class="sq" aria-hidden="true">' . $sq . '</div>' : '') . '<div class="pc-rows">' . $rows . '</div></div>';
+        return '<div class="sqs" data-sq><div class="agn" aria-live="polite"><b data-sq-n>' . h($c['say'] ?? (($c['pre'] ?? '') . sl_num($c['total']))) . '</b><span><strong data-sq-t>' . h($c['unit'] ?? 'open shipments') . '</strong></span></div>' . ($sq !== '' ? '<div class="sq' . (!empty($c['bare']) ? ' s10' : '') . '" aria-hidden="true">' . $sq . '</div>' : '') . '<div class="pc-rows"' . (!empty($c['bare']) ? ' hidden' : '') . '>' . $rows . '</div></div>';
     }
 
-    /** Things compared as rows of squares: [[label, number, address or '', colour 1-5, text instead of the number]]. The longest has twenty squares. */
-    function sl_phoneSquareRows(array $rows): string
+    /** Things compared as rows of squares: [[label, number, address or '', colour 1-5, text instead of the number]]. The longest has twenty squares; with $top, that figure has. */
+    function sl_phoneSquareRows(array $rows, float $top = 0): string
     {
-        $top = max(1, ...array_map(fn($r) => (float) $r[1], $rows ?: [[0, 1]]));
+        if ($top <= 0) $top = max(0.01, ...array_map(fn($r) => (float) $r[1], $rows ?: [[0, 1]]));
         $o = '';
         foreach ($rows as $r) {
-            $n = $r[1] > 0 ? max(1, (int) round($r[1] / $top * 20)) : 0;
+            $n = $r[1] > 0 ? min(20, max(1, (int) round($r[1] / $top * 20))) : 0;
             $in = '<div><b>' . h($r[0]) . '</b><strong>' . h($r[4] ?? sl_num($r[1])) . '</strong></div><div class="sqr c' . (int) ($r[3] ?? 1) . '" aria-hidden="true">' . str_repeat('<i class="f"></i>', $n) . str_repeat('<i></i>', 20 - $n) . '</div>';
             $o .= ($r[2] ?? '') !== '' ? '<a href="' . h($r[2]) . '">' . $in . '</a>' : '<div>' . $in . '</div>';
         }
@@ -108,14 +146,13 @@ if (!function_exists('sl_phoneChartDeck')) {
      * $c: 'x' => [names of the periods], 'series' => [[name, colour 1-5, figures]], 'pre' => 'GH₵', 'title' => for screen readers, 'note' => 'This year',
      * 'own' => true to shade each row by itself (figures of different kinds), 'avg' => true for figures that must not be added up,
      * 'xl' => long names for the reading, 'suf' => ' ms', 'last' => true reads the latest period until one is tapped, a null figure is 'no data', 'hide' => true shows shades only, 'tone' => ['k-r', …] a colour for each period, 'nc' => true when one column does not follow from the one before,
+     * 'cell' => words inside the squares of one series, 'tips' => the whole reading of each period, 'href' => address a tap on a period opens, 'now' => the period with the ring, read until one is tapped,
      * 'month' => '2026-12' draws every series as a calendar page instead; its figures are then the days of that month so far.
      */
     function sl_phoneSquareTable(array $c): string
     {
         $GLOBALS['slPhoneSquares'] = true; // _end.php loads the script
-        static $css = false;
-        $link = $css ? '' : sl_phoneChartCss();
-        $css = true;
+        $link = sl_phoneChartCssOnce();
         $n = count($c['x'] ?? []);
         $series = array_values(array_filter($c['series'], fn($s) => $s[2]));
         if (!$series) return '';
@@ -127,7 +164,7 @@ if (!function_exists('sl_phoneChartDeck')) {
         $short = function (float $v): string { $a = abs($v); if ($v < 0) $v = $a; return $a >= 1e6 ? rtrim(rtrim(number_format($v / 1e6, 1), '0'), '.') . 'M' : ($a >= 1e4 ? round($v / 1e3) . 'k' : ($a >= 1e3 ? rtrim(rtrim(number_format($v / 1e3, 1), '0'), '.') . 'k' : (string) round($v, $a < 10 ? 1 : 0))); };
         $x = $month !== '' ? array_map(fn($d) => date('j F', strtotime($month . '-' . sprintf('%02d', $d))), range(1, $n)) : array_values($c['x']);
         $hide = !empty($c['hide']);
-        $data = $hide ? ['x' => $x, 'hide' => true, 's' => []] : ['x' => array_values($c['xl'] ?? $x), 'pre' => $c['pre'] ?? '', 'suf' => $c['suf'] ?? '', 'last' => !empty($c['last']), 'nc' => !empty($c['nc']), 'say' => isset($c['say']) ? array_values($c['say']) : null, 'avg' => !empty($c['avg']), 'note' => $c['note'] ?? '', 's' => array_map(fn($s) => array_map('floatval', array_values($s[2])), $series)];
+        $data = $hide ? ['x' => $x, 'hide' => true, 's' => []] : ['x' => array_values($c['xl'] ?? $x), 'pre' => $c['pre'] ?? '', 'suf' => $c['suf'] ?? '', 'last' => !empty($c['last']), 'nc' => !empty($c['nc']), 'now' => $c['at'] ?? $c['now'] ?? null, 'tips' => isset($c['tips']) ? array_values($c['tips']) : null, 'href' => isset($c['href']) ? array_values($c['href']) : null, 'say' => isset($c['say']) ? array_values($c['say']) : null, 'avg' => !empty($c['avg']), 'note' => $c['note'] ?? '', 's' => array_map(fn($s) => array_map('floatval', array_values($s[2])), $series)];
         $small = !sl_isTablet() && $n > 8 && $n < 14 && count($series) === 1; // a phone is too narrow for one row
         $wrap = $month === '' && ($n > 13 || $small); // many periods: rows of squares with the name of the period inside
         $cols = $small ? ($n % 5 === 0 ? 5 : 6) : ($n % 12 === 0 ? 12 : ($n % 7 === 0 ? 7 : 10));
@@ -147,7 +184,7 @@ if (!function_exists('sl_phoneChartDeck')) {
                 for ($i = 0; $i < $n; $i++) {
                     if ($i >= count($v)) { $body .= '<i class="fu">' . ($wrap ? '<em>' . h((string) $x[$i]) . '</em>' : '') . '</i>'; continue; } // not here yet
                     $z = (float) ($v[$i] ?? 0);
-                    $body .= '<i class="' . ($z < 0 ? 'k-r' : ($c['tone'][$i] ?? $k)) . ' a' . sl_phoneShade(abs($z), $lo, $hi) . '" data-i="' . $i . '" style="--i:' . $i . '">' . ($hide ? '' : '<em>' . h($wrap ? (string) $x[$i] : (array_key_exists($i, $v) && $v[$i] === null ? '–' : ($z < 0 ? '−' : '') . $short($z))) . '</em>') . '</i>';
+                    $body .= '<i class="' . ($z < 0 ? 'k-r' : ($c['tone'][$i] ?? $k)) . ' a' . sl_phoneShade(abs($z), $lo, $hi) . (($c['now'] ?? null) === $i ? ' td' : '') . '" data-i="' . $i . '" style="--i:' . $i . '">' . ($hide ? '' : '<em>' . h(isset($c['cell'][$i]) ? (string) $c['cell'][$i] : ($wrap ? (string) $x[$i] : (array_key_exists($i, $v) && $v[$i] === null ? '–' : ($z < 0 ? '−' : '') . $short($z)))) . '</em>') . '</i>';
                 }
                 if ($wrap && count($series) > 1) $body .= '</div></div>';
             }
@@ -161,6 +198,31 @@ if (!function_exists('sl_phoneChartDeck')) {
             $body = '<div class="mtg ' . ($n <= 8 ? 'q8' : ($n <= 13 && !$small ? 'q12' : ($wrap ? 'wr' : 'q30'))) . ($small ? ' big' : '') . ($n < 4 ? ' few' : '') . (count($series) > 1 ? '' : ' one') . '" style="--n:' . $n . ';--w:' . $cols . ';--ch:' . (count($series) > 3 ? 40 : (count($series) > 1 ? 52 : 60)) . 'px" ' . $act . '>' . $body . '</div>';
         }
         return $link . '<div class="mt" data-mt="' . h(json_encode($data, JSON_UNESCAPED_UNICODE)) . '"><div class="mth" aria-live="polite">' . $key . '<small data-mt-d></small></div>' . $body . '</div>';
+    }
+
+    /**
+     * A week of money, Monday to Sunday: the amount in the square, its day below, a ring on today, a dashed square for a day to come. '' in a week without money.
+     * $days: seven rows ['day' => 'Thu', 'date' => 'Thu 24 Dec', 'txt' => '$5', 'sum' => 5.0, 'n' => trips, 'cls' => 'now' | 'fut' | 'sel', 'href' => address (optional)], as ro_week()['days'].
+     */
+    function sl_phoneWeekSquares(array $days, string $title = 'Earned by day'): string
+    {
+        $days = array_map(fn($r) => $r + ['day' => $r['l'] ?? substr((string) ($r['date'] ?? ''), 0, 3), 'date' => $r['day'] ?? $r['l'] ?? '', 'txt' => $r['v'] ?? ''], array_values($days)); // the week of the earnings page says l and v
+        $num = fn($t) => (float) preg_replace('/[^0-9.]/', '', (string) $t);
+        $is = fn($r, $c) => in_array($c, explode(' ', (string) ($r['cls'] ?? '')), true);
+        $v = $cell = $tips = [];
+        $now = null;
+        foreach ($days as $i => $r) {
+            if ($is($r, 'fut')) break;
+            $v[] = (float) ($r['sum'] ?? $num($r['txt'] ?? ''));
+            $cell[] = mb_strlen((string) ($r['txt'] ?? '')) <= 5 ? (string) $r['txt'] : (end($v) >= 1000 ? round(end($v) / 1000, 1) . 'k' : (string) round(end($v)));
+            $trips = (int) ($r['n'] ?? 0);
+            $tips[] = $r['date'] . ' · ' . ($trips || end($v) > 0 ? $r['txt'] . ' · ' . $trips . ($trips === 1 ? ' trip' : ' trips') : 'no trips');
+            if ($is($r, 'now')) $now = $i;
+        }
+        foreach ($days as $i => $r) if ($is($r, 'sel')) $at = $i;
+        if (array_sum($v) <= 0) return '';
+        return sl_phoneSquareBox(sl_phoneSquareTable(['x' => array_column($days, 'day'), 'xl' => array_column($days, 'date'), 'series' => [[$title, 1, $v]], 'title' => $title, 'cell' => $cell, 'tips' => $tips, 'now' => $now, 'at' => $at ?? null, 'nc' => true, 'note' => '',
+            'href' => array_filter(array_column($days, 'href')) ? array_column($days, 'href') : null]));
     }
 
     /** One row of squares: figures and the names of their periods. $o as in sl_phoneSquareTable(), 'c' => colour 1-5. */

@@ -27,8 +27,8 @@ if (($_GET['ai'] ?? '') === '1') {
     $in = $_POST;
     $r = sl_forensicsAi($in);
     if (function_exists('cdp_activityLog')) {
-        cdp_activityLog(['module' => 'reports', 'verb' => 'other', 'action' => 'forensics.ai', 'label' => 'Forensics · AI summary',
-            'summary' => 'Asked the forensics AI about ' . ($in['scope'] ?? 'period'), 'entity_type' => 'forensics', 'entity_id' => (string) ($in['id'] ?? $in['uid'] ?? $in['cid'] ?? ''),
+        cdp_activityLog(['module' => 'reports', 'verb' => 'other', 'action' => 'forensics.ai', 'label' => 'Forensics · Mr. GEE summary',
+            'summary' => 'Asked Mr. GEE about ' . ($in['scope'] ?? 'period'), 'entity_type' => 'forensics', 'entity_id' => (string) ($in['id'] ?? $in['uid'] ?? $in['cid'] ?? ''),
             'meta' => ['scope' => $in['scope'] ?? '', 'q' => mb_substr((string) ($in['q'] ?? ''), 0, 200), 'source' => $r['source'] ?? '']]);
     }
     sl_json($r);

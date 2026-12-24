@@ -6,9 +6,9 @@
  * (ID card front / back photos; viewer and upload dialogs from sl_idDialogsHtml in views/sl/data/account_edit.php).
  */
 if (!isset($d)) { $d = []; }
-$tabs = ['all' => 'Everything', 'ship' => 'Shipments', 'pkg' => 'Packages', 'pay' => 'Payments', 'msg' => 'Messages', 'recip' => 'Recipients'];
+$tabs = ['all' => 'All', 'ship' => 'Shipments', 'pkg' => 'Packages', 'pay' => 'Payments', 'msg' => 'Messages', 'recip' => 'Recipients'];
 if (!empty($d['canPrint'])) $tabs['print'] = '<i class="ic ic-sm i-print" aria-hidden="true"></i> Print';
-$heads = ['ship' => ['Tracking', 'Date', 'Destination', 'Weight', 'Amount', 'Status'], 'pkg' => ['Tracking', 'Date', 'Bay', 'Weight', 'Amount', 'Status'], 'pay' => ['Invoice', 'Date', 'Payment', '', 'Amount', 'Status'], 'msg' => ['Channel', 'Sent', 'Message', '', 'Source', 'Status'], 'recip' => ['Recipient', '', 'Phone', 'E-mail', 'Shipments', '']];
+$heads = ['ship' => ['Tracking', 'Date', 'Destination', 'Weight', 'Amount', 'Status'], 'pkg' => ['Tracking', 'Date', 'Bay', 'Weight', 'Amount', 'Status'], 'pay' => ['Invoice', 'Date', 'Payment', '', 'Amount', 'Status'], 'msg' => ['Channel', 'Sent', 'Message', '', 'Source', 'Status'], 'recip' => ['Recipient', '', 'Phone', 'Email', 'Shipments', '']];
 ?>
         <?php
           require_once CDP_ROOT . '/helpers/sl_chart_interactions.php';
@@ -38,7 +38,7 @@ $heads = ['ship' => ['Tracking', 'Date', 'Destination', 'Weight', 'Amount', 'Sta
           </div>
           <?php if ($d['canViewAs']): ?>
           <div class="customer-next cp-viewas">
-            <div><small>Customer view</small><h2>See exactly what <?= h($d['first']) ?> sees</h2><p>Open their portal: home page, parcels, bills and pickup codes. Your visit is recorded.</p></div>
+            <div><small>Customer view</small><h2>See exactly what <?= h($d['first']) ?> sees</h2></div>
             <a class="sl-btn" href="view_as.php?id=<?= (int) $d['id'] ?>" data-sl-confirm="View the portal as <?= h($d['name']) ?>? This is recorded."><i class="ic ic-sm i-eye" aria-hidden="true"></i>View as customer</a>
           </div>
           <?php endif; ?>
@@ -56,7 +56,7 @@ $heads = ['ship' => ['Tracking', 'Date', 'Destination', 'Weight', 'Amount', 'Sta
           <?php if ($cpBars): ?>
           <div class="ovh-me-bars">
             <div class="row between sm"><span class="mut">Parcels registered, 14 days · <?= sl_num(array_sum($cpAct)) ?> in total</span></div>
-            <div class="ovh-bars violet" role="img" aria-label="Parcels registered per day, last 14 days"><?php $n = count($cpBars); foreach ($cpBars as $i => $bb): ?><i class="<?= $i === $n - 1 ? 'now' : '' ?>" style="<?= h($bb['s']) ?>" title="<?= h($bb['t']) ?>"></i><?php endforeach; ?></div>
+            <?php require_once CDP_ROOT . '/views/sl/pages/partials/square_bars.php'; echo sl_squareBars($cpBars, 1, 'Parcels registered per day, last 14 days'); ?>
           </div>
           <?php endif; ?>
           <div class="ovh-chips">
@@ -68,7 +68,7 @@ $heads = ['ship' => ['Tracking', 'Date', 'Destination', 'Weight', 'Amount', 'Sta
         </section>
         <?php if ($d['block']): ?><div class="sl-banner" style="background:var(--red-bg);color:var(--red-ink);border-color:transparent"><i class="ic i-ban" aria-hidden="true"></i><span class="grow"><b class="fw5">Blocked</b> · <?= h($d['block']['reason']) ?> · by <?= h($d['block']['by']) ?>, <?= h($d['block']['at']) ?>. Log-in, pickups and offers are off.</span></div><?php elseif ($d['blocked']): ?><div class="sl-banner" style="background:var(--red-bg);color:var(--red-ink);border-color:transparent"><i class="ic i-ban" aria-hidden="true"></i><span class="grow">The account is inactive.</span></div><?php endif; ?>
         <?php if (!$d['approve'] && !$d['blocked']): ?><section class="sl-card row g12 wrap" style="align-items:center"><span class="sl-tile" style="background:var(--amber-bg);color:var(--amber-ink)"><i class="ic i-shield" aria-hidden="true"></i></span><div class="col grow"><b class="fw5">KYC to review</b><span class="mut sm"><?= $d['docUrl'] ? h(trim(($d['docType'] ?: 'ID') . ' ' . ($d['docNo'] ?: ''))) . ' uploaded' . ($idd['hasBackCol'] && $idd['back'] === '' ? ' (front only, the back is missing)' : '') . '. Check the photos, then approve.' : ($idd['back'] !== '' ? 'Only the back of the ID is uploaded.' : 'No ID document uploaded yet.') ?></span></div><?php if ($d['docUrl'] || $idd['back'] !== ''): ?><button type="button" class="sl-btn ghost" data-idv-open="<?= $d['docUrl'] ? 'front' : 'back' ?>"><i class="ic ic-sm i-eye" aria-hidden="true"></i>View ID card</button><?php endif; ?><?php if ($d['canApprove']): ?><button class="sl-btn" data-sl-action="ajax/sl/customer_status_ajax.php" data-p-op="approve" data-p-id="<?= (int) $d['id'] ?>" data-sl-confirm="Approve <?= h($d['name']) ?>?" data-sl-reload><i class="ic ic-sm i-check" aria-hidden="true"></i>Approve</button><?php endif; ?></section><?php endif; ?>
-        <?php if (!empty($d['tracking']['items'])): $tc = $d['tracking']; $tcTitle = 'Parcels on the move'; $tcNoun = 'parcels'; $tcNavigate = true; $tcExpand = sl_route('AirShipments', ['q' => $d['locker']]); ?>
+        <?php if (!empty($d['tracking']['items'])): $tc = $d['tracking']; $tcTitle = 'On the move'; $tcNoun = 'parcels'; $tcNavigate = true; $tcExpand = sl_route('AirShipments', ['q' => $d['locker']]); ?>
         <?php include __DIR__ . '/partials/track_console.php'; ?>
         <?php else: ?>
         <section class="sl-card row g12" style="align-items:center"><span class="sl-tile"><i class="ic i-route" aria-hidden="true"></i></span><div class="col grow"><b class="fw5">Parcels on the move</b><span class="mut sm">Nothing on the way for <?= h($d['first']) ?> right now.</span></div></section>
@@ -119,7 +119,7 @@ $heads = ['ship' => ['Tracking', 'Date', 'Destination', 'Weight', 'Amount', 'Sta
 <div class="sl-dialog" id="cp-block" hidden><form class="sl-modal col g12" data-sl-form data-sl-reload action="ajax/sl/customer_status_ajax.php" method="post" role="dialog" aria-label="Block customer"><input type="hidden" name="op" value="block"><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
 <div class="row g10"><span class="sl-tile" style="background:var(--red-bg);color:var(--red-ink)"><i class="ic i-ban" aria-hidden="true"></i></span><div class="col"><b class="fw5">Block <?= h($d['name']) ?>?</b><span class="mut sm">They can't log in, book pickups or get offers.</span></div></div>
 <label class="sl-field"><span class="sl-lab">Reason</span><span class="sl-sel native"><select name="reason"><?php foreach (['Fake payment receipt', 'Abusive to staff', 'Unpaid over 90 days', 'Prohibited items', 'Duplicate account'] as $r): ?><option><?= h($r) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
-<label class="row g8 sm"><span class="sl-toggle on" role="switch" aria-checked="true" aria-label="Hold parcels"><input type="hidden" name="hold" value="1"></span>Hold their parcels at the warehouse</label><label class="row g8 sm"><span class="sl-toggle" role="switch" aria-checked="false" aria-label="Notify"><input type="hidden" name="notify" value="0"></span>Tell them by e-mail why</label>
+<label class="row g8 sm"><span class="sl-toggle on" role="switch" aria-checked="true" aria-label="Hold parcels"><input type="hidden" name="hold" value="1"></span>Hold their parcels at the warehouse</label><label class="row g8 sm"><span class="sl-toggle" role="switch" aria-checked="false" aria-label="Notify"><input type="hidden" name="notify" value="0"></span>Tell them by email why</label>
 <div class="row g8"><button class="sl-btn" type="submit" style="background:var(--red);border-color:var(--red);color:#fff"><i class="ic ic-sm i-ban" aria-hidden="true"></i>Block customer</button><button type="button" class="sl-btn ghost" data-sl-close>Cancel</button></div></form></div>
 <div class="sl-dialog" id="cp-addr" hidden><form class="sl-modal col g12" data-sl-form data-sl-reload action="ajax/sl/customer_profile_ajax.php" method="post" role="dialog" aria-label="Add address"><input type="hidden" name="op" value="address_add"><input type="hidden" name="id" value="<?= (int) $d['id'] ?>"><b class="fw5">Add an address</b>
 <label class="sl-field"><span class="sl-lab">Address</span><input class="sl-in" name="address" required data-sl-address></label><div class="grid cols2" style="gap:10px"><label class="sl-field"><span class="sl-lab">Country</span><span class="sl-sel native"><select name="country" required data-sl-address-country><option value="">Choose</option><?php foreach ($d['countries'] as $c): ?><option value="<?= (int) $c->id ?>"><?= h($c->name) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label><label class="sl-field"><span class="sl-lab">Postal code</span><input class="sl-in" name="zip_code"></label><label class="sl-field"><span class="sl-lab">State (id)</span><input class="sl-in" name="state" inputmode="numeric" placeholder="optional"></label><label class="sl-field"><span class="sl-lab">City (id)</span><input class="sl-in" name="city" inputmode="numeric" placeholder="optional"></label></div>

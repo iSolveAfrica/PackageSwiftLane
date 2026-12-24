@@ -6,6 +6,7 @@ require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 // This endpoint had no login check: it served customer names, packages and
 // amounts to anyone who called it. Same permission as its page (customer_view.php).
 require_login();
+require_staff_or_agency(); // shows any customer by id
 require_permission('edit_client');
 require_once(__DIR__ . '/../../helpers/querys.php');
 require_once(__DIR__ . '/../../helpers/pickup_code.php');

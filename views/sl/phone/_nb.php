@@ -9,14 +9,14 @@ if (!defined('SL_NB_SCRIPTS')) define('SL_NB_SCRIPTS', ['assets/swiftlane/route-
 require_once CDP_ROOT . '/helpers/sl_phone_tools.php';
 if (!function_exists('sl_nbSpark')) {
 
-    /** Twelve bars for a KPI tile (.mx-sp). Empty when there is nothing to draw. */
+    /** The squares inside a KPI tile (.mx-sp): the last seven values. Empty when there is too little to draw. */
     function sl_nbSpark(array $vals): string
     {
-        $vals = array_slice(array_values(array_map('floatval', $vals)), -12);
-        if (!$vals || max($vals) <= 0) return '';
+        $vals = array_slice(array_values(array_map('floatval', $vals)), -7);
+        if (count(array_filter($vals, fn($v) => $v > 0)) < 3) return '';
         $mx = max($vals);
         $out = '';
-        foreach ($vals as $i => $v) $out .= '<i class="' . ($i === count($vals) - 1 ? 'now' : '') . '" style="height:' . max(8, (int) round($v / $mx * 100)) . '%"></i>';
+        foreach ($vals as $i => $v) $out .= '<i class="' . trim(($v > 0 ? '' : 'z') . ($i === count($vals) - 1 ? ' now' : '')) . '" style="--v:' . (int) round(max(0, $v) / $mx * 100) . '"></i>';
         return $out;
     }
 

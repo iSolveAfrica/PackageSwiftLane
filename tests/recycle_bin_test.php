@@ -6,6 +6,7 @@
  *        → also runs against the database in config/config.php. Use a THROWAWAY database: the test
  *          creates cdb_rbt_* tables, installs triggers and writes to the bin and the deletion log.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 $pass = 0;
 $fail = 0;
 function ok($c, $n)

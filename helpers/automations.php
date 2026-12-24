@@ -47,7 +47,7 @@ function cdp_automationConditions(): array
         'status_is'   => ['label' => 'status is', 'input' => 'status', 'hint' => 'Pick a status'],
         'mode_is'     => ['label' => 'shipping mode is', 'input' => 'select', 'options' => ['air' => 'Air', 'sea' => 'Sea']],
         'has_phone'   => ['label' => 'customer has a phone number', 'input' => 'none'],
-        'has_email'   => ['label' => 'customer has an e-mail address', 'input' => 'none'],
+        'has_email'   => ['label' => 'customer has an email address', 'input' => 'none'],
         'amount_over' => ['label' => 'amount is over', 'input' => 'number', 'hint' => 'In the site currency'],
         'is_pickup'   => ['label' => 'it is a pickup', 'input' => 'none'],
         'unpaid'      => ['label' => 'invoice is unpaid', 'input' => 'none'],
@@ -60,9 +60,9 @@ function cdp_automationActions(): array
     return [
         'whatsapp'    => ['label' => 'Send WhatsApp to the customer', 'icon' => 'i-whatsapp', 'fields' => ['message']],
         'sms'         => ['label' => 'Send SMS to the customer', 'icon' => 'i-sms', 'fields' => ['message']],
-        'email'       => ['label' => 'E-mail the customer', 'icon' => 'i-mail', 'fields' => ['subject', 'message']],
+        'email'       => ['label' => 'Email the customer', 'icon' => 'i-mail', 'fields' => ['subject', 'message']],
         'in_app'      => ['label' => 'In-app notification', 'icon' => 'i-bell', 'fields' => ['message']],
-        'staff_email' => ['label' => 'E-mail the team', 'icon' => 'i-users', 'fields' => ['subject', 'message']],
+        'staff_email' => ['label' => 'Email the team', 'icon' => 'i-users', 'fields' => ['subject', 'message']],
         'ticket'      => ['label' => 'Open a support ticket', 'icon' => 'i-ticket', 'fields' => ['subject']],
         'log'         => ['label' => 'Write to Activity Logs', 'icon' => 'i-clock', 'fields' => []],
         'staff_in_app' => ['label' => 'Notify the team in the app', 'icon' => 'i-bell', 'fields' => ['message']],
@@ -208,7 +208,7 @@ function cdp_automationRunAction(array $act, array $auto, array $ctx, $user, $se
             return 'in_app: ' . ($nid ? 'created' : 'failed');
         case 'staff_email':
             $to = (string) ($settings->site_email ?? '');
-            if ($to === '' || !function_exists('cdp_sendMail')) return 'staff_email: no site e-mail';
+            if ($to === '' || !function_exists('cdp_sendMail')) return 'staff_email: no site email';
             $ok = @cdp_sendMail($to, $subject, nl2br(h($msg)));
             return 'staff_email: ' . ($ok ? 'sent' : 'failed');
         case 'ticket':

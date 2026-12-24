@@ -31,6 +31,7 @@ if (!$sel && $rows) { // what is moving now, else the first of the week
     $sel = (int) $rows[0]->id;
     foreach ($rows as $s) if ($s->status === 'in_transit') { $sel = (int) $s->id; break; }
 }
+if (!$sel) foreach ($d['rows'] as $r) if ($sea || $r['mode'] !== 'sea') { $sel = (int) $r['id']; break; } // nothing this week: the first of all departures
 if ($sel && (int) ($d['d']['id'] ?? 0) !== $sel) { $_GET['id'] = $sel; $d = sl_freightScheduleData($user, $core); }
 $cur = $d['d'] ?? null;
 $c = $cur ? sl_row('SELECT s.*, p.name AS partner FROM cdb_freight_schedules s LEFT JOIN cdb_freight_partners p ON p.id = s.partner_id WHERE s.id = :id', [':id' => (int) $cur['id']]) : null;
@@ -83,5 +84,5 @@ $nowAt = -1; if ($st !== 'cancelled' && $st !== 'arrived') foreach ($steps as $i
 <?php else: ?><div class="none" style="flex:1"><i class="ic i-plane" aria-hidden="true"></i><b>No flight chosen</b></div><?php endif; ?></section>
 <section class="pn tl ft-two-l" data-tb-part="all" aria-label="All departures"><div class="ph in"><h2><?= $mode === 'sea' ? 'Sailings' : ($mode === 'air' ? 'Flights' : 'Flights and sailings') ?></h2><small class="ft-mu"><?= count($all = array_filter($d['rows'], fn($r) => $sea || $r['mode'] !== 'sea')) ?></small></div><div class="rows" data-tb-scroll="all">
 <?php foreach ($all as $r): ?><a class="lr<?= $r['id'] === $sel ? ' on' : '' ?>" data-tb-swap href="<?= h(sl_url(['id' => $r['id']])) ?>"><span class="gi<?= $r['mode'] === 'sea' ? ' blue' : '' ?>"><i class="ic <?= h($r['icon']) ?>" aria-hidden="true"></i></span><span class="tx"><b><?= h($r['n'] . ' · ' . $r['route']) ?></b><small><?= h('Leaves ' . $r['dep'] . ($r['cut'] !== '—' ? ' · cut-off ' . $r['cut'] : '')) ?></small></span><span class="rt"><span class="sl-pill <?= h($r['pc']) ?>"><?= h($r['st']) ?></span><?= h($fill($r)) ?></span></a><?php endforeach; ?>
-<?php if (!$all): ?><div class="none"><i class="ic i-calendar" aria-hidden="true"></i><b>Nothing planned yet</b></div><?php endif; ?></div></section>
+<?php if (!$all): ?><?= sl_tabNone('calendar', 'Nothing planned yet', $can ? 'Add a flight' : '', '', 'data-sheet="flight" aria-haspopup="dialog"') ?><?php endif; ?></div></section>
 </div></main>

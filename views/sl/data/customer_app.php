@@ -18,7 +18,7 @@ function sl_caAccountData($user, $core, $userData): array
     $acc = $loyaltyOn ? sl_loyaltyAccount($uid, false) : null;
     $active = (int) sl_scalar('SELECT COUNT(*) FROM cdb_add_order WHERE sender_id = :u AND is_deleted = 0 AND status_courier NOT IN (8,15,21)', [':u' => $uid])
         + (int) sl_scalar('SELECT COUNT(*) FROM cdb_customers_packages WHERE sender_id = :u AND status_courier NOT IN (8,15,21)', [':u' => $uid]);
-    $unread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0', [':u' => $uid]);
+    $unread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users JOIN cdb_notifications USING (notification_id) WHERE cdb_notifications_users.user_id = :u AND notification_read = 0', [':u' => $uid]);
     $can = fn($perm) => $user->cdp_hasPermission($perm);
 
     // Same conditions as the customer menu (helpers/sl_nav.php sl_navCustomer) and the tab bar (helpers/sl_mobile.php).
@@ -72,7 +72,7 @@ function sl_caAccountData($user, $core, $userData): array
         AND NOT EXISTS (SELECT 1 FROM cdb_notice_reads r WHERE r.notice_id = n.id AND r.user_id = :u2)", [':u' => $uid, ':u2' => $uid]) : 0;
     $account[] = ['note', 'Notice board', sl_route('NoticeBoard'), $notices];
     $files = sl_tableExists('cdb_fs_share') ? (int) sl_scalar("SELECT COUNT(*) FROM cdb_fs_share s INNER JOIN cdb_fs_file f ON f.id = s.file_id AND f.deleted = 0
-        WHERE s.type = 'customer' AND s.recipient = :u AND s.deleted = 0 AND s.status NOT IN ('revoked','expired') AND (s.expires_at IS NULL OR s.expires_at > NOW())
+        WHERE s.type = 'customer' AND s.recipient = :u AND s.deleted = 0 AND s.status NOT IN ('revoked','expired') AND (s.expires_at IS NULL OR s.expires_at > " . Conexion::appNow() . ")
         AND (s.download_limit IS NULL OR s.downloads < s.download_limit)", [':u' => (string) $uid]) : 0;
     $account[] = ['folder', 'Shared files', sl_route('FileSharing'), $files];
     $account[] = ['tag', 'Get a quote', sl_route('QuoteCalculator'), 0];
@@ -96,7 +96,7 @@ function sl_caAccountData($user, $core, $userData): array
         $addresses[] = ['label' => $a['label'], 'line' => implode(' · ', array_filter([trim($a['address1'], " ·\u{00B7}"), trim($a['address2'])], fn($v) => $v !== '')), 'copy' => implode("\n", $lines)];
     }
     $avatar = !empty($userData->avatar) && strpos((string) $userData->avatar, 'blank') === false && function_exists('cdp_avatarUrl') ? cdp_avatarUrl($userData->avatar) : '';
-    // Profile completeness for the menu chip: phone, e-mail, photo, ID number, ID photo, a delivery address.
+    // Profile completeness for the menu chip: phone, email, photo, ID number, ID photo, a delivery address.
     $steps = [!empty($userData->phone), !empty($userData->email), $avatar !== '', !empty($userData->document_number),
         !empty($userData->document_photo) && stripos((string) $userData->document_photo, 'blank') === false,
         (int) sl_scalar('SELECT COUNT(*) FROM cdb_senders_addresses WHERE user_id = :u', [':u' => $uid]) > 0];
@@ -126,7 +126,7 @@ function sl_caNotificationsData(int $uid): array
     $where = 'a.user_id = :u' . ($filter === 'unread' ? ' AND a.notification_read = 0' : ($filter === 'shipments' ? ' AND b.order_id > 0 AND b.shipping_type <> 99' : ''));
     $base = 'FROM cdb_notifications_users a INNER JOIN cdb_notifications b ON a.notification_id = b.notification_id WHERE ' . $where;
     $count = (int) sl_scalar("SELECT COUNT(*) $base", [':u' => $uid]);
-    $unread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0', [':u' => $uid]);
+    $unread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users JOIN cdb_notifications USING (notification_id) WHERE cdb_notifications_users.user_id = :u AND notification_read = 0', [':u' => $uid]);
     $rows = sl_rows("SELECT a.notification_read, b.notification_id, b.notification_description, b.notification_date, b.order_id, b.shipping_type $base ORDER BY b.notification_id DESC LIMIT " . (($page - 1) * $per) . ", $per", [':u' => $uid]);
     $items = [];
     foreach ($rows as $r) {

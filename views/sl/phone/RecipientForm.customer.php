@@ -1,7 +1,7 @@
 <?php
 /**
  * M-CRecipientNew: add (recipients_add.php) or edit (recipients_edit.php?recipient=) a recipient. Same fields and the
- * same two steps as views/sl/pages/RecipientForm.php: e-mail check (recipients_check_email[_exist]_ajax.php), then
+ * same two steps as views/sl/pages/RecipientForm.php: email check (recipients_check_email[_exist]_ajax.php), then
  * recipients_add_ajax.php / recipients_edit_ajax.php. Address rows use the hooks of dataJs/sl/address_rows.js
  * (legacy names address[i], country[i], state[i], city[i], postal[i], address_id[i], total_address).
  */
@@ -50,7 +50,7 @@ $name = $edit ? trim($r->fname . ' ' . $r->lname) : '';
 <div class="mx-sec"><h2>Contact</h2></div>
 <section class="mx-card mx-form">
 <div class="mx-two"><label class="mx-f"><small>First name</small><input class="mx-in mx-inp" name="fname" required autocomplete="given-name" value="<?= $edit ? h($r->fname) : '' ?>"></label><label class="mx-f"><small>Last name</small><input class="mx-in mx-inp" name="lname" required autocomplete="family-name" value="<?= $edit ? h($r->lname) : '' ?>"></label></div>
-<label class="mx-f"><small>E-mail</small><input class="mx-in mx-inp" name="email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" required autocomplete="email" value="<?= $edit ? h($r->email) : '' ?>"><small class="mx-fh">Must not belong to another recipient</small></label>
+<label class="mx-f"><small>Email</small><input class="mx-in mx-inp" name="email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" required autocomplete="email" value="<?= $edit ? h($r->email) : '' ?>"><small class="mx-fh">Must not belong to another recipient</small></label>
 <label class="mx-f"><small>Phone</small><input class="mx-in mx-inp mono" name="phone_custom" type="tel" inputmode="tel" required autocomplete="tel" placeholder="+233 20 000 0000" value="<?= $edit ? h($r->phone) : '' ?>"><small class="mx-fh">The rider calls this number</small></label>
 </section>
 <div class="pc-list" data-addr-list>
@@ -61,7 +61,7 @@ $name = $edit ? trim($r->fname . ' ' . $r->lname) : '';
 <button type="button" class="b3-add pc-btnrow" data-addr-add style="justify-content:center;text-align:center;background:transparent"><i class="ic ic-sm i-plus" aria-hidden="true"></i>Add address</button>
 </div>
 <?php if ($canDelete): ?>
-<?php if ($parcels === 0): ?><button type="button" class="b3-gh bad" data-sl-action="ajax/sl/recipient_ajax.php" data-p-op="delete" data-p-id="<?= (int) $r->id ?>" data-sl-confirm="Delete <?= h($name) ?>?" data-rf-deleted><i class="ic ic-sm i-trash" aria-hidden="true"></i>Delete recipient</button><?php endif; ?>
+<?php if ($parcels === 0): ?><button type="button" class="b3-gh bad" data-sl-action="ajax/sl/recipient_ajax.php" data-p-op="delete" data-p-id="<?= (int) $r->id ?>" data-sl-confirm="Delete <?= h(trim((string) $name) ?: 'this recipient') ?>?" data-rf-deleted><i class="ic ic-sm i-trash" aria-hidden="true"></i>Delete recipient</button><?php endif; ?>
 <p class="b3-cap">You can delete a recipient only when they have no parcels. <?= h($r->fname) ?> has <?= $parcels ?>.</p>
 <?php endif; ?>
 </main>
@@ -74,17 +74,17 @@ $name = $edit ? trim($r->fname . ' ' . $r->lname) : '';
     e.preventDefault();
     f.querySelector('[name="phone"]').value = f.querySelector('[name="phone_custom"]').value.trim();
     var email = f.querySelector('[name="email"]').value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { SL.toast('Enter a valid e-mail address', true); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { SL.toast('Enter a valid email address', true); return; }
     var btns = f.querySelectorAll('[type="submit"]'); btns.forEach(function (b) { b.disabled = true; });
     var check = (edit && email === f.getAttribute('data-original')) ? Promise.resolve({ status: 'success' })
       : SL.post(edit ? 'ajax/recipients/recipients_check_email_exist_ajax.php' : 'ajax/recipients/recipients_check_email_ajax.php', { email: email });
     check.then(function (j) {
-      if (j.status === 'error') { SL.toast(j.message || 'That e-mail is already used', true); f.querySelector('[name="email"]').classList.add('bad'); return; }
+      if (j.status === 'error') { SL.toast(j.message || 'That email is already used', true); f.querySelector('[name="email"]').classList.add('bad'); return; }
       return SL.post(edit ? 'ajax/recipients/recipients_edit_ajax.php' : 'ajax/recipients/recipients_add_ajax.php', new FormData(f)).then(function (r) {
         if (r.status === 'success' || r.success === true) { SL.toast(r.message || 'Saved'); setTimeout(function () { location.href = f.getAttribute('data-list'); }, 500); }
         else SL.toast(r.message || 'Please check the form', true);
       });
-    }).catch(function () { SL.toast('Network error', true); }).finally(function () { btns.forEach(function (b) { b.disabled = false; }); });
+    }).catch(function (e) { SL.toast((e && e.message) || SL.netError, true); }).finally(function () { setTimeout(function () { btns.forEach(function (b) { b.disabled = false; }); }, 900); }); // after a save the next page opens first
   });
   var del = f.querySelector('[data-rf-deleted]');
   if (del) del.addEventListener('sl:done', function (e) { var j = e.detail || {}; if (j.success === true || j.status === 'success') setTimeout(function () { location.href = f.getAttribute('data-list'); }, 400); });

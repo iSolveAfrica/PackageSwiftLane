@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../helpers/ajax_guard.php';
 require_once __DIR__ . '/../../helpers/sl_view.php';
 require_once __DIR__ . '/../../helpers/activity_log.php';
 require_once __DIR__ . '/../../api/v1/ApiAuth.php';
+require_once __DIR__ . '/../../helpers/rbac.php';
 require_login();
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     sl_json(['success' => false, 'message' => 'POST required'], 405);
@@ -14,7 +15,8 @@ if (CDP_APP_MODE_DEMO === true) {
 }
 $uid = (int) $_SESSION['userid'];
 $op = (string) ($_POST['op'] ?? '');
-$admin = $user->cdp_hasPermission(['revoke_api_tokens', 'manage_api_clients']);
+us_refuseWhileViewing();
+$admin = cdp_roleRankById((int) $user->userlevel) >= 2 && $user->cdp_hasPermission(['revoke_api_tokens', 'manage_api_clients']); // customers hold manage_api_clients for their own keys only
 switch ($op) {
     case 'create':
         require_permission(['use_api_tokens', 'manage_api_clients', 'manage_api_settings']);
@@ -23,6 +25,7 @@ switch ($op) {
         if ($name === '') {
             sl_json(['success' => false, 'message' => 'Name the key (e.g. "Shopify store")', 'errors' => ['name' => 'Required']], 422);
         }
+        sc_requirePassword(true);
         $t = (new ApiAuth())->createToken($uid, $days * 24, $name);
         cdp_activityLog(['module' => 'api', 'action' => 'token_create', 'verb' => 'create', 'outcome' => 'ok', 'summary' => "created API key \"$name\" ($days days)", 'entity_type' => 'api_token', 'entity_label' => $name]);
         // The raw token is returned once and never stored (only its SHA-256 hash is).

@@ -16,7 +16,7 @@ function sl_forensicsTabs(): array
         'staff'     => ['Staff', 'i-users'],
         'customers' => ['Customers', 'i-user'],
         'explorer'  => ['Event explorer', 'i-filter'],
-        'ask'       => ['Ask AI', 'i-spark'],
+        'ask'       => ['Ask Mr. GEE', 'i-ai'],
     ];
 }
 
@@ -85,7 +85,7 @@ function sl_forensics_overview(array $d): array
         ['Deletions', ($k['delete'] ?? 0), 'i-trash', 'removed or cancelled', ($k['delete'] ?? 0) ? 'warn' : ''],
         ['Hand-outs', $t['src']['handover'] ?? 0, 'i-warehouse', 'parcels released', ''],
         ['Payments', $t['src']['payment'] ?? 0, 'i-dollar', 'money events', ''],
-        ['Messages', $t['src']['message'] ?? 0, 'i-message', 'WhatsApp, SMS, e-mail', ''],
+        ['Messages', $t['src']['message'] ?? 0, 'i-message', 'WhatsApp, SMS, email', ''],
         ['Failed sign-ins', $t['src']['login'] ?? 0, 'i-lock', 'wrong password attempts', ($t['src']['login'] ?? 0) > 20 ? 'bad' : ''],
     ];
     $d['total'] = count($ev);
@@ -313,7 +313,7 @@ function sl_forensicsAi(array $in): array
             return fx_ai('Staff member ' . $p['name'] . ', ' . $from . ' to ' . $to, $q, ['person' => array_diff_key($p, ['events' => 1, 'tally' => 1]), 'byDay' => $p['days'], 'events' => fx_aiEvents($p['events'], 260)], $fb, $hist);
         case 'customer':
             $c = fx_customerProfile((int) ($in['cid'] ?? 0), $from, $to);
-            $fb = [$c['name'] . ' (' . $c['locker'] . ') has ' . count($c['records']) . ' records, billed ' . number_format($c['billed'], 2) . ', paid GHS ' . number_format($c['paid'], 2) . '.', count($c['events']) . ' events in the period.'];
+            $fb = [$c['name'] . ' (' . $c['locker'] . ') has ' . count($c['records']) . ' records, billed ' . number_format($c['billed'], 2) . ', paid GH₵' . number_format($c['paid'], 2) . '.', count($c['events']) . ' events in the period.'];
             return fx_ai('Customer ' . $c['name'], $q, ['customer' => array_diff_key($c, ['events' => 1, 'tally' => 1]), 'events' => fx_aiEvents($c['events'], 220)], $fb, $hist);
         case 'day':
             $day = fx_date($in['day'] ?? '', $to);

@@ -88,7 +88,7 @@ function sl_pmPlanned(): array
     return $out;
 }
 
-/** Saved e-mail builder designs (cdb_newsletter_designs). */
+/** Saved email builder designs (cdb_newsletter_designs). */
 function sl_pmDesigns(): array
 {
     if (!function_exists('cdp_nlTablesReady') || !cdp_nlTablesReady()) {

@@ -1,5 +1,6 @@
 <?php
 /** Integration check against a disposable database only; all fixture writes roll back. */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/../loader.php';
 require_once CDP_ROOT . '/views/sl/data/pickup_codes.php';
 if (!preg_match('/test|audit/i', CDP_DB_NAME)) { fwrite(STDERR, "Use a disposable test/audit database.\n"); exit(1); }

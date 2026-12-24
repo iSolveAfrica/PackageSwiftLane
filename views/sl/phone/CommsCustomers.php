@@ -50,13 +50,13 @@ $dirF = fn($it) => $it['dir'] === 'in' ? 'in' : ($it['dir'] === 'note' ? 'prefs'
 <div class="mx-srch"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" data-cu-q="<?= h($d['ajax']) ?>" aria-label="Find a customer: name, locker, phone" placeholder="Find a customer: name, locker, phone" autocomplete="off"></label></div>
 <section class="mx-card mx-list" data-cu-out="<?= h($userBase) ?>" hidden></section>
 <?php if ($c): ?>
-<section class="mx-card na-cust"><div class="na-lc"><span class="mx-ava na-avl"><?= h($c['ini']) ?></span><div class="mx-rm"><b><?= h($c['name']) ?></b><small><?= h(implode(' · ', array_filter([$c['locker'] !== '' ? 'Locker ' . $c['locker'] : '', $c['phone'], $c['email']]))) ?: 'No phone or e-mail on file' ?></small></div></div>
+<section class="mx-card na-cust"><div class="na-lc"><span class="mx-ava na-avl"><?= h($c['ini']) ?></span><div class="mx-rm"><b><?= h($c['name']) ?></b><small><?= h(implode(' · ', array_filter([$c['locker'] !== '' ? 'Locker ' . $c['locker'] : '', $c['phone'], $c['email']]))) ?: 'No phone or email on file' ?></small></div></div>
 <div class="na-chips"><a href="<?= h($c['send']) ?>"><i class="ic ic-sm i-send" aria-hidden="true"></i>Send a message</a><a href="<?= h($c['outbox']) ?>"><i class="ic ic-sm i-archive" aria-hidden="true"></i>In the Outbox</a><a href="<?= h($c['profile']) ?>"><i class="ic ic-sm i-user" aria-hidden="true"></i>Profile</a></div></section>
 <div class="mx-sec"><h2>What they receive</h2><?php if (!empty($p['consent_at'])): ?><small>Consent <?= h(sl_ago($p['consent_at'])) ?><?= !empty($p['consent_source']) ? ' · ' . h(str_replace(['staff:', '_'], ['staff, ', ' '], $p['consent_source'])) : '' ?></small><?php endif; ?></div>
 <div class="na-stack" data-cp-form data-cp-user="<?= (int) $c['id'] ?>" data-cp-ajax="<?= h($d['ajax']) ?>">
-<section class="mx-card na-prefs na-p3"><span></span><b>WhatsApp</b><b>SMS</b><b>E-mail</b>
-<span>Shipment updates</span><?= $sw('whatsapp', 'Shipment updates WhatsApp') . $sw('sms', 'Shipment updates SMS') . $sw('email', 'Shipment updates e-mail') ?>
-<span>Offers and campaigns<small>Consent</small></span><?= $sw('mkt_whatsapp', 'Offers WhatsApp') . $sw('mkt_sms', 'Offers SMS') . $sw('mkt_email', 'Offers e-mail') ?>
+<section class="mx-card na-prefs na-p3"><span></span><b>WhatsApp</b><b>SMS</b><b>Email</b>
+<span>Shipment updates</span><?= $sw('whatsapp', 'Shipment updates WhatsApp') . $sw('sms', 'Shipment updates SMS') . $sw('email', 'Shipment updates email') ?>
+<span>Offers and campaigns<small>Consent</small></span><?= $sw('mkt_whatsapp', 'Offers WhatsApp') . $sw('mkt_sms', 'Offers SMS') . $sw('mkt_email', 'Offers email') ?>
 </section>
 <?php if (!empty($p['opted_out_all'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-ban" aria-hidden="true"></i><span>Opted out of everything. Switching any channel on lifts the opt-out.</span></div><?php endif; ?>
 <?php if ($d['canAct']): ?>

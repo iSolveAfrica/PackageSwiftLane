@@ -61,7 +61,8 @@ if (cdp_roleRankById((int) $__u->userlevel) < 1) {
 			exit;
 		}
 		$db->cdp_query("SELECT userlevel FROM cdb_users WHERE id = :id"
-			. ($scopeAgencyScoped ? " AND agency_id = " . $scopeAgencyId : '') . " LIMIT 1");
+			. ($scopeAgencyScoped ? " AND agency_id = " . $scopeAgencyId : '')
+			. (cdp_roleIsRider($scopeLevel) ? ' AND ' . cdp_riderKnownSql($__u->uid) : '') . " LIMIT 1");
 		$db->bind(':id', $sender);
 		$db->cdp_execute();
 		$scopeSenderRow = $db->cdp_registro();

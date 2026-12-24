@@ -4,6 +4,7 @@
  *
  * Tests the pure parts of TrackingHandler that don't require a DB.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 use PHPUnit\Framework\TestCase;
 

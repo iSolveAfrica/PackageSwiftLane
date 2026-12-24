@@ -39,7 +39,7 @@ function sl_fileAccessData(array $f): array
         $can = array_keys(array_filter(['see it' => (int) $p['can_view'], 'download it' => (int) $p['can_download'], 'upload' => (int) $p['can_upload'], 'delete' => (int) $p['can_delete']]));
         $rows[] = ['name' => $isRole ? ($names[(int) $p['subject_id']] ?? 'Role') : ($name($p['subject_id']) ?: 'Staff member'), 'role' => $isRole, 'n' => $isRole ? $count((int) $p['subject_id']) : 1, 'can' => $can];
     }
-    $st = FS_STATUS_SQL;
+    $st = fs_statusSql();
     $shares = fs_q("SELECT s.*, ($st) eff, CASE WHEN s.type IN ('customer','staff') THEN (SELECT CONCAT(r.fname,' ',r.lname) FROM cdb_users r WHERE r.id=s.recipient) ELSE s.recipient END recipient_name,
         (SELECT MAX(x.at) FROM cdb_fs_download x WHERE x.share_id=s.id AND x.outcome='ok') last_at
         FROM cdb_fs_share s WHERE s.file_id=? AND s.deleted=0 ORDER BY (s.status='active') DESC, s.id DESC LIMIT 100", [(int) $f['id']])->fetchAll(PDO::FETCH_ASSOC);

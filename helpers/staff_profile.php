@@ -27,9 +27,12 @@ function sl_userPerms(int $uid, int $rid): array
     static $cache = [];
     $k = $uid . ':' . $rid;
     if (!isset($cache[$k])) {
-        $u = new User();
+        static $blank = null; // new User() checks the viewer's own sign-in again: once is enough, then copies
+        $blank = $blank ?? new User();
+        $u = clone $blank;
         $u->uid = $uid;
         $u->userlevel = $rid;
+        $u->permissions = [];
         $cache[$k] = (array) $u->cdp_getUserPermissions();
     }
     return $cache[$k];
@@ -157,7 +160,7 @@ function sl_permModuleInfo(string $code): array
         'REPORTES_GENERALES' => ['Reports', 'General reports, exports and statistics'],
         'CUENTAS_POR_COBRAR' => ['Accounts receivable', 'Invoices owed, payments and customer balances'],
         'CLIENTES' => ['Customers', 'Customers and their recipients'],
-        'USUARIOS' => ['Staff accounts', 'Staff, drivers and their accounts'],
+        'USUARIOS' => ['Staff accounts', 'Staff, riders and their accounts'],
         'NIVEL_CONTROL_ACCESO' => ['Roles & access', 'Roles, departments and permissions'],
         'CONFIGURACION_GENERAL' => ['System settings', 'Company, mail, SMS, languages and general settings'],
         'LOGISTICA' => ['Logistics', 'Services, carriers, statuses, packaging and delivery times'],

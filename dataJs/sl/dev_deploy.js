@@ -92,7 +92,7 @@
         if (ok) { setTimeout(function () { location.reload(); }, 400); return; }
         btn.disabled = false; btn.classList.remove('loading'); if (prog) prog.hidden = true;
       };
-      xhr.onerror = function () { toast('Network error during upload', true); btn.disabled = false; btn.classList.remove('loading'); if (prog) prog.hidden = true; };
+      xhr.onerror = function () { toast('No connection. The upload stopped.', true); btn.disabled = false; btn.classList.remove('loading'); if (prog) prog.hidden = true; };
       xhr.send(fd);
     });
   }
@@ -108,7 +108,7 @@
     ap.addEventListener('sl:done', function (e) {
       if (pr) pr.hidden = true;
       var j = e.detail || {};
-      if (j.success === true || j.reload) setTimeout(function () { location.reload(); }, 900);
+      if (j.success === true || j.reload) SL.reload(j.message || 'Done');
       check();
     });
   }
@@ -160,7 +160,7 @@
             if (ok) { dlg.hidden = true; if (j.reload) setTimeout(function () { location.reload(); }, 300); }
           });
         })
-        .catch(function () { toast('Network error', true); })
+        .catch(function (err) { toast((err && err.message) || SL.netError, true); })
         .finally(function () { sb.disabled = false; pf.elements.password.value = ''; });
     });
   }

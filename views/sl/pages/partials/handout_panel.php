@@ -15,7 +15,7 @@ $unpaidN = count(array_filter($c['pkgs'], fn($p) => !$p['paid']));
       <span class="ho-state" data-ho-state hidden><i class="ic ic-sm i-check" aria-hidden="true"></i><span></span></span></div>
     <div class="row g12 wrap" style="align-items:center" data-ho-codeinputs>
       <div class="ho-code-inputs" role="group" aria-label="Pickup code"><?php for ($i = 1; $i <= 6; $i++): ?><input class="sl-in mono ho-digit" inputmode="numeric" maxlength="1" aria-label="Digit <?= $i ?>" autocomplete="off"<?= $d['canCode'] ? '' : ' disabled' ?>><?php endfor; ?></div>
-      <div class="row g8 wrap"><?php if ($d['canCode']): ?><button class="sl-btn ghost" type="button" data-ho-send><i class="ic ic-sm i-message" aria-hidden="true"></i>Send code</button><?php endif; ?><?php if ($d['canSkip']): ?><button class="sl-btn ghost" type="button" data-ho-skip><i class="ic ic-sm i-right" aria-hidden="true"></i>Skip code</button><?php endif; ?></div>
+      <div class="row g8 wrap"><?php if ($d['canCode']): ?><button class="sl-btn ghost" type="button" data-ho-send><i class="ic ic-sm i-message" aria-hidden="true"></i>Send code</button><?php endif; ?><?php if ($d['canSkip']): ?><button class="sl-btn ghost" type="button" data-ho-skip><i class="ic ic-sm i-right" aria-hidden="true"></i>Skip the code</button><?php endif; ?></div>
     </div>
     <div class="ho-bad" data-ho-bad hidden><i class="ic i-x" aria-hidden="true"></i><span></span></div>
     <?php if ($d['canSkip']): ?>

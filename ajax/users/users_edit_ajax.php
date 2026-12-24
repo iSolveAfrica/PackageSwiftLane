@@ -220,6 +220,15 @@ require_once(__DIR__ . '/../../helpers/rbac.php');
         exit;
     }
 
+    // What decides who can sign in: never through "View as", and on your own account only with the current password.
+    if ($fieldsChanged['password'] || $fieldsChanged['email']) {
+        us_refuseWhileViewing();
+        if ($isSelf) {
+            sc_requirePassword();
+        }
+    }
+    sc_guardPhoneChange($currentUser->phone, $newData['phone'], $isSelf);
+
     // ============================================================
     // STEP 7: BUILD UPDATE ARRAY WITH ALL REQUIRED FIELDS
     // ============================================================
@@ -250,6 +259,9 @@ require_once(__DIR__ . '/../../helpers/rbac.php');
 
     if ($result === true || $result == 1 || !empty($result)) {
         http_response_code(200);
+        if ($fieldsChanged['password']) {
+            sc_credentialsChanged($user_id, !$isSelf);
+        }
         cdp_activityLog([
             'module'       => 'users',
             'verb'         => 'update',
@@ -283,10 +295,11 @@ require_once(__DIR__ . '/../../helpers/rbac.php');
     }
 
 } catch (Exception $e) {
+    error_log('users_edit: ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
     http_response_code(500);
     echo json_encode([
         'status' => 'error',
-        'message' => 'Server error: ' . $e->getMessage()
+        'message' => 'The user was not saved because of a server problem. Try again, and tell an administrator if it happens again.'
     ]);
 }
 

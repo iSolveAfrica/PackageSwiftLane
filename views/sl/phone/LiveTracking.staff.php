@@ -30,7 +30,7 @@ if ($canRiders) $tabs[] = ['Riders ' . $onRoad, ['tab' => 'riders', 'f' => null,
 if (isset($t['air'])) $tabs[] = ['Flights ' . sl_num($t['air']), ['tab' => null, 'f' => 'air'], $tab === '' && $d['filter'] === 'air'];
 if (isset($t['sea'])) $tabs[] = ['Containers ' . sl_num($t['sea']), ['tab' => null, 'f' => 'sea'], $tab === '' && $d['filter'] === 'sea'];
 if (isset($t['air_con']) || isset($t['sea_con'])) $tabs[] = ['Consolidations ' . sl_num(($t['air_con'] ?? 0) + ($t['sea_con'] ?? 0)), ['tab' => null, 'f' => 'con'], $tab === '' && $d['filter'] === 'con'];
-$tabs[] = ['Everything', ['tab' => $canRiders ? 'all' : null, 'f' => null], $tab === '' && $d['filter'] === 'all'];
+$tabs[] = ['All', ['tab' => $canRiders ? 'all' : null, 'f' => null], $tab === '' && $d['filter'] === 'all'];
 $items = $tc['items'];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-wh.css')) ?>">

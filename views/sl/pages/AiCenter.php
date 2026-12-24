@@ -12,7 +12,7 @@ $s = $d['settings'];
 $st = $d['stats'];
 $here = count(array_filter($d['cov'], fn($c) => $c['here']));
 ?>
-<div class="sl-head"><div><h1 class="sl-title" style="font-size:22px">AI centre</h1><p class="sl-lede">Every AI helper in <?= h($core->site_name ?? 'Swift Lane') ?>: <?= h(cdp_kingName()) ?> for staff, <?= h(function_exists('cdp_csSetting') ? cdp_kingName() : 'Mr. GEE') ?> for customers, and what they have learned.</p></div><div class="row g8 wrap"><a class="sl-btn ghost" href="<?= sl_route('StaffAI') ?>"><?= h(cdp_kingName()) ?> for staff</a><a class="sl-btn ghost" href="<?= sl_route('CsAI') ?>"><?= h(cdp_kingName()) ?> for customers</a></div></div>
+<div class="sl-head"><div><h1 class="sl-title">Mr. GEE centre</h1><p class="sl-lede">Mr. GEE in <?= h($core->site_name ?? 'Swift Lane') ?>: <?= h(cdp_kingName()) ?> for staff, <?= h(function_exists('cdp_csSetting') ? cdp_kingName() : 'Mr. GEE') ?> for customers, and what they have learned.</p></div><div class="row g8 wrap"><a class="sl-btn ghost" href="<?= sl_route('StaffAI') ?>"><?= h(cdp_kingName()) ?> for staff</a><a class="sl-btn ghost" href="<?= sl_route('CsAI') ?>"><?= h(cdp_kingName()) ?> for customers</a></div></div>
 <?php if (!$d['configured']): ?><div class="sl-banner warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><b class="fw5">Provider not configured.</b> <?= $d['hasKey'] ? 'A key is saved but the assistant is switched off.' : 'No API key is saved.' ?> Nothing on this page calls a model until a super admin saves a key, a model and switches it on.</span></div><?php endif; ?>
 <?php
 $aiNewIdeas = count(array_filter($d['ideas'], fn($i) => ($i['status'] ?? '') === 'new'));
@@ -35,15 +35,15 @@ $aiTabs = ['overview' => ['Overview', 'i-gauge', 0], 'settings' => ['Settings & 
   </div>
 </section>
 
-<div class="hb-ks"><?php foreach ($d['kpis'] as $k): ?><div class="hb-k"><div class="hb-kh"><span class="hb-ki"><i class="ic ic-sm <?= h($k['icon']) ?>" aria-hidden="true"></i></span><span class="hb-kl"><?= h($k['l']) ?></span></div><b class="hb-kv"><?= h($k['v']) ?></b><div class="hb-kf"><span class="hb-ks2"><?= h($k['s']) ?></span><span class="hb-sp" aria-hidden="true"><?php foreach ($k['sp'] as $hh): ?><i title="<?= h($hh['t']) ?>" style="<?= h($hh['s']) ?>"></i><?php endforeach; ?></span></div></div><?php endforeach; ?></div>
-<nav class="sc-tabs aic-tabs" role="tablist" aria-label="AI centre sections" data-aic-tabs>
+<div class="hb-ks"><?php foreach ($d['kpis'] as $k): ?><div class="hb-k"><div class="hb-kh"><span class="hb-ki"><i class="ic ic-sm <?= h($k['icon']) ?>" aria-hidden="true"></i></span><span class="hb-kl"><?= h($k['l']) ?></span></div><b class="hb-kv"><?= h($k['v']) ?></b><div class="hb-kf"><span class="hb-ks2"><?= h($k['s']) ?></span><span class="hb-sp" aria-hidden="true"><?php foreach ($k['sp'] as $hh): ?><i title="<?= h($hh['t']) ?>" style="--v:<?= (int) substr($hh['s'], 7) ?>"></i><?php endforeach; ?></span></div></div><?php endforeach; ?></div>
+<nav class="sc-tabs aic-tabs" role="tablist" aria-label="Mr. GEE centre sections" data-aic-tabs>
   <?php foreach ($aiTabs as $tk => [$tl, $ti, $tn]): ?><button type="button" role="tab" data-aic-tab="<?= $tk ?>" aria-controls="aic-panel-<?= $tk ?>"><i class="ic ic-sm <?= $ti ?>" aria-hidden="true"></i><span><?= h($tl) ?></span><?php if ($tn): ?><em><?= (int) $tn ?></em><?php endif; ?></button><?php endforeach; ?>
 </nav>
 <div class="sc-panel" id="aic-panel-overview" data-aic-panel="overview">
   <div class="aic-quick">
     <button type="button" class="sl-card sc-q" data-aic-go="knowledge"><span class="sc-q-ic"><i class="ic i-book" aria-hidden="true"></i></span><span class="col"><b><?= $aiKn ?> fact<?= $aiKn === 1 ? '' : 's' ?> taught</b><span class="mut sm">What <?= h(cdp_kingName()) ?> knows about the business</span></span><i class="ic ic-sm i-right sc-go" aria-hidden="true"></i></button>
     <button type="button" class="sl-card sc-q" data-aic-go="questions"><span class="sc-q-ic"><i class="ic i-message" aria-hidden="true"></i></span><span class="col"><b><?= sl_num($st['total']) ?> questions in 30 days</b><span class="mut sm"><?= $aiUn ? $aiUn . ' not answered well' : 'every question answered' ?></span></span><i class="ic ic-sm i-right sc-go" aria-hidden="true"></i></button>
-    <button type="button" class="sl-card sc-q" data-aic-go="questions"><span class="sc-q-ic"><i class="ic i-spark" aria-hidden="true"></i></span><span class="col"><b><?= count($d['ideas']) ?> page ideas</b><span class="mut sm"><?= $aiNewIdeas ?> new, from what people asked</span></span><i class="ic ic-sm i-right sc-go" aria-hidden="true"></i></button>
+    <button type="button" class="sl-card sc-q" data-aic-go="questions"><span class="sc-q-ic"><i class="ic i-ai" aria-hidden="true"></i></span><span class="col"><b><?= count($d['ideas']) ?> page ideas</b><span class="mut sm"><?= $aiNewIdeas ?> new, from what people asked</span></span><i class="ic ic-sm i-right sc-go" aria-hidden="true"></i></button>
     <button type="button" class="sl-card sc-q" data-aic-go="usage"><span class="sc-q-ic"><i class="ic i-chart" aria-hidden="true"></i></span><span class="col"><b><?= sl_num($d['usage']['answers']) ?> answers</b><span class="mut sm"><?= sl_num($d['usage']['tokens']) ?> tokens in 30 days</span></span><i class="ic ic-sm i-right sc-go" aria-hidden="true"></i></button>
   </div>
   <div class="aic-two">

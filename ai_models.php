@@ -16,4 +16,4 @@ if (!sl_isPhone()) {
     exit;
 }
 require_once 'views/sl/data/ai_models.php';
-sl_render('AiModels', ['id' => 'aicenter', 'title' => 'AI models', 'board' => ''], sl_aiModelsData($user));
+sl_render('AiModels', ['id' => 'aicenter', 'title' => 'Mr. GEE models', 'board' => ''], sl_aiModelsData($user));

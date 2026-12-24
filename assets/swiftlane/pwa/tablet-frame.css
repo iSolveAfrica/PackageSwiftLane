@@ -70,6 +70,15 @@ body.mx-page .tf .mx-body>*{break-inside:avoid;margin-bottom:16px}
 body.mx-page .tf .mx-body>:is(form,details,.sh-list,.mx-list,article,div):not(.mx-kt){break-inside:auto}
 body.mx-page .tf .mx-body>:is(.mx-card:not(.mx-list),.mx-hero,.mx-ban,.mx-sec,.mx-k,.mx-act){break-inside:avoid}
 body.mx-page .tf .mx-body :is(.sh-list>*,.mx-row,.mx-card:not(.mx-list),.mx-f){break-inside:avoid}
+/* a button, a message, a filter or a tile is never cut in two (:not(.mx-kt) keeps this above the rule for div) */
+body.mx-page .tf .mx-body :is(.mx-btn,.mxp-empty,.nb-flt>*,.mx-kt,.mx-srch){break-inside:avoid}body.mx-page .tf .mx-body>:is(.mxp-empty,.nb-flt,.mx-btns):not(.mx-kt){break-inside:avoid}
+body.mx-page .tf .mx-body>.nb-flt{column-span:all}body.mx-page .tf .mx-body:has(>.mxp-empty:only-child){columns:auto}
+/* a long list fills both columns, read across; its heading and the buttons after it follow at full width */
+body.mx-page .tf.ls .mx-body>:is(.mx-list,.mx-card):has(>:is(.mx-row,.wp-g):nth-child(9)){column-span:all;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+body.mx-page .tf.ls .mx-body>.mx-sec:has(+:is(.mx-list,.mx-card)>:is(.mx-row,.wp-g):nth-child(9)),body.mx-page .tf.ls .mx-body>.mx-sec:has(+:is(.mx-seg,.mx-note)){column-span:all}
+body.mx-page .tf.ls .mx-btns>.mx-btn{max-width:420px}
+/* the full menu: three across, two when upright */
+body.mx-page .tf .mx-body>.mx-grp{column-span:all}body.mx-page .tf.ls .mx-grp>.mx-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}body.mx-page .tf.pt:not(.sm) .mx-grp>.mx-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 body.mx-page .tf .mx-body>.mx-sec{break-after:avoid}
 body.mx-page .tf .mx-body>:is(.mx-srch,.mx-seg,.v2-net,.mx-ban,.mx-hero,.v2-st,.v2-rest,.v2-fp,.mx-k,.pc,.mx-pg,.mx-pager),body.mx-page .tf .mx-body>.mx-sec:has(+:is(.v2-st,.v2-rest,.mx-srch,.mx-k,.pc)){column-span:all}
 body.mx-page .tf .mx-body>.mx-k{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
@@ -101,3 +110,25 @@ body.mx-page .tb .tr-b div{text-align:left;min-width:0}body.mx-page .tb .tr-b sm
 /* voice buttons are a finger wide everywhere, the Ask panel included */
 body.mx-page:has(.tb,.tpane) :is(.slv-mic,.slv-talk){min-width:44px;min-height:44px}
 body.mx-page .tf.one .mx-body>form{margin-bottom:16px}
+/* the save bar is one flat bar: the total beside the button, the button bottom right */
+body.mx-page .tf .mx-foot .b2-ft{background:none;border:0;border-radius:0;box-shadow:none;padding:0;gap:16px;max-width:none;width:100%}body.mx-page .tf .mx-foot .b2-ft>span{flex:0 1 auto;margin-left:auto}
+body.mx-page .tf .mx-foot .mx-btn{min-height:48px;border-radius:15px}body.mx-page .tf.ls .mx-foot .mx-btn{width:auto;min-width:220px;margin-left:auto}body.mx-page .tf.ls .mx-foot .b2-ft>span~.mx-btn{margin-left:0}
+/* the rider's phone screens take the corners of his tablet screens */
+body.mx-page .tb.rs-r.tf .mx-top .mx-ib{border-radius:15px;border:1px solid var(--line);background:var(--card);box-shadow:none}body.mx-page .tb.rs-r.tf .mx-btn{border-radius:15px}
+body.mx-page .tb.rs-r.tf :is(.mx-card,.mx-kt){border-radius:22px;border-color:var(--line);background:var(--card)}body.mx-page .tb.rs-r.tf :is(.mx-li,.mx-kt .mx-kb,.mx-seg,.mx-seg a,.mx-seg button){border-radius:13px}
+/* a switch is a finger high */
+body.mx-page .tb .sw{position:relative}body.mx-page .tb .sw::before{content:"";position:absolute;inset:-7px -3px}
+/* what waits, on the rail (sl_tabletCounts) */
+body.mx-page .tb .tr a em.late{color:var(--red-ink)}body.mx-page .tb.md .tr a em{position:absolute;top:6px;right:10px;margin:0;font-size:11.5px}body.mx-page .tb .tr a:is(.on,.key.on) em{color:inherit}
+/* phone screens on a tablet: tiles and filters over the full width, cards never cut in two, no line over the first row of a grid */
+body.mx-page .tf .mx-body>:is(.b1-ins,.b1-tiles,.b1-chips,.b1-pg,.mx-formcontents),body.mx-page .tf .mx-body>.mx-sec:has(+.mx-grp){column-span:all}
+body.mx-page .tf .mx-body>.b1-tiles{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+body.mx-page .tf .mx-body .mxp-grid>*,body.mx-page .tf .mx-body .ra-tc{break-inside:avoid}body.mx-page .tf .mx-body>:has(>.ra-tc:only-child),body.mx-page .tf .mx-body>.mx-sec+:has(.ra-tc){break-inside:avoid}
+body.mx-page .tf.ls .mx-body>:is(.mx-list,.mx-card):has(>.mx-row:nth-child(9))>.mx-row:nth-child(2),body.mx-page .tf.ls .mx-grp>.mx-list>.mx-row:nth-child(-n+3),body.mx-page .tf.pt:not(.sm) .mx-grp>.mx-list>.mx-row:nth-child(-n+2){border-top-color:transparent}
+body.mx-page .tb.tf.tf .mx-fab{background:var(--ink);color:var(--inverse);box-shadow:0 6px 16px rgba(0,0,0,.22)}body.mx-page .tf .mx-fab[href^="courier_add_client"]{display:none}/* Ship is in the rail */body.mx-page .tf .b1-chips a.on{background:var(--ink);border-color:var(--ink);color:var(--inverse)}body.mx-page .tf .b1-tf:is(:not(:has(>span)),:has(>span:empty)){background:none}
+body.mx-page .tb.pt .tr a{overflow-wrap:normal}body.mx-page .tb.pt .tr a:not(.tr-u){letter-spacing:-.02em}
+/* status colours: grey waits with us (never purple); rows of figures are real squares */
+body.mx-page .tb{--violet:#7D7260;--violet-ink:#5E5546;--violet-bg:#F0EBE0}body.mx-page .tb.dk{--violet:#857A68;--violet-ink:#D2C8B5;--violet-bg:rgba(210,200,181,.14)}
+body.mx-page .tb .sl-pill.sorting{background:var(--active);color:var(--ink-2)}
+body.mx-page .tb .sqr{grid-template-columns:repeat(20,minmax(0,18px));justify-content:start}body.mx-page .tb .sqr i{height:auto;aspect-ratio:1}
+body.mx-page .tf.pt .mx-body>.b1-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}body.mx-page .tf .ro-find input:focus{outline:0;box-shadow:none}

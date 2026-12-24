@@ -15,7 +15,6 @@ $vol = [['Air', $pc($air), $pc($air) . '%']];
 if (sl_moduleEnabled('sea')) $vol[] = ['Sea', $pc($sea), $pc($sea) . '%'];
 if ($road) $vol[] = ['Road', $pc($road), $pc($road) . '%'];
 $lanes = array_values(array_filter($d['lanes'], fn($l) => $l[0] !== '' && $l[0] !== 'Unknown'));
-$lmax = max(1, max(array_column($lanes, 1) ?: [0]));
 $waiting = 0; $claims = 0;
 foreach ($d['exc'] as $x) { if ($x[0] === 'Road quotes waiting') $waiting = (int) $x[1]; if ($x[0] === 'Open claims') $claims = (int) $x[1]; }
 $c = $d['care'];
@@ -31,11 +30,11 @@ $delta = fn($x) => $x['delta'] === null ? '' : ($x['delta'] >= 0 ? '+' : '') . r
 <?php else: ?><section class="mx-card"><?= sl_mxEmpty('chart', 'No activity yet', 'Bookings and quotes of the last six months show here.') ?></section><?php endif; ?>
 <?php if ($tot): ?>
 <?= sl_gSec('Volume', 'last 6 months') ?>
-<?= sl_lMeters($vol) ?>
+<section class="mx-card mx-sqc"><?= sl_phoneChartCss() . sl_phoneSquareRows(array_map(fn($v) => [$v[0], $v[1], sl_deskPage('livetrack'), ['Air' => 1, 'Sea' => 2, 'Road' => 3][$v[0]], $v[2]], $vol)) ?></section>
 <?php endif; ?>
 <?php if ($lanes): ?>
 <?= sl_gSec('Busiest places', 'parcels') ?>
-<?= sl_lMeters(array_map(fn($l) => [$l[0], $l[1] / $lmax * 100, sl_num($l[1])], array_slice($lanes, 0, 5))) ?>
+<section class="mx-card mx-sqc"><?= sl_phoneChartCss() . sl_phoneSquareRows(array_map(fn($l) => [$l[0], $l[1], sl_deskPage('livetrack') !== '' ? sl_route('LiveTracking', ['q' => $l[0]]) : ''], array_slice($lanes, 0, 5))) ?></section>
 <?php endif; ?>
 <?= sl_gSec('Now and the last ' . ($d['days'] === 365 ? 'year' : $d['days'] . ' days')) ?>
 <?= sl_lSeg('Period', array_map(fn($n, $t) => [$t, 'data_center.php?days=' . $n, (int) $d['days'] === $n], array_keys($periods), $periods)) ?>

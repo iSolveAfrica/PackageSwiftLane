@@ -35,7 +35,7 @@ if ($op === '' && isset($_POST['key'])) $op = 'pref';
 $db = new Conexion();
 $now = date('Y-m-d H:i:s');
 $need = function (string $table) {
-    if (!sl_tableExists($table)) sl_json(['success' => false, 'message' => 'This is not set up yet. Ask the office to run the database upgrade.'], 409);
+    if (!sl_tableExists($table)) sl_json(['success' => false, 'message' => 'This is not set up yet. Ask the office.'], 409);
 };
 $text = fn(string $k, int $max) => mb_substr(trim(preg_replace('/\s+/u', ' ', (string) ($_POST[$k] ?? ''))), 0, $max);
 $log = function (string $action, string $label, string $summary, int $entityId, string $verb = 'update') {
@@ -89,6 +89,8 @@ if (in_array($op, ['payout_approve', 'payout_decline', 'payout_paid', 'quest_sav
     $row = sl_row('SELECT * FROM cdb_rider_payout_requests WHERE id = :id', [':id' => (int) ($_POST['id'] ?? 0)]);
     $riders = sl_rdRiders(); // agency-independent list of rider accounts
     if (!$row || !isset($riders[(int) $row->rider_id])) sl_json(['success' => false, 'message' => 'Payout request not found'], 404);
+    sl_rmLock((int) $row->rider_id);
+    $row = sl_row('SELECT * FROM cdb_rider_payout_requests WHERE id = :id', [':id' => (int) $row->id]); // as it is now that no one else can change it
     $name = $riders[(int) $row->rider_id]->name;
     $note = $text('note', 255);
     $amount = sl_money($row->amount);
@@ -175,6 +177,7 @@ switch ($op) {
         $raw = str_replace([',', ' '], ['.', ''], trim((string) ($_POST['amount'] ?? '')));
         if (!preg_match('/^\d{1,9}(\.\d{1,2})?$/', $raw) || (float) $raw <= 0) sl_json(['success' => false, 'message' => 'Enter the amount you want paid, for example 50.00', 'errors' => ['amount' => 'Enter an amount above zero']], 422);
         $amount = round((float) $raw, 2);
+        sl_rmLock($me);
         if (sl_rmOpenRequest($me)) sl_json(['success' => false, 'message' => 'You already have a payout request waiting. Cancel it or wait for the office to answer.'], 422);
         $bal = sl_rmBalance($me);
         if ($amount > $bal['available'] + 0.005) sl_json(['success' => false, 'message' => 'You can ask for up to ' . sl_money($bal['available']) . ' right now', 'errors' => ['amount' => 'More than your balance']], 422);
@@ -206,8 +209,8 @@ switch ($op) {
         if (!$errors) {
             $len = (strtotime("$day $end") - strtotime("$day $start")) / 60;
             if ($len <= 0) $errors['end_time'] = 'The end must be after the start, on the same day';
-            elseif ($len < 30) $errors['end_time'] = 'A block is at least 30 minutes';
-            elseif ($len > 12 * 60) $errors['end_time'] = 'A block is at most 12 hours';
+            elseif ($len < 30) $errors['end_time'] = 'Choose at least 30 minutes';
+            elseif ($len > 12 * 60) $errors['end_time'] = 'Choose 12 hours or less';
             elseif (strtotime("$day $start") < time()) $errors['start_time'] = 'That time has passed. Pick a later start.';
         }
         if ($errors) sl_json(['success' => false, 'message' => reset($errors), 'errors' => $errors], 422);

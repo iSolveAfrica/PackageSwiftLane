@@ -7,22 +7,11 @@
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 
-/** Heights (0-100) of the last $n values for a .mx-sp sparkline; nulls count as 0. Empty when nothing was measured. */
+/** The last seven of $n values as squares (.mx-sp): share 0-100 and class; nulls count as 0. Empty when too little was measured. */
 function sl_phDevSpark(array $vals, int $n = 12): array
 {
-    $vals = array_slice(array_values($vals), -$n);
-    $nums = array_map(fn($v) => $v === null ? 0.0 : (float) $v, $vals);
-    $has = count(array_filter($vals, fn($v) => $v !== null)) > 0;
-    $mx = $nums ? max($nums) : 0;
-    if (!$has || $mx <= 0) {
-        return [];
-    }
-    $out = [];
-    $last = count($nums) - 1;
-    foreach ($nums as $i => $v) {
-        $out[] = ['h' => max(6, (int) round($v / $mx * 100)), 'c' => $i === $last ? 'now' : ''];
-    }
-    return $out;
+    require_once CDP_ROOT . '/helpers/sl_phone.php';
+    return array_map(fn($x) => ['h' => $x[0], 'c' => $x[1]], sl_sparkCells(array_slice(array_values($vals), -$n)));
 }
 
 /** Prints a .mx-sp sparkline (nothing when there is no data). */
@@ -33,7 +22,7 @@ function sl_phDevSparkHtml(array $sp): string
     }
     $o = '<div class="mx-sp" aria-hidden="true">';
     foreach ($sp as $q) {
-        $o .= '<i class="' . h($q['c']) . '" style="height:' . (int) $q['h'] . '%"></i>';
+        $o .= '<i class="' . h($q['c']) . '" style="--v:' . (int) $q['h'] . '"></i>';
     }
     return $o . '</div>';
 }
@@ -133,7 +122,7 @@ function sl_phSetMore(string $label = 'Open the full page', string $hash = '', a
 function sl_phMoreTail(string $label, string $hash): array
 {
     return [
-        ['icon' => 'grid', 'label' => 'Everything', 'href' => 'menu.php'],
+        ['icon' => 'grid', 'label' => 'Menu', 'href' => 'menu.php'],
         ['icon' => 'link', 'label' => 'Share', 'sub' => 'Link to this page. Sign-in is needed to open it', 'attrs' => 'data-mx-share data-sheet-close'],
         ['icon' => 'monitor', 'label' => $label, 'sub' => 'The computer layout', 'href' => sl_url(['view' => 'web']) . $hash],
     ];

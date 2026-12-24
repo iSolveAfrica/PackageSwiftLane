@@ -9,7 +9,7 @@
 $cfg = $d['cfg'];
 ?>
 <div class="sl-head">
-  <div><h1 class="sl-title">Help and support</h1><p class="sl-lede">Chat with <?= h($cfg['king']['on'] ? $cfg['king']['name'] : 'our team') ?>, follow your requests or search the help articles<?= $cfg['hours'] !== '' ? ' · Support hours: ' . h($cfg['hours']) : '' ?></p></div>
+  <div><h1 class="sl-title">Help and support</h1><p class="sl-lede say"><?= $cfg['hours'] !== '' ? 'Support hours: ' . h($cfg['hours']) : '' ?></p></div>
   <div class="row g8 wrap"><button class="sl-btn" type="button" data-sl-open="hp-new"><i class="ic ic-sm i-newdoc" aria-hidden="true"></i>New request</button></div>
 </div>
 <?php if (!$d['ready']): ?><div class="sl-banner bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i>Support is not available right now. Please try again later.</div><?php endif; ?>

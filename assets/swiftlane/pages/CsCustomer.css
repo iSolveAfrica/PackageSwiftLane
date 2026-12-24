@@ -21,9 +21,6 @@
 .ov-card .fig{font-size:15.5px;margin-top:8px}
 .ov-card .fig i{font-style:normal;color:var(--muted)}
 .ov-card .ft{display:flex;align-items:center;gap:6px;font-size:14.5px;color:var(--muted)}
-.ov-seg{display:flex;gap:2px;font-size:15px;color:var(--muted)}
-.ov-seg button{border:0;background:transparent;color:inherit;font:inherit;padding:5px 9px;border-radius:8px;cursor:pointer}
-.ov-seg button.on{background:var(--active);color:var(--ink)}
 .ov-avg{font-size:15.5px;color:var(--muted)}.ov-avg b{color:var(--ink);font-weight:500}
 .ov-chart text{font-size:13px;fill:var(--muted);font-family:var(--font)}
 .ov-qa{display:flex;flex-wrap:wrap;align-items:center;gap:6px}

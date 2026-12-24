@@ -52,7 +52,7 @@
         var s = o.sample || {}, F = SLCommsEditor.fill;
         box.innerHTML = '<div class="cst-mail ' + (o.device || 'phone') + '">' + (o.device === 'desktop' ? '<div class="cst-chrome" aria-hidden="true"><i></i><i></i><i></i><span>Inbox</span></div>' : '<div class="cst-notch" aria-hidden="true"></div>') +
             '<div class="cst-inbox"><span class="cst-av" aria-hidden="true">' + esc((s.company || 'S').charAt(0)) + '</span><span class="col grow"><b>' + esc(s.company || 'Company') + '</b><span class="cst-subj">' + esc(F(o.subject || '(no subject)', s)) + '</span><small class="mut">' + esc(F(o.preheader || '', s)) + '</small></span><small class="mut">now</small></div>' +
-            '<iframe sandbox="" title="' + esc(o.title || 'E-mail preview') + '"></iframe></div>';
+            '<iframe sandbox="" title="' + esc(o.title || 'Email preview') + '"></iframe></div>';
         box.querySelector('iframe').srcdoc = o.html || '<p style="font:14px sans-serif;color:#777;padding:20px">Nothing to show yet.</p>';
     }
     function devSeg(cur) { return '<span class="sl-seg boxed sm" role="group" aria-label="Device"><button type="button" data-dev="phone" class="' + (cur === 'phone' ? 'on' : '') + '" aria-pressed="' + (cur === 'phone') + '">Phone</button><button type="button" data-dev="desktop" class="' + (cur === 'desktop' ? 'on' : '') + '" aria-pressed="' + (cur === 'desktop') + '"><i class="ic ic-sm i-monitor" aria-hidden="true"></i>Computer</button></span>'; }
@@ -126,7 +126,7 @@
                         q('acts').hidden = false;
                         say('Written on the ' + t.name + ' template. Check it on a phone and a computer, then use it.');
                     });
-            }).catch(function (e) { say((e && e.message) || 'Network error', true); }).finally(function () { busy(go, false); });
+            }).catch(function (e) { say((e && e.message) || SL.netError, true); }).finally(function () { busy(go, false); });
         }
         q('go').addEventListener('click', write);
         q('again').addEventListener('click', write);
@@ -141,7 +141,7 @@
     /* ------------------------------------------------------------------ preview everywhere */
     function previewAll(o) {
         var dlg = o.dlg, body = dlg.querySelector('[data-cst-body]'), st = { sample: o.sample || {}, device: 'phone', person: null };
-        body.innerHTML = '<div class="row g10 wrap between cst-pa-top"><div class="cst-who"><i class="ic ic-sm i-search" aria-hidden="true"></i><input class="sl-in" data-n="q" placeholder="Preview as a customer: name, locker, phone or e-mail" aria-label="Preview as a customer" autocomplete="off"><div class="cst-sug" data-n="sug" role="listbox" hidden></div></div><span class="mut sm" data-n="as"></span></div>' +
+        body.innerHTML = '<div class="row g10 wrap between cst-pa-top"><div class="cst-who"><i class="ic ic-sm i-search" aria-hidden="true"></i><input class="sl-in" data-n="q" placeholder="Preview as a customer: name, locker, phone or email" aria-label="Preview as a customer" autocomplete="off"><div class="cst-sug" data-n="sug" role="listbox" hidden></div></div><span class="mut sm" data-n="as"></span></div>' +
             '<div class="cst-pa" data-n="grid"></div>';
         var q = function (n) { return body.querySelector('[data-n="' + n + '"]'); }, timer = null, rows = [];
         function asLine() { q('as').innerHTML = st.person ? 'As <b>' + esc(st.person.name) + '</b> · <button type="button" class="sl-btn ghost sm" data-n="reset">Back to the sample</button>' : 'Filled with a sample customer (' + esc(st.sample.name || 'Customer') + ')'; }

@@ -51,8 +51,8 @@ if ($search != null) {
 
 // Agency-restricted staff only see (and so only consolidate) their own agency's shipments.
 $cdpAgencyCtx = cdp_getAgencyContext();
-if (!empty($cdpAgencyCtx['is_restricted']) && !empty($cdpAgencyCtx['agency_id'])) {
-	$sWhere .= " and a.agency = " . (int) $cdpAgencyCtx['agency_id'];
+if (!empty($cdpAgencyCtx['is_restricted'])) {
+	$sWhere .= " and a.agency = " . (int) ($cdpAgencyCtx['agency_id'] ?: -1);
 }
 // if ($status_courier > 0) {
 

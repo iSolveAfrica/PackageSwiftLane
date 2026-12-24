@@ -90,7 +90,7 @@ foreach ($data as $key) {
         // Only send if sender has phone
         if ($sender_data && !empty($sender_data->phone)) {
             $whatsapp_body = "Dear {$sender_data->fname } {$sender_data->lname },\n\n
-            Your shipment has been updated with a new driver assignment. Here are the details:\n
+            Your shipment has been updated with a new rider. Here are the details:\n
             *Tracking Number:* {$customer_packages->order_prefix}{$customer_packages->order_no}\n
             *Courier:* {$driver_data->fname}\n
             $eta

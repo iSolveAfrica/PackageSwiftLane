@@ -26,15 +26,11 @@ function sl_phSpan(string $from, string $to): string
     return ($sameMonth ? date('j', strtotime($from)) : sl_date($from, 'j M')) . ' → ' . sl_date($to, 'j M');
 }
 
-/** 12 tiny sparkline bars from a numeric series (the design's .mx-sp). */
+/** The last seven figures as small squares (.mx-sp): style and class of each, see sl_sparkCells(). */
 function sl_phSpark(array $series, string $cls = ''): array
 {
-    $series = array_values(array_map('floatval', $series));
-    $series = array_slice(array_pad($series, -12, 0), -12);
-    $max = max(1e-9, max(array_map('abs', $series)));
-    $out = [];
-    foreach ($series as $v) $out[] = ['c' => $cls, 'h' => 'height:' . max(8, (int) round(abs($v) / $max * 100)) . '%'];
-    return $out;
+    require_once CDP_ROOT . '/helpers/sl_phone.php';
+    return array_map(fn($x) => ['c' => trim($cls . ' ' . $x[1]), 'h' => '--v:' . $x[0]], sl_sparkCells(array_map(fn($v) => abs((float) $v), $series)));
 }
 
 /** Everything the HR hub screen shows (hr_view or payroll_view). */

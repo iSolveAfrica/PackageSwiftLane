@@ -25,9 +25,9 @@ if (!empty($d['notClient'])) {
     header('Location: ' . sl_route('Customers'));
     exit;
 }
-// Agency and driver accounts (rank below staff) only open customers of their own agency.
+// Agency users and branch staff only open customers of their own branch; staff without a branch open all.
 require_once 'helpers/ajax_guard.php';
-if (cdp_roleRankById((int) $user->userlevel) < 2 && !cdp_ajaxRowInAgencyScope((object) ['agency' => (int) ($d['row']->agency_id ?? 0)])) {
+if (!cdp_ajaxRowInAgencyScope((object) ['agency' => (int) ($d['row']->agency_id ?? 0)])) {
     header('Location: ' . sl_route('Customers'));
     exit;
 }

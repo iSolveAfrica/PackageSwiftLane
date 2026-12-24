@@ -56,7 +56,7 @@ if (!function_exists('so_pic')) {
         $end = (int) ($d['countdownEnd'] ?? 0);
         $exp = $end > 0 ? $end + 240 : 0; // a code lives 5 minutes, the countdown ends after 1
         $act = 'auth-otp.php?flow=' . h($flow);
-        return '<form method="post" action="' . $act . '" id="otp-form" class="so-fm">' . so_csrf() . '<div class="so-x"><div data-sl-otp="#otp_code" aria-hidden="true">' . str_repeat('<span></span>', 6) . '</div><input id="otp_code" name="otp_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required aria-label="6-digit code"></div><button class="tbtn red wide" type="submit">' . h($button) . '</button></form>'
+        return '<form method="post" action="' . $act . '" id="otp-form" class="so-fm">' . so_csrf() . '<div class="so-x"><div data-sl-otp="#otp_code" aria-hidden="true">' . str_repeat('<span></span>', 6) . '</div><input id="otp_code" name="otp_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required aria-label="6-digit code"></div><button class="tbtn pri wide" type="submit">' . h($button) . '</button></form>'
             . '<form method="post" action="' . $act . '" class="rowx wrapx">' . so_csrf() . '<button type="submit" name="resend" value="1" id="resendBtn" class="tbtn"' . (!empty($d['canResend']) ? '' : ' disabled') . '>' . so_ic('refresh') . 'Send a new code</button><b data-sl-countdown="' . $end . '" data-sl-countdown-btn="#resendBtn" hidden></b>'
             . ($exp > 0 ? '<small class="push">Works for <span data-mx-countdown="' . h(date('c', $exp)) . '" data-done="0 s, send a new one">' . max(0, $exp - time()) . ' s</span></small>' : '') . '</form>';
     }

@@ -10,6 +10,8 @@ global $core;
 $slPhone['nav'] = 'customer';
 $slPhone['tab'] = 'Home';
 include __DIR__ . '/_chome.php';
+require_once __DIR__ . '/_charts.php';
+require_once CDP_ROOT . '/views/sl/data/phone_charts.php';
 $slPhone['scripts'][] = 'dataJs/sl/phone/help_prompt.js';
 ?>
 <header class="mx-top"><a class="mx-av" href="<?= h(sl_route('MyAccount')) ?>" aria-label="My account"><?= h($d['ini'] ?? '?') ?><i aria-hidden="true"></i></a><div class="mx-ttl"><h1>Home</h1></div><?= sl_phoneIcon('search', 'Track a parcel', sl_route('LiveTracking')) . sl_phoneIcon('bell', 'Notifications', sl_route('MyNotifications'), $unread) ?></header>
@@ -18,7 +20,7 @@ $slPhone['scripts'][] = 'dataJs/sl/phone/help_prompt.js';
 <main class="mx-body">
 <header class="b3-hh"><a class="b3-av" href="<?= h(sl_route('MyAccount')) ?>" aria-label="My account"><?= h($d['ini'] ?? '?') ?></a><span class="b3-hg"><small><i class="ic ic-sm <?= $hour >= 18 || $hour < 5 ? 'i-moon' : 'i-sun' ?>" aria-hidden="true"></i><?= h($greet) ?></small><b><?= h($cuteFirst) ?></b></span><a class="b3-chat" href="support.php">Chat</a><a class="b3-bell" href="<?= h(sl_route('MyNotifications')) ?>" aria-label="Notifications<?= $unread ? ', ' . $unread . ' unread' : '' ?>"><i class="ic i-bell" aria-hidden="true"></i><?php if ($unread): ?><i><?= $unread > 99 ? '99+' : $unread ?></i><?php endif; ?></a></header>
 <h2 class="b3-hl"><?php if ($readyN > 0): ?><?= $readyN ?> parcel<?= $readyN === 1 ? '' : 's' ?><span>need<?= $readyN === 1 ? 's' : '' ?> you today.</span><?php elseif ($needs > 0): ?><?= $needs ?> thing<?= $needs === 1 ? '' : 's' ?><span>need<?= $needs === 1 ? 's' : '' ?> you today.</span><?php else: ?>All caught up<span><?= (int) ($d['active'] ?? 0) > 0 ? (int) $d['active'] . ' on the move.' : 'Nothing on the move.' ?></span><?php endif; ?></h2>
-<div class="b3-sr"><a class="b3-sp" href="<?= h(sl_route('PublicTracking')) ?>"><i class="ic i-search" aria-hidden="true"></i><span>Where’s your parcel?</span></a><a class="b3-scan" href="<?= h(sl_route('LiveTracking')) ?>" aria-label="Track my parcels"><i class="ic i-scan" aria-hidden="true"></i></a></div>
+<form class="b3-sp" method="get" action="<?= h(sl_route('LiveTracking')) ?>" role="search"><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" aria-label="Tracking number" placeholder="Where’s your parcel?" autocomplete="off" autocapitalize="characters" maxlength="100" enterkeyhint="search"></form>
 <?php if ($ready || $first || $ship): $card = $ready ?: ($first ? null : $ship); ?>
 <section class="mx-card v2-next" aria-label="Next step">
 <?php if ($card): [$steps, $at] = $where($card); ?>
@@ -36,8 +38,9 @@ $slPhone['scripts'][] = 'dataJs/sl/phone/help_prompt.js';
 <a class="" href="<?= h(sl_route('LiveTracking')) ?>"><span class="b3-ki"><i class="ic ic-sm i-plane" aria-hidden="true"></i></span><b><?= (int) ($d['onWay'] ?? 0) ?></b><small>On the way</small><em><?= (int) ($d['active'] ?? 0) ?> active</em></a>
 <a class="" href="<?= h(sl_route('MyParcels')) ?>"><span class="b3-ki"><i class="ic ic-sm i-warehouse" aria-hidden="true"></i></span><b><?= (int) ($d['atWh'] ?? 0) ?></b><small>At warehouse</small><em>In process</em></a>
 <a class="<?= (int) ($d['ready'] ?? 0) > 0 ? 'ok' : '' ?>" href="<?= h(sl_route('PickupCodes')) ?>"><span class="b3-ki"><i class="ic ic-sm i-key" aria-hidden="true"></i></span><b><?= (int) ($d['ready'] ?? 0) ?></b><small>Ready</small><em><?= (int) ($d['ready'] ?? 0) > 0 ? 'Bring ID' : 'Nothing yet' ?></em></a>
-<?php if (!empty($d['canBills'])): ?><a class="fin <?= (int) $d['dueN'] > 0 ? 'warn' : '' ?>" href="<?= h(sl_route('MyBills')) ?>"><span class="b3-ki"><i class="ic ic-sm i-receipt" aria-hidden="true"></i></span><b><?= h($d['dueMoney'] ?? '') ?></b><small>Balance due</small><em<?= ($d['dueAlso'] ?? '') !== '' ? ' style="white-space:normal"' : '' ?>><?= (int) $d['dueN'] ?> bill<?= (int) $d['dueN'] === 1 ? '' : 's' ?><?= ($d['dueAlso'] ?? '') !== '' ? ' ' . h(preg_replace('/\.00$/', '', $d['dueAlso'])) : '' ?></em></a><?php else: ?><a class="" href="<?= h(sl_route('MyParcels')) ?>"><span class="b3-ki"><i class="ic ic-sm i-box" aria-hidden="true"></i></span><b><?= (int) ($d['year'] ?? 0) ?></b><small>This year</small><em>Parcels</em></a><?php endif; ?>
+<?php if (!empty($d['canBills'])): ?><a class="fin <?= (int) $d['dueN'] > 0 ? 'warn' : '' ?>" href="<?= h(sl_route('MyBills')) ?>"><span class="b3-ki"><i class="ic ic-sm i-receipt" aria-hidden="true"></i></span><b title="<?= h($d['dueMoney'] ?? '') ?>"><?= h($d['dueShort'] ?? $d['dueMoney'] ?? '') ?></b><small>Balance due</small><em<?= ($d['dueAlso'] ?? '') !== '' ? ' style="white-space:normal"' : '' ?>><?= (int) $d['dueN'] ?> bill<?= (int) $d['dueN'] === 1 ? '' : 's' ?><?= ($d['dueAlso'] ?? '') !== '' ? ' ' . h(preg_replace('/\.\d\d$/', '', $d['dueAlso'])) : '' ?></em></a><?php else: ?><a class="" href="<?= h(sl_route('MyParcels')) ?>"><span class="b3-ki"><i class="ic ic-sm i-box" aria-hidden="true"></i></span><b><?= (int) ($d['year'] ?? 0) ?></b><small>This year</small><em>Parcels</em></a><?php endif; ?>
 </section>
+<?php require_once CDP_ROOT . '/views/sl/inc/promo.php'; sl_promoHero(['compact' => true]); ?>
 <?php if ($todo): ?>
 <?= sl_mxSec('Also waiting for you') ?>
 <section class="mx-card mx-list"><?php foreach (array_slice($todo, 0, 3) as $a) echo sl_caLink($a['icon'], $a['title'], $a['label'], $a['href']); ?></section>
@@ -45,26 +48,21 @@ $slPhone['scripts'][] = 'dataJs/sl/phone/help_prompt.js';
 <?php if (!empty($d['nextActions']['unavailable'])): ?><p class="mx-note" role="status"><?= h(implode(', ', $d['nextActions']['unavailable'])) ?> could not be checked. Open this page again to retry.</p><?php endif; ?>
 <?= sl_mxSec('Shipment overview', 'See all', sl_route('MyParcels')) ?>
 <section class="b3-ov">
-<div class="b3-ot"><div class="b3-oh"><span class="b3-oi"><i class="ic i-box" aria-hidden="true"></i></span></div><b><?= (int) ($d['active'] ?? 0) ?></b><small>Parcels moving</small><div class="b3-of"><em><?= (int) ($d['atWh'] ?? 0) ?> at the warehouse</em><a href="<?= h(sl_route('LiveTracking')) ?>" aria-label="Open parcels moving"><i class="ic ic-sm i-arrow" aria-hidden="true"></i></a></div></div>
+<div class="b3-ot"><div class="b3-oh"><span class="b3-oi"><i class="ic i-box" aria-hidden="true"></i></span></div><b><?= (int) ($d['active'] ?? 0) ?></b><small>Open parcels</small><div class="b3-of"><em><?= (int) ($d['atWh'] ?? 0) ?> at the hub</em><a href="<?= h(sl_route('LiveTracking')) ?>" aria-label="See open parcels"><i class="ic ic-sm i-arrow" aria-hidden="true"></i></a></div></div>
 <div class="b3-ot"><div class="b3-oh"><span class="b3-oi"><i class="ic i-check" aria-hidden="true"></i></span></div><b><?= (int) ($d['deliveredYear'] ?? 0) ?></b><small>Delivered this year</small><div class="b3-of"><em><?= ($d['since'] ?? '') !== '' ? 'Since ' . h($d['since']) : (int) ($d['year'] ?? 0) . ' this year' ?></em><a href="<?= h(sl_route('MyParcels') . '?filter=delivered') ?>" aria-label="Open delivered parcels"><i class="ic ic-sm i-arrow" aria-hidden="true"></i></a></div></div>
 </section>
-<?php if ($week):
-    // Range picker data: the last 7 days, this month by day, this year by month.
-    $hc = [
-        'week' => ['name' => 'This week', 'note' => 'Parcels registered for you each day over the last 7 days.', 'prev' => (int) $prevSum,
-            'tip' => sl_date((string) array_key_last($week), 'D j M Y'),
-            'bars' => array_map(fn($day, $n) => ['l' => date('D', strtotime($day)), 't' => sl_date($day, 'D j M'), 'v' => (int) $n], array_keys($week), array_values($week))],
-        'month' => ['name' => 'This month', 'note' => 'Parcels registered for you each day in ' . date('F') . '.', 'prev' => (int) ($d['actPrevMonth'] ?? 0),
-            'tip' => h(date('F Y')),
-            'bars' => array_map(fn($day, $n) => ['l' => (string) (int) date('j', strtotime($day)), 't' => sl_date($day, 'D j M'), 'v' => (int) $n], array_keys((array) ($d['actMonth'] ?? [])), array_values((array) ($d['actMonth'] ?? [])))],
-        'year' => ['name' => 'This year', 'note' => 'Parcels registered for you each month in ' . date('Y') . '.', 'prev' => (int) ($d['actPrevYear'] ?? 0),
-            'tip' => h(date('Y')),
-            'bars' => array_map(fn($ym, $n) => ['l' => date('M', strtotime($ym . '-01')), 't' => date('F Y', strtotime($ym . '-01')), 'v' => (int) $n], array_keys((array) ($d['actYear'] ?? [])), array_values((array) ($d['actYear'] ?? [])))],
-    ];
-    $slPhone['scripts'][] = 'dataJs/sl/phone/home_chart.js';
-?>
-<section class="b3-wk" data-hc aria-label="Parcels registered for you"><div class="b3-wkh"><b>Overview</b><div class="b3-rng" role="group" aria-label="Range"><button type="button" class="on" data-hc-r="week" aria-pressed="true">7 days</button><button type="button" data-hc-r="month" aria-pressed="false">Month</button><button type="button" data-hc-r="year" aria-pressed="false">Year</button></div></div><div class="b3-wkb"><div class="b3-ya" aria-hidden="true" data-hc-ya><?php for ($k = 5; $k >= 0; $k--): ?><span><?= h((string) round($weekTop * $k / 5)) ?></span><?php endfor; ?></div><div class="b3-bs" data-hc-bars><?php $last = array_key_last($week); foreach ($week as $day => $n): ?><span class="<?= $day === $last ? 'cur' : '' ?>" title="<?= h(sl_date($day, 'D j M')) ?>: <?= (int) $n ?>"><i style="height:<?= max(3, round($n / $weekTop * 100)) ?>%"></i><small><?= h(date('D', strtotime($day))) ?></small></span><?php endforeach; ?><div class="b3-tip" style="right:0"><span><?= h(sl_date($last, 'D j M Y')) ?></span><div><small>Registered</small><b><?= (int) $week[$last] ?></b></div><div><small>This week</small><em><?= $weekSum ?><?= $prevSum ? ' vs ' . $prevSum : '' ?></em></div></div></div></div></section>
-<script type="application/json" id="hc-data"><?= json_encode($hc, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
+<?php
+// Parcels registered for them, a year of days: the same figures as the tablet home (Sea only while it is switched on).
+$days = ['air' => []];
+for ($i = sl_phoneDayGridDays() - 1; $i >= 0; $i--) $days['air'][date('Y-m-d', strtotime("-$i days"))] = 0;
+if (sl_moduleEnabled('sea')) $days['sea'] = $days['air'];
+foreach (['air' => 'cdb_add_order WHERE is_deleted = 0 AND is_pickup = 0 AND', 'sea' => 'cdb_customers_packages WHERE'] as $k => $t) {
+    if (isset($days[$k])) foreach (sl_rows("SELECT DATE(order_date) AS k, COUNT(*) AS n FROM $t sender_id = :u AND order_date >= :s GROUP BY DATE(order_date)", [':u' => $uid, ':s' => array_key_first($days['air'])]) as $r) if (isset($days[$k][$r->k])) $days[$k][$r->k] = (int) $r->n;
+}
+$series = array_values(array_filter([['Air', 1, array_values($days['air'])], ['Sea', 2, array_values($days['sea'] ?? [])]], fn($s) => array_sum($s[2]) > 0));
+if ($series): $slPhone['scripts'][] = 'dataJs/sl/phone/charts.js';
+    $grid = ['title' => 'Your parcels', 'icon' => 'box', 'type' => 'grid', 'big' => 1, 'series' => $series]; ?>
+<?= sl_phoneChartCss() ?><article class="mx-card pc-card big"><?= sl_phoneChartHead($grid) . sl_phoneDayGrid($grid, true) ?></article>
 <?php endif; ?>
 <?= sl_mxSec('Quick links') ?>
 <section class="b3-qa">

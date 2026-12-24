@@ -120,7 +120,7 @@
       if (after) after(j); else setTimeout(function () { location.reload(); }, 350);
       return j;
     }).catch(function (err) {
-      if (!err.server && (navigator.onLine === false || err instanceof TypeError)) { offline('No connection. Nothing was saved.', run); inlineErr(btn, 'No connection. Not saved.', run); }
+      if (!err.server && (navigator.onLine === false || err instanceof TypeError)) { offline(err.message, run); inlineErr(btn, err.message, run); }
       else toast(err.message, true);
       throw err;
     }).finally(function () { if (btn) { btn.removeAttribute('aria-busy'); btn.disabled = false; } });
@@ -393,7 +393,7 @@
         toast('Reported to dispatch. Keep the parcels on board.');
         setTimeout(function () { location.reload(); }, 400);
       }).catch(function (x) {
-        err.textContent = x.server ? x.message : 'No connection. Nothing was saved. Try again when you are online.';
+        err.textContent = x.message || SL.netError;
         err.hidden = false;
       }).finally(function () { btn.disabled = false; btn.removeAttribute('aria-busy'); });
     });
@@ -453,7 +453,7 @@
         online();
       }).catch(function (err) {
         if (cb) cb.checked = !cb.checked;
-        if (err.server) toast(err.message, true); else offline('No connection. Nothing was saved.', function () { toggle(row, data); });
+        if (err.server) toast(err.message, true); else offline(err.message || SL.netError, function () { toggle(row, data); });
       });
     };
     $$('[data-rr-tick]', loadRoot).forEach(function (cb) {

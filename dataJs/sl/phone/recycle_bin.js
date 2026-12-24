@@ -17,7 +17,7 @@
     post({ op: 'restore', 'batch[]': cur }).then(function (j) {
       if (j.success !== true) throw new Error(j.message || 'It could not be restored. Nothing was changed.');
       SL.toast('Restored, with every linked record'); setTimeout(function () { location.href = 'recycle_bin.php?status=restored'; }, 700);
-    }).catch(function (x) { SL.toast(x.message || 'No connection', true); r.disabled = false; r.removeAttribute('aria-busy'); t.textContent = old; });
+    }).catch(function (x) { SL.toast(x.message || SL.netError, true); r.disabled = false; r.removeAttribute('aria-busy'); t.textContent = old; });
   });
   var f = $('[data-rb-purge-form]'); if (!f) return;
   f.addEventListener('submit', function (e) {

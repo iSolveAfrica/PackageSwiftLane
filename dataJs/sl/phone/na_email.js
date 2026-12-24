@@ -1,4 +1,4 @@
-/* E-mail blocks on a phone (views/sl/phone/EmailBuilder.php): the design is drawn by window.SLEmailCanvas (the web builder)
+/* Email blocks on a phone (views/sl/phone/EmailBuilder.php): the design is drawn by window.SLEmailCanvas (the web builder)
    and saved with ajax/tools/newsletter_ajax.php, so a design opens the same on both. */
 (function () {
   'use strict';
@@ -60,7 +60,7 @@
   function errs(j) { return (j.errors && j.errors.length ? j.errors.join(' ') : j.message) || 'Not done'; }
   function upload(n, b, k) {
     var fd = new FormData(); fd.set('action', 'upload'); fd.set('image', n.files[0]); n.disabled = true;
-    SL.post(D.ajax, fd).then(function (j) { if (j.success && (j.url || j.path)) { b.props[k] = j.path || j.url; dirty = true; SL.toast('Picture added'); draw(); edit(b); } else SL.toast(errs(j), true); }).catch(function (e) { SL.toast(e.message || 'No connection. Try again.', true); }).finally(function () { n.disabled = false; });
+    SL.post(D.ajax, fd).then(function (j) { if (j.success && (j.url || j.path)) { b.props[k] = j.path || j.url; dirty = true; SL.toast('Picture added'); draw(); edit(b); } else SL.toast(errs(j), true); }).catch(function (e) { SL.toast(e.message || SL.netError, true); }).finally(function () { n.disabled = false; });
   }
   document.querySelectorAll('[data-eb-add]').forEach(function (a) { a.addEventListener('click', function () { var t = a.getAttribute('data-eb-add'), b = { id: 'b' + Math.random().toString(36).slice(2, 10), type: t, props: Object.assign({}, START[t]) }; var last = B[B.length - 1]; if (last && last.type === 'footer') B.splice(B.length - 1, 0, b); else B.push(b); dirty = true; draw(); edit(b, a); }); });
   document.querySelector('[data-eb-preview]').addEventListener('click', function () { document.querySelector('[data-eb-frame]').srcdoc = C.previewHtml(design(), D.cfg, set.elements.subject.value, set.elements.preheader.value); });
@@ -68,14 +68,14 @@
   set.addEventListener('submit', function (e) { e.preventDefault(); });
   document.querySelectorAll('[data-eb-do]').forEach(function (b) {
     b.addEventListener('click', function () {
-      var act = b.getAttribute('data-eb-do'), s = set.elements, need = !B.length ? 'Add a block first' : act === 'save' && !s.name.value.trim() ? 'Give the design a name first' : act === 'test' && !s.subject.value.trim() ? 'Write a subject first' : act === 'test' && !s.emails.value.trim() ? 'Write an e-mail address for the test first' : '';
+      var act = b.getAttribute('data-eb-do'), s = set.elements, need = !B.length ? 'Add a block first' : act === 'save' && !s.name.value.trim() ? 'Give the design a name first' : act === 'test' && !s.subject.value.trim() ? 'Write a subject first' : act === 'test' && !s.emails.value.trim() ? 'Write an email address for the test first' : '';
       if (need) { SL.toast(need, true); if (B.length) document.getElementById('eb-st-t').click(); return; }
       var fd = new FormData(); fd.set('action', act); fd.set('id', D.id); ['name', 'subject', 'preheader', 'emails'].forEach(function (k) { fd.set(k, s[k].value); });
       fd.set('design_json', JSON.stringify(design())); fd.set('html', C.render(design(), D.cfg, s.subject.value, s.preheader.value)); b.disabled = true;
       SL.post(D.ajax, fd).then(function (j) {
         SL.toast(j.success ? (act === 'save' ? 'Saved' : 'Test sent') : (j.lines && j.lines.length ? 'Test not sent: ' + j.lines.join(', ') : errs(j)), !j.success);
         if (j.success && act === 'save') { dirty = false; if (!D.id && j.id) location.replace(D.open.replace('__ID__', j.id)); }
-      }).catch(function (e) { SL.toast(e.message || 'No connection. Try again.', true); }).finally(function () { b.disabled = false; });
+      }).catch(function (e) { SL.toast(e.message || SL.netError, true); }).finally(function () { b.disabled = false; });
     });
   });
   addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });

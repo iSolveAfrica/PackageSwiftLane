@@ -1,6 +1,6 @@
 /* Phone screens of finance, files, promotions, campaigns and my week.
    <button data-n-post="url" data-p-x="..." data-n-ask="Question? What happens." data-n-yes="Words" [data-n-soft]>: asks in the
-   bottom sheet (SL.ask of na_sheet.js), posts once, then follows the answer's redirect or loads the page again. */
+   bottom sheet (SL.ask), posts once, then follows the answer's redirect or loads the page again. */
 (function () {
   'use strict';
   var SL = window.SL || {};
@@ -9,11 +9,11 @@
     b.setAttribute('aria-busy', 'true'); b.classList.add('loading');
     return SL.post(url, data).then(function (j) {
       var ok = j.success === true || j.ok === true || j.status === 'success';
-      SL.toast(j.message || j.error || (ok ? 'Done' : 'It did not work. Please try again.'), !ok);
-      if (ok) setTimeout(function () { var g = b.getAttribute('data-n-go'); if (j.redirect) location.href = j.redirect; else if (g && j.id) location.href = g + encodeURIComponent(j.id); else location.reload(); }, 450);
-      else { b.removeAttribute('aria-busy'); b.classList.remove('loading'); }
+      var msg = j.message || j.error || (ok ? b.getAttribute('data-sl-done') || 'Done' : 'Not saved. Try again.'), g = b.getAttribute('data-n-go');
+      if (ok) { if (j.redirect) SL.go(j.redirect, msg); else if (g && j.id) SL.go(g + encodeURIComponent(j.id), msg); else SL.reload(msg); }
+      else { SL.toast(msg, true); b.removeAttribute('aria-busy'); b.classList.remove('loading'); }
       return j;
-    }).catch(function (e) { b.removeAttribute('aria-busy'); b.classList.remove('loading'); SL.toast(e.message || 'Network error. Please try again.', true); });
+    }).catch(function (e) { b.removeAttribute('aria-busy'); b.classList.remove('loading'); SL.toast(e.message || SL.netError, true); });
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-n-post]'); if (!b || b.disabled) return;
@@ -66,7 +66,7 @@
         to = f.dataset.tell + '?' + new URLSearchParams({ mode: 'campaign', goal: goal });
       }
       setTimeout(function () { location.replace(to); }, 350);
-    }).catch(function (e) { b.removeAttribute('aria-busy'); SL.toast(e.message || 'Network error. Please try again.', true); });
+    }).catch(function (e) { b.removeAttribute('aria-busy'); SL.toast(e.message || SL.netError, true); });
   }
   var sheet = document.getElementById('sheet-promogo');
   f.addEventListener('submit', function (e) {
@@ -234,7 +234,7 @@
     wait = setTimeout(function () {
       var my = ++last;
       get('ajax/select2_sender.php', { q: t }).then(function (j) {
-        if (my !== last) return; if (!j.length) { say('No customer matches.'); return; }
+        if (my !== last) return; if (!j.length) { say('No customer matches. Try the full locker code or phone number.'); return; }
         found.replaceChildren(); j.slice(0, 20).forEach(function (c) { var b = document.createElement('button'), s = document.createElement('span'), n = document.createElement('b'); b.type = 'button'; b.className = 'mx-row'; b.setAttribute('data-sheet-close', ''); s.className = 'mx-rm'; n.textContent = c.text; s.append(n); b.append(s); b.addEventListener('click', function () { choose(c.id, c.text); }); found.append(b); });
       });
     }, 250);
@@ -283,7 +283,7 @@
   function busy(b, on) { b.setAttribute('aria-busy', on ? 'true' : 'false'); b.classList.toggle('loading', on); b.disabled = on; }
   if (test) test.addEventListener('click', function () {
     var ch = m.dataset.test.split(','), ok = [], bad = []; busy(test, true);
-    ch.reduce(function (p, c) { return p.then(function () { return SL.post(U, body('test', { channel: c })).then(function (j) { (j.ok ? ok : bad).push(j.message || c); }); }); }, Promise.resolve()).catch(function (e) { bad.push(e.message || 'No connection. Please try again.'); }).then(function () {
+    ch.reduce(function (p, c) { return p.then(function () { return SL.post(U, body('test', { channel: c })).then(function (j) { (j.ok ? ok : bad).push(j.message || c); }); }); }, Promise.resolve()).catch(function (e) { bad.push(e.message || SL.netError); }).then(function () {
       busy(test, false);
       var s = m.querySelector('[data-cc-ts]'), i = m.querySelector('[data-cc-ti]');
       s.textContent = bad.concat(ok).join(' '); i.className = 'v2-dm ' + (bad.length ? 'del' : 'add'); i.firstElementChild.className = 'ic ic-sm i-' + (bad.length ? 'x' : 'check');
@@ -302,7 +302,7 @@
     }, true);
   });
   var del = m.querySelector('[data-cc-del]');
-  if (del) del.addEventListener('click', function () { SL.ask('Delete this draft? The message is gone for good. Nothing was sent.', 'Delete it', function () { SL.post(U, { action: 'campaign_delete', id: P.id }).then(function (j) { SL.toast(j.message || (j.ok ? 'Deleted' : 'Not deleted'), !j.ok); if (j.ok) setTimeout(function () { location.href = 'campaigns.php?all=1'; }, 600); }).catch(function (e) { SL.toast(e.message || 'No connection.', true); }); }); });
+  if (del) del.addEventListener('click', function () { SL.ask('Delete this draft? The message is gone for good. Nothing was sent.', 'Delete it', function () { SL.post(U, { action: 'campaign_delete', id: P.id }).then(function (j) { SL.toast(j.message || (j.ok ? 'Deleted' : 'Not deleted'), !j.ok); if (j.ok) setTimeout(function () { location.href = 'campaigns.php?all=1'; }, 600); }).catch(function (e) { SL.toast(e.message || SL.netError, true); }); }); });
   document.addEventListener('click', function (e) {
     if (e.target.closest('[data-cc-later]')) { var v = document.getElementById('cc-at').value; if (!v || new Date(v) < new Date()) { SL.toast('Choose a time in the future', true); return; } at = v; SL.sheetClose(); draw(); }
     if (e.target.closest('[data-cc-now]')) { at = ''; SL.sheetClose(); draw(); }

@@ -109,6 +109,17 @@ const kpi = o => `<div class="card kpi" style="--k:${o.c || 'var(--rf-accent)'}"
 /* ---------- overlays ---------- */
 function openDrawer(html) { const d = $('#drawer'); d.innerHTML = html; d.classList.add('on'); $('#scrim').classList.add('on'); d.setAttribute('aria-hidden', 'false'); }
 function closeAll() { ['#drawer', '#scrim', '#palette'].forEach(s => $(s).classList.remove('on')); $$('.dd').forEach(d => d.classList.remove('on')); $('#drawer').setAttribute('aria-hidden', 'true'); }
+/* The console's own question, in place of the browser's box: resolves true or false. Escape means no. */
+function ask(q, yes) {
+  return new Promise(done => {
+    const d = document.createElement('dialog'), p = document.createElement('p'), row = document.createElement('div'), no = document.createElement('button'), ok = document.createElement('button');
+    d.setAttribute('aria-labelledby', 'askQ'); p.id = 'askQ'; p.textContent = q; p.style.cssText = 'margin:0 0 16px;font-weight:600';
+    d.style.cssText = 'margin:auto;max-width:min(420px,calc(100vw - 32px));padding:20px;border:1px solid var(--rf-line);border-radius:16px;background:var(--rf-surface);color:var(--rf-text)';
+    row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap'; ok.className = 'btn danger'; ok.textContent = yes; no.className = 'btn'; no.textContent = 'Keep it'; no.autofocus = true;
+    ok.onclick = () => d.close('yes'); no.onclick = () => d.close(''); row.append(ok, no); d.append(p, row); document.body.append(d);
+    d.addEventListener('keydown', e => e.stopPropagation()); d.addEventListener('close', () => { d.remove(); done(d.returnValue === 'yes'); }); d.showModal();
+  });
+}
 function toast(t, ic = 'ph-check-circle', c = 'var(--rf-accent)', sub = '') { const d = document.createElement('div'); d.className = 'toast'; d.style.setProperty('--c', c); d.innerHTML = `<i class="ph-fill ${ic}"></i><div><b>${h(t)}</b>${sub ? `<span class="muted" style="font-size:12px">${h(sub)}</span>` : ''}</div>`; $('#toasts').appendChild(d); setTimeout(() => { d.style.transition = 'opacity .3s'; d.style.opacity = 0; setTimeout(() => d.remove(), 300); }, 3800); }
 async function post(url, data) {
   const fd = data instanceof FormData ? data : new FormData();
@@ -240,10 +251,10 @@ function archHtml() {
       node('ph-archive', 'Backups', c('backups').sub, c('backups').st, 'iso')]],
     ['Connected services', 'Third parties', [
       node('ph-credit-card', 'Payment gateways', gws.length ? gws.join(', ') : 'none switched on', gws.length ? c('payments').st === 'off' ? 'ok' : c('payments').st : 'off', 'gateways'),
-      node('ph-envelope-simple', 'E-mail', c('email').sub, c('email').st, 'comms'),
+      node('ph-envelope-simple', 'Email', c('email').sub, c('email').st, 'comms'),
       node('ph-device-mobile', 'SMS', c('sms').sub, c('sms').st, 'comms'),
       node('ph-whatsapp-logo', 'WhatsApp', c('whatsapp').sub, c('whatsapp').st, 'comms'),
-      node('ph-sparkle', 'AI provider', (D.ai || {}).enabled ? ((D.ai.provider || '') + ' · ' + (D.ai.model || '')) : 'switched off', (D.ai || {}).enabled ? (D.ai.keySet ? 'ok' : 'warn') : 'off', 'ai'),
+      node('ph-sparkle', 'Mr. GEE', (D.ai || {}).enabled ? ((D.ai.provider || '') + ' · ' + (D.ai.model || '')) : 'switched off', (D.ai || {}).enabled ? (D.ai.keySet ? 'ok' : 'warn') : 'off', 'ai'),
       node('ph-git-diff', 'GitHub', c('github').sub, c('github').st, 'changes')]],
   ];
   return `<div class="archx">${cols.map(([t, zone, nodes], i) => `<div class="ac"><div class="az"><b>${h(t)}</b><small>${h(zone)}</small></div>${nodes.join('')}</div>${i < cols.length - 1 ? '<div class="aa"><i class="ph ph-arrow-right"></i></div>' : ''}`).join('')}</div>
@@ -304,7 +315,7 @@ BUILD.management = b => {
   const issues = (comp().issues || []).filter(x => x.st !== 'closed'), dev = ((D.issues || {}).list || []).filter(x => ['open', 'in_progress'].includes(x.st));
   const reviews = Object.entries(comp().controls).filter(([, c]) => c.review).map(([k, c]) => ({ k, d: c.review, own: c.ownName })).sort((a, b) => a.d.localeCompare(b.d)).slice(0, 8);
   const annex = {}; ((D.policy || {}).annex || []).forEach(a => { annex[a.id] = a.t; });
-  b.innerHTML = head('Management Center', `People, decisions and policy work for ${h(company)}: who runs the platform, what waits for approval and what is still open.`) + `
+  b.innerHTML = head('Manage', `People, decisions and policy work for ${h(company)}: who runs the platform, what waits for approval and what is still open.`) + `
   <div class="grid g4">${[
     kpi({ l: 'Staff accounts', ic: 'ph-identification-badge', v: fx(id.staff || 0), s: fx(id.priv || 0) + ' administrators', c: 'var(--rf-accent)', foot: fx(id.dormant || 0) + ' not signed in for 90 days', footC: id.dormant ? 'var(--rf-warn)' : '', go: 'identity' }),
     kpi({ l: 'Customers', ic: 'ph-users', v: fx(biz.customers || 0), s: '+' + fx(biz.newCust || 0) + ' this month', c: 'var(--rf-ok)', foot: fx(biz.shipToday || 0) + ' shipments and packages registered today' }),
@@ -462,7 +473,7 @@ BUILD.incidents = b => {
 let logSel = null, logTail = true, logSince = D.ts || '';
 BUILD.logs = b => {
   const srcs = D.sources || {};
-  b.innerHTML = head('Logs explorer', 'Activity log, PHP errors, messages, scheduled jobs, request metrics, AI runs and alerts from this server, newest first.') + `
+  b.innerHTML = head('Logs explorer', 'Activity log, PHP errors, messages, scheduled jobs, request metrics, Mr. GEE runs and alerts from this server, newest first.') + `
   <div class="card" style="padding:12px 14px;margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     <select class="sel" id="lgSrc"><option value="">All sources</option>${Object.entries(srcs).map(([k, v]) => `<option value="${h(k)}">${h(v)}</option>`).join('')}</select>
     <select class="sel" id="lgLv"><option value="">All levels</option><option>INFO</option><option>WARN</option><option>ERROR</option></select>
@@ -641,7 +652,7 @@ function controlDrawer(id) {
   </div>`);
   const sv = $('#cSave'); if (sv) sv.onclick = async () => { sv.disabled = true; const j = await post(SHIELD, { op: 'control_save', fw: 'iso', id, status: $('#cSt').value, owner_id: $('#cOwn').value, review_on: $('#cRev').value, notes: $('#cNotes').value }); sv.disabled = false; if (j.success) afterCompliance(j, () => controlDrawer(id)); };
   const ad = $('#eAdd'); if (ad) ad.onclick = async () => { const fd = new FormData(); fd.append('op', 'evidence_add'); fd.append('fw', 'iso'); fd.append('id', id); fd.append('title', $('#eT').value); fd.append('url', $('#eU').value); fd.append('note', $('#eN').value); const f = $('#eF').files[0]; if (f) fd.append('file', f); ad.disabled = true; const j = await post(SHIELD, fd); ad.disabled = false; if (j.success) afterCompliance(j, () => controlDrawer(id)); };
-  $$('#drawer [data-evdel]').forEach(x => x.onclick = async () => { if (!confirm('Remove this evidence item? It stays in the audit trail.')) return; const j = await post(SHIELD, { op: 'evidence_delete', id: x.dataset.evdel }); if (j.success) afterCompliance(j, () => controlDrawer(id)); });
+  $$('#drawer [data-evdel]').forEach(x => x.onclick = async () => { if (!await ask('Remove this evidence item? It stays in the audit trail.', 'Remove')) return; const j = await post(SHIELD, { op: 'evidence_delete', id: x.dataset.evdel }); if (j.success) afterCompliance(j, () => controlDrawer(id)); });
 }
 const ISSUE_T = { nc_major: 'Major nonconformity', nc_minor: 'Minor nonconformity', ofi: 'Improvement', exception: 'Exception', request: 'Auditor request', issue: 'Issue' };
 function issueDrawer(issue, ctl) {
@@ -697,15 +708,15 @@ BUILD.issues = b => {
 /* ---------- AI & AUTOMATIONS ---------- */
 BUILD.ai = b => {
   const A = D.ai || {}, au = D.autos || { list: [] };
-  b.innerHTML = head('AI & automations', `The AI assistant (Mr. GEE) and the automatic rules that run on ${h(company)}.`, link('ai_center.php', 'AI Automation Center')) + `
+  b.innerHTML = head('Mr. GEE & automations', `Mr. GEE and the automatic rules that run on ${h(company)}.`, link('ai_center.php', 'Mr. GEE centre')) + `
   <div class="grid g4">${[
-    kpi({ l: 'AI assistant', ic: 'ph-sparkle', v: A.enabled ? 'On' : 'Off', s: A.enabled ? h(A.provider + ' · ' + A.model) : '', c: A.enabled ? (A.keySet ? 'var(--rf-ok)' : 'var(--rf-warn)') : 'var(--rf-faint)', foot: A.enabled ? (A.keySet ? 'key set on the server · ' + (A.audience === 'staff' ? 'staff only' : 'staff and customers') : 'no key set: answers fall back to account data') : 'switched off in the AI Automation Center', footC: A.enabled && !A.keySet ? 'var(--rf-warn)' : '' }),
+    kpi({ l: 'Mr. GEE', ic: 'ph-sparkle', v: A.enabled ? 'On' : 'Off', s: A.enabled ? h(A.provider + ' · ' + A.model) : '', c: A.enabled ? (A.keySet ? 'var(--rf-ok)' : 'var(--rf-warn)') : 'var(--rf-faint)', foot: A.enabled ? (A.keySet ? 'key set on the server · ' + (A.audience === 'staff' ? 'staff only' : 'staff and customers') : 'no key set: answers fall back to account data') : 'switched off in the Mr. GEE centre', footC: A.enabled && !A.keySet ? 'var(--rf-warn)' : '' }),
     kpi({ l: 'Questions · 30 days', ic: 'ph-robot', v: fx(A.msgs30 || 0), s: fx(A.convs30 || 0) + ' conversations', c: 'var(--rf-c-sky)' }),
-    kpi({ l: 'AI calls · 30 days', ic: 'ph-cpu', v: fx(A.runs30 || 0), s: A.tokens30 ? fx(A.tokens30) + ' tokens' : '', c: 'var(--rf-c-peri)', foot: A.ms !== null && A.ms !== undefined ? 'answers in ' + fx(A.ms) + ' ms on average' : '' }),
+    kpi({ l: 'Mr. GEE calls · 30 days', ic: 'ph-cpu', v: fx(A.runs30 || 0), s: A.tokens30 ? fx(A.tokens30) + ' tokens' : '', c: 'var(--rf-c-peri)', foot: A.ms !== null && A.ms !== undefined ? 'answers in ' + fx(A.ms) + ' ms on average' : '' }),
     kpi({ l: 'Automations on', ic: 'ph-lightning', v: fx((au.list || []).filter(x => x.on).length), s: 'of ' + (au.list || []).length, c: 'var(--rf-warn)', foot: fx(au.runs24 || 0) + ' runs in 24 h' })].join('')}</div>
   <div class="grid g-7-5 mt">
     ${card('Automations', 'when this happens, do that', `<div class="tscroll"><table class="tbl">${TB(['Automation', 'When', 'Does', '#Runs 24 h', '#Total', 'Last run', ''], [(au.list || []).map(x => `<tr><td style="white-space:normal"><b style="font-size:12.5px">${h(x.n)}</b></td><td class="mono faint" style="font-size:11.5px">${h(x.trig)}</td><td class="muted">${h(x.act)}</td><td class="num">${fx(x.runs)}</td><td class="num">${fx(x.total)}</td><td class="faint">${h(x.last)}</td><td><span class="chip ${x.on ? 'ok' : 'grey'}">${x.on ? 'On' : 'Off'}</span></td></tr>`).join('') || empty(7, 'No automation set up')])}</table></div>`, link('automations.php', 'Automations'))}
-    ${card('What the AI is used for', '30 days', ((A.byKind || []).map(k => `<div class="hrow"><span>${h(k.k)}</span><span class="hbar"><i style="width:${Math.max(3, k.n / Math.max(1, ...(A.byKind || []).map(x => x.n)) * 100)}%"></i></span><b>${fx(k.n)}</b></div>`).join('') || emptyBox('No AI calls in 30 days.')) + `<div class="statrow mt"><span><b>${fx(A.questions || 0)}</b><small>questions the AI could not answer</small></span><span><b>${fx(A.ideas || 0)}</b><small>page ideas from staff</small></span></div>`)}
+    ${card('What Mr. GEE is used for', '30 days', ((A.byKind || []).map(k => `<div class="hrow"><span>${h(k.k)}</span><span class="hbar"><i style="width:${Math.max(3, k.n / Math.max(1, ...(A.byKind || []).map(x => x.n)) * 100)}%"></i></span><b>${fx(k.n)}</b></div>`).join('') || emptyBox('No Mr. GEE calls in 30 days.')) + `<div class="statrow mt"><span><b>${fx(A.questions || 0)}</b><small>questions the Mr. GEE could not answer</small></span><span><b>${fx(A.ideas || 0)}</b><small>page ideas from staff</small></span></div>`)}
   </div>`;
 };
 
@@ -786,7 +797,7 @@ BUILD.billing = b => {
     const rs = e.target.closest('[data-rate-save]');
     if (rs) { const ch = rs.dataset.rateSave; const j = await post(SHIELD, { op: 'rate_save', channel: ch, rate: $(`[data-rate="${ch}"]`).value }); if (j.success && j.billing) { D.billing = j.billing; render('billing'); } return; }
     const cs = e.target.closest('[data-cost-save]'), cd = e.target.closest('[data-cost-del]');
-    if (cs || cd) { const tr = (cs || cd).closest('tr'), v = f => (tr.querySelector(`[data-f="${f}"]`) || {}).value || ''; if (cd && !confirm('Remove ' + v('name') + '?')) return; const j = await post(SHIELD, cd ? { op: 'cost_delete', cost_id: tr.dataset.cost } : { op: 'cost_save', cost_id: tr.dataset.cost, name: v('name'), amount: v('amount'), currency: v('currency'), freq: v('freq') }); if (j.success && j.billing) { D.billing = j.billing; render('billing'); } }
+    if (cs || cd) { const tr = (cs || cd).closest('tr'), v = f => (tr.querySelector(`[data-f="${f}"]`) || {}).value || ''; if (cd && !await ask('Remove ' + v('name') + '?', 'Remove')) return; const j = await post(SHIELD, cd ? { op: 'cost_delete', cost_id: tr.dataset.cost } : { op: 'cost_save', cost_id: tr.dataset.cost, name: v('name'), amount: v('amount'), currency: v('currency'), freq: v('freq') }); if (j.success && j.billing) { D.billing = j.billing; render('billing'); } }
   };
 };
 

@@ -11,6 +11,7 @@
  * Refuses to run when the database name does not contain "test", "dev",
  * "demo" or "local".
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 if (!in_array('--i-know-this-is-a-dev-database', $argv, true)) {
     fwrite(STDERR, "Dev databases only. Re-run with --i-know-this-is-a-dev-database\n");
     exit(2);

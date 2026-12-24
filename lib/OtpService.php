@@ -187,6 +187,11 @@ class OtpService {
         $this->db->bind(':purpose', $purpose);
         $row = $this->db->cdp_registro();
 
+        // Same words as a used-up code: the limit must not tell whether the account exists.
+        $tooMany = ['ok' => false, 'error' => 'Too many attempts. Request a new code.'];
+        if ($row && $row->status === 'locked') {
+            return $tooMany;
+        }
         if (!$row || $row->status !== 'pending') {
             return ['ok' => false, 'error' => 'Invalid or used OTP request.'];
         }
@@ -195,36 +200,47 @@ class OtpService {
             return ['ok' => false, 'error' => 'OTP expired. Request a new code.'];
         }
 
-        // FIX: check BEFORE incrementing so the 5th wrong attempt correctly locks
-        // rather than giving one free extra guess
-        if ((int) $row->attempts >= (int) $row->max_attempts) {
-            $this->setChallengeStatus($row->id, 'locked');
-            return ['ok' => false, 'error' => 'Too many attempts. Request a new code.'];
+        if (sc_codeLimited($purpose, (int) $row->user_id)) {
+            return $tooMany;
         }
 
-        $expected = hash('sha256', trim($code) . '|' . $row->code_salt . '|' . $this->secret());
-        if (!hash_equals($row->code_hash, $expected)) {
-            // Increment first, then check if this attempt just hit the cap
-            $this->db->cdp_query("UPDATE cdb_auth_otp_challenges
-                SET attempts=attempts+1, updated_at=:updated_at WHERE id=:id");
-            $this->db->bind(':updated_at', date('Y-m-d H:i:s'));
-            $this->db->bind(':id',         (int) $row->id);
-            $this->db->cdp_execute();
+        // Claim one attempt before comparing. A single conditional UPDATE, so that
+        // guesses sent at the same moment cannot share an attempt; the last allowed
+        // attempt still counts when its code is right.
+        $this->db->cdp_query("UPDATE cdb_auth_otp_challenges
+            SET attempts = attempts + 1, updated_at = :updated_at
+            WHERE id = :id AND status = 'pending' AND attempts < max_attempts");
+        $this->db->bind(':updated_at', date('Y-m-d H:i:s'));
+        $this->db->bind(':id',         (int) $row->id);
+        $this->db->cdp_execute();
+        if ($this->db->cdp_rowCount() !== 1) {
+            $this->setChallengeStatus($row->id, 'locked', true);
+            return $tooMany;
+        }
 
-            $newAttempts = (int) $row->attempts + 1;
-            if ($newAttempts >= (int) $row->max_attempts) {
-                $this->setChallengeStatus($row->id, 'locked');
-                return ['ok' => false, 'error' => 'Too many attempts. Request a new code.'];
+        $code     = is_string($code) ? trim($code) : '';
+        $expected = hash('sha256', $code . '|' . $row->code_salt . '|' . $this->secret());
+        if (!hash_equals($row->code_hash, $expected)) {
+            sc_codeFailed($purpose, (int) $row->user_id);
+            $this->db->cdp_query('SELECT attempts, max_attempts FROM cdb_auth_otp_challenges WHERE id = :id');
+            $this->db->bind(':id', (int) $row->id);
+            $now       = $this->db->cdp_registro();
+            $remaining = $now ? (int) $now->max_attempts - (int) $now->attempts : 0;
+            if ($remaining <= 0) {
+                $this->setChallengeStatus($row->id, 'locked', true);
+                return $tooMany;
             }
 
-            $remaining = (int) $row->max_attempts - $newAttempts;
             return [
                 'ok'    => false,
                 'error' => 'Incorrect OTP. ' . $remaining . ' attempt' . ($remaining === 1 ? '' : 's') . ' remaining.',
             ];
         }
 
-        $this->setChallengeStatus($row->id, 'verified');
+        // One code opens one thing: of two requests with the right code only the first passes.
+        if (!$this->setChallengeStatus($row->id, 'verified', true)) {
+            return ['ok' => false, 'error' => 'Invalid or used OTP request.'];
+        }
         return [
             'ok'       => true,
             'user_id'  => (int) $row->user_id,
@@ -232,13 +248,15 @@ class OtpService {
         ];
     }
 
-    private function setChallengeStatus($id, $status) {
+    /** True when a row changed. $onlyPending leaves a code that was already used, replaced or locked as it is. */
+    private function setChallengeStatus($id, $status, $onlyPending = false) {
         $this->db->cdp_query("UPDATE cdb_auth_otp_challenges
-            SET status=:status, updated_at=:updated_at WHERE id=:id");
+            SET status=:status, updated_at=:updated_at WHERE id=:id" . ($onlyPending ? " AND status='pending'" : ''));
         $this->db->bind(':status',     $status);
         $this->db->bind(':updated_at', date('Y-m-d H:i:s'));
         $this->db->bind(':id',         (int) $id);
         $this->db->cdp_execute();
+        return $this->db->cdp_rowCount() > 0;
     }
 
     /**
@@ -274,9 +292,17 @@ class OtpService {
     private function queued(callable $send) {
         $previous = cdp_notifyDeferred();
         cdp_notifyDeferred(true);
+        // Tells the message log this is a one-time code, whatever endpoint sends
+        // it (the API sign-in too), so the code is never stored readable.
+        $hadSource = cdp_msgContext()['source'] ?? null;
+        cdp_msgSetContext(['source' => 'otp']);
         try {
             return $send();
         } finally {
+            cdp_msgClearContext(['source']);
+            if ($hadSource !== null) {
+                cdp_msgSetContext(['source' => $hadSource]);
+            }
             cdp_notifyDeferred($previous);
         }
     }

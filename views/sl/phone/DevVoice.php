@@ -21,9 +21,9 @@ $cur = $d['voices'][$d['voice']];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-dev-more.css')) ?>">
-<?= sl_phoneTop('Voice engines', '', ['back' => 'dev_more.php'], sl_phDevMore('Open the AI centre', '', [['icon' => 'ai', 'label' => 'AI centre', 'sub' => 'Keys, models and pronunciations', 'href' => sl_route('AiCenter')]])) ?>
+<?= sl_phoneTop('Voice engines', '', ['back' => 'dev_more.php'], sl_phDevMore('Open the Mr. GEE centre', '', [['icon' => 'ai', 'label' => 'Mr. GEE centre', 'sub' => 'Keys, models and pronunciations', 'href' => sl_route('AiCenter')]])) ?>
 <main class="mx-body ndp">
-<?php if ($d['speaks'] === '' && $d['tts'] !== 'browser'): ?><div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>No voice key is saved, so each phone reads answers with its own voice. Add a key in the AI centre.</span></div><?php endif; ?>
+<?php if ($d['speaks'] === '' && $d['tts'] !== 'browser'): ?><div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>No voice key is saved, so each phone reads answers with its own voice. Add a key in the Mr. GEE centre.</span></div><?php endif; ?>
 <?= sl_mxSec('Engine') ?>
 <section class="mx-card mx-list">
 <?php foreach ($opts as $k => [$t, $s, $need]) echo $pick('engine', $k, $d['tts'] === $k, $k === 'browser' ? 'phone' : ($k === 'auto' ? 'refresh' : 'cloud'), $t, $s, 'In use'); ?>

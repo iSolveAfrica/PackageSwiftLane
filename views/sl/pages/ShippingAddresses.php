@@ -8,7 +8,7 @@ $ajax = 'ajax/sl/shipping_addresses_ajax.php';
 $pv = $d['pv'];
 ?>
 <div class="row g8 mut sm"><a href="<?= sl_route('SettingsHub') ?>">Settings</a><i class="ic ic-sm i-right" aria-hidden="true"></i><span style="color:var(--ink)">Shipping addresses</span></div>
-<div class="sl-head"><div><h1 class="sl-title" style="font-size:20px">Shipping addresses</h1><p class="sl-lede">Warehouse addresses customers ship to. Switch one on and it shows on every customer's account right away.</p></div><div class="row g8"><a class="sl-btn ghost" href="client_virtual_mail_box_addresses.php"><i class="ic ic-sm i-eye" aria-hidden="true"></i>See as customer</a><?php if ($d['canEdit']): ?><button class="sl-btn" type="button" data-sa-new><i class="ic ic-sm i-plus" aria-hidden="true"></i>Add address</button><?php endif; ?></div></div>
+<div class="sl-head"><div><h1 class="sl-title">Shipping addresses</h1><p class="sl-lede">Warehouse addresses customers ship to. Switch one on and it shows on every customer's account right away.</p></div><div class="row g8"><a class="sl-btn ghost" href="client_virtual_mail_box_addresses.php"><i class="ic ic-sm i-eye" aria-hidden="true"></i>See as customer</a><?php if ($d['canEdit']): ?><button class="sl-btn" type="button" data-sa-new><i class="ic ic-sm i-plus" aria-hidden="true"></i>Add address</button><?php endif; ?></div></div>
 <?php if (!$d['hasExtra']): ?><div class="sl-banner warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i>Label, shipping mode and the show/hide switch need the database upgrade <b>2026_11_06_messaging_settings</b>.</div><?php endif; ?>
 <div class="split">
 <div class="a col g12">

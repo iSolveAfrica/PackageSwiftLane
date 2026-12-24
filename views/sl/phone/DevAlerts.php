@@ -1,5 +1,5 @@
 <?php
-/** M-DevAlerts: alerts by status, one alert's actions, e-mail notification switches. Data: sl_dinfAlertsData (same as the web DevAlerts). Writes: ajax/sl/dev_infra_ajax.php (existing ops). */
+/** M-DevAlerts: alerts by status, one alert's actions, email notification switches. Data: sl_dinfAlertsData (same as the web DevAlerts). Writes: ajax/sl/dev_infra_ajax.php (existing ops). */
 require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['nav'] = 'dev';
 $slPhone['tab'] = 'Alerts';
@@ -29,7 +29,7 @@ $tabKeys = ['open', 'resolved', 'all'];
 <div><span>Duration</span><b><?= h($sel['dur']) ?></b></div>
 <div><span>Source</span><b><?= h($sel['source']) ?></b></div>
 <?php if ($sel['ack']): ?><div><span>Owner</span><b><?= h($sel['ack']) ?></b></div><?php endif; ?>
-<?php if ($sel['mail']): ?><div><span>E-mail</span><b><?= h($sel['mail']) ?></b></div><?php endif; ?>
+<?php if ($sel['mail']): ?><div><span>Email</span><b><?= h($sel['mail']) ?></b></div><?php endif; ?>
 </section>
 <div class="mx-btns">
 <?php if ($sel['st'] === 'active'): ?><button type="button" class="mx-btn" data-sl-action="<?= h($ajax) ?>" data-p-op="alert_ack" data-p-id="<?= (int) $sel['id'] ?>">Acknowledge: I own it</button><?php endif; ?>
@@ -51,8 +51,8 @@ $tabKeys = ['open', 'resolved', 'all'];
 <input type="hidden" name="extra" value="<?= h(implode(', ', (array) $ns['extra'])) ?>">
 </form>
 <section class="mx-card mx-tgs">
-<div class="mx-tg"><span class="mx-rm"><b>Alert on email</b><small><?= count($d['recipients'] ?? []) ? h(implode(', ', array_slice(array_column($d['recipients'], 'name'), 0, 3))) . (count($d['recipients']) > 3 ? ' +' . (count($d['recipients']) - 3) : '') : 'Nobody: no developer has an e-mail address' ?></small></span><button type="button" class="mx-sw<?= !empty($ns['on']) ? ' on' : '' ?>" role="switch" aria-checked="<?= !empty($ns['on']) ? 'true' : 'false' ?>" aria-label="Alert on email" data-input="#ph-al-on" data-ph-form="ph-al-notify"></button></div>
-<div class="mx-tg"><span class="mx-rm"><b>Include built-in checks</b><small>Web, API, database, e-mail, WhatsApp</small></span><button type="button" class="mx-sw<?= !empty($ns['builtin']) ? ' on' : '' ?>" role="switch" aria-checked="<?= !empty($ns['builtin']) ? 'true' : 'false' ?>" aria-label="Include built-in checks" data-input="#ph-al-builtin" data-ph-form="ph-al-notify"></button></div>
+<div class="mx-tg"><span class="mx-rm"><b>Alert on email</b><small><?= count($d['recipients'] ?? []) ? h(implode(', ', array_slice(array_column($d['recipients'], 'name'), 0, 3))) . (count($d['recipients']) > 3 ? ' +' . (count($d['recipients']) - 3) : '') : 'Nobody: no developer has an email address' ?></small></span><button type="button" class="mx-sw<?= !empty($ns['on']) ? ' on' : '' ?>" role="switch" aria-checked="<?= !empty($ns['on']) ? 'true' : 'false' ?>" aria-label="Alert on email" data-input="#ph-al-on" data-ph-form="ph-al-notify"></button></div>
+<div class="mx-tg"><span class="mx-rm"><b>Include built-in checks</b><small>Web, API, database, email, WhatsApp</small></span><button type="button" class="mx-sw<?= !empty($ns['builtin']) ? ' on' : '' ?>" role="switch" aria-checked="<?= !empty($ns['builtin']) ? 'true' : 'false' ?>" aria-label="Include built-in checks" data-input="#ph-al-builtin" data-ph-form="ph-al-notify"></button></div>
 </section>
 <div class="mx-btns"><button type="button" class="mx-btn sec" data-sl-action="<?= h($ajax) ?>" data-p-op="evaluate">Evaluate rules now</button></div>
 </main>

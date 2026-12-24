@@ -16,6 +16,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     sl_json(['success' => false, 'message' => 'POST required'], 405);
 }
 require_permission('view_developer');
+require_protected('developer');
 $core = new Core();
 require_once CDP_ROOT . '/views/sl/data/dev_observe.php';
 require_once CDP_ROOT . '/helpers/voice_engine.php';

@@ -2,7 +2,7 @@
 /**
  * M-NotifStudio: the words of one automatic message, per channel (notify_studio.php?key=&ch=). Reads and writes like the
  * web editor: sl_caTemplateValues() and ajax/comms/automation_ajax.php (template_save | inapp_save | test_send | template_reset).
- * An e-mail is a block design: it is shown here and opened in the full editor.
+ * An email is a block design: it is shown here and opened in the full editor.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 $slPhone['tab'] = 'Menu';
@@ -33,7 +33,7 @@ $full = $key === '' ? '' : (cdp_commTriggerStatusId($key) > 0 ? sl_route('CommsS
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-na.css')) ?>">
 <?= sl_phoneTop('Notification studio', '', ['back' => sl_route('NotificationCenter')], na_more(array_filter([
     ['icon' => 'bolt', 'label' => 'Automations', 'sub' => 'Switch channels on and off', 'href' => sl_route('CommsAutomations')],
-    $full !== '' ? ['icon' => 'edit', 'label' => 'Open the full editor', 'sub' => 'Other languages and e-mail blocks', 'href' => $full] : null,
+    $full !== '' ? ['icon' => 'edit', 'label' => 'Open the full editor', 'sub' => 'Other languages and email blocks', 'href' => $full] : null,
 ]), false)) ?>
 <main class="mx-body">
 <?php if (!$tv): ?>
@@ -43,9 +43,9 @@ $full = $key === '' ? '' : (cdp_commTriggerStatusId($key) > 0 ? sl_route('CommsS
 <form id="na-studio" method="post" action="<?= h($ajax) ?>" class="na-stack" data-channel="<?= h($ch) ?>">
 <input type="hidden" name="key" value="<?= h($key) ?>"><input type="hidden" name="channel" value="<?= h($ch) ?>"><input type="hidden" name="language" value="en"><input type="hidden" name="enabled" id="na-st-on" value="<?= $on ? 1 : 0 ?>">
 <?php if ($ch !== 'email'): ?>
-<section class="mx-card pm-wa"><div class="mx-msg"><p data-na-pv><?= h($body !== '' ? $fill($body) : 'No text yet.') ?></p><small>Example customer · <?= $saved ? 'your own words' : 'ready-made text' ?></small></div></section>
+<section class="mx-card pm-wa"><div class="mx-msg"><p data-na-pv><?= h($body !== '' ? $fill($body) : 'No text yet.') ?></p><small>Example customer · <?= $saved ? 'your own words' : 'standard text' ?></small></div></section>
 <?php else: ?>
-<section class="mx-card pm-wa"><div class="mx-msg"><p><b><?= h($fill((string) $tv['values']['email']['subject'])) ?: 'No subject yet' ?></b></p><small>Subject · the e-mail has <?= count((array) ($tv['values']['email']['design']['blocks'] ?? [])) ?> blocks</small></div></section>
+<section class="mx-card pm-wa"><div class="mx-msg"><p><b><?= h($fill((string) $tv['values']['email']['subject'])) ?: 'No subject yet' ?></b></p><small>Subject · the email has <?= count((array) ($tv['values']['email']['design']['blocks'] ?? [])) ?> blocks</small></div></section>
 <?php endif; ?>
 <section class="mx-card mx-form">
 <?php if ($ch !== 'email'): ?><label class="mx-f"><small>Message</small><textarea class="mx-in" name="body" rows="5" maxlength="<?= $ch === 'inapp' ? 350 : 4000 ?>" data-na-body<?= $canEdit ? '' : ' readonly' ?>><?= h($body) ?></textarea></label><?php endif; ?>
@@ -55,8 +55,8 @@ $full = $key === '' ? '' : (cdp_commTriggerStatusId($key) > 0 ? sl_route('CommsS
 <?php if ($ch !== 'email' && $canEdit && ($tags = array_keys((array) ($tv['tags'][$ch === 'inapp' ? 'whatsapp' : $ch] ?? [])))): ?>
 <div class="mx-chips" role="group" aria-label="Words filled in for each customer"><?php foreach ($tags as $v): if (!is_string($v) || ($ch === 'inapp' && strpos($v, 'pickup_code') === 0)) continue; $v = trim($v, '{}'); ?><button type="button" data-na-ins="{<?= h($v) ?>}">{<?= h($v) ?>}</button><?php endforeach; ?></div>
 <?php endif; ?>
-<div class="mx-btns"><?php if ($ch === 'email'): ?><a class="mx-btn" href="<?= h($full) ?>"><?= $canEdit ? 'Edit the e-mail' : 'See the e-mail' ?></a><?php elseif ($canEdit): ?><button type="submit" class="mx-btn">Save template</button><?php if ($ch !== 'inapp'): ?><button type="button" class="mx-btn sec" data-na-test>Send me a test</button><?php endif; ?><?php endif; ?></div>
-<?php if ($canEdit && $saved && $ch !== 'email'): ?><button type="button" class="mx-btn sec" data-na-reset data-sl-yes="Use the ready-made text" data-sl-confirm="Go back to the ready-made text? Your own words for this channel are removed.">Go back to the ready-made text</button><?php endif; ?>
+<div class="mx-btns"><?php if ($ch === 'email'): ?><a class="mx-btn" href="<?= h($full) ?>"><?= $canEdit ? 'Edit the email' : 'See the email' ?></a><?php elseif ($canEdit): ?><button type="submit" class="mx-btn">Save template</button><?php if ($ch !== 'inapp'): ?><button type="button" class="mx-btn sec" data-na-test>Send me a test</button><?php endif; ?><?php endif; ?></div>
+<?php if ($canEdit && $saved && $ch !== 'email'): ?><button type="button" class="mx-btn sec" data-na-reset data-sl-yes="Use the standard text" data-sl-confirm="Go back to the standard text? Your own words for this channel are removed.">Go back to the standard text</button><?php endif; ?>
 <?php if (!$canEdit): ?><p class="mx-note">Only administrators, or staff with the notification rules permission, change these texts.</p><?php endif; ?>
 </form>
 <script type="application/json" id="na-st-sample"><?= json_encode(array_filter((array) $tv['sample'], 'is_scalar'), JSON_HEX_TAG | JSON_HEX_AMP) ?></script>

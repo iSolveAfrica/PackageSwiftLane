@@ -62,7 +62,7 @@ $rows = [
 
 <div class="mx-sec" id="cw-contacts"><h2>Account contacts</h2><?php if ($export): ?><a href="<?= h($exportUrl) ?>" download>Export contacts</a><?php endif; ?></div>
 <?php if ($contacts): ?>
-<?php if (count($contacts) > 8): ?><div class="mx-srch"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" data-r3-q="#cw-clist" placeholder="Name, e-mail or phone" aria-label="Search the contacts" autocomplete="off"></label></div><?php endif; ?>
+<?php if (count($contacts) > 8): ?><div class="mx-srch"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" data-r3-q="#cw-clist" placeholder="Name, email or phone" aria-label="Search the contacts" autocomplete="off"></label></div><?php endif; ?>
 <section class="mx-card mx-list r3-wrap" id="cw-clist" data-r3-list data-step="25">
 <?php foreach ($contacts as $c): $cn = trim($c->first_name . ' ' . $c->last_name);
     $st = !(int) $c->active ? ['plain', 'Inactive'] : ($c->portal_user_id ? ['delivered', 'Accepted'] : ['transit', 'Waiting']); $tag = $edit ? 'button' : 'div'; ?>
@@ -111,7 +111,7 @@ $rows = [
 <?php endforeach; ?>
 <?php if (!$d['duplicates']): ?><?= sl_mxEmpty('check', 'No exact matches found') ?><?php endif; ?>
 </section>
-<p class="mx-note">Exact e-mail or phone matches among the customers you may see. Review before making changes.</p>
+<p class="mx-note">Exact email or phone matches among the customers you may see. Review before making changes.</p>
 
 <?php if ($edit): ?>
 <?= sl_gSec('Import contacts') ?>
@@ -150,14 +150,14 @@ ob_start(); ?>
 <form class="v2-shb" id="cw-cform" method="post" action="<?= h($ep) ?>" data-sl-form data-sl-reload novalidate><?= $ops('contact_save') ?><input type="hidden" name="id" value="0"><input type="hidden" name="version" value="0">
 <p class="mx-note" data-cw-state hidden></p>
 <div class="mx-two"><?= r3_in('First name', 'first_name', '', 'text', 'maxlength="100" autocomplete="off"') ?><?= r3_in('Last name', 'last_name', '', 'text', 'maxlength="100" autocomplete="off"') ?></div>
-<?= r3_in('E-mail', 'email', '', 'email', 'maxlength="190" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false"') ?>
+<?= r3_in('Email', 'email', '', 'email', 'maxlength="190" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false"') ?>
 <?= r3_in('Phone (optional)', 'phone', '', 'tel', 'maxlength="30" autocomplete="off" inputmode="tel" placeholder="+233 20 000 0000"') ?>
 <?= r3_in('Position (optional)', 'position', '', 'text', 'maxlength="100" autocomplete="off"') ?>
 <div class="mx-f" role="group" aria-labelledby="cw-rl" data-cw-res><small id="cw-rl">What this contact may see</small><div class="r3-checks">
 <?php foreach (['shipments' => 'Parcels of this customer', 'billing' => $money ? 'Bills and payments' : 'Bills and payments. Needs the permission to see money, which you do not have.', 'support' => 'Support cases'] as $k => $sub): ?>
 <label><input type="checkbox" name="resources[]" value="<?= h($k) ?>"><span><?= h($resLabel[$k]) ?><small><?= h($sub) ?></small></span></label>
 <?php endforeach; ?></div></div>
-<p class="mx-note" data-cw-again hidden>Changing the e-mail or the access asks this person to accept again.</p>
+<p class="mx-note" data-cw-again hidden>Changing the email or the access asks this person to accept again.</p>
 <div class="mx-btns"><button type="submit" class="mx-btn">Save contact</button><button type="button" class="mx-btn sec bad" data-sheet="cw-toggle" data-cw-toggle hidden>Revoke access</button></div></form>
 <?php sl_phoneSheet('cw-contact', 'Contact', (string) ob_get_clean());
 

@@ -15,6 +15,7 @@ require_once __DIR__ . '/../../helpers/ajax_guard.php';
 require_once __DIR__ . '/../../helpers/sl_view.php';
 require_login();
 require_permission('view_developer');
+require_protected('developer', ($_GET['op'] ?? '') === 'series'); // live and tail are the page's own polls
 $core = new Core();
 define('SL_DVX_AJAX', true);
 require_once CDP_ROOT . '/views/sl/data/dev_console.php';

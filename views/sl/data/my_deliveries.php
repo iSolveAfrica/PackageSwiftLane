@@ -10,7 +10,7 @@ require_once CDP_ROOT . '/helpers/ops_db.php';
 /** Label and pill class of a request state, as the design names them. */
 function sl_dlStateLabel(string $s): array
 {
-    return ['awaiting_price' => ['Price coming', 'am'], 'quoted' => ['Quoted', ''], 'pending' => ['Pending', ''], 'assigned' => ['Assigned', 'am'], 'onroute' => ['On the way', 'am'],
+    return ['awaiting_price' => ['Price coming', ''], 'quoted' => ['Quoted', 'am'], 'pending' => ['Pending', ''], 'assigned' => ['Assigned', ''], 'onroute' => ['On the way', 'sky'],
         'delivered' => ['Delivered', 'ok'], 'failed' => ['Failed', 'bad'], 'cancelled' => ['Cancelled', '']][$s] ?? [ucfirst($s), ''];
 }
 

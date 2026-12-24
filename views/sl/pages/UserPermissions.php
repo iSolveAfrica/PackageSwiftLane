@@ -8,7 +8,7 @@ $t = $d['target'];
 ?>
 <div class="row g8 mut sm"><a href="<?= sl_route('StaffRoles') ?>">Staff and roles</a><i class="ic ic-sm i-right" aria-hidden="true"></i><a href="users_edit.php?user=<?= (int) $t->id ?>"><?= h($d['name']) ?></a><i class="ic ic-sm i-right" aria-hidden="true"></i><span style="color:var(--ink)">Permissions</span></div>
 <div class="sl-head">
-  <div><h1 class="sl-title">Permissions · <?= h($d['name']) ?></h1><p class="sl-lede">Role: <b><?= h($d['role']) ?></b>. Inherit follows the role; Allow or Deny changes it for this person only. Changes save instantly.</p></div>
+  <div><h1 class="sl-title">Permissions · <?= h($d['name']) ?></h1><p class="sl-lede say">Role: <b><?= h($d['role']) ?></b>. Inherit follows the role; Allow or Deny changes it for this person only. Changes save instantly.</p></div>
   <a class="sl-btn ghost" href="<?= sl_route('StaffRoles') ?>"><i class="ic ic-sm i-left" aria-hidden="true"></i>Back</a>
 </div>
 <section class="col g16" data-sl-scope id="up-root" data-user="<?= (int) $t->id ?>">
@@ -55,7 +55,7 @@ $t = $d['target'];
     SL.post('ajax/users/users_overrides_save_ajax.php', fd).then(function (j) {
       if (j.status === 'success') SL.toast(rows.length > 1 ? (j.count || rows.length) + ' permissions set to ' + state : 'Saved');
       else { rows.forEach(function (r, i) { paint(r, before[i]); }); SL.toast(j.message || 'Not saved', true); }
-    }).catch(function () { rows.forEach(function (r, i) { paint(r, before[i]); }); SL.toast('Network error', true); });
+    }).catch(function () { rows.forEach(function (r, i) { paint(r, before[i]); }); SL.toast(SL.netError, true); });
   }
   root.addEventListener('click', function (e) {
     var b = e.target.closest('[data-up-set]');
@@ -63,7 +63,7 @@ $t = $d['target'];
     var k = e.target.closest('[data-up-bulk]');
     if (k) {
       var rows = Array.prototype.filter.call(k.closest('[data-up-module]').querySelectorAll('[data-aid]'), function (r) { return !r.hidden; });
-      if (rows.length && confirm('Set ' + rows.length + ' permission' + (rows.length > 1 ? 's' : '') + ' to ' + k.getAttribute('data-up-bulk') + '?')) save(rows, k.getAttribute('data-up-bulk'));
+      if (rows.length) SL.ask('Set ' + rows.length + ' permission' + (rows.length > 1 ? 's' : '') + ' to ' + k.getAttribute('data-up-bulk') + '?', 'Set them', function () { save(rows, k.getAttribute('data-up-bulk')); });
     }
   });
 })();

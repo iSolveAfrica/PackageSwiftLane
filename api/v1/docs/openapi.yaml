@@ -22,6 +22,20 @@ info:
     server-side; the raw value is shown once, at login, and cannot be retrieved
     again. Default lifetime is 24 hours (30 days when `remember_me` is set).
 
+    The API never opens or reads a web session: the token is the only credential.
+    Changing a password by someone other than the account owner, or by e-mail
+    reset, revokes the account's tokens.
+
+    ## What a token can see
+
+    Permissions are those of the account in the web application, including
+    personal allow / deny, departments and switched-off areas. Rows are limited
+    the same way: customers get their own records, riders their assigned
+    shipments, agency users and branch staff their own office. A record outside
+    that scope answers `403 forbidden`. A shipment created by a customer always
+    has that customer as sender and starts in the default status; only staff can
+    cancel a shipment.
+
     ## Response envelope
 
     Every response — success or failure — is a JSON object with a stable shape:
@@ -70,6 +84,23 @@ tags:
   - { name: Notifications, description: "In-app notification feed" }
 
 paths:
+
+  /health:
+    get:
+      tags: [Health]
+      summary: Uptime check (the application and the database answer)
+      security: []
+      responses:
+        "200":
+          description: Working
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [ok] }
+        "503":
+          description: The database does not answer
 
   # ── Auth ─────────────────────────────────────────────────────────────────────
   /auth/login:

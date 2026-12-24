@@ -49,7 +49,7 @@ $sel = function (string $name, string $options, bool $req = false) { return '<sp
 </section>
 <section class="mx-card mx-list wh-items" aria-label="Parcels">
 <?php foreach ($d['avail'] as $a): ?>
-<label class="mx-row"><input type="checkbox" value="<?= (int) $a['oid'] ?>" data-w="<?= h($a['wn']) ?>" data-ok="<?= $a['approved'] ? 1 : 0 ?>" aria-label="Include <?= h($a['id']) ?>"><span class="mx-rm"><b><?= h($a['name']) ?></b><small><?= h($a['id'] . (in_array($a['what'], ['—', ''], true) ? '' : ' · ' . $a['what'])) ?><?= $a['dg'] ? ' · DG' : '' ?></small></span><span class="mx-rr"><b><?= h($a['w']) ?></b><span class="sl-pill <?= h($a['stC']) ?>"><?= h(sl_eSt($a['st'])) ?></span></span></label>
+<label class="mx-row"><input type="checkbox" value="<?= (int) $a['oid'] ?>" data-w="<?= h($a['wn']) ?>" data-ok="<?= $a['approved'] ? 1 : 0 ?>" aria-label="Include <?= h($a['id']) ?>"><span class="mx-rm"><b><?= h($a['name']) ?></b><small><?= h($a['id'] . (in_array($a['what'], ['—', ''], true) ? '' : ' · ' . $a['what'])) ?><?= $a['dg'] ? ' · DG' : '' ?></small></span><span class="mx-rr"><b><?= h($a['w']) ?></b><?= sl_pill(sl_eSt($a['st']), $a['stC']) ?></span></label>
 <?php endforeach; ?>
 </section>
 <?php else: ?>

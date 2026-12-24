@@ -55,7 +55,7 @@ $can = $d['can']; $o = $d['owner'];
 <?php if ($can['track']): ?>
 <div class="sl-dialog" id="pd-status" hidden><form class="sl-modal" data-sl-form data-sl-reload action="ajax/sl/package_ajax.php" method="post" role="dialog" aria-label="Update status">
   <input type="hidden" name="op" value="status"><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
-  <div><b class="fw5">Update <span class="mono"><?= h($d['trk']) ?></span></b><div class="mut sm">The customer is told by WhatsApp and e-mail; a ready status carries their pickup code. Handing over needs a verified code: use the pickup code dialog or the Hand over page.</div></div>
+  <div><b class="fw5">Update <span class="mono"><?= h($d['trk']) ?></span></b><div class="mut sm">The customer is told by WhatsApp and email; a ready status carries their pickup code. Handing over needs a verified code: use the pickup code dialog or the Hand over page.</div></div>
   <label class="sl-field"><span class="sl-lab">New status</span><span class="sl-sel native"><select name="status" required><?php foreach ($d['statuses'] as $s): ?><?php if (cdp_isHandedOver($s->id)) continue; ?><option value="<?= (int) $s->id ?>" <?= (int) $s->id === $d['raw'] ? 'selected' : '' ?>><?= h(str_replace('_', ' ', $s->mod_style)) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
   <label class="sl-field"><span class="sl-lab">Location</span><input class="sl-in" name="city" placeholder="Tema port"></label>
   <label class="sl-field"><span class="sl-lab">Note</span><input class="sl-in" name="comment" placeholder="Optional note for the customer"></label>

@@ -20,6 +20,7 @@ require_once(__DIR__ . "/../../helpers/whatsapp.php");     // cdp_normalizePhone
 require_once(__DIR__ . "/../../helpers/message_log.php");  // the SMS leaves a message-log row
 require_once(__DIR__ . "/../../helpers/hubtel_sms.php");
 require_login();
+require_staff();
 require_permission('deliver_shipment');
 
 header('Content-Type: application/json; charset=UTF-8');
@@ -115,6 +116,7 @@ if ($action === 'deliver') {
 
     $delivered = 0;
     $skippedUncleared = 0;
+    $failed = 0;
     foreach ($orderNos as $no) {
         if (!isset($idByNo[(string) $no])) {
             continue; // already handed over
@@ -131,21 +133,27 @@ if ($action === 'deliver') {
         }
 
         // By order_id: a number update would also move another customer's package.
-        $dbu = new Conexion;
-        $dbu->cdp_query("UPDATE cdb_add_order SET status_courier = :s WHERE order_id = :id");
-        $dbu->bind(':s', $status);
-        $dbu->bind(':id', (int) $row->order_id);
-        $dbu->cdp_execute();
+        // Two screens pressing at once: one of them hands it over, the other skips it.
+        require_once __DIR__ . '/../../helpers/money_guard.php';
+        $tracking = ($row->order_prefix ?? '') . $no;
+        try {
+            $mine = cdp_statusMove('cdb_add_order', (int) $row->order_id, $row->status_courier, (int) $status, function () use ($tracking, $status, $label, $row, $uid) {
+                return cdp_updateShipTrackingMultiple($tracking, $status, $label . ' via Warehouse', $row->origin_off ?? 0, $uid);
+            });
+        } catch (Throwable $e) {
+            error_log('Hand-over of ' . $tracking . ' not saved: ' . $e->getMessage());
+            $mine = false;
+            $failed++;
+        }
+        if (!$mine) {
+            continue;
+        }
         cdp_pickupCodeConsume('air', [(int) $row->order_id], $uid);
         // Loyalty points for a delivered / picked-up shipment (idempotent).
         require_once __DIR__ . '/../../helpers/loyalty.php';
         if (function_exists('sl_loyaltyOnDelivered')) { sl_loyaltyOnDelivered('shipment', (int) $row->order_id); }
         cdp_freeConsolidatedItem(['id' => (int) $row->order_id]);
 
-        $tracking = ($row->order_prefix ?? '') . $no;
-        if (function_exists('cdp_updateShipTrackingMultiple')) {
-            cdp_updateShipTrackingMultiple($tracking, $status, $label . ' via Warehouse', $row->origin_off ?? 0, $uid);
-        }
         // Audit: who delivered this package, when (Warehouse View).
         if (function_exists('cdp_insertCourierShipmentUserHistory')) {
             cdp_insertCourierShipmentUserHistory([
@@ -171,7 +179,11 @@ if ($action === 'deliver') {
         $delivered++;
     }
 
-    echo json_encode(['ok' => true, 'delivered' => $delivered, 'label' => $label, 'skipped_uncleared' => $skippedUncleared]);
+    if ($failed && !$delivered) {
+        echo json_encode(['ok' => false, 'message' => 'The handover was not saved because of a problem on our side. Nothing was changed. Try again in a minute.']);
+        exit;
+    }
+    echo json_encode(['ok' => true, 'delivered' => $delivered, 'failed' => $failed, 'label' => $label, 'skipped_uncleared' => $skippedUncleared]);
     exit;
 }
 

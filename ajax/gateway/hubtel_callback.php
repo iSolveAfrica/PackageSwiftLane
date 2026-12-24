@@ -46,7 +46,7 @@ if ($ref !== '' && function_exists('cdp_fsRecheckPayment')) {
         // through the same idempotent, authoritatively verified path as the
         // browser return, so a lost return page still settles the bill.
         $intent = function_exists('cdp_fsIntentByRef') ? cdp_fsIntentByRef($ref) : null;
-        if ($intent && $intent->mode === 'hubtel' && in_array($intent->status, ['pending', 'failed'], true)) {
+        if ($intent && $intent->mode === 'hubtel' && in_array($intent->status, ['pending', 'failed', 'processing'], true)) {
             cdp_fsCompleteIntent($ref, ['source' => 'hubtel_callback']);
         }
     } catch (Throwable $e) {

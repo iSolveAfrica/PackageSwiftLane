@@ -93,3 +93,6 @@
 .b3-lkx-cp .ic{background:#fff}
 .b3-lkx-cp:active{transform:scale(.97)}
 .b3-lkx-hint{font-size:12px;opacity:.82}
+
+form.b3-sp{flex:none}
+.b3-st.gr{background:var(--active);color:var(--ink-2)}

@@ -82,7 +82,7 @@
     if (q.length < 2) { SL.toast('Type at least 2 characters', true); return; }
     get('ajax/select2_sender.php?q=' + encodeURIComponent(q)).then(function (rows) {
       if (trim(findInput.value) !== q) return;
-      renderResults(senderResults, Array.isArray(rows) ? rows : [], pickSender, 'No customer matches');
+      renderResults(senderResults, Array.isArray(rows) ? rows : [], pickSender, 'No customer matches. Try the full locker code or phone number.');
     });
   }
   function loadSender() {
@@ -345,7 +345,7 @@
     SL.post('ajax/uid_number.php', { scope: 'order_no', action: 'new' }).then(function (j) {
       if (j && j.ok && j.order_no) { var h = $('[name="order_no"]'), v = $('[data-ns-number]'); if (h) h.value = j.order_no; if (v) v.textContent = j.order_no; SL.toast('New number issued to you: ' + j.order_no); }
       else SL.toast((j && j.error) || 'Could not issue a new number', true);
-    }).catch(function () { SL.toast('Network error. Please try again.', true); }).finally(function () { newNum.disabled = false; });
+    }).catch(function (err) { SL.toast((err && err.message) || SL.netError, true); }).finally(function () { newNum.disabled = false; });
   });
 
   // ---- submit to the legacy endpoint ----
@@ -363,7 +363,7 @@
     ['sender_id', 'sender_address_id', 'recipient_id', 'recipient_address_id'].forEach(function (k) { var el2 = $('[name="' + k + '"]'); if (el2 && !el2.value) { miss.push(k); (el2.closest('.sl-sel') || el2).classList.add('is-invalid'); } });
     if (!items().length) miss.push('items');
     if (miss.length) { SL.toast(miss.indexOf('items') >= 0 && miss.length === 1 ? 'Add at least one item' : 'Fill in the sender, recipient and their addresses', true); return; }
-    var btns = f.querySelectorAll('[type="submit"]'), saved = false; btns.forEach(function (b) { b.disabled = true; b.classList.add('loading'); });
+    var btns = f.querySelectorAll('[type="submit"]'), saved = false, going = false; btns.forEach(function (b) { b.disabled = true; b.classList.add('loading'); });
     // A file input left empty still posts an empty entry, and the endpoint only reads
     // filesMultiple when the first entry is a real file: send real files only.
     var fd = new FormData(f);
@@ -383,6 +383,7 @@
         var id = j.shipment_id;
         // Staff get the label pop-up here; customers go straight to the shipment.
         if (!client && id && labels.open) { labels.open(id, next); return; }
+        going = true;
         setTimeout(function () { location.href = next ? f.getAttribute('data-new') + '?saved=' + encodeURIComponent(id || '') : f.getAttribute('data-detail') + '?id=' + encodeURIComponent(id); }, 400);
         return;
       }
@@ -394,7 +395,7 @@
         var s = document.createElement('span'); s.className = 'sl-err'; s.textContent = msg; (el2.closest('.sl-field') || el2.parentNode).appendChild(s);
       });
       SL.toast(first || j.message || j.error || 'The shipment could not be saved', true);
-    }).catch(function () { SL.toast('Network error. Please try again.', true); })
-      .finally(function () { btns.forEach(function (b) { b.disabled = saved; b.classList.remove('loading'); }); });
+    }).catch(function (err) { SL.toast((err && err.message) || SL.netError, true); })
+      .finally(function () { btns.forEach(function (b) { b.disabled = saved; b.classList.toggle('loading', going); }); });
   });
 })();

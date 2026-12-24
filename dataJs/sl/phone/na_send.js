@@ -74,12 +74,12 @@
   });
   $('[data-ns-test]').addEventListener('click', function () {
     var b = this, d = base('test'); d.channel = ch; b.disabled = true;
-    SL.post(U, d).then(function (j) { SL.toast(j.message || (j.ok ? 'Test sent' : 'Not sent'), !j.ok); }).catch(function (e) { SL.toast(e.message || 'No connection. Try again.', true); }).finally(function () { b.disabled = false; });
+    SL.post(U, d).then(function (j) { SL.toast(j.message || (j.ok ? 'Test sent' : 'Not sent'), !j.ok); }).catch(function (e) { SL.toast(e.message || SL.netError, true); }).finally(function () { b.disabled = false; });
   });
   f.addEventListener('submit', function (e) {
     e.preventDefault();
     if (!box.value.trim()) { SL.toast('Write the message first', true); box.focus(); return; }
-    if (ch === 'email' && !subj.value.trim()) { SL.toast('An e-mail needs a subject', true); subj.focus(); return; }
+    if (ch === 'email' && !subj.value.trim()) { SL.toast('An email needs a subject', true); subj.focus(); return; }
     if (to.value && !f.elements.name.value.trim()) { SL.toast('Give the campaign a name', true); f.elements.name.focus(); return; }
     if (!reach) { SL.toast('Nobody can get this message yet', true); return; }
     var app = to.value && f.getAttribute('data-approve');

@@ -39,7 +39,7 @@
   }
   /* What is on screen: the visible text of the page's main area (tables come through row by row). */
   function pageText() {
-    if (box.getAttribute('data-protected') === '1') return '[Protected page: its contents are not sent to the AI provider. Answer with the tools.]';
+    if (box.getAttribute('data-protected') === '1') return '[Protected page: its contents are not sent to Mr. GEE. Answer with the tools.]';
     var main = document.getElementById('sl-main') || document.querySelector('main') || document.body;
     var t = (main.innerText || '').replace(/ /g, ' ').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
     return t.length > 9000 ? t.slice(0, 9000) + '\n[…page continues]' : t;
@@ -77,7 +77,7 @@
       if (j && j.conversation_id) { conv = j.conversation_id; try { sessionStorage.setItem(key, String(conv)); } catch (e) {} }
       if (j && j.ok) bubble('bot', j.answer);
       else { var b = bubble('bot', (j && (j.error || j.message)) || ((window.SL_KING || 'Mr. GEE') + ' could not answer.')); b.classList.add('bad'); }
-    }).catch(function (e) { wait.remove(); var b = bubble('bot', (e && e.message) || 'Network error. Please try again.'); b.classList.add('bad'); })
+    }).catch(function (e) { wait.remove(); var b = bubble('bot', (e && e.message) || SL.netError); b.classList.add('bad'); })
       .then(function () { busy = false; input.focus(); });
   }
   function grow() { input.style.height = 'auto'; input.style.height = Math.min(140, input.scrollHeight) + 'px'; }

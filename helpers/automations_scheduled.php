@@ -226,6 +226,18 @@ function cdp_automationStaffIds(): array
  */
 function cdp_automationsScheduled(): array
 {
+    // The cron job and the page-load run can start together: only one may send, the other does nothing.
+    require_once __DIR__ . '/money_guard.php';
+    if (!cdp_lockTake('automations', 0)) return ['rules' => 0, 'handled' => 0, 'busy' => true];
+    try {
+        return cdp_automationsScheduledRun();
+    } finally {
+        cdp_lockDrop('automations');
+    }
+}
+
+function cdp_automationsScheduledRun(): array
+{
     $sum = ['rules' => 0, 'handled' => 0];
     if (!cdp_automationsReady()) return $sum;
     $sched = cdp_automationScheduledTriggers();

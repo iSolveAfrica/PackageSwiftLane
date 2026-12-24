@@ -608,13 +608,20 @@ function wd_do_deliver(Conexion $db, $row, $uid, array $terminal, $status)
     $gate = cdp_pickupCodeGate('air', [(int) $row->order_id], $status);
     if (!$gate['ok']) { return ['ok' => false, 'reason' => 'pickup_code', 'message' => $gate['message'], 'order_ids' => $gate['missing']]; }
 
-    wd_set_status($db, (int) $row->order_id, $status);
-    cdp_pickupCodeConsume('air', [(int) $row->order_id], $uid);
-    cdp_freeConsolidatedItem((int) $row->order_id);
+    require_once CDP_ROOT . '/helpers/money_guard.php';
     $tracking = ($row->order_prefix ?? '') . $row->order_no;
-    if (function_exists('cdp_updateShipTrackingMultiple')) {
-        cdp_updateShipTrackingMultiple($tracking, $status, cdp_handoverLabel($status) . ' via Warehouse Delivery', $row->origin_off ?? 0, $uid);
+    try {
+        // Two counters pressing at once: one of them hands the package over, the other skips it.
+        $mine = cdp_statusMove('cdb_add_order', (int) $row->order_id, $row->status_courier, (int) $status, function () use ($tracking, $status, $row, $uid) {
+            return cdp_updateShipTrackingMultiple($tracking, $status, cdp_handoverLabel($status) . ' via Warehouse Delivery', $row->origin_off ?? 0, $uid);
+        });
+    } catch (Throwable $e) {
+        error_log('Hand-over of ' . $tracking . ' not saved: ' . $e->getMessage());
+        return ['ok' => false, 'reason' => 'failed'];
     }
+    if (!$mine) { return ['ok' => false, 'reason' => 'changed']; }
+    cdp_pickupCodeConsume('air', [(int) $row->order_id], $uid);
+    // The package stays in its consolidation: an undo puts it back on the same list.
     wd_log($uid, (int) $row->order_id, $tracking, 'package ' . strtolower(cdp_handoverLabel($status)));
     require_once CDP_ROOT . '/helpers/handover_log.php';
     cdp_handoverLogAdd('air', $row, (int) $status, (int) $uid, 'code', '', 'warehouse_delivery');
@@ -708,9 +715,10 @@ if ($action === 'deliver_package') {
             exit;
         }
         $msg = ['already' => 'That package is already picked up or delivered.',
-                'uncleared' => 'That package is not cleared for handover.',
+                'uncleared' => 'Accounts has not cleared that package yet. Ask Accounts to record the payment or clear it, then hand it over.',
                 'terminal' => 'That package can no longer be handed over.',
-                'not_found' => 'Package not found.'][$res['reason']] ?? 'Could not save the handover.';
+                'changed' => 'Someone else changed that package just now. Reload the page to see where it stands.',
+                'not_found' => 'Package not found.'][$res['reason']] ?? 'The handover was not saved. Try again.';
         echo json_encode(['ok' => false, 'message' => $msg]);
         exit;
     }
@@ -767,10 +775,19 @@ if ($action === 'undo_package') {
         exit;
     }
 
-    wd_set_status($db, (int) $row->order_id, CDP_WD_REOPEN);
     $tracking = ($row->order_prefix ?? '') . $row->order_no;
-    if (function_exists('cdp_updateShipTrackingMultiple')) {
-        cdp_updateShipTrackingMultiple($tracking, CDP_WD_REOPEN, cdp_handoverLabel($row->status_courier) . ' reversed via Warehouse Delivery', $row->origin_off ?? 0, $uid);
+    require_once __DIR__ . '/../../helpers/money_guard.php';
+    try {
+        $mine = cdp_statusMove('cdb_add_order', (int) $row->order_id, $row->status_courier, CDP_WD_REOPEN, function () use ($tracking, $row, $uid) {
+            return cdp_updateShipTrackingMultiple($tracking, CDP_WD_REOPEN, cdp_handoverLabel($row->status_courier) . ' reversed via Warehouse Delivery', $row->origin_off ?? 0, $uid);
+        });
+    } catch (Throwable $e) {
+        error_log('Undo of ' . $tracking . ' not saved: ' . $e->getMessage());
+        $mine = null;
+    }
+    if (!$mine) {
+        echo json_encode(['ok' => false, 'message' => $mine === false ? 'Someone else changed that package just now. Reload the page to see where it stands.' : 'The undo was not saved. Nothing was changed. Try again in a minute.']);
+        exit;
     }
     wd_log($uid, (int) $row->order_id, $tracking, strtolower(cdp_handoverLabel($row->status_courier)) . ' reversed (reopened)');
     $cid = (int) ($_POST['consolidate_id'] ?? 0);

@@ -7,11 +7,11 @@ if (!isset($d)) { $d = []; }
 ?>
         <div class="sl-head">
           <div><h1 class="sl-title">Activity Logs</h1><p class="sl-lede">Who did what, and when, across the whole workspace</p></div>
-          <div class="row g8 wrap"><a class="sl-btn ghost" href="<?= h(sl_route('LogCenter', ['tab' => 'activity'])) ?>"><i class="ic ic-sm i-activity" aria-hidden="true"></i>Query &amp; AI</a><?php if ($d['canExport']): ?><a class="sl-btn ghost" href="<?= h(sl_url(['export' => 'csv', 'page' => null])) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export Log</a><?php endif; ?></div>
+          <div class="row g8 wrap"><a class="sl-btn ghost" href="<?= h(sl_route('LogCenter', ['tab' => 'activity'])) ?>"><i class="ic ic-sm i-activity" aria-hidden="true"></i>Ask and search</a><?php if ($d['canExport']): ?><a class="sl-btn ghost" href="<?= h(sl_url(['export' => 'csv', 'page' => null])) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export Log</a><?php endif; ?></div>
         </div>
         <?php if (!$d['ready']): ?><div class="sl-card"><div class="sl-empty"><span class="sl-tile"><i class="ic i-clock" aria-hidden="true"></i></span>The activity log table is not installed yet. Run the database upgrade (migrations/2026_11_06_swiftlane_ui_core.sql) to start recording actions.</div></div>
         <?php else: ?>
-        <div class="split">
+        <div class="split stack">
           <section class="a sl-card flush">
             <form method="get" class="row wrap g12" style="padding: 14px 16px"><input type="hidden" name="filter" value="<?= h($d['filter']) ?>"><div class="sl-search"><i class="ic ic-sm i-search" aria-hidden="true"></i><input name="q" value="<?= h($d['q']) ?>" aria-label="Search activity" placeholder="Search action, user or tracking number"></div><label class="sl-sel native" style="width: 170px"><select name="user_id" aria-label="User" onchange="this.form.submit()"><option value="">All users</option><?php foreach ($d['users'] as $u): ?><option value="<?= (int) $u['id'] ?>" <?= $u['id'] === $d['user_id'] ? 'selected' : '' ?>><?= h($u['name']) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></label><div class="sl-seg boxed"><?php foreach ($d['filters'] as $x): ?><a class="<?= $x['f'] === $d['filter'] ? 'on' : '' ?>" href="<?= h(sl_url(['filter' => $x['f'], 'page' => null])) ?>"><?= h($x['label']) ?></a><?php endforeach; ?></div></form>
             <div class="sl-tw"><table class="sl-table"><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Target</th><th>IP address</th></tr></thead><tbody>

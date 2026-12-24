@@ -7,8 +7,8 @@
 if (!isset($d)) { $d = []; }
 $keep = fn(array $x) => h(sl_url($x + ['page' => null, 'export' => null]));
 ?>
-<div class="sl-head"><div><h1 class="sl-title">Hand-out Log</h1><p class="sl-lede">Every package handed over at the warehouse · <?= h($d['rangeL']) ?><?= $d['all'] ? '' : ' · your hand-outs' ?></p></div>
-  <div class="row g8 wrap"><a class="sl-btn ghost" href="<?= $keep(['export' => 'csv']) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export CSV</a><a class="sl-btn" href="<?= sl_route('HandOut') ?>"><i class="ic ic-sm i-box" aria-hidden="true"></i>Hand out packages</a></div></div>
+<div class="sl-head"><div><h1 class="sl-title">Hand-out Log</h1><p class="sl-lede say"><?= h($d['rangeL']) ?><?= $d['all'] ? '' : ' · your hand-outs' ?></p></div>
+  <div class="row g8 wrap"><a class="sl-btn ghost" href="<?= $keep(['export' => 'csv']) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export CSV</a><a class="sl-btn" href="<?= sl_route('HandOut') ?>"><i class="ic ic-sm i-box" aria-hidden="true"></i>Hand out</a></div></div>
 <?php if (!$d['ok']): ?><div class="sl-card"><div class="sl-empty">The hand-out log table could not be created. Run migrations/2026_11_21_warehouse_handover_log.sql.</div></div><?php else: ?>
 <form method="get" class="sl-card row wrap g12" style="padding:14px 16px;align-items:end">
   <div class="sl-seg boxed"><?php foreach ($d['ranges'] as [$k, $l]): ?><a class="<?= $d['range'] === $k ? 'on' : '' ?>" href="<?= $keep(['range' => $k, 'from' => null, 'to' => null]) ?>"><?= h($l) ?></a><?php endforeach; ?></div>

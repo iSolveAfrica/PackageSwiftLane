@@ -2,8 +2,6 @@
 .pa-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .pa-small { font-size: 16px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
 .pa-stats .ovh-foot span + span { text-align: right; }
-.pa-axis { display: flex; gap: 5px; margin-top: -4px; }
-.pa-axis span { flex: 1; text-align: center; font-size: 12px; color: var(--muted); }
 .pa-act { text-align: right; white-space: nowrap; }
 .pa-meter { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--tone, var(--green)) 14%, var(--hover)); overflow: hidden; }
 .pa-meter i { display: block; height: 100%; border-radius: inherit; background: var(--tone, var(--green)); }

@@ -25,7 +25,8 @@ require_once("../../loader.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_login();
 notify_after_response(); // email + WhatsApp go out after the response (helpers/after_response.php)
-require_permission('view_client_list');
+require_staff();
+require_permission(['assign_driver_package', 'assign_drivers']);
 
 require_once("../../helpers/querys.php");
 
@@ -40,6 +41,8 @@ $errors = array();
 
 if (empty($_POST['driver_id']))
     $errors['driver_id'] = $lang['validate_field_ajax164'];
+elseif (!cdp_ajaxScopedRecord('cdb_customers_packages', (int) ($_POST['id_shipment'] ?? 0)))
+    $errors['id_shipment'] = 'Package not found in your branch. Open it from the list and try again.';
 
 if (empty($errors)) {
 
@@ -123,7 +126,7 @@ if (empty($errors)) {
             // Only send if sender has phone
             if ($sender_data && !empty($sender_data->phone)) {
                 $whatsapp_body = "Dear {$sender_data->fname } {$sender_data->lname },\n\n
-                Your shipment has been updated with a new driver assignment. Here are the details:\n
+                Your shipment has been updated with a new rider. Here are the details:\n
                 *Tracking Number:* {$customer_packages->order_prefix}{$customer_packages->order_no}\n
                 *Courier:* {$driver_data->fname}\n
                 $eta

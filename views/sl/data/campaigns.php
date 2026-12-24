@@ -1,6 +1,6 @@
 <?php
 /**
- * Campaigns: every bulk send on the platform (e-mail newsletters, SMS, WhatsApp, price lists, invoice
+ * Campaigns: every bulk send on the platform (email newsletters, SMS, WhatsApp, price lists, invoice
  * notices) grouped by batch_id in cdb_message_log, with delivery, opens and clicks (cdb_message_events,
  * helpers/message_tracking.php) and cost from the rates set in Message Costs (helpers/message_cost.php).
  */

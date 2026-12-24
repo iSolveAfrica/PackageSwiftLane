@@ -25,7 +25,7 @@ $yearN = max(1, (int) $d['year']);
   <?php $delivery = $d['mobileDelivery'] ?? null; ?>
   <div class="customer-next">
     <?php if ($delivery): ?>
-      <div><small>Your delivery</small><h2><?= $delivery->state === 'onroute' ? 'Your rider is on the way' : 'Delivery requested' ?></h2><p><?= h($delivery->address) ?></p></div>
+      <div><small>Your delivery</small><h2><?= ['onroute' => 'Your rider is on the way', 'failed' => 'We could not deliver it'][$delivery->state] ?? 'Delivery requested' ?></h2><p><?= h($delivery->address) ?></p></div>
       <a class="sl-btn" href="delivery_request.php?id=<?= (int) $delivery->id ?>">View delivery</a>
     <?php elseif ($d['ready']): ?>
       <div><small>Collection</small><h2><?= (int) $d['ready'] ?> <?= (int) $d['ready'] === 1 ? 'parcel is' : 'parcels are' ?> ready for pickup</h2></div>
@@ -51,7 +51,7 @@ $yearN = max(1, (int) $d['year']);
   <?php if ($actBars): ?>
   <div class="ovh-me-bars">
     <div class="row between sm"><span class="mut">My parcels registered, 14 days · <?= sl_num(array_sum($act)) ?> in total</span></div>
-    <div class="ovh-bars violet" role="img" aria-label="Parcels registered per day, last 14 days"><?php $n = count($actBars); foreach ($actBars as $i => $b): ?><i class="<?= $i === $n - 1 ? 'now' : '' ?>" style="<?= h($b['s']) ?>" title="<?= h($b['t']) ?>"></i><?php endforeach; ?></div>
+    <?php require_once CDP_ROOT . '/views/sl/pages/partials/square_bars.php'; echo sl_squareBars($actBars, 1, 'Parcels registered per day, last 14 days'); ?>
   </div>
   <?php endif; ?>
   <div class="ovh-chips">

@@ -1,7 +1,7 @@
 <?php
 require_once 'loader.php';$user=new User();$core=new Core();require_once 'helpers/sl_view.php';sl_gate();
 require_once 'helpers/delivery_service.php';
-if(!sl_userIs('client')){header('Location: error403.php');exit;}
+if(!sl_userIs('client')){header('Location: error403.php?from=delivery_request');exit;}
 header('Cache-Control: private, no-store');
 require_once 'views/sl/data/delivery.php';
 $deliveryData=dl_customerData((int)$_SESSION['userid']);

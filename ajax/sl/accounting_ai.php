@@ -12,6 +12,7 @@ require_once __DIR__ . '/../../helpers/finance_switch.php';
 require_once __DIR__ . '/../../helpers/accounting.php';
 require_once __DIR__ . '/../../helpers/accounting_reports.php';
 require_login();
+require_protected('finance');
 header('Cache-Control: no-store');
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') sl_json(['success' => false, 'message' => 'Invalid method'], 405);
 if (!cdp_csrf_validate_request()) sl_json(['success' => false, 'message' => 'Your page expired. Reload and try again.'], 419);
@@ -21,7 +22,7 @@ if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 require_once __DIR__ . '/../../helpers/ai_assistant.php';
 require_once __DIR__ . '/../../helpers/ai_assistant_llm.php';
 if (!function_exists('cdp_aiConfigured') || !cdp_aiConfigured()) {
-    sl_json(['success' => false, 'message' => 'AI is not set up yet. A super admin can add a key in AI settings.'], 409);
+    sl_json(['success' => false, 'message' => 'Mr. GEE is not set up yet. A super admin can add a key in Mr. GEE settings.'], 409);
 }
 
 $pdo = (new Conexion())->dbh;
@@ -111,5 +112,5 @@ if ($question !== '') {
     $prompt = "Page: {$pages[$view]}\n\nBooks data:\n$context\n\nGive 4-6 insights for this page: what stands out, risks (cash, overdue receivables, unpaid bills, unmatched bank lines, drafts not posted, overspending), trends month to month, and 1-2 concrete next actions in this system. Each as one '- ' bullet with the figure that supports it.";
 }
 $r = cdp_aiComplete($system, $prompt, null, null, null, 900);
-if (empty($r['ok'])) sl_json(['success' => false, 'message' => 'AI: ' . ($r['error'] ?? 'no answer')], 502);
+if (empty($r['ok'])) sl_json(['success' => false, 'message' => 'Mr. GEE: ' . ($r['error'] ?? 'no answer')], 502);
 sl_json(['success' => true, 'text' => trim((string) $r['text'])]);

@@ -121,6 +121,28 @@ if (isset($_POST["total_item"])) {
 
 if (isset($_POST["total_item"])) {
 
+    // One transaction for the head, the claims and the packing list. A parcel added here must be in
+    // no other consolidation: two people adding it at once cannot both keep it.
+    require_once CDP_ROOT . '/helpers/money_guard.php';
+    $db = new Conexion;
+    $db->cdp_query('SELECT order_id FROM cdb_consolidate_packages_detail WHERE consolidate_id = :cid');
+    $db->bind(':cid', (int) $row_order->consolidate_id);
+    $slWasIn = array_map(function ($r) { return (int) $r->order_id; }, $db->cdp_registros() ?: []);
+    $db->dbh->beginTransaction();
+    try {
+        for ($count = 0; $count < (int) $_POST['total_item']; $count++) {
+            $slOid = (int) ($_POST['order_id'][$count] ?? 0);
+            if ($slOid > 0 && !in_array($slOid, $slWasIn, true) && !cdp_consolidateClaim('cdb_customers_packages', $slOid)) {
+                throw new CdpRefused(cdp_consolidateTakenText(cdp_sanitize(($_POST['prefix'][$count] ?? '') . ($_POST['order_no_item'][$count] ?? ''))));
+            }
+        }
+    } catch (Throwable $e) {
+        $db->dbh->rollBack();
+        $message = cdp_failText($e, 'consolidation edit');
+        $error_script = true;
+        return; // the page's controller answers with $message
+    }
+
     $db = new Conexion;
 
     // Air waybill (sql/consolidation_awb.sql); the column is optional until migrated.
@@ -177,9 +199,10 @@ if (isset($_POST["total_item"])) {
     }
 
     // Items are rewritten on save: pause the recycle bin for this rewrite (helpers/recycle_bin.php).
+    $slSaved = $main_update_result !== false;
     if (function_exists('rb_pause')) rb_pause();
     $db->cdp_query("DELETE FROM  cdb_consolidate_packages_detail WHERE consolidate_id='" . $order_id . "'");
-    $db->cdp_execute();
+    $slSaved = $db->cdp_execute() !== false && $slSaved;
     if (function_exists('rb_resume')) rb_resume();
 
     for ($count = 0; $count < $_POST["total_item"]; $count++) {
@@ -223,7 +246,7 @@ if (isset($_POST["total_item"])) {
         $db->bind(':weight_vol',  cdp_sanitize($_POST["weight_vol"][$count]));
         $db->bind(':order_id',  cdp_sanitize($_POST["order_id"][$count]));
 
-        $db->cdp_execute();
+        $slSaved = $db->cdp_execute() !== false && $slSaved;
 
         $is_consolidate = 1;
 
@@ -239,7 +262,16 @@ if (isset($_POST["total_item"])) {
         $db->bind(':order_id',  cdp_sanitize($_POST["order_id"][$count]));
         $db->bind(':is_consolidate',  $is_consolidate);
 
-        $db->cdp_execute();
+        $slSaved = $db->cdp_execute() !== false && $slSaved;
+    }
+
+    if (!$slSaved || !$db->dbh->commit()) {
+        if ($db->dbh->inTransaction()) {
+            $db->dbh->rollBack();
+        }
+        $message = 'The consolidation was not saved because of a system problem. Nothing was changed. Try again.';
+        $error_script = true;
+        return;
     }
 
     // ═════════════════════════════════════════════════════════════════════

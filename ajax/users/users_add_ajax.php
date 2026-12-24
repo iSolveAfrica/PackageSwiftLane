@@ -188,6 +188,8 @@ if (empty($errors)) {
 
         if (!empty($_POST['notify']) && $_POST['notify'] == 1) {
 
+            // This mail holds the password: the message log keeps only that it was sent.
+            cdp_msgSetContext(['sensitive_body' => true]);
             $email_template = cdp_getEmailTemplatesdg1i4(3);
 
             $body = str_replace(
@@ -287,7 +289,7 @@ if (empty($errors)) {
         } else {
             $response['status'] = 'error';
             $response['message'] = $lang['message_ajax_error1'];
-            $response['error_sql'] = $GLOBALS['cdp_error'];
+            error_log('users_add: could not save the user: ' . ($GLOBALS['cdp_error'] ?? 'unknown database error'));
         }
 
 

@@ -7,7 +7,7 @@ $range = $d['from'] !== '' && $d['to'] !== '' ? $d['from'] . ' – ' . $d['to'] 
 ?>
 <div class="row g8 mut sm"><a href="<?= h(sl_route('Reports')) ?>">Reports</a><i class="ic ic-sm i-right" aria-hidden="true"></i><a href="report_view.php?r=report_customers_balance_list">Customer balances</a><i class="ic ic-sm i-right" aria-hidden="true"></i><span style="color:var(--ink)"><?= h($d['customer']) ?></span></div>
 <div class="sl-head">
-  <div><h1 class="sl-title">Customer balance · <?= h($d['customer']) ?></h1><p class="sl-lede"><?= $d['locker'] ? 'Locker <span class="mono">' . h($d['locker']) . '</span> · ' : '' ?><?= h($range) ?></p></div>
+  <div><h1 class="sl-title">Customer balance · <?= h($d['customer']) ?></h1><p class="sl-lede say"><?= $d['locker'] ? 'Locker <span class="mono">' . h($d['locker']) . '</span> · ' : '' ?><?= h($range) ?></p></div>
   <div class="row g8 wrap"><a class="sl-btn ghost" href="report_view.php?r=report_customers_balance_list"><i class="ic ic-sm i-left" aria-hidden="true"></i>Back to the report</a><?php if ($d['customerId']): ?><a class="sl-btn ghost" href="<?= h(sl_route('CustomerProfile', ['id' => $d['customerId']])) ?>"><i class="ic ic-sm i-user" aria-hidden="true"></i>Customer</a><?php endif; ?><button class="sl-btn ghost" type="button" data-sl-print><i class="ic ic-sm i-print" aria-hidden="true"></i>Print</button></div>
 </div>
 <div class="grid cols3">

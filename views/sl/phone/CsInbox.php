@@ -24,14 +24,14 @@ $pill = ['u' => 'overdue', 'h' => 'pending'];
 $pages = (int) ceil($d['count'] / max(1, $d['per']));
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-desk.css')) ?>">
-<?= sl_phoneTop('Support desk', '', ['back' => 'menu.php'], cs_more('')) ?>
+<?= sl_phoneTop('Support desk', '', ['back' => 'menu.php'], ($d['ready'] ? sl_spPlus('New ticket', 'cs-new') : '') . cs_more('')) ?>
 <main class="mx-body">
-<?php if (!$d['ready']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The helpdesk tables are missing. Ask an administrator to run the support migration.</span></div><?php endif; ?>
+<?php if (!$d['ready']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h(sl_notSetUp()) ?></span></div><?php endif; ?>
 <nav class="mx-seg" aria-label="Ticket lists"><?php foreach ($segs as $s): ?><a class="<?= $seg === $s[0] ? 'on' : '' ?>" href="<?= h($s[3]) ?>"<?= $seg === $s[0] ? ' aria-current="page"' : '' ?>><?= h($s[1]) ?><?= $s[2] !== '' ? ' ' . h($s[2]) : '' ?></a><?php endforeach; ?></nav>
 <?php if ($d['rows']): ?>
 <section class="mx-card mx-list">
 <?php foreach ($d['rows'] as $r): $cls = $r['prioCls'] === 'u' ? 'overdue' : $r['statusCls']; $lbl = $r['prioCls'] === 'u' && !in_array($r['statusCls'], ['delivered', 'plain'], true) ? $r['prio'] : $r['status']; ?>
-<a class="mx-row" href="<?= h(sl_route('CsTicket', ['id' => $r['id']])) ?>"><span class="mx-ava"><?= h($r['ini']) ?></span><span class="mx-rm"><b><?= h($r['ref'] . ' ' . $r['subject']) ?></b><small><?= h($r['customer'] . ' · ' . $r['chanLabel']) ?></small></span><span class="mx-rr"><span class="sl-pill <?= h($cls) ?>"><?= h($lbl) ?></span><small><?= h($r['ago']) ?></small></span></a>
+<a class="mx-row" href="<?= h(sl_route('CsTicket', ['id' => $r['id']])) ?>"><span class="mx-ava"><?= h($r['ini']) ?></span><span class="mx-rm"><b><?= h($r['ref'] . ' ' . $r['subject']) ?></b><small><?= h($r['customer'] . ' · ' . $r['chanLabel']) ?></small></span><span class="mx-rr"><span class="sl-pill <?= h($cls) ?>"><?= h($lbl === 'Waiting on customer' ? 'With customer' : $lbl) ?></span><small><?= h($r['ago']) ?></small></span></a>
 <?php endforeach; ?>
 </section>
 <?php if ($pages > 1): ?><div class="pd-pager"><?php if ($d['page'] > 1): ?><a href="<?= h(sl_url(['page' => $d['page'] - 1])) ?>">Newer</a><?php else: ?><span></span><?php endif; ?><?php if ($d['page'] < $pages): ?><a href="<?= h(sl_url(['page' => $d['page'] + 1])) ?>">Older</a><?php endif; ?></div><?php endif; ?>
@@ -40,7 +40,6 @@ $pages = (int) ceil($d['count'] / max(1, $d['per']));
 <?php endif; ?>
 </main>
 <?php if ($d['ready']): ?>
-<button type="button" class="mx-fab" data-sheet="cs-new" aria-haspopup="dialog" aria-label="New ticket"><i class="ic i-plus" aria-hidden="true"></i></button>
 <?php include __DIR__ . '/_cs_new.php';
 ?>
 <?php endif; ?>

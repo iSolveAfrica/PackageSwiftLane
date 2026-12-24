@@ -286,20 +286,28 @@ switch ($op) {
                 if (!$r) sl_json(['success' => false, 'message' => 'Package not found'], 404);
                 if (cdp_isHandedOver($r->status_courier)) continue;
                 if (in_array((int) $r->status_courier, [16, 21, 27, 35, 12], true)) sl_json(['success' => false, 'message' => $r->order_prefix . $r->order_no . ' can no longer be handed over.'], 409);
-                if ($m === 'air' && !cdp_fsIsCleared($r->fs_cleared_for_delivery ?? 0)) sl_json(['success' => false, 'message' => $r->order_prefix . $r->order_no . ' is not cleared by Accounts yet.'], 409);
+                if ($m === 'air' && !cdp_fsIsCleared($r->fs_cleared_for_delivery ?? 0)) sl_json(['success' => false, 'message' => $r->order_prefix . $r->order_no . ' is not cleared by Accounts yet. Ask Accounts to record the payment or clear it, then hand it over.'], 409);
                 $rows[] = [$m, $r];
             }
             $gate = $skip ? ['ok' => true] : cdp_pickupCodeGate($m, $ids, $status);
             if (!$gate['ok']) sl_json(['success' => false, 'message' => $gate['message'], 'pickup_code' => ['module' => $m, 'order_ids' => $gate['missing']]], 409);
         }
         if (!$rows) sl_json(['success' => false, 'message' => 'These packages were already handed over.'], 409);
-        $bySender = []; $itemsBySender = [];
+        require_once CDP_ROOT . '/helpers/money_guard.php';
+        $bySender = []; $itemsBySender = []; $missed = []; $done = 0;
         foreach ($rows as [$m, $r]) {
             $table = $m === 'sea' ? 'cdb_customers_packages' : 'cdb_add_order';
-            $db = new Conexion; $db->cdp_query("UPDATE $table SET status_courier = :s WHERE order_id = :id"); $db->bind(':s', $status); $db->bind(':id', (int) $r->order_id); $db->cdp_execute();
-            cdp_pickupCodeConsume($m, [(int) $r->order_id], $uid);
             $trk = $r->order_prefix . $r->order_no;
-            cdp_insertCourierShipmentTrack(['user_id' => $uid, 'order_id' => (int) $r->order_id, 'order_track' => $trk, 't_date' => date('Y-m-d H:i:s'), 'status_courier' => $status, 'comments' => cdp_handoverTrackComment($status) . ' (Warehouse)', 'office' => (int) ($r->origin_off ?? 0)]);
+            try {
+                // Two counters pressing at once: one of them hands the parcel over, the other skips it.
+                $mine = cdp_statusMove($table, (int) $r->order_id, $r->status_courier, $status, fn() => cdp_insertCourierShipmentTrack(['user_id' => $uid, 'order_id' => (int) $r->order_id, 'order_track' => $trk, 't_date' => date('Y-m-d H:i:s'), 'status_courier' => $status, 'comments' => cdp_handoverTrackComment($status) . ' (Warehouse)', 'office' => (int) ($r->origin_off ?? 0)]));
+            } catch (Throwable $e) {
+                error_log('Hand-over of ' . $trk . ' not saved: ' . $e->getMessage());
+                $mine = false;
+            }
+            if (!$mine) { $missed[] = $trk; continue; }
+            $done++;
+            cdp_pickupCodeConsume($m, [(int) $r->order_id], $uid);
             cdp_insertCourierShipmentUserHistory(['user_id' => $uid, 'order_id' => (int) $r->order_id, 'order_track' => $trk, 'action' => 'Warehouse — package ' . strtolower($label), 'date_history' => date('Y-m-d H:i:s')]);
             slw_syncConsolidation((int) $r->order_id, $m === 'sea');
             cdp_activityLogStatus($m === 'sea' ? 'packages' : 'shipments', $m === 'sea' ? 'package' : 'shipment', (int) $r->order_id, $trk, $status, $label, sl_statusLabel($r->status_courier));
@@ -308,11 +316,12 @@ switch ($op) {
             $bySender[(int) $r->sender_id][] = $trk;
             $itemsBySender[(int) $r->sender_id][] = [$m, (int) $r->order_id];
         }
+        if (!$done) sl_json(['success' => false, 'message' => implode(', ', $missed) . (count($missed) === 1 ? ' was' : ' were') . ' changed by someone else just now, or could not be saved. Reload the page to see where it stands.'], 409);
         foreach ($bySender as $sid => $trks) slw_notify($sid, $trks, $status, $core, $itemsBySender[$sid] ?? []);
         $allTrks = array_merge(...array_values($bySender));
         // The customer messages go out after the response (or from the Automation
         // Center): say so, and point at the Outbox rather than claim they arrived.
-        sl_json(['success' => true, 'message' => count($rows) . ' package' . (count($rows) === 1 ? '' : 's') . ' ' . strtolower($label), 'label' => $label, 'n' => count($rows),
+        sl_json(['success' => true, 'message' => $done . ' package' . ($done === 1 ? '' : 's') . ' ' . strtolower($label) . ($missed ? '. Not handed over here: ' . implode(', ', $missed) . '. Reload the page to check.' : ''), 'label' => $label, 'n' => $done,
             'notice' => 'Customer message queued: see Outbox', 'outbox' => slw_outboxUrl($allTrks)]);
         break;
 
@@ -323,9 +332,15 @@ switch ($op) {
         if (!$r) sl_json(['success' => false, 'message' => 'Package not found'], 404);
         if (!cdp_isHandedOver($r->status_courier)) sl_json(['success' => false, 'message' => 'That package is not marked picked up or delivered.'], 409);
         $table = $m === 'sea' ? 'cdb_customers_packages' : 'cdb_add_order';
-        $db = new Conexion; $db->cdp_query("UPDATE $table SET status_courier = 4 WHERE order_id = :id"); $db->bind(':id', (int) $r->order_id); $db->cdp_execute();
         $trk = $r->order_prefix . $r->order_no;
-        cdp_insertCourierShipmentTrack(['user_id' => $uid, 'order_id' => (int) $r->order_id, 'order_track' => $trk, 't_date' => date('Y-m-d H:i:s'), 'status_courier' => 4, 'comments' => cdp_handoverLabel($r->status_courier) . ' reversed via Warehouse', 'office' => (int) ($r->origin_off ?? 0)]);
+        require_once CDP_ROOT . '/helpers/money_guard.php';
+        try {
+            // A second press finds the parcel already back: one tracking entry only.
+            $mine = cdp_statusMove($table, (int) $r->order_id, $r->status_courier, 4, fn() => cdp_insertCourierShipmentTrack(['user_id' => $uid, 'order_id' => (int) $r->order_id, 'order_track' => $trk, 't_date' => date('Y-m-d H:i:s'), 'status_courier' => 4, 'comments' => cdp_handoverLabel($r->status_courier) . ' reversed via Warehouse', 'office' => (int) ($r->origin_off ?? 0)]));
+        } catch (Throwable $e) {
+            sl_json(['success' => false, 'message' => cdp_failText($e, 'Undo of ' . $trk)], 500);
+        }
+        if (!$mine) sl_json(['success' => false, 'message' => $trk . ' was changed by someone else just now. Reload the page to see where it stands.'], 409);
         cdp_insertCourierShipmentUserHistory(['user_id' => $uid, 'order_id' => (int) $r->order_id, 'order_track' => $trk, 'action' => strtolower(cdp_handoverLabel($r->status_courier)) . ' reversed (reopened)', 'date_history' => date('Y-m-d H:i:s')]);
         slw_syncConsolidation((int) $r->order_id, $m === 'sea');
         cdp_activityLog(['module' => 'warehouse', 'action' => 'undo_handover', 'action_label' => 'Undid handover', 'verb' => 'update', 'outcome' => 'ok', 'summary' => 'Reopened ' . $trk, 'entity_type' => $m === 'sea' ? 'package' : 'shipment', 'entity_id' => (int) $r->order_id, 'entity_label' => $trk, 'status_id' => 4]);
@@ -336,6 +351,8 @@ switch ($op) {
     case 'move':
         require_permission(['warehouse_receive', 'add_package', 'add_shipment']);
         $bay = mb_substr(strtoupper(trim(cdp_sanitize($_POST['bay'] ?? ''))), 0, 12);
+        $undo = $op === 'move' && !empty($_POST['undo']); // puts a parcel back where it was, also when it had no bay
+        if ($op === 'move' && $bay === '' && !$undo) sl_json(['success' => false, 'message' => 'Type the bay', 'errors' => ['bay' => 'Required']], 422);
         if ($op === 'receive') {
             $t = trim((string) ($_POST['tracking'] ?? ''));
             if ($t === '') sl_json(['success' => false, 'message' => 'Scan or type a tracking number', 'errors' => ['tracking' => 'Required']], 422);
@@ -354,7 +371,8 @@ switch ($op) {
         $table = $m === 'sea' ? 'cdb_customers_packages' : 'cdb_add_order';
         $trk = $r->order_prefix . $r->order_no;
         $db = new Conexion;
-        if (sl_columnExists($table, 'warehouse_bay') && $bay !== '') { $db->cdp_query("UPDATE $table SET warehouse_bay = :b WHERE order_id = :id"); $db->bind(':b', $bay); $db->bind(':id', (int) $r->order_id); $db->cdp_execute(); }
+        $was = (string) ($r->warehouse_bay ?? '');
+        if (sl_columnExists($table, 'warehouse_bay') && ($bay !== '' || $undo)) { $db->cdp_query("UPDATE $table SET warehouse_bay = :b WHERE order_id = :id"); $db->bind(':b', $bay !== '' ? $bay : null); $db->bind(':id', (int) $r->order_id); $db->cdp_execute(); }
         $moved = false;
         if ($op === 'receive' && in_array((int) $r->status_courier, [1, 2, 3, 5], true)) {
             $db->cdp_query("UPDATE $table SET status_courier = 4 WHERE order_id = :id"); $db->bind(':id', (int) $r->order_id); $db->cdp_execute();
@@ -366,8 +384,8 @@ switch ($op) {
             $db->bind(':m', $m); $db->bind(':o', (int) $r->order_id); $db->bind(':t', $trk); $db->bind(':a', $op); $db->bind(':b', $bay ?: null); $db->bind(':n', $moved ? 'set to In warehouse' : sl_statusLabel($r->status_courier)); $db->bind(':u', $uid); $db->cdp_execute();
         }
         $owner = cdp_getSenderCourier((int) $r->sender_id);
-        cdp_activityLog(['module' => 'warehouse', 'action' => $op, 'action_label' => $op === 'receive' ? 'Received parcel' : 'Moved parcel', 'verb' => 'update', 'outcome' => 'ok', 'summary' => $trk . ($op === 'receive' ? ' received' : ' moved') . ($bay ? ' to bay ' . $bay : ''), 'entity_type' => $m === 'sea' ? 'package' : 'shipment', 'entity_id' => (int) $r->order_id, 'entity_label' => $trk]);
-        sl_json(['success' => true, 'message' => $trk . ' ' . ($op === 'receive' ? 'received' : 'moved') . ($owner ? ' · ' . cdp_nameWithLocker($owner) : '') . ' · ' . sl_weight($r->total_weight) . ($bay ? ' · bay ' . $bay : '')]);
+        cdp_activityLog(['module' => 'warehouse', 'action' => $op, 'action_label' => $op === 'receive' ? 'Received parcel' : 'Moved parcel', 'verb' => 'update', 'outcome' => 'ok', 'summary' => $trk . ($op === 'receive' ? ' received' : ' moved') . ($bay ? ' to bay ' . $bay : ($undo ? ' back, no bay' : '')), 'entity_type' => $m === 'sea' ? 'package' : 'shipment', 'entity_id' => (int) $r->order_id, 'entity_label' => $trk]);
+        sl_json(['success' => true, 'message' => $trk . ' ' . ($op === 'receive' ? 'received' : 'moved') . ($owner ? ' · ' . cdp_nameWithLocker($owner) : '') . ' · ' . sl_weight($r->total_weight) . ($bay ? ' · bay ' . $bay : '')] + ($op === 'move' ? ['was' => $was] : []));
         break;
 
     case 'aging_notify':

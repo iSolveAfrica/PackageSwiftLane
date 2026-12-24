@@ -106,6 +106,9 @@ $cdpPickupGate = cdp_pickupCodeGate('air', [intval($_POST['shipment_id'] ?? 0)],
 if (!$cdpPickupGate['ok']) {
     $errors['pickup_code'] = $cdpPickupGate['message'];
 }
+if ($cdpHeld = cdp_handoverClearance('air', [intval($_POST['shipment_id'] ?? 0)], intval($_POST['status_courier'] ?? 0))) {
+    $errors['clearance'] = $cdpHeld;
+}
 
 if (empty($errors)) {
 
@@ -228,9 +231,8 @@ if (empty($errors)) {
         $app_url = rtrim((string) $settings->site_url, '/') . '/track.php?order_track=' . $fullshipment;
         $subject = $lang['notification_shipment9'] . ' ' . $lang['notification_shipment6'] .  $fullshipment;
 
-        $status_courier_deliver = "" . $_POST['status_courier'] . "";
-
-        $db->cdp_query("SELECT * FROM cdb_styles where id= '" . $status_courier_deliver . "'");
+        $db->cdp_query('SELECT * FROM cdb_styles WHERE id = :id');
+        $db->bind(':id', $status);
         $status_data = $db->cdp_registro();
 
         // Obtener el ID del estado del envio desde el POST SMS

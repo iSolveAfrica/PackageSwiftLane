@@ -9,6 +9,7 @@
  * Mr. GEE is exercised against tests/support/fake_claude.php, started here on
  * 127.0.0.1:8765, so no real AI provider is called.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 $db = getenv('CS_TEST_DB');
 if (!$db) {

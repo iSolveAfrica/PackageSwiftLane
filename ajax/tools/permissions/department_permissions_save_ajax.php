@@ -6,6 +6,7 @@ header('Content-type: application/json; charset=UTF-8');
 
 require_once("../../../loader.php");
 require_once(__DIR__ . '/../../../helpers/ajax_guard.php');
+require_once(__DIR__ . '/../../../helpers/rbac.php');
 require_login();
 require_permission('view_role_assignment');
 
@@ -23,10 +24,26 @@ if (CDP_APP_MODE_DEMO === true) {
     exit;
 }
 
-$db->cdp_query("SELECT id FROM cdb_departments WHERE id = :id");
+$db->cdp_query("SELECT id, base_role_id FROM cdb_departments WHERE id = :id");
 $db->bind(':id', $deptId); $db->cdp_execute();
-if (!$db->cdp_registro()) {
+$dept = $db->cdp_registro();
+if (!$dept) {
     echo json_encode(['status' => 'error', 'message' => 'Department not found.']);
+    exit;
+}
+
+// Same rank rule as department_member_toggle_ajax.php: every member receives these permissions.
+if (!cdp_canAssignRole($user, (int) $dept->base_role_id)) {
+    echo json_encode(['status' => 'error', 'message' => 'You cannot change a department at or above your own rank. Ask a super admin to make the change.']);
+    exit;
+}
+$db->cdp_query('SELECT module_action_id FROM cdb_department_permissions WHERE department_id = :d AND permitted = 1');
+$db->bind(':d', $deptId); $db->cdp_execute();
+$hasNow = array_map(fn($r) => (int) $r->module_action_id, $db->cdp_registros() ?: []);
+$allow = array_keys(array_filter($changes, fn($s) => strtolower((string) $s) === 'allow'));
+$notHeld = cdp_permissionsNotHeld($user, $allow, $hasNow);
+if ($notHeld) {
+    echo json_encode(['status' => 'error', 'message' => 'You cannot give permissions you do not have: ' . implode(', ', $notHeld) . '. Ask a super admin to add them.']);
     exit;
 }
 

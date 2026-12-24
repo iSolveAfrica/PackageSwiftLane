@@ -1,8 +1,8 @@
 <?php
 /**
  * Activity monitor intake (dataJs/sl/hm_tracker.js, every few seconds and when a page closes).
- * Body: JSON {tok, sid, vis, pv, seq, first?, ev[], rr[], st{}, bye?}. The token ties the beacon to this PHP
- * session (helpers/heatmap.php hm_token); nothing is read back. See helpers/heatmap.php for what is stored.
+ * Body: JSON, plain or gzip {tok, sid, vis, pv, seq, first?, ev[], rr[], st{}, bye?}. The token ties the beacon to this PHP
+ * session (helpers/heatmap.php hm_token). The reply says rec:1 while somebody watches this visit live. See helpers/heatmap.php for what is stored.
  */
 require_once __DIR__ . '/../../loader.php';
 require_once __DIR__ . '/../../helpers/heatmap.php';
@@ -12,6 +12,7 @@ $out = function (int $code, string $msg = '') { http_response_code($code); echo 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') $out(405);
 $raw = file_get_contents('php://input', false, null, 0, 2500001);
 if ($raw === false || $raw === '' || strlen($raw) > 2500000) $out(413, 'Too large');
+if (strncmp($raw, "\x1f\x8b", 2) === 0) $raw = (string) @gzdecode($raw, 12000000);
 $p = json_decode($raw, true);
 if (!is_array($p)) $out(400, 'Bad body');
 if (!hm_tokenOk((string) ($p['tok'] ?? ''))) $out(403, 'Bad token');
@@ -117,4 +118,4 @@ hm_exec('UPDATE cdb_hm_sessions SET last_seen_at = :t, ended_at = NULL, end_reas
     ':a' => (int) $tot->a, ':i' => (int) $tot->i, ':h' => (int) $tot->h, ':id' => $sessionId]);
 if ($bye) hm_exec("UPDATE cdb_hm_sessions SET ended_at = :t WHERE id = :id", [':t' => $now, ':id' => $sessionId]);
 if (mt_rand(1, 200) === 1) { hm_closeStale(); hm_cleanup(); }
-$out(200);
+echo json_encode(['ok' => true, 'rec' => !$bye && hm_watched($sessionId) ? 1 : 0]);

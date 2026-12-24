@@ -101,8 +101,8 @@ function sl_wpModule(string $file): void
 function sl_wpCustScope(string $col): string
 {
     $ctx = function_exists('cdp_getAgencyContext') ? cdp_getAgencyContext() : [];
-    if (empty($ctx['is_restricted']) || empty($ctx['agency_id'])) return '';
-    $a = (int) $ctx['agency_id'];
+    if (empty($ctx['is_restricted'])) return '';
+    $a = (int) ($ctx['agency_id'] ?: -1);
     return " AND ($col IN (SELECT sender_id FROM cdb_add_order WHERE agency = $a) OR $col IN (SELECT sender_id FROM cdb_customers_packages WHERE agency = $a) OR $col IN (SELECT id FROM cdb_users WHERE agency_id = $a))";
 }
 

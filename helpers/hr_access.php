@@ -252,7 +252,7 @@ if (!function_exists('hr_accessConfig')) {
             http_response_code($code);
             header('Content-Type: application/json; charset=utf-8');
             header('Cache-Control: no-store');
-            echo json_encode(['ok' => false, 'success' => false, 'error' => $msg, 'message' => $msg, 'redirect' => $to]);
+            echo json_encode(['ok' => false, 'success' => false, 'error' => $msg, 'message' => $msg, 'redirect' => $to] + ($code === 401 ? ['signin' => true] : []));
         } else {
             header('Location: ' . $to);
         }

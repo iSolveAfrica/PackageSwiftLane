@@ -26,9 +26,10 @@ require_once('helpers/fs_reports.php');
 
 $db = new Conexion;
 
-$customer_id = intval($_REQUEST['customer_id']);
-$pay_mode = intval($_REQUEST['pay_mode']);
-$range = $_REQUEST['range'];
+$customer_id = (int) ($_REQUEST['customer_id'] ?? 0);
+$pay_mode = (int) ($_REQUEST['pay_mode'] ?? 0);
+require_once(dirname(__DIR__, 4) . '/helpers/report_access.php');
+$range = cdp_reportRange($_REQUEST['range'] ?? '');
 
 
 // Financial Sheet ledger — same source as the on-screen report, so print and
@@ -40,7 +41,6 @@ $data = cdp_fsPaymentsReceived([
 ]);
 $numrows = count($data);
 
-$fecha = str_replace('-', '/', $fecha);
 
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -85,7 +85,7 @@ $fecha = str_replace('-', '/', $fecha);
         <h2><?php echo $core->site_name; ?><br>
             <?php echo $lang['report-text86'] ?> <br>
 
-            [<?php echo $fecha[0] . ' - ' . $fecha[1]; ?>] <br>
+            [<?php echo cdp_reportRangeLabel($range); ?>] <br>
 
 
         </h2>

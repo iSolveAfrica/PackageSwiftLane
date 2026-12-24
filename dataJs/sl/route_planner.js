@@ -144,7 +144,7 @@
   /* ---------- in-app confirm (the #rp-ask dialog; resolves true on Continue) ---------- */
   function ask(title, msg, okLabel) {
     var dlg = document.getElementById('rp-ask');
-    if (!dlg) return Promise.resolve(window.confirm(title + '\n\n' + msg));
+    if (!dlg) return SL.ask(/\?\s*$/.test(title) ? title + ' ' + msg : title + '? ' + msg, okLabel || 'Continue');
     return new Promise(function (resolve) {
       dlg.querySelector('[data-rp-ask-title]').textContent = title;
       dlg.querySelector('[data-rp-ask-msg]').textContent = msg || '';
@@ -179,7 +179,7 @@
       var w = j.warning || (j.capacity_warning && (j.capacity_warning.message || j.capacity_warning));
       SL.toast(typeof w === 'string' && w ? w : (to ? 'Stop moved, route re-ordered' : 'Stop back in the hold'), !!(typeof w === 'string' && w));
       return refresh();
-    }).catch(function (e) { SL.toast(e.message || 'Network error. Please try again.', true); }).finally(function () { setBusy(false); });
+    }).catch(function (e) { SL.toast(e.message || SL.netError, true); }).finally(function () { setBusy(false); });
   }
   function lock(btn) {
     var id = parseInt(btn.getAttribute('data-rp-lock'), 10), on = btn.getAttribute('aria-pressed') !== 'true';
@@ -192,7 +192,7 @@
     call('lock', { plan_id: cfg.plan, driver_id: id, locked: on ? 1 : 0 }).then(function (j) {
       if (!ok(j)) { paint(!on); fail(j, 'Could not change the lock'); return; }
       SL.toast(on ? 'Locked: re-running auto-allocate keeps this set' : 'Unlocked');
-    }).catch(function (e) { paint(!on); SL.toast(e.message || 'Network error', true); });
+    }).catch(function (e) { paint(!on); SL.toast(e.message || SL.netError, true); });
   }
   function propose(form, btn) {
     var locks = localLocks();
@@ -206,7 +206,7 @@
       SL.toast('Proposal ready: ' + n + ' stops allocated' + (un ? ', ' + un + ' left in the hold' : ''));
       storeSet(LOCK_KEY, []);
       return refresh(urlWith({ tab: 'plan', plan: j.plan_id || (j.plan && j.plan.id) || '' }));
-    }).catch(function (e) { SL.toast(e.message || 'Network error', true); }).finally(function () { if (btn) { btn.classList.remove('loading'); btn.disabled = false; } });
+    }).catch(function (e) { SL.toast(e.message || SL.netError, true); }).finally(function () { if (btn) { btn.classList.remove('loading'); btn.disabled = false; } });
   }
   function confirmPlan(btn) {
     var planId = btn.getAttribute('data-plan'), box = document.querySelector('[data-rp-confirm-result]');
@@ -224,7 +224,7 @@
         errors.forEach(function (e) { var s = document.createElement('span'); s.className = 'sm rp-reason'; s.textContent = '#' + (e.request_id || e[0] || '') + ': ' + (e.message || e[1] || 'failed'); box.appendChild(s); });
       }
       setTimeout(function () { refresh(urlWith({ plan: null, tab: 'plan' })); }, errors.length ? 2600 : 900);
-    }).catch(function (e) { SL.toast(e.message || 'Network error', true); }).finally(function () { btn.classList.remove('loading'); btn.disabled = false; });
+    }).catch(function (e) { SL.toast(e.message || SL.netError, true); }).finally(function () { btn.classList.remove('loading'); btn.disabled = false; });
   }
   function simple(op, data, okMsg, after) {
     if (busy) return Promise.resolve();
@@ -233,7 +233,7 @@
       if (!ok(j)) { fail(j); return; }
       SL.toast(j.message || okMsg);
       return refresh(after || location.href);
-    }).catch(function (e) { SL.toast(e.message || 'Network error', true); }).finally(function () { setBusy(false); });
+    }).catch(function (e) { SL.toast(e.message || SL.netError, true); }).finally(function () { setBusy(false); });
   }
 
   function addStop(routeId, reqId, force) {
@@ -246,7 +246,7 @@
         return ask('Add it anyway?', (j.message || '') + ' Add the stop anyway?', 'Add anyway').then(function (yes) { if (yes) addStop(routeId, reqId, true); });
       }
       fail(j, 'Could not add the stop');
-    }).catch(function (e) { SL.toast(e.message || 'Network error', true); }).finally(function () { setBusy(false); });
+    }).catch(function (e) { SL.toast(e.message || SL.netError, true); }).finally(function () { setBusy(false); });
   }
 
   /* ---------- live polling ---------- */

@@ -10,13 +10,7 @@
 $cc = $d['cc'];
 $h0 = (int) date('G');
 $act = (array) ($d['parcelActivity'] ?? []);
-$bars = function (array $bars, string $cls = '', string $label = 'Last 14 days') {
-    if (!$bars) return '';
-    $o = '<div class="ovh-bars ' . h($cls) . '" role="img" aria-label="' . h($label) . '">';
-    $n = count($bars);
-    foreach ($bars as $i => $b) $o .= '<i class="' . ($i === $n - 1 ? 'now' : '') . '" style="' . h($b['s']) . '" title="' . h($b['t']) . '"></i>';
-    return $o . '</div>';
-};
+require_once CDP_ROOT . '/views/sl/pages/partials/square_bars.php';
 $yearN = max(1, (int) $d['year']);
 $wherePeak = max(1, max(array_map(fn($w) => $w['n'], $cc['where']) ?: [0]));
 $delivery = $d['mobileDelivery'] ?? null;
@@ -63,7 +57,7 @@ if (is_file(CDP_ROOT . '/helpers/loyalty.php')) {
 
     <div class="co-next<?= $delivery || $d['ready'] ? ' hot' : '' ?>">
       <?php if ($delivery): ?>
-        <div><small>Your delivery</small><b><?= $delivery->state === 'onroute' ? 'Your rider is on the way' : 'Delivery requested' ?></b><span><?= h($delivery->address) ?></span></div>
+        <div><small>Your delivery</small><b><?= ['onroute' => 'Your rider is on the way', 'failed' => 'We could not deliver it'][$delivery->state] ?? 'Delivery requested' ?></b><span><?= h($delivery->address) ?></span></div>
         <a class="sl-btn sm" href="delivery_request.php?id=<?= (int) $delivery->id ?>">View delivery</a>
       <?php elseif ($d['ready']): ?>
         <div><small>Collection</small><b><?= (int) $d['ready'] ?> <?= (int) $d['ready'] === 1 ? 'parcel is' : 'parcels are' ?> ready for pickup</b></div>
@@ -93,7 +87,7 @@ if (is_file(CDP_ROOT . '/helpers/loyalty.php')) {
     <?php if ($act): ?>
     <div class="ovh-me-bars">
       <div class="row between sm"><span class="mut">My parcels registered · last 14 days</span><span class="mut"><?= sl_num(array_sum($act)) ?> in total</span></div>
-      <?= $bars(sl_sparkBars(array_values($act), 4, array_map(fn($x) => date('D j M', strtotime($x)), array_keys($act))), 'violet', 'Parcels registered per day, last 14 days') ?>
+      <?= sl_squareBars(sl_sparkBars(array_values($act), 4, array_map(fn($x) => date('D j M', strtotime($x)), array_keys($act))), 1, 'Parcels registered per day, last 14 days') ?>
     </div>
     <?php endif; ?>
 
@@ -109,14 +103,14 @@ if (is_file(CDP_ROOT . '/helpers/loyalty.php')) {
   </section>
 
   <?php foreach ($cc['cards'] as $c): ?>
-  <a class="ovh-card t-<?= h($c['tone']) ?>" href="<?= h($c['href']) ?>">
-    <div class="ovh-ch"><span class="ovh-eyebrow"><i class="ic ic-sm <?= h($c['icon']) ?>" aria-hidden="true"></i><?= h($c['eyebrow']) ?></span><?php if (!empty($c['alert'])): ?><span class="ovh-alert"><i class="ic ic-sm i-alert" aria-hidden="true"></i><?= h($c['alert']) ?></span><?php else: ?><i class="ic ic-sm i-expand ovh-go" aria-hidden="true"></i><?php endif; ?></div>
+  <article class="ovh-card t-<?= h($c['tone']) ?>">
+    <a class="ovh-ch" href="<?= h($c['href']) ?>"><span class="ovh-eyebrow"><i class="ic ic-sm <?= h($c['icon']) ?>" aria-hidden="true"></i><?= h($c['eyebrow']) ?></span><?php if (!empty($c['alert'])): ?><span class="ovh-alert"><i class="ic ic-sm i-alert" aria-hidden="true"></i><?= h($c['alert']) ?></span><?php else: ?><i class="ic ic-sm i-expand ovh-go" aria-hidden="true"></i><?php endif; ?></a>
     <b class="ovh-big"><?= h($c['big']) ?></b>
     <span class="ovh-lede"><?= h($c['lede']) ?></span>
     <?php if ($c['sub']): ?><div class="ovh-sub" style="--n:<?= count($c['sub']) ?>"><?php foreach ($c['sub'] as $s): ?><span><b><?= h($s['n']) ?></b><small><?= h($s['l']) ?></small></span><?php endforeach; ?></div><?php endif; ?>
-    <?= $bars($c['bars'], '', (string) $c['barsL']) ?>
+    <?= sl_squareBars($c['bars'], ['mint' => 3, 'blue' => 2][$c['tone']] ?? 1, (string) $c['barsL']) ?>
     <div class="ovh-foot"><span><?= h($c['barsL']) ?></span><span><?= h($c['barsR']) ?></span></div>
-  </a>
+  </article>
   <?php endforeach; ?>
 
   <section class="co-addr" id="addresses" aria-labelledby="co-addr-h">

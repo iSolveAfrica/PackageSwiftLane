@@ -27,7 +27,7 @@ $back = sl_route('ShippingAddresses');
 <?php if (!$ed): ?>
 <?= sl_phoneTop('Shipping addresses', (int) $d['onCount'] . ' of ' . (int) $d['count'] . ' showing to customers', ['back' => sl_route('SettingsHub')], sl_phSetMore('Open the full page', '', sl_phoneMayOpen('client_virtual_mail_box_addresses.php') ? [['icon' => 'eye', 'label' => 'See as customer', 'sub' => 'What customers see on their account', 'href' => 'client_virtual_mail_box_addresses.php']] : [])) ?>
 <main class="mx-body">
-<?php if (!$d['hasExtra']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Label, mode and the show/hide switch need the database upgrade 2026_11_06_messaging_settings.</span></div><?php endif; ?>
+<?php if (!$d['hasExtra']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h(sl_notSetUp()) ?></span></div><?php endif; ?>
 <section class="mx-card mx-list ph-wrap">
 <?php foreach ($d['rows'] as $r): $tag = $d['canEdit'] ? 'a' : 'div'; ?>
 <<?= $tag ?> class="mx-row"<?= $d['canEdit'] ? ' href="' . h(sl_route('ShippingAddresses', ['edit' => $r['id']])) . '"' : '' ?>><span class="mx-li"><i class="ic i-pin" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r['cc'] . ' · ' . $r['label']) ?></b><small><?= h($r['line'] . ($r['transit'] !== '' ? ' · ' . $r['transit'] : '')) ?></small></span><span class="mx-rr"><span class="sl-pill <?= $r['on'] ? 'delivered' : 'plain' ?>"><?= h($r['mode']) ?></span><?php if (!$r['on']): ?><small>Hidden</small><?php endif; ?></span></<?= $tag ?>>

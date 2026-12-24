@@ -6,7 +6,7 @@
 if (!isset($d)) { $d = []; }
 ?>
         <div class="sl-head">
-          <div><h1 class="sl-title">Accounts Receivable</h1><p class="sl-lede"><?= h($d['total']) ?> outstanding across <?= sl_num($d['n']) ?> invoices</p></div>
+          <div><h1 class="sl-title">Accounts Receivable</h1><p class="sl-lede say"><?= h($d['total']) ?> outstanding across <?= sl_num($d['n']) ?> invoices</p></div>
           <div class="row g8 wrap"><a class="sl-btn ghost" href="<?= h(sl_url(['export' => 'csv'])) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export</a><?php if ($d['canRemind']): ?><button class="sl-btn" data-sl-action="ajax/sl/ar_remind_ajax.php" data-p-op="overdue" data-sl-confirm="Send a payment reminder to the <?= (int) $d['overdueCustomers'] ?> customers with overdue invoices?"><i class="ic ic-sm i-send" aria-hidden="true"></i>Send Reminders</button><?php endif; ?></div>
         </div>
         <div class="grid cols4">

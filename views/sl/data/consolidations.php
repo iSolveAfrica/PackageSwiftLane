@@ -122,7 +122,7 @@ function sl_consolidationDetailData($user, $core, int $id, string $type): ?array
     $route = ($office->city ?? ($office->name_off ?? 'Origin')) . ' → ' . $dest;
     $info = $M['sea']
         ? [['Shipping line', $courier], ['Container', $code], ['Bill of lading', $c->awb_no ?: 'Not set'], ['Seal', $c->seals_package ?: '—'], ['Route', $route], ['Sailed · ETA', sl_date($c->c_date) . ' · ' . ($c->estimated_eta ? sl_date($c->estimated_eta) : '—')], ['Driver to port', $driver], ['Agency', $agency]]
-        : [['Carrier', $courier], ['Master air waybill', $c->awb_no ?: 'Not set'], ['Seals / ULD', $c->seals_package ?: '—'], ['Route', $route], ['Departs', sl_date($c->c_date)], ['ETA ' . $dest, $c->estimated_eta ? sl_date($c->estimated_eta) : '—'], ['Driver', $driver], ['Agency', $agency]];
+        : [['Carrier', $courier], ['Master air waybill', $c->awb_no ?: 'Not set'], ['Seals / ULD', $c->seals_package ?: '—'], ['Route', $route], ['Departs', sl_date($c->c_date)], ['ETA ' . $dest, $c->estimated_eta ? sl_date($c->estimated_eta) : '—'], ['Rider', $driver], ['Agency', $agency]];
     $d = [
         'cid' => $id, 'type' => $M['mode'], 'code' => $code, 'st' => sl_statusLabel($s), 'stCls' => sl_statusClass($s), 'stId' => $s, 'sea' => $M['sea'],
         'lede' => $n . ' package' . ($n === 1 ? '' : 's') . ' from ' . count($cust) . ' customer' . (count($cust) === 1 ? '' : 's') . ' · ' . $route . ' · created ' . sl_date($c->c_date),
@@ -301,7 +301,7 @@ function sl_consolidationsBoard($user, $core): array
             'mode' => $m, 'label' => $sea ? 'Sea consolidations' : 'Air consolidations', 'unit' => $sea ? 'containers' : 'loads',
             'icon' => $sea ? 'i-ship' : 'i-plane', 'prefix' => $sea ? 'Containers to Tema' : 'Air loads to Accra',
             'stages' => [
-                ['k' => 'loading', 'l' => 'Loading at US warehouse', 's' => 'still taking parcels · ' . sl_num($parcels($wLoad)) . ' parcels in', 'n' => $loadN],
+                ['k' => 'loading', 'l' => 'Loading at US warehouse', 's' => sl_num($parcels($wLoad)) . ' parcels in', 'n' => $loadN],
                 ['k' => 'transit', 'l' => $sea ? 'At sea' : 'In the air', 's' => $late ? $late . ' past ETA' : ($next && $next->eta ? 'next arrives ' . sl_date($next->eta, 'M j') : 'none due'), 'n' => $n($wTran), 'bad' => $late > 0],
                 ['k' => 'ready', 'l' => 'Arrived', 's' => 'awaiting handover · ' . sl_num($parcels($wArr)) . ' parcels', 'n' => $n($wArr)],
                 ['k' => 'done', 'l' => 'Handed over', 's' => 'this month', 'n' => $n($wDone)],

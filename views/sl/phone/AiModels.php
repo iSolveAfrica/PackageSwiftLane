@@ -44,7 +44,7 @@ $ttsPill = $k['voice_tts'] === 'browser' || $d['tts']['engine'] !== '' ? $pill['
 $skip = ['provider', 'model', 'audience', 'suggest_pages', 'enabled', 'voice_name', 'voice_tone', 'voice_lang', 'voice_tts', 'voice_stt', 'voice_effort', 'effort'];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-o.css')) ?>">
-<?= sl_phoneTop('AI models', $d['on'] ? '' : $d['king'] . ' is switched off', ['back' => 'ai_center.php'], sl_deskMore([['icon' => 'cpu', 'label' => 'AI center', 'sub' => 'Questions, ideas and what it knows', 'href' => 'ai_center.php']] + ($can ? [1 => ['icon' => 'key', 'label' => 'Keys and more settings', 'sub' => 'Full page', 'href' => 'ai_center.php?view=web#settings']] : []))) ?>
+<?= sl_phoneTop('Mr. GEE models', $d['on'] ? '' : $d['king'] . ' is switched off', ['back' => 'ai_center.php'], sl_deskMore([['icon' => 'ai', 'label' => 'Mr. GEE centre', 'sub' => 'Questions, ideas and what it knows', 'href' => 'ai_center.php']] + ($can ? [1 => ['icon' => 'key', 'label' => 'Keys and more settings', 'sub' => 'Full page', 'href' => 'ai_center.php?view=web#settings']] : []))) ?>
 <main class="mx-body">
 <?php if (!$can): ?><div class="mx-ban info"><i class="ic ic-sm i-lock" aria-hidden="true"></i><span>Only a super admin can change these settings.</span></div><?php endif; ?>
 <?= sl_mxSec('Which model does what') ?>

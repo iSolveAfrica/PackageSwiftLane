@@ -6,7 +6,8 @@
  *
  *   php scripts/dev_seed.php --i-know-this-is-a-dev-database
  */
-if (PHP_SAPI !== 'cli' || !in_array('--i-know-this-is-a-dev-database', $argv, true)) {
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+if (!in_array('--i-know-this-is-a-dev-database', $argv, true)) {
     fwrite(STDERR, "Refusing: run from the CLI with --i-know-this-is-a-dev-database\n");
     exit(1);
 }

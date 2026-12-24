@@ -28,6 +28,7 @@ require_once(__DIR__ . '/../../helpers/uploads.php');
 require_login();
 notify_after_response(); // email + WhatsApp go out after the response (helpers/after_response.php)
 require_permission('view_client_list');
+require_staff(); // customers, riders and agency users never key in packages
 require_once(__DIR__ . '/../../helpers/video_files.php');
 cdp_purgeDeliveredVideosLater();   // videos of delivered packages are deleted after the response
 
@@ -70,6 +71,7 @@ if (empty($_POST['order_deli_time'])) $errors['order_deli_time'] = $lang['valida
 if (empty($_POST['status_courier'])) $errors['status_courier'] = $lang['validate_field_ajax157'];
 
 if (empty($_POST['order_id'])) $errors['order_id'] = $lang['message_ajax_error2'];
+elseif (!cdp_ajaxScopedRecord('cdb_customers_packages', (int) $_POST['order_id'])) $errors['order_id'] = 'Package not found in your branch. Open it from the list and try again.';
 
 // Delivered / Picked up only with the owner's verified pickup code
 // (helpers/pickup_code.php).

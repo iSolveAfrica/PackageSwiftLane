@@ -31,7 +31,7 @@
     Array.prototype.forEach.call(b.attributes, function (a) { if (a.name.indexOf('data-p-') === 0) data[a.name.slice(7)] = a.value; });
     busy(b, true);
     SL.post(b.getAttribute('data-pm-test'), data).then(function (j) { toast(msgOf(j, okOf(j) ? 'Test sent' : 'Not sent'), !okOf(j)); })
-      .catch(function (err) { toast(err.message || 'Network error', true); }).finally(function () { busy(b, false); });
+      .catch(function (err) { toast(err.message || SL.netError, true); }).finally(function () { busy(b, false); });
   });
 
   /* ---------- live preview of a template ([USERNAME] style fields) ---------- */
@@ -63,7 +63,7 @@
       busy(b, true);
       SL.post(AJ + '?action=thread_update', { action: 'thread_update', id: tid, op: b.getAttribute('data-pm-op') }).then(function (j) {
         if (okOf(j)) location.reload(); else { toast(msgOf(j, 'Not saved'), true); busy(b, false); }
-      }).catch(function (err) { toast(err.message || 'Network error', true); busy(b, false); });
+      }).catch(function (err) { toast(err.message || SL.netError, true); busy(b, false); });
     });
     var rf = $('form[data-pm-reply]');
     if (rf) {
@@ -105,7 +105,7 @@
           if (c.indexOf('whatsapp') >= 0) cost += a.with_phone * R.whatsapp;
           if (c.indexOf('sms') >= 0) cost += a.with_phone * R.sms * parts;
           if (c.indexOf('email') >= 0) cost += a.with_email * R.email;
-          $('[data-pm-reach]', ps).textContent = a.total + ' · ' + a.with_phone + ' by phone · ' + a.with_email + ' by e-mail';
+          $('[data-pm-reach]', ps).textContent = a.total + ' · ' + a.with_phone + ' by phone · ' + a.with_email + ' by email';
           $('[data-pm-cost]', ps).textContent = R.available ? 'About ' + R.currency + ' ' + cost.toFixed(2) : 'No prices set in Message costs';
           $('[data-pm-send]', ps).textContent = 'Send push to ' + a.total;
         });
@@ -147,7 +147,7 @@
           t.n += s.recipients;
           prog.textContent = t.n + ' / ' + s.total + ' recipients · ' + t.s + ' sent · ' + t.k + ' skipped · ' + t.f + ' failed';
           if (s.done) { busy(btn, false); toast('Push finished: ' + t.s + ' delivered, ' + t.f + ' failed'); } else step(s.next_after_id, s.batch_id);
-        }).catch(function () { toast('Network error', true); busy(btn, false); });
+        }).catch(function (err) { toast((err && err.message) || SL.netError, true); busy(btn, false); });
       })(0, '');
     });
     pview(); pest();

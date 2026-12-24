@@ -1,6 +1,6 @@
 /* Developer console phone screens: live refresh from the same read-only endpoint as the web pages
  * (ajax/sl/dev_observe_ajax.php, GET). Overview: KPI values and component health (op=pulse).
- * Logs: new lines at the top (op=tail). Alerts: e-mail switches save the notification form.
+ * Logs: new lines at the top (op=tail). Alerts: email switches save the notification form.
  * Text from the server is always set with textContent. */
 (function () {
   'use strict';
@@ -87,6 +87,6 @@
         var i = sw.getAttribute('data-input') && document.querySelector(sw.getAttribute('data-input')); if (i) i.value = on ? '0' : '1';
       }
       if (SL.toast) SL.toast(j.message || (ok ? 'Saved' : 'Not saved'), !ok);
-    }).catch(function (err) { if (SL.toast) SL.toast(err.message || 'Network error', true); }).finally(function () { sw.removeAttribute('aria-busy'); });
+    }).catch(function (err) { if (SL.toast) SL.toast(err.message || SL.netError, true); }).finally(function () { sw.removeAttribute('aria-busy'); });
   });
 })();

@@ -6,7 +6,7 @@
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 $me = sl_phoneMe();
-$slPhone['nav'] = 'none';
+$slPhone['tab'] = 'Bills';
 $bills = (array) ($d['bills'] ?? []);
 $consol = array_values(array_filter($bills, fn($b) => ($b['kind'] ?? '') === 'consol'));
 $orders = array_values(array_filter($bills, fn($b) => ($b['kind'] ?? '') === 'order'));
@@ -17,9 +17,12 @@ if ($online) { $slPhone['scripts'][] = 'dataJs/sl/phone/pay_checkout.js'; }
 ?>
 <?php require_once __DIR__ . '/_ca_more.php'; ?>
 <?= sl_caCss() ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-cust.css')) ?>">
 <?= sl_phoneTop('Pay', '', ['back' => sl_route('MyBills')], sl_caMore([['icon' => 'receipt', 'label' => 'My bills', 'href' => sl_route('MyBills')]])) ?>
 <main class="mx-body">
-<div class="b2-lock"><i class="ic ic-sm i-user" aria-hidden="true"></i>Locker <b><?= h($d['locker'] ?? '') ?></b> · <?= h($d['name'] ?? $me['name']) ?><a href="<?= h(sl_route('UserHome')) ?>"><i class="ic ic-sm i-pin" aria-hidden="true"></i>Addresses</a></div>
+<?php $sum = ['usd' => 0.0, 'ghs' => 0.0]; foreach ($bills as $b) $sum[$b['ghs'] ? 'ghs' : 'usd'] += (float) $b['balance'];
+$lines = array_filter([$sum['usd'] > 0 ? sl_moneyDue($sum['usd']) : '', $sum['ghs'] > 0 ? sl_moneyFmt($sum['ghs'], 'GHS', 2) : '']);
+if ($lines): ?><section class="mb-t one"><div><span class="mx-li"><i class="ic i-receipt" aria-hidden="true"></i></span><small><?= $online ? 'Total to pay' : 'Total to bring' ?></small><?php foreach (array_values($lines) as $i => $v): ?><?= $i ? '<em>+ ' . h($v) . '</em>' : '<b>' . h($v) . '</b>' ?><?php endforeach; ?><span><?= count($bills) ?> bill<?= count($bills) === 1 ? '' : 's' ?></span></div></section><?php endif; ?>
 <?php if ($online): ?>
 <div class="mx-sec"><h2>Choose what to pay</h2></div>
 <?php if (count($consol) > 1): ?>
@@ -29,32 +32,32 @@ if ($online) { $slPhone['scripts'][] = 'dataJs/sl/phone/pay_checkout.js'; }
 <?php endif; ?>
 <section class="mx-card b2-ck" id="pc-packages" aria-live="polite"><label class="dis"><span class="mx-rm"><b>Loading the packages on this bill…</b></span></label></section>
 <?php endif; ?>
-<div class="mx-sec"><h2>Pay with</h2></div>
-<section class="b2-rc" role="radiogroup" aria-label="Pay with">
-<button type="button" class="<?= $online ? 'on' : '' ?>" role="radio" aria-checked="<?= $online ? 'true' : 'false' ?>"<?= $online ? '' : ' disabled' ?>><span class="mx-li"><i class="ic i-phone" aria-hidden="true"></i></span><span class="mx-rm"><b>Mobile money or card</b><small><?= $online ? 'MoMo or Visa/Mastercard · via Paystack' : 'Not available right now' ?></small></span><span class="b2-rad<?= $online ? ' on' : '' ?>" aria-hidden="true"></span></button>
-<button type="button" class="<?= $online ? '' : 'on' ?>" role="radio" aria-checked="<?= $online ? 'false' : 'true' ?>" disabled><span class="mx-li"><i class="ic i-warehouse" aria-hidden="true"></i></span><span class="mx-rm"><b>At the office</b><small>Cash, MoMo or card at the counter. Bring the tracking number.</small></span><span class="b2-rad<?= $online ? '' : ' on' ?>" aria-hidden="true"></span></button>
-<button type="button" role="radio" aria-checked="false" disabled><span class="mx-li"><i class="ic i-dollar" aria-hidden="true"></i></span><span class="mx-rm"><b>Bank transfer</b><small>Ask your account manager for the details</small></span><span class="b2-rad" aria-hidden="true"></span></button>
-</section>
+<?php if ($bills): ?><div class="mx-sec"><h2>How to pay</h2></div>
+<section class="mx-card mx-list">
+<?php if ($online): ?><?= sl_mxRow('phone', 'Mobile money or card', 'Here, through Paystack') ?><?php endif; ?>
+<?= sl_mxRow('warehouse', 'At the office', 'Cash, mobile money or card') ?>
+<?= sl_caLink('dollar', 'Bank transfer', 'Ask us for the details', 'support.php') ?>
+</section><?php endif; ?>
 <?php if ($online): ?>
 <div class="mx-sec"><h2>Summary</h2></div>
 <section class="mx-card b2-ml"><div id="pc-summary"></div><div class="tot"><span>Total</span><em id="pc-total">—</em></div></section>
-<div class="b2-rt"><i class="ic ic-sm i-lock" aria-hidden="true"></i> Secured by Paystack · we never see your card or PIN. The amount is worked out by us from the bill.</div>
+<div class="b2-rt"><i class="ic ic-sm i-lock" aria-hidden="true"></i> Paid through Paystack. We never see your card or PIN.</div>
 <?php endif; ?>
-<?php if ($orders): ?>
-<div class="mx-sec"><h2>Pay at the office</h2></div>
+<?php if (!$online) $orders = $bills; // everything is paid at the counter
+if ($orders): ?>
+<div class="mx-sec"><h2><?= $online ? 'Pay at the office' : 'What to pay' ?></h2></div>
 <section class="mx-card mx-list">
 <?php foreach ($orders as $b): ?>
-<div class="mx-row"><span class="mx-li"><i class="ic i-warehouse" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($b['no']) ?></b><small><?= !empty($b['due']) ? 'Due ' . h($b['due']) . ' · ' : '' ?>pay at the counter</small></span><span class="mx-rr"><b><?= h($b['balMoney']) ?></b></span></div>
+<div class="mx-row"><span class="mx-li"><i class="ic i-warehouse" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($b['no']) ?></b><small><?= !empty($b['due']) ? 'Due ' . h(implode(' ', array_reverse(explode(' ', (string) $b['due'])))) : 'Billed ' . h(sl_date($b['date'], 'j M')) ?></small></span><span class="mx-rr"><b><?= h($b['ghs'] ? sl_moneyFmt($b['balance'], 'GHS', 2) : sl_moneyDue($b['balance'])) ?></b></span></div>
 <?php endforeach; ?>
 </section>
 <?php endif; ?>
 <?php if (!$online): ?>
-<?php if (!$orders): ?><section class="mx-card"><?= sl_mxEmpty('check', 'Nothing to pay', 'You have no open bills. Thank you!') ?></section><?php endif; ?>
-<a class="b2-gh" href="<?= h(sl_route('MyBills')) ?>"><i class="ic ic-sm i-left" aria-hidden="true"></i>Back to my bills</a>
-<div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span><?= empty($d['consolidated']) || !$consol ? 'Online payment covers consolidated bills. Your open bills are paid at the office with your tracking number, or by bank transfer through your account manager.' : 'Nothing can be paid online right now. Pay at the office (cash, MoMo or card) with your tracking number, or by bank transfer through your account manager.' ?></span></div>
+<?php if (!$orders): ?><section class="mx-card"><?= sl_mxEmpty('check', 'Nothing to pay', 'You have no open bills.') ?></section><?php endif; ?>
+<a class="b2-gh" href="<?= h(sl_route('MyBills')) ?>">Back to my bills</a>
 <?php endif; ?>
 </main>
 <?php if ($online): ?>
-<div class="mx-foot"><div class="b2-ft"><span><small id="pc-count">Secured by Paystack</small><b id="pc-foot-total">—</b></span><button class="b2-cta go" type="button" id="pc-pay" disabled><i class="ic ic-sm i-lock" aria-hidden="true"></i><span>Pay</span></button></div></div>
+<div class="mx-foot"><div class="b2-ft"><span><small id="pc-count">Secured by Paystack</small><b id="pc-foot-total">—</b></span><button class="b2-cta pay" type="button" id="pc-pay" disabled><i class="ic ic-sm i-lock" aria-hidden="true"></i><span>Pay</span></button></div></div>
 <div id="pc-config" data-cid="<?= $cid ?>" hidden></div>
 <?php endif; ?>

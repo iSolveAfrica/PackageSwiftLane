@@ -31,10 +31,10 @@ $sw = fn(bool $on, string $label, string $attrs) => '<button type="button" class
 </section>
 
 <div class="mx-sec"><h2>What we send</h2></div>
-<div class="b3-mini wide" role="group" aria-label="Preset"><button type="button" data-sl-action="<?= h($ep) ?>" data-p-op="preset" data-p-preset="all" data-sl-reload>Everything</button><button type="button" data-sl-action="<?= h($ep) ?>" data-p-op="preset" data-p-preset="key" data-sl-reload>Only important</button><button type="button" class="on" aria-pressed="true" disabled>Custom</button></div>
-<section class="b3-cd b3-mx"><div class="b3-mxr h"><span>Event</span><span>WhatsApp</span><span>SMS</span><span>E-mail</span></div>
+<div class="b3-mini wide" role="group" aria-label="Preset"><button type="button" data-sl-action="<?= h($ep) ?>" data-p-op="preset" data-p-preset="all" data-sl-reload>All</button><button type="button" data-sl-action="<?= h($ep) ?>" data-p-op="preset" data-p-preset="key" data-sl-reload>Only important</button><button type="button" class="on" aria-pressed="true" disabled>Custom</button></div>
+<section class="b3-cd b3-mx"><div class="b3-mxr h"><span>Event</span><span>WhatsApp</span><span>SMS</span><span>Email</span></div>
 <?php foreach ((array) ($d['evs'] ?? []) as $e): ?>
-<div class="b3-mxr"><span><?= h($e['n']) ?></span><?php foreach (['whatsapp' => ['wa', 'WhatsApp'], 'sms' => ['sms', 'SMS'], 'email' => ['em', 'e-mail']] as $ch => [$k, $lbl]): $dis = empty($chOn[$ch]) || $paused; $on = !$dis && ($e[$k] ?? '') === 'on'; ?><button type="button" class="sl-chk<?= $on ? ' on' : '' ?>" role="checkbox" aria-checked="<?= $on ? 'true' : 'false' ?>" aria-label="<?= h($e['n'] . ' by ' . $lbl) ?>" data-sl-chk-save="<?= h($ep) ?>" data-channel="<?= h($ch) ?>" data-event="<?= h($e['key']) ?>"<?= $dis ? ' disabled title="' . ($paused ? 'Messages are paused' : h($lbl) . ' is off') . '"' : '' ?>><i class="ic ic-sm i-check" aria-hidden="true"></i></button><?php endforeach; ?></div>
+<div class="b3-mxr"><span><?= h($e['n']) ?></span><?php foreach (['whatsapp' => ['wa', 'WhatsApp'], 'sms' => ['sms', 'SMS'], 'email' => ['em', 'email']] as $ch => [$k, $lbl]): $dis = empty($chOn[$ch]) || $paused; $on = !$dis && ($e[$k] ?? '') === 'on'; ?><button type="button" class="sl-chk<?= $on ? ' on' : '' ?>" role="checkbox" aria-checked="<?= $on ? 'true' : 'false' ?>" aria-label="<?= h($e['n'] . ' by ' . $lbl) ?>" data-sl-chk-save="<?= h($ep) ?>" data-channel="<?= h($ch) ?>" data-event="<?= h($e['key']) ?>"<?= $dis ? ' disabled title="' . ($paused ? 'Messages are paused' : h($lbl) . ' is off') . '"' : '' ?>><i class="ic ic-sm i-check" aria-hidden="true"></i></button><?php endforeach; ?></div>
 <?php endforeach; ?>
 </section>
 <p class="b3-cap">Security codes (log-in and pickup codes) are always sent, whatever you pick here. <?= h($d['costNote'] ?? '') ?></p>
@@ -44,26 +44,24 @@ $sw = fn(bool $on, string $label, string $attrs) => '<button type="button" class
 <div class="mx-tg"><span class="mx-rm"><b>No WhatsApp or SMS at night</b><small>Messages wait until morning</small></span><?= $sw(!empty($d['quiet']), 'Quiet hours', ' data-p-op="pref" data-key="notif_quiet"') ?></div>
 <div class="mx-two"><label class="mx-f"><small>From</small><input class="mx-in mx-inp mono" id="cn-quiet-from" type="time" value="<?= h($d['quietFrom'] ?? '21:00') ?>"></label><label class="mx-f"><small>Until</small><input class="mx-in mx-inp mono" id="cn-quiet-to" type="time" value="<?= h($d['quietTo'] ?? '07:00') ?>"></label></div>
 <div class="mx-f"><small id="cn-lang-l">Language</small><div class="mx-fseg" role="group" aria-labelledby="cn-lang-l"><?php foreach ((array) ($d['langs'] ?? []) as $l): ?><button type="button" class="<?= h($l['cls']) ?>" aria-pressed="<?= $l['cls'] === 'on' ? 'true' : 'false' ?>" data-sl-action="<?= h($ep) ?>" data-p-op="pref" data-p-key="notif_lang" data-p-value="<?= h($l['v']) ?>" data-sl-reload><?= h($l['label']) ?></button><?php endforeach; ?></div></div>
-<div class="mx-f"><small id="cn-dig-l">E-mail summary</small><div class="mx-fseg" role="group" aria-labelledby="cn-dig-l"><?php foreach ((array) ($d['digs'] ?? []) as $g): ?><button type="button" class="<?= h($g['cls']) ?>" aria-pressed="<?= $g['cls'] === 'on' ? 'true' : 'false' ?>" data-sl-action="<?= h($ep) ?>" data-p-op="pref" data-p-key="notif_digest" data-p-value="<?= h($g['v']) ?>" data-sl-reload><?= h($g['label']) ?></button><?php endforeach; ?></div></div>
+<div class="mx-f"><small id="cn-dig-l">Email summary</small><div class="mx-fseg" role="group" aria-labelledby="cn-dig-l"><?php foreach ((array) ($d['digs'] ?? []) as $g): ?><button type="button" class="<?= h($g['cls']) ?>" aria-pressed="<?= $g['cls'] === 'on' ? 'true' : 'false' ?>" data-sl-action="<?= h($ep) ?>" data-p-op="pref" data-p-key="notif_digest" data-p-value="<?= h($g['v']) ?>" data-sl-reload><?= h($g['label']) ?></button><?php endforeach; ?></div></div>
 </section>
 
 <div class="mx-sec"><h2>Offers and news</h2></div>
 <section class="mx-card mx-tgs">
 <div class="mx-tg"><span class="mx-rm"><b>Promotions</b><small>Special prices when we run them</small></span><?= $sw(!empty($d['promo']), 'Promotions', ' data-p-op="pref" data-key="notif_promo"') ?></div>
-<div class="mx-tg"><span class="mx-rm"><b>Newsletter</b><small>Once a month by e-mail</small></span><?= $sw(!empty($d['news']), 'Newsletter', ' data-p-op="newsletter"') ?></div>
+<div class="mx-tg"><span class="mx-rm"><b>Newsletter</b><small>Once a month by email</small></span><?= $sw(!empty($d['news']), 'Newsletter', ' data-p-op="newsletter"') ?></div>
 </section>
 
 <div class="mx-sec"><h2>Recent messages</h2><a href="<?= h(sl_route('MyNotifications')) ?>">See all</a></div>
-<?php if (!empty($d['recent'])): ?>
+<?php require_once __DIR__ . '/_cnote.php'; $groups = sl_custNoteGroups(sl_custNotes((int) $_SESSION['userid'])); if ($groups): $n = 0; ?>
 <section class="mx-card mx-list">
-<?php foreach ($d['recent'] as $r): ?>
-<div class="mx-row"><span class="mx-li"><i class="ic <?= h($r['icon']) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r['t']) ?></b></span><span class="mx-rr"><small><?= h($r['w']) ?></small></span></div>
-<?php endforeach; ?>
+<?php foreach ($groups as $list) foreach ($list as $g) if ($n++ < 4) echo sl_mxRow($g['icon'], $g['title'], '', '<small>' . h(sl_ago($g['items'][0]['date'])) . '</small>'); ?>
 </section>
 <?php else: ?>
 <section class="mx-card"><?= sl_mxEmpty('bell', 'No messages yet', 'Parcel updates you get show up here.') ?></section>
 <?php endif; ?>
-<section class="mx-card mx-list"><?= sl_caLink('mail', 'Unsubscribe from offers', 'E-mail offers only · parcel updates stay on', 'newsletter_unsubscribe.php') ?></section>
+<section class="mx-card mx-list"><?= sl_caLink('mail', 'Unsubscribe from offers', 'Email offers only · parcel updates stay on', 'newsletter_unsubscribe.php') ?></section>
 <?php $hist = (array) ($d['communicationHistory'] ?? []); if ($hist && sl_userIs('client')): ?>
 <details class="mx-card ca-more"><summary>Changes to these settings<i class="ic ic-sm i-down" aria-hidden="true"></i></summary>
 <?php foreach (array_slice($hist, 0, 20) as $event): ?><div class="mx-row"><span class="mx-rm"><b><?= h($event->summary) ?></b><small><?= h(sl_date($event->created_at, 'M j, Y H:i')) ?></small></span></div><?php endforeach; ?>

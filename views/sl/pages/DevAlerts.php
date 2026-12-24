@@ -13,7 +13,7 @@ $ajax = $d['ajax'];
 ?>
 <div class="dvx-page dal" data-dinf-page="alerts" data-dinf-ajax="<?= h($ajax) ?>">
 <header class="dvx-head">
-  <div class="col g4"><h1 class="dvx-title">Alerts</h1><p class="dvx-lede"><?= (int) $d['openN'] ?> open · scheduled evaluation <?= $d['lastEval'] ? 'last ran ' . h(sl_ago($d['lastEval'])) : 'never recorded: schedule <span class="mono">cron/dev_alerts.php</span> every 5 minutes' ?><?= $d['lastManual'] ? ' · evaluated by hand ' . h(sl_ago($d['lastManual'])) : '' ?> · e-mails <?= $ns['on'] ? 'on' : 'off' ?></p></div>
+  <div class="col g4"><h1 class="dvx-title">Alerts</h1><p class="dvx-lede"><?= (int) $d['openN'] ?> open · scheduled evaluation <?= $d['lastEval'] ? 'last ran ' . h(sl_ago($d['lastEval'])) : 'never recorded: schedule <span class="mono">cron/dev_alerts.php</span> every 5 minutes' ?><?= $d['lastManual'] ? ' · evaluated by hand ' . h(sl_ago($d['lastManual'])) : '' ?> · emails <?= $ns['on'] ? 'on' : 'off' ?></p></div>
   <div class="row g8 wrap"><button type="button" class="dvx-btn" data-sl-action="<?= h($ajax) ?>" data-p-op="evaluate"><i class="ic ic-sm i-refresh" aria-hidden="true"></i>Evaluate rules now</button><?php if ($d['rulesReady']): ?><button type="button" class="dvx-btn primary" data-dal-rule="{}"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New rule</button><?php endif; ?></div>
 </header>
 
@@ -63,16 +63,16 @@ $ajax = $d['ajax'];
     <div class="dvx-bars"><?php foreach ($d['sources'] as $x): ?><a class="dvx-bar" href="<?= h($x['href']) ?>"><span class="dvx-ell"><?= h($x['svc']) ?></span><span class="dvx-bar-t"><i style="width:<?= max(2, $x['pct']) ?>%"></i></span><b class="mono"><?= (int) $x['n'] ?></b><small><?= (int) $x['n'] === 1 ? 'alert' : 'alerts' ?></small></a><?php endforeach; ?><?php if (!$d['sources']): ?><span class="dvx-mut sm">No alert in 14 days.</span><?php endif; ?></div>
   </section>
   <section data-workspace-region="4" class="dvx-card" aria-labelledby="dal-ntf">
-    <div class="dvx-ch"><div><h2 class="dvx-ct" id="dal-ntf"><i class="ic ic-sm i-mail" aria-hidden="true"></i>Notification channel</h2><p class="dvx-cs">E-mail to the developers assigned to this console when an alert opens (sent after each rule evaluation)</p></div></div>
+    <div class="dvx-ch"><div><h2 class="dvx-ct" id="dal-ntf"><i class="ic ic-sm i-mail" aria-hidden="true"></i>Notification channel</h2><p class="dvx-cs">Email to the developers assigned to this console when an alert opens (sent after each rule evaluation)</p></div></div>
     <form class="col g10" data-sl-form data-sl-reload action="<?= h($ajax) ?>" method="post">
       <input type="hidden" name="op" value="notify_save">
-      <label class="row g8 dal-check"><input type="checkbox" name="on" value="1"<?= $ns['on'] ? ' checked' : '' ?>><span>Send alert e-mails</span></label>
-      <label class="row g8 dal-check"><input type="checkbox" name="builtin" value="1"<?= $ns['builtin'] ? ' checked' : '' ?>><span>Include built-in service checks (web, API, database, e-mail, WhatsApp...)</span></label>
+      <label class="row g8 dal-check"><input type="checkbox" name="on" value="1"<?= $ns['on'] ? ' checked' : '' ?>><span>Send alert emails</span></label>
+      <label class="row g8 dal-check"><input type="checkbox" name="builtin" value="1"<?= $ns['builtin'] ? ' checked' : '' ?>><span>Include built-in service checks (web, API, database, email, WhatsApp...)</span></label>
       <label class="sl-field"><span class="sl-lab">Minimum severity</span><span class="dvx-sel"><select name="min"><option value="warning"<?= $ns['min'] === 'warning' ? ' selected' : '' ?>>Warning and critical</option><option value="critical"<?= $ns['min'] === 'critical' ? ' selected' : '' ?>>Critical only</option></select></span></label>
       <label class="sl-field"><span class="sl-lab">Extra addresses (optional, comma separated)</span><input class="sl-in" name="extra" value="<?= h(implode(', ', $ns['extra'])) ?>" placeholder="oncall@example.com"></label>
-      <div class="dal-rcpt"><span class="dvx-mut sm">Recipients now</span><?php foreach ($d['recipients'] as $r): ?><span class="dvx-pill idle" title="<?= h($r['email']) ?>"><?= h($r['name']) ?></span><?php endforeach; ?><?php if (!$d['recipients']): ?><span class="dvx-pill warn">nobody: no developer has an e-mail address</span><?php endif; ?></div>
-      <p class="dvx-cs">Mailer: <?= h($d['mailer'] ?: 'not set') ?> (Settings › E-mail). Rules choose e-mail or no e-mail one by one.</p>
-      <div class="row g8 wrap"><button type="submit" class="dvx-btn primary">Save</button><button type="button" class="dvx-btn ghost" data-sl-action="<?= h($ajax) ?>" data-p-op="notify_test">Send a test e-mail</button></div>
+      <div class="dal-rcpt"><span class="dvx-mut sm">Recipients now</span><?php foreach ($d['recipients'] as $r): ?><span class="dvx-pill idle" title="<?= h($r['email']) ?>"><?= h($r['name']) ?></span><?php endforeach; ?><?php if (!$d['recipients']): ?><span class="dvx-pill warn">nobody: no developer has an email address</span><?php endif; ?></div>
+      <p class="dvx-cs">Mailer: <?= h($d['mailer'] ?: 'not set') ?> (Settings › Email). Rules choose email or no email one by one.</p>
+      <div class="row g8 wrap"><button type="submit" class="dvx-btn primary">Save</button><button type="button" class="dvx-btn ghost" data-sl-action="<?= h($ajax) ?>" data-p-op="notify_test">Send a test email</button></div>
     </form>
   </section>
 </div>
@@ -88,7 +88,7 @@ $ajax = $d['ajax'];
         <td class="mono sm"><?= h($r['mlabel'] . ' ' . $r['cmp'] . ' ' . $r['th'] . ($r['unit'] ? ' ' . $r['unit'] : '') . ($r['windowed'] && $r['win'] ? ' over ' . $r['win'] . ' min' : '')) ?></td>
         <td><span class="row g8"><span class="dvx-dot <?= !$r['on'] ? 'off' : (!$r['measured'] ? 'off' : ($r['fires'] ? 'bad' : 'ok')) ?>" aria-hidden="true"></span><span class="mono <?= $r['fires'] ? 'dvx-bad' : (!$r['measured'] ? 'dvx-mut' : '') ?>"><?= h($r['now']) ?></span></span></td>
         <td><span class="dvx-sev <?= $r['sev'] === 'critical' ? 'bad' : ($r['sev'] === 'info' ? 'info' : 'warn') ?>"><?= h(ucfirst($r['sev'])) ?></span></td>
-        <td class="sm"><?= $r['notify'] === 'email' ? 'E-mail' : '<span class="dvx-mut">None</span>' ?></td>
+        <td class="sm"><?= $r['notify'] === 'email' ? 'Email' : '<span class="dvx-mut">None</span>' ?></td>
         <td><button class="sl-toggle <?= $r['on'] ? 'on' : '' ?>" role="switch" aria-checked="<?= $r['on'] ? 'true' : 'false' ?>" aria-label="<?= h($r['label']) ?> on or off" data-sl-save="<?= h($ajax) ?>" data-p-op="rule_toggle" data-p-id="<?= (int) $r['id'] ?>"></button></td>
         <td class="num"><span class="row g6 dal-acts"><button type="button" class="dvx-btn sm" data-dal-rule="<?= h($r['json']) ?>"><i class="ic ic-sm i-edit" aria-hidden="true"></i>Edit</button><button type="button" class="dvx-ib" aria-label="Delete rule <?= h($r['label']) ?>" data-sl-action="<?= h($ajax) ?>" data-p-op="rule_delete" data-p-id="<?= (int) $r['id'] ?>" data-sl-confirm="Delete the rule &quot;<?= h($r['label']) ?>&quot;? Its open alert is closed."><i class="ic ic-sm i-trash" aria-hidden="true"></i></button></span></td>
       </tr>
@@ -106,7 +106,7 @@ $ajax = $d['ajax'];
   <label class="sl-field"><span class="sl-lab">Watch</span><span class="dvx-sel"><select name="metric"><?php foreach ($d['metrics'] as $mk => $m): ?><option value="<?= h($mk) ?>" data-unit="<?= h($m[1]) ?>" data-win="<?= $m[2] ? '1' : '0' ?>" data-desc="<?= h($m[3]) ?>"><?= h($m[0]) ?></option><?php endforeach; ?></select></span><small class="dvx-cs" data-dal-desc></small></label>
   <div class="row g10 dal-cond"><label class="sl-field" style="width:96px"><span class="sl-lab">When</span><span class="dvx-sel"><select name="comparator"><option value="&gt;">&gt;</option><option value="&gt;=">&gt;=</option><option value="&lt;">&lt;</option><option value="&lt;=">&lt;=</option><option value="=">=</option></select></span></label><label class="sl-field grow"><span class="sl-lab">Limit <span data-dal-unit class="dvx-mut"></span></span><input class="sl-in mono" name="threshold" inputmode="decimal" required></label></div>
   <label class="sl-field" data-dal-win><span class="sl-lab">Over the last (minutes)</span><input class="sl-in mono" name="window_min" type="number" min="1" max="10080" value="60"></label>
-  <div class="row g10"><label class="sl-field grow"><span class="sl-lab">Severity</span><span class="dvx-sel"><select name="severity"><option value="warning">Warning</option><option value="critical">Critical</option><option value="info">Info</option></select></span></label><label class="sl-field grow"><span class="sl-lab">Notify</span><span class="dvx-sel"><select name="notify"><option value="email">E-mail the developers</option><option value="none">No e-mail</option></select></span></label></div>
+  <div class="row g10"><label class="sl-field grow"><span class="sl-lab">Severity</span><span class="dvx-sel"><select name="severity"><option value="warning">Warning</option><option value="critical">Critical</option><option value="info">Info</option></select></span></label><label class="sl-field grow"><span class="sl-lab">Notify</span><span class="dvx-sel"><select name="notify"><option value="email">Email the developers</option><option value="none">No email</option></select></span></label></div>
   <div class="row g8"><button type="submit" class="dvx-btn primary">Save rule</button><button type="button" class="dvx-btn ghost" data-sl-close>Cancel</button></div>
 </form></div>
 <?php endif; ?>

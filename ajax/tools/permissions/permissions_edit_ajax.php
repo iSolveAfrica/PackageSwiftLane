@@ -25,6 +25,12 @@ require_once("../../../loader.php");
 require_once(__DIR__ . '/../../../helpers/ajax_guard.php');
 require_login();
 require_permission('view_role_assignment');
+require_once(__DIR__ . '/../../../helpers/rbac.php');
+if (!cdp_canEditRole($user, (int) ($_POST['id'] ?? 0))) {
+    header('Content-type: application/json; charset=UTF-8');
+    echo json_encode(['status' => 'error', 'message' => 'You cannot edit a role at or above your own rank. Ask a super admin to make the change.']);
+    exit;
+}
 
 require_once("../../../helpers/querys.php");
 

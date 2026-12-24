@@ -559,7 +559,7 @@ if (!function_exists('cdp_csStatuses')) {
 
     function cdp_csChannels()
     {
-        return ['web' => 'Web chat', 'portal' => 'Support Hub form', 'staff' => 'Created by staff', 'email' => 'E-mail', 'whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'phone' => 'Phone call'];
+        return ['web' => 'Web chat', 'portal' => 'Support Hub form', 'staff' => 'Created by staff', 'email' => 'Email', 'whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'phone' => 'Phone call'];
     }
 
     function cdp_csDispositions()
@@ -1859,7 +1859,7 @@ if (!function_exists('cdp_csRuleTriggers')) {
             'login_reply' => ['name' => 'Login or code trouble: send the steps', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
                 'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'password'], ['field' => 'message', 'op' => 'contains', 'value' => 'otp'], ['field' => 'message', 'op' => 'contains', 'value' => 'cannot log'], ['field' => 'message', 'op' => 'contains', 'value' => 'can\'t log'], ['field' => 'message', 'op' => 'contains', 'value' => 'verification code']],
                 'actions' => [['type' => 'reply_canned', 'value' => '/login']]],
-            'account_update' => ['name' => 'Change my phone, e-mail or name', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
+            'account_update' => ['name' => 'Change my phone, email or name', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
                 'conditions' => [['field' => 'message', 'op' => 'contains', 'value' => 'change my phone'], ['field' => 'message', 'op' => 'contains', 'value' => 'change my number'], ['field' => 'message', 'op' => 'contains', 'value' => 'update my email'], ['field' => 'message', 'op' => 'contains', 'value' => 'change my email'], ['field' => 'message', 'op' => 'contains', 'value' => 'change my name'], ['field' => 'message', 'op' => 'contains', 'value' => 'update my details']],
                 'actions' => [['type' => 'set_category', 'value' => 'account'], ['type' => 'add_tag', 'value' => 'account-update'], ['type' => 'reply_canned', 'value' => '/account-update']]],
             'business_reply' => ['name' => 'Business enquiry: thank them and hand to sales', 'trigger_event' => 'ticket.created', 'match_mode' => 'any',
@@ -1927,7 +1927,7 @@ if (!function_exists('cdp_csRuleTriggers')) {
             '/combine'         => ['Combining packages', "Hi {first_name}, yes, we can combine your packages into one shipment to save on cost. Tell us which tracking numbers to combine and we will hold them at the warehouse until they have all arrived."],
             '/collect'         => ['Collecting your package', "Hi {first_name}, when your package is ready for collection you will get a message. Please bring your tracking number and a valid ID, and make sure the bill is paid so we can release it straight away."],
             '/home-delivery'   => ['Delivery to your door', "Hi {first_name}, we can deliver to your address. Once your package is ready, use Request delivery in your account or reply here with the address and a phone number, and we will send you the delivery fee and a time."],
-            '/login'           => ['Login and code help', "Hi {first_name}, please use Forgot password on the sign-in page to set a new password. If the code does not arrive, check that your phone number and e-mail are correct and wait a minute before asking again. Reply here if it still does not work."],
+            '/login'           => ['Login and code help', "Hi {first_name}, please use Forgot password on the sign-in page to set a new password. If the code does not arrive, check that your phone number and email are correct and wait a minute before asking again. Reply here if it still does not work."],
             '/account-update'  => ['Updating your account', "Hi {first_name}, you can change most details under My account > Profile. For a new name or phone number on shipments already on the way, reply here with the tracking numbers and the new details and we will update them."],
             '/business'        => ['Business and bulk shipping', "Hi {first_name}, thanks for your interest in shipping with us as a business. A member of our business team will contact you to understand your volumes and offer the right rates. Feel free to share your usual weights, routes and how often you ship."],
             '/sorry'           => ['We are sorry', "Hi {first_name}, we are sorry about your experience. Your message ({ticket_ref}) has gone straight to a team lead, who will look into it and reply to you personally."],

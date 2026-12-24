@@ -22,6 +22,7 @@ require_once __DIR__ . '/../../helpers/sl_view.php';
 require_once __DIR__ . '/../../helpers/activity_log.php';
 require_login();
 require_permission('view_developer');
+require_protected('developer');
 $core = new Core();
 require_once CDP_ROOT . '/views/sl/data/dev_console.php';
 require_once CDP_ROOT . '/helpers/dev_shield.php';

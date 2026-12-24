@@ -21,7 +21,7 @@ $chName = $d['channels'][$ch] ?? '';
 <div class="sl-head">
   <div>
     <h1 class="sl-title">Notification Studio</h1>
-    <p class="sl-lede">What every status and action sends, by e-mail, SMS, WhatsApp and in-app. Each status has its own message, written for that status; save a channel to send your own instead.</p>
+    <p class="sl-lede">What every status and action sends, by email, SMS, WhatsApp and in-app. Each status has its own message, written for that status; save a channel to send your own instead.</p>
   </div>
   <div class="row g8 wrap nsd-sum">
     <span class="nsd-chip" title="Status channels that send the message drafted for their status"><b><?= (int) $d['draftedCount'] ?></b> drafted</span>
@@ -49,7 +49,7 @@ $chName = $d['channels'][$ch] ?? '';
       <?php if ($cur): ?><input type="hidden" name="t" value="<?= h($cur['key']) ?>"><?php endif; ?>
       <div class="sl-search"><i class="ic ic-sm i-search" aria-hidden="true"></i><input name="q" value="<?= h($d['q']) ?>" aria-label="Search statuses and actions" placeholder="Search <?= (int) $d['total'] ?> messages"></div>
       <?php if ($d['canEdit'] && $d['statusKeys']): ?>
-        <button type="button" class="sl-btn ghost sm nsd-bulk-btn" data-nsd-bulk><i class="ic ic-sm i-spark" aria-hidden="true"></i>Redraft all statuses with <?= h($king) ?></button>
+        <button type="button" class="sl-btn ghost sm nsd-bulk-btn" data-nsd-bulk><i class="ic ic-sm i-ai" aria-hidden="true"></i>Redraft all statuses with <?= h($king) ?></button>
       <?php endif; ?>
     </form>
     <div class="nsd-legend" aria-hidden="true">
@@ -96,7 +96,7 @@ $chName = $d['channels'][$ch] ?? '';
             <?php foreach ($cf['autos'] as $a): ?>
               <li>Automation “<?= h($a['name']) ?>” also sends <?= h(implode(', ', array_map(function ($c) use ($d) { return $d['channels'][$c] ?? $c; }, $a['channels']))) ?> when a shipment moves to this status.</li>
             <?php endforeach; ?>
-            <li class="mut">This studio's messages go out with the single status update of an air shipment or sea package (and WhatsApp with the bulk air update). Delivered / picked-up forms, shipment edits, bulk sea updates and consolidation updates still send their own e-mail templates.</li>
+            <li class="mut">This studio's messages go out with the single status update of an air shipment or sea package (and WhatsApp with the bulk air update). Delivered / picked-up forms, shipment edits, bulk sea updates and consolidation updates still send their own email templates.</li>
           </ul>
           <a class="sl-btn ghost sm" href="<?= h($d['commsUrl']) ?>">Open the Communication Center</a>
         </details>
@@ -145,7 +145,7 @@ $chName = $d['channels'][$ch] ?? '';
       <?php if ($canSave): ?>
       <div class="nsd-ai" data-nsd-ai>
         <div class="nsd-ai-head">
-          <span class="nsd-ai-t"><i class="ic ic-sm i-spark" aria-hidden="true"></i>Rewrite with <?= h($king) ?></span>
+          <span class="nsd-ai-t"><i class="ic ic-sm i-ai" aria-hidden="true"></i>Rewrite with <?= h($king) ?></span>
           <span class="mut sm">A proposal appears here for you to accept, retry or discard. Nothing is saved on its own.</span>
         </div>
         <div class="nsd-ai-row">
@@ -156,13 +156,13 @@ $chName = $d['channels'][$ch] ?? '';
           </div>
         </div>
         <div class="nsd-ai-row">
-          <button type="button" class="sl-btn-violet nsd-ai-go" data-nsd-ai-go="one"><i class="ic ic-sm i-spark" aria-hidden="true"></i>Regenerate <?= h($chName) ?> with <?= h($king) ?></button>
+          <button type="button" class="sl-btn-violet nsd-ai-go" data-nsd-ai-go="one"><i class="ic ic-sm i-ai" aria-hidden="true"></i>Regenerate <?= h($chName) ?> with <?= h($king) ?></button>
           <?php if (count($cur['channels']) > 1): ?><button type="button" class="sl-btn ghost" data-nsd-ai-go="all">Regenerate all channels</button><?php endif; ?>
           <span class="nsd-ai-status sm" data-nsd-ai-status role="status" aria-live="polite"></span>
         </div>
         <div class="nsd-ai-setup sl-banner info sm" data-nsd-ai-setup <?= $ai['ready'] ? 'hidden' : '' ?>>
           <i class="ic ic-sm i-ai" aria-hidden="true"></i>
-          <span><span data-nsd-ai-why><?= h($ai['why']) ?></span> <a class="nsd-link" href="<?= h($ai['setupUrl']) ?>"><?= $ai['canManage'] ? 'Set up ' . h($king) . ' in the AI centre' : 'Open the AI centre' ?></a></span>
+          <span><span data-nsd-ai-why><?= h($ai['why']) ?></span> <a class="nsd-link" href="<?= h($ai['setupUrl']) ?>"><?= $ai['canManage'] ? 'Set up ' . h($king) . ' in the Mr. GEE centre' : 'Open the Mr. GEE centre' ?></a></span>
         </div>
       </div>
       <div class="nsd-prop" data-nsd-prop hidden aria-live="polite"></div>
@@ -172,13 +172,13 @@ $chName = $d['channels'][$ch] ?? '';
         <label class="sl-field"><span class="sl-lab">Subject</span><input class="sl-in" name="subject" value="<?= h($ed['subject']) ?>" maxlength="190" data-nsd-field <?= $canSave ? '' : 'readonly' ?>></label>
         <div class="nsd-builder">
           <div class="nsd-blocks-col">
-            <div class="row between wrap g8"><span class="sl-lab">E-mail blocks</span>
+            <div class="row between wrap g8"><span class="sl-lab">Email blocks</span>
               <span class="nsd-add">
                 <label class="sl-sel native nsd-add-sel"><select aria-label="Block to add" data-nsd-addtype><?php foreach ($d['blockTypes'] as $t => $bt): ?><option value="<?= h($t) ?>"><?= h($bt['label']) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></label>
                 <button type="button" class="sl-btn ghost sm" data-nsd-add <?= $canSave ? '' : 'disabled' ?>>Add block</button>
               </span>
             </div>
-            <ol class="nsd-blocks" data-nsd-blocks aria-label="E-mail blocks, top to bottom"></ol>
+            <ol class="nsd-blocks" data-nsd-blocks aria-label="Email blocks, top to bottom"></ol>
           </div>
           <div class="nsd-prev-col">
             <div class="row between g8 wrap"><span class="sl-lab">Preview <span class="mut">(sample customer)</span></span><span class="nsd-seg sl-seg boxed" role="group" aria-label="Preview width"><button type="button" class="on" data-nsd-w="desk" aria-pressed="true">Desktop</button><button type="button" data-nsd-w="phone" aria-pressed="false">Phone</button></span></div>
@@ -187,7 +187,7 @@ $chName = $d['channels'][$ch] ?? '';
                 <div class="nsd-mail-from"><span class="nsd-mail-av" aria-hidden="true"><?= h(mb_substr((string) ($d['sample']['company'] ?? 'S'), 0, 1)) ?></span><span><b><?= h($d['sample']['company'] ?? '') ?></b><span class="mut"> to Efua Owusu</span></span></div>
                 <div class="nsd-mail-subj" data-nsd-psubj></div>
               </div>
-              <div class="nsd-frame-wrap" data-nsd-fwrap><div class="nsd-frame-in" data-nsd-fin><iframe class="nsd-frame" data-nsd-frame title="E-mail preview" sandbox="allow-same-origin"></iframe></div></div>
+              <div class="nsd-frame-wrap" data-nsd-fwrap><div class="nsd-frame-in" data-nsd-fin><iframe class="nsd-frame" data-nsd-frame title="Email preview" sandbox="allow-same-origin"></iframe></div></div>
             </div>
           </div>
         </div>
@@ -261,14 +261,14 @@ $chName = $d['channels'][$ch] ?? '';
 <?php if ($d['canEdit'] && $d['statusKeys']): ?>
 <div class="sl-dialog" id="nsd-bulk" hidden>
   <div class="sl-modal nsd-bulk" aria-labelledby="nsd-bulk-h">
-    <div class="row between g8"><h3 id="nsd-bulk-h" class="nsd-h3"><i class="ic ic-sm i-spark" aria-hidden="true"></i> Redraft all statuses with <?= h($king) ?></h3><button type="button" class="sl-ib sm" data-nsd-bulk-close aria-label="Close"><i class="ic ic-sm i-x" aria-hidden="true"></i></button></div>
-    <p class="sm mut"><?= h($king) ?> rewrites the e-mail, SMS, WhatsApp and in-app message of each status, one status at a time. The results are proposals: open a status to review them, or save them all as custom messages after you confirm. Nothing is sent or saved before that.</p>
-    <div class="nsd-ai-setup sl-banner info sm" <?= $ai['ready'] ? 'hidden' : '' ?>><i class="ic ic-sm i-ai" aria-hidden="true"></i><span><?= h($ai['why']) ?> <a class="nsd-link" href="<?= h($ai['setupUrl']) ?>"><?= $ai['canManage'] ? 'Set up ' . h($king) . ' in the AI centre' : 'Open the AI centre' ?></a></span></div>
+    <div class="row between g8"><h3 id="nsd-bulk-h" class="nsd-h3"><i class="ic ic-sm i-ai" aria-hidden="true"></i> Redraft all statuses with <?= h($king) ?></h3><button type="button" class="sl-ib sm" data-nsd-bulk-close aria-label="Close"><i class="ic ic-sm i-x" aria-hidden="true"></i></button></div>
+    <p class="sm mut"><?= h($king) ?> rewrites the email, SMS, WhatsApp and in-app message of each status, one status at a time. The results are proposals: open a status to review them, or save them all as custom messages after you confirm. Nothing is sent or saved before that.</p>
+    <div class="nsd-ai-setup sl-banner info sm" <?= $ai['ready'] ? 'hidden' : '' ?>><i class="ic ic-sm i-ai" aria-hidden="true"></i><span><?= h($ai['why']) ?> <a class="nsd-link" href="<?= h($ai['setupUrl']) ?>"><?= $ai['canManage'] ? 'Set up ' . h($king) . ' in the Mr. GEE centre' : 'Open the Mr. GEE centre' ?></a></span></div>
     <label class="row g8 sm nsd-check"><input type="checkbox" data-nsd-bulk-skip checked> Skip statuses that already have a saved (custom) message</label>
     <label class="sl-field"><span class="sl-lab">Instruction for every status <span class="mut">(optional)</span></span><input class="sl-in" type="text" maxlength="300" data-nsd-bulk-ins placeholder="e.g. “mention our WhatsApp support line”"></label>
     <div class="nsd-tones" role="radiogroup" aria-label="Tone"><?php $first = true; foreach ($ai['tones'] as $tk => $tl): ?><button type="button" class="nsd-tone <?= $first ? 'on' : '' ?>" role="radio" aria-checked="<?= $first ? 'true' : 'false' ?>" data-tone="<?= h($tk) ?>"><?= h($tl) ?></button><?php $first = false; endforeach; ?></div>
     <div class="row g8 wrap nsd-bulk-acts">
-      <button type="button" class="sl-btn-violet" data-nsd-bulk-start><i class="ic ic-sm i-spark" aria-hidden="true"></i>Start</button>
+      <button type="button" class="sl-btn-violet" data-nsd-bulk-start><i class="ic ic-sm i-ai" aria-hidden="true"></i>Start</button>
       <button type="button" class="sl-btn ghost" data-nsd-bulk-stop hidden>Stop</button>
       <button type="button" class="sl-btn ghost" data-nsd-bulk-save hidden>Save all proposals as custom…</button>
       <button type="button" class="sl-btn ghost" data-nsd-bulk-clear hidden>Discard all proposals</button>

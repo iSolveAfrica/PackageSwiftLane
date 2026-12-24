@@ -24,6 +24,7 @@
 require_once("../../loader.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_login();
+require_staff();
 require_permission('view_client_list');
 
 require_once("../../helpers/querys.php");
@@ -35,6 +36,18 @@ $errors = array();
 if (empty($_POST['id']))
 
     $errors['id'] = 'Please select file';
+
+if (empty($errors)) {
+    // The file id is any attachment: its package must be in the user's branch.
+    $db = new Conexion;
+    $db->cdp_query('SELECT order_id FROM cdb_customer_package_files WHERE id = :id LIMIT 1');
+    $db->bind(':id', (int) $_POST['id']);
+    $db->cdp_execute();
+    $fileRow = $db->cdp_registro();
+    if (!$fileRow || !cdp_ajaxScopedRecord('cdb_customers_packages', (int) $fileRow->order_id)) {
+        $errors['id'] = 'File not found. Refresh the page and try again.';
+    }
+}
 
 if (empty($errors)) {
 

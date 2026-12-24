@@ -296,7 +296,7 @@ function sl_dinfAlertsData($user, $core): array
             'value' => isset($ctx['value']) && $ctx['value'] !== null ? sl_dinfFmt($ctx['value']) . ($unit ? ' ' . $unit : '') : '',
             'limit' => isset($ctx['threshold']) ? ($rule ? $rule->comparator . ' ' : '') . sl_dinfFmt($ctx['threshold']) . ($unit ? ' ' . $unit : '') : '',
             'window' => !empty($ctx['window_min']) ? (int) $ctx['window_min'] . ' min' : '',
-            'mail' => $n ? 'E-mailed ' . (int) $n['sent'] . ' of ' . (int) $n['to'] . ' developer' . ((int) $n['to'] === 1 ? '' : 's') . ' · ' . sl_date($n['at'], 'M j, H:i') . ((int) $n['failed'] ? ' · ' . (int) $n['failed'] . ' failed' : '') : '',
+            'mail' => $n ? 'Emailed ' . (int) $n['sent'] . ' of ' . (int) $n['to'] . ' developer' . ((int) $n['to'] === 1 ? '' : 's') . ' · ' . sl_date($n['at'], 'M j, H:i') . ((int) $n['failed'] ? ' · ' . (int) $n['failed'] . ' failed' : '') : '',
             'sel' => $selId === $a['id']];
         $d['alerts'][] = $row;
     }

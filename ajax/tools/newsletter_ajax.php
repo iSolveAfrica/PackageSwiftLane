@@ -192,7 +192,7 @@ switch ($action) {
         $id = (int) ($_POST['id'] ?? 0);
         $email = strtolower(trim((string) ($_POST['email'] ?? '')));
         if ($id <= 0 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            cdp_nlFail(['Enter a valid e-mail address.']);
+            cdp_nlFail(['Enter a valid email address.']);
         }
         $db = new Conexion;
         // The id comes straight from the form, and the 'staff' audience lists staff and admin rows,
@@ -226,7 +226,7 @@ switch ($action) {
         $db->bind(':id', $id);
         $db->cdp_execute();
         if ((array) $db->cdp_registros()) {
-            cdp_nlFail(['Another account already uses that e-mail address.']);
+            cdp_nlFail(['Another account already uses that email address.']);
         }
         $db->cdp_query('UPDATE cdb_users SET fname = :f, lname = :l, email = :e, phone = :p, newsletter = :n WHERE id = :id');
         $db->bind(':f', mb_substr(trim(strip_tags((string) ($_POST['fname'] ?? ''))), 0, 100));
@@ -247,7 +247,7 @@ switch ($action) {
         $subject = cdp_nlPostedSubject();
         $parsed  = cdp_nlParseEmails((string) ($_POST['emails'] ?? ''));
         if (!$parsed['valid']) {
-            cdp_nlFail(['Enter at least one valid e-mail address for the test.']);
+            cdp_nlFail(['Enter at least one valid email address for the test.']);
         }
         if (count($parsed['valid']) > 5) {
             cdp_nlFail(['A test goes to five addresses at most.']);
@@ -278,7 +278,7 @@ switch ($action) {
 
         $recipients = cdp_nlRecipients($audience, (string) ($_POST['emails'] ?? ''));
         if (!$recipients) {
-            cdp_nlFail(['Nobody to send to: the chosen audience has no valid e-mail addresses.']);
+            cdp_nlFail(['Nobody to send to: the chosen audience has no valid email addresses.']);
         }
 
         $audLabel = cdp_nlAudiences()[$audience];

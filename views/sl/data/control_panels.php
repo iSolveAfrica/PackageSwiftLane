@@ -46,7 +46,7 @@ function sl_controlPanelsData($user, $core): array
         return ['key' => $label, 'l' => $label, 'icon' => $icon, 'tone' => $tone, 'href' => $href, 'n' => $n, 'unit' => 'on the way',
             'badge' => '+' . sl_num(array_sum($reg)) . ' this week', 'why' => sl_num($unpaid) . ' not paid yet' . ($held ? ' · ' . sl_num($held) . ' held' : ''), 'whyHref' => $unpaidHref,
             'mix' => [['At origin', $origin, 'm0'], ['In transit', $transit, 'm1'], ['Arrived / ready', $ready, 'm2'], ['Held', $held, 'm3']],
-            'bars' => $reg, 'barsName' => $label . ' registered', 'footL' => 'Registered / day · 7 d', 'footR' => ($o = $ageDays($r->oldest ?? null)) !== null ? 'Oldest open ' . $o . ' d' : 'Nothing open'];
+            'bars' => $reg, 'barsName' => $label . ' registered', 'footL' => 'Per day', 'footR' => ($o = $ageDays($r->oldest ?? null)) !== null ? 'Oldest open ' . $o . ' d' : 'Nothing open'];
     };
     $attn = [];
     if ($ok(['view_shipment_list', 'view_general_shipments'])) {
@@ -66,7 +66,7 @@ function sl_controlPanelsData($user, $core): array
         $attn[] = ['key' => 'Deliveries', 'l' => 'Deliveries', 'icon' => 'i-truck', 'tone' => 'amber', 'href' => sl_route('RiderDispatch'), 'n' => $outNow, 'unit' => 'out for delivery',
             'badge' => sl_num(end($handed)) . ' handed over today', 'why' => sl_num($riders) . ' active rider' . ($riders === 1 ? '' : 's') . ($noRider ? ' · ' . sl_num($noRider) . ' pickups need a rider' : ''), 'whyHref' => sl_route('Pickups'),
             'mix' => [['Out now', $outNow, 'm1'], ['Ready to hand out', $readyN, 'm2'], ['Pickups booked', $booked - $noRider, 'm0'], ['No rider', $noRider, 'm3']],
-            'bars' => $handed, 'barsName' => 'Handed over', 'footL' => 'Handed over / day · 7 d', 'footR' => sl_num(array_sum($handed)) . ' this week'];
+            'bars' => $handed, 'barsName' => 'Handed over', 'footL' => 'Per day', 'footR' => sl_num(array_sum($handed)) . ' this week'];
     }
     if (sl_navAllowed('ai:use', [])) {
         $hasQ = sl_tableExists('cdb_ai_questions'); $hasC = sl_tableExists('cdb_cs_conversations');
@@ -78,11 +78,11 @@ function sl_controlPanelsData($user, $core): array
         if ($hasQ) foreach ($series('SELECT DATE(created_at) AS d, COUNT(*) AS c FROM cdb_ai_questions WHERE created_at >= :d0 GROUP BY DATE(created_at)') as $i => $v) $perDay[$i] += $v;
         if ($hasC) foreach ($series('SELECT DATE(created_at) AS d, COUNT(*) AS c FROM cdb_cs_conversations WHERE created_at >= :d0 GROUP BY DATE(created_at)') as $i => $v) $perDay[$i] += $v;
         $aiOn = function_exists('cdp_aiSetting') && (string) cdp_aiSetting('enabled', '0') === '1';
-        $attn[] = ['key' => 'AI insights', 'l' => 'AI insights', 'icon' => 'i-ai', 'tone' => 'mint', 'href' => sl_navAllowed('ai:manage', []) ? sl_route('AiCenter') : sl_route('StaffAI'),
-            'n' => $staffQ + $chats, 'unit' => 'questions this week', 'badge' => $chats ? sl_pct($chats - $handedC, $chats) . '% solved by AI' : ($aiOn ? 'Assistant on' : 'Assistant off'),
+        $attn[] = ['key' => 'AI insights', 'l' => 'Mr. GEE', 'icon' => 'i-ai', 'tone' => 'mint', 'href' => sl_navAllowed('ai:manage', []) ? sl_route('AiCenter') : sl_route('StaffAI'),
+            'n' => $staffQ + $chats, 'unit' => 'questions this week', 'badge' => $chats ? sl_pct($chats - $handedC, $chats) . '% solved by Mr. GEE' : ($aiOn ? 'Assistant on' : 'Assistant off'),
             'why' => '', 'whyHref' => '', 'insights' => [],
-            'mix' => [['Solved by AI', max(0, $chats - $handedC), 'm2'], ['Handed to staff', $handedC, 'm1'], ['Staff questions', max(0, $staffQ - $unans), 'm0'], ['Unanswered', $unans, 'm3']],
-            'bars' => $perDay, 'barsName' => 'AI questions and chats', 'footL' => 'Questions + chats / day · 7 d', 'footR' => $aiOn ? 'Ask with Ctrl J' : 'Switch on in AI center'];
+            'mix' => [['Solved by Mr. GEE', max(0, $chats - $handedC), 'm2'], ['Handed to staff', $handedC, 'm1'], ['Staff questions', max(0, $staffQ - $unans), 'm0'], ['Unanswered', $unans, 'm3']],
+            'bars' => $perDay, 'barsName' => 'Questions and chats', 'footL' => 'Per day', 'footR' => $aiOn ? 'Ask with Ctrl J' : 'Switch on in Mr. GEE centre'];
     }
     // AI insights: plain-language observations drawn from the other cards (no model call on page load)
     foreach ($attn as $k => $c) {
@@ -115,7 +115,7 @@ function sl_controlPanelsData($user, $core): array
         ['t' => 'Payment gateways', 's' => $finance ? ($gwOn ? 'Operational' : 'No keys set') : 'Finance off', 'c' => $finance && $gwOn ? '' : 'w', 'i' => 'i-card', 'x' => $finance ? $gwOn . ' gateway' . ($gwOn === 1 ? '' : 's') . ' with keys' : 'Payments are not taken online', 'href' => sl_route('Payments')],
         ['t' => 'SMS delivery', 's' => !$sms ? 'Not configured' : ($sent && $fails / max(1, $sent) > 0.2 ? 'Degraded' : 'Operational'), 'c' => !$sms || ($sent && $fails / max(1, $sent) > 0.2) ? 'w' : '', 'i' => 'i-sms', 'x' => $sent ? (100 - $failPct) . '% delivered in 24 h' : 'Nothing sent in 24 h', 'href' => sl_route('CommsHub')],
         ['t' => 'Messages failed', 's' => sl_num($fails) . ' of ' . sl_num($sent), 'c' => $failPct > 20 ? 'b' : ($fails ? 'w' : ''), 'i' => 'i-send', 'x' => $sent ? $failPct . '% failure rate' : 'No messages', 'pct' => $failPct, 'href' => sl_route('CommsHub')],
-        ['t' => cdp_kingName(), 's' => $aiOn ? 'On' : 'Off', 'c' => $aiOn ? '' : 'w', 'i' => 'i-ai', 'x' => $aiOn ? 'Staff and customers can ask ' . cdp_kingName() : 'Switch it on in the AI center', 'href' => sl_route('AiCenter')],
+        ['t' => cdp_kingName(), 's' => $aiOn ? 'On' : 'Off', 'c' => $aiOn ? '' : 'w', 'i' => 'i-ai', 'x' => $aiOn ? 'Staff and customers can ask ' . cdp_kingName() : 'Switch it on in the Mr. GEE centre', 'href' => sl_route('AiCenter')],
         ['t' => 'Activity trail', 's' => $logOn ? 'Recording' : 'Not set up', 'c' => $logOn ? '' : 'w', 'i' => 'i-activity', 'x' => $logOn ? 'Every change is logged' : 'Run the activity log migration', 'href' => sl_route('ActivityLogs')],
     ];
     $c = fn(string $sql) => sl_num(sl_scalar($sql));
@@ -148,8 +148,8 @@ function sl_controlPanelSections(callable $c, string $w = '', bool $money = fals
     $sent = $sent ?? fn() => 0;
     return [
         ['id' => 'command-centers', 'icon' => 'i-grid', 't' => 'Command Centers', 's' => 'Key controls and oversight in one place', 'featured' => true, 'rows' => [
-            ['ExecDashboard', 'i-chart', 'Management Center', 'Business performance and decisions', ['main_dashboard_index', 'view_exec_dashboard'], null],
-            ['AiCenter', 'i-ai', 'AI Automation Center', 'AI tools, rules and automation', 'ai:manage', null],
+            ['ExecDashboard', 'i-chart', 'Manage', 'Business performance and decisions', ['main_dashboard_index', 'view_exec_dashboard'], null],
+            ['AiCenter', 'i-ai', 'Mr. GEE centre', 'Tools, rules and automation', 'ai:manage', null],
             ['Payments', 'i-card', 'Payment Gateways', 'Payments and gateway activity', 'view_global_payments', null],
             ['LoyaltyRewards', 'i-star', 'Loyalty & Referrals', 'Rewards, points and referrals', 'manage_loyalty', null],
             ['SupportHub', 'i-ticket', 'Customer Care', 'Service activity and customer needs', 'cs:agent', null],
@@ -171,7 +171,7 @@ function sl_controlPanelSections(callable $c, string $w = '', bool $money = fals
             ['CsKnowledgeBase', 'i-file', 'Knowledge Base', 'Published help articles', 'cs:agent', null],
             ['CsChannels', 'i-sliders', 'Support Settings', 'Channels, teams and service rules', 'cs:manage', null],
         ]],
-        ['id' => 'shipments', 'icon' => 'i-plane', 't' => 'Shipping & freight', 's' => 'Everything moving between the US and Ghana', 'rows' => [
+        ['id' => 'shipments', 'icon' => 'i-plane', 't' => 'Shipping & freight', 's' => 'Air, sea and pickups', 'rows' => [
             ['AirShipments', 'i-plane', 'Air shipments', 'Not yet delivered', 'view_shipment_list', fn() => $c("SELECT COUNT(*) FROM cdb_add_order a WHERE a.is_deleted = 0 AND a.is_pickup = 0 AND a.status_courier NOT IN (8,15,21) $w")],
             ['SeaPackages', 'i-ship', 'Sea packages', 'Sea control tower, containers and LCL boxes', 'view_package_list', fn() => $c("SELECT COUNT(*) FROM cdb_customers_packages a WHERE a.status_courier NOT IN (8,15,21) $w")],
             ['Consolidations', 'i-layers', 'Consolidations', 'Open air and sea consolidations', ['view_consolidate_list', 'view_consolidate_package_list'], fn() => sl_num(
@@ -207,7 +207,7 @@ function sl_controlPanelSections(callable $c, string $w = '', bool $money = fals
             ['SendPrices', 'i-tag', 'Send prices', 'Tariff sheet to customers', ['send_prices', 'push_notifications'], null],
         ]],
         ['id' => 'insights', 'icon' => 'i-activity', 't' => 'Insights & audit', 's' => 'Reports and the record of who did what', 'rows' => [
-            ['ExecDashboard', 'i-chart', 'Management dashboard', 'The business at a glance', ['main_dashboard_index', 'view_exec_dashboard'], null],
+            ['ExecDashboard', 'i-chart', 'Manage', 'The business at a glance', ['main_dashboard_index', 'view_exec_dashboard'], null],
             ['Reports', 'i-folder', 'Reports', 'Every legacy report, one hub', 'view_general_reports', null],
             ['ActivityLogs', 'i-activity', 'Activity logs', 'Actions today', 'view_activity_logs', fn() => sl_tableExists('cdb_activity_log') ? $c("SELECT COUNT(*) FROM cdb_activity_log WHERE DATE(created_at) = CURDATE() AND action <> 'page_view'") : ''],
             ['CsReports', 'i-chart', 'Support reports', 'Resolution and satisfaction', 'cs:manage', null],

@@ -24,7 +24,9 @@
 require_once("../../loader.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_login();
-require_permission('view_client_list');
+// Marks a package paid: staff who may confirm payments only (as courier_confirm_payment.php).
+require_staff();
+require_permission(['verify_payments', 'fs_record_payment', 'manage_account_payments']);
 
 require_once("../../helpers/querys.php");
 
@@ -34,6 +36,8 @@ session_start();
 
 if (empty($_POST['order_id_confirm_payment']))
     $errors['order_id_confirm_payment'] = 'Please select invoice';
+elseif (!cdp_ajaxScopedRecord('cdb_customers_packages', (int) $_POST['order_id_confirm_payment']))
+    $errors['order_id_confirm_payment'] = 'Package not found in your branch. Open it from the list and try again.';
 
 
 $status_invoice = 1;

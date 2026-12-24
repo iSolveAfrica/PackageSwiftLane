@@ -42,7 +42,7 @@ $row = fn($icon, $t, $sub, $href) => '<a class="mx-row" href="' . h($href) . '" 
 </div>
 </form>
 <?php endif; ?>
-<div class="mx-sec"><h2>Everything else</h2></div>
+<div class="mx-sec"><h2>More settings</h2></div>
 <?php foreach ($d['sets'] as $g): ?>
 <details class="mx-grp" data-mx-menu-group><summary><span><?= h($g['label']) ?></span><small><?= count($g['items']) ?></small><i class="ic ic-sm i-down" aria-hidden="true"></i></summary><section class="mx-card mx-list">
 <?php foreach ($g['items'] as $i) echo $row($g['icon'], $i['t'], $i['d'], $i['href']); ?>

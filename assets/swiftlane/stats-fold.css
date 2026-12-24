@@ -3,7 +3,7 @@
 .sl-sf{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:var(--card)}
 .sl-sf-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;padding:10px 12px 10px 14px}
 .sl-sf-head{display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0}
-.sl-sf-ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--sky-bg);color:var(--sky-ink)}
+.sl-sf-ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--accent-soft);color:var(--amber-ink)}
 .sl-sf-tt{display:flex;flex-direction:column;line-height:1.25;min-width:0}
 .sl-sf-tt b{font-weight:600;font-size:15.5px}
 .sl-sf-tt small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -12,6 +12,8 @@
 .sl-sf-pk:hover{border-color:var(--line-2);background:var(--hover)}
 .sl-sf-pk small{font-size:12px;color:var(--muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sl-sf-pk b{font-size:16px;font-weight:600;letter-spacing:-.01em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+a.sl-sf-pk{text-decoration:none}
+a.sl-sf-pk[aria-current=true]{border:2px solid var(--ink);padding:5px 11px}
 .sl-sf-btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:11px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);font:500 14px var(--font);cursor:pointer;white-space:nowrap}
 .sl-sf-btn:hover{background:var(--hover)}
 .sl-sf-btn .ic{transition:transform .25s ease}
@@ -29,7 +31,7 @@
 .sl-sf-flash{animation:slSfFlash 1.2s ease}
 @keyframes slSfFlash{0%,60%{box-shadow:0 0 0 3px var(--sky-bg),0 0 0 4px var(--sky-ink)}100%{box-shadow:0 0 0 0 transparent}}
 @media (prefers-reduced-motion:reduce){.sl-sf-body,.sl-sf-in,.sl-sf-btn .ic{transition:none}.sl-sf-flash{animation:none}}
-@media (max-width:1100px){.sl-sf-peek{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1360px){.sl-sf-bar{grid-template-columns:minmax(0,1fr) auto}.sl-sf-peek{grid-column:1/-1;grid-row:2;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.sl-sf.is-open .sl-sf-peek{display:none}}
 @media (max-width:720px){
   .sl-sf-bar{grid-template-columns:minmax(0,1fr) auto;gap:10px}
   .sl-sf-peek{grid-column:1/-1;grid-row:2}

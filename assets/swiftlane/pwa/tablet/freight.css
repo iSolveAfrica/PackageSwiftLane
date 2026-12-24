@@ -10,7 +10,7 @@ body.mx-page .tb .ft-hrs{display:flex;justify-content:space-between}body.mx-page
 body.mx-page .tb.pt .ft-k4>.p3{grid-column:span 3}
 body.mx-page .tb .ft-co{display:flex;align-items:center;min-height:44px;font-weight:600}body.mx-page .tb .ft-mu{color:var(--muted)}body.mx-page .tb .tbl tr.on{background:var(--active)}
 /* week of flights */
-body.mx-page .tb .ft-wk{display:flex;align-items:center;gap:6px}body.mx-page .tb .ft-seg{display:flex;padding:4px;border-radius:15px;background:var(--active);gap:2px}body.mx-page .tb .ft-seg :is(a,button){flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:none;color:var(--ink-2);font:600 14.5px var(--font);cursor:pointer;white-space:nowrap}body.mx-page .tb .ft-seg .on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(22,22,21,.1)}
+body.mx-page .tb .ft-wk{display:flex;align-items:center;gap:6px}body.mx-page .tb .ft-seg{display:flex;padding:4px;border-radius:15px;background:var(--active);gap:2px}body.mx-page .tb .ft-seg :is(a,button){flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:none;color:var(--ink-2);font:600 14.5px var(--font);cursor:pointer;white-space:nowrap}body.mx-page .tb .ft-seg .on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(22,22,21,.12)}body.mx-page .tb.dk .ft-seg .on{background:#3A3935}
 body.mx-page .tb .fsch{flex:1;min-height:0;display:grid;gap:var(--gap)}body.mx-page .tb .fsch>*{min-width:0;min-height:0}
 body.mx-page .tb.ls .fsch{grid-template:"cal one" fit-content(68%) "all one" minmax(170px,1fr)/minmax(0,1fr) 332px}body.mx-page .tb.pt .fsch{grid-template:"cal cal" fit-content(48%) "one all" minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr)}
 body.mx-page .tb .ft-cal{grid-area:cal;overflow:hidden auto;scrollbar-width:none}body.mx-page .tb .ft-one{grid-area:one}body.mx-page .tb .fsch>.tl{grid-area:all}
@@ -74,6 +74,7 @@ body.mx-page .tb .ft-sws.sm{grid-template-columns:repeat(auto-fill,minmax(250px,
 /* smaller tablets */
 
 body.mx-page .tb .ft-wb{container-type:inline-size}body.mx-page .tb .g .kv b{overflow-wrap:anywhere}body.mx-page .tb .ft-wa,body.mx-page .tb .ft-ft{flex-wrap:wrap}body.mx-page .tb .ft-ft{row-gap:10px}body.mx-page .tb .ft-ft b{white-space:nowrap}
+@container (max-width:720px){body.mx-page .tb .ft-wh{flex-wrap:wrap}body.mx-page .tb .ft-wh:has(>.ft-wa) .ft-wt{min-width:170px}body.mx-page .tb .ft-wa{width:100%}}
 @container (max-width:620px){
 body.mx-page .tb .ft-wh{flex-wrap:wrap}body.mx-page .tb .ft-wt{min-width:170px}body.mx-page .tb .ft-wa{width:100%;gap:8px}body.mx-page .tb .ft-wa>*{flex:1 1 auto}body.mx-page .tb .ft-wa>.tbtn{padding:0 14px}body.mx-page .tb .ft-wa>.mx-ib{flex:none}
 body.mx-page .tb .ft-ls{display:none}body.mx-page .tb .ft-pt{display:block}body.mx-page .tb .ft-ft{gap:10px 16px}body.mx-page .tb .ft-ft>.tbtn{flex:1 1 auto;padding:0 14px}

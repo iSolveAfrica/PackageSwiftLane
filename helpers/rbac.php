@@ -150,6 +150,56 @@ if (!function_exists('cdp_canAssignRole')) {
     }
 }
 
+if (!function_exists('cdp_canEditRole')) {
+    /** May the viewer change this role's name, status or permissions? Never a super admin role, never one at or above their rank. */
+    function cdp_canEditRole($viewer, $roleId)
+    {
+        $roleId = (int) $roleId;
+        // an unknown or inactive role has no rank here: only a super admin reaches it
+        if (!isset(cdp_roleFlagsMap()[$roleId]) && cdp_roleRankById((int) ($viewer->userlevel ?? 0)) < 4) {
+            return false;
+        }
+        return cdp_canAssignRole($viewer, $roleId) && !cdp_roleHasFlag($roleId, 'is_superadmin');
+    }
+}
+
+if (!function_exists('cdp_permissionsNotHeld')) {
+    /**
+     * Names of the permissions in $actionIds that the viewer does not hold, so nobody hands out more
+     * than they have. $alreadyGranted (ids the role or department has now) may stay as they are.
+     */
+    function cdp_permissionsNotHeld($viewer, array $actionIds, array $alreadyGranted = [])
+    {
+        $ids = array_diff(array_unique(array_map('intval', $actionIds)), array_map('intval', $alreadyGranted));
+        if (!$ids || cdp_roleRankById((int) ($viewer->userlevel ?? 0)) >= 4) {
+            return [];
+        }
+        $db = new Conexion;
+        $db->cdp_query('SELECT action_name FROM cdb_user_module_actions WHERE id IN (' . implode(',', $ids) . ')');
+        $db->cdp_execute();
+        $out = [];
+        foreach ($db->cdp_registros() ?: [] as $r) {
+            if (!$viewer->cdp_hasPermission($r->action_name)) {
+                $out[] = $r->action_name;
+            }
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('cdp_permissionsNotHeldText')) {
+    /** The refusal text when $actionIds hold permissions the viewer may not hand out, else ''. $table/$col/$id: where the current grants are. */
+    function cdp_permissionsNotHeldText($viewer, array $actionIds, $table, $col, $id)
+    {
+        $db = new Conexion;
+        $db->cdp_query("SELECT module_action_id FROM $table WHERE $col = :id AND permitted = 1");
+        $db->bind(':id', (int) $id);
+        $db->cdp_execute();
+        $not = cdp_permissionsNotHeld($viewer, $actionIds, array_map(fn($r) => (int) $r->module_action_id, $db->cdp_registros() ?: []));
+        return $not ? 'You cannot give permissions you do not have: ' . implode(', ', $not) . '. Ask a super admin to add them.' : '';
+    }
+}
+
 if (!function_exists('cdp_roleOptionsHtml')) {
     /**
      * <option> list of roles the viewer may assign. When the target's current
@@ -332,5 +382,45 @@ if (!function_exists('cdp_canViewAs')) {
         if ($vRank === 4) { return true; }         // super admin: anyone
         if ($vRank === 3) { return $tRank < 4; }   // admin: anyone but super admins
         return cdp_roleIsClient((int) $targetUserlevel); // staff: clients only
+    }
+}
+
+if (!function_exists('cdp_riderKnownSql')) {
+    /**
+     * Riders may book for a customer but not browse the customer list: SQL condition on cdb_users.id for
+     * customers on their own jobs, plus those they found by a full locker code, phone or e-mail (select2_sender.php).
+     */
+    function cdp_riderKnownSql($riderId, $col = 'id')
+    {
+        $r = (int) $riderId;
+        $found = array_map('intval', (array) ($_SESSION['rider_found'] ?? [])) ?: [0];
+        return "($col IN (SELECT sender_id FROM cdb_add_order WHERE driver_id = $r) OR $col IN (SELECT sender_id FROM cdb_customers_packages WHERE driver_id = $r)"
+            . " OR $col IN (" . implode(',', $found) . '))';
+    }
+
+    /** True for a rider account (rank 1 with the driver type). */
+    function cdp_roleIsRider($roleId)
+    {
+        return cdp_roleRankById((int) $roleId) === 1 && ((int) $roleId === 3 || cdp_roleHasFlag((int) $roleId, 'is_driver'));
+    }
+}
+
+if (!function_exists('cdp_canViewAsAccount')) {
+    /**
+     * cdp_canViewAs() plus the two limits that need the accounts themselves: staff need edit_client, and
+     * anyone tied to a branch only views accounts of that branch.
+     *
+     * @param User   $auth   the REAL user (view_as.php passes the stashed original, not the one being viewed)
+     * @param object $target cdb_users row
+     */
+    function cdp_canViewAsAccount(User $auth, $target)
+    {
+        $rank = cdp_roleRankById((int) $auth->userlevel);
+        if (!cdp_canViewAs((int) $auth->userlevel, (int) $target->userlevel)) { return false; }
+        if ($rank >= 4) { return true; }
+        if ($rank === 2 && !$auth->cdp_hasPermission('edit_client')) { return false; }
+        require_once __DIR__ . '/querys.php';
+        $ctx = cdp_getAgencyContext((int) $auth->uid);
+        return !$ctx['is_restricted'] || ($ctx['agency_id'] !== null && (int) ($target->agency_id ?? 0) === $ctx['agency_id']);
     }
 }

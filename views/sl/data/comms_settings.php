@@ -3,7 +3,7 @@
  * Data for Notifications & Messages > Settings (comms_settings.php,
  * views/sl/pages/CommsSettings.php). One page for everything about the
  * channels: providers (WhatsApp UltraMsg / Meta Cloud API, SMS Hubtel /
- * mNotify, e-mail SMTP / PHP mail), sending rules, consent and opt-out,
+ * mNotify, email SMTP / PHP mail), sending rules, consent and opt-out,
  * Mr. GEE (the WhatsApp bot), costs and a test send per channel.
  *
  * Secrets never reach the page: only whether one is saved. Saves go to
@@ -126,12 +126,12 @@ function sl_commsChannelStatus(): array
     }
     $out['sms'] = ['label' => 'SMS', 'icon' => 'i-sms', 'provider' => $prov ? implode(' + ', $prov) : 'Hubtel / mNotify',
         'state' => !$prov ? 'Not set up' : ($smsOn && $smsReady ? 'On' : 'Switched off'), 'ok' => $prov && $smsOn && $smsReady, 'warn' => $prov && !($smsOn && $smsReady)];
-    // E-mail
+    // Email
     $mailer = strtoupper((string) ($cs->mailer ?? ''));
     $from = trim((string) ($cs->email_address ?? ''));
     $smtpOk = $mailer === 'SMTP' && trim((string) ($cs->smtp_host ?? '')) !== '' && trim((string) ($cs->smtp_user ?? '')) !== '' && (string) ($cs->smtp_password ?? '') !== '';
     $emailOk = $from !== '' && ($mailer === 'PHP' || $smtpOk);
-    $out['email'] = ['label' => 'E-mail', 'icon' => 'i-mail', 'provider' => $mailer === 'PHP' ? 'PHP mail()' : 'SMTP',
+    $out['email'] = ['label' => 'Email', 'icon' => 'i-mail', 'provider' => $mailer === 'PHP' ? 'PHP mail()' : 'SMTP',
         'state' => $emailOk ? 'On' : 'Not set up', 'ok' => $emailOk, 'warn' => false];
     // Automations worker
     $last = (string) cdp_opsSetting('comms', 'worker_last_run', '');
@@ -142,8 +142,8 @@ function sl_commsChannelStatus(): array
     // Mr. GEE
     $ai = function_exists('cdp_commAiAvailable') ? cdp_commAiAvailable() : ['ok' => false];
     $bot = $s['bot_enabled'] === '1';
-    $out['king'] = ['label' => cdp_kingName(), 'icon' => 'i-ai', 'provider' => !empty($ai['ok']) ? 'AI ready' : 'AI not set up',
-        'state' => $bot ? (!empty($ai['ok']) ? 'Answering' : 'On, no AI') : 'Off', 'ok' => $bot && !empty($ai['ok']), 'warn' => $bot && empty($ai['ok'])];
+    $out['king'] = ['label' => cdp_kingName(), 'icon' => 'i-ai', 'provider' => !empty($ai['ok']) ? 'Ready' : 'Not set up',
+        'state' => $bot ? (!empty($ai['ok']) ? 'Answering' : 'On, not set up') : 'Off', 'ok' => $bot && !empty($ai['ok']), 'warn' => $bot && empty($ai['ok'])];
     return $out;
 }
 
@@ -167,7 +167,7 @@ function sl_commsSettingsData($user, $core): array
         'default' => cdp_smsDefaultProvider(), 'fallback' => cdp_smsFallbackOn(), 'providers' => cdp_smsProviders(),
     ];
 
-    // E-mail
+    // Email
     $sec = strtolower(trim((string) ($cs->smtp_secure ?? '')));
     $email = [
         'mailer' => strtoupper((string) ($cs->mailer ?? '')) === 'PHP' ? 'PHP' : 'SMTP',

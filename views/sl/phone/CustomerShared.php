@@ -41,7 +41,7 @@ $more = '<p class="mx-note r3-none" data-r3-none hidden>Nothing matches your sea
 <div class="mx-sec" id="cs-bill"><h2>Bills</h2><?php if ($owing): ?><small><?= $owing ?> still to pay</small><?php endif; ?></div>
 <?= $find('cs-bill-l', 'Find a bill by number', $n) ?>
 <?php if ($n): ?><section class="mx-card mx-list r3-wrap" id="cs-bill-l" data-r3-list><?php foreach ($d['bills'] as $r): ?>
-<div class="mx-row" data-r3-item="<?= h($r['no'] . ' ' . ($r['settled'] ? 'paid' : 'to pay')) ?>"><span class="mx-li"><i class="ic i-receipt" aria-hidden="true"></i></span><span class="mx-rm"><b class="mono"><?= h($r['no']) ?></b><small><?= $r['settled'] ? 'Nothing left to pay' : h(($r['ghs'] ? 'GHS ' . number_format((float) $r['balance'], 2) : sl_money($r['balance'])) . ' left to pay') ?></small></span><span class="mx-rr"><?= $r['settled'] ? sl_pill('Paid', 'delivered') : sl_pill('To pay', 'pending') ?></span></div>
+<div class="mx-row" data-r3-item="<?= h($r['no'] . ' ' . ($r['settled'] ? 'paid' : 'to pay')) ?>"><span class="mx-li"><i class="ic i-receipt" aria-hidden="true"></i></span><span class="mx-rm"><b class="mono"><?= h($r['no']) ?></b><small><?= $r['settled'] ? 'Nothing left to pay' : h(($r['ghs'] ? 'GH₵' . number_format((float) $r['balance'], 2) : sl_money($r['balance'])) . ' left to pay') ?></small></span><span class="mx-rr"><?= $r['settled'] ? sl_pill('Paid', 'delivered') : sl_pill('To pay', 'pending') ?></span></div>
 <?php endforeach; ?><?= $more ?></section><?php else: ?><section class="mx-card"><?= sl_mxEmpty('receipt', 'No bills yet', 'Bills of this account show up here.') ?></section><?php endif; ?>
 <?php endif; ?>
 <?php if ($d['tickets'] !== null): $n = count($d['tickets']); ?>

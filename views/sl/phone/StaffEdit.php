@@ -36,10 +36,10 @@ if ($canPhoto) r3_photoSheet('se-photo', 'Profile photo', 'ajax/users/users_avat
 <?= sl_gSec('Details', 'Blank keeps what is stored') ?>
 <section class="mx-card mx-form">
 <div class="mx-two"><?= r3_in('First name', 'fname', $r->fname) ?><?= r3_in('Last name', 'lname', $r->lname) ?></div>
-<?= r3_in('E-mail', 'email', $r->email, 'email', 'inputmode="email" autocapitalize="none" spellcheck="false"') ?>
+<?= r3_in('Email', 'email', $r->email, 'email', 'inputmode="email" autocapitalize="none" spellcheck="false"') ?>
 <?= r3_in('Phone', 'phone', $r->phone, 'tel', 'inputmode="tel" placeholder="+233 20 000 0000"') ?>
 <?= r3_sel('Gender', 'gender', ['Male' => 'Male', 'Female' => 'Female', 'Other' => 'Other'], $r->gender, 'Not set') ?>
-<?= r3_in('New password', 'password', '', 'text', 'autocomplete="new-password" minlength="6" autocapitalize="none" spellcheck="false"', 'At least 6 characters. Leave blank to keep the current one.') ?>
+<?= r3_in('New password', 'password', '', 'text', 'autocomplete="new-password" minlength="6" autocapitalize="none" spellcheck="false"', 'At least 6 characters. Leave blank to keep the current one.' . (!empty($d['isOwn']) ? '' : ' A new one also ends their connected apps and fingerprint sign-in, which they then set up again.')) ?>
 </section>
 <?php if ($drv): ?>
 <?= sl_gSec('Vehicle') ?>
@@ -53,7 +53,7 @@ if ($canPhoto) r3_photoSheet('se-photo', 'Profile photo', 'ajax/users/users_avat
 <?php endif; ?>
 <section class="mx-card mx-tgs">
 <?php if (!$own): ?><?= r3_switch('Can sign in', 'Off: this person cannot open the app', 'active', (bool) (int) $r->active, 'se-active') ?><?php endif; ?>
-<?= r3_switch('Newsletter by e-mail', '', 'newsletter', (bool) (int) $r->newsletter, 'se-news') ?>
+<?= r3_switch('Newsletter by email', '', 'newsletter', (bool) (int) $r->newsletter, 'se-news') ?>
 </section>
 <?= sl_gSec('Notes') ?>
 <section class="mx-card mx-form"><label class="mx-f"><small>Notes on this account</small><textarea class="mx-in area" name="notes" rows="4"><?= h(trim((string) $r->notes)) ?></textarea></label></section>

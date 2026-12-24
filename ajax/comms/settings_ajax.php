@@ -417,10 +417,10 @@ switch ($action) {
         $savedHost = strtolower(trim((string) ($cs->smtp_host ?? '')));
         $errors = [];
         if ($from === '' || !filter_var($from, FILTER_VALIDATE_EMAIL)) {
-            $errors['email_address'] = 'Enter the address e-mails come from.';
+            $errors['email_address'] = 'Enter the address emails come from.';
         }
         if ($names === '') {
-            $errors['smtp_names'] = 'Enter the name e-mails come from.';
+            $errors['smtp_names'] = 'Enter the name emails come from.';
         }
         if ($mailer === 'SMTP') {
             if ($host === '' || !preg_match('/^[A-Za-z0-9.\-]{1,253}$/', $host)) {
@@ -457,14 +457,14 @@ switch ($action) {
         }
         $ok = $saveCore($cols);
         $log('email', array_keys($cols), ['mailer' => $mailer]);
-        $out($ok, $ok ? 'E-mail settings saved.' : 'Not saved.', ['status' => sl_commsChannelStatus()]);
+        $out($ok, $ok ? 'Email settings saved.' : 'Not saved.', ['status' => sl_commsChannelStatus()]);
 
     case 'check_smtp':
         // Checks what is on screen (the saved value for anything not sent); the saved password only goes to the saved host.
         $cs = cdp_getSettingsCourier();
         $mailer = $has('mailer') ? ($P('mailer') === 'PHP' ? 'PHP' : 'SMTP') : (strtoupper((string) ($cs->mailer ?? '')) === 'PHP' ? 'PHP' : 'SMTP');
         if ($mailer === 'PHP') {
-            $out(true, 'PHP mail() is chosen: there is no server to check. Save, then send a test e-mail below.');
+            $out(true, 'PHP mail() is chosen: there is no server to check. Save, then send a test email below.');
         }
         $host = $has('smtp_host') ? $P('smtp_host') : trim((string) ($cs->smtp_host ?? ''));
         $userN = $has('smtp_user') ? $P('smtp_user') : (string) ($cs->smtp_user ?? '');
@@ -620,17 +620,17 @@ switch ($action) {
         if ($ch === 'email') {
             $to = $P('test_email');
             if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
-                $out(false, 'Enter a valid e-mail address.', ['errors' => ['test_email' => 'Enter a valid e-mail address.']]);
+                $out(false, 'Enter a valid email address.', ['errors' => ['test_email' => 'Enter a valid email address.']]);
             }
             $_SESSION['cs_test_sends'] = array_merge($tries, [$now]);
-            $subject = 'Test e-mail from ' . $site;
-            $body = "This is a test e-mail from the message settings of $site.\nYour e-mail settings are working.";
+            $subject = 'Test email from ' . $site;
+            $body = "This is a test email from the message settings of $site.\nYour email settings are working.";
             $csE = cdp_getSettingsCourier();
             if (!filter_var(trim((string) ($csE->email_address ?? '')), FILTER_VALIDATE_EMAIL)) {
-                $refuse('email', $to, 'Save a From address under E-mail first: every e-mail is sent from it.', $body, $subject);
+                $refuse('email', $to, 'Save a From address under Email first: every email is sent from it.', $body, $subject);
             }
             $r = cdp_commSendEmail((object) ['id' => 0, 'email' => $to, 'fname' => '', 'lname' => ''], $subject, $body);
-            $out(!empty($r['success']), !empty($r['success']) ? 'Test e-mail sent to ' . $to . '.' : 'Not sent: ' . (string) ($r['message'] ?? 'unknown error'));
+            $out(!empty($r['success']), !empty($r['success']) ? 'Test email sent to ' . $to . '.' : 'Not sent: ' . (string) ($r['message'] ?? 'unknown error'));
         }
         $raw = $P('test_phone');
         $to = $raw !== '' ? (string) cdp_normalizePhone($raw, 'GH') : '';

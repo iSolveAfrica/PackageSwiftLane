@@ -12,17 +12,18 @@
   var send = function (action, data, el) {
     if (el.getAttribute('aria-busy') === 'true') return;
     el.setAttribute('aria-busy', 'true'); el.classList.add('loading');
+    var going = false;
     data.append(meta('csrf-param') || '_csrf_token', meta('csrf-token'));
     fetch('ajax/hrm/hrm_ajax.php?action=' + encodeURIComponent(action), { method: 'POST', body: data, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': meta('csrf-token') } })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         var ok = j && j.ok === true;
         var msg = j.message || j.error || (j.errors ? Object.keys(j.errors).map(function (k) { return j.errors[k]; }).join(' ') : '') || (ok ? 'Done' : 'Not saved');
-        toast(msg, !ok);
-        if (ok) setTimeout(function () { location.reload(); }, 400);
+        going = ok;
+        if (ok) SL.reload(msg); else toast(msg, true);
       })
-      .catch(function () { toast('No connection. Try again.', true); })
-      .finally(function () { el.removeAttribute('aria-busy'); el.classList.remove('loading'); });
+      .catch(function (err) { toast((err && err.message) || SL.netError, true); })
+      .finally(function () { if (going) return; el.removeAttribute('aria-busy'); el.classList.remove('loading'); }); // stays locked until the next page
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-hr-post]');
@@ -44,7 +45,7 @@
       var note = prompt(b.getAttribute('data-hr-note') || 'Add a note');
       if (note === null) return;
       fd.append(b.getAttribute('data-hr-note-field') || 'note', note);
-    } else if (ask && !confirm(ask)) { return; }
+    }
     send(b.getAttribute('data-hr-post'), fd, b);
   });
   var waiting = null;

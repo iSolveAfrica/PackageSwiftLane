@@ -16,7 +16,7 @@
       var text = ok ? (action === 'clock' && data.op === 'in' ? (r.late_minutes ? 'Checked in, ' + r.late_minutes + ' minutes late' : 'Checked in') : action === 'clock' ? 'Checked out' : msgs[action]) : (r && (r.error || r.message)) || 'Could not save. Try again.';
       SL.toast(text, !ok);
       if (ok) setTimeout(function () { location.reload(); }, 400);
-    }).catch(function (err) { SL.toast(err.message || 'Network error', true); }).finally(function () { b.removeAttribute('aria-busy'); });
+    }).catch(function (err) { SL.toast(err.message || SL.netError, true); }).finally(function () { b.removeAttribute('aria-busy'); });
   });
   var f = document.getElementById('ws-arrive');
   if (f) f.addEventListener('submit', function (e) {
@@ -25,6 +25,6 @@
       var ok = r && (r.ok === true || r.success === true);
       SL.toast(ok ? 'The customer has been told you are on the way' : (r.error || r.message || 'Could not send'), !ok);
       if (ok) f.elements.tracking.value = '';
-    }).catch(function (err) { SL.toast(err.message || 'Network error', true); });
+    }).catch(function (err) { SL.toast(err.message || SL.netError, true); });
   });
 })();

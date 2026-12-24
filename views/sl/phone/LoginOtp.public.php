@@ -23,7 +23,7 @@ $csrf = '<input type="hidden" name="' . h(cdp_csrf_param()) . '" value="' . h(cd
 <form method="post" action="auth-otp.php?flow=<?= h($flow) ?>" id="otp-form" style="display:contents">
 <?= $csrf ?>
 <section class="mx-card mx-codew">
-<small><label for="otp_code">Code from e-mail<?= !empty($d['hasPhone']) && !$signup ? ' or WhatsApp' : '' ?></label></small>
+<small><label for="otp_code">Code from email<?= !empty($d['hasPhone']) && !$signup ? ' or WhatsApp' : '' ?></label></small>
 <div class="mx-code" role="group" aria-label="6-digit code" data-sl-otp="#otp_code"><span></span><span></span><span></span><span></span><span></span><span></span></div>
 <input id="otp_code" name="otp_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required aria-label="6-digit code" style="position:absolute;opacity:0;height:1px;width:1px;overflow:hidden">
 </section>

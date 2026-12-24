@@ -62,7 +62,7 @@ $house = $tab === 'house' ? sl_rows('SELECT i.order_track, i.customer_name, i.we
 <div class="pd-row2"><label class="pd-f"><small>Rate per <?= sl_frWt() ?></small><input class="pd-in mono" type="number" inputmode="decimal" step="0.0001" min="0" name="rate_per_kg"></label><label class="pd-f"><small>Surcharges per <?= sl_frWt() ?></small><input class="pd-in mono" type="number" inputmode="decimal" step="0.0001" min="0" name="surcharge_per_kg"></label></div>
 <div class="pd-row2"><label class="pd-f"><small>Container no. (sea)</small><input class="pd-in mono" name="container_no"></label><label class="pd-f"><small>Seal no.</small><input class="pd-in mono" name="seal_no"></label></div>
 <label class="pd-f"><small>Container volume ft³</small><input class="pd-in mono" type="number" inputmode="numeric" step="1" min="0" name="container_ft3"></label>
-<div class="mx-btns"><button type="submit" class="mx-btn">Create</button><button type="button" class="mx-btn sec" data-sheet-close>Cancel</button></div>
+<div class="mx-btns"><button type="submit" class="mx-btn">Create waybill</button><button type="button" class="mx-btn sec" data-sheet-close>Cancel</button></div>
 </form>
 <?php sl_phoneSheet('pd-wb-new', 'New master waybill', ob_get_clean()); ?>
 <?php endif; ?>

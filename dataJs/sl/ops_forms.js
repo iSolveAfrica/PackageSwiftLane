@@ -105,7 +105,7 @@
 
   /* ---------- forms ---------- */
   function send(f) {
-    var btns = f.querySelectorAll('[type="submit"]');
+    var btns = f.querySelectorAll('[type="submit"]'), gone = false;
     btns.forEach(function (b) { b.disabled = true; b.classList.add('loading'); });
     f.querySelectorAll('.sl-err').forEach(function (x) { x.remove(); });
     f.querySelectorAll('.is-invalid').forEach(function (x) { x.classList.remove('is-invalid'); });
@@ -130,9 +130,10 @@
       if (!ok) return;
       var to = j.redirect || f.getAttribute('data-ok');
       var id = j.shipment_id || j.id || j.order_id || j.package_id || '';
-      setTimeout(function () { if (to) location.href = to.replace(':id', encodeURIComponent(id)); else location.reload(); }, 500);
-    }).catch(function () { SL.toast('Network error. Please try again.', true); })
-      .finally(function () { btns.forEach(function (b) { b.disabled = false; b.classList.remove('loading'); }); });
+      gone = true;
+      if (to) SL.go(to.replace(':id', encodeURIComponent(id)), msgOf(j, ok)); else SL.reload(msgOf(j, ok));
+    }).catch(function (err) { SL.toast((err && err.message) || SL.netError, true); })
+      .finally(function () { if (!gone) btns.forEach(function (b) { b.disabled = false; b.classList.remove('loading'); }); });
   }
   SL.opsSend = send;
   document.addEventListener('submit', function (e) {

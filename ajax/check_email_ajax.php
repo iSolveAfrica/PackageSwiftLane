@@ -22,6 +22,8 @@
  
 require_once("../loader.php");
 require_once("../helpers/querys.php");
+require_once(__DIR__ . "/../helpers/ajax_guard.php");
+require_login(); // sign-up and the staff forms check the address themselves; open to all it listed who has an account
 
 
 $db = new Conexion;

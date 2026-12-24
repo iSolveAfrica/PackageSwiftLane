@@ -10,7 +10,7 @@ $slPhone['nav'] = 'customer';
 $slPhone['tab'] = 'Menu';
 $rows = (array) ($d['rows'] ?? []);
 $active = count(array_filter($rows, fn($r) => $r['eff'] === 'active'));
-$pill = ['active' => ['delivered', 'Active'], 'used' => ['plain', 'Used'], 'expired' => ['overdue', 'Expired'], 'revoked' => ['overdue', 'Revoked']];
+$pill = ['active' => ['delivered', 'Active'], 'used' => ['plain', 'Used'], 'expired' => ['overdue', 'Expired'], 'revoked' => ['overdue', 'Stopped']];
 $icon = fn(string $n): string => preg_match('/\.(jpe?g|png|gif|webp|zip|heic)$/i', $n) ? 'i-image' : 'i-file';
 ?>
 <?php

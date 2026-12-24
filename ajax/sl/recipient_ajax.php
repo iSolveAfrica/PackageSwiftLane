@@ -34,7 +34,7 @@ switch ((string) ($_POST['op'] ?? '')) {
         $err = [];
         if ($fname === '') $err['name'] = 'Required';
         if ($phone === '') $err['phone'] = 'Required';
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $err['email'] = 'Not a valid e-mail';
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $err['email'] = 'Not a valid email';
         $addr = trim((string) ($_POST['address'] ?? '')); $country = (int) ($_POST['country'] ?? 0);
         if (!$id && $addr === '') $err['address'] = 'Required';
         if ($addr !== '' && !$country) $err['country'] = 'Required';

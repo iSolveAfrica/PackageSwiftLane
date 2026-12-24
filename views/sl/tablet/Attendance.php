@@ -20,7 +20,7 @@ $seg = count($tabs) > 1 ? mg_seg(array_map(fn($k) => [$tabs[$k], 'attendance.php
 $setup = array_intersect_key(['devices' => ['layers', 'Clocks'], 'mapping' => ['link', 'Who has which clock number'], 'shifts' => ['clock', 'Working hours and rules'], 'settings' => ['cog', 'Check-in settings']], $d['sections']);
 $more = mg_more(array_merge(array_map(fn($k) => ['icon' => $setup[$k][0], 'label' => $setup[$k][1], 'href' => 'attendance.php?view=' . $k], array_keys($setup)), [['icon' => 'user', 'label' => 'My staff page', 'href' => sl_route('StaffProfile')], $d['canView'] ? ['icon' => 'users', 'label' => 'HR', 'href' => 'hrm.php?view=dashboard'] : null]));
 echo mg_css() . sl_phoneChartCss();
-if (empty($d['ready'])): echo sl_tabletTop('Attendance', '', $seg); ?><main class="tc"><?= mg_none('alert', 'Attendance is not ready', 'An administrator needs to run the database upgrade for it.') ?></main><?php return; endif;
+if (empty($d['ready'])): echo sl_tabletTop('Attendance', '', $seg); ?><main class="tc"><?= mg_none('alert', 'Attendance', sl_notSetUp()) ?></main><?php return; endif;
 $csv = cdp_canExportData() ? fn(string $u) => '<a class="tbtn" href="' . h($u) . '"><i class="ic i-download" aria-hidden="true"></i>Export</a>' : fn() => '';
 
 /* ---- today ---- */

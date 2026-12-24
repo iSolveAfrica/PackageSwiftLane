@@ -90,7 +90,7 @@ $dec = 'type="number" min="0" step="any" inputmode="decimal"';
 
 <?= sl_mxSec('Tell the customer') ?>
 <section class="mx-card mx-tgs">
-<?php foreach ([['notify_whatsapp', 'whatsapp', 'WhatsApp', 'With the tracking number'], ['notify_email', 'mail', 'E-mail', 'With the package details']] as [$k, $ic, $l, $s]): ?>
+<?php foreach ([['notify_whatsapp', 'whatsapp', 'WhatsApp', 'With the tracking number'], ['notify_email', 'mail', 'Email', 'With the package details']] as [$k, $ic, $l, $s]): ?>
 <div class="mx-tg"><span class="mx-li"><i class="ic i-<?= $ic ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= $l ?></b><small><?= $s ?></small></span><button type="button" class="mx-sw on" role="switch" aria-checked="true" aria-label="<?= $l ?>" data-input="#np-<?= $k ?>"></button><input type="hidden" name="<?= $k ?>" id="np-<?= $k ?>" value="1"></div>
 <?php endforeach; ?>
 </section>

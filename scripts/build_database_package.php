@@ -11,6 +11,7 @@
  * vendor demo). Business rows (users, orders, packages, payments, news) are NOT
  * copied; secrets in cdb_settings / cdb_met_payment are blanked.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 $root = dirname(__DIR__);
 $dump = file_get_contents($root . '/install.done/swiftlane_database.sql');
 if ($dump === false) {

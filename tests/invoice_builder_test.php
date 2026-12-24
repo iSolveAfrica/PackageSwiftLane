@@ -6,6 +6,7 @@
  *
  *   php tests/invoice_builder_test.php
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 define('CDP_ROOT', dirname(__DIR__));
 require_once CDP_ROOT . '/helpers/invoice_builder.php';
 

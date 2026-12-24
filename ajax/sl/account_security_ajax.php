@@ -18,6 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 if (CDP_APP_MODE_DEMO === true) {
     sl_json(['success' => false, 'message' => 'Demo mode: changes are disabled'], 403);
 }
+us_refuseWhileViewing();
 $uid = (int) ($_SESSION['userid'] ?? 0);
 if ($uid <= 0) {
     sl_json(['success' => false, 'message' => 'Sign in again'], 401);

@@ -167,7 +167,7 @@ function sl_geeVoiceData($user, $core, $userData): array
     require_once CDP_ROOT . '/views/sl/data/ai.php';
     $ai = sl_aiStaffData($user, $core, $userData);
     $d['live'] = $ai['configured'] && $ai['canUse'];
-    if (!$d['live']) $d['why'] = $d['king'] . ' is not set up yet. ' . ($ai['canManage'] ? 'Choose a provider and add its key in the AI centre on a computer.' : 'A super admin sets it up.');
+    if (!$d['live']) $d['why'] = $d['king'] . ' is not set up yet. ' . ($ai['canManage'] ? 'Choose a provider and add its key in the Mr. GEE centre on a computer.' : 'A super admin sets it up.');
     if ($ai['conv']) {
         $d['conv'] = $ai['conv']['id'];
         foreach (array_slice(cdp_aiMessages($d['conv']), -6) as $m) {

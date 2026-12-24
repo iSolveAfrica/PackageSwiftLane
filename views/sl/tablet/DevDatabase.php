@@ -13,7 +13,7 @@ $unlocked = (int) $d['unlockedUntil']; // asked once per sign-in
 $can = !$d['demo'] && !$d['wait'];
 $pass = $unlocked ? '' : '<label class="fld">Your password<input type="password" name="password" required autocomplete="current-password"></label>';
 $backup = '<label class="dv-ck"><input type="checkbox" name="backup" value="1"' . ($d['privateOk'] ? ' checked' : ' disabled') . '><span>Back up the database first' . ($d['privateOk'] ? '' : '<small>Needs the private folder</small>') . '</span></label>';
-$ask = fn(string $s) => ' onsubmit="return confirm(' . h(json_encode($s, JSON_HEX_APOS | JSON_UNESCAPED_UNICODE)) . ')"';
+$ask = fn(string $s) => ' data-sl-confirm="' . h($s) . '"';
 $runs = ($_GET['v'] ?? '') === 'runs';
 $last = null;
 foreach ($files as $f) if (!empty($f['rec']['applied_at']) && ($last === null || $f['rec']['applied_at'] > $last)) $last = $f['rec']['applied_at'];
@@ -39,7 +39,7 @@ $tabs = [['database', 'Changes', sl_url(['v' => null, 'job' => null]), !$runs], 
 if (sl_phDevCan('deployments')) $tabs[] = ['archive', 'Import and backups', sl_route('DevDeployments', ['tab' => 'database']), false];
 if (sl_phoneMayOpen('data_center.php')) $tabs[] = ['trend', 'Data centre', 'data_center.php', false];
 
-sl_phoneSheet('dlgrun', 'Run ' . $n['pending'] . ' waiting', '<form method="post" action="dev_database.php" class="dv-sh"' . $ask('Run ' . $n['pending'] . ' waiting changes on ' . $d['db'] . '?') . '>' . $csrf . '<input type="hidden" name="op" value="run_all"><p>On database <b>' . h($d['db']) . '</b>. It stops at the first one that fails.</p>' . $backup . $pass . '<button type="submit" class="tbtn red wide"' . ($can && $n['pending'] ? '' : ' disabled') . '><i class="ic i-play" aria-hidden="true"></i>Run them now</button></form>');
+sl_phoneSheet('dlgrun', 'Run ' . $n['pending'] . ' waiting', '<form method="post" action="dev_database.php" class="dv-sh"' . $ask('Run ' . $n['pending'] . ' waiting changes on ' . $d['db'] . '?') . '>' . $csrf . '<input type="hidden" name="op" value="run_all"><p>On database <b>' . h($d['db']) . '</b>. It stops at the first one that fails.</p>' . $backup . $pass . '<button type="submit" class="tbtn pri wide"' . ($can && $n['pending'] ? '' : ' disabled') . '><i class="ic i-play" aria-hidden="true"></i>Run them now</button></form>');
 sl_phoneSheet('add', 'Add a change', '<form method="post" action="dev_database.php" enctype="multipart/form-data" class="dv-sh">' . $csrf . '<input type="hidden" name="op" value="upload"><label class="fld">SQL file, up to 5 MB<input type="file" name="file" accept=".sql" required></label>' . $pass . '<button type="submit" class="tbtn pri wide"' . ($d['privateOk'] && $can ? '' : ' disabled') . '><i class="ic i-upload" aria-hidden="true"></i>Upload</button>' . ($d['privateOk'] ? '' : '<div class="note"><i class="ic i-lock" aria-hidden="true"></i><span>Set up the private folder first.</span></div>') . '</form>');
 if (!$d['privateOk']) {
     $t = '';
@@ -48,7 +48,7 @@ if (!$d['privateOk']) {
         . '<p>By hand on Cloudways: connect with SFTP, open private_html next to public_html and create swiftlane_private. Then press the button again.</p></div>');
 }
 ?>
-<?= sl_tabletTop('Database', $d['db'] . ' · ' . count($files) . ' change files' . ($last ? ' · last run ' . sl_ago($last) : ''), sl_phoneMore([]) . '<button type="button" class="tbtn" data-sheet="add" aria-haspopup="dialog"><i class="ic i-plus" aria-hidden="true"></i>Add change</button><button type="button" class="tbtn red" data-sheet="dlgrun" aria-haspopup="dialog"' . ($can && $n['pending'] ? '' : ' disabled') . '><i class="ic i-play" aria-hidden="true"></i>Run waiting</button>') ?>
+<?= sl_tabletTop('Database', $d['db'] . ' · ' . count($files) . ' change files' . ($last ? ' · last run ' . sl_ago($last) : ''), sl_phoneMore([]) . '<button type="button" class="tbtn" data-sheet="add" aria-haspopup="dialog"><i class="ic i-plus" aria-hidden="true"></i>Add change</button><button type="button" class="tbtn pri" data-sheet="dlgrun" aria-haspopup="dialog"' . ($can && $n['pending'] ? '' : ' disabled') . '><i class="ic i-play" aria-hidden="true"></i>Run waiting</button>') ?>
 <main class="tc fit">
 <div class="rowx dv-tabs"><nav class="chips" aria-label="Pages of this place"><?php foreach ($tabs as [$ic, $l, $u, $on]): ?><a href="<?= h($u) ?>"<?= $on ? ' class="on" aria-current="page"' : '' ?>><i class="ic i-<?= $ic ?>" aria-hidden="true"></i><?= $l ?></a><?php endforeach; ?></nav><?php if ($unlocked): ?><form method="post" action="dev_database.php" class="push rowx"><?= $csrf ?><input type="hidden" name="op" value="lock"><small>Unlocked until <?= h(date('H:i', $unlocked)) ?></small><button class="tbtn" type="submit"><i class="ic i-lock" aria-hidden="true"></i>Lock now</button></form><?php endif; ?></div>
 <?php if ($d['flash']): ?><div class="note <?= $d['flash']['ok'] ? 'ok' : 'bad' ?>" role="status"><i class="ic i-<?= $d['flash']['ok'] ? 'check' : 'alert' ?>" aria-hidden="true"></i><span><?= h($d['flash']['message']) ?></span></div><?php endif; ?>

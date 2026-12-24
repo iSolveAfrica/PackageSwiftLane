@@ -9,12 +9,7 @@
 $view = (string) ($d['view'] ?? 'dashboard');
 $manage = !empty($d['manage']);
 $csrf = '<input type="hidden" name="' . h(cdp_csrf_param()) . '" value="' . h(cdp_csrf_token()) . '">';
-$spark = function (array $bars): string {
-    if (!$bars) return '';
-    $h = '<div class="mx-sp" aria-hidden="true">';
-    foreach ($bars as $b) $h .= '<i class="' . h($b['c']) . '" style="' . h($b['h']) . '"></i>';
-    return $h . '</div>';
-};
+$spark = fn(array $bars): string => sl_spSquares(array_column($bars, 'h'));
 $kpi = function (string $icon, string $label, string $value, string $note, string $tone = '', array $sp = []) use ($spark): string {
     return '<div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-' . h($icon) . '" aria-hidden="true"></i></span><small>' . h($label) . '</small></div><b>' . h($value) . '</b><em class="' . h($tone) . '">' . h($note) . '</em>' . $spark($sp) . '</div>';
 };
@@ -59,12 +54,12 @@ $titles = ['dashboard' => '', 'planning' => 'Budget planning', 'plan' => 'Budget
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-hrm.css')) ?>">
 <?php if ($view === 'unavailable'): ?>
-<?= sl_gTop('Cost Management', '', sl_route('BillingHub'), $moreRows) ?>
+<?= sl_gTop('Costs', '', sl_route('BillingHub'), $moreRows) ?>
 <main class="mx-body">
-<div class="mx-ban bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Cost Management could not open its tables. An administrator needs to run migrations/2026_12_02_cost_management.sql.</span></div>
+<div class="mx-ban bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h(sl_notSetUp()) ?></span></div>
 </main>
 <?php return; endif; ?>
-<?= sl_gTop('Cost Management', $titles[$view] ?? '', $view === 'dashboard' ? sl_route('BillingHub') : 'cost_management.php', $moreRows) ?>
+<?= sl_gTop('Costs', $titles[$view] ?? '', $view === 'dashboard' ? sl_route('BillingHub') : 'cost_management.php', $moreRows) ?>
 <main class="mx-body">
 <?= $flash ?>
 <?php /* ================================================================ M-CostMgmt · dashboard */ if ($view === 'dashboard'):
@@ -101,7 +96,7 @@ $titles = ['dashboard' => '', 'planning' => 'Budget planning', 'plan' => 'Budget
 <?= $seg($tabs, 'dashboard') ?>
 <?= sl_mxSec('Budget vs actual by category') ?>
 <section class="mx-card mx-mts">
-<?php if (!$cats): ?><?= sl_mxEmpty('gauge', 'No approved budget yet', 'Once a budget is approved, each category shows how much of its allocation has been spent.', $manage ? 'Create a budget' : '', $manage ? 'cost_management.php?view=new' : '') ?>
+<?php if (!$cats): ?><?= sl_mxEmpty('gauge', 'No approved budget yet', '', $manage ? 'Create a budget' : '', $manage ? 'cost_management.php?view=new' : '') ?>
 <?php else: foreach (array_slice($cats, 0, 6) as $c):
     $bud = (int) $c['budget']; $act = (int) $c['actual'];
     $p = $bud > 0 ? (int) round($act / $bud * 100) : ($act > 0 ? 100 : 0);
@@ -119,16 +114,16 @@ $titles = ['dashboard' => '', 'planning' => 'Budget planning', 'plan' => 'Budget
 <?php endif; ?>
 <?= sl_mxSec('Budgets', $manage ? 'New budget' : 'All', $manage ? 'cost_management.php?view=new' : 'cost_management.php?view=planning') ?>
 <section class="mx-card mx-list">
-<?php if (!$list): ?><?= sl_mxEmpty('gauge', 'No budget yet', 'Plan a budget by type and department, send it for approval and track spend against it.', $manage ? 'Create a budget' : '', $manage ? 'cost_management.php?view=new' : '') ?>
+<?php if (!$list): ?><?= sl_mxEmpty('gauge', 'No budget yet', '', $manage ? 'Create a budget' : '', $manage ? 'cost_management.php?view=new' : '') ?>
 <?php else: foreach ($list as $b): ?>
 <?= sl_mxRow($budgetIcon($b), $b['name'], $budgetSub($b), $budgetRight($b), 'cost_management.php?view=plan&id=' . (int) $b['id']) ?>
 <?php endforeach; endif; ?>
 </section>
 <?= sl_mxSec('Alerts sent') ?>
 <section class="mx-card mx-list">
-<?php if (!$alerts): ?><?= sl_mxEmpty('bell', 'No alert sent yet', 'Alert levels (for example 80% and 100%) are set under Settings › Alerts; crossings are listed here.') ?>
+<?php if (!$alerts): ?><?= sl_mxEmpty('bell', 'No alert sent yet', '') ?>
 <?php else: foreach ($alerts as $a): $p = (int) round((float) $a['percent']); ?>
-<?= sl_mxRow($p >= 100 ? 'alert' : 'bell', $a['budget_name'] . ' reached ' . $p . '%', ((int) $a['notified'] > 0 ? 'E-mailed ' . (int) $a['notified'] . ' recipient' . ((int) $a['notified'] === 1 ? '' : 's') : 'In-app only') . ' · ' . $a['level_name'] . ' · ' . $a['number'], sl_pill($p . '%', $p >= 100 ? 'overdue' : 'pending') . '<small>' . h(sl_date($a['sent_at'], 'j M')) . '</small>', 'cost_management.php?view=plan&id=' . (int) $a['budget_id']) ?>
+<?= sl_mxRow($p >= 100 ? 'alert' : 'bell', $a['budget_name'] . ' reached ' . $p . '%', ((int) $a['notified'] > 0 ? 'Emailed ' . (int) $a['notified'] . ' recipient' . ((int) $a['notified'] === 1 ? '' : 's') : 'In-app only') . ' · ' . $a['level_name'] . ' · ' . $a['number'], sl_pill($p . '%', $p >= 100 ? 'overdue' : 'pending') . '<small>' . h(sl_date($a['sent_at'], 'j M')) . '</small>', 'cost_management.php?view=plan&id=' . (int) $a['budget_id']) ?>
 <?php endforeach; endif; ?>
 </section>
 <?= sl_mxSec('Data integration') ?>
@@ -151,7 +146,7 @@ $titles = ['dashboard' => '', 'planning' => 'Budget planning', 'plan' => 'Budget
 </div>
 <?= sl_mxSec('Budgets · ' . count($rows), cdp_canExportData() ? 'Export CSV' : '', 'cost_management.php?view=planning&export=csv' . ($status !== '' ? '&status=' . $status : '') . ($q !== '' ? '&q=' . rawurlencode($q) : '')) ?>
 <section class="mx-card mx-list">
-<?php if (!$rows): ?><?= sl_mxEmpty('gauge', 'No budget here', $q !== '' || $status !== '' ? 'Nothing matches this filter.' : 'Plan a budget by type and department, send it for approval and track spend against it.', $manage ? 'Create a budget' : '', $manage ? 'cost_management.php?view=new' : '') ?>
+<?php if (!$rows): ?><?= sl_mxEmpty('gauge', 'No budget here', $q !== '' || $status !== '' ? 'Nothing matches this filter.' : '', $manage ? 'Create a budget' : '', $manage ? 'cost_management.php?view=new' : '') ?>
 <?php else: foreach (array_slice($rows, 0, 60) as $b): ?>
 <?= sl_mxRow($budgetIcon($b), $b['name'], $budgetSub($b) . ' · ' . sl_date($b['start_date'], 'M y') . ' – ' . sl_date($b['end_date'], 'M y'), $budgetRight($b), 'cost_management.php?view=plan&id=' . (int) $b['id']) ?>
 <?php endforeach; endif; ?>
@@ -211,7 +206,7 @@ $titles = ['dashboard' => '', 'planning' => 'Budget planning', 'plan' => 'Budget
 <?php endforeach; ?>
 </section>
 <?php else: ?>
-<div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span><?= $view === 'settings' ? 'Cost Management settings (types, categories, approval steps, alert levels, rates) are edited on a computer.' : 'The budget editor is built for a computer: open Cost Management › Planning there to ' . ($view === 'new' ? 'create' : 'edit') . ' a budget.' ?></span></div>
+<div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span><?= $view === 'settings' ? 'Cost settings (types, categories, approval steps, alert levels, rates) are edited on a computer.' : 'Open Costs, Planning on a computer to ' . ($view === 'new' ? 'create' : 'edit') . ' a budget.' ?></span></div>
 <?php if ($view === 'settings' && $manage): ?>
 <?= sl_mxSec('Settings groups') ?>
 <section class="mx-card mx-list">

@@ -16,6 +16,8 @@ if (($_GET['view'] ?? '') !== 'console') {
     exit;
 }
 
+require_once 'helpers/protected_area.php';
+sl_protectedGuard('developer', 'Security Center'); // sl_render() asks for the password on the main view
 $cs = [
     'title' => 'Security Center',
     'sub' => 'Security & reliability',

@@ -1,7 +1,7 @@
 <?php
 /**
  * Smart Search (locker_search.php): one box that searches the whole system for staff.
- * Customers (name, locker, phone, e-mail), air shipments, sea packages, pickups, consolidations
+ * Customers (name, locker, phone, email), air shipments, sea packages, pickups, consolidations
  * (and the parcels inside them), pre-alerts, recipients, support tickets, staff and riders, and the
  * pages of the app. Each group is shown only to roles that may open it and is limited to the
  * viewer's agency (sl_opsScope). When the best match is a customer, their locker card, open parcels
@@ -53,7 +53,7 @@ function sl_smartSearchData($user, $core): array
     // customers
     if ($can(['view_client_list', 'view_shipment_list'])) {
         $ctx = function_exists('cdp_getAgencyContext') ? cdp_getAgencyContext() : [];
-        $cs = !empty($ctx['is_restricted']) && !empty($ctx['agency_id']) ? ' AND u.agency_id = ' . (int) $ctx['agency_id'] : '';
+        $cs = empty($ctx['is_restricted']) ? '' : (!empty($ctx['agency_id']) ? ' AND u.agency_id = ' . (int) $ctx['agency_id'] : ' AND 1 = 0');
         $w = "u.userlevel = 1$cs AND (u.locker LIKE :a OR CONCAT_WS(' ', u.fname, u.lname) LIKE :b OR u.phone LIKE :c OR u.email LIKE :e
             OR u.id IN (SELECT sender_id FROM cdb_add_order WHERE CONCAT(order_prefix, order_no) = :t1) OR u.id IN (SELECT sender_id FROM cdb_customers_packages WHERE CONCAT(order_prefix, order_no) = :t2 OR tracking_purchase = :t3))";
         $b = [':a' => $like, ':b' => $like, ':c' => '%' . preg_replace('/\D/', '', $q) . '%', ':e' => $like, ':t1' => $q, ':t2' => $q, ':t3' => $q];
@@ -126,7 +126,8 @@ function sl_smartSearchData($user, $core): array
     $add('consolidations', 'Consolidations & containers', 'i-layers', array_slice($items, 0, $lim), $n);
     // pre-alerts
     if ($can('prealert_list')) {
-        $w = 'p.tracking LIKE :a OR p.provider_shop LIKE :b OR p.package_description LIKE :c';
+        require_once __DIR__ . '/wh_phone.php';
+        $w = '(p.tracking LIKE :a OR p.provider_shop LIKE :b OR p.package_description LIKE :c)' . sl_wpCustScope('p.customer_id');
         $b = [':a' => $like, ':b' => $like, ':c' => $like];
         $n = (int) sl_scalar("SELECT COUNT(*) FROM cdb_pre_alert p WHERE $w", $b);
         $rows = sl_rows("SELECT p.pre_alert_id, p.tracking, p.provider_shop, p.package_description, p.prealert_date, p.customer_id, p.is_package FROM cdb_pre_alert p WHERE $w ORDER BY (p.tracking = :x) DESC, p.pre_alert_id DESC LIMIT $lim", $b + [':x' => $q]);
@@ -136,12 +137,13 @@ function sl_smartSearchData($user, $core): array
     }
     // recipients
     if ($can('view_recipients')) {
-        $w = "CONCAT_WS(' ', r.fname, r.lname) LIKE :a OR r.phone LIKE :b OR r.email LIKE :c";
+        require_once __DIR__ . '/recipients.php';
+        $w = "(CONCAT_WS(' ', r.fname, r.lname) LIKE :a OR r.phone LIKE :b OR r.email LIKE :c)" . sl_rcScope();
         $b = [':a' => $like, ':b' => $like, ':c' => $like];
-        $rows = sl_rows("SELECT r.id, r.fname, r.lname, r.phone, r.email, r.sender_id FROM cdb_recipients r WHERE $w ORDER BY r.id DESC LIMIT $lim", $b);
+        $rows = sl_rows("SELECT r.id, r.fname, r.lname, r.phone, r.email, r.sender_id FROM cdb_recipients r LEFT JOIN cdb_users u ON u.id = r.sender_id WHERE $w ORDER BY r.id DESC LIMIT $lim", $b);
         $us = sl_usersById(array_map(fn($r) => $r->sender_id, $rows));
         $add('recipients', 'Recipients', 'i-pin', array_map(fn($r) => ['t' => trim($r->fname . ' ' . $r->lname), 's' => implode(' · ', array_filter([$r->phone, $r->email, 'for ' . sl_userName($us[(int) $r->sender_id] ?? null)])), 'href' => sl_route('Recipients', ['q' => trim($r->fname . ' ' . $r->lname)])], $rows),
-            (int) sl_scalar("SELECT COUNT(*) FROM cdb_recipients r WHERE $w", $b));
+            (int) sl_scalar("SELECT COUNT(*) FROM cdb_recipients r LEFT JOIN cdb_users u ON u.id = r.sender_id WHERE $w", $b));
     }
     // support tickets
     if (sl_tableExists('cdb_cs_tickets') && function_exists('sl_navAllowed') && sl_navAllowed('cs:agent', [])) {
@@ -192,7 +194,7 @@ function sl_ssCustomer($user, $core, int $id): ?array
     // ?cust= is user input: apply the same agency scope as the customers search group, so restricted
     // staff cannot open the card (contact details, parcels, mailbox) of another agency's customer.
     $ctx = function_exists('cdp_getAgencyContext') ? cdp_getAgencyContext() : [];
-    $cs = !empty($ctx['is_restricted']) && !empty($ctx['agency_id']) ? ' AND agency_id = ' . (int) $ctx['agency_id'] : '';
+    $cs = empty($ctx['is_restricted']) ? '' : (!empty($ctx['agency_id']) ? ' AND agency_id = ' . (int) $ctx['agency_id'] : ' AND 1 = 0');
     $u = sl_row("SELECT id, fname, lname, locker, email, phone, active, approve, created FROM cdb_users WHERE id = :id AND userlevel = 1$cs", [':id' => $id]);
     if (!$u) return null;
     $name = sl_userName($u);

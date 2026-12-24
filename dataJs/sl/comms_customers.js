@@ -78,15 +78,16 @@
             if (!btn || btn.disabled) return;
             var data = {};
             Array.prototype.forEach.call(pf.elements, function (el) { if (el.name) data[el.name] = el.value; });
-            if (data.opted_out_all === '1' && !confirm('Opt this customer out of all messages? Their waiting status updates, Support desk notices and delivery notices are cancelled.')) return;
-            btn.disabled = true; btn.classList.add('loading');
-            data.action = 'save_prefs';
-            SL.post(AJ, data).then(function (j) {
-                var ok = j.success === true || j.ok === true;
-                SL.toast(j.message || (ok ? 'Saved' : 'Not saved'), !ok);
-                if (ok) setTimeout(function () { location.reload(); }, 500);
-            }).catch(function (err) { SL.toast(err.message || 'Network error', true); })
-                .finally(function () { btn.disabled = false; btn.classList.remove('loading'); });
+            (data.opted_out_all === '1' ? SL.ask('Opt this customer out of all messages? Their waiting status updates, Support desk notices and delivery notices are cancelled.', 'Opt out') : Promise.resolve(true)).then(function (yes) { if (!yes) return;
+              btn.disabled = true; btn.classList.add('loading');
+              data.action = 'save_prefs';
+              SL.post(AJ, data).then(function (j) {
+                  var ok = j.success === true || j.ok === true;
+                  SL.toast(j.message || (ok ? 'Saved' : 'Not saved'), !ok);
+                  if (ok) setTimeout(function () { location.reload(); }, 500);
+              }).catch(function (err) { SL.toast(err.message || SL.netError, true); })
+                  .finally(function () { btn.disabled = false; btn.classList.remove('loading'); });
+            });
         });
     }
 })();

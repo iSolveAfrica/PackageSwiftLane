@@ -36,7 +36,7 @@ $chk = fn($v) => $v ? ' checked' : '';
         <a class="sl-btn ghost sm" href="invoice_builder.php?view=preview&amp;id=<?= (int) $r['id'] ?>" target="_blank" rel="noopener">Html Preview</a>
         <form method="post" action="invoice_builder.php?view=templates"><?= $csrf ?><input type="hidden" name="op" value="clone"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="sl-btn ghost sm" type="submit">Clone</button></form>
         <a class="sl-btn ghost sm" href="invoice_builder.php?view=template&amp;id=<?= (int) $r['id'] ?>">Edit</a>
-        <?php if (!(int) $r['used']): ?><form method="post" action="invoice_builder.php?view=templates" onsubmit="return confirm('Delete this template and all its versions?')"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="sl-btn ghost sm ib-danger" type="submit">Delete</button></form><?php endif; ?>
+        <?php if (!(int) $r['used']): ?><form method="post" action="invoice_builder.php?view=templates" data-sl-confirm="Delete this template and all its versions?"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="sl-btn ghost sm ib-danger" type="submit">Delete</button></form><?php endif; ?>
       </div></td>
     </tr>
   <?php endforeach; ?></tbody></table></div>
@@ -45,7 +45,7 @@ $chk = fn($v) => $v ? ' checked' : '';
 
 <?php elseif ($view === 'template'): $t = $d['t']; $s = $d['s']; $lv = $d['latest']; ?>
 <div class="sl-head"><div><a class="mut sm" href="invoice_builder.php?view=templates">← Templates</a><h1 class="sl-title"><?= $t['id'] ? h($t['name']) : 'New template' ?></h1>
-  <p class="sl-lede"><?php if ($lv): ?>Editing <?= $lv['status'] === 'draft' ? 'draft v' . (int) $lv['version_no'] : 'published v' . (int) $lv['version_no'] . ' — saving starts draft v' . ((int) $lv['version_no'] + 1) ?>.<?php else: ?>Starts as draft v1.<?php endif; ?> <?= $d['used'] ? (int) $d['used'] . ' invoice(s) were built with this template; they keep their version.' : '' ?></p></div>
+  <p class="sl-lede say"><?php if ($lv): ?>Editing <?= $lv['status'] === 'draft' ? 'draft v' . (int) $lv['version_no'] : 'published v' . (int) $lv['version_no'] . ' — saving starts draft v' . ((int) $lv['version_no'] + 1) ?>.<?php else: ?>Starts as draft v1.<?php endif; ?> <?= $d['used'] ? (int) $d['used'] . ' invoice(s) were built with this template; they keep their version.' : '' ?></p></div>
   <?php if ($t['id']): ?><a class="sl-btn ghost" href="invoice_builder.php?view=preview&amp;id=<?= (int) $t['id'] ?>" target="_blank" rel="noopener">Html Preview</a><?php endif; ?>
 </div>
 <form class="ib-editor" method="post" action="invoice_builder.php?view=template&amp;id=<?= (int) $t['id'] ?>" data-ib-form>
@@ -83,7 +83,7 @@ $chk = fn($v) => $v ? ' checked' : '';
 
     <details class="sl-card ib-sec" open><summary>Invoice info, sender &amp; receiver</summary>
       <fieldset class="ib-fs"><legend>Invoice info</legend><?php foreach (['number' => 'Invoice number', 'date' => 'Date', 'due_date' => 'Due date', 'amount' => 'Amount', 'status' => 'Status'] as $k => $l): ?><label class="ib-check"><input type="checkbox" name="s[info][<?= $k ?>]" value="1"<?= $chk($s['info'][$k]) ?>> <?= $l ?></label><?php endforeach; ?></fieldset>
-      <fieldset class="ib-fs"><legend>Sender (your company)</legend><?php foreach (['phone' => 'Phone', 'email' => 'E-mail', 'website' => 'Website', 'address' => 'Address', 'vat' => 'VAT number', 'sales_person' => 'Sales person'] as $k => $l): ?><label class="ib-check"><input type="checkbox" name="s[sender][<?= $k ?>]" value="1"<?= $chk($s['sender'][$k]) ?>> <?= $l ?></label><?php endforeach; ?></fieldset>
+      <fieldset class="ib-fs"><legend>Sender (your company)</legend><?php foreach (['phone' => 'Phone', 'email' => 'Email', 'website' => 'Website', 'address' => 'Address', 'vat' => 'VAT number', 'sales_person' => 'Sales person'] as $k => $l): ?><label class="ib-check"><input type="checkbox" name="s[sender][<?= $k ?>]" value="1"<?= $chk($s['sender'][$k]) ?>> <?= $l ?></label><?php endforeach; ?></fieldset>
       <fieldset class="ib-fs"><legend>Receiver</legend>
         <label class="ib-check"><input type="checkbox" name="s[receiver][billing]" value="1"<?= $chk($s['receiver']['billing']) ?>> Billing to</label>
         <label class="sl-field"><span class="sl-lab">Billing heading</span><input class="sl-in" name="s[receiver][billing_label]" maxlength="40" value="<?= h($s['receiver']['billing_label']) ?>"></label>
@@ -135,7 +135,7 @@ $chk = fn($v) => $v ? ' checked' : '';
 
     <div class="ib-save">
       <button class="sl-btn ghost" type="submit" name="op" value="save">Save draft</button>
-      <button class="sl-btn" type="submit" name="op" value="publish" onclick="return confirm('Publish? New invoices will use this version. Published versions cannot be changed.')"><i class="ic ic-sm i-check" aria-hidden="true"></i>Publish</button>
+      <button class="sl-btn" type="submit" name="op" value="publish" data-sl-confirm="Publish? New invoices will use this version. Published versions cannot be changed."><i class="ic ic-sm i-check" aria-hidden="true"></i>Publish</button>
       <a class="sl-btn ghost" href="invoice_builder.php?view=templates">Cancel</a>
     </div>
   </div>
@@ -165,7 +165,7 @@ $chk = fn($v) => $v ? ' checked' : '';
 <div class="sl-head"><div><h1 class="sl-title">Build invoice</h1><p class="sl-lede">Pick a template and a shipment. The invoice keeps the template's current published version, so later template changes never alter it. Amounts come from the shipment as billed.</p></div></div>
 <form class="sl-card ib-search" method="get" action="invoice_builder.php">
   <input type="hidden" name="view" value="build">
-  <label class="sl-field grow"><span class="sl-lab">Find a shipment</span><input class="sl-in" type="search" name="q" value="<?= h($d['q']) ?>" placeholder="Tracking number, customer name, locker or e-mail" minlength="2" required></label>
+  <label class="sl-field grow"><span class="sl-lab">Find a shipment</span><input class="sl-in" type="search" name="q" value="<?= h($d['q']) ?>" placeholder="Tracking number, customer name, locker or email" minlength="2" required></label>
   <button class="sl-btn ghost" type="submit">Search</button>
 </form>
 <form class="sl-card ib-build" method="post" action="invoice_builder.php?view=build&amp;q=<?= h(rawurlencode($d['q'])) ?>" data-ib-build>
@@ -211,7 +211,7 @@ $chk = fn($v) => $v ? ' checked' : '';
 
 <?php elseif ($view === 'built' && isset($d['inv'])): $inv = $d['inv']; ?>
 <div class="sl-head"><div><a class="mut sm" href="invoice_builder.php?view=built">← Built invoices</a><h1 class="sl-title">Invoice <?= h($inv['invoice_no']) ?></h1>
-  <p class="sl-lede"><?= h($inv['customer_name']) ?> · <?= h($d['tplName']) ?> v<?= (int) $d['verNo'] ?> · built <?= h(sl_date($inv['built_at'], 'j M Y H:i')) ?><?= $d['builder'] ? ' by ' . h($d['builder']) : '' ?>
+  <p class="sl-lede say"><?= h($inv['customer_name']) ?> · <?= h($d['tplName']) ?> v<?= (int) $d['verNo'] ?> · built <?= h(sl_date($inv['built_at'], 'j M Y H:i')) ?><?= $d['builder'] ? ' by ' . h($d['builder']) : '' ?>
   <?php if ($d['newer'] > $d['verNo']): ?><br><span class="sm">The template now has v<?= (int) $d['newer'] ?>; this invoice stays on v<?= (int) $d['verNo'] ?>, the version it was issued with.</span><?php endif; ?></p></div>
   <div class="row g8 wrap"><a class="sl-btn" href="invoice_builder.php?view=print&amp;id=<?= (int) $inv['id'] ?>&amp;do=print" target="_blank" rel="noopener">🖨 Print</a><a class="sl-btn ghost" href="invoice_builder.php?view=print&amp;id=<?= (int) $inv['id'] ?>&amp;do=pdf" target="_blank" rel="noopener">⬇ Download PDF</a><a class="sl-btn ghost" href="invoice_builder.php?view=print&amp;id=<?= (int) $inv['id'] ?>" target="_blank" rel="noopener">Open</a></div>
 </div>
@@ -219,13 +219,13 @@ $chk = fn($v) => $v ? ' checked' : '';
   <iframe class="sl-card ib-doc" src="invoice_builder.php?view=print&amp;id=<?= (int) $inv['id'] ?>&amp;embed=1" title="Invoice <?= h($inv['invoice_no']) ?>"></iframe>
   <aside class="ib-side">
     <form class="sl-card ib-mail" id="email" method="post" action="invoice_builder.php?view=built&amp;id=<?= (int) $inv['id'] ?>"><?= $csrf ?><input type="hidden" name="op" value="email"><input type="hidden" name="id" value="<?= (int) $inv['id'] ?>">
-      <h2 class="sl-ct">E-mail</h2>
+      <h2 class="sl-ct">Email</h2>
       <label class="sl-field"><span class="sl-lab">To</span><input class="sl-in" type="email" name="to" required value="<?= h($post['to'] ?? $d['email']) ?>" placeholder="customer@example.com"></label>
       <p class="mut sm">Sends a link to this invoice that works for 30 days without logging in.</p>
-      <button class="sl-btn" type="submit">Send e-mail</button>
+      <button class="sl-btn" type="submit">Send email</button>
     </form>
     <section class="sl-card ib-log"><h2 class="sl-ct">Delivery log</h2>
-      <?php if (!$d['log']): ?><p class="mut sm">Not printed, downloaded or e-mailed yet.</p><?php else: ?><ul>
+      <?php if (!$d['log']): ?><p class="mut sm">Not printed, downloaded or emailed yet.</p><?php else: ?><ul>
       <?php foreach ($d['log'] as $e): ?><li><b><?= h(ucfirst((string) ($e['event'] ?? ''))) ?></b><?= !empty($e['to']) ? ' to ' . h($e['to']) : '' ?><span class="mut sm"><?= h(sl_date($e['at'] ?? '', 'j M Y H:i')) ?> · <?= h($e['by_name'] ?? '') ?></span></li><?php endforeach; ?>
       </ul><?php endif; ?>
     </section>

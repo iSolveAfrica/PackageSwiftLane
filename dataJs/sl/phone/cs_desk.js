@@ -17,7 +17,7 @@
         toast(j.success ? 'Saved' : j.message, !j.success);
         if (j.success || j.conflict) reload();
         return j;
-      }).catch(function () { toast('Network error', true); });
+      }).catch(function (err) { toast((err && err.message) || SL.netError, true); });
     };
     document.addEventListener('change', function (e) {
       var s = e.target.closest('select[data-pd-field]');
@@ -48,7 +48,7 @@
         if (!j.success && (j.conflict || j.collision)) { SL.ask('Send anyway? ' + j.message, 'Send anyway', function () { send(mode, true); }, true); return; }
         toast(j.success ? (mode === 'note' ? 'Note added' : 'Reply sent') : j.message, !j.success);
         if (j.success) reload();
-      }).catch(function () { toast('Network error', true); });
+      }).catch(function (err) { toast((err && err.message) || SL.netError, true); });
     };
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-pd-send]');
@@ -58,7 +58,7 @@
         g.disabled = true; g.setAttribute('aria-busy', 'true');
         CS.post(CS.desk, 'ai_draft', { id: id }).then(function (j) {
           if (j.success) { body.value = j.draft || j.text || ''; body.focus(); aiUsed = 1; toast('Read the draft before you send it'); } else toast(j.message, true);
-        }).catch(function () { toast('Network error', true); }).finally(function () { g.disabled = false; g.removeAttribute('aria-busy'); });
+        }).catch(function (err) { toast((err && err.message) || SL.netError, true); }).finally(function () { g.disabled = false; g.removeAttribute('aria-busy'); });
       }
     });
   }

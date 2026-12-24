@@ -226,8 +226,9 @@ function rpv_load(array $veh, float $kg, float $l, int $n): array
     $bars = [];
     foreach ([['kg', 'Weight', $kg, $veh['max_kg'], ' kg'], ['l', 'Volume', $l, $veh['max_l'], ' L'], ['n', 'Parcels', $n, $veh['max_n'], '']] as [$k, $label, $used, $max, $unit]) {
         $pct = rpv_pct((float) $used, (float) $max);
+        $two = $k === 'kg' ? preg_replace('/\.0(?= )/', '', ($max > 0 ? strtok(sl_weight((float) $used, 'kg'), ' ') . ' / ' . sl_weight((float) $max, 'kg') : sl_weight((float) $used, 'kg'))) : ''; // stored in kg, shown in the company unit
         $bars[$k] = ['label' => $label, 'pct' => $pct, 'w' => min(100, $pct), 'cls' => rpv_fillCls($pct),
-            'text' => ($k === 'n' ? (int) $used : rtrim(rtrim(number_format((float) $used, 1), '0'), '.')) . ' / ' . ($max > 0 ? ($k === 'n' ? (int) $max : rtrim(rtrim(number_format((float) $max, 1), '0'), '.')) : '–') . $unit];
+            'text' => $two !== '' ? $two : ($k === 'n' ? (int) $used : rtrim(rtrim(number_format((float) $used, 1), '0'), '.')) . ' / ' . ($max > 0 ? ($k === 'n' ? (int) $max : rtrim(rtrim(number_format((float) $max, 1), '0'), '.')) : '–') . $unit];
     }
     return $bars;
 }
@@ -716,7 +717,7 @@ function rpv_parcelCardHtml(array $p): string
     $dims = $p['l'] && $p['w'] && $p['h'] ? $num($p['l']) . ' × ' . $num($p['w']) . ' × ' . $num($p['h']) . ' cm' : 'Size not recorded';
     $val = $p['value'] ? (is_numeric($p['value']) && isset($p['value_cents']) ? number_format($p['value'] / 100, 2) : (string) $p['value']) : '';
     $html = '<div class="rp-pc"><div class="row between g8"><b class="mono fw5">' . h($p['tracking'] ?: ('#' . $p['order_id'])) . '</b>' . ($p['status'] ? '<span class="sl-pill plain">' . h($p['status']) . '</span>' : '') . '</div>';
-    $html .= '<div class="rp-pc-grid"><span><small>Size</small><b>' . h($dims) . '</b></span><span><small>Weight</small><b>' . h($num($p['kg'])) . ' kg</b></span><span><small>Volume</small><b>' . h($num($p['volume_l'])) . ' L</b></span>' . ($val !== '' ? '<span><small>Value</small><b>' . h(trim($p['currency'] . ' ' . $val)) . '</b></span>' : '') . ($p['window'] ? '<span><small>Window</small><b>' . h($p['window']) . '</b></span>' : '') . '</div>';
+    $html .= '<div class="rp-pc-grid"><span><small>Size</small><b>' . h($dims) . '</b></span><span><small>Weight</small><b>' . h(sl_weight((float) $p['kg'], 'kg')) . '</b></span><span><small>Volume</small><b>' . h($num($p['volume_l'])) . ' L</b></span>' . ($val !== '' ? '<span><small>Value</small><b>' . h(trim($p['currency'] . ' ' . $val)) . '</b></span>' : '') . ($p['window'] ? '<span><small>Window</small><b>' . h($p['window']) . '</b></span>' : '') . '</div>';
     if ($p['contents']) $html .= '<div class="sm"><span class="mut">Contents</span> ' . h($p['contents']) . '</div>';
     if ($p['handling']) $html .= '<div class="row g6 wrap">' . implode('', array_map(fn($x) => '<i class="rp-hb h-' . h($x) . '">' . h(RPV_HANDLING[$x] ?? $x) . '</i>', $p['handling'])) . '</div>';
     if ($p['note']) $html .= '<div class="sm rp-note"><i class="ic ic-sm i-note" aria-hidden="true"></i> ' . h($p['note']) . '</div>';
@@ -735,7 +736,7 @@ function rpv_unitCard(array $u, array $o = []): string
     if ($o['seq'] && !empty($u['seq'])) $html .= '<span class="rp-seq mono">' . (int) $u['seq'] . '</span>';
     $html .= '<div class="col grow rp-u-b"><div class="row g6 wrap"><b class="fw5">' . h($u['contact'] ?: 'Request #' . $u['id']) . '</b>' . ($u['prioLabel'] ? '<span class="sl-pill ' . ($u['priority'] >= 2 ? 'pending' : 'onway') . '">' . h($u['prioLabel']) . '</span>' : '') . (!empty($stMap[$st][0]) ? '<span class="sl-pill ' . $stMap[$st][1] . '">' . $stMap[$st][0] . '</span>' : '') . '</div>';
     $html .= '<span class="mut sm rp-addr">' . h(trim(($u['area'] ? $u['area'] . ' · ' : '') . $u['address'], ' ·')) . '</span>';
-    $meta = [(int) $u['n'] . ' parcel' . ((int) $u['n'] === 1 ? '' : 's'), rtrim(rtrim(number_format($u['kg'], 1), '0'), '.') . ' kg', rtrim(rtrim(number_format($u['l'], 1), '0'), '.') . ' L'];
+    $meta = [(int) $u['n'] . ' parcel' . ((int) $u['n'] === 1 ? '' : 's'), sl_weight((float) $u['kg'], 'kg'), rtrim(rtrim(number_format($u['l'], 1), '0'), '.') . ' L'];
     if ($u['window']) $meta[] = 'window ' . $u['window'];
     if (!empty($u['leg'])) $meta[] = '+' . $u['leg'];
     $html .= '<span class="rp-meta mono">' . h(implode(' · ', $meta)) . (!empty($u['eta']) ? ' · <b class="' . (!empty($u['late']) ? 'rp-late' : '') . '">ETA ' . h($u['eta']) . '</b>' : '') . (!empty($u['done']) ? ' · done ' . h($u['done']) : '') . '</span>';

@@ -8,7 +8,7 @@
   function send(action, b, then) {
     var d = {}; new FormData(f).forEach(function (v, k) { d[k] = v; }); d.action = action; b.disabled = true;
     SL.post(f.getAttribute('action'), d).then(function (j) { SL.toast(j.message || (j.success ? 'Done' : 'Not done'), !j.success); if (j.success && then) then(); })
-      .catch(function (e) { SL.toast(e.message || 'No connection. Try again.', true); }).finally(function () { b.disabled = false; });
+      .catch(function (e) { SL.toast(e.message || SL.netError, true); }).finally(function () { b.disabled = false; });
   }
   function again() { setTimeout(function () { location.reload(); }, 600); }
   if (box) box.addEventListener('input', function () { pv.textContent = box.value ? fill(box.value) : 'No text yet.'; });

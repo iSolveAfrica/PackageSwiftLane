@@ -163,6 +163,9 @@ switch ($op) {
         $status = (int) ($_POST['status'] ?? 0);
         $style = sl_row('SELECT id, mod_style FROM cdb_styles WHERE id = :s', [':s' => $status]);
         if (!$style) sl_json(['success' => false, 'message' => 'Pick the new status', 'errors' => ['status' => 'Required']], 422);
+        require_once __DIR__ . '/../../helpers/handover.php';
+        // A hand-over needs the owner's pickup code and the Accounts clearance, checked on the Hand over page.
+        if (cdp_isHandedOver($status)) sl_json(['success' => false, 'message' => 'Use the Hand over page to mark a shipment Delivered or Picked up.', 'errors' => ['status' => 'Use the Hand over page']], 422);
         $tracks = array_values(array_unique(array_filter(array_map('trim', (array) ($_POST['track'] ?? [])))));
         if (!$tracks) sl_json(['success' => false, 'message' => 'Select at least one shipment'], 422);
         if (count($tracks) > 500) sl_json(['success' => false, 'message' => 'At most 500 shipments at a time'], 422);

@@ -15,13 +15,15 @@
       if (box) { box.style.display = 'flex'; box.className = 'sl-banner ' + (bad ? 'bad' : 'ok'); box.textContent = msg; }
       SL.toast(msg, bad);
     }
+    if (SL.clearFieldErrors) SL.clearFieldErrors(f);
     SL.post(f.getAttribute('action'), new FormData(f)).then(function (j) {
       var ok = j.success === true || j.status === 'success';
       var msg = j.message || j.messages || (typeof j.errors === 'string' ? j.errors : '') || (ok ? 'Done' : 'Something went wrong');
       say(msg, !ok);
+      if (!ok && j.errors && typeof j.errors === 'object' && !Array.isArray(j.errors) && SL.fieldErrors) SL.fieldErrors(f, j.errors);
       if (ok && j.redirect) setTimeout(function () { location.href = j.redirect; }, 400);
       else if (ok && f.hasAttribute('data-sl-reload')) setTimeout(function () { location.reload(); }, 400);
-    }).catch(function () { say('Network error. Please try again.', true); })
+    }).catch(function (err) { say((err && err.message) || SL.netError, true); })
       .finally(function () { if (btn) { btn.classList.remove('loading'); btn.disabled = false; } });
   });
 

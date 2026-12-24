@@ -13,8 +13,8 @@ function sl_preAlertsData($user, $core): array
         $scope = " AND p.customer_id = $uid";
     } else {
         $ctx = function_exists('cdp_getAgencyContext') ? cdp_getAgencyContext() : ['is_restricted' => false];
-        if (!empty($ctx['is_restricted']) && !empty($ctx['agency_id'])) {
-            $aid = (int) $ctx['agency_id'];
+        if (!empty($ctx['is_restricted'])) {
+            $aid = (int) ($ctx['agency_id'] ?: -1);
             // same rule as ajax/pre_alerts/prealert_list_ajax.php
             $scope = " AND (p.customer_id IN (SELECT sender_id FROM cdb_add_order WHERE agency = $aid) OR p.customer_id IN (SELECT sender_id FROM cdb_customers_packages WHERE agency = $aid) OR p.customer_id IN (SELECT id FROM cdb_users WHERE agency_id = $aid))";
         }
@@ -42,6 +42,7 @@ function sl_preAlertsData($user, $core): array
     $users = sl_usersById(array_map(fn($r) => $r->customer_id, $rows));
     $list = [];
     $canStaffEdit = !$isClient && $user->cdp_hasPermission('prealert_edit');
+    $found = $canStaffEdit ? cdp_preAlertPackagesByTrackings(array_map(fn($r) => (string) $r->tracking, array_filter($rows, fn($r) => (int) $r->is_package === 0))) : [];
     $cut = fn($v) => mb_strlen((string) $v) > 20 ? rtrim(mb_substr((string) $v, 0, 20)) . '…' : (string) $v;
     foreach ($rows as $r) {
         $u = $users[(int) $r->customer_id] ?? null;
@@ -49,7 +50,7 @@ function sl_preAlertsData($user, $core): array
         [$stL, $stC] = cdp_preAlertStatus($r);
         $open = (int) $r->is_package === 0;
         // registered packages with the same carrier tracking number: offered as "convert" targets
-        $matches = $open && $canStaffEdit ? cdp_preAlertPackagesByTracking((string) $r->tracking) : [];
+        $matches = $open && $canStaffEdit ? ($found[cdp_preAlertNormTracking((string) $r->tracking)] ?? []) : [];
         $list[] = [
             'id' => (int) $r->pre_alert_id, 'trk' => $r->tracking, 'name' => sl_userName($u), 'ini' => sl_initials(sl_userName($u)), 'locker' => $u->locker ?? '',
             'sup' => $r->provider_shop, 'carrier' => $r->name_com ?: '—', 'what' => $r->package_description, 'price' => sl_money($r->purchase_price),

@@ -27,9 +27,10 @@
 1. Put the maintenance page back.
 2. Redeploy the previous release of the code (including its `loader.php`).
 3. Database: the upgrade is additive, the previous release ignores new tables/columns. If the schema itself must be reverted, run `database/rollback_2026_11_06.sql` (drops only new tables) or restore the pre-release backup.
+   A backup made by this application (`php helpers/dev_github.php backup`, the developer console) holds tables and rows but no triggers. Straight after restoring one, run `php cron/recycle_bin.php` and `php cron/security_controls.php`: they put back the delete capture, the append-only audit and the posted-entry locks. Then compare the row counts of the main tables with the previous figures.
 4. Restore upload folders only if files were changed by the new release (they are not touched by the upgrade).
 
 ## Health checks
 - `GET /login.php` → 200
-- `GET /api/v1/health` (if enabled in `api/v1/index.php`) → `{ "status": "ok" }`
+- `GET /api/v1/health` → 200 `{"status":"ok"}` when the application and the database answer, 503 when the database does not. No sign-in, not written to the request log: point the uptime monitor here. It does not check the scheduled jobs; the developer console does.
 - Developer console (`dev_overview.php`, permission `view_developer`) shows service, queue and cron status.

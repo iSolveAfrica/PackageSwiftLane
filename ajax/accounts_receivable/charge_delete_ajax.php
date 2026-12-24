@@ -25,29 +25,22 @@ require_once("../../loader.php");
 require_once("../../helpers/querys.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_login();
-require_permission('view_receivable_accounts');
+require_once(__DIR__ . '/../../helpers/charges.php');
+cdp_chargesRequireWrite();
 
 $errors = array();
 
 
 
-if (empty($_POST['id']))
-
-    $errors['id'] = 'Please select charge';
-
-if (empty($errors)) {
-
-    $data = array(
-
-        'id' => cdp_sanitize($_POST['id'])
-    );
-
-    $insert = cdp_deleteCharge($data);
-
-    if ($insert) {
+$charge = cdp_chargesRow((int) ($_POST['id'] ?? 0));
+if (!$charge) {
+    $errors['id'] = 'Payment not found. Refresh the page and try again.';
+} else {
+    $failed = cdp_chargesDelete($charge);
+    if ($failed === '') {
         $messages[] = $lang['message_ajax_success_delete'];
     } else {
-        $errors['critical_error'] = $lang['message_ajax_error1'];
+        $errors['critical_error'] = $failed;
     }
 }
 

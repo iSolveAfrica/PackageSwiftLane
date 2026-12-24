@@ -1,5 +1,8 @@
-Order from deny,allow
-Deny from all
+# HR documents: served only through ajax/hrm/hrm_ajax.php after a permission check.
 <IfModule mod_authz_core.c>
-  Require all denied
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
 </IfModule>

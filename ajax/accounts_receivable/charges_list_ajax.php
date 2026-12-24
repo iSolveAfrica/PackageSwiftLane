@@ -25,6 +25,7 @@ require_once("../../loader.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_login();
 require_permission('view_receivable_accounts');
+require_once(__DIR__ . '/../../helpers/charges.php');
 
 $db = new Conexion;
 $user = new User;
@@ -34,14 +35,12 @@ $userData = $user->cdp_getUserData();
 
 $order_id = intval(($_REQUEST['id'] ?? ''));
 
-$sWhere = "";
-
-if ($order_id > 0) {
-
-	$sWhere .= " where order_id = '" . $order_id . "'";
+$order_data = cdp_chargesOrder($order_id);
+if (!$order_data) {
+	exit('<div class="alert alert-warning">Shipment not found. Refresh the page and try again.</div>');
 }
-
-
+$canWrite = cdp_chargesCanWrite($user);
+$sWhere = " where order_id = '" . $order_id . "'";
 
 $sql = "SELECT * FROM cdb_charges_order 
 			$sWhere
@@ -57,13 +56,6 @@ $numrows = $db->cdp_rowCount();
 
 $db->cdp_query($sql);
 $data = $db->cdp_registros();
-
-
-$sql_order = "SELECT * FROM cdb_add_order where order_id= '" . $order_id . "' ";
-
-
-$db->cdp_query($sql_order);
-$order_data = $db->cdp_registro();
 
 
 ?>
@@ -109,10 +101,12 @@ $order_data = $db->cdp_registro();
 					<td class="text-right">
 						<a target="blank" href="print_charge.php?id=<?php echo $row->id_charge; ?>" class="btn btn-secondary btn-xs"><i class="fa fa-print"></i></a>
 
+						<?php if ($canWrite) { ?>
 						<button type="button" data-toggle="modal" data-target="#charges_edit" data-id_charge="<?php echo $row->id_charge; ?>" class="btn btn-info btn-xs"><i class="fa fa-edit"></i></button>
 
 
 						<button type="button" onclick="cdp_delete_charge('<?php echo $row->id_charge; ?>')" name="remove_row" class="btn btn-danger btn-xs"><i class="fa fa-trash"></i></button>
+						<?php } ?>
 					</td>
 				</tr>
 			<?php
@@ -122,25 +116,6 @@ $order_data = $db->cdp_registro();
 
 			$total_pendiente = (float) ($order_data->total_order ?? 0) - $sumador_total;
 
-			$due_date = date('Ymd', strtotime(($order_data->due_date ?? '')));
-			$fecha_hoy = date('Ymd');
-
-			if ($total_pendiente == 0) {
-
-				$db->cdp_query("UPDATE cdb_add_order SET  status_invoice =1  WHERE order_payment_method >1 and order_id='" . $order_id . "'");
-
-				$db->cdp_execute();
-			} else if ($fecha_hoy > $due_date) {
-
-				$db->cdp_query("UPDATE cdb_add_order SET  status_invoice =3  WHERE  order_payment_method >1 andorder_id='" . $order_id . "' and order_payment_method >1");
-
-				$db->cdp_execute();
-			} else {
-
-				$db->cdp_query("UPDATE cdb_add_order SET  status_invoice =2  WHERE order_payment_method >1 and order_id='" . $order_id . "'");
-
-				$db->cdp_execute();
-			}
 			?>
 			<tr class="card-hover">
 				<td colspan="1"></td>

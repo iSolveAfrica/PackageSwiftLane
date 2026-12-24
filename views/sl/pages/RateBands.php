@@ -3,7 +3,7 @@
 $phone = false;
 ?>
 <div class="sl-wrap col g16">
-<div class="sl-head"><div><h1 class="sl-title">Route prices</h1><p class="sl-lede">What the public rate calculator charges per <?= h($d['unit']) ?>, by route and weight. Where no route price matches, it quotes the standard freight price<?= $d['standard'] !== '' ? ' (' . h($d['standard']) . ')' : '' ?>.</p></div>
+<div class="sl-head"><div><h1 class="sl-title">Route prices</h1><p class="sl-lede say"><?= $d['standard'] !== '' ? 'Standard price ' . h($d['standard']) : '' ?></p></div>
 <div class="row g8 wrap"><a class="sl-btn ghost" href="<?= h(sl_route('Tariffs')) ?>">All rates</a><a class="sl-btn ghost" href="<?= h(sl_route('QuoteCalculator')) ?>">Open calculator</a><?php if ($d['canEdit']): ?><a class="sl-btn" href="rate_bands.php?edit=new">Add route price</a><?php endif; ?></div></div>
 <?php if ($d['editMissing']): ?><div class="sl-banner warn">That route price no longer exists.</div><?php endif; ?>
 <?php if ($d['edit'] && $d['canEdit']): $e = $d['edit']; ?>

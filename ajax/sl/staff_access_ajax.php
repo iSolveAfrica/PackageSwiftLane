@@ -33,6 +33,7 @@ switch ($op) {
         $name = trim($t->fname . ' ' . $t->lname) ?: $t->username;
         if ((int) $t->userlevel === 9) sl_json(['success' => false, 'message' => 'Super admins always see money'], 422);
         $on = (int) ($_POST['value'] ?? 0) === 1;
+        foreach ($on ? sl_moneyActions() : [] as $a) if (cdp_roleRankById((int) $user->userlevel) < 4 && !$user->cdp_hasPermission($a)) sl_json(['success' => false, 'message' => 'You cannot show money to others because your own account does not see it all. Ask a super admin.'], 403);
         $ok = sl_setUserMoney((int) $t->id, $on);
         if ($ok) cdp_activityLog(['module' => 'users', 'action' => 'money_access', 'action_label' => $on ? 'Allowed money figures' : 'Hid money figures', 'verb' => 'update', 'outcome' => 'ok', 'summary' => ($on ? 'let ' . $name . ' see money' : 'hid money from ' . $name), 'entity_type' => 'user', 'entity_id' => (int) $t->id, 'entity_label' => $name]);
         sl_json(['success' => $ok, 'message' => $ok ? ($on ? "$name now sees money" : "Money is hidden from $name") : 'Could not save']);
@@ -71,6 +72,7 @@ switch ($op) {
         if (cdp_roleHasFlag($roleId, 'is_superadmin') || !cdp_canAssignRole($user, $roleId)) sl_json(['success' => false, 'message' => 'You cannot change a role at or above your own rank'], 403);
         $act = sl_row('SELECT id, action_name, description_module FROM cdb_user_module_actions WHERE id = :id', [':id' => $aid]);
         if (!$act) sl_json(['success' => false, 'message' => 'Unknown action'], 404);
+        if ($on && ($no = cdp_permissionsNotHeldText($user, [$aid], 'cdb_user_role_permissions', 'role_id', $roleId))) sl_json(['success' => false, 'message' => $no], 403);
         cdp_opsX('DELETE FROM cdb_user_role_permissions WHERE role_id = :r AND module_action_id = :a', [':r' => $roleId, ':a' => $aid]);
         if ($on) cdp_opsX('INSERT INTO cdb_user_role_permissions (role_id, module_action_id, permitted, created_at) VALUES (:r, :a, 1, NOW())', [':r' => $roleId, ':a' => $aid]);
         require_once __DIR__ . '/../../helpers/permission_texts.php';

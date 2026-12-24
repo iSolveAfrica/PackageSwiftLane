@@ -11,7 +11,7 @@ $byBlock = [];
 foreach ($cat['fields'] as $k => [$label, $blk]) $byBlock[$blk][$k] = preg_replace('/^.*? · /', '', $label);
 $showing = count($o['order']) - count($o['hide']);
 ?>
-<?= sl_tabletTop('Studio', $l ? $l['track'] : 'A sample receipt', $l ? '<a class="tbtn red" target="_blank" rel="noopener" href="' . h('print_invoice_package.php?id=' . (int) $l['id'] . '&type=air&as=' . $d['as']) . '"><i class="ic i-print" aria-hidden="true"></i>Open receipt</a>' : '') ?>
+<?= sl_tabletTop('Studio', $l ? $l['track'] : 'A sample receipt', $l ? '<a class="tbtn pri" target="_blank" rel="noopener" href="' . h('print_invoice_package.php?id=' . (int) $l['id'] . '&type=air&as=' . $d['as']) . '"><i class="ic i-print" aria-hidden="true"></i>Open receipt</a>' : '') ?>
 <main class="tc fit"><?= $stTabs ?><div class="ca-sq">
 <section class="pn clip" aria-label="On the receipt"><div class="ph in"><h2>On the receipt</h2><span class="push" style="font-size:13px;color:var(--muted)"><b data-rs-count><?= $showing ?></b> of <?= count($o['order']) ?></span><?php if ($canEdit): ?><button type="button" class="mx-ib" id="rs-reset" aria-label="Back to standard"><i class="ic i-refresh" aria-hidden="true"></i></button><?php endif; ?></div>
 <div class="ca-lo" data-lo-list<?= $canEdit ? '' : ' data-lo-ro' ?> id="rs-list"><?php foreach ($o['order'] as $k) {

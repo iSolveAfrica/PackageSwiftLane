@@ -17,7 +17,7 @@ if (!function_exists('sl_permEnsureCatalogue')) {
         $want = [
             // Insights › Forensics (migrations/2026_12_15_forensics.sql)
             'view_forensics' => 'Forensics: trace packages, staff, customers and days across every log',
-            'use_forensics_ai' => 'Forensics: ask the AI for written summaries',
+            'use_forensics_ai' => 'Forensics: ask Mr. GEE for written summaries',
         ];
         $groups = array_merge(sl_navStaff(), function_exists('sl_navCustomer') ? sl_navCustomer() : []);
         foreach ($groups as $g) {

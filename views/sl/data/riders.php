@@ -287,7 +287,7 @@ function sl_riderDispatchData($user, $core): array
     $count = (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order o LEFT JOIN cdb_users s ON s.id = o.sender_id WHERE $w", $b);
     $waiting = array_map(function ($j) use ($rules) {
         $f = sl_rdFee($j, (object) [], $rules);
-        return ['id' => (int) $j->order_id, 'trk' => $j->order_prefix . $j->order_no, 'cust' => trim((string) $j->cust) ?: '—', 'area' => $j->addr ?: ($j->city ?: '—'), 'w' => (float) $j->total_weight . ' kg', 'pickup' => (int) $j->is_pickup, 'st' => $j->status_name, 'fee' => sl_money($f['fee']), 'age' => sl_ago($j->order_date)];
+        return ['id' => (int) $j->order_id, 'trk' => $j->order_prefix . $j->order_no, 'cust' => trim((string) $j->cust) ?: '—', 'area' => $j->addr ?: ($j->city ?: '—'), 'w' => sl_weight($j->total_weight), 'pickup' => (int) $j->is_pickup, 'st' => $j->status_name, 'fee' => sl_money($f['fee']), 'age' => sl_ago($j->order_date)];
     }, sl_rows("SELECT o.order_id, o.order_prefix, o.order_no, o.is_pickup, o.total_weight, o.order_date, CONCAT(s.fname,' ',s.lname) AS cust, s.city, st.mod_style AS status_name,
             (SELECT ra.address FROM cdb_recipients_addresses ra WHERE ra.recipient_id = o.receiver_id LIMIT 1) AS addr
         FROM cdb_add_order o LEFT JOIN cdb_users s ON s.id = o.sender_id LEFT JOIN cdb_styles st ON st.id = o.status_courier WHERE $w ORDER BY o.is_pickup DESC, o.order_date, o.order_id LIMIT " . (($page - 1) * $per) . ", $per", $b));
@@ -321,7 +321,7 @@ function sl_riderDetailData($user, $core, int $id): ?array
     $paid = 0.0; foreach ($settle as $s) if ($s->status === 'paid' && $s->period_start >= date('Y-m-01')) $paid += (float) $s->rider_share;
     $lastSettle = $settle[0]->period_end ?? null;
     $from = $lastSettle ? date('Y-m-d', strtotime($lastSettle . ' +1 day')) : date('Y-m-01');
-    $due = $from <= $today ? sl_rdStats($from, $today, $id, false)[$id] : null;
+    $due = null;
     // Payout requests from the rider app (helpers/rider_money.php) and the all-time balance that subtracts them,
     // so a paid request is never paid again through a period settlement.
     $payouts = []; $balance = null; $payAccount = null;
@@ -330,6 +330,7 @@ function sl_riderDetailData($user, $core, int $id): ?array
         require_once CDP_ROOT . '/views/sl/data/rider_money.php';
         $payouts = array_map('sl_rmRequestRow', sl_rmPayoutRequests($id, false, 10));
         $balance = sl_rmBalance($id);
+        $due = $from <= $today ? sl_rmPeriodDue($id, $from, $today) : null; // the same figure the settlement books
         $payAccount = sl_rmPayoutAccount($id);
     }
     // qualification profile (licence card + plate) and the whole package history
@@ -356,7 +357,7 @@ function sl_riderDetailData($user, $core, int $id): ?array
     return ['id' => $id, 'name' => $r->name, 'ini' => sl_initials($r->name), 'veh' => trim(($r->vehicle_type ?: 'Vehicle') . ' ' . ($r->enrollment ?: '')), 'phone' => $r->phone ?: '—', 'mail' => $r->email, 'since' => sl_date($r->created, 'M Y'), 'zone' => $r->zone ?: '—', 'active' => (int) $r->active,
         'st' => array_slice(sl_rdState($r, $t), 0, 2),
         'today' => sl_rdProgress($t), 'month' => $m, 'run' => $run, 'runNo' => 'RS-' . date('md') . '-' . $id, 'pct' => (int) $t['pct'], 'settle' => array_map(fn($s) => ['id' => (int) $s->id, 'span' => sl_date($s->period_start, 'M j') . ' – ' . sl_date($s->period_end, 'M j'), 'n' => (int) $s->deliveries + (int) $s->pickups, 'gross' => sl_money($s->gross), 'rid' => sl_money($s->rider_share), 'status' => $s->status, 'paid' => $s->paid_at ? sl_date($s->paid_at) : ''], $settle),
-        'paid' => sl_money($paid), 'due' => $due ? ['from' => $from, 'to' => $today, 'n' => $due['done'], 'fees' => $due['fees'], 'rid' => $due['rid'], 'txt' => sl_money($due['rid'])] : null, 'activity' => array_map(fn($a) => ['at' => sl_date($a->created_at, 'M j H:i'), 'what' => $a->summary ?: $a->action_label], $act),
+        'paid' => sl_money($paid), 'due' => $due ? ['from' => $from, 'to' => $today, 'n' => $due['n'], 'fees' => $due['fees'], 'rid' => $due['rid'], 'txt' => sl_moneyExact($due['rid'])] : null, 'activity' => array_map(fn($a) => ['at' => sl_date($a->created_at, 'M j H:i'), 'what' => $a->summary ?: $a->action_label], $act),
         'payouts' => $payouts, 'balance' => $balance, 'payAccount' => $payAccount,
         'photo' => sl_rpPhoto($r->avatar), 'fname' => (string) $r->fname, 'lname' => (string) $r->lname, 'rawPhone' => (string) $r->phone, 'plate' => strtoupper(trim((string) $r->enrollment)),
         'region' => sl_rpPlateRegion((string) $r->enrollment), 'vtype' => (string) ($r->vehicle_type ?: $r->vehiclecode), 'idDoc' => trim((string) $r->document_type . ' ' . (string) $r->document_number),
@@ -428,7 +429,7 @@ function sl_driverAppData($user, $core): array
     $mx = max(1, max($byDay ?: [0]));
     for ($i = 6; $i >= 0; $i--) { $k = date('Y-m-d', strtotime("-$i day")); $v = $byDay[$k] ?? 0; $week[] = ['l' => date('D', strtotime($k)), 'h' => 'height:' . max(4, sl_pct($v, $mx)) . '%', 't' => date('D', strtotime($k)) . ' ' . sl_money($v), 'cls' => $i === 0 ? 'now' : '']; }
     $d['week'] = $week; $d['weekEarned'] = sl_money($wk['rid']);
-    $d['unread'] = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0', [':u' => $id]);
+    $d['unread'] = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users JOIN cdb_notifications USING (notification_id) WHERE cdb_notifications_users.user_id = :u AND notification_read = 0', [':u' => $id]);
     $d['codesOn'] = function_exists('cdp_pickupCodeEnabled') ? cdp_pickupCodeEnabled() : true;
     $deliveries=[];
     if(sl_tableExists('cdb_delivery_requests'))$deliveries=sl_rows("SELECT * FROM cdb_delivery_requests WHERE driver_id=:u AND (state IN ('assigned','onroute','failed') OR (state='delivered' AND completed_at>=CURDATE())) ORDER BY FIELD(state,'onroute','assigned','failed','delivered'),approved_at,id",[':u'=>$id]);

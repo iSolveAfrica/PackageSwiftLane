@@ -3,14 +3,14 @@
   'use strict';
   if (!window.CS) return;
   var cur = null, timer;
-  function off() { SL.toast('No connection. Nothing was saved.', true); }
+  function off(e) { SL.toast((e && e.message) || SL.netError, true); }
   document.addEventListener('submit', function (e) {
     var f = e.target.closest('[data-sr-form]'); if (!f) return; e.preventDefault();
     var b = f.querySelector('[type="submit"]'), kind = f.getAttribute('data-sr-form'); b.disabled = true;
     CS.post(CS.desk, kind, new FormData(f)).then(function (j) {
       if (!j.success) { b.disabled = false; SL.toast(j.message, true); return; }
       SL.toast(kind === 'task' ? 'Follow-up saved' : 'Call saved'); setTimeout(function () { location.reload(); }, 500);
-    }).catch(function () { b.disabled = false; off(); });
+    }).catch(function (e) { b.disabled = false; off(e); });
   });
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-task]'), s = document.getElementById('sheet-sr-task');
@@ -25,7 +25,7 @@
       d.disabled = true;
       CS.post(CS.desk, 'task_done', { task_id: cur.getAttribute('data-task'), done: cur.getAttribute('data-done') === '1' ? 0 : 1 }).then(function (j) {
         d.disabled = false; SL.toast(j.success ? 'Saved' : j.message, !j.success); if (j.success) setTimeout(function () { location.reload(); }, 400);
-      }).catch(function () { d.disabled = false; off(); });
+      }).catch(function (e) { d.disabled = false; off(e); });
     }
     var c = e.target.closest('[data-sr-pick]');
     if (c) { var f = c.closest('form'); f.elements.customer_id.value = c.getAttribute('data-sr-pick'); f.elements.contact_name.value = c.getAttribute('data-name'); f.querySelector('[data-sr-found]').hidden = true; }

@@ -9,7 +9,7 @@ if (!isset($d)) { $d = []; }
 $labels = ['overview' => 'Overview', 'automations' => 'Automations', 'templates' => 'Status messages', 'send' => 'Send', 'outbox' => 'Outbox',
     'customers' => 'Customer history', 'surveys' => 'Surveys', 'settings' => 'Settings'];
 ?>
-<div class="sl-head"><div><h1 class="sl-title">The Communication Center has moved</h1><p class="sl-lede">Its sections are now pages of Notifications &amp; Messages. Taking you there…</p></div></div>
+<div class="sl-head"><div><h1 class="sl-title">The Communication Center has moved</h1><p class="sl-lede say">Its sections are now pages of Notifications &amp; Messages. Taking you there…</p></div></div>
 <nav class="row g8 wrap" aria-label="Notifications and messages pages">
 <?php foreach ($labels as $k => $l): ?><a class="sl-btn ghost sm" href="<?= h($d['targets'][$k]) ?>"><?= h($l) ?></a><?php endforeach; ?>
 </nav>

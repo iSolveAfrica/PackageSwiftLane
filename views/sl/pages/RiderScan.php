@@ -8,7 +8,7 @@
  */
 if (!isset($d)) { $d = []; }
 $ph = !empty($roPhone);
-if (empty($d['isRider'])) { ro_notRider($ph, 'Pickup scan'); return; }
+if (empty($d['isRider'])) { ro_notRider($ph, $ph ? 'Scan' : 'Pickup scan'); return; }
 $slPhone['tab'] = 'Scan';
 $slPhone['scripts'][] = 'dataJs/sl/rider_scan.js';
 $focus = $d['focus'] ?? null;
@@ -17,9 +17,9 @@ $total = 0; $ticked = 0; $kg = 0.0;
 foreach ($stops as $s) { $total += count($s['parcels']); $ticked += $s['scannedN']; $kg += (float) ($s['kg'] ?? 0); }
 $q = mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 60);
 $ready = sl_tableExists('cdb_rider_scans');
-echo ro_open($ph, 'Pickup scan', $focus ? $focus['name'] . ' · ' . $focus['ref'] : count($stops) . ' open job' . (count($stops) === 1 ? '' : 's'), $focus || $ph ? ['back' => $focus ? $focus['navPage'] : sl_route('RiderQueue')] : ['avatar' => $d['ini'], 'href' => sl_route('RiderAccount'), 'online' => $d['duty']['online']], sl_mxIcon('message', 'Chat with dispatch', sl_route('RiderChat')));
+echo ro_open($ph, $ph ? 'Scan' : 'Pickup scan', $focus ? $focus['name'] . ' · ' . $focus['ref'] : count($stops) . ' open job' . (count($stops) === 1 ? '' : 's'), $focus || $ph ? ['back' => $focus ? $focus['navPage'] : sl_route('RiderQueue')] : ['avatar' => $d['ini'], 'href' => sl_route('RiderAccount'), 'online' => $d['duty']['online']], sl_mxIcon('message', 'Chat with dispatch', sl_route('RiderChat')));
 ?>
-<?php if (!$ready): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The pickup checklist needs a database upgrade. Ask the office; you can still open each job below.</span></div><?php endif; ?>
+<?php if (!$ready): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The pickup checklist is not set up yet. Ask the office; you can still open each job below.</span></div><?php endif; ?>
 <div data-ro-scan="ajax/sl/rider_ops_ajax.php" class="mxp-grid">
 <div class="mxp-col">
 <section class="mx-k c3"><div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-scan" aria-hidden="true"></i></span><small>Done</small></div><b><span data-ro-ticked><?= $ticked ?></span> / <span data-ro-total><?= $total ?></span></b><em class="<?= $total && $ticked >= $total ? 'up' : 'warn' ?>" data-ro-left><?= $total - $ticked > 0 ? ($total - $ticked) . ' to go' : ($total ? 'all ticked' : 'nothing to scan') ?></em></div><?= sl_mxKpi('box', 'Jobs', (string) count($stops), 'open') ?><?= sl_mxKpi('gauge', 'Weight', $kg > 0 ? round($kg, 1) . ' ' . ($ph ? ro_unit() : 'kg') : '—', $kg > 0 ? 'declared' : 'not recorded') ?></section>
@@ -46,7 +46,7 @@ echo ro_open($ph, 'Pickup scan', $focus ? $focus['name'] . ' · ' . $focus['ref'
 </section>
 <?php endforeach; ?>
 <?php if ($focus && count($d['open']) > 1): ?><a class="mx-btn sec" href="<?= h(sl_route('RiderScan')) ?>">Show all <?= count($d['open']) ?> open jobs</a><?php endif; ?>
-<p class="mx-note">Scanning only ticks your checklist; it does not change a parcel’s status. If a label is not on your list, do not take the parcel.<?php if (!$ph): ?> <a href="<?= h(sl_route('RiderChat')) ?>">Parcel missing or damaged? Message dispatch.</a><?php endif; ?></p>
+<?php if (!$ph): ?><p class="mx-note">Scanning only ticks your checklist; it does not change a parcel’s status. If a label is not on your list, do not take the parcel. <a href="<?= h(sl_route('RiderChat')) ?>">Parcel missing or damaged? Message dispatch.</a></p><?php endif; ?>
 <?php if ($ph): ?><div class="mx-btns"><a class="mx-btn sec" href="<?= h(sl_route('RiderChat')) ?>">Parcel missing or damaged</a></div>
 <div class="mx-sec"><h2>At the hub</h2></div>
 <section class="mx-card mx-list"><?= sl_mxRow('box', 'Load today’s route', 'Tick every parcel, then start', '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>', sl_route('RiderMap', ['view' => 'load'])) ?><?= sl_mxRow('download', 'Collect at hub', 'Take the parcels of your new jobs', '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>', 'rider_collect.php') ?><?= sl_mxRow('scan', 'Scan does not match', 'Check the label or ask dispatch', '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>', sl_route('RiderChat')) ?></section><?php endif; ?>

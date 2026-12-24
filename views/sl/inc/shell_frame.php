@@ -34,8 +34,8 @@
     <?php if (empty($slAiPopup) && $slCanAskAI): ?><a class="sl-ai-top" href="<?= h(sl_route('StaffAI')) ?>" title="Ask <?= h(cdp_kingName()) ?>"><i class="ic ic-sm i-ai" aria-hidden="true"></i><span>Ask <?= h(cdp_kingName()) ?></span></a><?php endif; ?>
     <a class="sl-ib sl-bell" aria-label="Notifications<?= $slUnread ? ', ' . $slUnread . ' unread' : '' ?>" href="<?= h(sl_route($slIsClient ? 'MyNotifications' : 'Notifications')) ?>"><i class="ic i-bell" aria-hidden="true"></i><?php if ($slUnread): ?><b class="sl-bell-n"><?= $slUnread > 99 ? '99+' : $slUnread ?></b><?php endif; ?></a>
     <button class="sl-ib" type="button" aria-label="Switch theme" data-sl-theme><i class="ic i-sun" aria-hidden="true"></i></button>
-    <?php if ($slPrimary): ?><a class="sl-btn<?= $slNewAir ? ' ghost' : '' ?>" href="<?= h($slPrimary['href']) ?>"><?= h($slPrimary['label']) ?></a><?php endif; ?>
-    <?php if ($slNewAir): ?><a class="sl-btn sl-newair" href="<?= h($slNewAir) ?>" aria-label="New Air Shipment"><i class="ic i-plane" aria-hidden="true"></i><span class="na-tip" aria-hidden="true">New Air Shipment</span></a><?php endif; ?>
+    <?php if ($slPrimary): ?><a class="sl-btn ghost" href="<?= h($slPrimary['href']) ?>"><?= h($slPrimary['label']) ?></a><?php endif; ?>
+    <?php if ($slNewAir): ?><a class="sl-ib sl-newair" href="<?= h($slNewAir) ?>" aria-label="New Air Shipment"><i class="ic i-plane" aria-hidden="true"></i><span class="na-tip" aria-hidden="true">New Air Shipment</span></a><?php endif; ?>
     <details class="uptop"><summary aria-label="Your profile and settings, <?= h($slName) ?>"><?= $slPic(34) ?><span class="up-nm"><?= h($slFirst) ?></span><i class="ic ic-sm i-down" aria-hidden="true"></i></summary><div class="pop" role="menu">
 <a class="up-me" href="<?= h($slProfileUrl) ?>"><?= $slPic(48) ?><span class="col" style="min-width:0"><b><?= h($slName) ?></b><small><?= h($slSub) ?></small><small class="mono"><?= h($userData->email ?? '') ?></small></span></a>
 <div class="up-st"><span class="row g6 sm"><span class="ld" style="width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block"></span>Available</span><a class="sm fw5" href="<?= h($slProfileUrl) ?>">Edit profile</a></div>
@@ -138,7 +138,7 @@
       addEventListener('resize',function(){if(p.matches(':popover-open'))p.hidePopover();});})();</script>
 
 <?php
-    // Restricted zones (Dev & Sec, Finance, Command Centers): hazard tape, amber frame and accents (assets/swiftlane/zone.css)
+    // Restricted zones (Dev & Sec, Finance, Command Centers): marked on <main> and in the menu (assets/swiftlane/zone.css)
     $slZoneMap = ['Dev & Sec' => ['dev', 'Restricted zone · Dev & Sec', 'Changes here affect the whole platform'], 'Finance & Accounting' => ['finance', 'Restricted zone · Finance', 'Money, payments and the books'], 'Command Centers' => ['centers', 'Control zone · Command Centers', 'Live controls for the whole business']];
     $slZone = null;
     $slProtArea = (string) ($GLOBALS['slProtected'] ?? '');
@@ -151,7 +151,6 @@
     if (!empty($GLOBALS['slEmbed'])) $slZone = null; // inside the Shield: the Shield is the frame
 ?>
     <main class="sl-main<?= !empty($slPage['mainClass']) ? ' ' . h($slPage['mainClass']) : '' ?><?= $slZone ? ' sl-zone zone-' . h($slZone[0]) : '' ?>" id="sl-main" tabindex="-1">
-      <?php if ($slZone): ?><div class="sl-zone-tape" role="note"><span class="sl-zone-chip"><i class="ic ic-sm i-alert" aria-hidden="true"></i><b><?= h($slZone[1]) ?></b><small><?= h($slZone[2]) ?></small></span></div><?php endif; ?>
       <div class="sl-wrap<?= !empty($slPage['wide']) ? ' wide' : '' ?>">
 <?php if (!empty($GLOBALS['slEmbed']) && ($slWmIcon = sl_shieldIconOf((string) ($slPage['board'] ?? ''))) !== ''): /* Shield watermark: the page's icon, large and faint */ ?><i class="ic sh-wm <?= h($slWmIcon) ?>" aria-hidden="true"></i><?php endif; ?>
 <?php if (!empty($GLOBALS['slProtected']) && function_exists('sl_protectedChrome')) sl_protectedChrome(); /* Developer / Finance: protection strip, watermark, idle lock */ ?>

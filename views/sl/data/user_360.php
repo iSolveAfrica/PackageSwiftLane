@@ -81,19 +81,19 @@ function sl_u360Events(int $uid, string $aud = 'staff', int $perSource = 150): a
         $trk = $r->order_prefix . $r->order_no;
         $pick = (int) $r->is_pickup === 1;
         $add($r->ts, $pick ? 'pickup' : 'parcel', $pick ? 'i-truck' : 'i-plane', ($pick ? 'Pickup booked ' : 'Air shipment ') . $trk,
-            sl_u360Status($r->mod_style) . ((float) $r->total_weight ? ' · ' . (float) $r->total_weight . ' kg' : ''), sl_route('ShipmentDetail', ['id' => (int) $r->order_id]), '', sl_u360Tone((int) $r->status_courier));
+            sl_u360Status($r->mod_style) . ((float) $r->total_weight ? ' · ' . sl_weight((float) $r->total_weight) : ''), sl_route('ShipmentDetail', ['id' => (int) $r->order_id]), '', sl_u360Tone((int) $r->status_courier));
     }
     foreach (sl_u360Q('cdb_customers_packages', "SELECT p.order_id, p.order_prefix, p.order_no, COALESCE(p.order_datetime, p.order_date) AS ts, p.total_weight, p.status_courier, p.tracking_purchase, p.provider_purchase, s.mod_style
         FROM cdb_customers_packages p LEFT JOIN cdb_styles s ON s.id = p.status_courier WHERE p.sender_id = :u ORDER BY p.order_id DESC LIMIT $L", $b) as $r) {
         $from = trim((string) $r->provider_purchase) !== '' ? ' from ' . $r->provider_purchase : '';
         $add($r->ts, 'parcel', 'i-box', 'Package ' . $r->order_prefix . $r->order_no . ' received' . $from,
-            sl_u360Status($r->mod_style) . ((float) $r->total_weight ? ' · ' . (float) $r->total_weight . ' kg' : '') . ($r->tracking_purchase ? ' · store tracking ' . $r->tracking_purchase : ''),
+            sl_u360Status($r->mod_style) . ((float) $r->total_weight ? ' · ' . sl_weight((float) $r->total_weight) : '') . ($r->tracking_purchase ? ' · store tracking ' . $r->tracking_purchase : ''),
             sl_route('PackageDetail', ['id' => (int) $r->order_id]), '', sl_u360Tone((int) $r->status_courier));
     }
     foreach (['cdb_consolidate' => 'Air consolidation', 'cdb_consolidate_packages' => 'Sea consolidation'] as $tbl => $label) {
         foreach (sl_u360Q($tbl, "SELECT c.consolidate_id, c.c_prefix, c.c_no, COALESCE(c.order_datetime, c.c_date) AS ts, c.total_weight, c.status_courier, s.mod_style
             FROM $tbl c LEFT JOIN cdb_styles s ON s.id = c.status_courier WHERE c.sender_id = :u ORDER BY c.consolidate_id DESC LIMIT $L", $b) as $r) {
-            $add($r->ts, 'parcel', 'i-layers', $label . ' ' . $r->c_prefix . $r->c_no, sl_u360Status($r->mod_style) . ((float) $r->total_weight ? ' · ' . (float) $r->total_weight . ' kg' : ''),
+            $add($r->ts, 'parcel', 'i-layers', $label . ' ' . $r->c_prefix . $r->c_no, sl_u360Status($r->mod_style) . ((float) $r->total_weight ? ' · ' . sl_weight((float) $r->total_weight) : ''),
                 sl_route('ConsolidationDetail', ['id' => (int) $r->consolidate_id, 'type' => $tbl === 'cdb_consolidate_packages' ? 'sea' : 'air']), '', sl_u360Tone((int) $r->status_courier));
         }
     }

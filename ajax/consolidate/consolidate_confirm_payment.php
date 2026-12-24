@@ -25,6 +25,8 @@ require_once("../../loader.php");
 require_once("../../helpers/querys.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_login();
+// Marks the consolidation paid: the customer role held this permission, so staff only.
+require_staff();
 require_permission('payments_gateways_consolidate_shipment');
 
 $errors = array();

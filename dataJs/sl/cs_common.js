@@ -22,33 +22,35 @@
     var f = e.target;
     if (!f.matches('form[data-cs-form]')) return;
     e.preventDefault();
-    var btn = f.querySelector('[type="submit"]');
+    var btn = f.querySelector('[type="submit"]'), going = false;
+    if (btn && btn.disabled) return; // already on its way
     if (btn) { btn.classList.add('loading'); btn.disabled = true; }
     CS.post(f.getAttribute('data-cs-url') || CS.desk, f.getAttribute('data-cs-form'), new FormData(f)).then(function (j) {
-      SL.toast(j.message || (j.success ? 'Saved' : 'Failed'), !j.success);
+      var msg = j.message || (j.success ? 'Saved' : 'Not saved. Try again.'), to = f.getAttribute('data-cs-redirect');
+      going = !!j.success && (to !== null || f.hasAttribute('data-cs-reload'));
+      if (!going) SL.toast(msg, !j.success);
       f.dispatchEvent(new CustomEvent('cs:done', { detail: j }));
-      if (j.success && f.hasAttribute('data-cs-redirect')) location.href = f.getAttribute('data-cs-redirect').replace('{id}', j.id || j.saved_id || '');
-      else if (j.success && f.hasAttribute('data-cs-reload')) setTimeout(function () { location.reload(); }, 300);
-    }).catch(function () { SL.toast('Network error', true); }).finally(function () { if (btn) { btn.classList.remove('loading'); btn.disabled = false; } });
+      if (going) { if (to !== null) SL.go(to.replace('{id}', j.id || j.saved_id || ''), msg); else SL.reload(msg); }
+    }).catch(function (err) { SL.toast((err && err.message) || SL.netError, true); }).finally(function () { if (btn && !going) { btn.classList.remove('loading'); btn.disabled = false; } });
   });
   /** One-click actions: data-cs-action="send" data-p-id="5" [data-cs-url] [data-sl-confirm] [data-cs-reload]. */
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-cs-action]');
     if (!a) return;
     e.preventDefault();
-    var msg = a.getAttribute('data-sl-confirm');
-    if (msg && !confirm(msg)) return;
-    var data = {};
+    if (a.classList.contains('loading')) return;
+    var data = {}, going = false;
     Array.prototype.forEach.call(a.attributes, function (at) { if (at.name.indexOf('data-p-') === 0) data[at.name.slice(7)] = at.value; });
     var prompt = a.getAttribute('data-cs-prompt');
     if (prompt) { var v = window.prompt(prompt, a.getAttribute('data-cs-default') || ''); if (v === null) return; data[a.getAttribute('data-cs-prompt-key') || 'value'] = v; }
     a.classList.add('loading');
     CS.post(a.getAttribute('data-cs-url') || CS.desk, a.getAttribute('data-cs-action'), data).then(function (j) {
-      SL.toast(j.message || (j.success ? 'Done' : 'Failed'), !j.success);
+      var msg = j.message || (j.success ? a.getAttribute('data-sl-done') || 'Done' : 'Not saved. Try again.'), to = a.getAttribute('data-cs-redirect');
+      going = !!j.success && (to !== null || a.hasAttribute('data-cs-reload'));
+      if (!going) SL.toast(msg, !j.success);
       a.dispatchEvent(new CustomEvent('cs:done', { detail: j, bubbles: true }));
-      if (j.success && a.hasAttribute('data-cs-reload')) setTimeout(function () { location.reload(); }, 300);
-      if (j.success && a.hasAttribute('data-cs-redirect')) location.href = a.getAttribute('data-cs-redirect').replace('{id}', j.id || j.target_id || '');
-    }).catch(function () { SL.toast('Network error', true); }).finally(function () { a.classList.remove('loading'); });
+      if (going) { if (to !== null) SL.go(to.replace('{id}', j.id || j.target_id || ''), msg); else SL.reload(msg); }
+    }).catch(function (err) { SL.toast((err && err.message) || SL.netError, true); }).finally(function () { if (!going) a.classList.remove('loading'); });
   });
   /** Customer search box for the new-ticket dialog: input[data-cs-custq] + hidden[data-cs-custid] + list. */
   var timer;

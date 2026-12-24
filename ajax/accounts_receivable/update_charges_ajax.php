@@ -25,46 +25,30 @@ require_once("../../loader.php");
 require_once("../../helpers/querys.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_login();
-require_permission('view_receivable_accounts');
+require_once(__DIR__ . '/../../helpers/charges.php');
+cdp_chargesRequireWrite();
 
 session_start();
 
 
 $errors = array();
 
+// the shipment comes from the stored payment, not from the browser
+$charge = cdp_chargesRow((int) ($_POST['charge_id'] ?? 0));
+if (!$charge)
+  $errors['charge_id'] = 'Payment not found. Refresh the page and try again.';
+
 if (empty($_POST['total_pay']))
   $errors['total_pay'] = $lang['validate_field_ajax165'];
-
 if (empty($_POST['mode_pay']))
   $errors['mode_pay'] = $lang['validate_field_ajax166'];
 
-if (empty($_POST['amount']))
-  $errors['amount'] = $lang['validate_field_ajax167'];
-
-if (empty($_POST['balance']))
-  $errors['balance'] = $lang['validate_field_ajax168'];
-
-if ($_POST['total_pay'] > $_POST['balance'])
-  $errors['eees'] = $lang['validate_field_ajax169'];
-
-
-
-
 if (empty($errors)) {
-
-  $data = array(
-    'total' => cdp_sanitize($_POST['total_pay']),
-    'payment_type' => cdp_sanitize($_POST['mode_pay']),
-    'notes' => cdp_sanitize($_POST['notes']),
-    'charge_id' => cdp_sanitize($_POST['charge_id']),
-  );
-
-
-  $insert = cdp_updateCharges($data);
-  if ($insert) {
+  $failed = cdp_chargesSave((int) $charge->order_id, (int) $charge->id_charge, (string) $_POST['total_pay'], (int) $_POST['mode_pay'], cdp_sanitize($_POST['notes'] ?? ''));
+  if ($failed === '') {
     $messages[] = $lang['message_ajax_success_updated'];
   } else {
-    $errors['critical_error'] = $lang['message_ajax_error1'];
+    $errors['critical_error'] = $failed;
   }
 }
 

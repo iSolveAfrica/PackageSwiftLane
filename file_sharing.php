@@ -46,7 +46,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 case 'share_email':
                     $s = fs_share($id);
                     if (!$s || !fs_canEditShare($s)) throw new DomainException('You cannot send this link.');
-                    if (!fs_emailShare($id, trim((string) ($_POST['email'] ?? '')) ?: null)) throw new DomainException('The e-mail could not be queued. Check the address.');
+                    if (!fs_emailShare($id, trim((string) ($_POST['email'] ?? '')) ?: null)) throw new DomainException('The email could not be queued. Check the address.');
                     $back['shared'] = $id; $done = 'emailed'; break;
                 case 'share_update': fs_updateShare($id, $_POST); $done = 'updated'; break;
                 case 'share_revoke': fs_revokeShare($id, (string) ($_POST['reason'] ?? '')); $done = 'revoked'; break;
@@ -110,7 +110,7 @@ if (isset($_GET['get'])) {
 }
 
 $flashes = ['folder' => 'Folder created.', 'renamed' => 'Renamed.', 'deleted' => 'Deleted. Any links to it stopped working.', 'uploaded' => 'Upload complete.',
-    'version' => 'New version uploaded. Links that follow the latest version now serve it.', 'shared' => 'Share link created.', 'emailed' => 'The link is on its way by e-mail.',
+    'version' => 'New version uploaded. Links that follow the latest version now serve it.', 'shared' => 'Share link created.', 'emailed' => 'The link is on its way by email.',
     'updated' => 'Share updated.', 'revoked' => 'Link revoked. It stopped working immediately.', 'share_deleted' => 'Share deleted.',
     'settings' => 'Settings saved.', 'purged' => 'Clean-up finished.', 'perm' => 'Permission added.', 'perm_deleted' => 'Permission removed.'];
 $d = ['view' => $view, 'views' => $views, 'ctx' => $c, 'error' => $error, 'flash' => $flashes[$_GET['done'] ?? ''] ?? '', 'post' => $error !== '' ? $_POST : [],
@@ -121,7 +121,7 @@ $d['self'] = $self;
 
 // ---- customer: files shared with me ---------------------------------------
 if ($view === 'mine') {
-    $st = FS_STATUS_SQL;
+    $st = fs_statusSql();
     $d['rows'] = array_values(array_filter(fs_q("SELECT s.id, s.hash, s.expires_at, s.download_limit, s.downloads, s.created_at, s.password_hash IS NOT NULL has_pw, ($st) eff,
         f.name file_name, v.size, CONCAT(u.fname,' ',u.lname) sharer
         FROM cdb_fs_share s JOIN cdb_fs_file f ON f.id=s.file_id AND f.deleted=0
@@ -171,7 +171,7 @@ if ($view === 'manager') {
     // Phone (views/sl/phone/FileSharing.php): the open file's share links and latest download attempts are on the same screen.
     require_once 'helpers/sl_phone.php';
     if ($d['open'] && sl_phoneView('FileSharing') !== '') {
-        $st = FS_STATUS_SQL;
+        $st = fs_statusSql();
         $d['openShares'] = fs_q("SELECT s.*, ($st) eff, CASE WHEN s.type IN ('customer','staff') THEN (SELECT CONCAT(r.fname,' ',r.lname) FROM cdb_users r WHERE r.id=s.recipient) ELSE s.recipient END recipient_name,
             (SELECT CONCAT(x.fname,' ',x.lname) FROM cdb_users x WHERE x.id=s.revoked_by) revoker FROM cdb_fs_share s WHERE s.file_id=? AND s.deleted=0 ORDER BY s.id DESC LIMIT 50", [$d['open']])->fetchAll(PDO::FETCH_ASSOC);
         foreach ($d['openShares'] as &$s) { $s['url'] = fs_shareUrl($s['hash']); $s['can_edit'] = fs_canEditShare($s); }

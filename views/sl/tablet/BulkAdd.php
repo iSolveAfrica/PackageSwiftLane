@@ -43,5 +43,5 @@ if (count($modes) > 1) { foreach ($modes as $l => $u) $seg .= '<a href="' . $u .
 <label class="fld">Price per <?= h(rtrim($unit, 's')) ?>, $<input name="price_lb" inputmode="decimal" value="<?= h(number_format((float) $v['price_lb'], 2, '.', '')) ?>"></label></div>
 <?php if ($d['notify']['whatsapp']): ?><label class="rowx"><span>WhatsApp to the customer</span><input type="checkbox" class="sw push" name="notify_whatsapp_sender" value="1" checked></label><?php endif; ?>
 <?php if (!$sea): ?><label class="rowx"><span>SMS to the recipient</span><input type="checkbox" class="sw push" name="notify_sms_receiver" value="1"></label><?php endif; ?></details>
-</div><div class="foot" style="flex-direction:column"><p class="ts-wn" data-ba-warn role="status"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span></span></p><button type="submit" class="tbtn red wide" disabled>Check and save</button></div></section>
+</div><div class="foot" style="flex-direction:column"><p class="ts-wn" data-ba-warn role="status"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span></span></p><button type="submit" class="tbtn pri wide" disabled>Check and save</button></div></section>
 </form></main>

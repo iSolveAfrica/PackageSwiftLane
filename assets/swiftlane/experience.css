@@ -1,3 +1,6 @@
+/* square charts (pwa/phone-charts.css) on computer pages; .mt is also a name used by message pages */
+.sl-app .pc .agd>i,.sl-app .ag .agd>i{height:20px}.sl-app .ag{--h:26px;--q:20px}
+.sl-app .mt:not([data-mt]){container-type:normal}
 /* Progressive interaction polish; desktop geometry stays in the existing design system. */
 .sl-mobile-nav,.sl-phone-home{display:none}
 .sl-pickup-number{font:600 clamp(32px,9vw,48px) var(--mono);letter-spacing:.16em;text-align:center;padding:22px 8px;border-radius:16px;background:var(--field)}
@@ -165,3 +168,5 @@
 @media(max-width:767px){
   .sl-phone-identity small{white-space:normal;line-height:1.15}
 }
+/* many days for two or more series: ten squares a row, as on a phone */
+.sl-app:not(.mx) .cal .mtg.wr{grid-template-columns:repeat(var(--w),minmax(0,1fr))}

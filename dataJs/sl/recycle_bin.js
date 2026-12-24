@@ -44,9 +44,10 @@
     if (b) {
       var ids = picks(); if (!ids.length) return;
       if (b.getAttribute('data-rb-bulk') === 'restore') {
-        if (!confirm('Restore ' + ids.length + ' entr' + (ids.length === 1 ? 'y' : 'ies') + '? Each goes back exactly as it was.')) return;
-        b.classList.add('loading');
-        post({ op: 'restore', batch: ids }).then(done).catch(function (err) { SL.toast(err.message || 'Network error', true); }).finally(function () { b.classList.remove('loading'); });
+        SL.ask('Restore ' + ids.length + ' entr' + (ids.length === 1 ? 'y' : 'ies') + '? Each goes back exactly as it was.', 'Restore').then(function (yes) { if (!yes) return;
+          b.classList.add('loading');
+          post({ op: 'restore', batch: ids }).then(done).catch(function (err) { SL.toast(err.message || SL.netError, true); }).finally(function () { b.classList.remove('loading'); });
+        });
       } else {
         openPurge(ids, ids.length + ' selected entr' + (ids.length === 1 ? 'y' : 'ies'));
       }
@@ -66,7 +67,7 @@
     var btn = form.querySelector('[type="submit"]'); btn.classList.add('loading'); btn.disabled = true;
     post({ op: 'purge', batch: purgeBatches, reason: document.getElementById('rb-purge-reason').value, confirm: conf.value })
       .then(function (j) { done(j); if (j.success) document.getElementById('rb-purge').hidden = true; })
-      .catch(function (err) { SL.toast(err.message || 'Network error', true); })
+      .catch(function (err) { SL.toast(err.message || SL.netError, true); })
       .finally(function () { btn.classList.remove('loading'); btn.disabled = false; });
   });
 

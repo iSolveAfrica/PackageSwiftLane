@@ -14,11 +14,11 @@ $statusNames = cdp_csStatuses();
   <?php if ($c['csat_avg'] !== null || (isset($c['active']) && !$c['active'])): ?><div class="row g6 wrap" style="margin-top:4px"><?php if ($c['csat_avg'] !== null): ?><span class="ov-pill ok" title="Average of <?= (int) $c['csat_n'] ?> ratings">Rating <?= h($c['csat_avg']) ?>/5</span><?php endif; ?><?php if (isset($c['active']) && !$c['active']): ?><span class="ov-pill warn">Account inactive</span><?php endif; ?></div><?php endif; ?></div></div>
   <div class="tk-cust-act">
     <?php if ($digits): ?><a class="sl-btn ghost sm" href="tel:+<?= h($digits) ?>"><i class="ic ic-sm i-phone" aria-hidden="true"></i>Call</a><a class="sl-btn ghost sm" href="https://wa.me/<?= h($digits) ?>" target="_blank" rel="noopener"><i class="ic ic-sm i-whatsapp" aria-hidden="true"></i>WhatsApp</a><?php endif; ?>
-    <?php if ($c['email']): ?><a class="sl-btn ghost sm" href="mailto:<?= h($c['email']) ?>?subject=<?= rawurlencode($t['ref'] . ' · ' . $t['subject']) ?>"><i class="ic ic-sm i-mail" aria-hidden="true"></i>E-mail</a><?php endif; ?>
+    <?php if ($c['email']): ?><a class="sl-btn ghost sm" href="mailto:<?= h($c['email']) ?>?subject=<?= rawurlencode($t['ref'] . ' · ' . $t['subject']) ?>"><i class="ic ic-sm i-mail" aria-hidden="true"></i>Email</a><?php endif; ?>
   </div>
   <div class="tk-kv">
     <span>Phone</span><span class="mono"><?= $c['phone'] ? h($c['phone']) : '—' ?></span>
-    <span>E-mail</span><span class="tk-ell" title="<?= h($c['email']) ?>"><?= $c['email'] ? h($c['email']) : '—' ?></span>
+    <span>Email</span><span class="tk-ell" title="<?= h($c['email']) ?>"><?= $c['email'] ? h($c['email']) : '—' ?></span>
     <?php if (!empty($c['address'])): ?><span>Address</span><span><?= h($c['address']) ?></span><?php endif; ?>
     <span>Last sign-in</span><span><?= $c['last_login'] && strpos((string) $c['last_login'], '0000') !== 0 ? h(sl_ago($c['last_login'])) : 'Never' ?></span>
     <?php if (!empty($c['signup'])): ?><span>Joined via</span><span><?= h(ucwords(str_replace('_', ' ', $c['signup']))) ?></span><?php endif; ?>
@@ -47,17 +47,17 @@ $statusNames = cdp_csStatuses();
         <div class="tk-act" data-tk-hrow><span class="sl-tile sm"><i class="ic ic-sm i-<?= h($e['icon']) ?>" aria-hidden="true"></i></span><span class="grow col" style="min-width:0"><span class="sm"><?= h($e['text']) ?></span><span class="mut" style="font-size:12.5px"><?= $e['what'] !== '' ? '<span class="mono">' . h($e['what']) . '</span> · ' : '' ?><?= $e['status'] !== '' ? h($e['status']) . ' · ' : '' ?><?= h($e['who']) ?> · <?= h(sl_date($e['at'], 'M j, Y H:i')) ?></span></span></div>
       <?php endforeach; if (!$hist['activity']): ?><span class="mut sm">No activity recorded for this customer yet.</span><?php endif; ?>
       <?php else: foreach ($hist[$k] as $r): ?>
-        <a class="tk-rec" data-tk-hrow data-tk-pop href="<?= h($r['url']) ?>"><span class="tk-dot" style="<?= $r['color'] !== '' ? '--dot:' . h($r['color']) : '' ?>" aria-hidden="true"></span><span class="grow col" style="min-width:0"><span class="mono fw5"><?= h($r['ref'] ?: '#' . $r['id']) ?></span><span class="mut tk-ell" style="font-size:13px"><?= $r['status'] !== '' ? h($r['status']) . ' · ' : '' ?><?= h(sl_date($r['date'], 'M j, Y')) ?><?= $r['kg'] ? ' · ' . h(rtrim(rtrim(number_format($r['kg'], 2), '0'), '.')) . ' wt' : '' ?></span></span><span class="col" style="align-items:flex-end;gap:2px"><?php if (isset($r['total'])): ?><span class="sm mono"><?= h(sl_money($r['total'])) ?></span><?php endif; ?><?php if ($r['paid'] !== null): ?><span class="ov-pill <?= $r['paid'] === 'Paid' ? 'ok' : 'warn' ?>"><?= h($r['paid']) ?></span><?php endif; ?></span></a>
+        <a class="tk-rec" data-tk-hrow data-tk-pop href="<?= h($r['url']) ?>"><span class="tk-dot" style="<?= $r['color'] !== '' ? '--dot:' . h($r['color']) : '' ?>" aria-hidden="true"></span><span class="grow col" style="min-width:0"><span class="mono fw5"><?= h($r['ref'] ?: '#' . $r['id']) ?></span><span class="mut tk-ell" style="font-size:13px"><?= $r['status'] !== '' ? h($r['status']) . ' · ' : '' ?><?= h(sl_date($r['date'], 'M j, Y')) ?><?= $r['kg'] ? ' · ' . h(sl_weight($r['kg'])) : '' ?></span></span><span class="col" style="align-items:flex-end;gap:2px"><?php if (isset($r['total'])): ?><span class="sm mono"><?= h(sl_money($r['total'])) ?></span><?php endif; ?><?php if ($r['paid'] !== null): ?><span class="ov-pill <?= $r['paid'] === 'Paid' ? 'ok' : 'warn' ?>"><?= h($r['paid']) ?></span><?php endif; ?></span></a>
       <?php endforeach; if (!$hist[$k]): ?><span class="mut sm">No <?= h(strtolower($l)) ?> yet.</span><?php endif; endif; ?>
     </div>
     <?php $first = false; endforeach; ?>
   </div>
   <?php endif; ?>
   <div class="col g6"><h3 class="tk-sub">Earlier tickets</h3>
-    <?php foreach (array_slice($c['tickets'], 0, 6) as $o): $done = in_array($o['status'], ['resolved', 'closed'], true); ?><a class="tk-rec" data-tk-pop href="<?= h(sl_route('CsTicket', ['id' => $o['id']])) ?>"><span class="mono mut sm"><?= h($o['ref']) ?></span><span class="grow tk-ell"><?= h($o['subject']) ?></span><span class="mut sm"><?= h(sl_date($o['created_at'], 'M j')) ?></span><span class="ov-pill <?= $done ? 'ok' : 'warn' ?>"><?= h($statusNames[$o['status']] ?? $o['status']) ?></span></a><?php endforeach; ?>
+    <?php foreach (array_slice($c['tickets'], 0, 6) as $o): $done = in_array($o['status'], ['resolved', 'closed'], true); ?><a class="tk-rec" data-tk-pop title="<?= h($o['subject'] . ' · ' . sl_date($o['created_at'], 'M j')) ?>" href="<?= h(sl_route('CsTicket', ['id' => $o['id']])) ?>"><span class="mono mut sm"><?= h($o['ref']) ?></span><span class="grow tk-ell"><?= h($o['subject']) ?></span><span class="ov-pill <?= $done ? 'ok' : 'warn' ?>"><?= h($statusNames[$o['status']] ?? $o['status']) ?></span></a><?php endforeach; ?>
     <?php if (!$c['tickets']): ?><span class="mut sm">This is their first ticket.</span><?php endif; ?>
   </div>
-  <div class="row g8 wrap"><a class="sl-btn sm grow" href="<?= h(sl_route('CsCustomer', ['id' => $c['id']])) ?>">Full customer profile <i class="ic ic-sm i-right" aria-hidden="true"></i></a><a class="sl-btn ghost sm" href="<?= h($c['profile_url']) ?>">Edit account</a></div>
+  <div class="row g8 wrap"><a class="sl-btn ghost sm grow" href="<?= h(sl_route('CsCustomer', ['id' => $c['id']])) ?>">Full profile</a><a class="sl-btn ghost sm" href="<?= h($c['profile_url']) ?>">Edit account</a></div>
 </section>
 <script>/* customer records tabs and filter */
 (function(){var h=document.querySelector('[data-tk-hist]');if(!h)return;

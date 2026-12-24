@@ -8,12 +8,7 @@ require_once CDP_ROOT . '/views/sl/phone/_desk.php';
 $slPhone['nav'] = 'staff';
 $slPhone['tab'] = 'Menu';
 $k = $d['kpis'];
-$sp = function (array $bars): string {
-    if (!$bars) return '';
-    $out = '<div class="mx-sp" aria-hidden="true">';
-    foreach ($bars as $i => $b) $out .= '<i class="' . ($i === count($bars) - 1 ? 'now' : '') . '" style="' . h($b['s']) . '"></i>';
-    return $out . '</div>';
-};
+$sp = fn(array $bars): string => sl_spSquares(array_column($bars, 's'));
 $tiles = [[$k[1], ''], [$k[2], 'warn'], [$k[0], ''], [$k[3], '']];
 $zoneMax = max(1, ...array_map(fn($z) => (int) $z['open'], $d['zones'] ?: [['open' => 0]]));
 ?>
@@ -27,14 +22,7 @@ $zoneMax = max(1, ...array_map(fn($z) => (int) $z['open'], $d['zones'] ?: [['ope
 </section>
 <?= sl_mxSec('Open parcels by zone') ?>
 <?php if ($d['zones']): ?>
-<section class="mx-card mx-mts">
-<?php foreach ($d['zones'] as $z): ?>
-  <div class="mx-mt"><div><span><?= h($z['name']) ?><?= $z['riderName'] !== '' ? ' · ' . h($z['riderName']) : '' ?></span><b><?= (int) $z['open'] ?></b></div><span class="mx-trk"><i class="<?= $z['rider'] ? 'ok' : 'warn' ?>" style="width:<?= (int) round($z['open'] / $zoneMax * 100) ?>%"></i></span></div>
-<?php endforeach; ?>
-<?php if ($d['unzoned']): ?>
-  <div class="mx-mt"><div><span>Without a zone</span><b><?= (int) $d['unzoned'] ?></b></div><span class="mx-trk"><i class="bad" style="width:<?= (int) min(100, round($d['unzoned'] / $zoneMax * 100)) ?>%"></i></span></div>
-<?php endif; ?>
-</section>
+<section class="mx-card mx-sqc"><?= sl_phoneSquareRows(array_merge(array_map(fn($z) => [$z['name'] . ($z['riderName'] !== '' ? ' · ' . $z['riderName'] : ''), (int) $z['open'], sl_route('RiderDispatch')], $d['zones']), $d['unzoned'] ? [['Without a zone', (int) $d['unzoned'], sl_route('RiderDispatch')]] : [])) ?></section>
 <?php else: ?>
 <?= sl_mxEmpty('pin', 'No delivery zones yet', 'Set zones up on the website to route parcels by city.') ?>
 <?php endif; ?>

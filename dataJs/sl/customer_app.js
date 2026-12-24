@@ -16,7 +16,7 @@
   document.addEventListener('sl:done', function (e) {
     var b = e.target.closest && e.target.closest('[data-ca-stay]');
     var j = e.detail || {};
-    if (b && (j.success === true || j.status === 'success')) location.replace(location.href);
+    if (b && (j.success === true || j.status === 'success')) j.redirect = location.href;
   });
 
   /* Price calculator: the same rule as dl_price() (base + variable, never under the minimum), in minor units. */

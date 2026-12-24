@@ -25,7 +25,7 @@ $work = $row('ticket', 'Support', $tick ? $tick[2] . ' open' : 'Tickets', sl_des
     . $row('user', 'Customers', 'Accounts and lockers', sl_deskPage('cust'), 'green') . $row('gauge', 'Master view', 'All branches at once', sl_deskPage('masterview'), 'green')
     . $row('dollar', 'Finance', 'Money in and out', cdp_financeEnabled() ? sl_deskPage('fin') : '', 'green') . $row('chart', 'Reports', 'Figures to read or download', sl_deskPage('reports'), 'green');
 $watch = implode('', array_map(fn($x) => $row($x[0], $x[1], $x[2], $x[3], 'blue', $x[4]), $d['watch']));
-$setup = $row('sliders', 'Modules', sl_num($d['modOn']) . ' on, ' . sl_num($d['modOff']) . ' off', $d['modHref'], 'plain') . implode('', array_map(fn($x) => $row($x[1] === 'AI models' ? 'ai' : $x[0], $x[1] === 'AI models' ? 'Mr. GEE models' : $x[1], str_replace(' · ', ', ', $x[2]), $x[3], 'plain', $x[4]), $d['setup']));
+$setup = $row('sliders', 'Modules', sl_num($d['modOn']) . ' on, ' . sl_num($d['modOff']) . ' off', $d['modHref'], 'plain') . implode('', array_map(fn($x) => $row($x[1] === 'Mr. GEE models' ? 'ai' : $x[0], $x[1] === 'Mr. GEE models' ? 'Mr. GEE models' : $x[1], str_replace(' · ', ', ', $x[2]), $x[3], 'plain', $x[4]), $d['setup']));
 $cols = array_filter(['People and access' => $access, 'Work and money' => $work, 'Watch and recover' => $watch, 'Set up' => $setup]);
 $find = mg_may(sl_route('SetSearch') === '#' ? 'settings_search.php' : sl_route('SetSearch'));
 if ($find === '' && $d['all']) sl_phoneSheet('find', 'Find a setting', implode('', array_map(fn($x) => sl_phoneSheetRow(['icon' => $x[0], 'label' => $x[1], 'href' => $x[2]]), $d['all'])));

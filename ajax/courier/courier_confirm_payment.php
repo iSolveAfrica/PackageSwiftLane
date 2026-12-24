@@ -27,6 +27,7 @@ require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_login();
 // Confirming that money arrived is a finance action, never a customer one (view_shipment_list let any
 // customer mark any invoice paid).
+require_staff();
 require_permission(['verify_payments', 'fs_record_payment', 'manage_account_payments']);
 
 $errors = array();
@@ -35,6 +36,8 @@ session_start();
 
 if (empty($_POST['order_id_confirm_payment']))
     $errors['order_id_confirm_payment'] = 'Please select invoice';
+elseif (!cdp_ajaxScopedRecord('cdb_add_order', (int) $_POST['order_id_confirm_payment']))
+    $errors['order_id_confirm_payment'] = 'Shipment not found in your branch. Open it from the list and try again.';
 
 
 $status_invoice = 1;
@@ -51,6 +54,12 @@ if (empty($errors)) {
     $insert = cdp_confirmPaymentCourier($data);
 
     if ($insert) {
+        require_once(__DIR__ . '/../../helpers/money_guard.php');
+        try {
+            cdp_clearForDelivery((int) $data['order_id'], (int) $_SESSION['userid']); // paid and checked: it may be handed over
+        } catch (Throwable $e) {
+            error_log('Paid shipment #' . (int) $data['order_id'] . ' not cleared: ' . $e->getMessage());
+        }
 
         $messages[] = $lang['notification_shipment25'];
 

@@ -114,7 +114,7 @@ $chips = $rider
 <script defer src="<?= h(cdp_asset('assets/swiftlane/live-tracking.js')) ?>"></script>
 
 <div class="sl-head"><div><h1 class="sl-title row g8" style="font-size:22px"><i class="ic i-route" aria-hidden="true"></i><?= $rider ? 'My route' : 'Rider live tracking' ?></h1>
-<p class="sl-lede"><?= h($lede) ?></p></div><?php if (!$rider): ?><div class="row g8 wrap"><a class="sl-btn ghost" href="<?= sl_route('RiderDispatch') ?>"><i class="ic ic-sm i-truck" aria-hidden="true"></i>Dispatch board</a><a class="sl-btn ghost" href="<?= sl_route('LiveTracking') ?>"><i class="ic ic-sm i-route" aria-hidden="true"></i>Freight tracking</a></div><?php endif; ?></div>
+<p class="sl-lede say"><?= h($lede) ?></p></div><?php if (!$rider): ?><div class="row g8 wrap"><a class="sl-btn ghost" href="<?= sl_route('RiderDispatch') ?>"><i class="ic ic-sm i-truck" aria-hidden="true"></i>Dispatch board</a><a class="sl-btn ghost" href="<?= sl_route('LiveTracking') ?>"><i class="ic ic-sm i-route" aria-hidden="true"></i>Freight tracking</a></div><?php endif; ?></div>
 
 <div class="lv" data-lv>
   <div class="lv-map" aria-label="Live map">
@@ -197,7 +197,7 @@ $chips = $rider
     <?php endif; ?>
     <p class="lv-found mut sm"><?= $d['q'] !== '' ? 'Results for “' . h($d['q']) . '” · ' : '' ?><?= $tc['shown'] < $tc['total'] ? 'Newest ' . sl_num($tc['shown']) . ' of ' . sl_num($tc['total']) : sl_num($tc['total']) . ' found' ?></p>
 
-    <div class="lv-cards" role="listbox" aria-label="<?= $rider ? 'My deliveries' : 'Everything moving' ?>">
+    <div class="lv-cards" role="listbox" aria-label="<?= $rider ? 'My deliveries' : 'All moving parcels' ?>">
       <?php foreach ($items as $it):
           $g = $geo[$it['key']];
           $who = $rider ? ($it['sender'] ?? null) : ($it['driver'] ?? null);

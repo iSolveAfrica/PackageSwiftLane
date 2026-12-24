@@ -245,7 +245,7 @@ switch ($action) {
         }
         $to = $ch === 'email' ? trim((string) ($me->email ?? '')) : trim((string) ($me->phone ?? ''));
         if ($to === '') {
-            $out(['ok' => false, 'message' => 'Your account has no ' . ($ch === 'email' ? 'e-mail address' : 'phone number') . ' to send a test to.'], 422);
+            $out(['ok' => false, 'message' => 'Your account has no ' . ($ch === 'email' ? 'email address' : 'phone number') . ' to send a test to.'], 422);
         }
         $o = cdp_cmpQueueOptions($bodies, [$ch]) + ['event' => 'manual', 'kind' => 'transactional', 'entity_type' => 'test', 'send_after' => time(),
             'name' => trim(($me->fname ?? '') . ' ' . ($me->lname ?? ''))];
@@ -412,7 +412,7 @@ switch ($action) {
         require_once(__DIR__ . '/../../helpers/comms_ai.php');
         $ch = (string) $P('channel');
         if (!in_array($ch, ['whatsapp', 'sms', 'email'], true)) {
-            $out(['ok' => false, 'message' => 'Mr. GEE writes WhatsApp, SMS and e-mail messages.'], 422);
+            $out(['ok' => false, 'message' => 'Mr. GEE writes WhatsApp, SMS and email messages.'], 422);
         }
         $blocks = cdp_opsDecode((string) $P('blocks'), []);
         $ctx = ['name' => (string) $P('name'), 'goal' => (string) $P('goal'), 'tone' => (string) $P('tone', 'keep'),

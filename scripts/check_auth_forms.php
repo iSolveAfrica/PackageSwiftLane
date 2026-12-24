@@ -1,5 +1,6 @@
 <?php
 /** Exercise the actual auth controllers with isolated adapters; no database or delivery. */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 if (($argv[1] ?? '') === '--case') {
     $scenario = $argv[2];
     chdir($argv[3]);
@@ -99,7 +100,7 @@ class OtpService {
 PHP
 );
 file_put_contents($fixture . '/helpers/activity_log.php', '<?php function cdp_activityLogLogin(...$arguments) {}');
-file_put_contents($fixture . '/helpers/querys.php', '<?php');
+file_put_contents($fixture . '/helpers/querys.php', '<?php function sc_limitIp() { return ""; } function sc_limitHit(...$a) {} function sc_limitReached(...$a) { return false; }');
 // login.php renders through the Swift Lane view layer (helpers/sl_view.php + views/sl/pages/Login.php).
 // Stub it with the real escaping helper (sl_v) and a render that prints the username field the way the
 // Login template does, so the check still proves the controller escapes input and never echoes passwords.

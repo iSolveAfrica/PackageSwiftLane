@@ -5,6 +5,7 @@
  * determinism, re-optimise with finished stops, haversine, ping throttle, alerts.
  * Run: php scripts/check_route_engine.php   (exit 1 on failure)
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require dirname(__DIR__) . '/helpers/route_engine.php';
 date_default_timezone_set('UTC');
 

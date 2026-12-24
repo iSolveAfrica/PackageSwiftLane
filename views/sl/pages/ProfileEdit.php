@@ -178,7 +178,7 @@ if ($d['passkeys'] !== null) {
         <div class="grid cols2" style="gap:12px">
           <?= sl_fInput('First name', 'fname', $r->fname) ?>
           <?= sl_fInput('Last name', 'lname', $r->lname) ?>
-          <?= sl_fInput('E-mail', 'email', $r->email, 'email') ?>
+          <?= sl_fInput('Email', 'email', $r->email, 'email') ?>
           <?= sl_fSelect('Gender', 'gender', ['Male' => 'Male', 'Female' => 'Female', 'Other' => 'Other'], $r->gender, '—') ?>
         </div>
         <label class="sl-field"><span class="sl-lab">Notes</span><textarea class="sl-in" name="notes" rows="3" placeholder="Delivery instructions or anything we should know"><?= h(trim((string) $r->notes)) ?></textarea></label>
@@ -222,7 +222,7 @@ if ($d['passkeys'] !== null) {
       if (j.otp_required === false) { done(); return; }
       document.getElementById('pe-masked').textContent = j.masked || v; step(2); note(resend ? 'A new code has been sent.' : '');
       document.getElementById('pe-code').focus();
-    }).catch(function () { note('Network error. Please try again.', true); });
+    }).catch(function (e) { note((e && e.message) || SL.netError, true); });
   }
   document.getElementById('pe-send').addEventListener('click', function () { send(false); });
   document.getElementById('pe-resend').addEventListener('click', function () { send(true); });
@@ -231,7 +231,7 @@ if ($d['passkeys'] !== null) {
     var c = document.getElementById('pe-code').value.replace(/\D/g, ''); if (c.length < 4) { note('Enter the code from WhatsApp', true); return; }
     SL.post('ajax/verify_profile_phone_otp_ajax.php', { otp_code: c }).then(function (j) {
       if (j.status === 'success') done(); else note(j.message || 'Verification failed.', true);
-    }).catch(function () { note('Network error. Please try again.', true); });
+    }).catch(function (e) { note((e && e.message) || SL.netError, true); });
   });
   document.getElementById('pe-code').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('pe-verify').click(); } });
 })();

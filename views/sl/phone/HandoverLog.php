@@ -28,11 +28,11 @@ $slPhone['scripts'] = array_merge((array) $slPhone['scripts'], ['dataJs/sl/phone
 <?= sl_phoneTop('Hand-out Log', $d['rangeL'] . ' · ' . strtolower($staffName === 'Me' ? 'my hand-outs' : $staffName), ['back' => 'menu.php'], sl_phoneMore(sl_eMoreRows('Hand-out Log'))) ?>
 <main class="mx-body">
 <?php if (!$d['ok']): ?>
-<?= sl_mxEmpty('box', 'The hand-out log is not available', 'Its table could not be created. Ask a developer to run the warehouse hand-over migration.') ?>
+<?= sl_mxEmpty('box', sl_notSetUp(), '') ?>
 <?php else: ?>
 <nav class="mx-seg" role="tablist" aria-label="Period"><?php foreach ($d['ranges'] as [$k, $l]): $on = $d['range'] === $k; ?><a role="tab" aria-selected="<?= $on ? 'true' : 'false' ?>" class="<?= $on ? 'on' : '' ?>" href="<?= h(sl_url(['range' => $k, 'page' => null, 'from' => null, 'to' => null])) ?>"><?= h($l) ?></a><?php endforeach; ?></nav>
 <section class="mx-k c2">
-<?php $k = $kpi['Packages handed out'] ?? null; if ($k): ?><div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-box" aria-hidden="true"></i></span><small>Packages handed out</small></div><b><?= h($k['v']) ?></b><em class="<?= $trend($k['s']) ?>"><?= h($k['s']) ?></em><div class="mx-sp" aria-hidden="true"><?= sl_nbSpark(array_column($days, 'n')) ?></div></div><?php endif; ?>
+<?php $k = $kpi['Packages handed out'] ?? null; if ($k): ?><div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-box" aria-hidden="true"></i></span><small>Handed out</small></div><b><?= h($k['v']) ?></b><em class="<?= $trend($k['s']) ?>"><?= h($k['s']) ?></em><div class="mx-sp" aria-hidden="true"><?= sl_nbSpark(array_column($days, 'n')) ?></div></div><?php endif; ?>
 <?php $k = $kpi['Customers served'] ?? null; if ($k): ?><div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-users" aria-hidden="true"></i></span><small>Customers served</small></div><b><?= h($k['v']) ?></b><em><?= h($k['s']) ?></em></div><?php endif; ?>
 <?php $k = $kpi['Per day'] ?? null; if ($k): ?><div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-calendar" aria-hidden="true"></i></span><small>Per day</small></div><b><?= h($k['v']) ?></b><em><?= h($k['s']) ?></em></div><?php endif; ?>
 <?php $k = $kpi['Code skipped'] ?? null; if ($k): ?><a class="mx-kt" href="<?= h(sl_url(['method' => 'skipped', 'page' => null])) ?>"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-alert" aria-hidden="true"></i></span><small>Code skipped</small></div><b><?= !empty($k['warn']) ? '<span class="nb-r">' . h($k['v']) . '</span>' : h($k['v']) ?></b><em class="<?= !empty($k['warn']) ? 'down' : '' ?>"><?= h($k['s']) ?></em></a><?php endif; ?>

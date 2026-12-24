@@ -471,20 +471,16 @@
             + '<div class="pf-kpi"><span class="pf-eb">Tasks</span><b class="pf-big">' + OPS.num(td) + ' <small>done</small></b>' + meter('On time', pct(tOn, tDue), tOver ? tOver + ' overdue now' : 'Nothing overdue') + '</div>'
             + '<div class="pf-kpi"><span class="pf-eb">Attendance</span><b class="pf-big">' + OPS.num(att) + '<small> / ' + OPS.num(shifts) + ' shifts</small></b>' + meter('Punctual', pct(onT, att), OPS.num(hrs, 1) + ' hours worked') + '</div>'
             + '</div>';
-        // output per day (stacked bars) + score ranking
+        // output per day (one square a day; its label holds the three figures) + score ranking
         var peak = Math.max(1, Math.max.apply(null, daily.map(function (d) { return d.shipments + d.packages + d.deliveries; })));
         var bars = daily.map(function (d, i) {
             var t = d.shipments + d.packages + d.deliveries;
-            return '<div class="pf-col' + (i === daily.length - 1 ? ' now' : '') + '" tabindex="0" data-tip="' + esc(fmtDay(d.day) + ': ' + t + ' total · ' + d.shipments + ' shipments · ' + d.packages + ' packages · ' + d.deliveries + ' deliveries') + '">'
-                + '<div class="pf-stack" style="height:' + Math.max(t ? 4 : 2, Math.round(100 * t / peak)) + '%">'
-                + (t ? '<i class="c-dv" style="flex:' + d.deliveries + '"></i><i class="c-pk" style="flex:' + d.packages + '"></i><i class="c-sh" style="flex:' + d.shipments + '"></i>' : '') + '</div></div>';
+            return '<div class="pf-col' + (t ? '' : ' z') + '" style="--v:' + Math.round(100 * t / peak) + '" tabindex="0" data-tip="' + esc(fmtDay(d.day) + ': ' + t + ' total · ' + d.shipments + ' shipments · ' + d.packages + ' packages · ' + d.deliveries + ' deliveries') + '">' + (+String(d.day).slice(8, 10)) + '</div>';
         }).join('');
-        var step = Math.max(1, Math.ceil(daily.length / 7));
-        var axis = daily.map(function (d, i) { return '<span>' + (i % step === 0 || i === daily.length - 1 ? esc(new Date(d.day + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })) : '') + '</span>'; }).join('');
         var rank = rows.slice().sort(function (a, b) { return (b.score === null ? -1 : b.score) - (a.score === null ? -1 : a.score) || b.output - a.output; });
         var topOut = Math.max(1, Math.max.apply(null, rows.map(function (p) { return +p.output || 0; })));
-        html += '<div class="pf-row2"><section class="pf-panel"><div class="pf-ph"><h3>Output per day</h3><span class="pf-leg"><span><i class="c-sh"></i>Shipments</span><span><i class="c-pk"></i>Packages</span><span><i class="c-dv"></i>Deliveries</span></span></div>'
-            + '<div class="pf-chart" role="img" aria-label="Team output per day">' + bars + '</div><div class="pf-axis">' + axis + '</div></section>'
+        html += '<div class="pf-row2"><section class="pf-panel"><div class="pf-ph"><h3>Output per day</h3></div>'
+            + '<div class="pf-chart" role="img" aria-label="Team output per day">' + bars + '</div></section>'
             + '<section class="pf-panel"><div class="pf-ph"><h3>Ranking</h3><span class="pf-sub">by score, then output</span></div><ol class="pf-rank">'
             + rank.map(function (p, i) {
                 return '<li><span class="pf-pos' + (i < 3 ? ' top' : '') + '">' + (i + 1) + '</span>' + avatar(p.name, p.avatar).replace('class="pf-av"', 'class="pf-av sm"') + '<span class="pf-rn"><b>' + esc(p.name) + '</b><span class="pf-rbar"><i style="width:' + Math.round(100 * (+p.output || 0) / topOut) + '%"></i></span></span><span class="pf-rs t-' + tone(p.score) + '">' + (p.score === null ? '—' : p.score) + '</span></li>';
@@ -528,7 +524,7 @@
     }
     // hover / focus tooltip for the output chart
     var pfTip = null;
-    $(document).on('mouseenter focus', '.pf-col', function () {
+    $(document).on('mouseenter focus click', '.pf-col', function () {
         if (!pfTip) { pfTip = $('<div class="pf-tip" role="status"></div>').appendTo('body'); }
         var r = this.getBoundingClientRect();
         pfTip.text($(this).attr('data-tip')).show();
@@ -543,7 +539,7 @@
 
     // ------------------------------------------------------------ activity
     // Who: profile photo, or initials on a colour picked from the name. What: an icon for the kind of action.
-    var AV_TONES = ['#6d7cf0', '#2fae8a', '#e39a4a', '#b0466e', '#2a9bc4', '#8a6df0', '#c88a12', '#5b8c3a'];
+    var AV_TONES = ['#4A4945', '#8A6D3B', '#2F6B52', '#8C3B45', '#2C6184', '#6B5D4D', '#7A5A10', '#4C6B33'];
     function avatar(name, url) {
         var n = String(name || 'System'), h = 0;
         for (var i = 0; i < n.length; i++) { h = (h * 31 + n.charCodeAt(i)) >>> 0; }

@@ -7,7 +7,7 @@
  * masked before they leave this file.
  */
 require_once __DIR__ . '/sl_view.php';
-require_once __DIR__ . '/dev_infra.php'; // infra package: overrides (cdp_devOverride), extra alert metrics, alert e-mails
+require_once __DIR__ . '/dev_infra.php'; // infra package: overrides (cdp_devOverride), extra alert metrics, alert emails
 
 /** Mask a secret: first 2 and last 2 characters only. */
 function sl_devMask($v): string
@@ -359,7 +359,7 @@ function sl_devHeaders(): array
             'loader.php sends a conservative policy; if it is missing, another script or the web server removed it.'],
         ['Referrer-Policy', 'Keeps full page addresses (which can hold tracking numbers) from leaking to other websites.', false,
             'loader.php sends strict-origin-when-cross-origin.'],
-        ['Permissions-Policy', 'Keeps the camera, microphone (voice chat with the AI, voice notes) and location to this site; other sites framed in a page get none of them.', false,
+        ['Permissions-Policy', 'Keeps the camera, microphone (voice chat with Mr. GEE, voice notes) and location to this site; other sites framed in a page get none of them.', false,
             'loader.php sends camera=(self), microphone=(self), geolocation=(self).'],
     ];
     $have = [];
@@ -391,7 +391,7 @@ function sl_devIntegrations(): array
     global $core;
     $list = [];
     $smtpHost = (string) ($core->smtp_host ?? '');
-    $list[] = ['key' => 'mail', 'name' => 'E-mail (' . (($core->mailer ?? '') ?: 'PHP mail') . ')', 'icon' => 'i-mail', 'group' => 'Messaging',
+    $list[] = ['key' => 'mail', 'name' => 'Email (' . (($core->mailer ?? '') ?: 'PHP mail') . ')', 'icon' => 'i-mail', 'group' => 'Messaging',
         'configured' => ($core->mailer ?? '') === 'SMTP' ? $smtpHost !== '' && !empty($core->smtp_user) : true,
         'detail' => ($core->mailer ?? '') === 'SMTP' ? $smtpHost . ':' . ($core->smtp_port ?? '') . ' · ' . sl_devMask($core->smtp_user ?? '') : 'Local mail()',
         'href' => sl_route('SettingsHub', ['tab' => 'mail']), 'usage' => "channel = 'email'"];
@@ -414,7 +414,7 @@ function sl_devIntegrations(): array
     $list[] = ['key' => 'mnotify_sms', 'name' => 'mNotify SMS', 'icon' => 'i-sms', 'group' => 'Messaging', 'configured' => $mnotify, 'detail' => $mnotifySet ?: 'helpers/mnotify_sms.php not installed', 'href' => sl_route('MessageTemplates'), 'usage' => "channel = 'sms'"];
     $waUrl = (string) ($core->api_ws_url ?? '');
     $list[] = ['key' => 'whatsapp', 'name' => 'WhatsApp API', 'icon' => 'i-whatsapp', 'group' => 'Messaging', 'configured' => $waUrl !== '' && !empty($core->api_ws_token), 'detail' => ($waUrl ?: 'no URL') . ' · token ' . sl_devMask($core->api_ws_token ?? '') . ' · ' . (!empty($core->active_whatsapp) ? 'switched on' : 'switched off'), 'href' => sl_route('MessageTemplates'), 'usage' => "channel = 'whatsapp'"];
-    $list[] = ['key' => 'otp', 'name' => 'Login OTP', 'icon' => 'i-key', 'group' => 'Security', 'configured' => !empty($core->active_otp), 'detail' => !empty($core->active_otp) ? 'Codes by e-mail / WhatsApp on staff sign-in' : 'Switched off in Settings', 'href' => sl_route('SettingsHub'), 'usage' => ''];
+    $list[] = ['key' => 'otp', 'name' => 'Login OTP', 'icon' => 'i-key', 'group' => 'Security', 'configured' => !empty($core->active_otp), 'detail' => !empty($core->active_otp) ? 'Codes by email / WhatsApp on staff sign-in' : 'Switched off in Settings', 'href' => sl_route('SettingsHub'), 'usage' => ''];
     if (is_file(CDP_ROOT . '/helpers/fs_gateways.php')) {
         require_once CDP_ROOT . '/helpers/fs_gateways.php';
         foreach ([['paystack', 'Paystack', 4], ['hubtel', 'Hubtel Pay', 6]] as $g) {
@@ -428,10 +428,10 @@ function sl_devIntegrations(): array
         if (function_exists('cdp_aiSetting')) {
             $prov = (string) cdp_aiSetting('provider', 'claude');
             $key = (string) cdp_aiSetting('key_' . $prov, '');
-            $list[] = ['key' => 'ai', 'name' => 'Mr. GEE (' . $prov . ')', 'icon' => 'i-ai', 'group' => 'AI', 'configured' => $key !== '' && (string) cdp_aiSetting('enabled', '0') === '1', 'detail' => 'model ' . cdp_aiSetting('model', '') . ' · key ' . sl_devMask($key) . ' · ' . ((string) cdp_aiSetting('enabled', '0') === '1' ? 'enabled' : 'disabled'), 'href' => sl_route('AiCenter'), 'usage' => ''];
+            $list[] = ['key' => 'ai', 'name' => 'Mr. GEE (' . $prov . ')', 'icon' => 'i-ai', 'group' => 'Mr. GEE', 'configured' => $key !== '' && (string) cdp_aiSetting('enabled', '0') === '1', 'detail' => 'model ' . cdp_aiSetting('model', '') . ' · key ' . sl_devMask($key) . ' · ' . ((string) cdp_aiSetting('enabled', '0') === '1' ? 'enabled' : 'disabled'), 'href' => sl_route('AiCenter'), 'usage' => ''];
         }
     }
-    $apiTokens = sl_tableExists('cdb_api_tokens') ? (int) sl_scalar('SELECT COUNT(*) FROM cdb_api_tokens WHERE revoked_at IS NULL AND expires_at > NOW()') : 0;
+    $apiTokens = sl_tableExists('cdb_api_tokens') ? (int) sl_scalar('SELECT COUNT(*) FROM cdb_api_tokens WHERE revoked_at IS NULL AND expires_at > ' . Conexion::appNow() . '') : 0;
     $list[] = ['key' => 'api', 'name' => 'Public API v1', 'icon' => 'i-link', 'group' => 'API', 'configured' => is_dir(CDP_ROOT . '/api/v1'), 'detail' => $apiTokens . ' active tokens · CORS ' . (defined('CDP_API_ALLOWED_ORIGINS') ? CDP_API_ALLOWED_ORIGINS : 'not set'), 'href' => sl_route('ApiAccess'), 'usage' => ''];
     $hooks = sl_tableExists('cdb_package_status_webhooks') ? (int) sl_scalar('SELECT COUNT(*) FROM cdb_package_status_webhooks WHERE created_at >= NOW() - INTERVAL 7 DAY') : 0;
     $list[] = ['key' => 'webhooks', 'name' => 'Inbound status webhooks', 'icon' => 'i-bolt', 'group' => 'API', 'configured' => sl_tableExists('cdb_package_status_webhooks'), 'detail' => $hooks . ' received in 7 days', 'href' => sl_route('ApiTraffic'), 'usage' => ''];
@@ -484,7 +484,7 @@ function sl_devServices(): array
         $smtpMs = sl_devPort((string) ($core->smtp_host ?? ''), (int) ($core->smtp_port ?? 587), 1.5);
         $mailOk = $smtpMs !== null;
     }
-    $s[] = ['key' => 'mail', 'name' => 'E-mail', 'icon' => 'i-mail', 'status' => ($core->mailer ?? '') === 'SMTP' ? ($mailOk ? 'ok' : 'warn') : 'ok', 'version' => (string) ($core->mailer ?? 'mail()'), 'detail' => ($core->mailer ?? '') === 'SMTP' ? ($core->smtp_host . ':' . $core->smtp_port . ($mailOk ? ' reachable' : ' not reachable from this server')) : 'PHP mail()', 'ms' => $smtpMs, 'href' => sl_route('SettingsHub')];
+    $s[] = ['key' => 'mail', 'name' => 'Email', 'icon' => 'i-mail', 'status' => ($core->mailer ?? '') === 'SMTP' ? ($mailOk ? 'ok' : 'warn') : 'ok', 'version' => (string) ($core->mailer ?? 'mail()'), 'detail' => ($core->mailer ?? '') === 'SMTP' ? ($core->smtp_host . ':' . $core->smtp_port . ($mailOk ? ' reachable' : ' not reachable from this server')) : 'PHP mail()', 'ms' => $smtpMs, 'href' => sl_route('SettingsHub')];
     foreach (sl_devIntegrations() as $i) {
         if (in_array($i['key'], ['hubtel_sms', 'mnotify_sms', 'whatsapp'], true)) {
             $bad = (int) ($i['failed7'] ?? 0);

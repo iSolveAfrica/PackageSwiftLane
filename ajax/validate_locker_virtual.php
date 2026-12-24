@@ -26,6 +26,16 @@
 require_once("../loader.php");
 require_once(__DIR__ . "/../helpers/unique_ids.php");
 
+// Open on purpose (the sign-up form asks), so limited by address: 60 checks in 15 minutes. Over the limit it says
+// "free"; saving claims the next free locker number anyway (cdp_claimLockerDigits).
+if (empty($_SESSION['userid'])) {
+    if (sc_limitReached('locker_ip', sc_limitIp(), 60, 900)) {
+        echo json_encode(false);
+        exit;
+    }
+    sc_limitHit('locker_ip', sc_limitIp());
+}
+
 // Answers "is this number already taken?" for the add forms. Delegates to the
 // same existence check the save handlers use (real table + reservations), so
 // the form and the server can never disagree.

@@ -15,7 +15,7 @@ $lanePeak = max(1, ...array_map(fn($l) => $l[1], $d['lanes'] ?: [['', 1]]));
 <header class="dc-head">
   <div class="dc-title">
     <span class="dc-logo" aria-hidden="true"><i class="ic i-globe"></i></span>
-    <div><p class="dc-eyebrow">Control tower</p><h1>Data Center</h1><p class="dc-sub">Shipments, quotes, AI and revenue across air, sea and road — live from your records</p></div>
+    <div><p class="dc-eyebrow">Control tower</p><h1>Data Center</h1></div>
   </div>
   <div class="dc-tools">
     <nav class="dc-periods" aria-label="Period">
@@ -28,7 +28,7 @@ $lanePeak = max(1, ...array_map(fn($l) => $l[1], $d['lanes'] ?: [['', 1]]));
 <section class="dc-kpis" aria-label="Key figures" style="--n:<?= count($d['kpis']) ?>">
   <?php foreach ($d['kpis'] as $k): $col = $tones[$k['tone']] ?? 'var(--ch-2)'; $tag = $k['href'] ? 'a' : 'div'; ?>
     <<?= $tag ?> class="dc-k" style="--tone:<?= $col ?>"<?= $k['href'] ? ' href="' . h($k['href']) . '"' : '' ?>>
-      <span class="dc-k-top"><span class="dc-k-ic"><i class="ic ic-sm i-<?= h($k['icon']) ?>" aria-hidden="true"></i></span><span class="dc-k-l"><?= h($k['l']) ?></span></span>
+      <span class="dc-k-top"><span class="dc-k-ic"><i class="ic ic-sm i-<?= h($k['icon']) ?>" aria-hidden="true"></i></span><span class="dc-k-l"><?= h(str_replace('Chats', 'Chats', $k['l'])) ?></span></span>
       <span class="dc-k-row">
         <b class="dc-k-v"><?= h($k['v']) ?></b>
         <?php if ($k['delta'] !== null): $good = $k['up'] ? $k['delta'] >= 0 : $k['delta'] <= 0; ?>
@@ -43,8 +43,7 @@ $lanePeak = max(1, ...array_map(fn($l) => $l[1], $d['lanes'] ?: [['', 1]]));
 
 <div class="dc-grid2">
   <section class="dc-card" aria-labelledby="dc-qb">
-    <div class="dc-ch"><div><h2 id="dc-qb">Quote vs booking trend</h2><p>Last six months · <?= sl_num($d['totals']['q']) ?> quotes and <?= sl_num($d['totals']['b']) ?> bookings in the selected period</p></div>
-      <div class="dc-legend"><span><i style="background:var(--ch-4)"></i>Quotes</span><span><i style="background:var(--ch-2)"></i>Bookings</span></div></div>
+    <div class="dc-ch"><div><h2 id="dc-qb">Quote vs booking trend</h2><p>Last six months · <?= sl_num($d['totals']['q']) ?> quotes and <?= sl_num($d['totals']['b']) ?> bookings in the selected period</p></div></div>
     <?= dc_svgLines($d['months'], [['Quotes', $d['mQuotes'], 'var(--ch-4)'], ['Bookings', $d['mBook'], 'var(--ch-2)']], 'Quotes and bookings by month') ?>
     <?php $q6 = array_sum($d['mQuotes']); $b6 = array_sum($d['mBook']); $best = $b6 > 0 ? $d['months'][array_search(max($d['mBook']), $d['mBook'])] : '—'; ?>
     <div class="dc-mix">
@@ -54,8 +53,7 @@ $lanePeak = max(1, ...array_map(fn($l) => $l[1], $d['lanes'] ?: [['', 1]]));
     </div>
   </section>
   <section class="dc-card" aria-labelledby="dc-mode">
-    <div class="dc-ch"><div><h2 id="dc-mode">Shipment volume by mode</h2><p>Shipments booked each month</p></div>
-      <div class="dc-legend"><span><i style="background:<?= $cSea ?>"></i>Sea</span><span><i style="background:<?= $cAir ?>"></i>Air</span><span><i style="background:<?= $cRoad ?>"></i>Road</span></div></div>
+    <div class="dc-ch"><div><h2 id="dc-mode">Shipment volume by mode</h2><p>Shipments booked each month</p></div></div>
     <?= dc_svgBars($d['months'], [['Sea', $d['mSea'], $cSea], ['Air', $d['mAir'], $cAir], ['Road', $d['mRoad'], $cRoad]], 'Shipments by mode and month') ?>
     <div class="dc-mix" role="img" aria-label="Active now: <?= h(implode(', ', array_map(fn($k, $v) => "$k $v", array_keys($d['mix']), $d['mix']))) ?>">
       <?php foreach ($d['mix'] as $m => $v): $c = ['Sea' => $cSea, 'Air' => $cAir, 'Road' => $cRoad][$m]; ?>
@@ -67,25 +65,21 @@ $lanePeak = max(1, ...array_map(fn($l) => $l[1], $d['lanes'] ?: [['', 1]]));
 
 <div class="dc-grid3">
   <section class="dc-card" aria-labelledby="dc-pipe">
-    <div class="dc-ch"><div><h2 id="dc-pipe">Shipment pipeline</h2><p>Open shipments by stage, plus those delivered in the period</p></div></div>
-    <ol class="dc-pipe">
-      <?php $pc = ['var(--ch-3)', 'var(--ch-4)', 'var(--ch-2)', 'var(--ch-5)', 'var(--ch-1)']; $i = 0; foreach ($d['stages'] as [$lbl, $n]): ?>
-        <li><span class="dc-pipe-l"><i style="background:<?= $pc[$i] ?>"></i><?= h($lbl) ?></span><b><?= sl_num($n) ?></b><span class="dc-bar"><i style="width:<?= max($n ? 3 : 0, (int) round($n / $stTot * 100)) ?>%;background:<?= $pc[$i++] ?>"></i></span></li>
-      <?php endforeach; ?>
-    </ol>
+    <div class="dc-ch"><div><h2 id="dc-pipe">Shipment pipeline</h2></div></div>
+    <?php require_once CDP_ROOT . '/views/sl/phone/_charts.php'; ?><?= sl_phoneSquareBox(sl_phoneSquareRows(array_map(fn($s, $i) => [$s[0], $s[1], '', $i === count($d['stages']) - 1 ? 3 : 2], $d['stages'], array_keys($d['stages'])))) ?>
     <?php if ($d['lanes']): ?>
       <h3 class="dc-h3">Busiest destinations</h3>
-      <ul class="dc-lanes"><?php foreach ($d['lanes'] as [$city, $n]): ?><li><span><i class="ic ic-sm i-pin" aria-hidden="true"></i><?= h($city) ?></span><span class="dc-bar sm"><i style="width:<?= (int) round($n / $lanePeak * 100) ?>%"></i></span><b><?= sl_num($n) ?></b></li><?php endforeach; ?></ul>
+      <?= sl_phoneSquareBox(sl_phoneSquareRows(array_map(fn($l) => [$l[0], $l[1], '', 1], $d['lanes']))) ?>
     <?php endif; ?>
   </section>
   <section class="dc-card" aria-labelledby="dc-ai">
-    <div class="dc-ch"><div><h2 id="dc-ai">AI &amp; customer care</h2><p>Conversations in the period</p></div><a class="dc-link" href="<?= h(sl_route('AiCenter')) ?>">AI centre<i class="ic ic-sm i-right" aria-hidden="true"></i></a></div>
+    <div class="dc-ch"><div><h2 id="dc-ai">Mr. GEE and customer care</h2><p>Conversations in the period</p></div><a class="dc-link" href="<?= h(sl_route('AiCenter')) ?>">Mr. GEE centre<i class="ic ic-sm i-right" aria-hidden="true"></i></a></div>
     <div class="dc-ai">
       <div class="dc-ai-hero"><img src="<?= h(cdp_asset('assets/swiftlane/king-headset.png')) ?>" alt="" width="44" height="44"><div><b><?= sl_num($care['gee']) ?></b><span>Mr. GEE chats with customers</span></div></div>
       <dl class="dc-stats">
-        <div><dt>Staff AI sessions</dt><dd><?= sl_num($care['staff']) ?></dd></div>
-        <div><dt>Care chats AI answered</dt><dd><?= sl_num($care['carebot']) ?></dd></div>
-        <div><dt>AI messages</dt><dd><?= sl_num($care['aiMsgs']) ?></dd></div>
+        <div><dt>Staff chats with Mr. GEE</dt><dd><?= sl_num($care['staff']) ?></dd></div>
+        <div><dt>Customer chats Mr. GEE answered</dt><dd><?= sl_num($care['carebot']) ?></dd></div>
+        <div><dt>Messages with Mr. GEE</dt><dd><?= sl_num($care['aiMsgs']) ?></dd></div>
         <div><dt>New care conversations</dt><dd><?= sl_num($care['new']) ?></dd></div>
         <div><dt>Handed to a person</dt><dd><?= sl_num($care['handover']) ?></dd></div>
         <div><dt>Resolved</dt><dd><?= sl_num($care['resolved']) ?></dd></div>

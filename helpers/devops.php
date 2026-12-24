@@ -607,11 +607,11 @@ if (!function_exists('cdp_devQ')) {
         $runs = cdp_devTableExists('cdb_cs_ai_runs') ? cdp_devOne("SELECT COUNT(*) AS n, SUM(outcome LIKE 'error%') AS e, AVG(latency_ms) AS l FROM cdb_cs_ai_runs WHERE created_at >= NOW() - INTERVAL 1 DAY") : null;
         $rn = $runs ? (int) $runs->n : 0;
         $re = $runs ? (int) $runs->e : 0;
-        $add('ai', 'AI provider (Mr. GEE)', $aiProv ?: 'Not set up', 'external', !$aiOn ? 'not_configured' : ($rn >= 5 && $re / $rn > 0.2 ? 'degraded' : 'operational'), [
+        $add('ai', 'Mr. GEE', $aiProv ?: 'Not set up', 'external', !$aiOn ? 'not_configured' : ($rn >= 5 && $re / $rn > 0.2 ? 'degraded' : 'operational'), [
             'latency_ms' => $runs && $runs->l !== null ? round((float) $runs->l) : null, 'error_rate' => $rn ? round($re / $rn * 100, 2) : 0,
             'throughput' => $rn . ' calls today', 'detail' => $aiOn ? $re . ' errors in 24 h' : 'Set the key in Tools › Mr. GEE']);
         // Messaging channels
-        foreach (['email' => ['E-mail (SMTP)', 'PHPMailer'], 'sms' => ['SMS', 'Hubtel / mNotify / Twilio'], 'whatsapp' => ['WhatsApp', 'WhatsApp API']] as $k => $label) {
+        foreach (['email' => ['Email (SMTP)', 'PHPMailer'], 'sms' => ['SMS', 'Hubtel / mNotify / Twilio'], 'whatsapp' => ['WhatsApp', 'WhatsApp API']] as $k => $label) {
             $c = $ch[$k] ?? null;
             $n = $c ? $c['sent'] + $c['failed'] : 0;
             $st = !$c ? 'idle' : ($n >= 5 && $c['failed'] / $n > 0.2 ? 'degraded' : ($n && $c['failed'] === $n ? 'down' : 'operational'));
@@ -954,7 +954,7 @@ if (!function_exists('cdp_devQ')) {
             foreach (cdp_devQ("SELECT id, created_at, channel, source_label, subject, recipient_name, recipient_to, status, status_detail, sent_by_name
                     FROM cdb_message_log WHERE $w ORDER BY id DESC LIMIT $limit", $b) as $r) {
                 $lvl = $r->status === 'sent' ? 'INFO' : ($r->status === 'skipped' ? 'WARN' : 'ERROR');
-                $out[] = ['id' => 'm' . $r->id, 'ts' => $r->created_at, 'source' => 'messages', 'service' => strtoupper((string) $r->channel) === 'EMAIL' ? 'E-mail' : ucfirst((string) $r->channel), 'level' => $lvl,
+                $out[] = ['id' => 'm' . $r->id, 'ts' => $r->created_at, 'source' => 'messages', 'service' => strtoupper((string) $r->channel) === 'EMAIL' ? 'Email' : ucfirst((string) $r->channel), 'level' => $lvl,
                     'message' => ucfirst((string) $r->status) . ': ' . ($r->subject ?: $r->source_label) . ' → ' . ($r->recipient_name ?: $r->recipient_to),
                     'detail' => ['channel' => $r->channel, 'to' => $r->recipient_to, 'status' => $r->status, 'status_detail' => $r->status_detail, 'source' => $r->source_label, 'sent_by' => $r->sent_by_name]];
             }
@@ -969,7 +969,7 @@ if (!function_exists('cdp_devQ')) {
             foreach (cdp_devQ("SELECT id, created_at, kind, provider, model, outcome, detail, latency_ms, tokens_in, tokens_out, ticket_id, conversation_id
                     FROM cdb_cs_ai_runs WHERE $w ORDER BY id DESC LIMIT $limit", $b) as $r) {
                 $lvl = strpos((string) $r->outcome, 'error') === 0 ? 'ERROR' : ($r->outcome === 'discarded' ? 'WARN' : 'INFO');
-                $out[] = ['id' => 'k' . $r->id, 'ts' => $r->created_at, 'source' => 'ai', 'service' => 'Mr. GEE AI', 'level' => $lvl,
+                $out[] = ['id' => 'k' . $r->id, 'ts' => $r->created_at, 'source' => 'ai', 'service' => 'Mr. GEE', 'level' => $lvl,
                     'message' => ucfirst((string) $r->kind) . ' ' . $r->outcome . ($r->latency_ms ? ' in ' . $r->latency_ms . ' ms' : ''),
                     'detail' => ['provider' => $r->provider, 'model' => $r->model, 'outcome' => $r->outcome, 'detail' => $r->detail, 'latency_ms' => $r->latency_ms,
                         'tokens' => (int) $r->tokens_in + (int) $r->tokens_out, 'ticket_id' => $r->ticket_id, 'conversation_id' => $r->conversation_id]];
@@ -1512,7 +1512,7 @@ if (!function_exists('cdp_devUsers')) {
         $bundle = cdp_devDiagBundle($scope, $window, $paths);
         $rules = cdp_devDiagRules($bundle);
         $question = trim(mb_substr((string) $question, 0, 2000));
-        $ai = ['ok' => false, 'error' => 'AI provider not set up (Tools › Mr. GEE). The report holds the automatic findings and the evidence only.'];
+        $ai = ['ok' => false, 'error' => 'Mr. GEE is not set up (Tools › Mr. GEE). The report holds the automatic findings and the evidence only.'];
         $provider = $model = null;
         if (!function_exists('cdp_aiComplete')) {
             @include_once __DIR__ . '/ai_assistant.php';
@@ -1520,7 +1520,7 @@ if (!function_exists('cdp_devUsers')) {
         }
         if (function_exists('cdp_aiConfigured') && cdp_aiConfigured() && function_exists('cdp_aiComplete')) {
             $sys = "You are a senior PHP/MySQL site-reliability engineer reviewing a Swift Lane installation (a PHP shipping and courier management web app with a "
-                . "REST API, a customer-service helpdesk with an AI agent, cron workers, and e-mail/SMS/WhatsApp messaging). You receive a JSON evidence bundle: "
+                . "REST API, a customer-service helpdesk with an AI agent, cron workers, and email/SMS/WhatsApp messaging). You receive a JSON evidence bundle: "
                 . "health checks, alerts, grouped errors, failed actions and messages, deployments, user activity and code excerpts (line numbers on the left, '>|' marks the reported line). "
                 . "Write a precise diagnostic report in GitHub Markdown with these sections: '## Summary' (3-5 sentences: overall state and the most important problem), "
                 . "'## Findings' (a numbered list ordered by impact; for each: what is wrong, the evidence quoted from the bundle, likely root cause, and how sure you are), "
@@ -1542,14 +1542,14 @@ if (!function_exists('cdp_devUsers')) {
             . "- Generated: " . cdp_devNow() . " by " . $who . "\n- Evidence window: since " . $bundle['window_from'] . "\n- Scope: " . implode(', ', $scope)
             . "\n- Analysis: " . ($ai['ok'] ? ($provider . ' · ' . $model) : 'automatic findings only') . " · " . round($ms / 1000, 1) . " s\n\n";
         if (!$ai['ok']) {
-            $md .= "> AI analysis unavailable: " . $ai['error'] . "\n\n";
+            $md .= "> Mr. GEE has no analysis: " . $ai['error'] . "\n\n";
         }
         $md .= "## Automatic findings\n\n" . ($rules ? implode("\n", array_map(function ($x, $i) { return ($i + 1) . '. **' . strtoupper($x['sev']) . '** ' . $x['text']; }, $rules, array_keys($rules))) : 'Nothing out of limits in the collected evidence.') . "\n\n";
         if ($ai['ok']) {
             $md .= "---\n\n" . $ai['text'] . "\n";
         }
         $md .= "\n---\n\n## Evidence collected\n\n";
-        foreach (['services' => 'Services checked', 'alerts' => 'Alerts', 'php_errors' => 'PHP error groups', 'failed_actions' => 'Failed action groups', 'failed_messages' => 'Failed message groups', 'ai_errors' => 'AI error groups', 'code' => 'Code excerpts'] as $k => $l) {
+        foreach (['services' => 'Services checked', 'alerts' => 'Alerts', 'php_errors' => 'PHP error groups', 'failed_actions' => 'Failed action groups', 'failed_messages' => 'Failed message groups', 'ai_errors' => 'Mr. GEE error groups', 'code' => 'Code excerpts'] as $k => $l) {
             if (isset($bundle[$k])) {
                 $md .= "- " . $l . ": " . count($bundle[$k]) . "\n";
             }

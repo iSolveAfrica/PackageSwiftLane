@@ -11,12 +11,7 @@ require_once __DIR__ . '/_g.php';
 $view = (string) ($d['view'] ?? 'dashboard');
 $sections = array_column((array) ($d['sections'] ?? []), 'label', 'key');
 $badges = (array) ($d['badges'] ?? []);
-$spark = function (array $bars): string {
-    if (!$bars) return '';
-    $h = '<div class="mx-sp" aria-hidden="true">';
-    foreach ($bars as $b) $h .= '<i class="' . h($b['c']) . '" style="' . h($b['h']) . '"></i>';
-    return $h . '</div>';
-};
+$spark = fn(array $bars): string => sl_spSquares(array_column($bars, 'h'));
 $kpi = function (string $icon, string $label, string $value, string $note, string $tone = '', array $sp = [], string $href = '') use ($spark): string {
     $tag = $href !== '' ? 'a' : 'div';
     return '<' . $tag . ' class="mx-kt"' . ($href !== '' ? ' href="' . h($href) . '"' : '') . '><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-' . h($icon) . '" aria-hidden="true"></i></span><small>' . h($label) . '</small></div><b>' . h($value) . '</b><em class="' . h($tone) . '">' . h($note) . '</em>' . $spark($sp) . '</' . $tag . '>';
@@ -48,7 +43,7 @@ $slPhone['scripts'][] = 'dataJs/sl/phone_hrm.js';
 <?php if (empty($d['ready'])): ?>
 <?= sl_gTop('HR & Payroll', '', 'menu.php', $moreRows) ?>
 <main class="mx-body">
-<div class="mx-ban bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The HR &amp; Payroll tables could not be created. Run migrations/2026_11_30_hrm_payroll.sql (the database user needs the CREATE privilege).</span></div>
+<div class="mx-ban bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h(sl_notSetUp()) ?></span></div>
 </main>
 <?php return; endif; ?>
 <?php /* ================================================================ M-Payroll */ if ($view === 'payroll'):
@@ -90,12 +85,7 @@ $slPhone['scripts'][] = 'dataJs/sl/phone_hrm.js';
 <div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Reversed<?= $run->reversal_reason ? ': ' . h($run->reversal_reason) : '' ?>.</span></div>
 <?php endif; ?>
 <?= sl_mxSec('Where the money goes · ' . sl_phGhs($p['totalCost'], true) . ' total cost') ?>
-<section class="mx-card mx-mts">
-<?= $trk('Net pay', sl_phGhs($p['net']), $pctOf($p['net']), 'ok') ?>
-<?= $trk('Tax (PAYE)', sl_phGhs($p['paye']), $pctOf($p['paye']), 'or') ?>
-<?= $trk('Employee SSNIT & other deductions', sl_phGhs($p['empSsnit'] + $p['otherDed']), $pctOf($p['empSsnit'] + $p['otherDed'])) ?>
-<?= $trk('Employer contributions', sl_phGhs($p['employer']), $pctOf($p['employer'])) ?>
-</section>
+<section class="mx-card mx-sqc"><?= sl_phoneSquareRows([['Net pay', (float) $p['net'], '', 3, sl_phGhs($p['net'])], ['Tax (PAYE)', (float) $p['paye'], '', 1, sl_phGhs($p['paye'])], ['Employee SSNIT & other deductions', $p['empSsnit'] + $p['otherDed'], '', 1, sl_phGhs($p['empSsnit'] + $p['otherDed'])], ['Employer contributions', (float) $p['employer'], '', 2, sl_phGhs($p['employer'])]], (float) $p['totalCost']) ?></section>
 <?= sl_mxSec('SSNIT contributions') ?>
 <section class="mx-card mx-kv">
 <div><span><i class="ic ic-sm i-user" aria-hidden="true"></i>Employee SSNIT</span><b><?= h(sl_phGhs($p['empSsnit'])) ?></b></div>
@@ -150,7 +140,7 @@ $slPhone['scripts'][] = 'dataJs/sl/phone_hrm.js';
 <?php elseif ($p['canLock']): ?>
 <button type="button" class="mx-btn" data-hr-post="run_lock" data-p-id="<?= (int) $run->id ?>" data-hr-confirm="Lock <?= h($run->ref) ?>? Payslips become final and loan repayments are posted."><i class="ic ic-sm i-lock" aria-hidden="true"></i>Lock run</button>
 <?php elseif ($status === 'locked' && hr_can('payroll_lock')): ?>
-<button type="button" class="mx-btn" data-hr-post="email_payslips" data-p-id="<?= (int) $run->id ?>" data-hr-confirm="E-mail every payslip of <?= h($run->ref) ?> as a protected PDF?"><i class="ic ic-sm i-mail" aria-hidden="true"></i>E-mail payslips</button>
+<button type="button" class="mx-btn" data-hr-post="email_payslips" data-p-id="<?= (int) $run->id ?>" data-hr-confirm="Email every payslip of <?= h($run->ref) ?> as a protected PDF?"><i class="ic ic-sm i-mail" aria-hidden="true"></i>Email payslips</button>
 <?php endif; ?>
 <?php if (isset($_GET['run'])): ?><a class="mx-btn sec" href="hrm.php?view=payroll">Latest payroll run</a><?php endif; ?>
 </div>
@@ -309,11 +299,7 @@ if ($types && $isEmp): sl_phoneSheet('leave-me', 'Apply for leave', $leaveForm('
 </section>
 <?= sl_mxSec('Headcount by department') ?>
 <?php if ($H['depts']): ?>
-<section class="mx-card mx-mts">
-<?php foreach (array_slice($H['depts'], 0, 8) as $i => $dp): ?>
-<?= $trk($dp['label'], (string) $dp['n'], (int) round($dp['n'] / $H['maxDept'] * 100), $i === 0 ? 'or' : '') ?>
-<?php endforeach; ?>
-</section>
+<section class="mx-card mx-sqc"><?= sl_phoneSquareRows(array_map(fn($dp) => [$dp['label'], (int) $dp['n']], array_slice($H['depts'], 0, 8)), max(20, (int) $H['maxDept'])) ?></section>
 <?php else: ?>
 <?= sl_mxEmpty('users', 'No employees yet', 'Employees are brought in from the staff accounts on the first HR visit.', $can('employees') ? 'Open Employees' : '', 'hrm.php?view=employees') ?>
 <?php endif; ?>

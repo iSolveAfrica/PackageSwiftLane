@@ -99,6 +99,7 @@ switch ($op) {
         break;
     case 'run_scheduled':
         $s = cdp_automationsScheduled();
+        if (!empty($s['busy'])) sl_json(['success' => true, 'message' => 'The checks are already running. Reload this page in a minute to see the result.']);
         sl_json(['success' => true, 'message' => 'Checks run: ' . $s['handled'] . ' record(s) handled by ' . $s['rules'] . ' live rule(s)', 'reload' => true]);
         break;
     case 'test':

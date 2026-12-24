@@ -5,6 +5,7 @@
  *   ATT_TEST_DB=acc_test ATT_TEST_USER=acct ATT_TEST_PASS=acct php tests/attendance_test.php
  *                                                          → also the database flow (throwaway database: tables are dropped)
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 define('CDP_ROOT', dirname(__DIR__));
 $pass = 0; $fail = 0;
 function ok($c, $n) { global $pass, $fail; if ($c) { $pass++; echo "  ok   $n\n"; } else { $fail++; echo "  FAIL $n\n"; } }

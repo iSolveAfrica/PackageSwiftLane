@@ -214,7 +214,7 @@
         V.events = V.events.concat(fresh);
         var hasFull = V.events.some(function (e) { return e.type === 2; });
         if (hasFull && V.events.length > 1) mount();
-        else q('[data-hm-player]').innerHTML = '<p class="mut">' + (r.live ? 'Waiting for the page picture… (it arrives within a few seconds)' : 'No recording for this page (it was closed before the first picture was sent, or it is the monitor itself).') + '</p>';
+        else q('[data-hm-player]').innerHTML = '<p class="mut">' + (r.live ? 'Waiting for the page picture… (it arrives within a few seconds)' : 'No recording for this page. Only a share of the visits is recorded, and a page closed at once or the monitor itself is not. Every click and tap is still listed.') + '</p>';
       } else if (fresh.length) {
         var rep = V.player.getReplayer && V.player.getReplayer();
         fresh.forEach(function (e) { try { rep ? rep.addEvent(e) : V.player.addEvent(e); } catch (er) {} });

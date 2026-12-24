@@ -13,7 +13,7 @@ if ($key !== '' && $key[0] === 'a' && $pid) {
     if (empty($d['missing'])) {
         include CDP_ROOT . '/views/sl/phone/_cparcel_air.php';
         $p += ['ready' => $ready && !$done, 'done' => $done, 'digits' => '', 'unpaid' => !empty($d['canPay']), 'total' => (string) $d['total'],
-            'lines' => array_merge(array_map(fn($c) => [$c['l'], sl_money($c['v'])], (array) ($d['ch']['charges'] ?? [])), (float) ($d['ch']['discount'] ?? 0) > 0 ? [['Discount', '−' . sl_money($d['ch']['discount'])]] : []),
+            'lines' => array_merge(array_map(fn($c) => [$c['l'], sl_moneyDue($c['v'])], (array) ($d['ch']['charges'] ?? [])), (float) ($d['ch']['discount'] ?? 0) > 0 ? [['Discount', '−' . sl_moneyDue($d['ch']['discount'])]] : []),
             'journey' => sl_route('ShipmentDetail', ['id' => $pid, 'journey' => 1]), 'payState' => (string) $d['pay'], 'print' => array_filter($acts, fn($a) => in_array($a[0], ['Label', 'Invoice'], true)), 'bill' => array_values(array_filter($acts, fn($a) => $a[0] === 'Bill changed'))[0][2] ?? ''];
     }
 } elseif ($key !== '' && $key[0] === 'p' && $pid && $user->cdp_hasPermission(['view_package_details', 'view_package_list'])) {
@@ -45,7 +45,7 @@ $pill = $p['done'] || $p['ready'] ? 'delivered' : (($p['stCls'] ?? '') === 'bad'
 $eta = $p['eta'] !== '' && $p['eta'] !== 'Not set' ? $p['eta'] : '';
 $head = $p['done'] ? 'With you' : ($p['ready'] ? 'Ready to collect' : ($eta !== '' ? 'Expected ' . $eta : sl_eSt($p['st'])));
 $live = sl_route('LiveTracking') . '?q=' . rawurlencode($p['trk']);
-$main = $p['ready'] ? ['Get my parcel', $p['getHref']] : ($p['payLink'] !== '' ? ['Pay ' . $p['total'], $p['payLink']] : ($p['done'] ? ['Full journey', $p['journey'], 'data-tb-pane'] : ['Track live', $live]));
+$main = $p['ready'] ? ['Get my parcel', $p['getHref']] : ($p['payLink'] !== '' ? ['Pay ' . (!empty($parcel['charge']) ? sl_moneyDue((float) $parcel['charge']) : $p['total']), $p['payLink']] : ($p['done'] ? ['Full journey', $p['journey'], 'data-tb-pane'] : ['Track live', $live]));
 $at = (int) $p['step'];
 if ($p['ready']) foreach ((array) $p['steps'] as $i => $l) if (stripos($l, 'ready') !== false) $at = max($at, $i); // the status can be ahead of the recorded step
 $todo = $p['done'] ? [] : array_slice((array) $p['steps'], $at + 1);
@@ -61,8 +61,8 @@ $tabs = ['way' => 'Journey', 'in' => 'Inside', 'doc' => 'Papers'];
 if (cdp_financeEnabled()) $tabs['pay'] = 'Payment';
 ?>
 <section class="pn scr" aria-label="Parcel" data-tb-part="detail">
-<div class="cu-hd"><button type="button" class="mx-ib tb-up" data-tb-list aria-label="Back to the list"><i class="ic i-left" aria-hidden="true"></i></button><?= sl_cuArt($title) ?><div style="flex:1;min-width:0"><h2><?= h($title) ?></h2><div class="cu-mu" style="margin-top:4px"><?php if ($title !== $p['trk']): ?><span class="mono"><?= h($p['trk']) ?></span> · <?php endif; ?><?= h($p['mode']) ?> · <?= h($p['weight']) ?></div></div><a class="tbtn cu-ls <?= $p['payLink'] !== '' && !$p['ready'] ? 'red' : 'pri' ?>" href="<?= h($main[1]) ?>" <?= $main[2] ?? '' ?>><?= h($main[0]) ?></a><span class="sl-pill <?= $pill ?> cu-pt"><?= h(sl_eSt($p['st'])) ?></span></div>
-<div class="cu-pt" style="padding:0 20px 16px"><a class="tbtn wide <?= $p['payLink'] !== '' && !$p['ready'] ? 'red' : 'pri' ?>" href="<?= h($main[1]) ?>" <?= $main[2] ?? '' ?>><?= h($main[0]) ?></a></div>
+<div class="cu-hd"><button type="button" class="mx-ib tb-up" data-tb-list aria-label="Back to the list"><i class="ic i-left" aria-hidden="true"></i></button><?= sl_cuArt($title) ?><div style="flex:1;min-width:0"><h2><?= h($title) ?></h2><div class="cu-mu" style="margin-top:4px"><?php if ($title !== $p['trk']): ?><span class="mono"><?= h($p['trk']) ?></span> · <?php endif; ?><?= h($p['mode']) ?> · <?= h($p['weight']) ?></div></div><a class="tbtn cu-ls <?= $p['payLink'] !== '' && !$p['ready'] ? 'gold' : 'pri' ?>" href="<?= h($main[1]) ?>" <?= $main[2] ?? '' ?>><?= h($main[0]) ?></a><span class="sl-pill <?= $pill ?> cu-pt"><?= h(sl_eSt($p['st'])) ?></span></div>
+<div class="cu-pt" style="padding:0 20px 16px"><a class="tbtn wide <?= $p['payLink'] !== '' && !$p['ready'] ? 'gold' : 'pri' ?>" href="<?= h($main[1]) ?>" <?= $main[2] ?? '' ?>><?= h($main[0]) ?></a></div>
 <?php $pn = ''; foreach ($p['kv'] as $kv) if ($kv[0] === 'Postal tracking') $pn = (string) $kv[1]; if (!in_array($pn, ['', '—'], true)): ?><div style="padding:0 20px 16px"><?= sl_postalRow($pn) ?></div><?php endif; ?>
 <?= sl_cuMap($p['mode'], $frac, ['wd' => [760, 212, [50, 180, 58, 180]], 'up' => [440, 230, [52, 70, 62, 70]], 'nw' => [225, 190, [40, 40, 48, 44]]], 'Route of ' . $title, 'cu-mp') ?>
 <div class="cu-sgp"><div class="cu-sg" data-tb-tabs role="group" aria-label="About this parcel"><?php foreach ($tabs as $k => $l): ?><button type="button" aria-controls="pc-<?= $k ?>" aria-pressed="<?= $k === 'way' ? 'true' : 'false' ?>"<?= $k === 'way' ? ' class="on"' : '' ?>><?= $l ?></button><?php endforeach; ?></div></div>
@@ -95,5 +95,5 @@ echo $row('link', 'Tracking page', 'For whoever collects', $p['publicUrl'], 'Ope
 <?php if (isset($tabs['pay'])): ?><div class="cu-bdy" id="pc-pay" hidden><div><?php foreach ($p['lines'] as $l) echo sl_cuLine($l[0], $l[1]); ?><?= sl_cuLine('Total', $p['total'], 't') ?></div>
 <div class="cu-side"><div class="note <?= $p['unpaid'] ? '' : (stripos($p['payState'], 'paid') === 0 ? 'ok' : 'info') ?>"><i class="ic i-receipt" aria-hidden="true"></i><span><?= h(sl_eSt($p['payState'])) ?></span></div>
 <?php $pay = array_filter($p['pay'], fn($x) => !in_array(trim((string) $x[1]), ['', '—'], true) && $x[0] !== 'Total'); if ($pay): ?><div class="cu-bx"><?php foreach ($pay as $x) echo sl_cuLine($x[0], (string) $x[1]); ?></div><?php endif; ?>
-<?php if ($p['payLink'] !== ''): ?><a class="tbtn red wide" href="<?= h($p['payLink']) ?>">Pay <?= h($p['total']) ?></a><?php endif; ?><?php if ($p['bill'] !== ''): ?><a class="tbtn wide" href="<?= h($p['bill']) ?>" data-tb-pane><i class="ic i-alert" aria-hidden="true"></i>Why the price changed</a><?php endif; ?><a class="tbtn wide" href="<?= h(sl_route('MyBills')) ?>">Open my bills</a></div></div><?php endif; ?>
+<?php if ($p['payLink'] !== ''): ?><a class="tbtn gold wide" href="<?= h($p['payLink']) ?>">Pay <?= h($p['total']) ?></a><?php endif; ?><?php if ($p['bill'] !== ''): ?><a class="tbtn wide" href="<?= h($p['bill']) ?>" data-tb-pane><i class="ic i-alert" aria-hidden="true"></i>Why the price changed</a><?php endif; ?><a class="tbtn wide" href="<?= h(sl_route('MyBills')) ?>">Open my bills</a></div></div><?php endif; ?>
 </section>

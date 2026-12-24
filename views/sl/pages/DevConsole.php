@@ -16,7 +16,7 @@
 $nav = [
     'Platform' => [
         ['overview', 'ph-gauge', 'Overview'],
-        ['management', 'ph-squares-four', 'Management Center'],
+        ['management', 'ph-squares-four', 'Manage'],
         ['server', 'ph-hard-drives', 'Server & Transactions'],
         ['services', 'ph-stack', 'Services & Connections'],
         ['metrics', 'ph-chart-line', 'Metrics & Traces'],
@@ -34,7 +34,7 @@ $nav = [
         ['issues', 'ph-wrench', 'Issues & Improvements'],
     ],
     'Operations' => [
-        ['ai', 'ph-robot', 'AI & Automations'],
+        ['ai', 'ph-robot', 'Mr. GEE & automations'],
         ['comms', 'ph-broadcast', 'Communications'],
         ['partners', 'ph-handshake', 'Partners & Integrations'],
     ],
@@ -146,6 +146,7 @@ foreach (($sl_dcPages ?? []) as [$group, $rows]) {
 <div class="ct" id="ct"></div>
 
 <script>window.SL=<?= json_encode($sl_dcLive, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;window.SL_AJAX=<?= json_encode($sl_dcAjax) ?>;window.SL_VIEWS=<?= json_encode($views) ?>;</script>
+<script src="<?= h(cdp_asset('dataJs/sl/protected_lock.js')) ?>"></script>
 <script src="<?= h(cdp_asset('assets/swiftlane/devconsole/console.js')) ?>"></script>
 </body>
 </html>

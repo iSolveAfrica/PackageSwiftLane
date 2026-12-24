@@ -173,6 +173,10 @@ function sl_passwordRotationGuard(): void
     if (empty($_SESSION['userid']) || basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'forgot-reset.php') {
         return;
     }
+    // An operator looking at someone else's account must not be asked to choose that person's password.
+    if (!empty($_SESSION['imp_original_userid'])) {
+        return;
+    }
     // Forced reset set by an administrator (Security Centre).
     if (sl_columnExists('cdb_users', 'force_password_reset')
         && (int) sl_scalar('SELECT force_password_reset FROM cdb_users WHERE id = :id', [':id' => (int) $_SESSION['userid']]) === 1) {
@@ -218,7 +222,19 @@ function sl_customerStatus(int $statusId, string $modStyle = ''): array
         14 => 'Pickup requested', 15 => 'Picked up', 16 => 'Not picked up', 17 => 'Quotation', 18 => 'Pending quote', 19 => 'Invoiced',
         21 => 'Cancelled', 23 => 'Pending payment', 25 => 'Not shipped', 28 => 'Held', 29 => 'On hold', 32 => 'Ready for pickup',
     ];
-    return ['label' => $labels[$statusId] ?? ($modStyle !== '' ? str_replace('_', ' ', $modStyle) : 'Unknown'), 'cls' => sl_statusClass($statusId)];
+    return ['label' => $labels[$statusId] ?? ($modStyle !== '' ? str_replace('_', ' ', $modStyle) : 'Unknown'), 'cls' => ['sky' => 'transit', 'ok' => 'delivered', '' => 'pending', 'bad' => 'overdue', 'gr' => 'plain'][sl_customerTone($statusId)]];
+}
+
+/**
+ * Colour of a status for customers and riders, the same in every list: gr = waiting with us, sky = moving, ok = ready or done,
+ * '' (gold) = the customer must act, bad = a real problem.
+ */
+function sl_customerTone(int $id): string
+{
+    if (in_array($id, [3, 5, 7], true)) return 'sky';
+    if (in_array($id, [6, 8, 10, 15, 32], true)) return 'ok';
+    if (in_array($id, [11, 17, 18, 19, 23], true)) return '';
+    return in_array($id, [12, 16, 21, 25, 28, 29], true) ? 'bad' : 'gr';
 }
 
 /** 0-100 progress of a shipment on the customer journey (registered → delivered). */

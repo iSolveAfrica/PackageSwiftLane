@@ -67,7 +67,7 @@ function acc_previousYear(string $date): string
 }
 
 function acc_minor($value): int { return (int)round((float)$value*100); }
-function acc_money(int $minor): string { return 'GH₵ '.number_format($minor/100,2); }
+function acc_money(int $minor): string { require_once __DIR__.'/sl_money.php'; return sl_moneyFmt($minor/100,'GHS',2); }
 
 function acc_financials(SwiftAccounting $s, string $from, string $to, int $account=0): array
 {

@@ -87,7 +87,7 @@
     D.hidden = true;
     D.innerHTML = '<div class="fx-dr-bg" data-close></div>'
       + '<aside class="fx-dr-p" role="dialog" aria-modal="true" aria-labelledby="fx-dr-t">'
-      + '<header class="fx-dr-h"><span class="fx-ai-badge"><i class="ic i-spark" aria-hidden="true"></i></span>'
+      + '<header class="fx-dr-h"><span class="fx-ai-badge"><i class="ic i-ai" aria-hidden="true"></i></span>'
       + '<div class="fx-dr-ht"><small class="fx-dr-scope"></small><h2 id="fx-dr-t"></h2></div>'
       + '<button type="button" class="fx-dr-b" data-new title="Start this investigation again" aria-label="Start again"><i class="ic ic-sm i-refresh" aria-hidden="true"></i></button>'
       + '<button type="button" class="fx-dr-b" data-copy title="Copy the conversation" aria-label="Copy the conversation"><i class="ic ic-sm i-copy" aria-hidden="true"></i></button>'
@@ -95,7 +95,7 @@
       + '<button type="button" class="fx-dr-b" data-close title="Close (Esc)" aria-label="Close"><i class="ic ic-sm i-x" aria-hidden="true"></i></button></header>'
       + '<div class="fx-dr-body" aria-live="polite"></div>'
       + '<footer class="fx-dr-f"><div class="fx-dr-sug"></div>'
-      + '<form class="fx-dr-form"><textarea class="sl-in" rows="2" maxlength="600" placeholder="Ask a follow-up, or tell the AI what to dig into…" aria-label="Follow-up question"></textarea>'
+      + '<form class="fx-dr-form"><textarea class="sl-in" rows="2" maxlength="600" placeholder="Ask a follow-up, or tell Mr. GEE what to dig into…" aria-label="Follow-up question"></textarea>'
       + '<button type="submit" class="sl-btn"><i class="ic ic-sm i-send" aria-hidden="true"></i>Ask</button></form>'
       + '<p class="fx-dr-legal">Answers come only from the evidence in Swiftlane. Check the timeline before acting on them.</p></footer></aside>';
     document.body.appendChild(D);
@@ -158,7 +158,7 @@
       cur = { key: key, params: params, title: title, turns: [], firstQ: q || '' };
       $('.fx-dr-body', D).textContent = '';
     }
-    $('#fx-dr-t', D).textContent = title || 'AI investigation';
+    $('#fx-dr-t', D).textContent = title || 'Mr. GEE looks into it';
     var when = params.from ? params.from + (params.to && params.to !== params.from ? ' to ' + params.to : '') : (params.day || '');
     $('.fx-dr-scope', D).textContent = (SCOPE[params.scope] || 'Investigation') + (when ? ' · ' + when : '');
     suggestions(FOLLOW[params.scope] || FOLLOW.period);
@@ -189,11 +189,11 @@
         bub.textContent = '';
         if (!j || !j.ok) { bub.classList.add('err'); bub.textContent = (j && j.error) || 'Could not get an answer.'; return; }
         md(bub, j.text);
-        bub.appendChild(el('div', 'fx-ai-note', j.source === 'ai' ? 'AI' + (j.model ? ' · ' + j.model : '') + ' · answered from the evidence' : (j.note || 'Computed summary.')));
+        bub.appendChild(el('div', 'fx-ai-note', j.source === 'ai' ? 'Mr. GEE' + (j.model ? ' · ' + j.model : '') + ' · answered from the evidence' : (j.note || 'Computed summary.')));
         cur.turns.push({ q: q || 'Investigate and summarise this', a: String(j.text || '') });
         ans.scrollIntoView({ block: 'start' });
       })
-      .catch(function () { bub.textContent = 'Network error. Try again.'; })
+      .catch(function () { bub.textContent = SL.netError; })
       .then(function () { btn.disabled = false; $('textarea', D).focus(); });
   }
 

@@ -35,7 +35,7 @@ $stars = function ($n) { $n = (int) $n; return '<span class="sv-stars" aria-labe
 <div class="sl-head">
   <div>
     <h1 class="sl-title">Surveys</h1>
-    <p class="sl-lede">Ask customers how it went after a delivery or pickup: by WhatsApp, SMS, e-mail, and a friendly pop-up when they come back to the portal.</p>
+    <p class="sl-lede">Ask customers how it went after a delivery or pickup: by WhatsApp, SMS, email, and a friendly pop-up when they come back to the portal.</p>
   </div>
   <div class="row g8 wrap">
     <a class="sl-btn ghost" href="<?= h($d['automationsUrl'] ?? 'comms_automations.php') ?>"><i class="ic ic-sm i-bolt" aria-hidden="true"></i>Automations</a>
@@ -263,9 +263,9 @@ $stars = function ($n) { $n = (int) $n; return '<span class="sv-stars" aria-labe
 
       <section class="sl-card sv-set" aria-labelledby="sv-inv-h">
         <h2 class="sl-ct" id="sv-inv-h">Invitation message</h2>
-        <p class="mut sm">The WhatsApp, SMS and e-mail message that brings the survey link (<code>{survey_url}</code>). One text for every survey; each survey chooses its own channels.</p>
+        <p class="mut sm">The WhatsApp, SMS and email message that brings the survey link (<code>{survey_url}</code>). One text for every survey; each survey chooses its own channels.</p>
         <ul class="sv-inv">
-          <?php foreach (['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'E-mail'] as $ck => $cl): $on = !empty($d['inviteRules'][$ck]); ?>
+          <?php foreach (['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'Email'] as $ck => $cl): $on = !empty($d['inviteRules'][$ck]); ?>
           <li><i class="ic ic-sm <?= $chIcons[$ck] ?>" aria-hidden="true"></i><?= h($cl) ?> <span class="sl-badge <?= $on ? 'ok' : '' ?>"><?= $on ? 'Allowed' : 'Off on Automations' ?></span></li>
           <?php endforeach; ?>
         </ul>

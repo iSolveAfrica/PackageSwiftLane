@@ -15,7 +15,7 @@ $segs = ['all' => ['All', $d['n']], 'route' => ['Busy', $t['onroute']], 'avail' 
 $rows = [['icon' => 'route', 'label' => 'Live tracking', 'href' => sl_route('DeliveryTracking')]];
 if ($d['canDispatch']) $rows[] = ['icon' => 'wheel', 'label' => 'Dispatch board', 'href' => sl_route('RiderDispatch')];
 if ($d['canMoney']) $rows[] = ['icon' => 'sliders', 'label' => 'Rider fees', 'href' => sl_route('RiderSettings')];
-$acts = sl_deskMore($rows);
+$acts = ($d['canAdd'] ? sl_phoneIcon('plus', 'Add rider', sl_route('InviteStaff')) : '') . sl_deskMore($rows);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-centres.css')) ?>">
 <?= sl_phoneTop('Riders', $d['label'], ['back' => 'menu.php'], $acts) ?>
@@ -45,4 +45,4 @@ $acts = sl_deskMore($rows);
 <?= sl_mxEmpty('users', $d['q'] !== '' ? 'No rider matches “' . $d['q'] . '”' : 'No riders here', $d['filter'] !== 'all' ? 'Try another filter.' : 'Riders you add appear here.', $d['filter'] !== 'all' || $d['q'] !== '' ? 'Show all riders' : '', sl_url(['filter' => 'all', 'q' => null, 'page' => null])) ?>
 <?php endif; ?>
 </main>
-<?php if ($d['canAdd']): ?><a class="mx-fab" href="<?= h(sl_route('InviteStaff')) ?>" aria-label="Add rider"><i class="ic i-plus" aria-hidden="true"></i></a><?php endif; ?>
+

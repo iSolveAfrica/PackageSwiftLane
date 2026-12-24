@@ -21,6 +21,7 @@ if (!$id) {
     exit;
 }
 $d = sl_csTicketData($user, $core, $id);
+if (!$d['ticket']) http_response_code(404);
 // Phone: ?reply=1 is the full-screen reply with the SLA clock (views/sl/phone/TicketSla.php); computers reply on the ticket itself.
 require_once 'helpers/sl_phone.php';
 if (!empty($_GET['reply']) && $d['ticket'] && sl_isPhone()) {

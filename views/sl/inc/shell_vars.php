@@ -37,7 +37,7 @@ $slPic = function (int $px, bool $dot = true) use ($slAvatar, $slPicStyle, $slIn
 $slNav = sl_navResolve($slPage['id'] ?? '');
 $slUnread = 0;
 try {
-    $slUnread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0', [':u' => (int) $_SESSION['userid']]);
+    $slUnread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users JOIN cdb_notifications USING (notification_id) WHERE cdb_notifications_users.user_id = :u AND notification_read = 0', [':u' => (int) $_SESSION['userid']]);
 } catch (Throwable $e) {
 }
 $slRate = isset($core->exchange_rate) ? (float) $core->exchange_rate : 0;

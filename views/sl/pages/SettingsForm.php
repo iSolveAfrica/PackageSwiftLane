@@ -4,7 +4,7 @@ $form = $d['form'];
 $hasFile = in_array('file', array_column($form['fields'], 1), true);
 ?>
         <div class="sl-head">
-          <div><h1 class="sl-title"><?= h($form['title']) ?></h1><p class="sl-lede"><?= h($form['lede']) ?></p></div>
+          <div><h1 class="sl-title"><?= h($form['title']) ?></h1><p class="sl-lede say"><?= h($form['lede']) ?></p></div>
           <a class="sl-btn ghost" href="<?= h(sl_route('SettingsHub')) ?>"><i class="ic ic-sm i-left" aria-hidden="true"></i>Settings</a>
         </div>
         <?php if (count($d['siblings']) > 1): ?>

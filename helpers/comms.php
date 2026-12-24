@@ -58,7 +58,7 @@ if (!function_exists('cdp_commChannels')) {
 
     function cdp_commChannels()
     {
-        return ['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'E-mail'];
+        return ['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'Email'];
     }
 
     /**
@@ -74,8 +74,8 @@ if (!function_exists('cdp_commChannels')) {
                 'help' => 'A package has been ready for pickup for a number of days and nobody has collected it.'],
             'payment_reminder'  => ['label' => 'Payment reminder', 'group' => 'Reminders', 'urgent' => false,
                 'help' => 'A balance has been outstanding for a number of days.'],
-            'driver_arrival'    => ['label' => 'Driver arrival', 'group' => 'Delivery', 'urgent' => true,
-                'help' => 'The rider taps "Arriving" in the driver workspace.'],
+            'driver_arrival'    => ['label' => 'Rider arrival', 'group' => 'Delivery', 'urgent' => true,
+                'help' => 'The rider taps "Arriving" in the rider app.'],
             'survey'            => ['label' => 'Satisfaction survey', 'group' => 'Feedback', 'urgent' => false,
                 'help' => 'After a package is delivered or picked up (once per customer per day).'],
         ];
@@ -124,9 +124,9 @@ if (!function_exists('cdp_commChannels')) {
                 'text' => "Hello {first_name}, this is a friendly reminder that {currency} {balance} is outstanding on your account. Please pay to avoid delays in releasing your packages." . $foot,
                 'sms' => '{company}: {currency} {balance} is outstanding on your account. Please pay to avoid delays.'],
             'driver_arrival' => [
-                'subject' => 'Your driver is on the way',
-                'text' => "Hello {first_name}, {driver_name} is on the way with *{tracking}*. {eta}Driver: {driver_phone}" . $foot,
-                'sms' => '{company}: {driver_name} is on the way with {tracking}. {eta}Driver: {driver_phone}'],
+                'subject' => 'Your rider is on the way',
+                'text' => "Hello {first_name}, {driver_name} is on the way with *{tracking}*. {eta}Rider: {driver_phone}" . $foot,
+                'sms' => '{company}: {driver_name} is on the way with {tracking}. {eta}Rider: {driver_phone}'],
             'failed_delivery' => [
                 'subject' => 'We could not deliver {tracking}',
                 'text' => "Hello {first_name}, we could not deliver *{tracking}* today ({status}). Reply to this message or call us to arrange a new time." . $foot,
@@ -688,13 +688,13 @@ if (!function_exists('cdp_commTemplate')) {
         if ($channel === 'email' && $html !== '') {
             $clean = cdp_commSanitizeEmailHtml($html);
             if (trim(strip_tags($clean, '<img>')) === '') {
-                return ['ok' => false, 'error' => 'The e-mail is empty.'];
+                return ['ok' => false, 'error' => 'The email is empty.'];
             }
             $body = '<!--sl-html-->' . $clean;
             if (isset($d['design_json']) && (string) $d['design_json'] !== '') {
                 $j = json_decode((string) $d['design_json'], true);
                 if (!is_array($j) || !isset($j['blocks']) || !is_array($j['blocks'])) {
-                    return ['ok' => false, 'error' => 'The e-mail design could not be read.'];
+                    return ['ok' => false, 'error' => 'The email design could not be read.'];
                 }
                 $design = json_encode($j, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             }
@@ -710,11 +710,11 @@ if (!function_exists('cdp_commTemplate')) {
         $limits = ['sms' => 640, 'whatsapp' => 4096, 'email' => 1500000];
         if (mb_strlen($body) > $limits[$channel]) {
             return ['ok' => false, 'error' => $channel === 'sms' ? 'SMS templates are limited to 640 characters (4 parts).'
-                : ($channel === 'whatsapp' ? 'WhatsApp messages are limited to 4,096 characters.' : 'The e-mail is too large.')];
+                : ($channel === 'whatsapp' ? 'WhatsApp messages are limited to 4,096 characters.' : 'The email is too large.')];
         }
         $subject = mb_substr(trim(preg_replace('/\s+/', ' ', (string) ($d['subject'] ?? ''))), 0, 190);
         if ($channel === 'email' && $active && $subject === '') {
-            return ['ok' => false, 'error' => 'The e-mail needs a subject.'];
+            return ['ok' => false, 'error' => 'The email needs a subject.'];
         }
         $params = preg_replace('/[^a-z_,]/', '', strtolower((string) ($d['wa_template_params'] ?? '')));
         $r = cdp_opsX("INSERT INTO cdb_comm_templates (event_key, channel, language, subject, body, design_json, wa_template_name, wa_template_lang, wa_template_params, active, updated_by, updated_at)
@@ -859,7 +859,7 @@ if (!function_exists('cdp_commQuietUntil')) {
             }
             $to = $ch === 'email' ? trim((string) $u->email) : trim((string) $u->phone);
             if ($to === '' || ($ch === 'email' && !filter_var($to, FILTER_VALIDATE_EMAIL))) {
-                $out['skipped'][$ch] = 'No ' . ($ch === 'email' ? 'e-mail address' : 'phone number');
+                $out['skipped'][$ch] = 'No ' . ($ch === 'email' ? 'email address' : 'phone number');
                 continue;
             }
             $msg = cdp_commBuildMessage($event, $ch, $vars, $o, $lang);
@@ -903,7 +903,7 @@ if (!function_exists('cdp_commQuietUntil')) {
         $to = trim((string) $to);
         if ($ch === 'email') {
             if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
-                $out['skipped'][$ch] = 'Not a valid e-mail address';
+                $out['skipped'][$ch] = 'Not a valid email address';
                 return $out;
             }
         } else {
@@ -1021,9 +1021,9 @@ if (!function_exists('cdp_commQuietUntil')) {
             $prefs = (string) ($vars['prefs_url'] ?? '');
             if ($isHtml) {
                 $text .= '<p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#8A867E;text-align:center">'
-                    . ($prefs !== '' ? 'Unsubscribe or change what you receive: <a href="' . htmlspecialchars($prefs, ENT_QUOTES, 'UTF-8') . '">your preferences</a>' : 'Reply to this e-mail to unsubscribe.') . '</p>';
+                    . ($prefs !== '' ? 'Unsubscribe or change what you receive: <a href="' . htmlspecialchars($prefs, ENT_QUOTES, 'UTF-8') . '">your preferences</a>' : 'Reply to this email to unsubscribe.') . '</p>';
             } else {
-                $text .= $ch === 'email' ? "\n\n" . ($prefs !== '' ? 'Unsubscribe or change what you receive: ' . $prefs : 'Reply to this e-mail to unsubscribe.') : "\n\nReply STOP to opt out.";
+                $text .= $ch === 'email' ? "\n\n" . ($prefs !== '' ? 'Unsubscribe or change what you receive: ' . $prefs : 'Reply to this email to unsubscribe.') : "\n\nReply STOP to opt out.";
             }
         }
         $wa = null;
@@ -1166,11 +1166,11 @@ if (!function_exists('cdp_commSendNow')) {
         $settings = cdp_getSettingsCourier();
         $to = trim((string) $u->email);
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
-            return ['success' => false, 'message' => 'No valid e-mail address.', 'early' => true];
+            return ['success' => false, 'message' => 'No valid email address.', 'early' => true];
         }
         if (!filter_var(trim((string) ($settings->email_address ?? '')), FILTER_VALIDATE_EMAIL)) {
             // Same wording as the old screens, instead of PHPMailer's "Invalid address: (setFrom)".
-            return ['success' => false, 'message' => 'No sender e-mail address is configured (Settings > E-mail)'];
+            return ['success' => false, 'message' => 'No sender email address is configured (Settings > Email)'];
         }
         $isHtml = strpos((string) $text, '<!--sl-html-->') === 0;
         if ($isHtml) {
@@ -1559,7 +1559,7 @@ if (!function_exists('cdp_commResolveTrack')) {
     function cdp_commDriverVars($driverId, $etaMinutes = null)
     {
         $d = $driverId > 0 ? cdp_commUser((int) $driverId) : null;
-        return ['driver_name' => $d ? trim($d->fname . ' ' . $d->lname) : 'Our driver', 'driver_phone' => $d ? (string) $d->phone : '',
+        return ['driver_name' => $d ? trim($d->fname . ' ' . $d->lname) : 'Our rider', 'driver_phone' => $d ? (string) $d->phone : '',
             'eta' => $etaMinutes ? 'Expected in about ' . (int) $etaMinutes . ' minutes. ' : ''];
     }
 
@@ -2274,7 +2274,7 @@ if (!function_exists('cdp_commFindUserByPhone')) {
         require_once __DIR__ . '/ai_assistant.php';
         require_once __DIR__ . '/ai_assistant_llm.php';
         if (!function_exists('cdp_aiConfigured') || !cdp_aiConfigured()) {
-            cdp_commHandoff($t, 'AI provider not configured');
+            cdp_commHandoff($t, 'Mr. GEE is not set up');
             return;
         }
         $history = array_reverse(cdp_opsQ("SELECT direction, author_type, body FROM cdb_comm_messages WHERE thread_id = :t ORDER BY id DESC LIMIT 10", [':t' => (int) $t->id]));
@@ -2291,7 +2291,7 @@ if (!function_exists('cdp_commFindUserByPhone')) {
         $prompt = "FACTS:\n" . cdp_commBotContext($t) . "\n\nCONVERSATION:\n" . $conv . "\nWrite the next reply from Us.";
         $r = cdp_aiComplete($system, $prompt, null, null, null, 600);
         if (empty($r['ok']) || trim((string) $r['text']) === '') {
-            cdp_commHandoff($t, 'AI error: ' . cdp_opsClip($r['error'] ?? 'empty answer', 120));
+            cdp_commHandoff($t, 'Mr. GEE error: ' . cdp_opsClip($r['error'] ?? 'empty answer', 120));
             cdp_commReply($t, 'Thanks for your message - a member of our team will reply shortly.', 'system');
             return;
         }

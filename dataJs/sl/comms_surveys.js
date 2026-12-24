@@ -63,7 +63,7 @@
             dlg.hidden = false;
         }
         function close(force) {
-            if (!force && CAN && dirty() && !confirm('Close the survey without saving your changes?')) return false;
+            if (!force && CAN && dirty()) { SL.ask('Close the survey without saving your changes?', 'Close', function () { close(true); }); return false; }
             st = null; dlg.hidden = true; return true;
         }
 
@@ -100,7 +100,7 @@
                     return '<label class="sv-bch"><input type="checkbox" value="' + c + '"' + (st.channels.indexOf(c) >= 0 ? ' checked' : '') + ro + '><span><i class="ic ic-sm ' + (CHI[c] || '') + '" aria-hidden="true"></i>' + esc(CHS[c]) +
                         (c !== 'inapp' && INV[c] === false ? ' <em class="sv-boff">off on Automations</em>' : '') +
                         (c === 'inapp' && !cfg.popupOn ? ' <em class="sv-boff">pop-up switched off</em>' : '') + '</span></label>';
-                }).join('') + '</div><p class="mut sm">WhatsApp, SMS and e-mail send the invitation message with the survey link. The pop-up asks when the customer next opens the portal.' +
+                }).join('') + '</div><p class="mut sm">WhatsApp, SMS and email send the invitation message with the survey link. The pop-up asks when the customer next opens the portal.' +
                 (INV.whatsapp === false || INV.sms === false || INV.email === false ? ' A channel marked “off on Automations” sends nothing until it is switched on there: <a href="' + esc(cfg.automationsUrl || 'comms_automations.php') + '">Automations</a>.' : '') +
                 (!cfg.popupOn ? ' The pop-up is switched off for every survey under Pop-up &amp; invitation.' : '') + '</p></section>' +
                 '<section class="sv-bsec sv-bact"><button type="button" class="sl-toggle' + (st.active ? ' on' : '') + '" role="switch" aria-checked="' + (st.active ? 'true' : 'false') + '" data-b-active tabindex="0" aria-labelledby="sv-b-al"' + (CAN ? '' : ' data-static') + '></button><span id="sv-b-al">Send this survey</span></section>' +
@@ -115,7 +115,7 @@
         function kingBox() {
             if (!CAN) return '';
             if (!AI.ok) return '<div class="sv-king off"><span class="sv-kk" aria-hidden="true">&#10022;</span><span class="sm">' + esc(AI.message || (KING + ' is not set up yet.')) +
-                (AI.setup_url ? ' <a href="' + esc(AI.setup_url) + '">AI centre</a>' : '') + '</span></div>';
+                (AI.setup_url ? ' <a href="' + esc(AI.setup_url) + '">Mr. GEE centre</a>' : '') + '</span></div>';
             return '<div class="sv-king"><div class="sv-kh"><span class="sv-kk" aria-hidden="true">&#10022;</span><b class="fw5">Write questions with ' + esc(KING) + '</b></div>' +
                 '<div class="sv-kf"><label class="sl-field grow"><span class="sl-lab">What do you want to learn?</span><input class="sl-in" data-k-purpose maxlength="400" placeholder="e.g. how our riders and the pickup at the Accra office went"></label>' +
                 '<label class="sl-field"><span class="sl-lab">Questions</span><span class="sl-sel native"><select data-k-count aria-label="How many questions">' + [2, 3, 4, 5, 6].map(function (n) { return '<option' + (n === 3 ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>' +
@@ -267,7 +267,7 @@
             if (!isFinite(fd) || fd < 0 || fd > 365 || Math.floor(fd) !== fd) return ['Ask at most once every 0 to 365 whole days.', '[data-b="frequency_days"]'];
             var blk = (cfg.statuses || []).filter(function (s) { return s.blocked && st.statuses.indexOf(s.id) >= 0; })[0];
             if (blk) return ['“' + blk.label + '” never asks for a rating. Untick it.', '[data-b-stlist] input[value="' + blk.id + '"]'];
-            if (st.active && !st.channels.length) return ['Choose at least one way to ask: the pop-up, WhatsApp, SMS or e-mail.', '.sv-bchs input'];
+            if (st.active && !st.channels.length) return ['Choose at least one way to ask: the pop-up, WhatsApp, SMS or email.', '.sv-bchs input'];
             if ($('input[name="sv-bst"][value="pick"]', box).checked && !st.statuses.length) return ['Choose at least one status, or send after delivered or picked up.', '[data-b-stlist] input'];
             return null;
         }
@@ -283,7 +283,7 @@
                 flashLater(j.message || 'Survey saved', j.warning || '');
                 close(true);
                 location.href = location.pathname + '?tab=forms';
-            }).catch(function (e) { msg(e.message || 'Network error. Please try again.', true); })
+            }).catch(function (e) { msg(e.message || SL.netError, true); })
               .finally(function () { btn.disabled = false; btn.classList.remove('loading'); });
         }
 
@@ -292,7 +292,7 @@
             btn.disabled = true; btn.classList.add('loading'); out.innerHTML = '<p class="mut sm">' + esc(KING) + ' is writing…</p>';
             post({ action: 'ai', name: st.name || 'How did we do?', purpose: $('[data-k-purpose]', box).value, count: $('[data-k-count]', box).value }).then(function (j) {
                 if (!j || !j.success) {
-                    out.innerHTML = '<p class="sv-bmsg bad sm" role="alert">' + esc((j && j.message) || 'Nothing came back.') + (j && j.setup_url ? ' <a href="' + esc(j.setup_url) + '">AI centre</a>' : '') + '</p>';
+                    out.innerHTML = '<p class="sv-bmsg bad sm" role="alert">' + esc((j && j.message) || 'Nothing came back.') + (j && j.setup_url ? ' <a href="' + esc(j.setup_url) + '">Mr. GEE centre</a>' : '') + '</p>';
                     return;
                 }
                 var qs = j.questions || [];
@@ -313,7 +313,7 @@
                         out.innerHTML = '';
                     });
                 });
-            }).catch(function (e) { out.innerHTML = '<p class="sv-bmsg bad sm" role="alert">' + esc(e.message || 'Network error') + '</p>'; })
+            }).catch(function (e) { out.innerHTML = '<p class="sv-bmsg bad sm" role="alert">' + esc(e.message || SL.netError) + '</p>'; })
               .finally(function () { btn.disabled = false; btn.classList.remove('loading'); });
         }
 
@@ -336,13 +336,14 @@
         /* ================================================================ copy, delete, archive */
         root.addEventListener('click', function (e) {
             var b = e.target.closest('[data-sv-act]'); if (!b || b.disabled) return;
-            var cm = b.getAttribute('data-sv-confirm'); if (cm && !confirm(cm)) return;
-            b.disabled = true; b.classList.add('loading');
-            post({ action: b.getAttribute('data-sv-act'), id: b.getAttribute('data-sv-id') }).then(function (j) {
-                if (!j || !j.success) { toast((j && j.message) || 'Not done. Please try again.', true); b.disabled = false; b.classList.remove('loading'); return; }
-                flashLater(j.message || 'Done');
-                location.href = location.pathname + '?tab=forms';
-            }).catch(function (er) { toast(er.message || 'Network error', true); b.disabled = false; b.classList.remove('loading'); });
+            var cm = b.getAttribute('data-sv-confirm'); (cm ? SL.ask(cm, b.textContent.trim()) : Promise.resolve(true)).then(function (yes) { if (!yes) return;
+              b.disabled = true; b.classList.add('loading');
+              post({ action: b.getAttribute('data-sv-act'), id: b.getAttribute('data-sv-id') }).then(function (j) {
+                  if (!j || !j.success) { toast((j && j.message) || 'Not done. Please try again.', true); b.disabled = false; b.classList.remove('loading'); return; }
+                  flashLater(j.message || 'Done');
+                  location.href = location.pathname + '?tab=forms';
+              }).catch(function (er) { toast(er.message || SL.netError, true); b.disabled = false; b.classList.remove('loading'); });
+            });
         });
 
         /* ================================================================ one survey's answers */
@@ -362,7 +363,7 @@
                             : a.type === 'nps' ? esc(a.values[0]) + ' / 10' : a.values.map(function (x) { return esc(x); }).join('<br>');
                         return '<dt>' + esc(a.label) + '</dt><dd>' + v + '</dd>';
                     }).join('') + '</dl>';
-            }).catch(function (er) { body.innerHTML = '<p class="sv-bmsg bad">' + esc(er.message || 'Network error') + '</p>'; });
+            }).catch(function (er) { body.innerHTML = '<p class="sv-bmsg bad">' + esc(er.message || SL.netError) + '</p>'; });
         });
 
         /* ================================================================ invitation message */
@@ -390,7 +391,7 @@
                                 enabled: v.enabled === null || v.enabled === undefined ? '' : (v.enabled ? 1 : 0) };
                             if (v.channel === 'email') {
                                 data.html = v.html || ''; data.design_json = v.design_json || (v.design ? JSON.stringify(v.design) : '');
-                                if (v.untouched && !data.html) return { success: false, message: 'Open the e-mail tab and change something before saving it.' };
+                                if (v.untouched && !data.html) return { success: false, message: 'Open the email tab and change something before saving it.' };
                             } else data.body = v.body || '';
                             return tpl(data);
                         } : null,
@@ -400,7 +401,7 @@
                         } : null
                     });
                     if (!CAN) ed.status('You can read this message; an administrator changes it.');
-                }).catch(function (e) { toast(e.message || 'Network error', true); });
+                }).catch(function (e) { toast(e.message || SL.netError, true); });
             });
         });
     }

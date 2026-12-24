@@ -1,5 +1,6 @@
 <?php
 /** Integration check. Refuses production DBs; restores original fixture rows. No provider calls. */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__.'/../loader.php';require_once CDP_ROOT.'/helpers/delivery_service.php';require_once CDP_ROOT.'/helpers/pickup_code.php';
 if(!preg_match('/test|audit/i',CDP_DB_NAME)){fwrite(STDERR,"Use a disposable test/audit database\n");exit(1);}
 function verify($ok,$why){if(!$ok)throw new RuntimeException($why);}

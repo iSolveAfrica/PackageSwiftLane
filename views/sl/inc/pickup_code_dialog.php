@@ -30,7 +30,7 @@ $slCanSkipCode = function_exists('cdp_pickupCodeCanSkip') && isset($user) && cdp
       if (!j.success) return setState('bad', j.message || 'Could not read the code state');
       if (j.verified) setState('ok', 'Code verified. The package can be handed over within 30 minutes.');
       else if (j.live) setState('info', 'The customer holds a code sent ' + (j.live.sent_at || '') + (j.live.channels && j.live.channels.length ? ' by ' + j.live.channels.join(', ') : '') + '. Ask them for it.');
-      else setState('', 'No code yet. Send one: it goes by SMS, WhatsApp and e-mail.');
+      else setState('', 'No code yet. Send one: it goes by SMS, WhatsApp and email.');
     });
   }
   document.addEventListener('click', function (e) {

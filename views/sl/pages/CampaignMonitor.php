@@ -20,7 +20,7 @@ include __DIR__ . '/partials/comms_tabs.php';
   <div class="col g4">
     <a class="sm mut cmn-back" href="<?= h($d['sendUrl']) ?>#campaigns"><i class="ic ic-sm i-reply" aria-hidden="true"></i>All campaigns</a>
     <h1 class="sl-title row g8 wrap"><span id="cmn-name">Campaign #<?= (int) $d['id'] ?></span><span class="sl-pill" id="cmn-status">…</span><span class="cmn-live" id="cmn-live" hidden><i aria-hidden="true"></i>Live</span></h1>
-    <p class="sl-lede" id="cmn-sub">Loading the campaign…</p>
+    <p class="sl-lede say" id="cmn-sub">Loading the campaign…</p>
   </div>
   <div class="row g8 wrap cmn-acts">
     <?php if ($d['canManage']): ?>
@@ -72,7 +72,7 @@ include __DIR__ . '/partials/comms_tabs.php';
   <div class="row between wrap g8"><div class="col"><h2 class="sl-ct" id="cmn-r-h">Recipients</h2><span class="mut sm">Every message of this campaign. Open one to see it as the customer did, with its timeline.</span></div>
     <div class="row g8 wrap">
       <span class="sl-sel native"><select id="cmn-rch" aria-label="Channel"><option value="">All channels</option></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span>
-      <div class="snd-search cmn-q"><i class="ic ic-sm i-search" aria-hidden="true"></i><input class="sl-in" id="cmn-rq" placeholder="Name, locker, phone or e-mail" aria-label="Find a recipient"></div>
+      <div class="snd-search cmn-q"><i class="ic ic-sm i-search" aria-hidden="true"></i><input class="sl-in" id="cmn-rq" placeholder="Name, locker, phone or email" aria-label="Find a recipient"></div>
     </div></div>
   <div class="cmn-states" id="cmn-states" role="group" aria-label="State"></div>
   <div class="sl-tw"><table class="sl-table cmn-rt"><thead><tr><th>Recipient</th><th>Channel</th><th>State</th><th>Sent</th><th>Delivered</th><th>Seen</th><th>Clicked</th><th></th></tr></thead><tbody id="cmn-rows"></tbody></table></div>

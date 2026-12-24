@@ -35,7 +35,7 @@
       say('Saved · preview updated');
       document.querySelector('[data-rs-count]').textContent = list.querySelectorAll('[data-rs-show][aria-checked="true"]').length;
       frame.src = frame.src.replace(/&_=\d+/, '') + '&_=' + Date.now();
-    }).catch(function (e) { say(''); SL.toast(e.message || 'Network error', true); });
+    }).catch(function (e) { say(''); SL.toast(e.message || SL.netError, true); });
   }
   // tap (not drag) on the dots shows "Move up / Move down" for that section
   list.addEventListener('click', function (e) { var g = e.target.closest('[data-rs-mv]'); if (!g) return; var m = g.closest('.nd-lo').querySelector('.nd-mv'), show = m.hidden; list.querySelectorAll('.nd-mv').forEach(function (x) { x.hidden = true; }); m.hidden = !show; });
@@ -56,7 +56,7 @@
     });
   });
   ['rs-title', 'rs-note'].forEach(function (id) { document.getElementById(id).addEventListener('input', later); });
-  document.getElementById('rs-reset').addEventListener('click', function () { if (confirm('Put every receipt section back to the default order and show them all?')) save(true); });
+  document.getElementById('rs-reset').addEventListener('click', function () { SL.ask('Put every receipt section back to the default order and show them all?', 'Put back', function () { save(true); }); });
 })();
 </script>
 <?php endif; ?>

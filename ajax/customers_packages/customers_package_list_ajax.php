@@ -27,7 +27,8 @@ require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_once(__DIR__ . '/../../helpers/querys.php');
 require_once(__DIR__ . '/../../helpers/pickup_code.php');
 require_login();
-require_permission('view_client_list');
+// The rows below are limited to the customer's own packages, the rider's jobs or the agency.
+require_permission(['view_client_list', 'view_package_list']);
 
 
 $db = new Conexion;

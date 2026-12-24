@@ -1,7 +1,7 @@
 <?php
 /**
  * M-CPrefsLink "Notification preferences" (comms_preferences.php, view NotificationPrefs): the signed link from
- * SMS / e-mail (no sign-in) or the signed-in customer. The real form of the page (same field names, same CSRF rules);
+ * SMS / email (no sign-in) or the signed-in customer. The real form of the page (same field names, same CSRF rules);
  * the switches and checkboxes drive hidden inputs (dataJs/sl/phone/prefs_form.js). Expired link: its own state.
  */
 $slPhone['nav'] = 'none';
@@ -38,7 +38,7 @@ require_once __DIR__ . '/_ca_more.php';
 <section class="mx-card mx-tgs">
 <?= $sw('whatsapp', 'WhatsApp', !empty($p['whatsapp']), 'whatsapp', (string) ($d['phone'] ?? '')) ?>
 <?= $sw('sms', 'SMS', !empty($p['sms']), 'sms', (string) ($d['phone'] ?? '')) ?>
-<?= $sw('email', 'E-mail', !empty($p['email']), 'mail', (string) ($d['email'] ?? '')) ?>
+<?= $sw('email', 'Email', !empty($p['email']), 'mail', (string) ($d['email'] ?? '')) ?>
 </section>
 <div class="mx-sec"><h2>Which updates</h2><small class="b4-sm"><span data-pf-count><?= $onN ?></span> of <?= count($events) ?> on</small></div>
 <section class="b4-cks">
@@ -48,7 +48,7 @@ require_once __DIR__ . '/_ca_more.php';
 </section>
 <div class="mx-sec"><h2>Offers and news</h2></div>
 <section class="b4-card"><small class="b4-sm">Promotions and announcements. We only send these if you say yes.</small><div class="b4-chips">
-<?php foreach (['mkt_whatsapp' => 'WhatsApp', 'mkt_sms' => 'SMS', 'mkt_email' => 'E-mail'] as $k => $l): $on = !empty($p[$k]); ?>
+<?php foreach (['mkt_whatsapp' => 'WhatsApp', 'mkt_sms' => 'SMS', 'mkt_email' => 'Email'] as $k => $l): $on = !empty($p[$k]); ?>
 <input type="checkbox" name="<?= h($k) ?>" value="1"<?= $on ? ' checked' : '' ?> hidden data-pf-in="<?= h($k) ?>"><button type="button" class="b4-chip<?= $on ? ' on' : '' ?>" role="switch" aria-checked="<?= $on ? 'true' : 'false' ?>" data-pf-ck="<?= h($k) ?>"><i class="ic ic-sm i-check" aria-hidden="true"></i><?= h($l) ?></button>
 <?php endforeach; ?>
 </div></section>

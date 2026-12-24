@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__.'/../helpers/delivery_google.php';
 class StubDeliveryGoogle extends DeliveryGoogle{public array $response=[];public array $calls=[];protected function call(string $url,?array $body=null,array $headers=[]):array{$this->calls[]=[$url,$body,$headers];return $this->response;}}
 function assertGoogle($ok,$message){if(!$ok)throw new RuntimeException($message);}

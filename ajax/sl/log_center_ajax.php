@@ -23,6 +23,7 @@ require_once CDP_ROOT . '/helpers/ajax_guard.php';
 require_once CDP_ROOT . '/helpers/sl_view.php';
 require_once CDP_ROOT . '/helpers/log_intel.php';
 
+new Core(); // the app's time zone: log lines are stamped in it, so the window has to be too
 $user = new User();
 require_login();
 $user->cdp_getUserPermissions();
@@ -69,11 +70,11 @@ $q = mb_substr((string) ($_REQUEST['q'] ?? ''), 0, 2000);
 
 $aiGate = function () use ($user, $fail) {
     if (!li_aiAvailable($user)) {
-        $fail('The AI assistant is not switched on for this account (Tools › Mr. GEE).', 403);
+        $fail('Mr. GEE is not switched on for this account (Tools › Mr. GEE).', 403);
     }
     $hits = array_filter((array) ($_SESSION['li_ai_hits'] ?? []), fn($t) => $t > time() - 300);
     if (count($hits) >= 20) {
-        $fail('Please wait a few minutes before asking the AI again.', 429);
+        $fail('Please wait a few minutes before asking Mr. GEE again.', 429);
     }
     $hits[] = time();
     $_SESSION['li_ai_hits'] = $hits;
@@ -196,7 +197,7 @@ try {
             if (mb_strlen($question) < 3) $fail('Type a question about the logs.', 422);
             $hist = json_decode((string) ($_POST['history'] ?? '[]'), true);
             $hist = is_array($hist) ? array_slice($hist, -4) : [];
-            cdp_activityLog(['module' => 'reports', 'action' => 'log_ai_ask', 'label' => 'Asked AI about logs', 'verb' => 'other', 'outcome' => 'success',
+            cdp_activityLog(['module' => 'reports', 'action' => 'log_ai_ask', 'label' => 'Asked Mr. GEE about logs', 'verb' => 'other', 'outcome' => 'success',
                 'summary' => 'Asked the logs (' . $source . '): ' . mb_substr($question, 0, 200), 'entity_type' => 'log_ai']);
             $reply(li_aiAsk($user, $source, $question, $opts, $hist));
 

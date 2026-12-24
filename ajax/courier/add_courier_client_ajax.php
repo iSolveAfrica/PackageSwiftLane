@@ -102,7 +102,7 @@ if ($scopeRank < 2 || $scopeIsClient || $scopeAgencyScoped) {
 // Drivers are not agency-scoped, so the sender must at least be a customer account (rank 0).
 if ($scopeIsDriver && !empty($_POST['sender_id'])) {
     $scopeDb = new Conexion;
-    $scopeDb->cdp_query("SELECT userlevel FROM cdb_users WHERE id = :id LIMIT 1");
+    $scopeDb->cdp_query("SELECT userlevel FROM cdb_users WHERE id = :id" . (cdp_roleIsRider($scopeLevel) ? " AND " . cdp_riderKnownSql($_SESSION["userid"]) : "") . " LIMIT 1"); // riders: a customer they looked up
     $scopeDb->bind(':id', (int) $_POST['sender_id']);
     $scopeDb->cdp_execute();
     $scopeSenderRow = $scopeDb->cdp_registro();

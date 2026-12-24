@@ -22,7 +22,7 @@ if (empty($search)) {
     exit;
 }
 
-$sWhere = "";
+$sWhere = cdp_ajaxListScopeSql(); // own parcels, own jobs or own agency
 
 // Add search criteria to query
 $sWhere .= " AND (CONCAT(a.order_prefix, a.order_no) LIKE '%" . $search . "%' OR c.tracking_number LIKE '%" . $search . "%')";

@@ -42,7 +42,7 @@ $userData = $user->cdp_getUserData();
 $status_courier = intval($_REQUEST['status_courier']);
 $method = intval($_REQUEST['method']);
 $agency = intval($_REQUEST['agency']);
-$range = $_REQUEST['range'];
+$range = cdp_reportRange($_REQUEST['range'] ?? '');
 $customer_id = intval($_REQUEST['customer_id']);
 
 
@@ -116,7 +116,6 @@ $numrows = $db->cdp_rowCount();
 $db->cdp_query($sql);
 $data = $db->cdp_registros();
 
-$fecha = str_replace('-', '/', $fecha);
 
 $html = '
 	<html>
@@ -125,7 +124,7 @@ $html = '
 		<h2>' . $core->site_name . '<br>
 		' . $lang['report-text1'] . ' <br>
 
-		[' . $fecha[0] . ' - ' . $fecha[1] . ']
+		[' . cdp_reportRangeLabel($range) . ']
 		<br>
 		' . $lang['left324'] . ': ' . $agencyFilter . '
 

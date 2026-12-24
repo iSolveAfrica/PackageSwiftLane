@@ -193,7 +193,7 @@ function sl_whHandoverStats(int $days): array
         $dt = date('Y-m-d', strtotime("-$i days"));
         $p = $byDay[$dt][15] ?? 0; $dl = $byDay[$dt][8] ?? 0;
         if ($p + $dl > $busy[1]) $busy = [date('D M j', strtotime($dt)), $p + $dl];
-        $bars[] = ['p' => 'height:' . sl_pct($p, $mx) . '%', 'd' => 'height:' . sl_pct($dl, $mx) . '%', 'tip' => date('D M j', strtotime($dt)) . ": $p picked up, $dl delivered", 'n' => $p + $dl, 'l' => date('D', strtotime($dt))];
+        $bars[] = ['p' => 'height:' . sl_pct($p, $mx) . '%', 'd' => 'height:' . sl_pct($dl, $mx) . '%', 'tip' => date('D M j', strtotime($dt)) . ": $p picked up, $dl delivered", 'pn' => (int) $p, 'dn' => (int) $dl, 'n' => $p + $dl, 'l' => date('D', strtotime($dt))];
     }
     $peak = 1;
     foreach ($heat as $hh) foreach ($hh as $n) $peak = max($peak, $n);
@@ -215,7 +215,7 @@ function sl_warehouseDeliveryData($user, $core): array
     $st = sl_whHandoverStats($period);
     $today = sl_whHandoverStats(1);
     $readyN = sl_whReady('', [], 0, 0, true);
-    $codes = sl_tableExists('cdb_pickup_codes') ? sl_row("SELECT SUM(status IN ('active','verified') AND expires_at >= NOW()) AS live, SUM(status = 'void') AS voided, SUM(status = 'void' AND DATE(created_at) >= CURDATE() - INTERVAL 30 DAY) AS v30, SUM(DATE(last_sent_at) = CURDATE()) AS resent FROM cdb_pickup_codes") : null;
+    $codes = sl_tableExists('cdb_pickup_codes') ? sl_row("SELECT SUM(status IN ('active','verified') AND expires_at >= " . Conexion::appNow() . ") AS live, SUM(status = 'void') AS voided, SUM(status = 'void' AND DATE(created_at) >= CURDATE() - INTERVAL 30 DAY) AS v30, SUM(DATE(last_sent_at) = CURDATE()) AS resent FROM cdb_pickup_codes") : null;
     $wait = sl_scalar("SELECT AVG(TIMESTAMPDIFF(HOUR, r.t, h.t)) FROM (SELECT order_track, MIN(t_date) AS t FROM cdb_courier_track WHERE status_courier IN (6,32) GROUP BY order_track) r JOIN (SELECT order_track, MAX(t_date) AS t FROM cdb_courier_track WHERE status_courier IN (8,15) AND t_date >= CURDATE() - INTERVAL $period DAY GROUP BY order_track) h ON h.order_track = r.order_track WHERE h.t > r.t", [], 0);
     // package list: ready + handed over in the period
     $q = trim((string) ($_GET['q'] ?? ''));
@@ -252,6 +252,9 @@ function sl_whCustomer(int $id): ?array
     $u = sl_row('SELECT id, fname, lname, locker, phone, email, avatar FROM cdb_users WHERE id = :id AND userlevel = 1', [':id' => $id]);
     if (!$u) return null;
     $rows = sl_whRowsOut(sl_whReady(' AND a.sender_id = ' . (int) $id, [], 50));
+    // someone tied to a branch, or a rider: only a customer with a parcel they may see
+    $scope = $rows ? '' : sl_opsScope('a');
+    if ($scope !== '' && !sl_scalar("SELECT 1 FROM cdb_add_order a WHERE a.sender_id = $id AND a.is_deleted = 0 $scope LIMIT 1") && !sl_scalar("SELECT 1 FROM cdb_customers_packages a WHERE a.sender_id = $id $scope LIMIT 1")) return null;
     $unpaid = count(array_filter($rows, fn($r) => !$r['paid']));
     $byMod = ['air' => [], 'sea' => []];
     foreach ($rows as $r) $byMod[$r['module']][] = $r['oid'];
@@ -280,7 +283,7 @@ function sl_whHistory(string $q, string $kind, int $days, int $page, int $per): 
         $b[':q'] = '%' . $q . '%';
     }
     $ctx = cdp_getAgencyContext();
-    if (!empty($ctx['is_restricted']) && !empty($ctx['agency_id'])) $w .= ' AND COALESCE(a.agency, p.agency) = ' . (int) $ctx['agency_id'];
+    if (!empty($ctx['is_restricted'])) $w .= ' AND COALESCE(a.agency, p.agency) = ' . (int) ($ctx['agency_id'] ?: -1);
     $from = "FROM cdb_courier_track t LEFT JOIN cdb_add_order a ON CONCAT(a.order_prefix, a.order_no) = t.order_track AND a.is_deleted = 0 LEFT JOIN cdb_customers_packages p ON a.order_id IS NULL AND CONCAT(p.order_prefix, p.order_no) = t.order_track
              LEFT JOIN cdb_users s ON s.id = t.user_id WHERE $w AND (a.order_id IS NOT NULL OR p.order_id IS NOT NULL)";
     $count = (int) sl_scalar("SELECT COUNT(*) $from", $b);
@@ -370,7 +373,7 @@ function sl_lockerSearchData($user, $core): array
     $d = ['q' => $q, 'u' => null, 'matches' => [], 'parcels' => [], 'mailbox' => []];
     if ($q === '') return $d;
     $ctx = cdp_getAgencyContext();
-    $scope = !empty($ctx['is_restricted']) && !empty($ctx['agency_id']) ? ' AND agency_id = ' . (int) $ctx['agency_id'] : '';
+    $scope = !empty($ctx['is_restricted']) ? ' AND agency_id = ' . (int) ($ctx['agency_id'] ?: -1) : '';
     $m = sl_rows("SELECT id, fname, lname, locker, email, phone, active, approve FROM cdb_users WHERE userlevel = 1 $scope AND (locker LIKE :q OR CONCAT(fname,' ',lname) LIKE :q OR phone LIKE :q OR email LIKE :q OR id IN (SELECT sender_id FROM cdb_add_order WHERE CONCAT(order_prefix, order_no) = :t) OR id IN (SELECT sender_id FROM cdb_customers_packages WHERE CONCAT(order_prefix, order_no) = :t OR tracking_purchase = :t)) ORDER BY (locker = :e) DESC, fname LIMIT 10", [':q' => '%' . $q . '%', ':t' => $q, ':e' => $q]);
     $pick = (int) ($_GET['id'] ?? 0);
     $u = null;

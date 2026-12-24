@@ -172,12 +172,12 @@ switch ($action) {
     case 'invite_email_reset':
         // "Reset to built-in" for the e-mail invitation: the designed e-mail (heading, button), not the WhatsApp text.
         if (!cdp_surveyInviteEmailSeed(true)) {
-            sl_json(['success' => false, 'message' => 'The e-mail could not be reset. Please try again.'], 500);
+            sl_json(['success' => false, 'message' => 'The email could not be reset. Please try again.'], 500);
         }
         require_once __DIR__ . '/../../views/sl/data/comms_automations.php';
         $state = function_exists('sl_caTemplateValues') ? sl_caTemplateValues('survey', 'en') : null;
-        $log('Survey invitation e-mail set back to the built-in design', 'Invitation');
-        sl_json(['success' => true, 'message' => 'Back to the built-in e-mail.', 'value' => $state['values']['email'] ?? null, 'sources' => $state['sources'] ?? null]);
+        $log('Survey invitation email set back to the built-in design', 'Invitation');
+        sl_json(['success' => true, 'message' => 'Back to the built-in email.', 'value' => $state['values']['email'] ?? null, 'sources' => $state['sources'] ?? null]);
 
     default:
         sl_json(['success' => false, 'message' => 'Unknown action.'], 400);

@@ -27,7 +27,7 @@ $more = mg_more(array_merge([['icon' => 'calendar', 'label' => 'My HR', 'href' =
 sl_gHrAsk();
 array_push($slPhone['scripts'], 'dataJs/sl/phone_hrm.js', 'dataJs/sl/tablet/manage.js');
 echo mg_css() . sl_phoneChartCss();
-if (empty($d['ready'])): echo sl_tabletTop('HR', '', $more); ?><main class="tc"><?= mg_none('alert', 'HR is not ready', 'An administrator needs to run the database upgrade for it.') ?></main><?php return; endif;
+if (empty($d['ready'])): echo sl_tabletTop('HR', '', $more); ?><main class="tc"><?= mg_none('alert', 'HR', sl_notSetUp()) ?></main><?php return; endif;
 
 /* ---- leave ---- */
 if ($view === 'leave'):

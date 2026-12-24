@@ -204,7 +204,7 @@ function sl_staffProfileData($user, $core, int $uid): ?array
         if ($wild || in_array($r->action_name, $perms, true)) $byModule[$k]['on']++;
     }
     usort($byModule, fn($a, $b) => strcmp(sl_permModuleInfo($a['n'])[0], sl_permModuleInfo($b['n'])[0]));
-    $devices = sl_tableExists('cdb_auth_trusted_devices') ? sl_rows('SELECT * FROM cdb_auth_trusted_devices WHERE user_id = :u AND revoked_at IS NULL AND expires_at > NOW() ORDER BY id DESC LIMIT 5', [':u' => $uid]) : [];
+    $devices = sl_tableExists('cdb_auth_trusted_devices') ? sl_rows('SELECT * FROM cdb_auth_trusted_devices WHERE user_id = :u AND revoked_at IS NULL AND expires_at > ' . Conexion::appNow() . ' ORDER BY id DESC LIMIT 5', [':u' => $uid]) : [];
     $logins = $hasLog ? array_map(fn($r) => ['at' => sl_date($r->created_at, 'M j · H:i'), 'ok' => $r->outcome !== 'failure', 'ip' => (string) $r->ip, 'dev' => stripos((string) $r->user_agent, 'mobile') !== false ? 'Phone' : 'Computer'], sl_rows("SELECT created_at, outcome, ip, user_agent FROM cdb_activity_log WHERE user_id = :u AND module = 'auth' ORDER BY id DESC LIMIT 8", [':u' => $uid])) : [];
 
     $canEdit = $user->cdp_hasPermission('edit_user') && ($managed || $self);
@@ -265,7 +265,7 @@ function sl_staffProfileData($user, $core, int $uid): ?array
         'wild' => $wild, 'permCount' => $wild ? $totalActions : count(array_unique($perms)), 'permTotal' => $totalActions, 'overrides' => $overrides, 'byModule' => array_values($byModule),
         'money' => sl_userSeesMoney($uid, $rid), 'devices' => count($devices), 'logins' => $logins,
         'canEdit' => $canEdit, 'canAccess' => $canAccess, 'canPerms' => $canAccess && $user->cdp_hasPermission('view_role_assignment'), 'canDelete' => !$self && $managed && $user->cdp_hasPermission('delete_user'),
-        'canViewAs' => function_exists('cdp_canViewAs') && !$self && cdp_canViewAs((int) ($_SESSION['userlevel'] ?? 0), $rid),
+        'canViewAs' => function_exists('cdp_canViewAs') && !$self && cdp_canViewAsAccount($user, $u),
         'invited' => $status[0] === 'Invited', 'isDriver' => $isDriver, 'hasLog' => $hasLog,
         'canHr' => $hrReady && hr_can(['hr_view', 'hr_employee_edit']),
     ];

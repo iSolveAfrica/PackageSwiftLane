@@ -17,7 +17,7 @@ $per = [];
 $now = '';
 $words = ['7d' => 'Week', '30d' => 'Month', '90d' => 'Quarter'];
 foreach ($d['ranges'] as $r) { $per[$r['f']] = $words[$r['f']] ?? $r['label']; if ($r['cls'] === 'on') $now = $r['f']; }
-echo sl_tmCss() . sl_tabletTop($own ? 'Your payments' : 'Ways to pay', $d['rangeLabel'], sl_tmPeriods($per, 'range', $now) . ($gw !== '' ? sl_tabletIcon('sliders', 'Switch ways to pay on or off', '', 'data-sheet="gw" aria-haspopup="dialog"') : '') . ($d['canRecord'] && !$own ? '<a class="tbtn red" data-tb-pane href="' . h(sl_route('RecordPayment')) . '"><i class="ic i-plus" aria-hidden="true"></i>Record payment</a>' : ''));
+echo sl_tmCss() . sl_tabletTop($own ? 'Your payments' : 'Ways to pay', $d['rangeLabel'], sl_tmPeriods($per, 'range', $now) . ($gw !== '' ? sl_tabletIcon('sliders', 'Switch ways to pay on or off', '', 'data-sheet="gw" aria-haspopup="dialog"') : '') . ($d['canRecord'] && !$own ? '<a class="tbtn pri" data-tb-pane href="' . h(sl_route('RecordPayment')) . '"><i class="ic i-plus" aria-hidden="true"></i>Record payment</a>' : ''));
 $tiles = [];
 foreach (['Collected' => 'dollar', 'Gateway fees' => 'receipt', 'Net to bank' => 'card', 'Failed' => 'alert'] as $l => $i) if ($money && isset($k[$l])) $tiles[] = [$i, $l === 'Net to bank' ? 'After fees' : $l, $k[$l]['value']];
 $setup = sl_deskPage('apis');

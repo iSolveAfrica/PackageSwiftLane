@@ -11,7 +11,7 @@
  * Each block is guarded: a missing table or a failing query yields an empty list, never an error,
  * so the page always renders. Every view shows this installation's data only: an empty list shows as empty.
  *
- * Personal data is masked the same way the design masks it: e-mail a***@domain, phone ••• 123.
+ * Personal data is masked the same way the design masks it: email a***@domain, phone ••• 123.
  */
 require_once __DIR__ . '/dev_observe.php';
 require_once CDP_ROOT . '/helpers/dev_shield.php';
@@ -283,7 +283,7 @@ function sl_dcPayments(int $limit = 60): array
 function sl_dcIntegrations(array $comps): array
 {
     $out = [];
-    $kind = ['payments' => 'Payments', 'email' => 'Notifications', 'sms' => 'Notifications', 'whatsapp' => 'Notifications', 'ai' => 'AI', 'github' => 'Source control', 'db' => 'Database', 'api' => 'API', 'storage' => 'Storage', 'backups' => 'Backups', 'cron' => 'Jobs', 'outbox' => 'Jobs', 'web' => 'Application', 'clients' => 'Channel'];
+    $kind = ['payments' => 'Payments', 'email' => 'Notifications', 'sms' => 'Notifications', 'whatsapp' => 'Notifications', 'ai' => 'Mr. GEE', 'github' => 'Source control', 'db' => 'Database', 'api' => 'API', 'storage' => 'Storage', 'backups' => 'Backups', 'cron' => 'Jobs', 'outbox' => 'Jobs', 'web' => 'Application', 'clients' => 'Channel'];
     if (sl_tableExists('cdb_api_connections')) {
         foreach (sl_dcTry(fn() => sl_rows('SELECT provider_key, category, enabled, environment, last_check_at, last_check_ok, last_check_ms, last_check_detail, updated_at FROM cdb_api_connections ORDER BY category, provider_key')) as $c) {
             $st = !(int) $c->enabled ? 'off' : ($c->last_check_ok === null ? 'warn' : ((int) $c->last_check_ok ? 'ok' : 'bad'));
@@ -365,7 +365,7 @@ function sl_dcIdentity(): array
         }
         $failed24 = (int) sl_dcTry(fn() => sl_scalar("SELECT COUNT(*) FROM cdb_activity_log WHERE module = 'auth' AND outcome <> 'success' AND created_at >= :s", [':s' => date('Y-m-d H:i:s', time() - 86400)]), 0);
     }
-    $trusted = (int) sl_dcTry(fn() => sl_tableExists('cdb_auth_trusted_devices') ? sl_scalar('SELECT COUNT(DISTINCT user_id) FROM cdb_auth_trusted_devices WHERE revoked_at IS NULL AND expires_at > NOW()') : 0, 0);
+    $trusted = (int) sl_dcTry(fn() => sl_tableExists('cdb_auth_trusted_devices') ? sl_scalar('SELECT COUNT(DISTINCT user_id) FROM cdb_auth_trusted_devices WHERE revoked_at IS NULL AND expires_at > ' . Conexion::appNow() . '') : 0, 0);
     $active = count(array_filter($staff, fn($u) => (int) $u->active === 1));
     return ['roles' => $roles, 'priv' => $priv, 'dormant' => $dormant, 'staff' => $active, 'team' => $team, 'signins' => $signins, 'failed24' => $failed24,
         'trusted' => $trusted, 'otp' => 100];
@@ -429,7 +429,7 @@ function sl_dcSessions(int $uid): array
     $rows = [];
     $rows[] = ['This device', sl_dcClient((string) ($_SERVER['HTTP_USER_AGENT'] ?? '')), (string) ($_SERVER['REMOTE_ADDR'] ?? '—'), 'Now', 1];
     if (sl_tableExists('cdb_auth_trusted_devices')) {
-        foreach (sl_dcTry(fn() => sl_rows('SELECT * FROM cdb_auth_trusted_devices WHERE user_id = :u AND revoked_at IS NULL AND expires_at > NOW() ORDER BY COALESCE(last_used_at, created_at) DESC LIMIT 6', [':u' => $uid])) as $d) {
+        foreach (sl_dcTry(fn() => sl_rows('SELECT * FROM cdb_auth_trusted_devices WHERE user_id = :u AND revoked_at IS NULL AND expires_at > ' . Conexion::appNow() . ' ORDER BY COALESCE(last_used_at, created_at) DESC LIMIT 6', [':u' => $uid])) as $d) {
             $rows[] = ['Trusted device', sl_dcClient((string) ($d->user_agent ?? ($d->device_label ?? 'Browser'))), (string) ($d->ip ?? ($d->last_ip ?? '—')), $d->last_used_at ? sl_ago($d->last_used_at) : sl_ago($d->created_at), 0];
         }
     }

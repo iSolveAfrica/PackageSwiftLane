@@ -8,7 +8,7 @@ $modulesOk = function_exists('cdp_devSectionAllowed') ? cdp_devSectionAllowed($u
 $groups = [
     'Business' => [
         ['i-warehouse', 'Company', 'Name, logo, addresses, sign-up rules', 'settings_form.php?f=system', $can('view_tools')],
-        ['i-sliders', 'Modules', 'Air, sea, finance, AI, loyalty on/off', sl_route('ModuleController'), $modulesOk],
+        ['i-sliders', 'Modules', 'Air, sea, finance, Mr. GEE, loyalty on/off', sl_route('ModuleController'), $modulesOk],
         ['i-tag', 'Rates & tariffs', 'Freight price, taxes and route prices', sl_route('Tariffs'), true],
         ['i-pin', 'Shipping addresses', 'Warehouses customers ship to', sl_route('ShippingAddresses'), $can(['manage_shipping_addresses', 'view_tools'])],
         ['i-bell', 'Notifications', 'When and how customers hear', sl_route('NotificationCenter'), $can(['manage_notification_rules', 'view_tools'])],

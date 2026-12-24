@@ -92,7 +92,7 @@ $fsDt = fn($v) => $v ? sl_date($v, 'j M Y, H:i') : '';
   <div class="fs-linkrow"><input class="sl-in mono" id="fs-link" readonly value="<?= h($sh['url']) ?>" aria-label="Share link"><button class="sl-btn" type="button" data-fs-copy="#fs-link"><i class="ic ic-sm i-copy" aria-hidden="true"></i>Copy link</button></div>
   <p class="mut sm"><?= h($sh['file_name']) ?> · <?= h(FS_TYPES[$sh['type']] ?? $sh['type']) ?><?= $sh['expires_at'] ? ' · expires ' . h($fsDt($sh['expires_at'])) : ' · no expiry' ?><?= $sh['download_limit'] !== null ? ' · ' . (int) $sh['download_limit'] . ' download(s)' : '' ?><?= $sh['password_hash'] ? ' · password protected (share the password separately)' : '' ?></p>
   <form method="post" class="fs-inline"><?= $csrf ?><input type="hidden" name="op" value="share_email"><input type="hidden" name="id" value="<?= (int) $sh['id'] ?>"><input type="hidden" name="folder" value="<?= (int) ($d['folder']['id'] ?? 0) ?>">
-    <input class="sl-in" type="email" name="email" placeholder="E-mail the link to…" value="<?= $sh['type'] === 'email' ? h($sh['recipient']) : '' ?>" aria-label="E-mail address"><button class="sl-btn ghost" type="submit">Send by e-mail</button></form>
+    <input class="sl-in" type="email" name="email" placeholder="Email the link to…" value="<?= $sh['type'] === 'email' ? h($sh['recipient']) : '' ?>" aria-label="Email address"><button class="sl-btn ghost" type="submit">Send by email</button></form>
 </section>
 <?php endif; ?>
 
@@ -118,7 +118,7 @@ $fsDt = fn($v) => $v ? sl_date($v, 'j M Y, H:i') : '';
       <td data-l="Updated" class="nw mut"><?= h(sl_date($fo['updated_at'] ?: $fo['created_at'], 'j M Y')) ?></td>
       <td class="tr nw"><?php if (!(int) $fo['is_public'] && ($d['ctx']['full'] || (int) $fo['owner_id'] === $d['ctx']['uid'])): ?>
         <button class="sl-btn ghost sm" type="button" data-fs-rename='<?= h(json_encode(['op' => 'folder_rename', 'id' => (int) $fo['id'], 'name' => $fo['name']])) ?>'>Rename</button>
-        <form method="post" class="fs-inline" onsubmit="return confirm('Delete this folder? It must be empty.')"><?= $csrf ?><input type="hidden" name="op" value="folder_delete"><input type="hidden" name="id" value="<?= (int) $fo['id'] ?>"><input type="hidden" name="folder" value="<?= (int) ($d['folder']['id'] ?? 0) ?>"><button class="sl-btn ghost sm" type="submit">Delete</button></form>
+        <form method="post" class="fs-inline" data-sl-confirm="Delete this folder? It must be empty."><?= $csrf ?><input type="hidden" name="op" value="folder_delete"><input type="hidden" name="id" value="<?= (int) $fo['id'] ?>"><input type="hidden" name="folder" value="<?= (int) ($d['folder']['id'] ?? 0) ?>"><button class="sl-btn ghost sm" type="submit">Delete</button></form>
       <?php endif; ?></td>
     </tr>
   <?php endforeach; ?>
@@ -128,13 +128,13 @@ $fsDt = fn($v) => $v ? sl_date($v, 'j M Y, H:i') : '';
       <td data-l="Size" class="nw"><?= h(fs_size($f['size'])) ?></td>
       <td data-l="Version"><button class="fs-vbtn" type="button" aria-expanded="<?= $open ? 'true' : 'false' ?>" aria-controls="fs-v<?= (int) $f['id'] ?>" data-fs-toggle="fs-v<?= (int) $f['id'] ?>">v<?= (int) $f['version_no'] ?> · history</button></td>
       <td data-l="Owner"><?= h($f['owner_name']) ?></td>
-      <td data-l="Updated" class="nw"><?= h(sl_date($f['uploaded_at'], 'j M Y, H:i')) ?></td>
+      <td data-l="Updated" class="nw" title="<?= h(sl_date($f['uploaded_at'], 'j M Y, H:i')) ?>"><?= h(sl_date($f['uploaded_at'], 'j M Y')) ?></td>
       <td class="tr nw">
         <?php if ($d['canDownload'] && $f['vid']): ?><a class="sl-btn ghost sm" href="file_sharing.php?get=<?= (int) $f['vid'] ?>" title="Download"><i class="ic ic-sm i-download" aria-hidden="true"></i><span class="sr-only">Download</span></a><?php endif; ?>
-        <?php if ($f['can_share']): ?><button class="sl-btn sm" type="button" data-fs-share='<?= h(json_encode(['id' => (int) $f['id'], 'name' => $f['name'], 'versions' => array_map(fn($v) => ['id' => (int) $v['id'], 'no' => (int) $v['version_no'], 'at' => sl_date($v['uploaded_at'], 'j M Y')], $f['versions'])])) ?>'><i class="ic ic-sm i-link" aria-hidden="true"></i>Share</button><?php endif; ?>
+        <?php if ($f['can_share']): ?><button class="sl-btn ghost sm" type="button" data-fs-share='<?= h(json_encode(['id' => (int) $f['id'], 'name' => $f['name'], 'versions' => array_map(fn($v) => ['id' => (int) $v['id'], 'no' => (int) $v['version_no'], 'at' => sl_date($v['uploaded_at'], 'j M Y')], $f['versions'])])) ?>'><i class="ic ic-sm i-link" aria-hidden="true"></i>Share</button><?php endif; ?>
         <?php if ($f['can_change']): ?><button class="sl-btn ghost sm" type="button" data-fs-version='<?= h(json_encode(['id' => (int) $f['id'], 'name' => $f['name']])) ?>'><i class="ic ic-sm i-upload" aria-hidden="true"></i><span class="sr-only">New version</span></button>
           <button class="sl-btn ghost sm" type="button" data-fs-rename='<?= h(json_encode(['op' => 'file_rename', 'id' => (int) $f['id'], 'name' => $f['name']])) ?>'><i class="ic ic-sm i-edit" aria-hidden="true"></i><span class="sr-only">Rename</span></button><?php endif; ?>
-        <?php if ($f['can_delete']): ?><form method="post" class="fs-inline" onsubmit="return confirm('Delete this file? Every link to it stops working now.')"><?= $csrf ?><input type="hidden" name="op" value="file_delete"><input type="hidden" name="id" value="<?= (int) $f['id'] ?>"><input type="hidden" name="folder" value="<?= (int) ($d['folder']['id'] ?? 0) ?>"><button class="sl-btn ghost sm" type="submit" title="Delete"><i class="ic ic-sm i-trash" aria-hidden="true"></i><span class="sr-only">Delete</span></button></form><?php endif; ?>
+        <?php if ($f['can_delete']): ?><form method="post" class="fs-inline" data-sl-confirm="Delete this file? Every link to it stops working now."><?= $csrf ?><input type="hidden" name="op" value="file_delete"><input type="hidden" name="id" value="<?= (int) $f['id'] ?>"><input type="hidden" name="folder" value="<?= (int) ($d['folder']['id'] ?? 0) ?>"><button class="sl-btn ghost sm" type="submit" title="Delete"><i class="ic ic-sm i-trash" aria-hidden="true"></i><span class="sr-only">Delete</span></button></form><?php endif; ?>
       </td>
     </tr>
     <tr class="fs-vrow" id="fs-v<?= (int) $f['id'] ?>"<?= $open ? '' : ' hidden' ?>><td colspan="6">
@@ -169,7 +169,7 @@ $fsDt = fn($v) => $v ? sl_date($v, 'j M Y, H:i') : '';
   <h2 class="sl-ct">Share file</h2><p class="mut sm" data-fs-name></p>
   <fieldset class="fs-types"><legend class="sl-lab">Share with</legend>
     <?php foreach (FS_TYPES as $k => $l): ?><label><input type="radio" name="type" value="<?= h($k) ?>" <?= $k === 'public' ? 'checked' : '' ?>> <?= h($l) ?></label><?php endforeach; ?></fieldset>
-  <label class="sl-field" data-fs-for="email"><span class="sl-lab">E-mail address</span><input class="sl-in" type="email" name="recipient_email" maxlength="190"></label>
+  <label class="sl-field" data-fs-for="email"><span class="sl-lab">Email address</span><input class="sl-in" type="email" name="recipient_email" maxlength="190"></label>
   <label class="sl-field" data-fs-for="customer"><span class="sl-lab">Customer</span><select class="sl-in" name="recipient_customer"><option value="">Choose a customer</option><?php foreach ($d['customers'] as $u): ?><option value="<?= $u['id'] ?>"><?= h($u['name']) ?></option><?php endforeach; ?></select></label>
   <label class="sl-field" data-fs-for="staff"><span class="sl-lab">Staff member</span><select class="sl-in" name="recipient_staff"><option value="">Choose a person</option><?php foreach ($d['staff'] as $u): ?><option value="<?= $u['id'] ?>"><?= h($u['name']) ?></option><?php endforeach; ?></select></label>
   <div class="fs-grid">
@@ -178,7 +178,7 @@ $fsDt = fn($v) => $v ? sl_date($v, 'j M Y, H:i') : '';
     <label class="sl-field"><span class="sl-lab">Download limit</span><input class="sl-in" type="number" name="download_limit" min="1" step="1" placeholder="Unlimited"></label>
     <label class="sl-field"><span class="sl-lab">Password (optional)</span><input class="sl-in" type="password" name="password" minlength="4" maxlength="128" autocomplete="new-password"></label>
   </div>
-  <label class="fs-check"><input type="checkbox" name="send_email" value="1"> E-mail the link to the recipient (never the password)</label>
+  <label class="fs-check"><input type="checkbox" name="send_email" value="1"> Email the link to the recipient (never the password)</label>
   <div class="row g8"><button class="sl-btn" type="submit"><i class="ic ic-sm i-link" aria-hidden="true"></i>Create link</button><button class="sl-btn ghost" type="button" data-fs-close>Cancel</button></div></form></dialog>
 <?php endif; ?>
 
@@ -210,35 +210,13 @@ $fsDt = fn($v) => $v ? sl_date($v, 'j M Y, H:i') : '';
 </div>
 <div class="fs-charts">
   <section class="sl-card fs-chart fs-wide"><h2 class="sl-ct">Downloads per day</h2>
-  <?php $days = $rp['days']; $n = count($days); $mx = max(1, max($days ?: [0])); $W = 640; $H = 180; $pl = 30; $pb = 22;
-    $pts = []; $i = 0; foreach ($days as $k => $v) { $x = $pl + ($n > 1 ? $i * ($W - $pl - 8) / ($n - 1) : ($W - $pl) / 2); $y = 8 + ($H - $pb - 8) * (1 - $v / $mx); $pts[] = [round($x, 1), round($y, 1), $k, $v]; $i++; } ?>
-    <svg viewBox="0 0 <?= $W ?> <?= $H ?>" class="fs-svg" role="img" aria-label="Successful downloads per day, highest <?= $mx ?>">
-      <?php foreach ([0, .5, 1] as $g): $gy = 8 + ($H - $pb - 8) * (1 - $g); ?><line x1="<?= $pl ?>" x2="<?= $W - 4 ?>" y1="<?= $gy ?>" y2="<?= $gy ?>" class="fs-grid-l"/><text x="<?= $pl - 6 ?>" y="<?= $gy + 4 ?>" class="fs-ax" text-anchor="end"><?= round($mx * $g) ?></text><?php endforeach; ?>
-      <?php if ($pts): ?><polyline class="fs-line" points="<?= h(implode(' ', array_map(fn($p) => $p[0] . ',' . $p[1], $pts))) ?>"/>
-      <?php foreach ($pts as $j => $p): ?><circle cx="<?= $p[0] ?>" cy="<?= $p[1] ?>" r="<?= $n > 60 ? 1.5 : 3 ?>" class="fs-dot"><title><?= h(sl_date($p[2], 'j M Y')) ?>: <?= (int) $p[3] ?></title></circle>
-        <?php if ($j === 0 || $j === $n - 1 || ($n > 2 && $j === intdiv($n, 2))): ?><text x="<?= $p[0] ?>" y="<?= $H - 4 ?>" class="fs-ax" text-anchor="<?= $j === 0 ? 'start' : ($j === $n - 1 ? 'end' : 'middle') ?>"><?= h(sl_date($p[2], 'j M')) ?></text><?php endif; ?>
-      <?php endforeach; endif; ?>
-    </svg>
+  <?php require_once __DIR__ . '/partials/square_bars.php'; ?><?= $rp['days'] ? sl_chartSquares([['name' => 'Downloads', 'values' => array_values($rp['days'])]], array_map('strval', array_keys($rp['days'])), 'Downloads per day') : '<p class="mut sm">No downloads in this period.</p>' ?>
   </section>
   <section class="sl-card fs-chart"><h2 class="sl-ct">Shares by type</h2>
-  <?php $tot = array_sum($rp['types']); $cols = ['public' => 'var(--fs-c1)', 'email' => 'var(--fs-c2)', 'customer' => 'var(--fs-c3)', 'staff' => 'var(--fs-c4)']; $acc = 0; $R = 54; $C = 2 * M_PI * $R; ?>
-    <div class="fs-donut-w"><svg viewBox="0 0 140 140" class="fs-donut" role="img" aria-label="Shares by type">
-      <circle cx="70" cy="70" r="<?= $R ?>" class="fs-ring"/>
-      <?php if ($tot) foreach ($rp['types'] as $k => $v): if (!$v) continue; $len = $C * $v / $tot; ?>
-        <circle cx="70" cy="70" r="<?= $R ?>" fill="none" stroke="<?= $cols[$k] ?? 'var(--muted)' ?>" stroke-width="18" stroke-dasharray="<?= round($len, 2) ?> <?= round($C - $len, 2) ?>" stroke-dashoffset="<?= round(-$acc, 2) ?>" transform="rotate(-90 70 70)"><title><?= h(FS_TYPES[$k]) ?>: <?= (int) $v ?></title></circle>
-      <?php $acc += $len; endforeach; ?>
-      <text x="70" y="76" text-anchor="middle" class="fs-dnum"><?= (int) $tot ?></text></svg>
-      <ul class="fs-legend"><?php foreach ($rp['types'] as $k => $v): ?><li><i style="background:<?= $cols[$k] ?? 'var(--muted)' ?>"></i><?= h(FS_TYPES[$k] ?? $k) ?><b><?= (int) $v ?></b></li><?php endforeach; ?></ul></div>
+  <?= array_sum($rp['types']) ? sl_phoneSquareBox(sl_phoneSquares(['rows' => array_map(fn($k, $v, $i) => [FS_TYPES[$k] ?? $k, [2, 1, 3, 5][$i % 4], (int) $v, ''], array_keys($rp['types']), $rp['types'], range(0, count($rp['types']) - 1)), 'total' => array_sum($rp['types']), 'unit' => 'shares'])) : '<p class="mut sm">No shares in this period.</p>' ?>
   </section>
   <section class="sl-card fs-chart"><h2 class="sl-ct">Top files</h2>
-    <?php if (!$rp['top']): ?><p class="mut sm">No downloads in this period.</p><?php else: $tm = max($rp['top']); $bh = 22; ?>
-    <svg viewBox="0 0 320 <?= count($rp['top']) * ($bh + 8) ?>" class="fs-svg" role="img" aria-label="Most downloaded files">
-      <?php $i = 0; foreach ($rp['top'] as $name => $v): $y = $i * ($bh + 8); $w = max(2, 170 * $v / $tm); ?>
-        <text x="0" y="<?= $y + 15 ?>" class="fs-ax"><?= h(mb_strimwidth((string) $name, 0, 22, '…')) ?></text>
-        <rect x="130" y="<?= $y ?>" width="<?= round($w, 1) ?>" height="<?= $bh ?>" rx="4" class="fs-bar"><title><?= h($name) ?>: <?= (int) $v ?></title></rect>
-        <text x="<?= 136 + round($w, 1) ?>" y="<?= $y + 15 ?>" class="fs-ax"><?= (int) $v ?></text>
-      <?php $i++; endforeach; ?>
-    </svg><?php endif; ?>
+    <?php if (!$rp['top']): ?><p class="mut sm">No downloads in this period.</p><?php else: ?><?= sl_phoneSquareBox(sl_phoneSquareRows(array_map(fn($name, $v) => [(string) $name, (int) $v, '', 2], array_keys($rp['top']), $rp['top']))) ?><?php endif; ?>
   </section>
 </div>
 <?php endif; ?>
@@ -267,7 +245,7 @@ $fsDt = fn($v) => $v ? sl_date($v, 'j M Y, H:i') : '';
       <td class="tr nw"><?php if ($r['can_edit']): ?>
         <?php if ($r['eff'] !== 'revoked'): ?><button class="sl-btn ghost sm" type="button" data-fs-edit='<?= h(json_encode(['id' => (int) $r['id'], 'name' => $r['file_name'], 'exp' => $r['expires_at'] ? substr($r['expires_at'], 0, 10) : '', 'limit' => $r['download_limit'], 'pw' => (bool) $r['password_hash']])) ?>'>Edit</button>
         <button class="sl-btn ghost sm" type="button" data-fs-revoke='<?= h(json_encode(['id' => (int) $r['id'], 'name' => $r['file_name']])) ?>'>Revoke</button><?php endif; ?>
-        <form method="post" class="fs-inline" onsubmit="return confirm('Delete this share? The link stops working now.')"><?= $csrf ?><input type="hidden" name="op" value="share_delete"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="back_view" value="sharing"><input type="hidden" name="return" value="<?= h($d['self']) ?>"><button class="sl-btn ghost sm" type="submit">Delete</button></form>
+        <form method="post" class="fs-inline" data-sl-confirm="Delete this share? The link stops working now."><?= $csrf ?><input type="hidden" name="op" value="share_delete"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="back_view" value="sharing"><input type="hidden" name="return" value="<?= h($d['self']) ?>"><button class="sl-btn ghost sm" type="submit">Delete</button></form>
       <?php endif; ?></td>
     <?php elseif ($isR): ?>
       <td data-l="Time" class="nw"><?= h($fsDt($r['at'])) ?></td><td data-l="Hash"><code class="mono sm"><?= h($r['hash_shown']) ?></code></td>
@@ -333,7 +311,7 @@ $fsDt = fn($v) => $v ? sl_date($v, 'j M Y, H:i') : '';
       <td data-l="View"><?= $yn($p['can_view']) ?></td><td data-l="Upload"><?= $yn($p['can_upload']) ?></td><td data-l="Delete"><?= $yn($p['can_delete']) ?></td><td data-l="Download"><?= $yn($p['can_download']) ?></td>
       <td data-l="Min size"><?= $p['min_size_kb'] !== null ? (int) $p['min_size_kb'] . ' KB' : '—' ?></td><td data-l="Max size"><?= $p['max_size_mb'] !== null ? (int) $p['max_size_mb'] . ' MB' : '—' ?></td>
       <td data-l="Created" class="nw"><?= h(sl_date($p['created_at'], 'j M Y')) ?><span class="sub mut sm"><?= h($p['creator']) ?></span></td>
-      <td class="tr"><form method="post" class="fs-inline" onsubmit="return confirm('Remove this permission?')"><?= $csrf ?><input type="hidden" name="op" value="perm_delete"><input type="hidden" name="id" value="<?= (int) $p['id'] ?>"><input type="hidden" name="back_view" value="settings"><button class="sl-btn ghost sm" type="submit">Remove</button></form></td></tr>
+      <td class="tr"><form method="post" class="fs-inline" data-sl-confirm="Remove this permission?"><?= $csrf ?><input type="hidden" name="op" value="perm_delete"><input type="hidden" name="id" value="<?= (int) $p['id'] ?>"><input type="hidden" name="back_view" value="settings"><button class="sl-btn ghost sm" type="submit">Remove</button></form></td></tr>
   <?php endforeach; ?></tbody></table></div><?php endif; ?>
 </section>
 <form class="sl-card fs-form" method="post" data-fs-permform><?= $csrf ?><input type="hidden" name="op" value="perm_add"><input type="hidden" name="back_view" value="settings">

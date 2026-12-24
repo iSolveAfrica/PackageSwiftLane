@@ -44,7 +44,7 @@
         }
         more.hidden = j.total <= j.rows.length; more.textContent = 'Showing ' + j.rows.length + ' of ' + j.total + '. Search to find the others.';
         try { var u = new URL(location.href); if (v) u.searchParams.set('q', v); else u.searchParams.delete('q'); u.searchParams.delete('tracking'); u.searchParams.delete('customer'); history.replaceState(history.state, '', u); } catch (e) {}
-      }).catch(function () { if (my === seq) SL.toast('No connection. Try again.', true); });
+      }).catch(function (err) { if (my === seq) SL.toast((err && err.message) || SL.netError, true); });
     };
     q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { search(false); }, 220); });
     q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); search(true); } });
@@ -79,6 +79,7 @@
     rows.forEach(function (r) { r.classList.toggle('on', box(r).checked); });
     if (all) { all.hidden = !open || free().length < 2 || !many; all.textContent = n && n === free().length ? 'Untick all' : 'Tick all'; }
     if (!go) return;
+    if (!sending) go.textContent = n ? 'Hand over ' + n + (n === 1 ? ' parcel' : ' parcels') : 'Hand over';
     $('ho-count').textContent = n + ' of ' + rows.length;
     $('ho-next').textContent = m ? 'Next: ' + m[0] : (n < rows.length ? (rows.length - n) + (rows.length - n === 1 ? ' stays here' : ' stay here') : 'Everything goes');
     go.setAttribute('aria-disabled', String(!!m)); go.classList.toggle('r1-off', !!m);
@@ -186,7 +187,7 @@
       if (left > 0) { rest.hidden = false; rest.textContent = left + (left === 1 ? ' parcel stays: open it' : ' parcels stay: open them'); }
       flow.scrollTop = 0; done.focus({ preventScroll: true });
     }).catch(function (e) { SL.toast(e && /session/i.test(e.message || '') ? e.message : 'No connection. Check the hand-out log before you try again.', true); })
-      .finally(function () { sending = false; go.disabled = false; go.textContent = 'Hand over'; });
+      .finally(function () { sending = false; go.disabled = false; draw(); });
   });
 
   var v = []; try { v = JSON.parse(flow.getAttribute('data-verified') || '[]'); } catch (e) {}

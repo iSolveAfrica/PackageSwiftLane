@@ -47,6 +47,12 @@ if (CDP_APP_MODE_DEMO === true) {
     exit;
 }
 
+$give = array_keys(array_filter($changes, fn($s) => strtolower((string) $s) === 'allow'));
+if ($no = cdp_permissionsNotHeldText($user, $give, 'cdb_user_permission_overrides', 'user_id', $target_id)) {
+    echo json_encode(['status' => 'error', 'message' => $no]);
+    exit;
+}
+
 // Valid action ids from the catalog (ignore anything not real).
 $db->cdp_query("SELECT id FROM cdb_user_module_actions");
 $db->cdp_execute();

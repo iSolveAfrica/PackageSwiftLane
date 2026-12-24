@@ -15,7 +15,7 @@ $csHint = ['Capture' => 'Inbox and new tickets', 'Solve' => 'My tickets', 'Route
 $csSecs = '';
 foreach ($d['tabs'] ?? [] as $csTab) {
     $ic = $csIcons[$csTab['label']] ?? 'ai';
-    $csSecs .= '<a class="' . ($csTab['on'] ? 'on' : '') . '" href="' . h($csTab['href']) . '"' . ($csTab['on'] ? ' aria-current="page"' : '') . '><i class="ic ic-sm i-' . h($ic) . '" aria-hidden="true"></i><span>' . h($csTab['label']) . '<small>' . h($csHint[$csTab['label']] ?? 'AI assistant settings') . '</small></span></a>';
+    $csSecs .= '<a class="' . ($csTab['on'] ? 'on' : '') . '" href="' . h($csTab['href']) . '"' . ($csTab['on'] ? ' aria-current="page"' : '') . '><i class="ic ic-sm i-' . h($ic) . '" aria-hidden="true"></i><span>' . h($csTab['label']) . '<small>' . h($csHint[$csTab['label']] ?? 'Mr. GEE settings') . '</small></span></a>';
 }
 $csSecs = '<nav class="cs-nav-sec" aria-label="Customer service sections">' . $csSecs . '</nav>' . (!empty($csExtra) ? '<div class="cs-nav-extra">' . $csExtra . '</div>' : '');
 if (!empty($GLOBALS['slCsSide'])):

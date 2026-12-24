@@ -41,7 +41,7 @@ $subject = mb_substr(trim((string) ($_POST['subject'] ?? '')), 0, 190);
 $message = trim((string) ($_POST['message'] ?? ''));
 $errors = [];
 if ($message === '') $errors['message'] = 'Write the message';
-if ($channel === 'email' && $subject === '') $errors['subject'] = 'E-mail needs a subject';
+if ($channel === 'email' && $subject === '') $errors['subject'] = 'Email needs a subject';
 if ($op === 'test') {
     $recipients = [(int) $_SESSION['userid']];
 } elseif (!$recipients) {

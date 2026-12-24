@@ -15,7 +15,7 @@
   function G(v) { return '₵' + n2(v); }
   function ok(j) { return !!j && (j.ok === true || j.success === true); }
   function why(j, d) { return (j && j.message) || (j && j.error === 'locked' ? 'Being edited by ' + (j.by || 'someone else') + '. Try again when they are done.' : d || 'Not saved. Try again.'); }
-  function post(o) { return SL.post(AJ, o).catch(function () { return { ok: false, message: 'No connection. Nothing was changed.' }; }); }
+  function post(o) { return SL.post(AJ, o).catch(function (e) { return { ok: false, message: (e && e.message) || SL.netError }; }); }
   function me(o) { o.consolidate_id = C.cid; o.sender_id = C.sid; return o; }
   function ic(n, s) { return '<i class="ic ' + (s ? 'ic-sm ' : '') + n + '" aria-hidden="true"></i>'; }
   function pill(t, c) { return '<span class="sl-pill ' + (c || 'plain') + '">' + esc(t) + '</span>'; }
@@ -166,7 +166,7 @@
 
   /* ---------- actions ---------- */
   function lines(p) { return (p || []).map(function (x) { return '<div><span class="mono">' + esc(x.no) + '</span><b>' + G(x.ghs) + '<br><small>$' + n2(x.usd) + '</small></b></div>'; }).join(''); }
-  function told(r) { return kv('WhatsApp', r.sent_whatsapp ? pill('Sent', 'paid') : pill('Not sent', 'pending')) + kv('E-mail', r.sent_email ? pill('Sent', 'paid') : pill('Not sent', 'pending')); }
+  function told(r) { return kv('WhatsApp', r.sent_whatsapp ? pill('Sent', 'paid') : pill('Not sent', 'pending')) + kv('Email', r.sent_email ? pill('Sent', 'paid') : pill('Not sent', 'pending')); }
   function warns(r) { return r.warnings && r.warnings.length ? '<div class="mx-ban warn">' + ic('i-alert', 1) + '<span>' + r.warnings.map(esc).join('<br>') + '</span></div>' : ''; }
   var A = {
     again: function () { if (C.cid) load(); else find(); },
@@ -185,7 +185,7 @@
       ask('Clear ' + b.getAttribute('data-no') + ' for delivery?', '<p class="mx-note">The package can then be handed over, also if it is not paid.' + (c && c.owing_ghs > 0 ? ' This customer still owes ' + G(c.owing_ghs) + '.' : '') + ' Your name is kept with it.</p>', 'Clear for delivery', function () { return send({ action: 'clear_package', order_id: o }, 'Package cleared for delivery', o); }); },
     bill: function (b) { var c = cust(); b.disabled = true; post(me({ action: 'bill_preview' })).then(function (p) { b.disabled = false;
       if (!ok(p)) { fail(p, 'The bill did not load.'); return; }
-      ask((p.rebill ? 'Bill again: ' : 'Bill ') + c.name, '<div class="mx-kv r3-flat">' + lines(p.packages) + kv('Packages', G(p.sub_ghs)) + kv('Handling fee', G(p.fee_ghs)) + kv('Total', G(p.total_ghs)) + (p.rebill && p.prev_ghs != null ? kv('Bill before', G(p.prev_ghs)) : '') + '</div><div class="mx-ban warn">' + ic('i-send', 1) + '<span>The customer gets this bill by WhatsApp and e-mail at once. ' + (p.rebill ? 'It replaces the bill before.' : 'The packages leave this consolidation, and can be handed over only after payment.') + ' Your name is kept with it.</span></div>', p.rebill ? 'Send the new bill' : 'Bill and send', function () {
+      ask((p.rebill ? 'Bill again: ' : 'Bill ') + c.name, '<div class="mx-kv r3-flat">' + lines(p.packages) + kv('Packages', G(p.sub_ghs)) + kv('Handling fee', G(p.fee_ghs)) + kv('Total', G(p.total_ghs)) + (p.rebill && p.prev_ghs != null ? kv('Bill before', G(p.prev_ghs)) : '') + '</div><div class="mx-ban warn">' + ic('i-send', 1) + '<span>The customer gets this bill by WhatsApp and email at once. ' + (p.rebill ? 'It replaces the bill before.' : 'The packages leave this consolidation, and can be handed over only after payment.') + ' Your name is kept with it.</span></div>', p.rebill ? 'Send the new bill' : 'Bill and send', function () {
         return post(me({ action: 'bill_customer' })).then(function (r) { if (!ok(r)) { err(why(r, 'Not billed. Try again.')); return false; } load();
           ask(r.rebill ? 'New bill made' : 'Customer billed', '<div class="mx-kv r3-flat">' + kv('Total', G(r.amount_ghs)) + kv('Of which handling', G(r.handling_ghs || 0)) + told(r) + '</div>' + warns(r)); return false; }); }); }); },
     pay: function (b) { pay(b, false); }, debt: function (b) { pay(b, true); },
@@ -225,11 +225,13 @@
       if (!online() && !debt) { if (after - worth < -0.01) t = 'Short by ' + G(worth - after) + ': the packages you clear are worth ' + G(worth) + ', and ' + G(after) + ' will have been paid.'; else if (after - worth > 0.01) t = G(after) + ' paid, but the packages you clear are worth ' + G(worth) + '. ' + (B.querySelectorAll('.r3-checks input:not(:checked)').length ? 'Some packages stay unpaid.' : 'The rest is kept as paid too much.'); }
       w.textContent = t; w.hidden = !t;
     }
+    /* one value per opened form: the server saves a form once, however often it is sent */
+    var once = [].map.call(crypto.getRandomValues(new Uint8Array(16)), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
     ask(debt ? 'Clear the debt' : 'Record a payment', '<div class="mx-kv r3-flat">' + kv('Bill', G(f.net_ghs)) + (before > 0 ? kv('Paid before', G(before)) : '') + kv('Owing here', G(owing), owing > 0) + (all > owing + 0.01 ? kv('Owing in all', G(all), true) : '') + '</div><b>Packages to clear for delivery</b><div class="r3-checks">' + (pk.map(function (p) { return open(p) ? '<label><input type="checkbox" value="' + (+p.oid) + '" data-ghs="' + (Number(p.ghs) || 0) + '" checked><span class="mono">' + esc(p.no) + '</span><b>' + G(p.ghs) + '</b></label>' : '<div class="r3-ck"><span class="mono">' + esc(p.no) + '</span>' + pill(p.delivered ? 'Delivered' : 'Cleared', 'paid') + '<b>' + G(p.ghs) + '</b></div>'; }).join('') || '<p class="mx-note">No packages.</p>') + '</div><p class="mx-note">Untick what the customer does not pay for. Ticked: <b id="fs-pt"></b></p><label class="mx-f"><small>Paid with</small><div class="mx-in sel"><select id="fs-pm"><option value="cash">Cash</option><option value="paystack">Paystack</option><option value="hubtel">Hubtel</option></select>' + ic('i-down', 1) + '</div></label>' +
       '<div id="fs-cash"><label class="mx-f"><small>Amount received, in cedis</small><div class="mx-in"><input id="fs-pa" inputmode="decimal" autocomplete="off" placeholder="0.00" value="' + (debt ? owing.toFixed(2) : '') + '"></div></label></div><div class="mx-ban warn" id="fs-pw" hidden></div>' +
       '<div id="fs-on" class="r3-col" hidden><p class="mx-note">To charge: <b id="fs-pc"></b></p><button type="button" class="mx-btn sec" id="fs-pi">Make a payment link</button><p class="mx-note" id="fs-ps" role="status"></p><label class="mx-f"><small>Payment reference</small><div class="mx-in"><input id="fs-pr" autocomplete="off" placeholder="Filled in by the payment link"></div></label></div>' +
-      '<label class="mx-f"><small>Note (optional, only staff see it)</small><div class="mx-in area"><textarea id="fs-pn" rows="2" maxlength="500"></textarea></div></label><p class="mx-note">The customer gets a receipt by WhatsApp and e-mail.</p>', 'Save the payment', function () {
-      var o = me({ action: debt ? 'clear_debt' : 'record_payment', orders: JSON.stringify([].map.call(B.querySelectorAll('.r3-checks :checked'), function (x) { return +x.value; })), mode: $('fs-pm').value, note: $('fs-pn').value.trim() });
+      '<label class="mx-f"><small>Note (optional, only staff see it)</small><div class="mx-in area"><textarea id="fs-pn" rows="2" maxlength="500"></textarea></div></label><p class="mx-note">The customer gets a receipt by WhatsApp and email.</p>', 'Save the payment', function () {
+      var o = me({ action: debt ? 'clear_debt' : 'record_payment', orders: JSON.stringify([].map.call(B.querySelectorAll('.r3-checks :checked'), function (x) { return +x.value; })), mode: $('fs-pm').value, note: $('fs-pn').value.trim(), once: once });
       if (online()) { o.reference = $('fs-pr').value.trim(); if (!o.reference) { err('Make the payment link first; it fills in the reference.'); return null; } }
       else { o.paid = num($('fs-pa').value); if (!(o.paid > 0)) { err('Enter the amount you received.'); return null; } }
       return post(o).then(function (r) { if (!ok(r)) { err(why(r, 'The payment was not saved.')); return false; } load();

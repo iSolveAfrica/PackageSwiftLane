@@ -27,7 +27,7 @@ $showApproved = $d['approvedN'] > 0;
 <input type="hidden" name="op" value="create"><input type="hidden" name="type" value="<?= h($d['type']) ?>"><input type="hidden" name="ids" id="nc-ids" value=""><input type="hidden" name="dg" value="<?= (int) $d['dg'] ?>"><?php if (!$sea): ?><input type="hidden" name="order_pay_mode" value="1"><?php endif; /* not asked here; keeps the stored default an air consolidation always had (Finance reads it) */ ?>
 <div class="row g8 mut sm"><a href="<?= sl_route('Consolidations') ?>">Consolidations</a><i class="ic ic-sm i-right" aria-hidden="true"></i><span style="color:var(--ink)">New <?= $sea ? 'sea' : 'air' ?> consolidation</span></div>
 <div class="sl-head">
-  <div><h1 class="sl-title" style="font-size:22px">New <?= $sea ? 'sea' : 'air' ?> consolidation</h1><p class="sl-lede"><?= $sea ? 'Load packages into a container and ship it to ' . h($d['dest']) . '.' : 'Load packages onto a flight to ' . h($d['dest']) . '.' ?> Pick the packages, then save.</p></div>
+  <div><h1 class="sl-title">New <?= $sea ? 'sea' : 'air' ?> consolidation</h1><p class="sl-lede"><?= $sea ? 'Load packages into a container and ship it to ' . h($d['dest']) . '.' : 'Load packages onto a flight to ' . h($d['dest']) . '.' ?> Pick the packages, then save.</p></div>
   <div class="row g8 wrap">
     <?php if (count($d['modes']) > 1): ?><div class="sl-seg boxed"><?php foreach ($d['modes'] as $m): ?><a class="<?= h($m['cls']) ?>" href="<?= h($m['href']) ?>"><i class="ic ic-sm <?= h($m['icon']) ?>" aria-hidden="true"></i> <?= h($m['label']) ?></a><?php endforeach; ?></div><?php endif; ?>
     <a class="sl-btn ghost" href="<?= sl_route('Consolidations') ?>">Cancel</a>

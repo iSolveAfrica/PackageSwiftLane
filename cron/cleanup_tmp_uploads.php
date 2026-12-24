@@ -9,6 +9,7 @@
  * Suggested cron schedule (runs every hour):
  *   0 * * * * php /var/www/html/cron/cleanup_tmp_uploads.php
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 $tmpBase  = __DIR__ . '/../assets/uploads/tmp/';
 $maxAge   = 3600; // 1 hour in seconds — adjust if your OTP expiry is longer

@@ -10,11 +10,22 @@
  */
 class RecipientsHandler
 {
+    /** Row scope of the calling account (r = recipient, u = its sender), as on the web list. */
+    private static function scope(): string
+    {
+        return ApiAuth::scopeSql('r.sender_id', null, 'r.agency_id', 'u.agency_id');
+    }
+
+    private static function requireInScope(int $id): void
+    {
+        ApiAuth::requireRow('SELECT 1 FROM cdb_recipients r LEFT JOIN cdb_users u ON u.id = r.sender_id WHERE r.id = :id' . self::scope(), $id);
+    }
+
     // ── GET /api/v1/recipients ────────────────────────────────────────────────
 
     public function index(): void
     {
-        $authUser = ApiAuth::requirePermission('view_recipients');
+        ApiAuth::requirePermission('view_recipients');
 
         $db      = new Conexion();
         $page    = max(1, (int)($_GET['page']     ?? 1));
@@ -27,20 +38,11 @@ class RecipientsHandler
         $params = [];
         $where  = 'WHERE 1=1';
 
-        // Agency / role-based scoping (integer IDs – safe to inline)
-        $ulevel = (int)$authUser->userlevel;
-        if ($ulevel === 6) {
-            $ctx = cdp_getAgencyContext();
-            if ($ctx['agency_id']) {
-                $where .= ' AND r.agency_id = ' . (int)$ctx['agency_id'];
-            }
-        } elseif ($ulevel === 1) {
-            // Customers only see their own recipients
-            $where .= ' AND r.sender_id = ' . (int)$authUser->id;
-        }
+        // Only the recipients this account may see.
+        $where .= self::scope();
 
-        // Optional sender_id filter (admin/staff only; customers are already scoped above)
-        if ($senderId > 0 && $ulevel !== 1) {
+        // Optional sender_id filter (customers are already scoped above)
+        if ($senderId > 0) {
             $where .= ' AND r.sender_id = ' . $senderId;
         }
 
@@ -50,12 +52,12 @@ class RecipientsHandler
             $params[':search'] = '%' . $search . '%';
         }
 
-        $db->cdp_query("SELECT COUNT(*) AS total FROM cdb_recipients r {$where}");
+        $db->cdp_query("SELECT COUNT(*) AS total FROM cdb_recipients r LEFT JOIN cdb_users u ON u.id = r.sender_id {$where}");
         foreach ($params as $key => $val) { $db->bind($key, $val); }
         $db->cdp_execute();
         $total = (int)($db->cdp_registro()->total ?? 0);
 
-        $db->cdp_query("SELECT r.* FROM cdb_recipients r {$where} ORDER BY r.id {$sortDir} LIMIT {$offset}, {$perPage}");
+        $db->cdp_query("SELECT r.* FROM cdb_recipients r LEFT JOIN cdb_users u ON u.id = r.sender_id {$where} ORDER BY r.id {$sortDir} LIMIT {$offset}, {$perPage}");
         foreach ($params as $key => $val) { $db->bind($key, $val); }
         $rows = $db->cdp_registros();
 
@@ -69,6 +71,9 @@ class RecipientsHandler
     {
         $authUser = ApiAuth::requirePermission('view_recipients');
         $data     = ApiResponse::getRequestData();
+        if (ApiAuth::rank($authUser) < 1) {
+            $data['sender_id'] = (int)$authUser->id; // customers add recipients for themselves only
+        }
 
         $errors = ApiValidator::validate($data, [
             'first_name' => 'required|string|min:2|max:80',
@@ -130,7 +135,7 @@ class RecipientsHandler
 
     public function show(int $id): void
     {
-        $authUser = ApiAuth::requirePermission('view_recipients');
+        ApiAuth::requirePermission('view_recipients');
 
         $db = new Conexion();
         $db->cdp_query('SELECT * FROM cdb_recipients WHERE id = :id LIMIT 1');
@@ -142,10 +147,7 @@ class RecipientsHandler
             ApiResponse::notFound("Recipient #{$id} not found.");
         }
 
-        // Customers only see their own recipients
-        if ((int)$authUser->userlevel === 1 && (int)$row->sender_id !== (int)$authUser->id) {
-            ApiResponse::forbidden();
-        }
+        self::requireInScope($id);
 
         ApiResponse::success(self::formatRow($row));
     }
@@ -154,7 +156,7 @@ class RecipientsHandler
 
     public function update(int $id): void
     {
-        $authUser = ApiAuth::requirePermission('view_recipients');
+        ApiAuth::requirePermission('view_recipients');
         $data     = ApiResponse::getRequestData();
 
         $db = new Conexion();
@@ -166,9 +168,7 @@ class RecipientsHandler
         if (!$existing) {
             ApiResponse::notFound("Recipient #{$id} not found.");
         }
-        if ((int)$authUser->userlevel === 1 && (int)$existing->sender_id !== (int)$authUser->id) {
-            ApiResponse::forbidden();
-        }
+        self::requireInScope($id);
 
         $errors = ApiValidator::validate($data, [
             'email'      => 'nullable|email|max:100',
@@ -200,7 +200,7 @@ class RecipientsHandler
 
     public function addresses(int $id): void
     {
-        $authUser = ApiAuth::requirePermission('view_recipients');
+        ApiAuth::requirePermission('view_recipients');
 
         $db = new Conexion();
         $db->cdp_query('SELECT * FROM cdb_recipients WHERE id = :id LIMIT 1');
@@ -211,9 +211,7 @@ class RecipientsHandler
         if (!$row) {
             ApiResponse::notFound("Recipient #{$id} not found.");
         }
-        if ((int)$authUser->userlevel === 1 && (int)$row->sender_id !== (int)$authUser->id) {
-            ApiResponse::forbidden();
-        }
+        self::requireInScope($id);
 
         $db->cdp_query("
             SELECT ra.*, co.name AS country_name, st.name AS state_name, ci.name AS city_name
@@ -222,7 +220,7 @@ class RecipientsHandler
             LEFT JOIN cdb_states    st ON ra.state   = st.id
             LEFT JOIN cdb_cities    ci ON ra.city    = ci.id
             WHERE ra.recipient_id = :id
-            ORDER BY ra.id ASC
+            ORDER BY ra.id_addresses ASC
         ");
         $db->bind(':id', $id);
         $rows = $db->cdp_registros();
@@ -251,7 +249,7 @@ class RecipientsHandler
     {
         if (!$row) return [];
         return [
-            'id'           => (int)$row->id,
+            'id'           => (int)$row->id_addresses,
             'address'      => $row->address,
             'zip_code'     => $row->zip_code ?? null,
             'country_id'   => (int)($row->country ?? 0),

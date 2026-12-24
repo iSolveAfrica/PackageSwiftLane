@@ -3,7 +3,7 @@
 .pk-card{gap:14px}
 .pk-state{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--active);color:var(--ink-2)}
 .pk-state i{width:7px;height:7px;border-radius:50%;background:currentColor}
-.pk-state.is-wait{background:color-mix(in srgb,var(--orange) 14%,var(--card));color:color-mix(in srgb,var(--orange) 75%,var(--ink))}
+.pk-state.is-wait{background:color-mix(in srgb,var(--orange) 14%,var(--card));color:var(--amber-ink)}
 .pk-state.is-sent{background:color-mix(in srgb,var(--sky) 14%,var(--card));color:color-mix(in srgb,var(--sky) 70%,var(--ink))}
 .pk-state.is-ok{background:var(--green-bg);color:var(--green-ink)}
 .pk-code{position:relative;display:flex;align-items:center;justify-content:center;padding:16px 48px;border-radius:14px;background:var(--active);border:1px dashed var(--line-2)}
@@ -34,7 +34,7 @@
 /* activity on this package: a timeline grouped by day */
 .act-card{gap:12px}
 .act-filter button{white-space:nowrap}
-.act-n{font-size:12.5px;opacity:.75;margin-left:2px}
+.act-n{font-size:12.5px;margin-left:2px}
 .act-list{display:flex;flex-direction:column;border-top:1px solid var(--line);padding-top:6px}
 .act-day{position:sticky;top:0;z-index:2;margin:10px 0 4px;padding:4px 0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:linear-gradient(var(--card) 70%,transparent)}
 .act-day[hidden],.act-tl[hidden],.act-row[hidden],.act-list .sl-empty[hidden]{display:none}
@@ -52,7 +52,7 @@
 .act-time{flex:none;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .act-detail{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .act-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:var(--muted)}
-.act-kind{font-weight:600;color:color-mix(in srgb,var(--c) 75%,var(--ink));background:color-mix(in srgb,var(--c) 12%,var(--card));border-radius:999px;padding:1px 9px}
+.act-kind{font-weight:600;color:var(--ink-2);background:var(--active);border-radius:999px;padding:1px 9px}
 .act-who{display:inline-flex;align-items:center;gap:5px;color:var(--ink-2);overflow-wrap:anywhere}
 .act-who .ic{background:var(--muted);width:13px;height:13px}
 .act-out{padding:1px 8px;border-radius:999px;background:var(--active)}
@@ -128,10 +128,13 @@
 .sdx-paykv{margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
 .sdx-share{display:inline-block;width:calc(100% - 44px);height:8px;border-radius:4px;background:var(--field);vertical-align:middle;margin-right:6px}.sdx-share i{display:block;height:100%;border-radius:4px;background:var(--ch-2)}
 .sdx-hist{display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid var(--line)}
-.sdx-hbars{display:flex;align-items:flex-end;gap:3px;height:44px}.sdx-hbars span{flex:1;height:100%;display:flex;align-items:flex-end}
-.sdx-hbars i{display:block;width:100%;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--ch-4) 45%,var(--card))}.sdx-hbars i.now{background:var(--ch-4)}
+.sdx-hbars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.sdx-hbars span{display:grid;place-items:center;height:30px;border-radius:8px;font-size:12.5px;font-weight:600;background:color-mix(in srgb,#F6AD00 calc(14% + var(--v,0)*.55%),var(--card))}
+.sdx-hbars span.z{background:var(--active);color:var(--muted);font-weight:400}
 :is(html.sl-dark,.sl-app.dk) .s1,:is(html.sl-dark,.sl-app.dk) .sdx-legend i.s1,:is(html.sl-dark,.sl-app.dk) .sdx-stack i.c2{background:color-mix(in srgb,var(--ch-4) 70%,#fff)}
 :is(html.sl-dark,.sl-app.dk) .s3,:is(html.sl-dark,.sl-app.dk) .sdx-legend i.s3,:is(html.sl-dark,.sl-app.dk) .sdx-stack i.c0,:is(html.sl-dark,.sl-app.dk) .sdx-cmp-bar i.me{background:color-mix(in srgb,var(--ch-2) 70%,#fff)}
 @media (max-width:1100px){.sdx-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.sdx-charts{grid-template-columns:1fr}}
 @media (max-width:860px){.sdx-hero{grid-template-columns:1fr}.sdx-scan{border-left:0;border-top:1px dashed var(--line-2);flex-direction:row;flex-wrap:wrap}}
 @media (max-width:640px){.sdx-track{font-size:26px}.sdx-kpis{grid-template-columns:1fr 1fr}.sdx-route b{font-size:16px}.sdx-flag{width:30px;height:30px}.sdx-place{gap:8px}.sdx-arrow{width:60px}.sdx-steps b{font-size:11px}.sdx-steps small{display:none}.sdx-steps{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:14px}.sdx-steps::before,.sdx-steps::after{display:none}.sdx-hero-main{padding:18px}}
+
+/* ten steps do not fit a narrow card: two rows of five, so names never overlap */
+@media (min-width:641px) and (max-width:1500px){.sdx-steps{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:12px}.sdx-steps::before,.sdx-steps::after{display:none}}

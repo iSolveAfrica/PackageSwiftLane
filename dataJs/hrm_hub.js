@@ -19,7 +19,7 @@
     var pes = function (p) { return (Number(p) || 0) / 100; };
     var mp = function (p, cur) { return money(pes(p).toFixed(2), cur); };
     var initials = function (n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (x) { return x[0]; }).join('').toUpperCase(); };
-    var person = function (name, sub, i) { return '<div class="hrm-person"><span class="hrm-avatar" style="background:' + HC.color(i || 0) + '">' + esc(initials(name)) + '</span><div><b>' + esc(name) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div></div>'; };
+    var person = function (name, sub, i) { return '<div class="hrm-person"><span class="hrm-avatar">' + esc(initials(name)) + '</span><div><b>' + esc(name) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div></div>'; };
     var opts = function (list, first, key, label) { return (first !== null ? [['', first]] : []).concat((list || []).map(function (x) { return [x[key || 'id'], x[label || 'name']]; })); };
     var today = function () { return M.today || new Date().toISOString().slice(0, 10); };
     var chip = function (s) { return OPS.chip(String(s || '').replace(/_/g, ' '), OPS.statusTone(s)); };
@@ -106,7 +106,7 @@
                 + kpi('On leave today', HC.fmt(k.on_leave), k.pending_leave + ' requests waiting', '', false, 'var(--hc-3)')
                 + kpi('Waiting for you', HC.fmt(pending), k.pending_changes + ' pay changes · ' + k.pending_loans + ' loans · ' + k.pending_time + ' timesheets', '', false, pending ? 'var(--hc-2)' : 'var(--green)')
                 + kpi('Hourly staff', HC.fmt(k.hourly_staff), 'across ' + k.branches + ' branches / offices', '', false, 'var(--hc-1)')
-                + kpi('Productivity score', (p.totals ? p.totals.avg_score : 0) + '<small style="font-size:14px;color:var(--muted)">/100</small>', (p.totals ? HC.fmt(p.totals.per_hour, 1) : 0) + ' items per active hour', '', false, 'var(--hc-7)')
+                + kpi('Productivity score', (p.totals ? p.totals.avg_score : 0) + '<small style="font-size:14px;color:var(--muted)">/100</small>', (p.totals ? HC.fmt(p.totals.per_hour, 1) : 0) + ' items per active hour', '')
                 + kpi('Missing pay details', HC.fmt(k.missing_payment), 'bank / MoMo not on file', '', false, k.missing_payment ? 'var(--red)' : 'var(--green)')
                 + '</div><div class="hrm-grid" style="margin-top:16px">';
             if (d.can_see_money) {
@@ -143,7 +143,7 @@
         return '<h2 class="hrm-section-title" style="margin-top:22px">Productivity · ' + esc(p.from) + ' to ' + esc(p.to) + '</h2><div class="hrm-grid">'
             + card('Team score', 'Against ' + HC.fmt(p.target, 1) + ' items per active hour (Settings)', '<div class="row">' + '<div class="col-md-6">' + HC.gauge(t.avg_score, 'Average score') + '</div><div class="col-md-6">'
                 + HC.gauge(t.paid_hours > 0 ? Math.min(100, Math.round(t.active_hours * 100 / t.paid_hours)) : 0, 'Active vs paid hours') + '</div></div>'
-                + '<div class="hrm-kpis" style="margin-top:8px">' + kpi('Active hours', HC.fmt(t.active_hours, 1), 'measured in the app') + kpi('Items handled', HC.fmt(t.packages), 'packages, pickups, consolidations') + '</div>', 'c4')
+                + '<div class="hrm-kpis two" style="margin-top:8px">' + kpi('Active hours', HC.fmt(t.active_hours, 1), 'measured in the app') + kpi('Items handled', HC.fmt(t.packages), 'packages, pickups, consolidations') + '</div>', 'c4')
             + card('Daily output', 'Packages and items handled per day', HC.columns(p.by_day.map(function (r) { return r.label; }), [{ name: 'Items handled', values: p.by_day.map(function (r) { return r.packages; }) }], { title: 'Items per day', shortLabel: function (l) { return l.slice(5); }, empty: 'No recorded activity yet' }), 'c8')
             + card('Active hours per day', 'Time staff were working in the app', HC.lines(p.by_day.map(function (r) { return r.label; }), [{ name: 'Active hours', values: p.by_day.map(function (r) { return r.hours; }) }], { area: true, unit: ' h', decimals: 1, shortLabel: function (l) { return l.slice(5); }, empty: 'No recorded activity yet' }), 'c6')
             + card('When the team works', 'Active hours by time of day', HC.hourStrip(p.by_hour), 'c6')

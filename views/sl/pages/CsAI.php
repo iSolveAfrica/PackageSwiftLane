@@ -41,14 +41,14 @@ $kLast = array_values(array_filter($d['runs'], fn($r) => $r['kind'] === 'king'))
 <?php include CDP_ROOT . '/views/sl/inc/cs_nav.php'; ?>
 <div class="gee">
 <div class="sl-head gee-head"><div><h1 class="sl-title"><?= $K ?></h1><p class="sl-lede">Let <?= $K ?> handle the repeatable parts of support · uses <?= h($d['providerLabel']) ?><?= $d['model'] ? ' · ' . h($d['model']) : '' ?></p></div>
-<div class="gee-mode" role="radiogroup" aria-label="<?= $K ?> mode"><?php foreach ($modes as $m => [$ml, $ms]): $dis = $m === 'customer' && !$ready; ?><button type="button" role="radio" aria-checked="<?= $mode === $m ? 'true' : 'false' ?>" class="<?= $mode === $m ? 'on' : '' ?>" <?= $admin && !$dis ? 'data-ai-mode="' . $m . '"' : 'disabled' ?> title="<?= $dis ? 'Needs an AI provider key first' : h($ms) ?>"><b><?= h($ml) ?></b><small><?= h($dis ? 'Needs a provider key' : $ms) ?></small></button><?php endforeach; ?></div></div>
-<?php if (!$ready): ?><div class="sl-banner warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><b class="fw5">AI provider not configured.</b> <?= $K ?> and the team assistant stay off until a super admin sets the provider, API key and model in the <a href="<?= sl_route('AiCenter') ?>">AI centre</a>. Customers are answered by people meanwhile.</span></div><?php endif; ?>
+<div class="gee-mode" role="radiogroup" aria-label="<?= $K ?> mode"><?php foreach ($modes as $m => [$ml, $ms]): $dis = $m === 'customer' && !$ready; ?><button type="button" role="radio" aria-checked="<?= $mode === $m ? 'true' : 'false' ?>" class="<?= $mode === $m ? 'on' : '' ?>" <?= $admin && !$dis ? 'data-ai-mode="' . $m . '"' : 'disabled' ?> title="<?= $dis ? 'Needs a provider key first' : h($ms) ?>"><b><?= h($ml) ?></b><small><?= h($dis ? 'Needs a provider key' : $ms) ?></small></button><?php endforeach; ?></div></div>
+<?php if (!$ready): ?><div class="sl-banner warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><b class="fw5">Mr. GEE is not set up yet.</b> <?= $K ?> and the team assistant stay off until a super admin sets the provider, API key and model in the <a href="<?= sl_route('AiCenter') ?>">Mr. GEE centre</a>. Customers are answered by people meanwhile.</span></div><?php endif; ?>
 <div class="gee-stats">
   <div><span>Answered today</span><b><?= sl_num($d['today']) ?><?= $budget ? '<small> / ' . sl_num($budget) . '</small>' : '' ?></b><?php if ($budget): ?><i class="gee-bar"><i style="width:<?= min(100, (int) round($d['today'] / max(1, $budget) * 100)) ?>%"></i></i><?php else: ?><small>no daily cap</small><?php endif; ?></div>
   <div><span>Answered · 7 days</span><b><?= sl_num($wk['answered']) ?></b><small><?= sl_num($wk['handover']) ?> handed to a person</small></div>
   <div><span>Helpful · 30 days</span><b><?= !empty($L['ready']) && $L['votes']['pct'] !== null ? (int) $L['votes']['pct'] . '%' : '—' ?></b><small><?= !empty($L['ready']) ? '👍 ' . (int) $L['votes']['up'] . ' · 👎 ' . (int) $L['votes']['down'] : 'no ratings yet' ?></small></div>
   <div><span>Waiting to learn</span><b><?= sl_num($toLearn) ?></b><small><?= !empty($L['ready']) ? count($L['approved']) . ' answers taught' : 'learning not set up' ?></small></div>
-  <div><span>AI runs · 7 days</span><b><?= sl_num($wk['runs']) ?></b><small><?= $wk['ms'] !== null ? sl_num($wk['ms']) . ' ms average' : 'none yet' ?><?= $wk['errors'] ? ' · ' . sl_num($wk['errors']) . ' errors' : '' ?></small></div>
+  <div><span>Mr. GEE runs · 7 days</span><b><?= sl_num($wk['runs']) ?></b><small><?= $wk['ms'] !== null ? sl_num($wk['ms']) . ' ms average' : 'none yet' ?><?= $wk['errors'] ? ' · ' . sl_num($wk['errors']) . ' errors' : '' ?></small></div>
 </div>
 <nav class="sl-seg boxed gee-tabs" role="tablist" aria-label="<?= $K ?> sections"><?php foreach ($tabs as $k => $l): ?><a role="tab" href="<?= h(sl_url(['tab' => $k])) ?>" data-gee-tab="<?= $k ?>" aria-selected="<?= $k === $tab ? 'true' : 'false' ?>" class="<?= $k === $tab ? 'on' : '' ?>"><?= h($l) ?><?php if ($k === 'learning' && $toLearn): ?><span class="gee-n"><?= $toLearn ?></span><?php endif; ?></a><?php endforeach; ?></nav>
 
@@ -163,15 +163,15 @@ if (!empty($L['ready'])):
 .lrn-form{display:flex;flex-direction:column;gap:8px}.lrn-teach summary{list-style:none;display:inline-flex;cursor:pointer}.lrn-teach[open] summary{margin-bottom:8px}
 </style>
 <?php endif; ?>
-<?php if (empty($L['ready'])): ?><div class="sl-card"><p class="sl-empty">Learning turns on once customer service is set up and <?= $K ?> has an AI provider.</p></div><?php endif; ?>
+<?php if (empty($L['ready'])): ?><div class="sl-card"><p class="sl-empty">Learning turns on once customer service is set up and <?= $K ?> is set up.</p></div><?php endif; ?>
 </section>
 
 <section class="gee-panel" data-gee-panel="activity" role="tabpanel" <?= $tab === 'activity' ? '' : 'hidden' ?>>
-<section class="sl-card flush"><div class="row between wrap g8" style="padding:14px 16px"><h2 class="sl-ct">AI runs</h2>
+<section class="sl-card flush"><div class="row between wrap g8" style="padding:14px 16px"><h2 class="sl-ct">Mr. GEE runs</h2>
 <?php $kinds = array_values(array_unique(array_column($d['runs'], 'kind'))); $kn = ['king' => 'Customer chat', 'draft' => 'Reply suggestion', 'summary' => 'Summary', 'refine' => 'Text enhancement', 'classify' => 'Language and tags', 'kb_draft' => 'Article draft']; ?>
 <div class="sl-seg boxed" data-gee-kinds><button type="button" class="on" data-kind="">All</button><?php foreach ($kinds as $k): ?><button type="button" data-kind="<?= h($k) ?>"><?= h($kn[$k] ?? ucfirst($k)) ?></button><?php endforeach; ?></div>
 <span class="mut sm"><?php foreach ($d['runStats'] as $r): ?><?= h($r['outcome']) ?> <?= (int) $r['n'] ?> · <?php endforeach; ?>last 7 days</span></div>
-<div class="sl-tw"><table class="sl-table"><thead><tr><th>When</th><th>Kind</th><th>Ticket</th><th>Outcome</th><th>Model</th><th class="num">Tokens</th><th class="num">Time</th></tr></thead><tbody><?php foreach ($d['runs'] as $r): ?><tr data-kind="<?= h($r['kind']) ?>"><td class="mut"><?= h($r['at']) ?></td><td><?= h($kn[$r['kind']] ?? $r['kind']) ?></td><td><?php if ($r['ticket_id']): ?><a class="mono" href="<?= h(sl_route('CsTicket', ['id' => $r['ticket_id']])) ?>"><?= h($r['ref']) ?></a><?php else: ?>—<?php endif; ?></td><td><span class="sl-pill <?= $r['ok'] ? 'delivered' : 'overdue' ?>"><?= h($r['outcome']) ?></span><?php if ($r['detail']): ?><div class="mut" style="font-size:13.5px"><?= h(mb_substr($r['detail'], 0, 120)) ?></div><?php endif; ?></td><td class="mono sm"><?= h($r['model'] ?: '—') ?></td><td class="num"><?= sl_num($r['tokens']) ?></td><td class="num"><?= $r['ms'] ? sl_num($r['ms']) . ' ms' : '—' ?></td></tr><?php endforeach; ?><?php if (!$d['runs']): ?><tr><td colspan="7"><div class="sl-empty"><span class="sl-tile"><i class="ic i-ai" aria-hidden="true"></i></span>No AI runs yet<?= $ready ? '' : ': the provider is not configured' ?>.</div></td></tr><?php endif; ?></tbody></table></div></section>
+<div class="sl-tw"><table class="sl-table"><thead><tr><th>When</th><th>Kind</th><th>Ticket</th><th>Outcome</th><th>Model</th><th class="num">Tokens</th><th class="num">Time</th></tr></thead><tbody><?php foreach ($d['runs'] as $r): ?><tr data-kind="<?= h($r['kind']) ?>"><td class="mut"><?= h($r['at']) ?></td><td><?= h($kn[$r['kind']] ?? $r['kind']) ?></td><td><?php if ($r['ticket_id']): ?><a class="mono" href="<?= h(sl_route('CsTicket', ['id' => $r['ticket_id']])) ?>"><?= h($r['ref']) ?></a><?php else: ?>—<?php endif; ?></td><td><span class="sl-pill <?= $r['ok'] ? 'delivered' : 'overdue' ?>"><?= h($r['outcome']) ?></span><?php if ($r['detail']): ?><div class="mut" style="font-size:13.5px"><?= h(mb_substr($r['detail'], 0, 120)) ?></div><?php endif; ?></td><td class="mono sm"><?= h($r['model'] ?: '—') ?></td><td class="num"><?= sl_num($r['tokens']) ?></td><td class="num"><?= $r['ms'] ? sl_num($r['ms']) . ' ms' : '—' ?></td></tr><?php endforeach; ?><?php if (!$d['runs']): ?><tr><td colspan="7"><div class="sl-empty"><span class="sl-tile"><i class="ic i-ai" aria-hidden="true"></i></span>No Mr. GEE runs yet<?= $ready ? '' : ': the provider is not configured' ?>.</div></td></tr><?php endif; ?></tbody></table></div></section>
 </section>
 </div>
 <script>
@@ -212,7 +212,7 @@ if (!empty($L['ready'])):
       if (j.success && reload) setTimeout(function () { location.reload(); }, 300);
     }).catch(function () {
       if (sw) { setSwitch(sw, !want); sw.removeAttribute('aria-busy'); }
-      SL.toast('Network error. Please try again.', true);
+      SL.toast(SL.netError, true);
     });
   }
   function flip(sw) {
@@ -228,9 +228,11 @@ if (!empty($L['ready'])):
     var m = e.target.closest('[data-ai-mode]');
     if (m && !m.classList.contains('on')) {
       var want = m.getAttribute('data-ai-mode');
-      if (want === 'off' && !confirm('Switch <?= $K ?> off? Customers are then answered by people only, and the team tools stop.')) return;
+      var pick = function () {
       document.querySelectorAll('[data-ai-mode]').forEach(function (b) { b.classList.toggle('on', b === m); b.setAttribute('aria-checked', b === m ? 'true' : 'false'); });
       save(want === 'off' ? { king_mode: 'off' } : { king_mode: want, copilot_enabled: 1 }, null, true, true);
+      };
+      if (want === 'off') SL.ask('Switch off <?= $K ?>? Customers are then answered by people only, and the team tools stop.', 'Switch off', pick); else pick();
     }
   }, true);
   document.addEventListener('keydown', function (e) {

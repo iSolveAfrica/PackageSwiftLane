@@ -30,7 +30,7 @@ button.b1-amb[hidden]{display:none}
 .pc-chat .bub{max-width:82%;align-self:flex-start;display:flex;flex-direction:column;gap:4px;padding:10px 13px;border-radius:18px 18px 18px 6px;background:var(--violet-bg);color:var(--ink);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 .pc-chat .bub.me{align-self:flex-end;background:var(--ink);color:var(--inverse);border-radius:18px 18px 6px 18px}
 .pc-chat .bub p{margin:0}
-.pc-chat .bub>small{font-size:10.5px;opacity:.75}
+.pc-chat .bub>small{font-size:11px;color:var(--ink-2)}
 .pc-chat .bub a{color:inherit;text-decoration:underline}
 .pc-chat .bub img{max-width:100%}
 .pc-chat>.mut{align-self:center;font-size:12px;color:var(--muted);text-align:center}
@@ -45,7 +45,7 @@ button.b1-amb[hidden]{display:none}
 .pc-pad{padding:4px 14px}
 .mx .sl-dialog .sl-modal{max-width:100%;max-height:88dvh;overflow:auto;border-radius:24px}
 #hp-scroll .b3-ls a{display:flex;align-items:center;justify-content:center;gap:4px}
-#hp-req-n{font-size:12px;opacity:.8}
+#hp-req-n{font-size:12px;color:var(--ink-2)}
 .b3-pl button{background:var(--card);border-color:var(--line)}
 button.pc-btnrow{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 label.pc-btnrow{cursor:pointer;position:relative}
@@ -110,3 +110,15 @@ label.pc-btnrow:focus-within{box-shadow:0 0 0 2px var(--ink)}
 .pc-chat .bub.me{border-radius:18px 18px 6px 18px}
 .pc-comp{border-radius:22px}
 .b3-solv .b3-lk{background:none;border:0;font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px;color:inherit}
+/* bills: two tiles, dollars and cedis on their own lines */
+.mb-t{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
+.mb-t.one{grid-template-columns:1fr}
+.mb-t>*{display:flex;flex-direction:column;gap:3px;min-width:0;padding:14px;border-radius:calc(22px*var(--rd,1));background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.mb-t .mx-li{margin-bottom:6px}
+.mb-t small,.mb-t>*>span:last-child{font-size:calc(12.5px*var(--ts,1));color:var(--muted)}
+.mb-t b{font-size:calc(22px*min(var(--ts,1),1.4));font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.mb-t em{font-style:normal;font-size:calc(14px*var(--ts,1));font-weight:600;color:var(--ink-2)}
+/* notices of one day in one row */
+.cn-g summary{list-style:none;cursor:pointer}.cn-g summary::-webkit-details-marker{display:none}
+.cn-g[open]>summary>.i-down{transform:rotate(180deg)}
+.cn-g>.mx-row:not(summary){padding-left:26px}

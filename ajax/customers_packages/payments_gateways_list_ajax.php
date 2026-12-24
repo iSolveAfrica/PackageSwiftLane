@@ -24,7 +24,8 @@
 require_once("../../loader.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_login();
-require_permission('view_client_list');
+// Customers see only their own payments (scope below).
+require_permission(['view_client_list', 'view_my_bills']);
 
 
 $db = new Conexion;

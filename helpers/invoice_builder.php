@@ -726,7 +726,7 @@ function ib_currency(): array
 {
     global $core;
     return ['symbol' => (string) ($core->for_symbol ?? ($core->currency ?? '$')), 'decimals' => isset($core->for_decimal) ? (int) $core->for_decimal : 2,
-        'dec' => (string) ($core->dec_point ?? '.') ?: '.', 'thou' => (string) ($core->thousands_sep ?? ','), 'after' => ($core->cformat ?? '1') == '2'];
+        'dec' => '.', 'thou' => ',', 'after' => false];
 }
 
 function ib_company(string $salesPerson = ''): array

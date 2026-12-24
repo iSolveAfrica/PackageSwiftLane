@@ -102,8 +102,10 @@ function sl_loyaltyAccount(int $userId, bool $create = true)
     return sl_row('SELECT * FROM cdb_loyalty_accounts WHERE user_id = :u', [':u' => $userId]);
 }
 
+require_once __DIR__ . '/money_guard.php';
+
 /**
- * Adds (or removes, negative) points. One event per (kind, entity, customer):
+ * Adds (or removes, negative) points. Never takes the balance below zero. One event per (kind, entity, customer):
  * a second call for the same shipment is a no-op. Returns the event id or 0.
  */
 function sl_loyaltyAward(int $userId, int $points, string $kind, ?string $entityType = null, ?int $entityId = null, string $note = '', ?int $by = null): int
@@ -118,16 +120,32 @@ function sl_loyaltyAward(int $userId, int $points, string $kind, ?string $entity
         }
     }
     $db = new Conexion();
-    $db->cdp_query('INSERT INTO cdb_loyalty_events (user_id, kind, points, entity_type, entity_id, note, created_by, created_at) VALUES (:u, :k, :p, :t, :e, :n, :b, NOW())');
-    $db->bind(':u', $userId); $db->bind(':k', $kind); $db->bind(':p', $points); $db->bind(':t', $entityType); $db->bind(':e', $entityId);
-    $db->bind(':n', mb_substr($note, 0, 190)); $db->bind(':b', $by);
-    if ($db->cdp_execute() === false) {
+    try {
+        // History line and balance together. The locked read makes awards for one customer wait for each other.
+        $id = cdp_txRun($db, function () use ($db, $userId, $points, $kind, $entityType, $entityId, $note, $by) {
+            $db->cdp_query('SELECT points_balance FROM cdb_loyalty_accounts WHERE user_id = :u FOR UPDATE');
+            $db->bind(':u', $userId);
+            $now = $db->cdp_registro();
+            if (!$now || ($points < 0 && (int) $now->points_balance + $points < 0)) {
+                return 0;
+            }
+            $db->cdp_query('INSERT INTO cdb_loyalty_events (user_id, kind, points, entity_type, entity_id, note, created_by, created_at) VALUES (:u, :k, :p, :t, :e, :n, :b, NOW())');
+            $db->bind(':u', $userId); $db->bind(':k', $kind); $db->bind(':p', $points); $db->bind(':t', $entityType); $db->bind(':e', $entityId);
+            $db->bind(':n', mb_substr($note, 0, 190)); $db->bind(':b', $by);
+            cdp_mustExecute($db);
+            $id = (int) $db->dbh->lastInsertId();
+            $db->cdp_query('UPDATE cdb_loyalty_accounts SET points_balance = points_balance + :p, lifetime_points = lifetime_points + :lp, updated_at = NOW() WHERE user_id = :u');
+            $db->bind(':p', $points); $db->bind(':lp', max(0, $points)); $db->bind(':u', $userId);
+            cdp_mustExecute($db);
+            return $id;
+        });
+    } catch (Throwable $e) {
+        error_log('Loyalty points not saved: ' . $e->getMessage());
         return 0;
     }
-    $id = (int) $db->dbh->lastInsertId();
-    $db->cdp_query('UPDATE cdb_loyalty_accounts SET points_balance = points_balance + :p, lifetime_points = lifetime_points + :lp, updated_at = NOW() WHERE user_id = :u');
-    $db->bind(':p', $points); $db->bind(':lp', max(0, $points)); $db->bind(':u', $userId);
-    $db->cdp_execute();
+    if (!$id) {
+        return 0;
+    }
     $acc = sl_loyaltyAccount($userId);
     if ($acc && $acc->tier !== 'corporate') {
         $tier = sl_loyaltyTierFor((int) $acc->lifetime_points);

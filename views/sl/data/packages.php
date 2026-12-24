@@ -94,7 +94,7 @@ function sl_seaPackagesData($user, $core): array
             'name' => sl_userName($u), 'ini' => sl_initials(sl_userName($u)), 'locker' => $u->locker ?? '', 'email' => $u->email ?? '',
             'box' => $con ? $con['code'] : '—', 'boxId' => $con['id'] ?? 0,
             'items' => (int) $r->items ?: 1, 'what' => $r->contents ?: ($r->provider_purchase ?: '—'), 'supplier' => $r->provider_purchase ?: '', 'postal' => $r->tracking_purchase ?: '',
-            'w' => (float) $r->total_weight > 0 ? sl_weight($r->total_weight) : '—', 'amt' => sl_money($r->total_order),
+            'w' => (float) $r->total_weight > 0 ? sl_weight($r->total_weight) : '—', 'amt' => (float) $r->total_order > 0 ? sl_money($r->total_order) : 'No price yet',
             'pay' => $payL, 'payCls' => $payC, 'st' => sl_statusLabel($eff), 'stCls' => sl_statusClass($eff), 'inCon' => (bool) $con, 'stId' => (int) $eff,
             'prealert' => (int) $r->is_prealert === 1, 'driver' => sl_userName($drivers[(int) $r->driver_id] ?? null),
             'done' => $done, 'cancelled' => (int) $r->status_courier === 21, 'paid' => (int) $r->status_invoice === 1, 'verify' => (int) $r->status_invoice === 3, 'unpaid' => (int) $r->status_invoice === 2,
@@ -173,7 +173,8 @@ function sl_packageDetailData($user, $core, int $id): ?array
     $d = [];
     $trk = $p->order_prefix . $p->order_no;
     $con = sl_consolidationsFor([$id], true)[$id] ?? null;
-    $eff = sl_shownStatus($p->order_no, $p->status_courier, true);
+    $effRow = sl_shownEff($p->order_no, $p->status_courier, null, true);
+    $eff = (int) $effRow->status_id;
     $owner = sl_usersById([$p->sender_id])[(int) $p->sender_id] ?? null;
     $items = sl_rows('SELECT * FROM cdb_customers_packages_detail WHERE order_id = :id ORDER BY order_item_id', [':id' => $id]);
     $meter = (float) ($core->meter ?: 500);
@@ -185,6 +186,7 @@ function sl_packageDetailData($user, $core, int $id): ?array
         $boxes[] = ['n' => $n, 'what' => $it->order_item_description, 'qty' => (float) $it->order_item_quantity, 'dims' => (float) $it->order_item_length . ' × ' . (float) $it->order_item_width . ' × ' . (float) $it->order_item_height . ' ' . ($core->units ?? 'in'), 'w' => sl_weight($it->order_item_weight), 'vol' => number_format($v, 1), 'declared' => sl_money($it->order_item_declared_value)];
     }
     $d['id'] = $id; $d['trk'] = $trk; $d['st'] = sl_statusLabel($eff); $d['stCls'] = sl_statusClass($eff); $d['raw'] = (int) $p->status_courier;
+    $d['shownId'] = $eff; $d['inherits'] = !empty($effRow->inherits); $d['charge'] = (float) $p->total_order;
     $d['done'] = cdp_isHandedOver($p->status_courier); $d['handLabel'] = $d['done'] ? cdp_handoverLabel($p->status_courier) : '';
     $d['stage'] = sl_stageOf($eff, (bool) $con);
     // status picture: sea packages only ever show the sea drawings (helpers/parcel_scene.php)
@@ -205,11 +207,11 @@ function sl_packageDetailData($user, $core, int $id): ?array
     $d['courier'] = $courier->name_com ?? '—';
     $d['courierId'] = $courier ? (int) $p->order_courier : 0;
     [$d['pay'], $d['payCls']] = sl_payPill($p->status_invoice);
-    $d['total'] = sl_money($p->total_order);
+    $d['total'] = sl_moneyDue($p->total_order);
     $pm = sl_row('SELECT name_pay FROM cdb_met_payment WHERE id = :id', [':id' => (int) $p->order_pay_mode]);
     $d['method'] = $pm ? str_replace('_', ' ', $pm->name_pay) : '—';
     $d['paidOn'] = $p->payment_date ? sl_date($p->payment_date) : '—';
-    $d['charges'] = [['Freight', sl_money($p->sub_total)], ['Insurance', sl_money($p->total_tax_insurance)], ['Customs', sl_money($p->total_tax_custom_tariffis)], ['Tax', sl_money($p->total_tax)], ['Discount', '−' . sl_money($p->total_tax_discount)]];
+    $d['charges'] = [['Freight', sl_moneyDue($p->sub_total)], ['Insurance', sl_moneyDue($p->total_tax_insurance)], ['Customs', sl_moneyDue($p->total_tax_custom_tariffis)], ['Tax', sl_moneyDue($p->total_tax)], ['Discount', '−' . sl_moneyDue($p->total_tax_discount)]];
     $events = [];
     foreach (sl_trackHistory($trk) as $i => $t) {
         $events[] = ['cls' => $i === 0 ? 'now' : 'done', 't' => str_replace('_', ' ', (string) ($t->mod_style ?: $t->t_dest)), 's' => trim(sl_date($t->t_date, 'M j, Y H:i') . ($t->t_city ? ' · ' . $t->t_city : '') . ($t->comments && $t->comments !== $t->t_dest ? ' · ' . $t->comments : ''))];

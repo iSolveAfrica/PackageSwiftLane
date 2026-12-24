@@ -23,7 +23,7 @@ require_once CDP_ROOT . '/helpers/comms_gate.php';
 require_once CDP_ROOT . '/helpers/notify_studio.php';
 require_once CDP_ROOT . '/helpers/notify_drafts.php';
 
-const SL_CA_CHANNELS = ['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'E-mail'];
+const SL_CA_CHANNELS = ['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'Email'];
 const SL_CA_LANGS = ['en' => 'English', 'fr' => 'French', 'es' => 'Spanish', 'ar' => 'Arabic'];
 
 /** May this person change switches and texts? Administrators, or the notification-rules permission. */
@@ -107,7 +107,7 @@ function sl_caLegacyOn(string $key, string $ch): bool
 /**
  * Mirror one status channel into cdb_notify_content, which the old status
  * screens read (cdp_notifyResolve): off -> a switched-off row; on with a saved
- * text -> that text (e-mail as compiled HTML, no blocks); on without -> no row
+ * text -> that text (email as compiled HTML, no blocks); on without -> no row
  * (the drafted message). English only: the old screens send English.
  */
 function sl_caMirrorLegacy(string $key, string $ch, bool $on, int $uid): bool
@@ -315,7 +315,7 @@ function sl_caSmsVars(array $v): array
     return $v;
 }
 
-/** Placeholder chips for the editor: {name: description} per channel (e-mail also gets *_html). */
+/** Placeholder chips for the editor: {name: description} per channel (email also gets *_html). */
 function sl_caTags(string $key): array
 {
     if (strpos($key, 'legacy:') === 0) {
@@ -464,7 +464,7 @@ function sl_caLegacyTemplates(string $src): array
                 }
             }
             if ($r && $ch === 'email') {
-                // The canvas design saved with this e-mail, while the text is still the one saved from the canvas.
+                // The canvas design saved with this email, while the text is still the one saved from the canvas.
                 $saved = json_decode((string) cdp_opsSetting('comms_legacy', 'design_email_' . (int) $id, ''), true);
                 if (is_array($saved) && ($saved['hash'] ?? '') === md5($r['body']) && is_array($saved['design'] ?? null)) {
                     $row['design'] = $saved['design'];

@@ -63,7 +63,7 @@ switch ($op) {
         $activeRiders=sl_rdRiders(true);
         $zones = sl_lmZones();
         $ctx = function_exists('cdp_getAgencyContext') ? cdp_getAgencyContext() : ['is_restricted' => false];
-        $scope = !empty($ctx['is_restricted']) && !empty($ctx['agency_id']) ? ' AND o.agency = ' . (int) $ctx['agency_id'] : '';
+        $scope = !empty($ctx['is_restricted']) ? ' AND o.agency = ' . (int) ($ctx['agency_id'] ?: -1) : '';
         if (sl_tableExists('cdb_delivery_claims')) $scope .= " AND NOT EXISTS (SELECT 1 FROM cdb_delivery_claims dc WHERE dc.module='air' AND dc.order_id=o.order_id)";
         $n = 0;
         $per = [];

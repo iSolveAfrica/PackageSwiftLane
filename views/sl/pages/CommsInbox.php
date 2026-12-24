@@ -20,7 +20,7 @@ $waiting = function_exists('cdp_commWaitingCount') && !empty($d['ready']) ? cdp_
 <div class="ops ib-page">
 <?php $commsTab = 'commsinbox'; include __DIR__ . '/partials/comms_tabs.php'; ?>
 <nav class="ib-crumb" aria-label="Breadcrumb"><a href="<?= h($commsHome) ?>">Communications</a><i class="ic ic-sm i-right" aria-hidden="true"></i><span aria-current="page">WhatsApp Inbox</span></nav>
-<div class="sl-head"><div><h1 class="sl-title" style="font-size:22px">WhatsApp Inbox</h1>
+<div class="sl-head"><div><h1 class="sl-title">WhatsApp Inbox</h1>
 <p class="sl-lede">Messages customers send to your WhatsApp number arrive here. <?= h($king) ?> answers first while switched on and hands the chat to a person; your team replies from this page.</p></div>
 <?php if (empty($c) || $c['provider'] !== 'cloud'): ?><div class="row g8 wrap"><a class="sl-btn ghost sm" href="<?= h(sl_route('WhatsAppWeb')) ?>" title="Every chat and group of the company number, with QR linking, attachments and ticks"><i class="ic ic-sm i-phone" aria-hidden="true"></i>Open WhatsApp screen</a></div><?php endif; ?>
 </div>
@@ -34,7 +34,7 @@ $waiting = function_exists('cdp_commWaitingCount') && !empty($d['ready']) ? cdp_
     <span class="ib-st mut sm"><?= h($c['provider_label']) ?></span>
     <span class="ib-st"><span class="mut">Receiving</span> <?= $c['inbound'] ? sl_pill('Set up', 'delivered') : sl_pill('Not set up', 'pending') ?></span>
     <span class="ib-st"><span class="mut">Sending</span> <?= $c['outbound'] ? sl_pill('On', 'delivered') : sl_pill('Off', 'pending') ?></span>
-    <span class="ib-st"><span class="mut"><?= h($king) ?></span> <?= $c['bot_on'] ? ($c['bot_ai_ok'] === false ? sl_pill('On, AI not set up', 'onway') : sl_pill('Answers first', 'delivered')) : sl_pill('Off: people answer', 'plain') ?></span>
+    <span class="ib-st"><span class="mut"><?= h($king) ?></span> <?= $c['bot_on'] ? ($c['bot_ai_ok'] === false ? sl_pill('On, Mr. GEE not set up', 'onway') : sl_pill('Answers first', 'delivered')) : sl_pill('Off: people answer', 'plain') ?></span>
   </span>
   <span class="ib-sa"><?php if (!$c['connected']): ?><button type="button" class="sl-btn ghost sm" data-sl-open="ib-setup"><?= $isAdmin ? 'How to connect' : 'What does this mean?' ?></button><?php endif; ?><?php if ($isAdmin): ?><a class="sl-btn ghost sm" href="<?= h($settingsUrl) ?>" aria-label="Message settings" title="Message settings"><i class="ic ic-sm i-cog" aria-hidden="true"></i></a><?php endif; ?></span>
 </section>

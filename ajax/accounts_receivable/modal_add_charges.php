@@ -24,7 +24,8 @@
 require_once("../../loader.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_login();
-require_permission('view_receivable_accounts');
+require_once(__DIR__ . '/../../helpers/charges.php');
+cdp_chargesRequireWrite();
 
 $db = new Conexion;
 $user = new User;
@@ -35,23 +36,10 @@ $payrow = $core->cdp_getPayment();
 
 $order_id = intval($_REQUEST['id']);
 
-$sWhere = "";
-
-if ($order_id > 0) {
-
-	$sWhere .= " where order_id = '" . $order_id . "'";
+$data = cdp_chargesOrder($order_id);
+if (!$data) {
+	exit('<div class="alert alert-warning">Shipment not found. Refresh the page and try again.</div>');
 }
-
-
-$sql = "SELECT * FROM cdb_add_order 
-			$sWhere
-			
-			 order by order_id desc 
-			 ";
-
-
-$db->cdp_query($sql);
-$data = $db->cdp_registro();
 
 $sql_customer = "SELECT * FROM cdb_users where id= '" . $data->sender_id . "'			
 			 ";
@@ -89,6 +77,7 @@ $pendiente = $data->total_order - $sum_payment->total;
 	</div>
 </div>
 <input type="hidden" name="order_id_alone" id="order_id_alone" value="<?php echo $order_id; ?>">
+<input type="hidden" name="once" value="<?php echo cdp_onceToken(); ?>">
 
 
 <div class="row">

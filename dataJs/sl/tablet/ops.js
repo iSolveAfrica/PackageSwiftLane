@@ -11,6 +11,8 @@
     $$('[data-op-n]', p).forEach(function (e) { e.textContent = n ? n + ' chosen' : e.getAttribute('data-op-n'); });
     $$('[data-op-all]', p).forEach(function (e) { e.textContent = n && n === all ? 'Choose none' : 'Choose all'; });
     $$('[data-op-need]', p).forEach(function (e) { if (e.tagName === 'A') { e.toggleAttribute('aria-disabled', !n); e.style.opacity = n ? '' : '.45'; } else e.disabled = !n; });
+    $$('em[data-n]', p).forEach(function (e) { e.textContent = n || ''; });
+    var mv = p.getAttribute('data-op-pick') === 'bay' && document.querySelector('#op-move [type=submit]'); if (mv && !mv.disabled) mv.textContent = n ? 'Move ' + many(n) : 'Move';
     p.dispatchEvent(new CustomEvent('op:pick', { bubbles: true, detail: { n: n } }));
   }
   function drawAll() { $$('[data-op-pick]').forEach(draw); }
@@ -29,16 +31,30 @@
     a.href = a.getAttribute('data-op-print') + v.slice(0, 100).join(',');
   }, true);
 
-  /* put the chosen parcels in another bay, one after the other: the server keeps each move in the log */
+  /* put the chosen parcels in another bay, one after the other: the server keeps each move in the log and says where each one was, so Undo can put them back */
+  function move(l) {
+    var done = [];
+    return l.reduce(function (q, x) {
+      return q.then(function () {
+        var o = { op: 'move', module: x.k.charAt(0) === 'p' ? 'sea' : 'air', id: x.k.slice(1), bay: x.bay }; if (x.undo) o.undo = 1;
+        return SL.post('ajax/sl/warehouse_ajax.php', o).then(function (j) { if (!j.success) throw new Error(j.message || 'Not moved'); done.push({ k: x.k, bay: j.was, undo: 1 }); });
+      });
+    }, Promise.resolve()).then(function () { return { done: done }; }, function (x) { return { done: done, bad: x.message || SL.netError }; });
+  }
+  function many(n) { return n + (n === 1 ? ' parcel' : ' parcels'); }
+  function fresh() { setTimeout(function () { SL.swap(location.href, { stay: true, push: false }); }, 60); }
   document.addEventListener('submit', function (e) {
     var f = e.target; if (f.id !== 'op-move') return; e.preventDefault();
-    var p = document.querySelector('[data-op-pick="bay"]'), v = p ? SL.opsChosen(p) : [], bay = f.elements.bay.value, b = f.querySelector('[type=submit]'), done = 0;
+    var p = document.querySelector('[data-op-pick="bay"]'), v = p ? SL.opsChosen(p) : [], bay = f.elements.bay.value, b = f.querySelector('[type=submit]');
     if (!v.length || !bay || b.disabled) return;
     b.disabled = true; b.textContent = 'Moving…';
-    v.reduce(function (q, k) {
-      return q.then(function () { return SL.post('ajax/sl/warehouse_ajax.php', { op: 'move', module: k.charAt(0) === 'p' ? 'sea' : 'air', id: k.slice(1), bay: bay }).then(function (j) { if (!j.success) throw new Error(j.message || 'Not moved'); done++; }); });
-    }, Promise.resolve()).then(function () { SL.toast(done + (done === 1 ? ' parcel' : ' parcels') + ' moved to ' + bay); SL.sheetClose(); }, function (x) { SL.toast((done ? done + ' moved, then: ' : '') + (x.message || 'No connection'), true); })
-      .then(function () { b.disabled = false; b.textContent = 'Move'; if (done) setTimeout(function () { SL.swap(location.href, { stay: true, push: false }); }, 60); });
+    move(v.map(function (k) { return { k: k, bay: bay }; })).then(function (r) {
+      var back = r.done.filter(function (x) { return typeof x.bay === 'string' && x.bay !== bay; }), n = r.done.length;
+      b.disabled = false; b.textContent = 'Move ' + many(v.length); if (!r.bad) SL.sheetClose(); if (n) fresh();
+      SL.toast(r.bad ? (n ? 'Moved ' + many(n) + '. The rest stayed: ' : '') + r.bad : 'Moved ' + many(n) + ' to ' + bay, !!r.bad, back.length ? { label: 'Undo', run: function () {
+        move(back).then(function (u) { SL.toast(u.bad ? (u.done.length ? 'Put back ' + many(u.done.length) + '. The rest stayed: ' : '') + u.bad : 'Put back ' + many(u.done.length), !!u.bad); if (u.done.length) fresh(); });
+      } } : undefined);
+    });
   });
 
   /* number pad: types into the row of one-digit boxes it names. Those boxes ask for no keyboard of their own. */
@@ -163,12 +179,12 @@
     var set = [], job = '';
     var send = function (o) { return SL.post('ajax/sl/rider_ajax.php', o).then(function (j) { if (!j.success) throw new Error(j.message || 'Not saved'); return j; }); };
     var again = function () { SL.sheetClose(); setTimeout(function () { SL.swap(location.href, { stay: true, push: false }); }, 60); };
-    var fail = function (x) { SL.toast(x.message || 'No connection', true); };
+    var fail = function (x) { SL.toast(x.message || SL.netError, true); };
     function count() { var p = document.querySelector('[data-op-pick="wait"]'), n = p ? SL.opsChosen(p).length : 0, all = p ? p.querySelectorAll('[data-op-i]').length : 0; if (go) { go.hidden = !all; go.textContent = n ? 'Assign ' + n + ' chosen' : 'Assign all ' + all; } }
     document.addEventListener('op:pick', count); document.addEventListener('tb:swap', count);
     if (go) go.addEventListener('click', function () {
       var p = document.querySelector('[data-op-pick="wait"]'); set = SL.opsChosen(p); if (!set.length) set = $$('[data-op-i]', p).map(function (i) { return i.value; });
-      SL.sheet('give'); var b = document.querySelector('#op-give [type=submit]'); b.textContent = 'Give ' + set.length + (set.length === 1 ? ' job' : ' jobs');
+      SL.sheet('give'); var b = document.querySelector('#op-give [type=submit]'); b.textContent = 'Assign ' + set.length + (set.length === 1 ? ' job' : ' jobs');
     });
     document.addEventListener('click', function (e) {
       var c = e.target.closest('[data-op-job]'), f = document.getElementById('op-regive');
@@ -183,7 +199,7 @@
       var f = e.target, r = f.elements.driver_id; if (f.id !== 'op-give' && f.id !== 'op-regive') return; e.preventDefault();
       var b = f.querySelector('[type=submit]'), ids = f.id === 'op-give' ? set : [job], done = 0, last = ''; if (!r.value || b.disabled) return; b.disabled = true;
       ids.reduce(function (p, id) { return p.then(function () { return send({ op: 'assign', id: id, driver_id: r.value }).then(function (j) { done++; last = j.message; }); }); }, Promise.resolve())
-        .then(function () { SL.toast(done === 1 ? last : done + ' jobs assigned'); }, function (x) { SL.toast((done ? done + ' assigned, then: ' : '') + (x.message || 'No connection'), true); }).then(function () { b.disabled = false; if (done) again(); });
+        .then(function () { SL.toast(done === 1 ? last : done + ' jobs assigned'); }, function (x) { SL.toast((done ? done + ' assigned, then: ' : '') + (x.message || SL.netError), true); }).then(function () { b.disabled = false; if (done) again(); });
     });
     count();
   })();
@@ -226,21 +242,25 @@
         b.addEventListener('click', function () { var x = document.createElement('input'); x.type = 'hidden'; x.name = 'force'; x.value = '1'; f.appendChild(x); f.requestSubmit(); }); n.appendChild(s); n.appendChild(b); f.appendChild(n); n.scrollIntoView({ block: 'nearest' }); return;
       }
       SL.toast(j.message || 'Not saved', true);
-    }).catch(function () { SL.toast('No connection', true); }).then(function () { delete f.dataset.busy; });
+    }).catch(function () { SL.toast(SL.netError, true); }).then(function () { delete f.dataset.busy; });
   });
 
   /* offers: chips and search hide rows (a hidden customer is never sent to); a message goes out, so ask once */
   (function () {
     var f = document.querySelector('[data-op-offer]'); if (!f) return; var k = 'all', q = '', b = f.querySelector('[data-op-send]');
-    function label() { var n = SL.opsChosen(f).length, c = f.querySelectorAll('[data-op-ch]:checked').length; b.disabled = !n || !c || n > 200; b.textContent = !n ? 'Choose customers' : !c ? 'Choose a way to send' : n > 200 ? 'Choose 200 or fewer' : 'Send to ' + n; }
+    function label() { var n = SL.opsChosen(f).length, c = f.querySelectorAll('[data-op-ch]:checked').length; b.disabled = !n || !c || n > 200; b.textContent = !n ? 'Choose customers' : !c ? 'Choose a way to send' : n > 200 ? 'Choose 200 or fewer' : 'Send to ' + n + (n === 1 ? ' customer' : ' customers'); }
     function show() { var n = 0; $$('[data-k]', f).forEach(function (r) { var on = (' ' + r.dataset.k + ' ').indexOf(' ' + k + ' ') >= 0 && r.dataset.t.indexOf(q) >= 0; r.hidden = !on; if (on) n++; else r.querySelector('input').checked = false; }); f.querySelector('[data-op-none]').hidden = n > 0; draw(f); }
     f.addEventListener('click', function (e) { var c = e.target.closest('[data-op-show]'); if (!c) return; k = c.dataset.opShow; $$('[data-op-show]', f).forEach(function (x) { x.classList.toggle('on', x === c); x.setAttribute('aria-pressed', String(x === c)); }); show(); });
     f.querySelector('[data-op-find]').addEventListener('input', function () { q = this.value.trim().toLowerCase(); show(); });
     f.querySelector('[data-op-find]').addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
     f.addEventListener('op:pick', label); f.addEventListener('change', label); label();
-    f.addEventListener('submit', function (e) { if (!confirm(b.textContent + '? They get the message now.')) { e.preventDefault(); e.stopImmediatePropagation(); } });
+    var sure = false;
+    f.addEventListener('submit', function (e) {
+      if (sure) { sure = false; return; }
+      e.preventDefault(); e.stopImmediatePropagation();
+      SL.ask(b.textContent + '? They get the message now.', b.textContent).then(function (yes) { if (yes) { sure = true; f.requestSubmit(); } });
+    });
   })();
-  document.addEventListener('submit', function (e) { var t = e.target.getAttribute('data-op-sure'); if (t && !confirm(t)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   /* find in the list that is on the screen */
   document.addEventListener('input', function (e) {
     if (!e.target.matches('[data-op-look]')) return; var p = e.target.closest('.pn'), q = e.target.value.trim().toLowerCase(), n = 0;

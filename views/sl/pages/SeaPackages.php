@@ -7,7 +7,7 @@ if (!isset($d)) { $d = []; }
 $can = $d['can'];
 ?>
         <div class="sl-head">
-          <div><h1 class="sl-title"><?= $d['isClient'] ? 'My sea shipments' : 'Sea Packages' ?></h1><p class="sl-lede"><?= h($d['lede']) ?></p></div>
+          <div><h1 class="sl-title"><?= $d['isClient'] ? 'My sea shipments' : 'Sea Packages' ?></h1><p class="sl-lede say"><?= h($d['lede']) ?></p></div>
           <div class="row g8 wrap"><a class="sl-btn ghost" href="<?= h(sl_url(['export' => 'csv'])) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export</a><?php if (!$d['isClient']): ?><a class="sl-btn ghost" href="<?= h(sl_route('SeaPackages',['panel'=>'tower'])) ?>">Control tower</a><a class="sl-btn ghost" href="<?= sl_route('Consolidations', ['mode' => 'sea']) ?>"><i class="ic ic-sm i-layers" aria-hidden="true"></i>Containers</a><?php endif; ?><?php if ($d['canAdd']): ?><a class="sl-btn" href="<?= sl_route('NewPackage') ?>"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New Package</a><?php endif; ?></div>
         </div>
         <?php if (!empty($d['mi'])): $mi = $d['mi']; $miOther = $d['miOther'] ?? null; include __DIR__ . '/partials/client_mode_insights.php'; else: sl_statsFoldOpen('sea', 'Status figures', array_map(fn($k) => ['label' => $k['label'], 'value' => sl_num($k['n'])], $d['kpi'])); ?>
@@ -35,17 +35,17 @@ $can = $d['can'];
           </div>
           <?php endif; ?>
           <div class="sl-tw"><table class="sl-table">
-            <thead><tr><?php if ($can['bulk']): ?><th style="width: 40px"><input type="checkbox" id="sp-all" aria-label="Select all"></th><?php endif; ?><th data-sort>Package</th><?php if (!$d['isClient']): ?><th data-sort>Customer</th><?php endif; ?><th>Container</th><th>Items</th><th class="num" data-sort>Weight</th><th class="num" data-sort>Total</th><th>Payment</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><?php if ($can['bulk']): ?><th style="width: 40px"><input type="checkbox" id="sp-all" aria-label="Select all"></th><?php endif; ?><th data-sort>Package</th><?php if (!$d['isClient']): ?><th data-sort>Customer</th><?php endif; ?><th>Status</th><th>Container</th><th>Items</th><th class="num" data-sort>Weight</th><th class="num" data-sort>Total</th><th>Payment</th><th></th></tr></thead>
             <tbody>
               <?php foreach ($d['rows'] as $r): ?>
                 <tr data-sl-row><?php if ($can['bulk']): ?><td><?php if (!$r['done'] && !$r['cancelled']): ?><input type="checkbox" class="sp-chk" value="<?= (int) $r['id'] ?>" data-trk="<?= h($r['trk']) ?>" aria-label="Select <?= h($r['trk']) ?>"><?php endif; ?></td><?php endif; ?>
                   <td><a class="id" href="<?= sl_route('PackageDetail', ['id' => $r['id']]) ?>"><?= h($r['trk']) ?></a><span class="sub"><?= h($r['date']) ?><?= $r['prealert'] ? ' · pre-alert' : '' ?></span></td>
                   <?php if (!$d['isClient']): ?><td><div class="sl-cell"><span class="sl-av sm"><?= h($r['ini']) ?></span><span><span class="fw5"><?= h($r['name']) ?></span><span class="sub mono"><?= h($r['locker']) ?></span></span></div></td><?php endif; ?>
+                  <td><span class="col"><span class="sl-pill <?= h($r['stCls']) ?>"><?= h($r['st'] === '—' || $r['st'] === '' ? 'No status yet' : $r['st']) ?></span><?php if ($r['inCon']): ?><span class="mut" style="font-size:13.5px">in consolidation</span><?php elseif ($r['driver'] !== '—'): ?><span class="mut" style="font-size:13.5px">Rider <?= h($r['driver']) ?></span><?php endif; ?></span></td>
                   <td class="mono sm"><?php if ($r['boxId']): ?><a href="<?= sl_route('ConsolidationDetail', ['id' => $r['boxId'], 'type' => 'sea']) ?>"><?= h($r['box']) ?></a><?php else: ?>—<?php endif; ?></td>
                   <td><?= (int) $r['items'] ?><span class="sub" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block"><?= h($r['what']) ?></span></td>
                   <td class="num"><?= h($r['w']) ?></td><td class="num"><?= h($r['amt']) ?></td>
                   <td><?= sl_payIcon($r['pay'], $r['payCls']) ?></td>
-                  <td><span class="col"><span class="sl-pill <?= h($r['stCls']) ?>"><?= h($r['st']) ?></span><?php if ($r['inCon']): ?><span class="mut" style="font-size:13.5px">in consolidation</span><?php elseif ($r['driver'] !== '—'): ?><span class="mut" style="font-size:13.5px">Rider <?= h($r['driver']) ?></span><?php endif; ?></span></td>
                   <td><details class="sl-menu" data-sl-pop><summary class="sl-ib sm" aria-label="Actions for <?= h($r['trk']) ?>"><i class="ic i-more" aria-hidden="true"></i></summary><div class="pop" role="menu">
                     <?php if ($can['view'] || $d['isClient']): ?><a role="menuitem" href="<?= sl_route('PackageDetail', ['id' => $r['id']]) ?>">View details</a><?php endif; ?>
                     <?php if ($r['canCode']): ?><button type="button" role="menuitem" data-sl-open="sp-code" data-code-id="<?= (int) $r['id'] ?>" data-code-trk="<?= h($r['trk']) ?>">Pickup code</button><?php endif; ?>
@@ -57,7 +57,7 @@ $can = $d['can'];
                     <?php if ($can['label']): ?><a role="menuitem" target="_blank" href="print_label_package.php?id=<?= (int) $r['id'] ?>">Print label</a><?php endif; ?>
                     <?php if ($r['canTrack'] && $r['paid']): ?><a role="menuitem" href="customer_package_tracking.php?id=<?= (int) $r['id'] ?>">Update status</a><?php endif; ?>
                     <?php if ($can['deliver'] && !$r['done']): ?><a role="menuitem" href="customer_package_deliver.php?id=<?= (int) $r['id'] ?>">Hand over</a><?php endif; ?>
-                    <?php if ($can['email']): ?><button type="button" role="menuitem" data-sl-action="ajax/sl/package_ajax.php" data-p-op="email" data-p-id="<?= (int) $r['id'] ?>" data-sl-confirm="E-mail the invoice to <?= h($r['email']) ?>?">Send e-mail</button><?php endif; ?>
+                    <?php if ($can['email']): ?><button type="button" role="menuitem" data-sl-action="ajax/sl/package_ajax.php" data-p-op="email" data-p-id="<?= (int) $r['id'] ?>" data-sl-confirm="Email the invoice to <?= h($r['email']) ?>?">Send email</button><?php endif; ?>
                     <?php if ($r['canDelete']): ?><button type="button" role="menuitem" class="danger" data-sl-action="ajax/sl/package_ajax.php" data-p-op="delete" data-p-id="<?= (int) $r['id'] ?>" data-sl-confirm="Delete package <?= h($r['trk']) ?>? This cannot be undone." data-sl-reload>Delete</button><?php endif; ?>
                   </div></details></td></tr>
               <?php endforeach; ?>
@@ -89,7 +89,7 @@ document.addEventListener('click', function (e) {
   if (all) all.addEventListener('change', function () { document.querySelectorAll('.sp-chk').forEach(function (c) { c.checked = all.checked; }); refresh(); });
   document.addEventListener('change', function (e) { if (e.target.classList.contains('sp-chk')) refresh(); });
   function post(data) { SL.post('ajax/sl/package_ajax.php', data).then(function (j) { SL.toast(j.message || (j.success ? 'Done' : 'Failed'), !j.success); if (j.success) setTimeout(function () { location.reload(); }, 400); }); }
-  var g = document.getElementById('sp-bulk-go'); if (g) g.addEventListener('click', function () { var s = document.getElementById('sp-bulk-status').value; if (!s) return SL.toast('Pick a status', true); if (!confirm('Change the status of ' + sel().length + ' package(s)?')) return; post({ op: 'bulk_status', status: s, ids: sel().map(function (c) { return c.value; }).join(',') }); });
+  var g = document.getElementById('sp-bulk-go'); if (g) g.addEventListener('click', function () { var s = document.getElementById('sp-bulk-status').value; if (!s) return SL.toast('Pick a status', true); var ids = sel().map(function (c) { return c.value; }); SL.ask('Change the status of ' + ids.length + (ids.length === 1 ? ' package?' : ' packages?'), 'Change status', function () { post({ op: 'bulk_status', status: s, ids: ids.join(',') }); }); });
   var gd = document.getElementById('sp-bulk-driver-go'); if (gd) gd.addEventListener('click', function () { var s = document.getElementById('sp-bulk-driver').value; if (!s) return SL.toast('Pick a rider', true); post({ op: 'bulk_driver', driver_id: s, ids: sel().map(function (c) { return c.value; }).join(',') }); });
   var gl = document.getElementById('sp-bulk-labels'); if (gl) gl.addEventListener('click', function () { var ids = sel().map(function (c) { return c.value; }); if (ids.length) window.open('print_label_package_multiple.php?id=' + ids.join(','), '_blank'); });
 })();

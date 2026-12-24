@@ -120,6 +120,16 @@ $pics = sl_loginPicturesHtml('login', 'lg');
 if ($expired) {
     require_once 'helpers/sl_device.php';
 }
+if ($ended && $notice === '' && !isset($_GET['other'])) {
+    // A computer has no "You were signed out" page: say why above the form instead.
+    $notice = [
+        'idle' => 'You were signed out because there was no activity. Log in again to continue.',
+        'password' => 'The password of this account was changed. Log in with the new one.',
+        'account' => 'This account is suspended or closed. Ask your administrator if you think this is a mistake.',
+        'other_device' => 'This session was signed out from another device. Log in again to continue.',
+        'too_old' => 'It has been a while since you last signed in here. Log in again to continue.',
+    ][(string) ($ended['why'] ?? '')] ?? '';
+}
 if ($expired && sl_isPhone()) {
     $slBack = (string) ($_POST['next'] ?? $_GET['next'] ?? '');
     $slBack = preg_match('#^[a-z0-9_./?=&%-]+$#i', $slBack) && strpos($slBack, '//') === false ? $slBack : '';

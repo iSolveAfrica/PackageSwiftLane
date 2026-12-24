@@ -134,8 +134,10 @@ const chat = id => ({ ok: true, sync: { ok: true, code: '', error: '' }, connect
     // Quick replies: an empty list offers the built-in ones back.
     await page.click('[data-ww="quick"]');
     await page.waitForSelector('#ww_quick [data-ww="qr-reset"]');
-    page.once('dialog', d => d.accept());
     await page.click('#ww_quick [data-ww="qr-reset"]');
+    await page.waitForSelector('.sl-ask');
+    assert.ok(!calls.some(c => c.action === 'quick_replies_reset'), 'nothing is sent before the answer');
+    await page.click('.sl-ask .row .sl-btn >> nth=0');
     await page.waitForTimeout(200);
     assert.ok(calls.some(c => c.action === 'quick_replies_reset' && c.method === 'POST'));
     // Filters wrap instead of hiding chips behind a scroll.

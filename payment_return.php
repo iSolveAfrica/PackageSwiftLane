@@ -40,8 +40,16 @@ if ($reference !== '') {
         if (!empty($_GET['cancelled']) && $intent->status === 'pending') {
             // The customer backed out on the Hubtel / PayPal page: nothing was taken.
             // A late gateway callback can still complete a 'failed' intent.
-            cdp_fsMarkIntent($reference, 'failed', 'Cancelled by the customer');
-            $res = ['status' => 'failed', 'message' => 'You cancelled the payment. Nothing was charged.'];
+            // Only while it is still open: a confirmation arriving at the same moment must win.
+            $dbCancel = new Conexion;
+            $dbCancel->cdp_query("UPDATE cdb_fs_payment_intents SET status = 'failed', fail_reason = 'Cancelled by the customer', completed_at = NOW()
+                                  WHERE reference = :r AND status = 'pending'");
+            $dbCancel->bind(':r', $reference);
+            $dbCancel->cdp_execute();
+            $now = cdp_fsIntentByRef($reference);
+            $res = $now && $now->status === 'success' ? ['status' => 'success', 'message' => 'Payment confirmed.']
+                : ($now && $now->status === 'failed' ? ['status' => 'failed', 'message' => 'You cancelled the payment. Nothing was charged.']
+                : ['status' => 'pending', 'message' => 'Your payment is still being confirmed. Give it a moment, then reload the page.']);
         } else {
             $res = cdp_fsCompleteIntent($reference);
         }

@@ -114,7 +114,7 @@ if (!function_exists('cdp_mgmtEnsureTables')) {
             'volume' => 'Shipping volume trend', 'destinations' => 'Revenue by destination', 'receiving' => 'Warehouse receiving productivity',
             'pending' => 'Pending shipments', 'delayed' => 'Delayed shipments', 'balances' => 'Outstanding customer balances', 'complaints' => 'Customer complaints',
             'branches' => 'Branch performance', 'employees' => 'Employee productivity', 'costs' => 'Shipping cost analysis', 'profit' => 'Profitability per shipment',
-            'alerts' => 'Fraud and anomaly alerts', 'insights' => 'AI business insights',
+            'alerts' => 'Fraud and anomaly alerts', 'insights' => 'Business insights',
         ];
     }
 }
@@ -657,7 +657,7 @@ if (!function_exists('cdp_mgmtZScore')) {
         if (cdp_opsTableExists('cdb_fs_payments') && cdp_opsColumnExists('cdb_fs_payments', 'refunded_ghs')) {
             $ref = cdp_opsOne("SELECT COUNT(*) n, COALESCE(SUM(refunded_ghs),0) amt FROM cdb_fs_payments WHERE refunded_ghs > 0 AND recorded_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)");
             if ($ref && (int) $ref->n >= 5) {
-                $add('refunds:' . date('Y-W'), 'medium', 'Refunds this week', (int) $ref->n . ' payments were refunded in the last 7 days (GHS ' . number_format((float) $ref->amt, 2) . ').');
+                $add('refunds:' . date('Y-W'), 'medium', 'Refunds this week', (int) $ref->n . ' payments were refunded in the last 7 days (GH₵' . number_format((float) $ref->amt, 2) . ').');
             }
         }
 
@@ -807,7 +807,7 @@ if (!function_exists('cdp_mgmtData')) {
             $out[] = $c['active'] . ' customers were active in the last 90 days, ' . $c['inactive'] . ' have gone quiet.';
         }
         if (!empty($d['balances']['total'])) {
-            $out[] = 'GHS ' . number_format($d['balances']['total'], 2) . ' is outstanding from ' . $d['balances']['customers'] . ' customers, GHS ' . number_format($d['balances']['aging']['90+'], 2) . ' of it older than 90 days.';
+            $out[] = 'GH₵' . number_format($d['balances']['total'], 2) . ' is outstanding from ' . $d['balances']['customers'] . ' customers, GH₵' . number_format($d['balances']['aging']['90+'], 2) . ' of it older than 90 days.';
         }
         if (!empty($d['alerts'])) {
             $open = array_filter($d['alerts'], function ($a) { return empty($a['ack']); });
@@ -838,7 +838,7 @@ if (!function_exists('cdp_mgmtData')) {
         require_once __DIR__ . '/ai_assistant.php';
         require_once __DIR__ . '/ai_assistant_llm.php';
         if (!function_exists('cdp_aiConfigured') || !cdp_aiConfigured()) {
-            return ['ok' => true, 'source' => 'rules', 'text' => '', 'rules' => $rules, 'note' => 'Connect an AI provider under Tools › Mr. GEE for written analysis.'];
+            return ['ok' => true, 'source' => 'rules', 'text' => '', 'rules' => $rules, 'note' => 'Connect a provider under Tools › Mr. GEE for written analysis.'];
         }
         $facts = $d;
         unset($facts['warehouse']['by_day'], $facts['revenue']['by_day']);
@@ -855,7 +855,7 @@ if (!function_exists('cdp_mgmtData')) {
             . implode("\n- ", $rules) . "\n\nFIGURES (JSON):\n" . mb_substr(cdp_opsJson($facts), 0, 24000);
         $r = cdp_aiComplete($system, $prompt, null, null, null, 1500);
         if (empty($r['ok']) || trim((string) $r['text']) === '') {
-            return ['ok' => true, 'source' => 'rules', 'text' => '', 'rules' => $rules, 'note' => 'The AI provider did not answer: ' . ($r['error'] ?? 'empty reply')];
+            return ['ok' => true, 'source' => 'rules', 'text' => '', 'rules' => $rules, 'note' => 'Mr. GEE did not answer: ' . ($r['error'] ?? 'empty reply')];
         }
         cdp_opsX("INSERT INTO cdb_mgmt_insights (cache_key, body, source, created_by, created_at) VALUES (:k, :b, 'ai', :u, :n)",
             [':k' => $key, ':b' => (string) $r['text'], ':u' => cdp_opsUid() ?: null, ':n' => cdp_opsNow()]);
@@ -1016,7 +1016,7 @@ if (!function_exists('cdp_mgmtData')) {
         $emails = array_values(array_unique(array_filter(array_map('trim', preg_split('/[\s,;]+/', (string) ($in['recipients'] ?? ''))), function ($e) { return filter_var($e, FILTER_VALIDATE_EMAIL); })));
         $sections = array_values(array_intersect((array) ($in['sections'] ?? []), array_keys(cdp_mgmtWidgets())));
         if ($name === '' || !$emails || !$sections) {
-            return ['ok' => false, 'error' => 'Name, at least one valid e-mail address and at least one section are required.'];
+            return ['ok' => false, 'error' => 'Name, at least one valid email address and at least one section are required.'];
         }
         if (count($emails) > 25) {
             return ['ok' => false, 'error' => 'At most 25 recipients.'];

@@ -95,7 +95,10 @@ class User
                 $this->cdp_endStaleSession('idle');
             }
         }
-        $_SESSION['LAST_ACTIVITY'] = time(); // actualiza la hora de la última actividad
+        // A screen that refreshes itself is not a person: it must not keep an unattended browser signed in.
+        if (!isset($_SESSION['LAST_ACTIVITY']) || !us_background()) {
+            $_SESSION['LAST_ACTIVITY'] = time(); // actualiza la hora de la última actividad
+        }
     }
 
     /**
@@ -111,9 +114,19 @@ class User
                 $this->cdp_endStaleSession($row ? 'password' : 'account');
                 return false;
             }
+            // Suspended while signed in (web, phone, tablet and installed apps alike).
+            if (!us_accountActive($row)) {
+                $this->cdp_endStaleSession('account');
+                return false;
+            }
             // Ended from another device (sessions.php, helpers/user_sessions.php).
             if (!us_check($row)) {
                 $this->cdp_endStaleSession('other_device');
+                return false;
+            }
+            // Signed in too long ago, however active (helpers/user_sessions.php).
+            if (us_tooOld($row)) {
+                $this->cdp_endStaleSession('too_old');
                 return false;
             }
             $this->uid = $row->id;
@@ -362,7 +375,7 @@ class User
     public function cdp_checkStatus($username, $password)
     {
         $username = trim($username);
-        $password = trim($password);
+        $password = (string) $password;
 
         $this->db->cdp_query('SELECT * FROM cdb_users WHERE username=:user OR email=:user');
         $this->db->bind(':user', $username);
@@ -371,9 +384,16 @@ class User
         $numrows = $this->db->cdp_rowCount();
 
         if ($numrows == 1) {
-            if (password_verify($password, $user->password)) {
+            // Exactly as typed first (passwords are stored untrimmed), then without
+            // the space people often paste along with it.
+            $trimmed = trim($password);
+            if (password_verify($password, $user->password)
+                || ($trimmed !== $password && password_verify($trimmed, $user->password))) {
                 return $user->active == 1 ? 1 : 2;
             }
+        } else {
+            // Same work for an unknown name, so the answer time does not tell which accounts exist.
+            password_hash($password, PASSWORD_DEFAULT);
         }
         return 0;
     }

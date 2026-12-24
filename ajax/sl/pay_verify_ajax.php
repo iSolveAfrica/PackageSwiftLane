@@ -37,6 +37,14 @@ $log = fn(string $action, string $label, string $summary, array $changes) => cdp
 if ($op === 'confirm') {
     $r = cdp_opsX("UPDATE {$k[0]} SET status_invoice = 1 WHERE {$k[1]} = :id AND status_invoice = 3", [':id' => (int) $p->id]);
     if (empty($r['rows'])) sl_json(['success' => false, 'message' => 'Somebody already checked this payment.'], 409);
+    if ($k[0] === 'cdb_add_order') {
+        require_once __DIR__ . '/../../helpers/money_guard.php';
+        try {
+            cdp_clearForDelivery((int) $p->id, (int) $_SESSION['userid']); // paid and checked: it may be handed over
+        } catch (Throwable $e) {
+            error_log('Paid parcel ' . $p->track . ' not cleared: ' . $e->getMessage());
+        }
+    }
     $log('confirm_payment', 'Confirmed payment', 'Payment confirmed for ' . $p->track, ['status_invoice' => ['old' => 3, 'new' => 1]]);
     $tell('Your payment for ' . $p->track . ' is confirmed. Thank you.');
     sl_json(['success' => true, 'message' => 'Payment confirmed']);

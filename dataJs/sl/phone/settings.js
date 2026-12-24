@@ -3,24 +3,13 @@
 (function () {
   'use strict';
   /* .mx-sw[data-ph-confirm]: ask first; a "no" stops the switch (runs before mx.js, capture phase) */
-  var pass = null; // the control the person has just confirmed
+  var pass = null; // the switch the person has just confirmed
   document.addEventListener('click', function (e) {
-    var c = e.target.closest('.mx-sw[data-ph-confirm],[data-sl-action][data-sl-confirm]');
+    var c = e.target.closest('.mx-sw[data-ph-confirm]');
     if (!c || c === pass) return;
-    var sw = c.hasAttribute('data-ph-confirm'), text = c.getAttribute(sw ? 'data-ph-confirm' : 'data-sl-confirm'), sheet = document.getElementById('sheet-ph-confirm');
-    if (!sheet) { if (sw && !confirm(text)) { e.stopImmediatePropagation(); e.preventDefault(); } return; }
     e.stopImmediatePropagation(); e.preventDefault();
-    var yes = sheet.querySelector('[data-ph-yes]'), off = !sw || c.classList.contains('on');
-    sheet.querySelector('[data-ph-ask]').textContent = text;
-    yes.textContent = !sw ? (/^delete/i.test(text) ? 'Delete' : 'Remove') : (off ? 'Switch off' : 'Switch on');
-    yes.classList.toggle('bad', off);
-    yes.onclick = function () {
-      SL.sheetClose();
-      var ask = c.getAttribute('data-sl-confirm'); if (ask !== null) c.removeAttribute('data-sl-confirm');
-      pass = c; c.click(); pass = null;
-      if (ask !== null) c.setAttribute('data-sl-confirm', ask);
-    };
-    SL.sheet('ph-confirm', c);
+    if (c.getAttribute('aria-busy') === 'true') return;
+    SL.ask(c.getAttribute('data-ph-confirm'), c.getAttribute('data-sl-yes') || (c.classList.contains('on') ? 'Switch off' : 'Switch on'), function () { pass = c; c.click(); pass = null; });
   }, true);
   /* .mx-sw[data-ph-submit]: the switch writes its hidden input (data-input) and submits its form */
   document.addEventListener('mx:switch', function (e) {
@@ -37,7 +26,7 @@
     var j = e.detail || {};
     if (!f || !(j.success === true || j.status === 'success')) return;
     var to = f.getAttribute('data-ph-done');
-    setTimeout(function () { if (to) location.href = to; else location.reload(); }, 400);
+    if (to) SL.go(to, j.message || 'Saved'); else SL.reload(j.message || 'Saved');
   });
   /* [data-ph-show="#id"]: show / hide a panel */
   document.addEventListener('click', function (e) {
@@ -64,6 +53,6 @@
         var s = sw.parentNode.querySelector('[data-ph-state]');
         if (s) s.textContent = state === 'inherit' ? 'From role' : 'Set for this person';
       } else back(j.message);
-    }).catch(function () { back('Network error'); }).finally(function () { sw.removeAttribute('aria-busy'); });
+    }).catch(function (err) { back(err.message || SL.netError); }).finally(function () { sw.removeAttribute('aria-busy'); });
   }
 })();

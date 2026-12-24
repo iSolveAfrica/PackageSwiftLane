@@ -52,7 +52,7 @@ if (!function_exists('cdp_staffJobRoles')) {
             'dispatch_officer' => 'Dispatch officer',
             'customer_service' => 'Customer service',
             'branch_manager' => 'Branch manager',
-            'driver' => 'Driver',
+            'driver' => 'Rider',
             'agent' => 'Partner agent',
             'administrator' => 'Administrator',
         ];

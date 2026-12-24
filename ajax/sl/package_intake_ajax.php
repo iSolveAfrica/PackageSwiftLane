@@ -12,10 +12,13 @@ require_once __DIR__ . '/../../views/sl/data/intake.php';
 require_once __DIR__ . '/../../helpers/prealert_receive.php';
 require_login();
 $user = $user ?? new User();
+// add_package is a customer-facing name, and these lookups return any customer's name, phone and addresses.
+require_staff();
 require_permission(['package_intake', 'add_package']);
 $op = (string) ($_GET['op'] ?? '');
 $ctx = cdp_getAgencyContext();
-$agencyScope = !empty($ctx['is_restricted']) && !empty($ctx['agency_id']) ? ' AND u.agency_id = ' . (int) $ctx['agency_id'] : '';
+// restricted without an agency on file: no rows
+$agencyScope = empty($ctx['is_restricted']) ? '' : (!empty($ctx['agency_id']) ? ' AND u.agency_id = ' . (int) $ctx['agency_id'] : ' AND 1 = 0');
 
 $customer = function (int $id) use ($agencyScope) {
     $u = sl_row("SELECT u.id, u.fname, u.lname, u.locker, u.phone, u.email FROM cdb_users u WHERE u.id = :id AND u.userlevel = 1 $agencyScope", [':id' => $id]);
@@ -74,6 +77,7 @@ if ($op === 'lookup') {
     require_once CDP_ROOT . '/helpers/ai_assistant.php';
     if ($pa && trim((string) $pa->package_description) !== '' && function_exists('cdp_aiConfigured') && cdp_aiConfigured()) {
         require_once CDP_ROOT . '/helpers/ai_assistant_llm.php';
+        session_write_close(); // the answer can take a minute; this person's other pages must not wait for it
         try {
             $r = cdp_aiComplete('You turn a parcel description into JSON. Reply with only a JSON array of {"name": string, "qty": integer, "value": number}. Split the declared total value across items when several are listed; use 0 when unknown.', 'Description: ' . mb_substr((string) $pa->package_description, 0, 600) . "\nDeclared total: " . (float) $pa->purchase_price, null, null, null, 600);
             if (!empty($r['ok']) && preg_match('/\[.*\]/s', (string) $r['text'], $m)) {
@@ -87,7 +91,7 @@ if ($op === 'lookup') {
                     if ($clean) {
                         $out['items'] = $clean;
                         $out['source'] = 'ai';
-                        $out['conf'] = 'Pre-alert match · items read by AI';
+                        $out['conf'] = 'Pre-alert match · items read by Mr. GEE';
                     }
                 }
             }

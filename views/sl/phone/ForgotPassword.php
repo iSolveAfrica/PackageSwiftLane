@@ -34,7 +34,7 @@ $csrf = '<input type="hidden" name="' . h(cdp_csrf_param()) . '" value="' . h(cd
 <form method="post" action="auth-otp.php?flow=forgot" id="otp-form" style="display:contents">
 <?= $csrf ?>
 <section class="mx-card mx-codew">
-<small><label for="otp_code">Code from e-mail<?= !empty($d['hasPhone']) ? ' or WhatsApp' : '' ?></label></small>
+<small><label for="otp_code">Code from email<?= !empty($d['hasPhone']) ? ' or WhatsApp' : '' ?></label></small>
 <div class="mx-code" role="group" aria-label="Verification code" data-sl-otp="#otp_code"><span></span><span></span><span></span><span></span><span></span><span></span></div>
 <input id="otp_code" name="otp_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required aria-label="6-digit code" style="position:absolute;opacity:0;height:1px;width:1px;overflow:hidden">
 </section>
@@ -45,6 +45,6 @@ $csrf = '<input type="hidden" name="' . h(cdp_csrf_param()) . '" value="' . h(cd
 <?= $csrf ?>
 <i class="ic ic-sm i-clock" aria-hidden="true"></i><span>Didn’t get it?</span><button type="submit" name="resend" value="1" id="resendBtn" class="mx-lnk"<?= !empty($d['canResend']) ? '' : ' disabled' ?>>Resend code</button><b class="mono" data-sl-countdown="<?= $cdEnd ?>" data-sl-countdown-btn="#resendBtn" hidden></b>
 </form>
-<div class="b4-links"><a class="mx-lnk" href="<?= h(sl_route('ForgotPassword')) ?>">Wrong e-mail? Start again</a><a class="mx-lnk" href="<?= h(sl_route('Login')) ?>">Back to log in</a></div>
+<div class="b4-links"><a class="mx-lnk" href="<?= h(sl_route('ForgotPassword')) ?>">Wrong email? Start again</a><a class="mx-lnk" href="<?= h(sl_route('Login')) ?>">Back to log in</a></div>
 <?php endif; ?>
 </main>

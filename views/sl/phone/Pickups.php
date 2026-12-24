@@ -26,8 +26,8 @@ $digits = fn($p) => preg_replace('/\D/', '', (string) $p);
 <main class="mx-body">
 <?php if (!$d['isClient'] && $c0): ?>
 <section class="mx-k c3">
-<div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-truck" aria-hidden="true"></i></span><small>Today</small></div><b><?= h($c0['big']) ?></b><em><?= h(explode(' · ', $c0['lede'])[0]) ?></em><?php if ($c0['bars']): ?><div class="mx-sp" aria-hidden="true"><?php $nb = count($c0['bars']); foreach ($c0['bars'] as $i => $b): ?><i class="<?= $i === $nb - 1 ? 'now' : '' ?>" style="<?= h($b['s']) ?>"></i><?php endforeach; ?></div><?php endif; ?></div>
-<div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-clock" aria-hidden="true"></i></span><small>Wait</small></div><b><?= h($c1['big'] ?? '—') ?></b><em class="<?= !empty($c1['alert']) ? 'warn' : '' ?>"><?= h(($c1['alert'] ?? '') ?: 'avg. wait') ?></em><?php if (!empty($c1['bars'])): ?><div class="mx-sp" aria-hidden="true"><?php $nb = count($c1['bars']); foreach ($c1['bars'] as $i => $b): ?><i class="<?= $i === $nb - 1 ? 'now' : '' ?>" style="<?= h($b['s']) ?>"></i><?php endforeach; ?></div><?php endif; ?></div>
+<div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-truck" aria-hidden="true"></i></span><small>Today</small></div><b><?= h($c0['big']) ?></b><em><?= h(explode(' · ', $c0['lede'])[0]) ?></em><?= sl_spSquares(array_column((array) ($c0['bars'] ?? []), 's')) ?></div>
+<div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-clock" aria-hidden="true"></i></span><small>Wait</small></div><b><?= h($c1['big'] ?? '—') ?></b><em class="<?= !empty($c1['alert']) ? 'warn' : '' ?>"><?= h(($c1['alert'] ?? '') ?: 'avg. wait') ?></em><?= sl_spSquares(array_column((array) ($c1['bars'] ?? []), 's')) ?></div>
 <div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-check" aria-hidden="true"></i></span><small>Month</small></div><b><?= h($one($c3['big'] ?? '—')) ?></b><em class="up"><?= (int) ($c3['meter'] ?? 0) ?>% at warehouse</em></div>
 </section>
 <?php endif; ?>
@@ -56,7 +56,7 @@ $digits = fn($p) => preg_replace('/\D/', '', (string) $p);
 <?php foreach ($rows as $r):
     $cls = $r['late'] || $r['stage'] === 'issues' ? 'bad' : (!$r['open'] || $r['stage'] === 'collected' ? 'done' : (!$cur ? 'cur' : ''));
     if ($cls === 'cur') $cur = true;
-    $ic = $cls === 'bad' ? 'alert' : ($cls === 'done' ? 'check' : 'truck');
+    $ic = $cls === 'bad' ? 'alert' : ($cls === 'done' ? 'check' : ($r['requested'] ? 'clock' : 'truck')); // red only when the day has passed or it was not collected
 ?>
 <li class="<?= $cls ?>"><span class="mx-td"><i class="ic ic-sm i-<?= $ic ?>" aria-hidden="true"></i></span><a class="pc-tla" href="courier_view.php?id=<?= (int) $r['id'] ?>"><b><?= h($r['name']) ?><?= $r['area'] !== '' ? ' · ' . h($r['area']) : '' ?></b><small><?= h($r['day'] . ' ' . $r['win']) ?> · <?= h($r['st']) ?> · <?= $r['drv'] !== '' ? h($r['drv']) : ($r['open'] ? 'no rider yet' : '—') ?></small></a><?php if ($r['requested'] && $can['accept']): ?><a class="mx-lnk" href="pickup_accept.php?id=<?= (int) $r['id'] ?>" aria-label="<?= h('Accept the pickup of ' . $r['name']) ?>">Accept</a><?php endif; ?></li>
 <?php endforeach; ?>

@@ -66,6 +66,14 @@ if (defined('CDP_ERROR_LOG') && CDP_ERROR_LOG) {
     ini_set('error_log', CDP_ERROR_LOG);
 }
 
+// An unexpected error shows a short page with a reference instead of a blank one
+// (helpers/error_page.php). api/v1/index.php sets its own handler later; the command line keeps PHP's.
+if (PHP_SAPI !== 'cli') {
+    require_once CDP_ROOT . '/helpers/error_page.php';
+    set_exception_handler('cdp_errorUncaught');
+    register_shutdown_function('cdp_errorShutdown');
+}
+
 if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     $cdpSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');

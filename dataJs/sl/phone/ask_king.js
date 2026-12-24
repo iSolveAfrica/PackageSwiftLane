@@ -26,13 +26,13 @@
       if (j.conversation_id) { conv = j.conversation_id; history.replaceState(null, '', 'ai_assistant.php?c=' + conv); }
       if (!j.ok) { var e = bubble(false, ''); e.querySelector('p,.mx-ans').textContent = j.error || j.message || (king + ' could not answer.'); e.querySelector('p,.mx-ans').classList.add('ak-err'); return; }
       bubble(false, j.answer, j.tools);
-    }).catch(function () { t.remove(); SL.toast('Network error', true); });
+    }).catch(function (err) { t.remove(); SL.toast((err && err.message) || SL.netError, true); });
   }
   form.addEventListener('submit', function (e) { e.preventDefault(); ask(q.value); });
   q.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(q.value); } });
   document.addEventListener('click', function (e) { var s = e.target.closest('[data-ak-ask]'); if (s) ask(s.getAttribute('data-ak-ask')); });
   var del = document.getElementById('ak-del');
-  if (del) del.addEventListener('click', function () { if (!confirm('Delete this conversation?')) return; SL.post(url, { action: 'delete', id: conv }).then(function () { location.href = 'ai_assistant.php'; }); });
+  if (del) del.addEventListener('click', function () { SL.ask('Delete this conversation?', 'Delete').then(function (yes) { if (!yes) return; SL.post(url, { action: 'delete', id: conv }).then(function () { location.href = 'ai_assistant.php'; }); }); });
   var body = root; body.scrollTop = body.scrollHeight;
   if (root.getAttribute('data-auto') === '1' && q.value) ask(q.value);
 })();

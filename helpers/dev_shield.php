@@ -186,7 +186,7 @@ function sl_shieldMirrorLedger(string $controlId, string $title, string $url, ar
 function sl_shieldComponentKeys(): array
 {
     return ['web' => 'Web application', 'api' => 'REST API v1', 'clients' => 'Browsers & apps', 'db' => 'Database', 'storage' => 'File storage', 'cron' => 'Cron worker',
-        'outbox' => 'Notification outbox', 'email' => 'E-mail', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'payments' => 'Payment gateways', 'ai' => 'AI provider',
+        'outbox' => 'Notification outbox', 'email' => 'Email', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'payments' => 'Payment gateways', 'ai' => 'Mr. GEE',
         'github' => 'GitHub', 'backups' => 'Database backups'];
 }
 
@@ -224,7 +224,7 @@ function sl_shieldManualRows(): array
 /** Default billable resources (operating cost lines, category infra) offered when none exist yet. */
 function sl_shieldResourceTemplates(): array
 {
-    return ['Production server', 'Backup server', 'Staging server', 'Domain & SSL', 'Off-site backup storage', 'AI provider plan', 'E-mail service plan', 'Monitoring'];
+    return ['Production server', 'Backup server', 'Staging server', 'Domain & SSL', 'Off-site backup storage', 'Mr. GEE plan', 'Email service plan', 'Monitoring'];
 }
 
 /**
@@ -266,7 +266,7 @@ function sl_shieldBilling(): array
             }
         }
     }
-    $label = ['sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'email' => 'E-mail'];
+    $label = ['sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'email' => 'Email'];
     $dayOfMonth = (int) date('j');
     $daysInMonth = (int) date('t');
     foreach (function_exists('cdp_mcChannels') ? cdp_mcChannels() : ['sms', 'whatsapp', 'email'] as $ch) {

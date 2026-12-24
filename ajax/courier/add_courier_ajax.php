@@ -115,7 +115,7 @@ if (($scopeRank < 2 || $scopeAgencyScoped) && !empty($_POST['sender_id'])) {
     // Not agency-scoped below staff rank (drivers): the agency check further down does not run,
     // so the sender must at least be a customer account (rank 0), not a staff/driver user.
     if (!$scopeAgencyScoped) {
-        $scopeDb->cdp_query("SELECT userlevel FROM cdb_users WHERE id = :id LIMIT 1");
+        $scopeDb->cdp_query("SELECT userlevel FROM cdb_users WHERE id = :id" . (cdp_roleIsRider($scopeLevel) ? " AND " . cdp_riderKnownSql($_SESSION["userid"]) : "") . " LIMIT 1"); // riders: a customer they looked up
         $scopeDb->bind(':id', $scopeSender);
         $scopeDb->cdp_execute();
         $scopeSenderRow = $scopeDb->cdp_registro();

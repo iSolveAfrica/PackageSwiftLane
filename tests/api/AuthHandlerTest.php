@@ -9,6 +9,7 @@
  *
  *   phpunit --exclude-group integration
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 use PHPUnit\Framework\TestCase;
 

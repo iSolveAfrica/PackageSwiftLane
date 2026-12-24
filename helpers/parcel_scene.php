@@ -1,7 +1,7 @@
 <?php
 /**
  * The illustration for where a parcel is now (the owner's drawings in assets/swiftlane/cargo/stage/,
- * used exactly as supplied). Air parcels only ever get the air drawings and sea parcels only the sea
+ * as 1200 px *-web.webp copies; the full-size PNG originals stay beside them). Air parcels only ever get the air drawings and sea parcels only the sea
  * drawings; ready for pickup and handed over show the Swift courier with the parcel.
  *   air: loading at the warehouse, in the air, landed in Accra
  *   sea: packing the container, at the quay, at sea, unloading at the port, container yard, unpacking
@@ -14,7 +14,7 @@ function sl_parcelScene(string $mode, int $statusId, string $statusName, ?int $s
 {
     $dir = 'assets/swiftlane/cargo/stage/';
     $name = str_replace('_', ' ', $statusName);
-    $courier = ['img' => $dir . 'courier-ready.png', 'agent' => true, 'mode' => $mode];
+    $courier = ['img' => $dir . 'courier-ready-web.webp', 'agent' => true, 'mode' => $mode];
     if ($mode === 'sea' && in_array($statusId, [6, 32], true)) {
         return $courier + ['title' => 'Ready for pickup', 'text' => 'Your parcel is in Accra and ready to hand over.'];
     }
@@ -32,7 +32,7 @@ function sl_parcelScene(string $mode, int $statusId, string $statusName, ?int $s
             ['sea-6-emptying', 'Unpacking the container', 'Being unpacked and sorted at the Accra office.'],
         ];
         [$f, $t, $x] = $sea[max(0, min($i, 5))];
-        return ['img' => $dir . $f . '.png', 'title' => $t, 'text' => $x, 'agent' => false, 'mode' => 'sea'];
+        return ['img' => $dir . $f . '-web.webp', 'title' => $t, 'text' => $x, 'agent' => false, 'mode' => 'sea'];
     }
     // Air: the caption is the same summary step as the progress bar (helpers/air_journey.php), so they never disagree.
     require_once __DIR__ . '/air_journey.php';
@@ -40,5 +40,5 @@ function sl_parcelScene(string $mode, int $statusId, string $statusName, ?int $s
     [$t, $x] = cdp_summarySteps('air')[$n];
     if ($n >= 8) return $courier + ['title' => $t, 'text' => $x];
     $img = $n >= 6 ? 'air-3-unloading' : ($n === 5 ? 'air-2-in-flight' : 'air-1-loading');
-    return ['img' => $dir . $img . '.png', 'title' => $t, 'text' => $x, 'agent' => false, 'mode' => 'air'];
+    return ['img' => $dir . $img . '-web.webp', 'title' => $t, 'text' => $x, 'agent' => false, 'mode' => 'air'];
 }

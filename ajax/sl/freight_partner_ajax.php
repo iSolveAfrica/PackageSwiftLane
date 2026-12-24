@@ -34,7 +34,7 @@ switch ($op) {
         if ($name === '') $errors['name'] = 'Partner name is required';
         if ($type === '') $errors['type'] = 'Pick a type';
         $email = trim((string) ($_POST['contact_email'] ?? ''));
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['contact_email'] = 'Not a valid e-mail';
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['contact_email'] = 'Not a valid email';
         $rateV = trim((string) ($_POST['rate_value'] ?? '')) === '' ? null : max(0, (float) $_POST['rate_value']);
         $ends = trim((string) ($_POST['contract_ends'] ?? ''));
         $endsDt = $ends !== '' ? (strtotime($ends) ? date('Y-m-d', strtotime($ends)) : null) : null;

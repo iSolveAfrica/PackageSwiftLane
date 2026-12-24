@@ -179,8 +179,8 @@ class ApiAuth
     /**
      * Authenticate the current request.
      *
-     * On success: populates $_SESSION with user data (for downstream helpers)
-     *             and returns the user row.
+     * On success: fills $_SESSION in memory (for downstream helpers, never
+     *             saved) and returns the user row.
      * On failure: sends a 401 JSON response and exits.
      *
      * @return object cdb_users row (never returns on failure)
@@ -200,19 +200,126 @@ class ApiAuth
         }
 
         // Populate session so existing helper functions (cdp_getAgencyContext, etc.) work.
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            @session_start();
-        }
-        $_SESSION['userid']    = (int)$user->id;
-        $_SESSION['username']  = $user->username;
-        $_SESSION['email']     = $user->email;
-        $_SESSION['userlevel'] = $user->userlevel;
-        $_SESSION['name_off']  = $user->name_off ?? '';
-
-        // Minimise session-file locking for API requests.
-        session_write_close();
+        self::memorySession([
+            'userid'    => (int)$user->id,
+            'username'  => $user->username,
+            'email'     => $user->email,
+            'userlevel' => $user->userlevel,
+            'name_off'  => $user->name_off ?? '',
+        ]);
 
         return $user;
+    }
+
+    /**
+     * Security: an API call never owns a web session. The session loader.php
+     * opened is dropped unsaved and its cookie is not sent; otherwise one call
+     * with a token would leave a cookie that opens the whole web application
+     * and outlives the token. $_SESSION then only lives in memory.
+     */
+    public static function memorySession(array $identity = []): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_abort();
+        }
+        $_SESSION = $identity;
+        if (!headers_sent()) {
+            header_remove('Set-Cookie');
+        }
+    }
+
+    // ── Row scope ─────────────────────────────────────────────────────────────
+
+    /**
+     * SQL fragment (" AND ...") that keeps a query inside what the token's
+     * account may see: customers their own rows, riders their jobs, agency
+     * users and branch staff their agency (none on file = nothing), everyone
+     * else all rows. Same rule as the web lists (cdp_ajaxListScopeSql). Pass
+     * more than one agency column when any of them can tie a row to an agency.
+     */
+    public static function scopeSql(?string $ownerCol, ?string $driverCol, string ...$agencyCols): string
+    {
+        self::loadGuard();
+        $any = [];
+        foreach ($agencyCols as $col) {
+            $any[] = '(1=1' . cdp_ajaxListScopeSql($ownerCol, $driverCol, $col) . ')';
+        }
+        return ' AND (' . ($any ? implode(' OR ', $any) : '1=0') . ')';
+    }
+
+    /** Role rank of the token's account: 0 customer, 1 rider or agency user, 2+ staff. */
+    public static function rank(object $user): int
+    {
+        self::loadGuard();
+        return cdp_roleRankById((int)$user->userlevel);
+    }
+
+    /** Answers 403 unless $sql (a SELECT 1 with :id and the scope already in it) finds the row. */
+    public static function requireRow(string $sql, int $id): void
+    {
+        $db = new Conexion();
+        $db->cdp_query($sql . ' LIMIT 1');
+        $db->bind(':id', $id);
+        if (!$db->cdp_registro()) {
+            ApiResponse::forbidden('This record does not belong to your account or office.');
+        }
+    }
+
+    /**
+     * The agency a new row is filed under: the posted one when it is inside the
+     * caller's scope, otherwise the caller's own. Unrestricted staff, riders and
+     * customers keep what they posted.
+     */
+    public static function agencyForNew(object $user, int $posted): int
+    {
+        self::loadGuard();
+        $rank = self::rank($user);
+        if ($rank === 0 || ($rank === 1 && ((int)$user->userlevel === 3 || cdp_roleHasFlag((int)$user->userlevel, 'is_driver')))) {
+            return $posted;
+        }
+        $scope = cdp_ajaxListScopeSql(null, null, 'x.agency');
+        if ($scope === '') {
+            return $posted;
+        }
+        $own = (int)(cdp_getAgencyContext()['agency_id'] ?? 0)
+            ?: (int)cdp_getAgencyBranchIdForUser($user->name_off ?? '')
+            ?: (int)($user->agency_id ?? 0);
+        foreach ([$posted, $own] as $agency) {
+            if ($agency <= 0) {
+                continue;
+            }
+            $db = new Conexion();
+            $db->cdp_query('SELECT x.agency FROM (SELECT ' . $agency . ' AS agency) x WHERE 1=1' . $scope);
+            if ($db->cdp_registro()) {
+                return $agency;
+            }
+        }
+        ApiResponse::forbidden('Your account has no office on file. Ask an administrator to set it.');
+        return 0;
+    }
+
+    /** helpers/ajax_guard.php holds the shared row scope; it reads the global $user. */
+    private static function loadGuard(): void
+    {
+        global $user;
+        if (!isset($user) || !($user instanceof User) || (int)$user->uid !== (int)($_SESSION['userid'] ?? 0)) {
+            $user = self::userObject();
+        }
+        require_once __DIR__ . '/../../helpers/ajax_guard.php';
+        require_once __DIR__ . '/../../helpers/rbac.php';
+    }
+
+    /** User object for the token's account (permissions with parent roles, departments and personal overrides). */
+    private static function userObject(): User
+    {
+        $u = new User();
+        $u->uid       = $u->userid = (int)($_SESSION['userid'] ?? 0);
+        $u->username  = (string)($_SESSION['username'] ?? '');
+        $u->userlevel = (int)($_SESSION['userlevel'] ?? 0);
+        $u->name_off  = (string)($_SESSION['name_off'] ?? '');
+        $u->logged_in = $u->uid > 0;
+        $u->cdp_getUserPermissions();
+        return $u;
     }
 
     /**
@@ -223,45 +330,18 @@ class ApiAuth
      */
     public static function requirePermission($permission): object
     {
-        $user = self::requireAuth();
+        $row = self::requireAuth();
 
-        // Superadmin (level 9) always passes
-        if ((int)$user->userlevel === 9) {
-            return $user;
-        }
-
-        $db = new Conexion();
+        // Same answer as the web: role with its parents, departments, personal
+        // allow / deny and the finance switch (User::cdp_hasPermission).
         $perms = (array)$permission;
-
-        // Build placeholders
-        $placeholders = [];
-        foreach ($perms as $i => $_p) {
-            $placeholders[] = ':p' . $i;
-        }
-        $inList = implode(', ', $placeholders);
-
-        $db->cdp_query("
-            SELECT COUNT(*) AS cnt
-            FROM cdb_user_role_permissions rp
-            JOIN cdb_user_roles r ON rp.role_id = r.role_id
-            JOIN cdb_user_module_actions ma ON rp.module_action_id = ma.id
-            WHERE rp.role_id = :role_id
-              AND rp.permitted = 1
-              AND r.rol_active = 1
-              AND ma.action_name IN ($inList)
-        ");
-        $db->bind(':role_id', (int)$user->userlevel);
-        foreach ($perms as $i => $p) {
-            $db->bind(':p' . $i, $p);
-        }
-        $db->cdp_execute();
-        $row = $db->cdp_registro();
-
-        if (!$row || (int)$row->cnt === 0) {
+        self::loadGuard();
+        global $user;
+        if (!$user->cdp_hasPermission($perms)) {
             ApiResponse::forbidden("Permission required: " . implode(' or ', $perms));
         }
 
-        return $user;
+        return $row;
     }
 
     // ── Internal maintenance ──────────────────────────────────────────────────

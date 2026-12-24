@@ -25,6 +25,8 @@
 
 require_once("../loader.php");
 require_once(__DIR__ . "/../helpers/unique_ids.php");
+require_once(__DIR__ . "/../helpers/ajax_guard.php");
+require_login();
 
 // Answers "is this number already taken?" for the add forms. Delegates to the
 // same existence check the save handlers use (real table + reservations), so

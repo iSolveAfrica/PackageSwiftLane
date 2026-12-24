@@ -53,7 +53,7 @@ if (!function_exists('cdp_notifyChannels')) {
     /** Channels in the order the studio shows them. */
     function cdp_notifyChannels()
     {
-        return ['email' => 'E-mail', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'inapp' => 'In-app'];
+        return ['email' => 'Email', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'inapp' => 'In-app'];
     }
 
     /** Longest body each channel accepts. */
@@ -165,9 +165,9 @@ if (!function_exists('cdp_notifyChannels')) {
             'eta'              => ['Estimated arrival (consolidation ETA when consolidated; empty once the package is in Ghana)', 'status'],
             'weight'           => ['Original total weight', 'status'],
             'items'            => ['Items, one per line', 'status'],
-            'items_html'       => ['Items as a table (e-mail only)', 'status'],
+            'items_html'       => ['Items as a table (email only)', 'status'],
             'pickup_code'      => ['Pickup code line (ready for pickup only)', 'status'],
-            'pickup_code_html' => ['Pickup code box (e-mail, ready for pickup only)', 'status'],
+            'pickup_code_html' => ['Pickup code box (email, ready for pickup only)', 'status'],
             'amount_due'       => ['Amount still due on the shipment, e.g. $42.00 (empty when paid; payment statuses only)', 'status'],
             'service'          => ['Shipping service', 'action'],
             'courier'          => ['Courier company', 'action'],
@@ -714,10 +714,10 @@ if (!function_exists('cdp_notifyChannels')) {
             $blocks = is_array($d['blocks'] ?? null) ? $d['blocks'] : json_decode((string) ($d['blocks'] ?? '[]'), true);
             $blocks = cdp_notifyCleanBlocks($blocks);
             if ($enabled && !$blocks) {
-                return ['ok' => false, 'error' => 'Add at least one block to the e-mail.'];
+                return ['ok' => false, 'error' => 'Add at least one block to the email.'];
             }
             if ($enabled && $subject === '') {
-                return ['ok' => false, 'error' => 'The e-mail needs a subject.'];
+                return ['ok' => false, 'error' => 'The email needs a subject.'];
             }
             $body = cdp_notifyCompileBlocks($blocks);
             $blocksJson = json_encode($blocks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -941,7 +941,7 @@ if (!function_exists('cdp_notifyChannels')) {
         $out = [];
         foreach ($ctx['vars'] as $k => $desc) {
             if (substr($k, -5) === '_html') {
-                continue;   // e-mail uses the items / pickup_code blocks; text channels have no HTML
+                continue;   // email uses the items / pickup_code blocks; text channels have no HTML
             }
             if ($ctx['type'] === 'status' && (($k === 'pickup_code' && !$ctx['code']) || (in_array($k, ['pay_url', 'amount_due'], true) && !$ctx['pay']))) {
                 continue;   // only where the status really carries a code / asks for payment
@@ -987,10 +987,10 @@ if (!function_exists('cdp_notifyChannels')) {
         $lines[] = 'WHAT IT MEANS: ' . $ctx['meaning'];
         if ($ctx['type'] === 'status') {
             $lines[] = $ctx['code']
-                ? 'This status carries the customer\'s pickup code: use {pickup_code} in text messages and a pickup_code block in the e-mail.'
+                ? 'This status carries the customer\'s pickup code: use {pickup_code} in text messages and a pickup_code block in the email.'
                 : 'This status does NOT carry a pickup code: do not mention or use one.';
             $lines[] = $ctx['pay']
-                ? 'This status asks the customer to pay: use {pay_url} for the payment link (an e-mail button "Pay now" with url {pay_url}). For the amount use {amount_due} on its own line (e.g. "Amount due: {amount_due}"); never write a figure yourself.'
+                ? 'This status asks the customer to pay: use {pay_url} for the payment link (an email button "Pay now" with url {pay_url}). For the amount use {amount_due} on its own line (e.g. "Amount due: {amount_due}"); never write a figure yourself.'
                 : 'Do not ask for payment and do not use {pay_url} or {amount_due}.';
         }
         $lines[] = '';
@@ -1023,7 +1023,7 @@ if (!function_exists('cdp_notifyChannels')) {
         if (count($channels) === 1) {
             $ch = $channels[0];
             $lines[] = $ch === 'email'
-                ? 'Write the e-mail. Reply with exactly: {"subject": "...", "blocks": [ ... ]}'
+                ? 'Write the email. Reply with exactly: {"subject": "...", "blocks": [ ... ]}'
                 : 'Write the ' . $ch . ' message. Reply with exactly: {"text": "..."}';
         } else {
             $shape = [];
@@ -1181,7 +1181,7 @@ if (!function_exists('cdp_notifyChannels')) {
                 }
                 $blocks = cdp_notifyCleanBlocks($blocks);
                 if (!$blocks || !array_filter($blocks, function ($b) { return in_array($b['type'], ['heading', 'text'], true); })) {
-                    return ['ok' => false, 'error' => 'The e-mail that came back had no text. Please try again.'];
+                    return ['ok' => false, 'error' => 'The email that came back had no text. Please try again.'];
                 }
                 if ($blocks[0]['type'] !== 'header') {
                     array_unshift($blocks, ['type' => 'header', 'text' => '{company}']);
@@ -1191,7 +1191,7 @@ if (!function_exists('cdp_notifyChannels')) {
                 }
                 $html = cdp_notifyRender(cdp_notifyCompileBlocks($blocks, $sample), $sample, true);
                 if ($ctx['type'] === 'status' && strpos(json_encode($blocks), '{tracking}') === false && strpos($subject, '{tracking}') === false) {
-                    $warn['tracking'] = 'The e-mail does not mention the tracking number.';
+                    $warn['tracking'] = 'The email does not mention the tracking number.';
                 }
                 $out[$ch] = ['subject' => $subject, 'body' => '', 'blocks' => $blocks, 'warnings' => array_values($warn),
                     'preview' => ['subject' => cdp_notifyRender(cdp_notifyPruneLines($subject, $sample), $sample), 'html' => $html]];

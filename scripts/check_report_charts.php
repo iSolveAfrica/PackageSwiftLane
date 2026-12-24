@@ -1,5 +1,6 @@
 <?php
 /** Permission, agency/date scope and zero-filled time series without a database. */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require dirname(__DIR__) . '/views/sl/data/report_charts.php';
 $queries = []; $finance = true; $money = true;
 function sl_navAgencyWhere($alias) { return " AND $alias.agency = 7"; }

@@ -22,7 +22,7 @@ try {
     cm_db();
 } catch (Throwable $e) {
     error_log('Cost management install failed: ' . $e->getMessage());
-    sl_render('CostManagement', ['id' => 'costmanagement', 'title' => 'Cost Management', 'board' => 'CostManagement'], ['view' => 'unavailable', 'manage' => false]);
+    sl_render('CostManagement', ['id' => 'costmanagement', 'title' => 'Costs', 'board' => 'CostManagement'], ['view' => 'unavailable', 'manage' => false]);
     exit;
 }
 
@@ -200,5 +200,5 @@ switch ($view) {
         $d['ai'] = function_exists('cdp_aiConfigured') && cdp_aiConfigured() && (!function_exists('cdp_aiCanUse') || cdp_aiCanUse($user));
 }
 
-$titles = ['dashboard' => 'Cost Management', 'planning' => 'Budget Planning', 'plan' => 'Budget', 'new' => 'New budget', 'edit' => 'Edit budget', 'reports' => 'Budget reports', 'settings' => 'Cost Management settings'];
-sl_render('CostManagement', ['id' => 'costmanagement', 'title' => $titles[$view] ?? 'Cost Management', 'board' => 'CostManagement'], $d);
+$titles = ['dashboard' => 'Costs', 'planning' => 'Budget Planning', 'plan' => 'Budget', 'new' => 'New budget', 'edit' => 'Edit budget', 'reports' => 'Budget reports', 'settings' => 'Cost Management settings'];
+sl_render('CostManagement', ['id' => 'costmanagement', 'title' => $titles[$view] ?? 'Costs', 'board' => 'CostManagement'], $d);

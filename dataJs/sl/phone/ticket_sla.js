@@ -20,7 +20,7 @@
       if (j.conflict) { var c = $('ts-clash'); c.hidden = false; c.lastElementChild.textContent = j.message; btn.textContent = 'Send anyway'; force = true; }
       else SL.toast(j.message, true);
       busy = false; btn.disabled = false;
-    }).catch(function () { busy = false; btn.disabled = false; SL.toast('No connection. Nothing was sent; your text is kept.', true); });
+    }).catch(function (e) { busy = false; btn.disabled = false; SL.toast((e && e.message) || SL.netError, true); });
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-ts-ask],[data-ts-send],[data-ts-note],[data-ts-draft]'); if (!b) return;
@@ -34,7 +34,7 @@
       CS.post(CS.desk, 'ai_draft', { id: id }).then(function (j) {
         if (!j.success) { SL.toast(j.message, true); return; }
         reply.value = j.draft || j.text || ''; reply.dispatchEvent(new Event('input')); reply.focus(); ai = 1; SL.toast('Read the draft before you send it');
-      }).catch(function () { SL.toast('No connection. Please try again.', true); }).finally(function () { b.disabled = false; b.removeAttribute('aria-busy'); });
+      }).catch(function (err) { SL.toast((err && err.message) || SL.netError, true); }).finally(function () { b.disabled = false; b.removeAttribute('aria-busy'); });
     }
   });
 })();

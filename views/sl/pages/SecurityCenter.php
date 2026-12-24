@@ -63,7 +63,7 @@ $sum = (array) sl_get($d, 'peopleSum', []);
 $people = (array) sl_get($d, 'people', []);
 $pageSize = (int) sl_get($d, 'pageSize', 25);
 ?>
-<div class="sl-head"><div><h1 class="sl-title" style="font-size:22px">Security and reliability</h1><p class="sl-lede">The checks behind the system: sign-in, permissions, tokens, backups, versions, headers, cron and queues. Click any check to see what it means and how to fix it.</p></div><div class="row g8 wrap"><a class="sl-btn ghost" href="<?= sl_route('SystemLogs') ?>">System logs</a><?php if (sl_secNeeds(sl_route('StaffPermissions')) === ''): ?><a class="sl-btn" href="<?= sl_route('StaffPermissions') ?>">Permissions</a><?php endif; ?></div></div>
+<div class="sl-head"><div><h1 class="sl-title">Security and reliability</h1><p class="sl-lede">The checks behind the system: sign-in, permissions, tokens, backups, versions, headers, cron and queues. Click any check to see what it means and how to fix it.</p></div><div class="row g8 wrap"><a class="sl-btn ghost" href="<?= sl_route('SystemLogs') ?>">System logs</a><?php if (sl_secNeeds(sl_route('StaffPermissions')) === ''): ?><a class="sl-btn" href="<?= sl_route('StaffPermissions') ?>">Permissions</a><?php endif; ?></div></div>
 <?php if (sl_get($d, 'flash')): ?><div class="fr-ok" role="status"><i class="ic ic-sm i-check" aria-hidden="true"></i><?= sl_v($d, 'flash') ?></div><?php endif; ?>
 
 <?php
@@ -84,7 +84,7 @@ $scTabs = ['overview' => ['Overview', 'i-gauge', count($scBad) + count($scWarn)]
 <<?= $tag ?> class="hb-k sc-k" <?= $tag === 'button' ? 'type="button" data-sl-open="' . h($k['open']) . '" aria-haspopup="dialog"' : 'href="' . h($k['href']) . '"' ?><?= !empty($k['filter']) ? ' data-sc-filter="' . h($k['filter']) . '"' : '' ?> aria-label="<?= h($k['aria'] . ': ' . $k['v']) ?>">
   <span class="hb-kh"><span class="hb-ki"><i class="ic ic-sm <?= sl_v($k, 'icon') ?>" aria-hidden="true"></i></span><span class="hb-kl"><?= sl_v($k, 'l') ?></span></span>
   <b class="hb-kv"><?= sl_v($k, 'v') ?></b>
-  <span class="hb-kf"><span class="hb-ks2"><?= sl_v($k, 's') ?></span><?php if (sl_get($k, 'sp')): ?><span class="hb-sp" aria-hidden="true"><?php foreach ((array) sl_get($k, 'sp', []) as $hgt): ?><i title="<?= h($hgt['t']) ?>" style="<?= h($hgt['s']) ?>"></i><?php endforeach; ?></span><?php endif; ?></span>
+  <span class="hb-kf"><span class="hb-ks2"><?= sl_v($k, 's') ?></span><?php if (sl_get($k, 'sp')): ?><span class="hb-sp" aria-hidden="true"><?php foreach ((array) sl_get($k, 'sp', []) as $hgt): ?><i title="<?= h($hgt['t']) ?>" style="--v:<?= (int) substr($hgt['s'], 7) ?>"></i><?php endforeach; ?></span><?php endif; ?></span>
 </<?= $tag ?>><?php endforeach; ?></div>
 </div>
 

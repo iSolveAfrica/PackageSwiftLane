@@ -7,6 +7,7 @@ $slBoardCss = $slPage['board'] ? 'assets/swiftlane/pages/' . $slPage['board'] . 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="csrf-param" content="<?= h(cdp_csrf_param()) ?>">
 <meta name="csrf-token" content="<?= h(cdp_csrf_token()) ?>">
+<meta name="sl-user" content="<?= (int) ($_SESSION['userid'] ?? 0) ?>">
 <meta name="color-scheme" content="light dark">
 <script>window.SL_KING = <?= json_encode(function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE', JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
 <?php require_once CDP_ROOT . '/helpers/sl_maps.php'; ?>
@@ -14,6 +15,11 @@ $slBoardCss = $slPage['board'] ? 'assets/swiftlane/pages/' . $slPage['board'] . 
 <script defer src="<?= h(cdp_asset('assets/swiftlane/slmaps.js')) ?>"></script>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/slmaps.css')) ?>">
 <title><?= h($slTitle) ?></title>
+<?php /* Search engines: kept out unless the page asks for it ($slPage robots, description, canonical). */ ?>
+<meta name="robots" content="<?= h($slPage['robots'] ?? 'noindex') ?>">
+<?php if (!empty($slPage['description'])): ?><meta name="description" content="<?= h($slPage['description']) ?>">
+<?php endif; if (!empty($slPage['canonical']) && defined('CDP_APP_URL') && CDP_APP_URL): ?><link rel="canonical" href="<?= h(rtrim(CDP_APP_URL, '/') . '/' . $slPage['canonical']) ?>">
+<?php endif; ?>
 <link rel="icon" type="image/png" href="<?= h(cdp_asset('assets/swiftlane/brand/favicon-64.png')) ?>"><link rel="apple-touch-icon" href="<?= h(cdp_asset('assets/swiftlane/brand/swift-mark.png')) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,6 +32,10 @@ $slBoardCss = $slPage['board'] ? 'assets/swiftlane/pages/' . $slPage['board'] . 
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/ai-page.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/chart-cards.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/stats-fold.css')) ?>">
+<?php if (!empty($_SESSION['userid'])): /* square charts (views/sl/phone/_charts.php) on the computer too */ ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-charts.css')) ?>">
+<script defer src="<?= h(cdp_asset('dataJs/sl/phone/charts.js')) ?>"></script>
+<?php endif; ?>
 <?php if ($slBoardCss && is_file(CDP_ROOT . '/' . $slBoardCss)): ?>
 <link rel="stylesheet" href="<?= h(cdp_asset($slBoardCss)) ?>">
 <?php endif; ?>

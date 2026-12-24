@@ -37,7 +37,7 @@ $title = ['whatsapp' => 'SMS & WhatsApp', 'sms' => 'SMS & WhatsApp', 'email' => 
 <script type="application/json" id="pm-sample"><?= json_encode(['name' => $d['sample']['name'], 'first' => $d['sample']['first'], 'locker' => $d['sample']['locker'], 'site' => $core->site_name ?? 'Swift Lane', 'sms' => $tab === 'sms'], JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 </main>
 <?php else: ?>
-<?= sl_phoneTop($title, '', ['back' => sl_route('CommsHub')], na_more()) ?>
+<?= sl_phoneTop($title, '', ['back' => sl_route('CommsHub')], (!empty($d['isWa']) ? sl_phoneIcon('plus', 'New template', 'templates_whatsapp.php?new=1') : '') . na_more()) ?>
 <main class="mx-body">
 <nav class="mx-seg" aria-label="Template type"><?php foreach ($tabs as $x): $x['cls'] = $x['k'] === $tab ? 'on' : ''; ?><a class="<?= h($x['cls']) ?>" href="<?= h($x['href']) ?>"<?= $x['cls'] ? ' aria-current="page"' : '' ?>><?= h($x['k'] === 'default' ? 'Default' : $x['label']) ?> <?= (int) $x['n'] ?></a><?php endforeach; ?></nav>
 <?php if (!empty($d['isDef'])): ?>
@@ -62,5 +62,5 @@ $title = ['whatsapp' => 'SMS & WhatsApp', 'sms' => 'SMS & WhatsApp', 'email' => 
 <?php if ($tab === 'email'): ?><p class="mx-note">Newsletters are designed in the <a class="na-inl" href="<?= h(sl_route('EmailBuilder')) ?>">email builder</a>.</p><?php endif; ?>
 <?php endif; ?>
 </main>
-<?php if (!empty($d['isWa'])): ?><a class="mx-fab" href="templates_whatsapp.php?new=1" aria-label="New template"><i class="ic i-plus" aria-hidden="true"></i></a><?php endif; ?>
+
 <?php endif; ?>

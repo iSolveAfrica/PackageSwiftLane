@@ -29,9 +29,9 @@ try{
  case 'messages':$out=$s->messages($id,(int)($in['after']??0),(int)($in['before']??0));break;
  case 'create':$members=$_POST['members']??[];if(!is_array($members))throw new DomainException('Select employees');$out=['chat_id'=>$s->create(ic_text($_POST['kind']??'',8,true),ic_text($_POST['title']??'',120),$members)];break;
  case 'ai':
-  $s->requireMember($id);$mode=ic_text($_POST['mode']??'',10,true);if(!in_array($mode,['refine','suggest'],true))throw new DomainException('Unknown AI action');
+  $s->requireMember($id);$mode=ic_text($_POST['mode']??'',10,true);if(!in_array($mode,['refine','suggest'],true))throw new DomainException('Unknown action');
   require_once CDP_ROOT.'/helpers/ai_assistant.php';require_once CDP_ROOT.'/helpers/ai_assistant_llm.php';
-  if(!function_exists('cdp_aiConfigured')||!cdp_aiConfigured())throw new DomainException('AI is not set up. A super admin can add a key in AI settings');
+  if(!function_exists('cdp_aiConfigured')||!cdp_aiConfigured())throw new DomainException('Mr. GEE is not set up. A super admin can add a key in Mr. GEE settings');
   $hist=$s->messages($id);$rows=$hist['messages']??[];usort($rows,fn($a,$b)=>(int)$a['id']<=>(int)$b['id']);$rows=array_slice($rows,-20);
   $me=$s->sql('SELECT fname FROM cdb_users WHERE id=?',[$uid])->fetchColumn();
   $log=implode("\n",array_map(fn($m)=>((int)$m['sender_id']===$uid?'Me':($m['author']??'System')).': '.mb_substr((string)($m['body']??($m['file_name']?'[media]':'')),0,600),$rows));
@@ -42,10 +42,10 @@ try{
   if($facts!=='')$log.="\n\nFacts from the system about references mentioned (use them in replies when useful):".$facts;
   if($mode==='refine'){if($draft==='')throw new DomainException('Write a message first, then refine it');
    $r=cdp_aiComplete('You polish internal workplace chat messages for a courier and logistics company in Ghana. Keep the meaning, language and roughly the length. Make it clear, friendly and professional. Fix spelling and grammar. Reply with only the rewritten message, no quotes or notes.',"Recent conversation:\n$log\n\nMy draft:\n$draft",null,null,null,600);
-   if(!$r['ok'])throw new DomainException('AI: '.$r['error']);$out=['text'=>trim($r['text'],"\" \n")];
+   if(!$r['ok'])throw new DomainException('Mr. GEE: '.$r['error']);$out=['text'=>trim($r['text'],"\" \n")];
   }else{
    $r=cdp_aiComplete('You suggest replies in an internal workplace chat for a courier and logistics company in Ghana. You write as "Me". Give exactly 3 short, natural reply options that fit the latest messages, each different in tone (e.g. confirm, ask, follow up). Return them as a JSON array of strings and nothing else.',"Conversation (oldest first):\n$log".($draft!==''?"\n\nI have started typing: $draft":''),null,null,null,500);
-   if(!$r['ok'])throw new DomainException('AI: '.$r['error']);
+   if(!$r['ok'])throw new DomainException('Mr. GEE: '.$r['error']);
    $t=$r['text'];if(preg_match('/\[.*\]/s',$t,$m))$t=$m[0];$arr=json_decode($t,true);
    if(!is_array($arr))$arr=array_values(array_filter(array_map(fn($l)=>trim(preg_replace('/^\s*(\d+[.)]|[-*])\s*/','',$l),"\" "),explode("\n",$r['text']))));
    $out=['suggestions'=>array_slice(array_values(array_filter(array_map('strval',$arr))),0,3)];

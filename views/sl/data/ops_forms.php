@@ -41,11 +41,16 @@ function sl_opsRecord(string $kind, int $id, bool $denyClient = false): array
     }
     $row = $data['data'];
     if ((int) $userData->userlevel === 6) {
+        // the branch on the account or its branch name
         $aid = (int) cdp_getAgencyBranchIdForUser($userData->name_off ?? '');
-        if ((int) ($row->agency ?? 0) !== $aid) {
+        if (!sl_opsInScope($row) && ($aid <= 0 || (int) ($row->agency ?? 0) !== $aid)) {
             header('Location: error403.php');
             exit;
         }
+    } elseif (!sl_opsInScope($row)) {
+        // another branch's record (or, for a rider or customer, somebody else's): same answer as a missing one
+        header('Location: ' . $K['list']);
+        exit;
     }
     $sender = sl_row('SELECT id, fname, lname, email, phone, locker FROM cdb_users WHERE id = :id', [':id' => (int) $row->sender_id]);
     $rtype = (string) ($row->recipient_type ?? 'recipient');

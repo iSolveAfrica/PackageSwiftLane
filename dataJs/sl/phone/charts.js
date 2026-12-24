@@ -83,17 +83,23 @@
     function show(i) {
       var all = i < 0; at = i; box.classList.toggle('has', i >= 0);
       box.querySelectorAll('[data-i]').forEach(function (x) { x.classList.toggle('sel', +x.getAttribute('data-i') === i); });
-      if (all && c.last) i = n - 1;
-      c.s.forEach(function (v, k) { box.querySelector('[data-mt-v="' + k + '"]').textContent = c.say && i >= 0 && k === 0 ? c.say[i] : fmt(i >= 0 ? v[i] || 0 : v.reduce(function (a, b) { return a + b; }, 0) / (c.avg ? v.length : 1)); });
+      if (all && c.now !== null && c.now !== undefined) i = c.now; else if (all && c.last) i = n - 1;
+      var tip = c.tips && i >= 0 ? c.tips[i] || '' : '';
+      box.classList.toggle('mt1', tip !== '');
+      c.s.forEach(function (v, k) { box.querySelector('[data-mt-v="' + k + '"]').textContent = tip ? '' : c.say && i >= 0 && k === 0 ? c.say[i] : i >= v.length ? '\u2013' : fmt(i >= 0 ? v[i] || 0 : v.reduce(function (a, b) { return a + b; }, 0) / (c.avg ? v.length : 1)); });
       var t = i < 0 ? c.note : c.x[i], w;
       if (i === n - 1 && !c.nc && !c.say) t += ', so far';
       else if (i > 0 && !c.nc && c.s.length === 1 && (w = c.s[0][i - 1]) > 0) { w = Math.round((c.s[0][i] - w) / w * 100); t += !w ? ', no change' : Math.abs(w) > 300 ? '' : ', ' + Math.abs(w) + '% ' + (w > 0 ? 'up' : 'down'); }
-      d.textContent = t;
+      d.textContent = tip || t;
     }
     function hit(ev) { var e = document.elementFromPoint(ev.clientX, ev.clientY), z = e && g.contains(e) && e.closest('[data-i]'); return z ? +z.getAttribute('data-i') : -1; }
     g.addEventListener('pointerdown', function (ev) { var i = hit(ev); if (i >= 0) show(i === at ? -1 : i); });
     g.addEventListener('pointermove', function (ev) { if (!ev.buttons) return; var i = hit(ev); if (i >= 0 && i !== at) show(i); });
     g.addEventListener('keydown', function (ev) { var k = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (ev.key === 'Escape') show(-1); else if (k) { ev.preventDefault(); show(at < 0 ? n - 1 : Math.max(0, Math.min(n - 1, at + k))); } });
+    if (c.href) {
+      g.addEventListener('click', function (ev) { var i = hit(ev); if (i >= 0 && c.href[i]) location.href = c.href[i]; });
+      g.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && at >= 0 && c.href[at]) location.href = c.href[at]; });
+    }
     show(-1);
   }
   window.slDayGrids = function (root) { root = root || document; root.querySelectorAll('[data-ag]').forEach(start); root.querySelectorAll('[data-sq]').forEach(squares); root.querySelectorAll('[data-mt]').forEach(table); };

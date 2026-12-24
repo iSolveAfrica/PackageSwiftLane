@@ -90,7 +90,7 @@ function sl_riderRouteView(array $route): array
     if ($status === 'planned' || $status === 'loading') { $onKg = (float) ($inv['kg'] ?? 0); $onL = (float) ($inv['l'] ?? 0); $onN = (int) ($inv['total'] ?? 0); }
     global $core;
     $lb = stripos((string) ($core->weight_p ?? ''), 'lb') === 0;
-    $unit = $lb ? 'lbs' : 'kg';
+    $unit = $lb ? 'lb' : 'kg';
     $wt = fn($kg) => rtrim(rtrim(number_format((float) $kg * ($lb ? 2.20462262 : 1), 1), '0'), '.'); // loads are kept in kg
     $load = [
         ['k' => 'kg', 'label' => 'Weight', 'val' => $wt($onKg) . ' / ' . $wt($maxKg) . ' ' . $unit, 'pct' => $pct($onKg, $maxKg)],

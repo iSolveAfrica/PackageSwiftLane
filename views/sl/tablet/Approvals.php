@@ -57,15 +57,14 @@ if (!$list) echo mg_none('check', 'Nothing is waiting'); endif; ?>
 </div>
 <?php if ($past): ?><div class="mg-past"><div class="ph in" style="border-top:1px solid var(--line)"><h2>Decided by you</h2><a class="lk" data-tb-swap href="<?= h($url('done')) ?>">All</a></div><div class="mg-rows"><?= $pastRows(4) ?></div></div><?php endif; ?>
 </section>
-<section class="pn scr mg-fit" aria-label="Your answer" data-tb-part="side"><div class="ph in"><h2><?= $it['own'] ? 'Someone else decides' : 'Decide' ?></h2></div><div class="mg-in">
+<section class="pn clip mg-fit" aria-label="Your answer" data-tb-part="side"><div class="in-scr"><div class="ph in"><h2><?= $it['own'] ? 'Someone else decides' : 'Decide' ?></h2></div><div class="mg-in">
 <?php if ($it['who'] !== ''): ?><div class="rowx"><span class="av" aria-hidden="true"><?= h(sl_initials($it['who'])) ?></span><span class="tx"><b><?= h($it['who']) ?></b><?php if ($it['at'] !== ''): ?><small><?= h('Since ' . sl_date($it['at'], 'j M, H:i')) ?></small><?php endif; ?></span></div><?php endif; ?>
 <?php if ($it['own']): ?><div class="note info"><i class="ic i-shield" aria-hidden="true"></i><span>You can’t approve what you asked for or prepared yourself.</span></div>
-<?php elseif ($it['href'] !== ''): ?><a class="tbtn red wide" href="<?= h($it['href']) ?>" data-tb-pane>Open and decide</a>
-<?php else: ?><form class="col" style="gap:14px" data-lx-decide data-url="<?= h($it['url']) ?>" data-yes="<?= h(json_encode($it['yes'])) ?>" data-no="<?= h(json_encode($it['no'])) ?>" data-note="<?= h($it['note']) ?>"<?= $it['needNo'] ? ' data-need-no' : '' ?>>
+<?php elseif ($it['href'] === ''): ?><form class="col" style="gap:14px" data-lx-decide data-url="<?= h($it['url']) ?>" data-yes="<?= h(json_encode($it['yes'])) ?>" data-no="<?= h(json_encode($it['no'])) ?>" data-note="<?= h($it['note']) ?>"<?= $it['needNo'] ? ' data-need-no' : '' ?>>
 <?php if ($it['note'] !== ''): ?><label class="fld"><?= $it['needNo'] ? 'Reason, needed when you say no' : 'Note, if you like' ?><textarea name="note-<?= h($it['key']) ?>" rows="3" maxlength="250"></textarea></label><?php endif; ?>
 <?php if ($it['warn'] !== ''): ?><small style="color:var(--muted);font-size:14px;line-height:1.4"><?= h($it['warn']) ?></small><?php endif; ?>
-<p class="mg-err" data-lx-err role="alert" hidden></p><button type="submit" class="tbtn red wide" value="yes"><?= h($it['yesText']) ?></button><button type="submit" class="tbtn wide" value="no"><?= h($it['noText']) ?></button></form><?php endif; ?>
+<p class="mg-err" data-lx-err role="alert" hidden></p><button type="submit" class="tbtn pri wide" value="yes"><?= h($it['yesText']) ?></button><button type="submit" class="tbtn wide" value="no"><?= h($it['noText']) ?></button></form><?php endif; ?>
 <?php if ($d['hidden']): ?><div class="note info"><i class="ic i-info" aria-hidden="true"></i><span><?= h(pa_n($d['hidden'], 'money request')) ?> will show again when Finance is switched on.</span></div><?php endif; ?>
-</div></section>
+</div></div><?php if (!$it['own'] && $it['href'] !== ''): ?><div class="foot"><a class="tbtn pri wide" href="<?= h($it['href']) ?>" data-tb-pane>Open and decide</a></div><?php endif; ?></section>
 <?php endif; ?>
 </div></main>

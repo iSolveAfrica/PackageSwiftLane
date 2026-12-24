@@ -194,7 +194,7 @@ function cdp_nlAudiences()
         'customers'   => 'All active customers',
         'staff'       => 'All staff (employees, drivers, agencies)',
         'all'         => 'Every active user',
-        'emails'      => 'Specific e-mail addresses',
+        'emails'      => 'Specific email addresses',
     ];
 }
 
@@ -468,7 +468,7 @@ function cdp_nlTags()
         '[NAME]'            => 'Full name',
         '[FIRST_NAME]'      => 'First name',
         '[LAST_NAME]'       => 'Last name',
-        '[EMAIL]'           => 'E-mail address',
+        '[EMAIL]'           => 'Email address',
         '[SITE_NAME]'       => 'Company name',
         '[URL]'             => 'Website address',
         '[TRACK_URL]'       => 'Tracking page',
@@ -538,9 +538,9 @@ function cdp_nlSendOne(array $r, $subject, $html, $settings, array $ctx = [])
 {
     $to = (string) ($r['email'] ?? '');
     if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
-        cdp_msgLog(array_merge($ctx, ['channel' => 'email', 'status' => 'skipped', 'status_detail' => 'No valid e-mail address.',
+        cdp_msgLog(array_merge($ctx, ['channel' => 'email', 'status' => 'skipped', 'status_detail' => 'No valid email address.',
             'recipient_to' => $to, 'subject' => $subject, 'body' => '']));
-        return ['status' => 'skipped', 'detail' => 'No valid e-mail address.'];
+        return ['status' => 'skipped', 'detail' => 'No valid email address.'];
     }
 
     $name    = trim((string) ($r['fname'] ?? '') . ' ' . (string) ($r['lname'] ?? ''));

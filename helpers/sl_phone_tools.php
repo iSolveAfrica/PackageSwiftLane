@@ -39,7 +39,7 @@ function sl_phoneTools($user): array
         [cdp_mgmtCanView($user) && $on('centers'), 'Reports and checks', 'masterrep', 'Master report', 'chart', 'master_report.php', 'branches company'],
         [$on('audit') && pa_mayNumbers($user), 'Reports and checks', 'numberaudit', 'Number audit', 'search', 'number_audit.php', 'missing tracking numbers'],
         [$on('ai') && (cdp_aiCanUse($user) || cdp_aiCanManage($user)), 'Mr. GEE and support', 'geevoice', 'Talk to ' . cdp_kingName(), 'phone', 'gee_voice.php', 'voice speak ai'],
-        [$on('ai') && (cdp_aiCanManage($user) || cdp_aiCanSeeInsights($user)), 'Mr. GEE and support', 'aimodels', 'AI models', 'ai', 'ai_models.php', 'provider'],
+        [$on('ai') && (cdp_aiCanManage($user) || cdp_aiCanSeeInsights($user)), 'Mr. GEE and support', 'aimodels', 'Mr. GEE models', 'ai', 'ai_models.php', 'provider'],
         [$on('support') && cdp_csIsAgent($user), 'Mr. GEE and support', 'supauto', 'Support automations', 'refresh', 'support_automations.php', 'rules'],
         [$on('hrm') && cdp_opsRank($user) >= 1, 'Mine', 'myhr', 'My HR', 'calendar', 'my_hr.php', 'leave payslip shift'],
         [$on('workplace') && fs_can('view') && fs_can('upload'), 'Mine', 'upload', 'Upload files', 'upload', 'file_upload.php', 'share document'],

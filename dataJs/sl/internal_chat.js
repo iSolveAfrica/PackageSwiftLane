@@ -49,7 +49,7 @@
   $('[data-ic-members]').textContent=members.map(m=>(m.fname+' '+m.lname).trim()+(Number(m.active)?'':' (inactive)')).join(', ')+(chat.archived?' · Archived':'');$('[data-ic-settings]').hidden=chat.kind!=='group';const ro=chat.kind==='announce'&&!window.__icCanAnnounce;$('[data-ic-readonly]').hidden=!ro;composer.hidden=chat.archived||ro;if(chat.kind==='announce')$('[data-ic-members]').textContent='Everyone in the company · '+members.length+' people';controls();}
  function clearConversation(message){stopRecording(true);current=0;chat=null;members=[];box.replaceChildren(el('div','sl-empty',message));composer.hidden=true;$('[data-ic-title]').textContent='Select a conversation';$('[data-ic-members]').textContent='';$('[data-ic-settings]').hidden=true;settingsDialog.close();resetDraft();renderList();}
  async function markRead(){if(!document.hidden&&current&&last&&history.scrollHeight-history.scrollTop-history.clientHeight<120)try{await api('read',{chat_id:current,last_id:last},true);}catch(e){if(!stopped)status.textContent=e.message;}}
- async function openChat(id){if(loading||id===current)return;if((body.value.trim()||attachment||pending||recorder)&&!confirm('Discard this draft and open the other conversation? A pending message may already have been sent.'))return;
+ async function openChat(id){if(loading||id===current)return;if((body.value.trim()||attachment||pending||recorder)&&!await SL.ask('Discard this draft and open the other conversation? A pending message may already have been sent.','Discard draft'))return;
   stopRecording(true);resetDraft();current=id;chat=null;last=0;first=0;seen=new Set();box.replaceChildren(el('div','sl-empty','Loading conversation…'));composer.hidden=true;loading=true;renderList();
   try{const data=await api('messages',{chat_id:id});if(current!==id)return;box.replaceChildren();updateMeta(data);addMessages(data.messages);$('[data-ic-older]').hidden=!data.has_more;history.scrollTop=history.scrollHeight;await markRead();if(!data.messages.length)box.append(el('div','sl-empty','No messages yet. Say hello to your team.'));status.textContent='Connected · checks for new messages every 4 seconds';}
   catch(e){if(current===id&&!stopped)clearConversation(e.message);}finally{loading=false;}
@@ -69,13 +69,13 @@
   const xhr=new XMLHttpRequest();xhr.open('POST',endpoint);xhr.setRequestHeader('X-Requested-With','XMLHttpRequest');xhr.timeout=180000;const progress=$('[data-ic-progress]');progress.hidden=!payload.attachment;progress.value=0;
   xhr.upload.onprogress=e=>{if(e.lengthComputable)progress.value=Math.round(e.loaded/e.total*100);};
   xhr.onload=()=>{if([401,403,423].includes(xhr.status)){disconnected('Your chat access expired. Reload to continue.');reject(Error('Sign-in required'));return;}try{const j=JSON.parse(xhr.responseText);if(!j.success)throw Error(j.message||'Send failed');resolve(j);}catch(e){reject(e);}};
-  xhr.onerror=()=>reject(Error('Network error. Retry sends the same message reference.'));xhr.ontimeout=()=>reject(Error('Upload timed out. Retry to check the same message.'));xhr.send(fd);
+  xhr.onerror=()=>reject(Error('No connection. Retry sends the same message reference.'));xhr.ontimeout=()=>reject(Error('Upload timed out. Retry to check the same message.'));xhr.send(fd);
  });}
  composer.addEventListener('submit',async e=>{e.preventDefault();if(sending||recorder||!current)return;if(!pending){if(!body.value.trim()&&!attachment)return;pending={chat:current,key:uuid(),body:body.value,attachment};}sending=true;controls();
   try{await upload(pending);resetDraft();status.textContent='Message sent';await poll();}catch(error){status.textContent=error.message+' Use Retry send to avoid duplicate messages.';}
   finally{sending=false;controls();}
  });
- $('[data-ic-discard-pending]').addEventListener('click',()=>{if(!sending&&confirm('Discard this pending draft? The message may already have reached the conversation; check the message history before sending it again.'))resetDraft();});
+ $('[data-ic-discard-pending]').addEventListener('click',()=>{if(!sending)SL.ask('Discard this pending draft? The message may already have reached the conversation; check the message history before sending it again.','Discard draft',resetDraft);});
  body.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();composer.requestSubmit();}});
  function chooseMedia(input,preferred){const file=input.files[0];if(!file)return;const kind=preferred==='video'||file.type.startsWith('video/')?'video':'audio';const max=kind==='video'?50*1048576:15*1048576;if(file.size>max){status.textContent=kind==='video'?'Video limit is 50 MB':'Audio limit is 15 MB';input.value='';return;}setAttachment(file,kind);}
  picker.addEventListener('change',()=>chooseMedia(picker,'audio'));videoPicker.addEventListener('change',()=>chooseMedia(videoPicker,'video'));
@@ -85,7 +85,7 @@
  $('[data-ic-record]').addEventListener('click',async()=>{
   if(microphonePending||recorder||sending||pending)return;
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent='Voice recording is unavailable here. Use HTTPS and allow microphone access, or attach an audio file.';return;}
-  if(attachment&&!confirm('Replace this attachment with a voice note?'))return;const target=current;
+  if(attachment&&!await SL.ask('Replace this attachment with a voice note?','Replace'))return;const target=current;
   microphonePending=true;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:true});if(current!==target||stopped){stopTracks();return;}
    chunks=[];discardRecording=false;const mime=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);const recording=recorder;
@@ -103,7 +103,7 @@
  $('[data-ic-employee-search]').addEventListener('input',renderDirectory);
  $('[data-ic-create]').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,selected=Array.from(f.querySelectorAll('[name="members[]"]:checked')).map(i=>i.value);if(f.elements.kind.value==='direct'&&selected.length!==1){$('[data-ic-create-status]').textContent='Choose exactly one employee for a direct message.';return;}const button=f.querySelector('[type=submit]');button.disabled=true;try{const data=await api('create',{kind:f.elements.kind.value,title:f.elements.title.value,members:selected},true);newDialog.close();chats=(await api('list')).chats;renderList();await openChat(Number(data.chat_id));}catch(e){$('[data-ic-create-status]').textContent=e.message;}finally{button.disabled=false;}});
  root.querySelectorAll('[data-ic-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
- function manageButton(label,action,target=0){const b=el('button','sl-btn ghost sm',label);b.type='button';b.addEventListener('click',async()=>{if(!confirm(label+'?'))return;b.disabled=true;try{await api('manage',{chat_id:current,action,target},true);settingsDialog.close();if(action==='leave'){clearConversation('You left the group.');}await poll();}catch(e){$('[data-ic-settings-status]').textContent=e.message;}finally{b.disabled=false;}});return b;}
+ function manageButton(label,action,target=0){const b=el('button','sl-btn ghost sm',label);b.type='button';b.addEventListener('click',async()=>{if(!await SL.ask(label+'?',label))return;b.disabled=true;try{await api('manage',{chat_id:current,action,target},true);settingsDialog.close();if(action==='leave'){clearConversation('You left the group.');}await poll();}catch(e){$('[data-ic-settings-status]').textContent=e.message;}finally{b.disabled=false;}});return b;}
  $('[data-ic-settings]').addEventListener('click',async()=>{if(!chat)return;settingsDialog.showModal();const container=$('[data-ic-group-settings]');container.replaceChildren();$('[data-ic-settings-status]').textContent='';const owner=chat.owner_id===uid;
   members.forEach(m=>{const row=el('div','ich-group-member');row.append(el('span','grow',(m.fname+' '+m.lname).trim()+(Number(m.user_id)===chat.owner_id?' · Owner':'')));if(owner&&Number(m.user_id)!==uid){row.append(manageButton('Remove','remove',Number(m.user_id)),manageButton('Make owner','transfer',Number(m.user_id)));}container.append(row);});
   if(owner){const form=el('form'),input=el('input','sl-in');input.value=chat.title;input.maxLength=120;input.required=true;input.setAttribute('aria-label','Group name');const rename=el('button','sl-btn ghost sm','Rename group');rename.type='submit';form.append(input,rename);form.addEventListener('submit',async e=>{e.preventDefault();try{await api('manage',{chat_id:current,action:'rename',title:input.value},true);settingsDialog.close();await poll();}catch(err){$('[data-ic-settings-status]').textContent=err.message;}});container.append(form,manageButton(chat.archived?'Reopen group':'Archive group',chat.archived?'reopen':'archive'));
@@ -145,7 +145,7 @@
  root.querySelectorAll('[data-ic-ai]').forEach(btn=>btn.addEventListener('click',async()=>{if(!current)return;const mode=btn.dataset.icAi,label=btn.textContent;btn.disabled=true;btn.textContent='✨ Thinking…';
   try{const j=await api('ai',{chat_id:current,mode,draft:body.value},true);
    if(mode==='refine'){body.value=j.text||body.value;body.focus();}
-   else{sug.replaceChildren();(j.suggestions||[]).forEach(t=>{const c=el('button','ich-sug',t);c.type='button';c.addEventListener('click',()=>{body.value=t;sug.hidden=true;body.focus();});sug.append(c);});const x=el('button','ich-sug-x','×');x.type='button';x.setAttribute('aria-label','Close suggestions');x.addEventListener('click',()=>sug.hidden=true);sug.append(x);sug.hidden=!(j.suggestions||[]).length;if(sug.hidden)status.textContent='AI had no suggestion.';}
+   else{sug.replaceChildren();(j.suggestions||[]).forEach(t=>{const c=el('button','ich-sug',t);c.type='button';c.addEventListener('click',()=>{body.value=t;sug.hidden=true;body.focus();});sug.append(c);});const x=el('button','ich-sug-x','×');x.type='button';x.setAttribute('aria-label','Close suggestions');x.addEventListener('click',()=>sug.hidden=true);sug.append(x);sug.hidden=!(j.suggestions||[]).length;if(sug.hidden)status.textContent='Mr. GEE has no suggestion.';}
   }catch(e){status.textContent=e.message;}finally{btn.disabled=false;btn.textContent=label;}}));
 
  /* Polls: draw, vote, close, refresh */
@@ -156,7 +156,7 @@
    b.append(el('span','ich-opt-l',(on?'✓ ':'')+(win?'🏆 ':'')+o.label),el('span','ich-opt-n',o.votes+' · '+pct+'%'));
    b.addEventListener('click',async()=>{let pick=p.multi?(on?p.mine.filter(x=>x!==i):[...p.mine,i]):(on?[]:[i]);try{await api('poll_vote',{message_id:p.id,choices:pick.length?pick:['-1']},true);refreshPolls();}catch(e){status.textContent=e.message;}});box2.append(b);});
   const f=el('div','ich-poll-f');f.append(el('span','mut sm',(p.closed?'Closed · ':'')+p.voters+' voted'+(p.multi?' · multiple choice':'')));
-  if(p.can_close){const c=el('button','sl-btn ghost sm','Close & decide');c.type='button';c.addEventListener('click',async()=>{if(!confirm('Close this poll and post the decision?'))return;try{await api('poll_close',{message_id:p.id},true);refreshPolls();}catch(e){status.textContent=e.message;}});f.append(c);}
+  if(p.can_close){const c=el('button','sl-btn ghost sm','Close & decide');c.type='button';c.addEventListener('click',async()=>{if(!await SL.ask('Close this poll and post the decision?','Close poll'))return;try{await api('poll_close',{message_id:p.id},true);refreshPolls();}catch(e){status.textContent=e.message;}});f.append(c);}
   box2.append(f);}
  let pollBusy=false;
  async function refreshPolls(){if(pollBusy||!current||!root.querySelector('[data-poll]'))return;pollBusy=true;try{const j=await api('polls',{chat_id:current});j.polls.forEach(drawPoll);}catch(e){}finally{pollBusy=false;}}
@@ -181,12 +181,12 @@
  async function openInfo(q){if(!q)return;infoBody.replaceChildren(el('p','mut','Looking up '+q+'…'));infoDialog.showModal();
   try{const {info}=await api('lookup',{q});infoBody.replaceChildren();
    info.customers.forEach(c=>{const card=el('section','ich-cust');const top=el('div','ich-cust-top');top.append(av(c.name,c.avatar,'lg'));const t=el('div','col g4');t.append(el('b','ich-cust-n',c.name),el('span','mut sm','Locker '+(c.locker||'—')+(c.since?' · customer since '+c.since:'')));top.append(t);card.append(top);
-    const facts=el('div','ich-facts');[['Phone',c.phone||'—'],['E-mail',c.email||'—'],['Air shipments',c.air],['Sea packages',c.sea],['Unpaid',money(c.owed)]].forEach(([k,v])=>{const d=el('div');d.append(el('span','mut sm',k),el('b','',String(v)));facts.append(d);});card.append(facts);
+    const facts=el('div','ich-facts');[['Phone',c.phone||'—'],['Email',c.email||'—'],['Air shipments',c.air],['Sea packages',c.sea],['Unpaid',money(c.owed)]].forEach(([k,v])=>{const d=el('div');d.append(el('span','mut sm',k),el('b','',String(v)));facts.append(d);});card.append(facts);
     if(c.recent.length){card.append(el('h3','up','Latest parcels'));c.recent.forEach(p=>card.append(parcelRow(p)));}
     const act=el('div','row g8 wrap');const pr=el('a','sl-btn sm','Open full profile');pr.href=c.href;const ins=el('button','sl-btn ghost sm','Insert into message');ins.type='button';ins.addEventListener('click',()=>{body.value=(body.value?body.value+'\n':'')+c.name+' (locker '+(c.locker||'—')+', '+(c.phone||'no phone')+') · '+c.air+' air, '+c.sea+' sea · unpaid '+money(c.owed);infoDialog.close();body.focus();});act.append(pr,ins);card.append(act);infoBody.append(card);});
    if(!info.customers.length&&info.parcels.length){infoBody.append(el('h3','up','Parcels'));info.parcels.forEach(p=>infoBody.append(parcelRow(p)));}
-   if(!info.customers.length&&!info.parcels.length)infoBody.append(el('p','mut','Nothing found for '+q+'. Try a locker ID, tracking number, phone or e-mail.'));
+   if(!info.customers.length&&!info.parcels.length)infoBody.append(el('p','mut','Nothing found for '+q+'. Try a locker ID, tracking number, phone or email.'));
   }catch(e){infoBody.replaceChildren(el('p','mut',e.message));}}
  infoDialog.querySelectorAll('[data-ic-close]').forEach(b=>b.addEventListener('click',()=>infoDialog.close()));
- $('[data-ic-lookup]').addEventListener('click',()=>{const sel=(body.value.match(REF)||[])[0]||'';const q=prompt('Locker ID, tracking number, phone or e-mail',sel);if(q)openInfo(q.trim());});
+ $('[data-ic-lookup]').addEventListener('click',()=>{const sel=(body.value.match(REF)||[])[0]||'';const q=prompt('Locker ID, tracking number, phone or email',sel);if(q)openInfo(q.trim());});
 })();

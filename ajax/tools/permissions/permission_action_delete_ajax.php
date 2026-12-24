@@ -21,6 +21,13 @@ if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     exit;
 }
 
+// A key the code checks would lock out everyone, higher roles included.
+require_once(__DIR__ . '/../../../helpers/rbac.php');
+if (cdp_roleRankById((int) $user->userlevel) < 4) {
+    echo json_encode(['status' => 'error', 'message' => 'Only a super admin can delete a permission. Switch it off for the roles instead, or ask a super admin.']);
+    exit;
+}
+
 if (defined('CDP_APP_MODE_DEMO') && CDP_APP_MODE_DEMO === true) {
     echo json_encode(['status' => 'error', 'message' => 'Disabled in demo mode.']);
     exit;

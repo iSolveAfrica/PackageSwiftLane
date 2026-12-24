@@ -155,10 +155,19 @@ switch ($op) {
         if ($pid > 0) { cdp_updatedPreAlertPackage($pid); require_once __DIR__ . '/../../helpers/prealert.php'; cdp_preAlertLinkCreated($pid, 'package', (int) $id); }
         $cid = (int) ($_POST['consolidate_id'] ?? 0);
         if ($cid > 0 && sl_row('SELECT consolidate_id FROM cdb_consolidate_packages WHERE consolidate_id = :c AND status_courier NOT IN (8,15,21)', [':c' => $cid])) {
-            $db = new Conexion;
-            $db->cdp_query('INSERT INTO cdb_consolidate_packages_detail (consolidate_id, order_id, order_prefix, order_no, weight, length, width, height, weight_vol) VALUES (:c, :o, :p, :n, :w, 0, 0, 0, :v)');
-            $db->bind(':c', $cid); $db->bind(':o', $id); $db->bind(':p', $prefix); $db->bind(':n', $orderNo); $db->bind(':w', $w); $db->bind(':v', $vw); $db->cdp_execute();
-            $db->cdp_query('UPDATE cdb_customers_packages SET is_consolidate = 1 WHERE order_id = :id'); $db->bind(':id', $id); $db->cdp_execute();
+            require_once CDP_ROOT . '/helpers/money_guard.php';
+            try {
+                cdp_txRun(new Conexion, function () use ($cid, $id, $prefix, $orderNo, $w, $vw) {
+                    $db = new Conexion;
+                    if (!cdp_consolidateClaim('cdb_customers_packages', $id)) return;
+                    $db->cdp_query('INSERT INTO cdb_consolidate_packages_detail (consolidate_id, order_id, order_prefix, order_no, weight, length, width, height, weight_vol) VALUES (:c, :o, :p, :n, :w, 0, 0, 0, :v)');
+                    $db->bind(':c', $cid); $db->bind(':o', $id); $db->bind(':p', $prefix); $db->bind(':n', $orderNo); $db->bind(':w', $w); $db->bind(':v', $vw);
+                    cdp_mustExecute($db);
+                });
+            } catch (Throwable $e) {
+                error_log('Package ' . $track . ' not added to consolidation #' . $cid . ': ' . $e->getMessage());
+                $conNote = ', but it could not be added to the consolidation. Add it from the consolidation page';
+            }
         }
         // customer notifications: the same helpers as the legacy form (best-effort, after the response)
         $sender = cdp_getSenderCourier($senderId);
@@ -201,7 +210,7 @@ switch ($op) {
             error_log('sl package notify: ' . $e->getMessage());
         }
         cdp_activityLog(['module' => 'packages', 'action' => 'create', 'action_label' => 'Registered package', 'verb' => 'create', 'outcome' => 'ok', 'summary' => 'Registered package ' . $track, 'entity_type' => 'package', 'entity_id' => $id, 'entity_label' => $track, 'status_id' => $status, 'meta' => ['sender_id' => $senderId, 'prealert_id' => $pid, 'consolidate_id' => $cid]]);
-        sl_json(['success' => true, 'message' => 'Package ' . $track . ' registered', 'id' => $id, 'redirect' => sl_route('PackageDetail', ['id' => $id])]);
+        sl_json(['success' => true, 'message' => 'Package ' . $track . ' registered' . ($conNote ?? ''), 'id' => $id, 'redirect' => sl_route('PackageDetail', ['id' => $id])]);
         break;
 
     case 'delete':
@@ -220,7 +229,7 @@ switch ($op) {
     case 'bulk_driver':
         require_permission('assign_driver_package');
         $driver = (int) ($_POST['driver_id'] ?? 0);
-        if (!sl_row('SELECT id FROM cdb_users WHERE id = :id AND userlevel = 3', [':id' => $driver])) sl_json(['success' => false, 'message' => 'Pick a driver', 'errors' => ['driver_id' => 'Required']], 422);
+        if (!sl_row('SELECT id FROM cdb_users WHERE id = :id AND userlevel = 3', [':id' => $driver])) sl_json(['success' => false, 'message' => 'Choose a rider', 'errors' => ['driver_id' => 'Required']], 422);
         $ids = $op === 'driver' ? [(int) ($_POST['id'] ?? 0)] : array_filter(array_map('intval', explode(',', (string) ($_POST['ids'] ?? ''))));
         $n = 0;
         foreach ($ids as $id) {
@@ -228,8 +237,8 @@ switch ($op) {
             if ((int) $p->is_consolidate === 1 || cdp_isHandedOver($p->status_courier)) continue;
             cdp_updateDriverPackage(['id_shipment' => $id, 'driver_id' => $driver]);
             $n++;
-            cdp_insertCourierShipmentUserHistory(['user_id' => $uid, 'order_id' => $id, 'order_track' => $p->order_prefix . $p->order_no, 'action' => 'Driver assigned', 'date_history' => date('Y-m-d H:i:s')]);
-            cdp_activityLog(['module' => 'packages', 'action' => 'assign_driver', 'action_label' => 'Assigned driver', 'verb' => 'update', 'outcome' => 'ok', 'summary' => 'Driver #' . $driver . ' assigned to ' . $p->order_prefix . $p->order_no, 'entity_type' => 'package', 'entity_id' => $id, 'entity_label' => $p->order_prefix . $p->order_no]);
+            cdp_insertCourierShipmentUserHistory(['user_id' => $uid, 'order_id' => $id, 'order_track' => $p->order_prefix . $p->order_no, 'action' => 'Rider assigned', 'date_history' => date('Y-m-d H:i:s')]);
+            cdp_activityLog(['module' => 'packages', 'action' => 'assign_driver', 'action_label' => 'Assigned rider', 'verb' => 'update', 'outcome' => 'ok', 'summary' => 'Rider #' . $driver . ' assigned to ' . $p->order_prefix . $p->order_no, 'entity_type' => 'package', 'entity_id' => $id, 'entity_label' => $p->order_prefix . $p->order_no]);
         }
         try {
             $nid = (int) cdp_insertNotification(['user_id' => $uid, 'order_id' => (int) reset($ids), 'notification_description' => $n . ' package(s) assigned to you', 'shipping_type' => 'package', 'notification_date' => date('Y-m-d H:i:s')]);
@@ -328,16 +337,16 @@ switch ($op) {
         require_permission('send_email_attachment');
         $p = slp_pkg((int) ($_POST['id'] ?? 0));
         $sender = cdp_getSenderCourier((int) $p->sender_id);
-        if (!$sender || empty($sender->email)) sl_json(['success' => false, 'message' => 'The customer has no e-mail address'], 422);
+        if (!$sender || empty($sender->email)) sl_json(['success' => false, 'message' => 'The customer has no email address'], 422);
         try {
             require_once CDP_ROOT . '/helpers/phpmailer/class.phpmailer.php'; require_once CDP_ROOT . '/helpers/phpmailer/class.smtp.php';
             $track = $p->order_prefix . $p->order_no;
             if (function_exists('cdp_msgSetContext')) {
-                cdp_msgSetContext(['source' => 'invoice_email', 'source_label' => 'Package e-mail', 'entity_type' => 'package', 'entity_id' => (string) $p->order_id, 'entity_label' => $track]);
+                cdp_msgSetContext(['source' => 'invoice_email', 'source_label' => 'Package email', 'entity_type' => 'package', 'entity_id' => (string) $p->order_id, 'entity_label' => $track]);
             }
             $ok = cdp_sendTemplateEmail(29, $sender->email, ['[USERNAME]' => htmlspecialchars(cdp_nameWithLocker($sender)), '[SUBJECT]' => 'Your package ' . $track, '[MESSAGE]' => '<p>Package <b>' . htmlspecialchars($track) . '</b> · status ' . htmlspecialchars(sl_statusLabel($p->status_courier)) . ' · total ' . htmlspecialchars(sl_money($p->total_order)) . '.</p><p><a href="' . htmlspecialchars(rtrim((string) $core->site_url, '/') . '/print_invoice_package.php?id=' . (int) $p->order_id) . '">Open the invoice</a></p>'], 'Your package ' . $track . ' — ' . $core->site_name);
         } catch (Throwable $e) { $ok = false; }
-        sl_json(['success' => (bool) $ok, 'message' => $ok ? 'E-mail sent to ' . $sender->email : 'The e-mail could not be sent (check SMTP settings)']);
+        sl_json(['success' => (bool) $ok, 'message' => $ok ? 'Email sent to ' . $sender->email : 'The email could not be sent (check SMTP settings)']);
         break;
 
     default:

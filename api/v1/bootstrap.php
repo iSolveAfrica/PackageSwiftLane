@@ -19,6 +19,9 @@ if (!defined('CDP_DB_HOST')) {
     ob_start();
     require_once __DIR__ . '/../../loader.php';
     ob_end_clean();
+    // The API signs callers in with a token only: never read, keep or send a web session.
+    require_once __DIR__ . '/ApiAuth.php';
+    ApiAuth::memorySession();
 }
 
 // ── Load helpers ─────────────────────────────────────────────────────────────

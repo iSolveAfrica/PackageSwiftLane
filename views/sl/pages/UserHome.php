@@ -12,7 +12,7 @@ $seg = [(int) sl_get($d, 'atWh'), (int) sl_get($d, 'ready'), (int) sl_get($d, 'i
 ?>
         <div class="row g8 sm mut"><i class="ic ic-sm i-user" aria-hidden="true"></i><span>My account</span><i class="ic ic-sm i-right" aria-hidden="true"></i><span style="color:var(--ink)">Overview</span></div>
         <div class="sl-head">
-          <div><h1 class="sl-title" style="font-size:26px">Welcome back, <?= sl_v($d, 'first') ?></h1><p class="sl-lede">Locker <?= sl_v($d, 'locker') ?> · <?= h(date('F Y')) ?></p></div>
+          <div><h1 class="sl-title">Welcome back, <?= sl_v($d, 'first') ?></h1><p class="sl-lede say">Locker <?= sl_v($d, 'locker') ?> · <?= h(date('F Y')) ?></p></div>
           <div class="row g8 wrap"><?php if ($fin): ?><a class="sl-btn ghost" href="<?= sl_route('MyBills') ?>"><i class="ic ic-sm i-receipt" aria-hidden="true"></i>My bills</a><?php endif; ?><a class="sl-btn ghost" href="<?= sl_route('PublicTracking') ?>"><i class="ic ic-sm i-route" aria-hidden="true"></i>Track</a><?php if (sl_get($d, 'canPrealert')): ?><a class="sl-btn" href="<?= sl_route('PreAlerts') ?>"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New pre-alert</a><?php endif; ?></div>
         </div>
 

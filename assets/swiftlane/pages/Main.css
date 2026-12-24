@@ -94,7 +94,7 @@ body{margin:0}.dk-desk{display:flex;flex-wrap:wrap;gap:20px;padding:20px}
 .sl-insights__mix-list li strong{font-variant-numeric:tabular-nums}
 .sl-insights__dest{list-style:none;margin:3px 0 0;padding:0;display:grid;gap:13px}
 .sl-insights__dest li{display:flex;gap:10px;align-items:center}
-.sl-insights__rank{width:25px;height:25px;display:grid;place-items:center;border-radius:8px;background:color-mix(in srgb,var(--ch-1) 18%,var(--card));color:var(--green-ink);font:600 12px var(--font);flex:none}
+.sl-insights__rank{width:25px;height:25px;display:grid;place-items:center;border-radius:8px;background:color-mix(in srgb,var(--ch-1) 18%,var(--card));color:var(--ink);font:600 12px var(--font);flex:none}
 .sl-insights__dest li>div{flex:1;min-width:0}
 .sl-insights__dest-label{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px;font-size:13px}
 .sl-insights__dest-label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

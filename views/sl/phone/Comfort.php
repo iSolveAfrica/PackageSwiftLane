@@ -14,10 +14,4 @@ $slPhone['tab'] = 'Menu'; ?>
 <button type="button" class="mx-row" role="switch" aria-checked="false" data-v2-pref="gl" data-val="toggle"><span class="mx-li"><i class="ic i-sun" aria-hidden="true"></i></span><span class="mx-rm"><b>Outdoor contrast</b><small>Stronger text and lines in sunlight</small></span><span class="mx-sw" aria-hidden="true"></span></button>
 <a class="mx-row" href="appearance.php"><span class="mx-li"><i class="ic i-moon" aria-hidden="true"></i></span><span class="mx-rm"><b>Light or dark</b><small>Dark mode: <span data-v2-theme-label>Off</span></small></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a>
 </section>
-<div class="mx-sec"><h2>Always on</h2></div>
-<section class="mx-card">
-<?php foreach ([['Every colour has a word', 'Status never relies on colour alone'], ['Screen readers', 'Buttons and icons have names, and messages are read out'], ['Big enough to tap', 'Buttons are at least 44 points high'], ['Your phone’s own settings', 'Reduced motion on the phone is respected here']] as [$t, $s]): ?>
-<div class="v2-chk"><span class="v2-dm add"><i class="ic ic-sm i-check" aria-hidden="true"></i></span><span><b><?= h($t) ?></b><small><?= h($s) ?></small></span></div>
-<?php endforeach; ?>
-</section>
 </main>

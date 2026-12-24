@@ -96,7 +96,7 @@ $mPeak = max(1, max($ch['months']));
                 <div class="row g12"><span class="sl-av"><?= h($d['sender']['ini']) ?></span><div><div class="fw5"><?php if (!$d['client']): ?><a href="<?= sl_route('CustomerProfile', ['id' => $d['sender']['id']]) ?>" style="color:inherit"><?= h($d['sender']['name']) ?></a><?php else: ?><?= h($d['sender']['name']) ?><?php endif; ?></div><div class="mut sm"><?= h($d['sender']['mail']) ?></div></div></div>
                 <div class="sl-kv"><div><span>Locker</span><span class="mono"><?= h($d['sender']['locker'] ?: '—') ?></span></div><div><span>Address</span><span><?= h($d['sender']['addr']) ?></span></div><div><span>Phone</span><span><?= h($d['sender']['phone']) ?></span></div></div>
                 <div class="sdx-hist"><div class="row between sm"><span class="mut"><?= $d['client'] ? 'Your' : 'Their' ?> shipment <b style="color:var(--ink)">#<?= sl_num($ch['senderNo']) ?></b> of <?= sl_num($ch['senderAll']) ?></span><span class="mut"><?= sl_num(array_sum($ch['months'])) ?> in 12 months</span></div>
-                  <div class="sdx-hbars" <?= sl_chartAttrs([['name' => 'Shipments', 'values' => array_values($ch['months'])]], array_map(fn($k) => date('M Y', strtotime($k . '-01')), array_keys($ch['months'])), 'Shipments per month by this sender') ?> role="img" aria-label="Shipments per month by this sender, last 12 months"><?php foreach (array_values($ch['months']) as $mi => $mv): ?><span><i class="<?= $mi === 11 ? 'now' : '' ?>" style="height:<?= $mv ? max(6, round(100 * $mv / $mPeak)) : 0 ?>%"></i></span><?php endforeach; ?></div></div></section>
+                  <div class="sdx-hbars" <?= sl_chartAttrs([['name' => 'Shipments', 'values' => array_values($ch['months'])]], array_map(fn($k) => date('M Y', strtotime($k . '-01')), array_keys($ch['months'])), 'Shipments per month by this sender') ?> role="img" aria-label="Shipments per month by this sender, last 12 months"><?php foreach (array_values($ch['months']) as $mi => $mv): ?><span class="<?= $mv ? '' : 'z' ?>" style="--v:<?= round(100 * $mv / max(1, $mPeak)) ?>"><?= (int) $mv ?></span><?php endforeach; ?></div></div></section>
               <section class="sl-card col g12"><div class="row between"><h2 class="sl-ct">Recipient</h2><i class="ic i-pin mut" aria-hidden="true"></i></div>
                 <div class="row g12"><span class="sl-av"><?= h($d['recip']['ini']) ?></span><div><div class="fw5"><?= h($d['recip']['name']) ?></div><div class="mut sm"><?= h($d['recip']['mail']) ?></div></div></div>
                 <div class="sl-kv"><div><span>Address</span><span><?= h($d['recip']['addr']) ?></span></div><div><span>Phone</span><span><?= h($d['recip']['phone']) ?></span></div></div></section>
@@ -110,6 +110,7 @@ $mPeak = max(1, max($ch['months']));
             <section class="sl-card col g12" id="payment"><div class="row between"><h2 class="sl-ct">Payment</h2><span class="sl-pill <?= h($d['payCls']) ?>"><?= h($d['pay']) ?></span></div>
               <div class="sl-kv"><div><span>Terms</span><span><?= h($d['terms'] ?: '—') ?></span></div><div><span>Reference</span><span class="mono sm"><?= h($d['payRef']) ?></span></div></div>
               <?php if ($d['canVerify']): ?><a class="sl-btn ghost sm" href="courier_list.php?verify=<?= (int) $d['id'] ?>"><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Verify payment</a><?php endif; ?>
+              <?php if (!empty($d['canClear'])): ?><button type="button" class="sl-btn ghost sm" data-sl-action="ajax/sl/shipment_action_ajax.php" data-p-op="clear_delivery" data-p-id="<?= (int) $d['id'] ?>" data-sl-confirm="Clear <?= h($d['track']) ?> for delivery? It can then be handed over, also if it is not paid." data-sl-reload><i class="ic ic-sm i-check" aria-hidden="true"></i>Clear for delivery</button><?php endif; ?>
               <?php if ($d['canPay']): ?><a class="sl-btn block" href="add_payment_gateways_courier.php?id_order=<?= (int) $d['id'] ?>">Pay now</a><?php endif; ?>
             </section>
             <?php if (!$d['client']):
@@ -120,7 +121,7 @@ $mPeak = max(1, max($ch['months']));
               foreach (array_filter(array_map('trim', explode(',', (string) ($pk['channels'] ?? '')))) as $c) {
                   [$name, $to] = array_pad(explode(' ', $c, 2), 2, '');
                   $k = strtolower(preg_replace('/[^a-z]/i', '', $name));
-                  $pkCh[] = ['name' => $name, 'to' => trim($to), 'k' => $k, 'ic' => ['sms' => 'i-sms', 'whatsapp' => 'i-phone', 'email' => 'i-mail'][$k] ?? 'i-send'];
+                  $pkCh[] = ['name' => $k === 'email' ? 'Email' : $name, 'to' => trim($to), 'k' => $k, 'ic' => ['sms' => 'i-sms', 'whatsapp' => 'i-phone', 'email' => 'i-mail'][$k] ?? 'i-send'];
               }
               $pkSteps = [['Assigned', $pk['created'] ?? '', 'i-key'], ['Sent', $pk['sent'] ?? '', 'i-send'], ['Verified', $pk['verified'] ?? '', 'i-check']]; ?>
             <section class="sl-card col g12 pk-card" id="pickup-code" aria-labelledby="pk-title">
@@ -152,8 +153,8 @@ $mPeak = max(1, max($ch['months']));
               </div>
               <?php if ($d['client'] && (!empty($d['pickupCode']['live']) || !empty($d['pickupCode']['verified']))): ?><div class="row between sm" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><span class="mut">Pickup code</span><b><?= !empty($d['pickupCode']['verified']) ? 'Verified at hand-over' : 'Sent to the customer' ?></b></div><?php endif; ?>
             </section>
-            <section class="sl-card col g12"><div class="row between"><h2 class="sl-ct">Assigned driver</h2><?php if ($d['canAssign']): ?><button type="button" class="sl-btn ghost sm" data-sl-open="sd-driver"><?= $d['driver'] ? 'Change' : 'Assign' ?></button><?php endif; ?></div>
-              <?php if ($d['driver']): ?><div class="row g12"><span class="sl-av dark"><?= h($d['driver']['ini']) ?></span><div class="grow"><div class="fw5"><?= h($d['driver']['name']) ?></div><div class="mut sm"><?= h($d['driver']['veh']) ?></div></div><?php if ($d['driver']['phone']): ?><a class="sl-ib sm" aria-label="Call driver" href="tel:<?= h($d['driver']['phone']) ?>"><i class="ic i-phone" aria-hidden="true"></i></a><?php endif; ?></div><?php else: ?><div class="mut sm">No rider assigned yet.</div><?php endif; ?>
+            <section class="sl-card col g12"><div class="row between"><h2 class="sl-ct">Rider</h2><?php if ($d['canAssign']): ?><button type="button" class="sl-btn ghost sm" data-sl-open="sd-driver"><?= $d['driver'] ? 'Change rider' : 'Assign rider' ?></button><?php endif; ?></div>
+              <?php if ($d['driver']): ?><div class="row g12"><span class="sl-av dark"><?= h($d['driver']['ini']) ?></span><div class="grow"><div class="fw5"><?= h($d['driver']['name']) ?></div><div class="mut sm"><?= h($d['driver']['veh']) ?></div></div><?php if ($d['driver']['phone']): ?><a class="sl-ib sm" aria-label="Call the rider" href="tel:<?= h($d['driver']['phone']) ?>"><i class="ic i-phone" aria-hidden="true"></i></a><?php endif; ?></div><?php else: ?><div class="mut sm">No rider assigned yet.</div><?php endif; ?>
             </section>
           </aside>
         </div>
@@ -245,7 +246,7 @@ $mPeak = max(1, max($ch['months']));
 <?php if ($d['canAssign']): ?>
 <div class="sl-dialog" id="sd-driver" hidden><form class="sl-modal" data-sl-form data-sl-reload action="ajax/sl/shipment_action_ajax.php" method="post" role="dialog" aria-label="Assign rider">
   <input type="hidden" name="op" value="driver"><input type="hidden" name="ids" value="<?= (int) $d['id'] ?>">
-  <div class="row g10"><span class="sl-tile"><i class="ic i-wheel" aria-hidden="true"></i></span><div class="col grow"><b class="fw5">Assign a rider</b><span class="mut sm">The driver is notified and the shipment appears on their route.</span></div></div>
+  <div class="row g10"><span class="sl-tile"><i class="ic i-wheel" aria-hidden="true"></i></span><div class="col grow"><b class="fw5">Assign a rider</b><span class="mut sm">The rider gets a message.</span></div></div>
   <label class="sl-field"><span class="sl-lab">Rider</span><span class="sl-sel native"><select name="driver_id" required><option value="">Choose a rider</option><?php foreach ($d['drivers'] as $dr): ?><option value="<?= (int) $dr->id ?>" <?= $d['driver'] && (int) $dr->id === $d['driver']['id'] ? 'selected' : '' ?>><?= h(trim($dr->fname . ' ' . $dr->lname)) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
   <div class="row g8"><button type="submit" class="sl-btn">Assign</button><button type="button" class="sl-btn ghost" data-sl-close>Cancel</button></div>
 </form></div>

@@ -57,7 +57,7 @@ $lastRun = null; foreach ($files as $f) if (!empty($f['rec']['applied_at']) && (
 <div class="dvx-grid dmg-top">
 <section class="dvx-card dmg-runall">
   <div class="dvx-ch"><div><h2 class="dvx-ct">Run pending migrations</h2><p class="dvx-cs">Oldest first, stops at the first error. One backup is taken before the first file.</p></div></div>
-  <form method="post" class="dmg-form" onsubmit="return confirm('Run <?= $pending ?> pending migration(s) on <?= h($d['db']) ?>?')"><?= $csrf ?><input type="hidden" name="op" value="run_all">
+  <form method="post" class="dmg-form" data-sl-yes="Run them" data-sl-confirm="Run <?= $pending ?> pending migration(s) on <?= h($d['db']) ?>?"><?= $csrf ?><input type="hidden" name="op" value="run_all">
     <label class="dmg-chk"><input type="checkbox" name="backup" value="1" checked<?= $d['privateOk'] ? '' : ' disabled' ?>> Back up the database first</label>
 <?= $pwField ?>
     <button class="dvx-btn dmg-primary" type="submit"<?= $pending && !$d['demo'] ? '' : ' disabled' ?>><i class="ic ic-sm i-rocket" aria-hidden="true"></i>Run <?= $pending ?> pending</button>
@@ -87,7 +87,7 @@ $lastRun = null; foreach ($files as $f) if (!empty($f['rec']['applied_at']) && (
       <td class="sm"><?php if (!empty($rec['applied_at'])): ?><?= h(date('j M Y H:i', strtotime($rec['applied_at']))) ?><small class="dvx-mut" style="display:block"><?= h(trim(($rec['who'] ?? '') . ((int) ($rec['statements_run'] ?? 0) ? ' · ' . (int) $rec['statements_run'] . ' stmts · ' . number_format(((int) $rec['duration_ms']) / 1000, 1) . ' s' : ''))) ?></small><?php elseif ($f['legacy']): ?><span class="dvx-mut">recorded earlier</span><?php else: ?><span class="dvx-mut">—</span><?php endif; ?></td>
       <td><div class="dmg-acts">
         <details class="dmg-run"><summary class="dvx-btn sm<?= in_array($f['status'], ['pending', 'failed'], true) ? ' dmg-primary' : '' ?>"><?= $f['status'] === 'failed' ? 'Retry' : (in_array($f['status'], ['applied', 'changed'], true) ? 'Re-run' : 'Run') ?></summary>
-          <form method="post" class="dmg-pop" onsubmit="return confirm('Run <?= h($f['name']) ?> on <?= h($d['db']) ?>?')"><?= $csrf ?><input type="hidden" name="op" value="run"><input type="hidden" name="name" value="<?= h($f['name']) ?>">
+          <form method="post" class="dmg-pop" data-sl-yes="Run it" data-sl-confirm="Run <?= h($f['name']) ?> on <?= h($d['db']) ?>?"><?= $csrf ?><input type="hidden" name="op" value="run"><input type="hidden" name="name" value="<?= h($f['name']) ?>">
             <label class="dmg-chk"><input type="checkbox" name="backup" value="1" checked<?= $d['privateOk'] ? '' : ' disabled' ?>> Back up first</label>
             <?= $pwField ?>
             <button class="dvx-btn dmg-primary" type="submit"<?= $d['demo'] ? ' disabled' : '' ?>>Run now</button></form>
@@ -99,7 +99,7 @@ $lastRun = null; foreach ($files as $f) if (!empty($f['rec']['applied_at']) && (
             <button class="dvx-btn" type="submit">Record as applied</button></form>
         </details>
         <?php endif; ?>
-        <?php if ($f['source'] === 'upload' && !in_array($f['status'], ['applied', 'changed'], true)): ?><form method="post" onsubmit="return confirm('Delete this uploaded migration?')"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="name" value="<?= h($f['name']) ?>"><button class="dvx-btn sm" type="submit">Delete</button></form><?php endif; ?>
+        <?php if ($f['source'] === 'upload' && !in_array($f['status'], ['applied', 'changed'], true)): ?><form method="post" data-sl-confirm="Delete this uploaded migration?"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="name" value="<?= h($f['name']) ?>"><button class="dvx-btn sm" type="submit">Delete</button></form><?php endif; ?>
       </div></td>
     </tr>
   <?php endforeach; ?>

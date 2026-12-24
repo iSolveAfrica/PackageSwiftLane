@@ -7,6 +7,7 @@
  */
 require_once __DIR__ . '/_e.php';
 $slPhone['tab'] = 'Queue'; $slPhone['nav'] = 'staff';
+require_once __DIR__ . '/_r2.php';
 $slPhone['scripts'][] = 'dataJs/sl/new_shipment.js';
 $df = array_merge($d['defaults'], array_intersect_key($d['prefs'], $d['defaults']));
 $pa = $d['prealert'];
@@ -22,6 +23,7 @@ $opts = function (array $rows, string $labelKey, $cur, string $empty = ''): stri
 };
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-ops.css')) ?>">
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-r2.css')) ?>">
 <?= sl_eTop('New shipment', '', sl_route('AirShipments')) ?>
 <main class="mx-body">
 <?php include __DIR__ . '/_discard.php'; ?>
@@ -36,7 +38,7 @@ $opts = function (array $rows, string $labelKey, $cur, string $empty = ''): stri
 <div class="mx-sec" id="ns-s1"><h2>Customer</h2></div>
 <section class="mx-card mx-form">
 <div class="mx-nsgrp" data-ns-search>
-<label class="mx-fld"><span>Find the sender</span><span class="mx-nsfind"><input type="search" aria-label="Locker ID, name, phone or e-mail" data-ns-find placeholder="Name, locker ID or phone" value="<?= h($pa['locker'] ?? '') ?>" autocomplete="off" enterkeyhint="search"><button type="button" class="mx-chipbtn" data-ns-findbtn>Search</button></span></label>
+<label class="mx-fld"><span>Find the sender</span><span class="mx-nsfind"><input type="search" aria-label="Locker ID, name, phone or email" data-ns-find placeholder="Name, locker ID or phone" value="<?= h($pa['locker'] ?? '') ?>" autocomplete="off" enterkeyhint="search"><button type="button" class="mx-chipbtn" data-ns-findbtn>Search</button></span></label>
 <div class="ns-results" data-ns-results hidden></div>
 </div>
 <div class="mx-nsgrp" data-ns-sender-fields hidden>
@@ -90,9 +92,11 @@ $opts = function (array $rows, string $labelKey, $cur, string $empty = ''): stri
 </section>
 
 <div class="mx-sec"><h2>Photos and notes</h2></div>
+<section class="mx-card mx-list">
+<?= r2_file('ns-cam', 'image', 'Take a photo', 'Each box, before it is sealed', 'filesMultiple[]', 'accept="image/*" capture="environment" data-ns-files') ?>
+<?= r2_file('ns-docs', 'upload', 'Add files', 'Photos or a PDF invoice', 'filesMultiple[]', 'multiple accept="image/*,application/pdf" data-ns-files') ?>
+</section>
 <section class="mx-card mx-form">
-<label class="mx-fld"><span>Photo</span><input type="file" name="filesMultiple[]" accept="image/*" capture="environment" data-ns-files></label>
-<label class="mx-fld"><span>Invoices or receipts</span><input type="file" name="filesMultiple[]" multiple accept="image/*,application/pdf" data-ns-files></label>
 <input type="file" name="filesVideo[]" accept="video/*" hidden data-ns-files><span data-ns-fname hidden></span>
 <label class="mx-fld"><span>Notes</span><textarea name="courier_notes" placeholder="Condition of the box, anything the next person should know"></textarea></label>
 </section>
@@ -100,7 +104,7 @@ $opts = function (array $rows, string $labelKey, $cur, string $empty = ''): stri
 <div class="mx-sec" id="ns-s3"><h2>Notify the customer</h2><?php if ($user->cdp_hasPermission('view_tools')): ?><a href="<?= h(sl_route('NotificationCenter')) ?>">Settings</a><?php endif; ?></div>
 <section class="mx-card mx-tgs">
 <?php if ($d['notify']['whatsapp']): ?><label class="mx-tg nt-ch"><span class="mx-rm"><b>WhatsApp</b><small>To the sender, when the shipment is created</small></span><input type="checkbox" class="e-sw" name="notify_whatsapp_sender" value="1"<?= ($d['prefs']['notify_whatsapp_sender'] ?? 1) ? ' checked' : '' ?> data-ns-chip></label><?php else: ?><input type="checkbox" name="notify_whatsapp_sender" value="1" hidden><?php endif; ?>
-<label class="mx-tg nt-ch"><span class="mx-rm"><b>SMS to the recipient</b><small>SMS and e-mail to the sender are always sent</small></span><input type="checkbox" class="e-sw" name="notify_sms_receiver" value="1"<?= !empty($d['prefs']['notify_sms_receiver']) ? ' checked' : '' ?> data-ns-chip></label>
+<label class="mx-tg nt-ch"><span class="mx-rm"><b>SMS to the recipient</b><small>SMS and email to the sender are always sent</small></span><input type="checkbox" class="e-sw" name="notify_sms_receiver" value="1"<?= !empty($d['prefs']['notify_sms_receiver']) ? ' checked' : '' ?> data-ns-chip></label>
 </section>
 <section class="mx-card mx-form">
 <?= sl_eSel('Status', 'status_courier', $opts($d['statuses'], 'mod_style', $df['status_courier'])) ?>
@@ -137,4 +141,10 @@ $opts = function (array $rows, string $labelKey, $cur, string $empty = ''): stri
   links.forEach(function (l, i) { l.addEventListener('click', function (e) { e.preventDefault(); set(i); document.getElementById(l.getAttribute('href').slice(1)).scrollIntoView({ block: 'start', behavior: 'smooth' }); }); });
   document.querySelector('#ns-form').addEventListener('focusin', function (e) { var n = 0; links.forEach(function (l, i) { var s = document.getElementById(l.getAttribute('href').slice(1)); if (s.compareDocumentPosition(e.target) & 4) n = i; }); set(n); });
 })();
+</script>
+<script>
+document.addEventListener('change', function (e) { // names of the chosen files, under the row
+  var i = e.target, t = i.matches && i.matches('input[data-ops-file]') && document.querySelector(i.getAttribute('data-ops-file')); if (!t) return;
+  t.textContent = i.files.length ? Array.prototype.map.call(i.files, function (f) { return f.name; }).join(', ') : t.getAttribute('data-empty');
+});
 </script>

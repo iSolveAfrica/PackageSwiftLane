@@ -116,14 +116,14 @@ $cmShare = 'Security and ID';
       if (j.status !== 'success') { note(j.message || 'That number could not receive a WhatsApp message. Please use another number.', true); step(1); return; }
       if (j.otp_required === false) { done(); return; }
       document.getElementById('pe-masked').textContent = j.masked || v; step(2); note(resend ? 'A new code has been sent.' : ''); code.focus();
-    }).catch(function () { note('Network error. Please try again.', true); });
+    }).catch(function (e) { note((e && e.message) || SL.netError, true); });
   }
   document.getElementById('pe-send').addEventListener('click', function () { send(false); });
   document.getElementById('pe-resend').addEventListener('click', function () { send(true); });
   document.getElementById('pe-back').addEventListener('click', function () { step(1); note(''); phone.focus(); });
   document.getElementById('pe-verify').addEventListener('click', function () {
     var c = code.value.replace(/\D/g, ''); if (c.length < 4) { note('Enter the code from WhatsApp', true); return; }
-    SL.post('ajax/verify_profile_phone_otp_ajax.php', { otp_code: c }).then(function (j) { if (j.status === 'success') done(); else note(j.message || 'Verification failed.', true); }).catch(function () { note('Network error. Please try again.', true); });
+    SL.post('ajax/verify_profile_phone_otp_ajax.php', { otp_code: c }).then(function (j) { if (j.status === 'success') done(); else note(j.message || 'Verification failed.', true); }).catch(function (e) { note((e && e.message) || SL.netError, true); });
   });
 })();
 </script>

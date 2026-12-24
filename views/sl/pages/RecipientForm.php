@@ -25,7 +25,7 @@ $list = sl_route('RecipientsMine');
         <div class="grid cols2" style="gap:12px">
           <?= sl_fInput('First name', 'fname', $edit ? $r->fname : '', 'text', 'required') ?>
           <?= sl_fInput('Last name', 'lname', $edit ? $r->lname : '', 'text', 'required') ?>
-          <?= sl_fInput('E-mail', 'email', $edit ? $r->email : '', 'email', 'required') ?>
+          <?= sl_fInput('Email', 'email', $edit ? $r->email : '', 'email', 'required') ?>
           <?= sl_fInput('Phone', 'phone_custom', $edit ? $r->phone : '', 'tel', 'required placeholder="+233 20 000 0000"') ?>
         </div>
       </section>
@@ -34,7 +34,7 @@ $list = sl_route('RecipientsMine');
         <?php include __DIR__ . '/partials/address_rows.php'; ?>
       </section>
     </div>
-    <aside class="b col g16"><section class="sl-card col g8"><h2 class="sl-ct">Where it shows</h2><span class="mut sm">The recipient appears in your address book and when a shipment is created for you. The e-mail must not belong to another recipient.</span></section></aside>
+    <aside class="b col g16"><section class="sl-card col g8"><h2 class="sl-ct">Where it shows</h2><span class="mut sm">The recipient appears in your address book and when a shipment is created for you. The email must not belong to another recipient.</span></section></aside>
   </div>
 </form>
 <script>
@@ -44,17 +44,17 @@ $list = sl_route('RecipientsMine');
     e.preventDefault();
     f.querySelector('[name="phone"]').value = f.querySelector('[name="phone_custom"]').value.trim();
     var email = f.querySelector('[name="email"]').value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { SL.toast('Enter a valid e-mail address', true); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { SL.toast('Enter a valid email address', true); return; }
     var btns = document.querySelectorAll('[form="rf-form"]'); btns.forEach(function (b) { b.disabled = true; });
     var check = (edit && email === f.getAttribute('data-original')) ? Promise.resolve({ status: 'success' })
       : SL.post(edit ? 'ajax/recipients/recipients_check_email_exist_ajax.php' : 'ajax/recipients/recipients_check_email_ajax.php', { email: email });
     check.then(function (j) {
-      if (j.status === 'error') { SL.toast(j.message || 'That e-mail is already used', true); f.querySelector('[name="email"]').classList.add('is-invalid'); return; }
+      if (j.status === 'error') { SL.toast(j.message || 'That email is already used', true); f.querySelector('[name="email"]').classList.add('is-invalid'); return; }
       return SL.post(edit ? 'ajax/recipients/recipients_edit_ajax.php' : 'ajax/recipients/recipients_add_ajax.php', new FormData(f)).then(function (r) {
         if (r.status === 'success' || r.success === true) { SL.toast(r.message || 'Saved'); setTimeout(function () { location.href = f.getAttribute('data-list'); }, 500); }
         else SL.toast(r.message || 'Please check the form', true);
       });
-    }).catch(function () { SL.toast('Network error', true); }).finally(function () { btns.forEach(function (b) { b.disabled = false; }); });
+    }).catch(function (e) { SL.toast((e && e.message) || SL.netError, true); }).finally(function () { setTimeout(function () { btns.forEach(function (b) { b.disabled = false; }); }, 900); }); // after a save the next page opens first
   });
 })();
 </script>

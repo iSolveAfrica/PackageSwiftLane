@@ -7,7 +7,7 @@
 if (!isset($d)) { $d = []; }
 ?>
 <div class="ops">
-<div class="sl-head"><div><h1 class="sl-title" style="font-size:20px">Gerald Master View</h1><p class="sl-lede">The whole business on one page, compared with the period before</p></div>
+<div class="sl-head"><div><h1 class="sl-title">Gerald Master View</h1><p class="sl-lede">The whole business on one page, compared with the period before</p></div>
 <div class="row g8 wrap">
   <button type="button" class="sl-btn ghost" id="mv_customise"><i class="ic ic-sm i-sliders" aria-hidden="true"></i>Customise</button>
   <button type="button" class="sl-btn ghost mv-export" data-format="pdf"><i class="ic ic-sm i-download" aria-hidden="true"></i>PDF</button>
@@ -45,4 +45,4 @@ if (!isset($d)) { $d = []; }
 <?php endif; ?>
 </div>
 </div>
-<script>window.CDP_MV = { isAdmin: <?= !empty($d['isAdmin']) ? 'true' : 'false' ?>, currency: <?= json_encode((string) ($d['currency'] ?? '')) ?> };</script>
+<script>window.CDP_MV = { isAdmin: <?= !empty($d['isAdmin']) ? 'true' : 'false' ?>, weight: <?= json_encode(stripos((string) (($GLOBALS['core']->weight_p ?? '') ?: 'lb'), 'kg') === 0 ? 'kg' : 'lb') ?>, currency: <?= json_encode((string) ($d['currency'] ?? '')) ?> };</script>

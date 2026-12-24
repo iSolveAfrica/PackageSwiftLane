@@ -11,26 +11,26 @@
 /* Tabs: one card per section, each with its own colour, evenly spaced */
 .fx-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media(min-width:1760px){.fx-tabs{grid-template-columns:repeat(8,minmax(0,1fr))}}
-.fx-tab{--c:var(--sky);--cb:var(--sky-bg);--ci:var(--sky-ink);display:flex;align-items:center;gap:10px;min-height:58px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;transition:border-color .15s,box-shadow .15s,transform .15s}
+.fx-tab.fx-tab{--c:var(--ink-2);--cb:var(--active);--ci:var(--ink);display:flex;align-items:center;gap:10px;min-height:58px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;transition:border-color .15s,box-shadow .15s,transform .15s}
 .fx-tab:hover{border-color:var(--c);transform:translateY(-1px)}
 .fx-tab-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--cb);color:var(--ci)}
 .fx-tab-tx{display:flex;flex-direction:column;min-width:0;line-height:1.25}
 .fx-tab-tx b{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fx-tab-tx small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fx-tab.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset,0 6px 16px -10px var(--c);background:color-mix(in srgb,var(--c) 6%,var(--card))}
-.fx-tab.on .fx-tab-ic{background:var(--c);color:#fff}
+.fx-tab.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+.fx-tab.on .fx-tab-ic{background:var(--ink);color:var(--inverse)}
 .fx-tab.c2{--c:var(--violet);--cb:var(--violet-bg);--ci:var(--violet-ink)}
 .fx-tab.c3{--c:var(--red);--cb:var(--red-bg);--ci:var(--red-ink)}
 .fx-tab.c4{--c:var(--green);--cb:var(--green-bg);--ci:var(--green-ink)}
 .fx-tab.c5{--c:var(--amber,#e0a400);--cb:var(--amber-bg);--ci:var(--amber-ink)}
 .fx-tab.c6{--c:var(--orange,#e8743b);--cb:color-mix(in srgb,var(--orange,#e8743b) 16%,transparent);--ci:var(--orange,#c05a24)}
 .fx-tab.c7{--c:var(--ink-2,#555);--cb:var(--field);--ci:var(--ink)}
-.fx-tab.c8{--c:var(--violet);--cb:linear-gradient(135deg,var(--violet-bg),var(--sky-bg));--ci:var(--violet-ink)}
+.fx-tab.c8{--c:var(--violet);--cb:var(--violet-bg);--ci:var(--violet-ink)}
 @media(max-width:900px){.fx-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.fx-tab-tx small{display:none}}
 
 /* KPI tiles and health ring */
-.fx-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.fx-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
 .fx-kpi,.fx-health{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;color:inherit;text-decoration:none;min-width:0}
 .fx-kpi small,.fx-health small{display:block;color:var(--muted);font-size:13px}
 .fx-kpi b{display:block;font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
@@ -192,7 +192,7 @@ summary .fx-sev.bad{background:var(--red-bg);color:var(--red-ink)}summary .fx-se
 
 /* AI: launcher cards, buttons, investigation panel */
 .fx-ai{display:flex;gap:14px;align-items:flex-start;padding:4px 0}
-.fx-ai-badge{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;color:#fff;background:linear-gradient(135deg,var(--violet),var(--sky))}
+.fx-ai-badge{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;color:var(--amber-ink);background:var(--accent-soft)}
 .fx-ai-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
 .fx-ai-ask{display:flex;gap:10px;flex-wrap:wrap}
 .fx-ai-ask .fx-ai-q{flex:1 1 280px;height:42px}
@@ -206,7 +206,7 @@ summary .fx-sev.bad{background:var(--red-bg);color:var(--red-ink)}summary .fx-se
 .fx-aib:focus-visible,.fx-prompt:focus-visible,.fx-tab:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
 .fx-aib-gap{width:30px;flex:none}
 .fx-aicell{width:40px;text-align:center}
-.fx-aib-top{background:linear-gradient(135deg,var(--violet),var(--sky));color:#fff;border:0}
+.fx-aib-top{background:var(--ink);color:var(--inverse);border:0}
 .fx-flrow{display:flex;gap:6px;align-items:center}
 .fx-flrow .fx-fl{flex:1;min-width:0}
 .fx-fi .fx-aib.icon{margin-left:auto;width:26px;height:26px}

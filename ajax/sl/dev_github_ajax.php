@@ -15,6 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     sl_json(['success' => false, 'message' => 'POST required'], 405);
 }
 require_permission('view_developer');
+require_protected('developer');
 $op = (string) ($_POST['op'] ?? '');
 $section = in_array($op, ['deploy_record', 'deploy_record_delete'], true) ? 'deployments' : ($op === 'gh_jobs' ? 'deployments' : 'github');
 if (!sl_ghCan($user, $section)) {

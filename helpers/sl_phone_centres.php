@@ -6,17 +6,11 @@
  */
 require_once __DIR__ . '/sl_view.php';
 
-/** Sparkline (.mx-sp) from a list of numbers; the last bar is lit. Empty string when there is nothing to draw. */
+/** The last seven figures as small squares (.mx-sp), see sl_phoneSpark(). */
 function slpc_spark(array $vals): string
 {
-    $vals = array_values(array_map('floatval', $vals));
-    if (!$vals || max($vals) <= 0) return '';
-    $mx = max($vals);
-    $out = '<div class="mx-sp" aria-hidden="true">';
-    foreach ($vals as $k => $v) {
-        $out .= '<i class="' . ($k === count($vals) - 1 ? 'now' : '') . '" style="height:' . max(8, (int) round($v / $mx * 100)) . '%"></i>';
-    }
-    return $out . '</div>';
+    require_once __DIR__ . '/sl_phone.php';
+    return sl_phoneSpark($vals);
 }
 
 /** Bar chart body (.mx-bc): $vals and $labels of the same length; the last bar is lit. */

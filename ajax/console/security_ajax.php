@@ -26,6 +26,9 @@ if (!$user->cdp_hasPermission('view_system_logs')) {
     exit;
 }
 
+require_once CDP_ROOT . '/helpers/ajax_guard.php';
+require_protected('developer');
+
 require_once CDP_ROOT . '/views/sl/data/security.php';
 
 /** Map the SL pill class of the classic page to a console tone. */

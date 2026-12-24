@@ -20,7 +20,7 @@ $ledger = fn(string $x, array $v) => $s->query("SELECT l.id, l.debit - l.credit 
 /* rules and transfers, each in its own panel */
 $rules = '';
 foreach ($b['rules'] as $r) $rules .= sl_tmRow('bolt', '“' . $r['contains_text'] . '” goes to ' . $r['account'], (in_array($r['direction'], ['in', 'deposit'], true) ? 'Money in' : 'Money out') . ' · order ' . (int) $r['priority'], '');
-sl_phoneSheet('rules', 'Rules', '<div class="tm-shl">' . ($rules ?: '<div class="none"><i class="ic i-bolt" aria-hidden="true"></i><b>No rule yet</b></div>') . '</div>' . ($canBank ? '<div class="v2-shb"><button type="button" class="tbtn pri wide" data-sheet="bk-rule" aria-haspopup="dialog"><i class="ic i-plus" aria-hidden="true"></i>Add a rule</button></div>' : ''));
+sl_phoneSheet('rules', 'Rules', '<div class="tm-shl">' . ($rules ?: sl_tabNone('bolt', 'No rule yet', $canBank ? 'Add a rule' : '', '', 'data-sheet="bk-rule" aria-haspopup="dialog"')) . '</div>' . ($canBank && $rules !== '' ? '<div class="v2-shb"><button type="button" class="tbtn pri wide" data-sheet="bk-rule" aria-haspopup="dialog"><i class="ic i-plus" aria-hidden="true"></i>Add a rule</button></div>' : ''));
 $moves = '';
 foreach ($b['transfers'] as $t) $moves .= sl_tmRow('refresh', (string) $t['description'], sl_date($t['entry_date'], 'j M Y'), '<b>' . h(sl_phAcc((int) $t['amount'])) . '</b>');
 sl_phoneSheet('moves', 'Transfers', '<div class="tm-shl">' . ($moves ?: '<div class="none"><i class="ic i-refresh" aria-hidden="true"></i><b>No transfer yet</b></div>') . '</div>' . ($canMove ? '<div class="v2-shb"><button type="button" class="tbtn pri wide" data-sheet="bk-move" aria-haspopup="dialog"><i class="ic i-refresh" aria-hidden="true"></i>Transfer money</button></div>' : ''));

@@ -20,7 +20,7 @@
     SL.post(url, data).then(function (j) {
       var ok = j.success === true || j.status === 'success';
       if (!ok) { set(!on); toast(j.message || 'Not saved', true); } else { if (j.message) toast(j.message); if (j.reload || sw.hasAttribute('data-sl-reload')) setTimeout(function () { location.reload(); }, 300); }
-    }).catch(function (err) { set(!on); toast(err.message || 'Network error. Please try again.', true); }).finally(function () { sw.removeAttribute('aria-busy'); });
+    }).catch(function (err) { set(!on); toast(err.message || SL.netError, true); }).finally(function () { sw.removeAttribute('aria-busy'); });
   });
 
   /* segmented controls: <div class="mx-seg" data-mx-seg> buttons with data-mx-panel="name" show [data-mx-panel-of="name"] */

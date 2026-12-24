@@ -11,6 +11,7 @@
  * modification relabels profit and loss lines without changing totals; denied action permission map.
  * The database is emptied first: never point this at a real database.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 $db = getenv('ACC_TEST_DB') ?: '';
 if ($db === '') { fwrite(STDERR, "Set ACC_TEST_DB (a throwaway database) to run this test.\n"); exit(0); }
 define('CDP_ROOT', dirname(__DIR__, 2));

@@ -36,7 +36,7 @@ $rpCompact = !empty($rpCardCompact);
   <?php if (!empty($p['contents'])): ?><div class="rp-pc-contents"><?= h($p['contents']) ?></div><?php endif; ?>
   <dl class="rp-pc-grid">
     <div><dt>Size</dt><dd><?= h($rpDims) ?></dd></div>
-    <div><dt>Weight</dt><dd><?= h($rpNum($rpKg)) ?> kg</dd></div>
+    <div><dt>Weight</dt><dd><?= h(sl_weight($rpKg, 'kg')) ?></dd></div>
     <div><dt>Volume</dt><dd><?= h($rpNum($rpVol)) ?> L<?= !empty($p['estimated']) ? ' <small title="Estimated from the weight">est.</small>' : '' ?></dd></div>
     <?php if ($rpValue > 0): ?><div><dt>Value</dt><dd><?= h(trim($rpCur . ' ' . number_format($rpValue, 2))) ?></dd></div><?php endif; ?>
     <?php if ($rpWin): ?><div><dt>Window</dt><dd><?= h($rpWin) ?></dd></div><?php endif; ?>

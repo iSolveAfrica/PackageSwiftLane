@@ -57,7 +57,7 @@ function sl_settingsForms(): array
             'fields' => [
                 'site_name' => ['Company name', 'text', 'Required'],
                 'site_url' => ['Website address', 'text', 'Required, e.g. https://example.com'],
-                'site_email' => ['Company e-mail', 'email', ''],
+                'site_email' => ['Company email', 'email', ''],
                 'c_nit' => ['Tax number', 'text', ''],
                 'c_phone' => ['Phone', 'text', ''],
                 'cell_phone' => ['Mobile phone', 'text', ''],
@@ -69,8 +69,8 @@ function sl_settingsForms(): array
                 'reg_allowed' => ['Customers can sign up', 'yesno', ''],
                 'reg_verify' => ['New accounts need approval', 'yesno', ''],
                 'auto_verify' => ['Verify accounts automatically', 'yesno', ''],
-                'notify_admin' => ['E-mail the admin on sign-up', 'yesno', ''],
-                'active_otp' => ['E-mail one-time code at sign-in and sign-up', 'yesno', 'Switches every OTP check on or off'],
+                'notify_admin' => ['Email the admin on sign-up', 'yesno', ''],
+                'active_otp' => ['Email one-time code at sign-in and sign-up', 'yesno', 'Switches every OTP check on or off'],
                 'code_number_locker' => ['Locker numbers', 'select', '', ['1' => 'Sequential', '2' => 'Random (recommended)']],
                 'digit_random_locker' => ['Locker number digits', 'number', '1 to 10'],
                 'prefix_locker' => ['Locker prefix', 'text', 'Required, e.g. SL-'],
@@ -82,7 +82,7 @@ function sl_settingsForms(): array
                 'dispatch_phone' => ['Dispatch phone', 'text', 'With the country code, e.g. +233 …'],
                 'emergency_number' => ['Emergency number', 'text', 'The SOS button calls it. Empty: SOS calls dispatch'],
             ]],
-        'logo' => ['title' => 'Logo and images', 'lede' => 'Logo, web logo and favicon used on labels, receipts, e-mails and the browser tab', 'perm' => 'view_tools',
+        'logo' => ['title' => 'Logo and images', 'lede' => 'Logo, web logo and favicon used on labels, receipts, emails and the browser tab', 'perm' => 'view_tools',
             'endpoint' => 'ajax/tools/config_logo_ajax.php', 'source' => 'core',
             'fields' => [
                 'logo' => ['Logo', 'file', 'JPEG, PNG or GIF. Leave empty to keep the current one'],
@@ -104,7 +104,7 @@ function sl_settingsForms(): array
                 'og_url' => ['Share URL', 'text', 'Required'],
                 'og_image' => ['Share image URL', 'text', 'Required'],
             ]],
-        'smtp' => ['title' => 'E-mail server (SMTP)', 'lede' => 'The mail server every system e-mail is sent through', 'perm' => 'view_tools',
+        'smtp' => ['title' => 'Email server (SMTP)', 'lede' => 'The mail server every system email is sent through', 'perm' => 'view_tools',
             'endpoint' => 'ajax/tools/config_smtp_ajax.php', 'source' => 'core',
             'fields' => [
                 'mailer' => ['Mailer', 'select', '', ['SMTP' => 'SMTP mailer', 'PHP' => 'Sendmail']],

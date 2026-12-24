@@ -1870,7 +1870,7 @@ function li_kpis(string $source, array $opts): array
         $tile('Recipients', $dc('', 'to', $cur), $dc('', 'to', $prev), 'Distinct addresses');
         $tile('SMS', $one('channel:sms', $cur), $one('channel:sms', $prev), '', false, 'channel:sms');
         $tile('WhatsApp', $one('channel:whatsapp', $cur), $one('channel:whatsapp', $prev), '', false, 'channel:whatsapp');
-        $tile('E-mail', $one('channel:email', $cur), $one('channel:email', $prev), '', false, 'channel:email');
+        $tile('Email', $one('channel:email', $cur), $one('channel:email', $prev), '', false, 'channel:email');
     } elseif ($source === 'system') {
         $all = $one('', $cur);
         $e = $one('level:err', $cur);
@@ -2410,11 +2410,11 @@ function li_aiTranslate(string $source, string $question, array $opts = []): arr
         . "\nReply with JSON only: {\"query\": \"<LQL>\", \"explain\": \"<one sentence: what the query shows>\"}.";
     $r = cdp_aiComplete($sys, 'Question: ' . $question, null, null, null, 600);
     if (empty($r['ok'])) {
-        return ['ok' => false, 'error' => $r['error'] ?? 'The AI provider did not answer.'];
+        return ['ok' => false, 'error' => $r['error'] ?? 'Mr. GEE did not answer.'];
     }
     $j = li_aiJson((string) $r['text']);
     if (!$j || empty($j['query'])) {
-        return ['ok' => false, 'error' => 'The AI did not return a query. Try rephrasing.', 'raw' => $r['text']];
+        return ['ok' => false, 'error' => 'Mr. GEE did not return a query. Try rephrasing.', 'raw' => $r['text']];
     }
     $q = trim((string) $j['query']);
     $p = li_parse($q, $source);
@@ -2468,7 +2468,7 @@ function li_aiAsk($user, string $source, string $question, array $opts, array $h
     $plan = cdp_aiComplete($plannerSys, $hist . 'Question: ' . $question, null, null, null, 900);
     if (empty($plan['ok'])) {
         li_aiLog($uid, $source, 'ask', $question, [], (string) ($plan['error'] ?? ''), false, null, (int) ((microtime(true) - $t0) * 1000));
-        return ['ok' => false, 'error' => $plan['error'] ?? 'The AI provider did not answer.'];
+        return ['ok' => false, 'error' => $plan['error'] ?? 'Mr. GEE did not answer.'];
     }
     $j = li_aiJson((string) $plan['text']);
     $queries = [];
@@ -2479,7 +2479,7 @@ function li_aiAsk($user, string $source, string $question, array $opts, array $h
         if (count($queries) >= 4) break;
     }
     if (!$queries) {
-        return ['ok' => false, 'error' => 'The AI could not turn that into a log query. Try naming what to look at (people, failures, a channel…).'];
+        return ['ok' => false, 'error' => 'Mr. GEE could not turn that into a log query. Try naming what to look at (people, failures, a channel…).'];
     }
     $evidence = [];
     foreach ($queries as $i => $q) {
@@ -2506,7 +2506,7 @@ function li_aiAsk($user, string $source, string $question, array $opts, array $h
     $ms = (int) ((microtime(true) - $t0) * 1000);
     if (empty($ans['ok'])) {
         li_aiLog($uid, $source, 'ask', $question, $queries, (string) ($ans['error'] ?? ''), false, null, $ms);
-        return ['ok' => false, 'error' => $ans['error'] ?? 'The AI provider did not answer.', 'queries' => $queries];
+        return ['ok' => false, 'error' => $ans['error'] ?? 'Mr. GEE did not answer.', 'queries' => $queries];
     }
     li_aiLog($uid, $source, 'ask', $question, $queries, (string) $ans['text'], true, $ans['model'] ?? null, $ms);
     return ['ok' => true, 'answer' => (string) $ans['text'], 'queries' => $queries, 'model' => $ans['model'] ?? null, 'took' => $ms];
@@ -2544,7 +2544,7 @@ function li_aiAnalyze($user, string $source, string $query, array $opts, string 
     $ms = (int) ((microtime(true) - $t0) * 1000);
     li_aiLog((int) ($user->uid ?? 0), $source, 'analyze', $focus ?: $query, [$query], (string) ($r['text'] ?? $r['error'] ?? ''), !empty($r['ok']), $r['model'] ?? null, $ms);
     if (empty($r['ok'])) {
-        return ['ok' => false, 'error' => $r['error'] ?? 'The AI provider did not answer.'];
+        return ['ok' => false, 'error' => $r['error'] ?? 'Mr. GEE did not answer.'];
     }
     return ['ok' => true, 'answer' => (string) $r['text'], 'model' => $r['model'] ?? null, 'took' => $ms];
 }
@@ -2558,7 +2558,7 @@ function li_aiExplain($user, string $source, array $detail): array
     $prompt = 'Source: ' . $source . "\nEntry (JSON):\n" . mb_substr(json_encode($detail, JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR), 0, 30000);
     $r = cdp_aiComplete($sys, $prompt, null, null, null, 700);
     li_aiLog((int) ($user->uid ?? 0), $source, 'explain', (string) ($detail['row']['id'] ?? ''), [], (string) ($r['text'] ?? $r['error'] ?? ''), !empty($r['ok']), $r['model'] ?? null, (int) ((microtime(true) - $t0) * 1000));
-    return !empty($r['ok']) ? ['ok' => true, 'answer' => (string) $r['text']] : ['ok' => false, 'error' => $r['error'] ?? 'The AI provider did not answer.'];
+    return !empty($r['ok']) ? ['ok' => true, 'answer' => (string) $r['text']] : ['ok' => false, 'error' => $r['error'] ?? 'Mr. GEE did not answer.'];
 }
 
 /** Recent AI questions by this user (history panel). */

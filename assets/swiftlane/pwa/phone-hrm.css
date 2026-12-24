@@ -9,7 +9,7 @@
 .mx-body .mx-f{display:block}
 .mx-body .ph-hr-pick input{position:absolute;opacity:0;pointer-events:none}
 .mx-body .ph-hr-pick .mx-row.on{background:var(--active)}
-.mx-body .mx-row.loading,.mx-body .mx-btn.loading{opacity:.6;pointer-events:none}
+.mx-body .mx-row.loading{opacity:.6;pointer-events:none}
 .mx-body .mx-mt+.mx-mt{margin-top:10px}
 .mx-body .ph-hr-geo .nc-gl.off{color:var(--muted)}
 .mx-body .ph-hr-geo .nc-gl.off i{background:var(--muted)}

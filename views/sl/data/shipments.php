@@ -152,10 +152,10 @@ function sl_shipmentActions($user, object $o, bool $client): array
         $acts[] = ['href' => sl_route('ReceiptPaid', ['id' => $id, 'type' => 'air']), 'icon' => 'i-receipt', 'label' => 'Receipt', 'cls' => '', 'blank' => true];
     }
     if (!$client && $st !== 21 && $st !== 12 && !$handed && $user->cdp_hasPermission('assign_drivers')) {
-        $acts[] = ['href' => '#', 'icon' => 'i-wheel', 'label' => 'Assign driver', 'cls' => '', 'dialog' => 'driver'];
+        $acts[] = ['href' => '#', 'icon' => 'i-wheel', 'label' => 'Assign rider', 'cls' => '', 'dialog' => 'driver'];
     }
     if (!$client && $user->cdp_hasPermission('send_email_attachment')) {
-        $acts[] = ['href' => sl_route('ComposeMessage', ['order' => $o->order_prefix . $o->order_no, 'user' => (int) $o->sender_id]), 'icon' => 'i-mail', 'label' => 'Send e-mail', 'cls' => ''];
+        $acts[] = ['href' => sl_route('ComposeMessage', ['order' => $o->order_prefix . $o->order_no, 'user' => (int) $o->sender_id]), 'icon' => 'i-mail', 'label' => 'Send email', 'cls' => ''];
     }
     if (!$client && $user->cdp_hasPermission('deliver_shipment')) {
         $acts[] = ['href' => 'courier_deliver_shipment.php?id=' . $id, 'icon' => 'i-box', 'label' => 'Deliver package', 'cls' => ''];
@@ -214,6 +214,7 @@ function sl_airShipmentsData($user, $core): array
     $goods = in_array($_GET['goods'] ?? '', ['dg', 'normal'], true) ? (string) $_GET['goods'] : ''; // dangerous goods, non-dangerous goods, or both
     $page = max(1, (int) ($_GET['page'] ?? 1));
     $per = in_array((int) ($_GET['per'] ?? 25), [25, 50, 100], true) ? (int) ($_GET['per'] ?? 25) : 25;
+    if ($forExport) $per = 1000; // views/sl/export/shipments_csv.php walks through these batches
     $where = "a.is_deleted = 0 AND a.status_courier <> 14 $scope";
     if ($goods !== '') $where .= ' AND COALESCE(a.is_dangerous_good, 0) = ' . ($goods === 'dg' ? 1 : 0);
     $binds = [];
@@ -269,6 +270,10 @@ function sl_airShipmentsData($user, $core): array
     foreach (sl_rows('SELECT id, label FROM cdb_payment_methods') as $p) $pay[(int) $p->id] = $p->label;
     $statusMap = sl_statusMap();
     cdp_prefetchConsolidations(array_map(fn($r) => $r->order_no, $rows));
+    $eta = [];
+    if ($forExport && $rows && sl_tableExists('cdb_package_tracking_number')) { // same choice of row as cdp_getPackageTracking(): the best one is read last
+        foreach (sl_rows("SELECT order_id, estimated_eta FROM cdb_package_tracking_number WHERE order_id IN (" . implode(',', array_map(fn($r) => (int) $r->order_id, $rows)) . ") ORDER BY (COALESCE(TRIM(tracking_number), '') = '') DESC, id") as $e) $eta[(int) $e->order_id] = $e->estimated_eta;
+    }
     $list = [];
     foreach ($rows as $r) {
         $track = $r->order_prefix . $r->order_no;
@@ -286,15 +291,15 @@ function sl_airShipmentsData($user, $core): array
         $list[] = [
             'id' => (int) $r->order_id, 'track' => $track, 'carrier' => $carriers[(int) $r->order_id]->tracking_number ?? '', 'orig' => implode(', ', $origNos[(int) $r->order_id] ?? []), 'date' => sl_date($r->order_datetime ?? null) ?: sl_date($r->order_date), 'time' => sl_date($r->order_datetime ?? null, 'g:i A'),
             // ETA is no longer a column; only the CSV export still carries it.
-            'eta' => $forExport ? cdp_getEffectiveEta((int) $r->order_id, $r->order_no, $r->order_deli_time ?? null, $r->is_consolidate) : '',
+            'eta' => !$forExport ? '' : (($con = cdp_getConsolidationOf($r->order_no)) ? cdp_getConsolidationEta($con) : cdp_etaOrDelivery($eta[(int) $r->order_id] ?? null, $r->order_deli_time ?? null)),
             'sender' => sl_userName($s), 'from' => $s->locker ?? '', 'sender_id' => (int) $r->sender_id,
             'name' => $rc ? trim(($rc->fname ?? '') . ' ' . ($rc->lname ?? '')) : sl_userName($s) . ' (self)', 'ini' => sl_initials($rc ? ($rc->fname . ' ' . $rc->lname) : sl_userName($s)),
-            'dest' => $dest, 'kg' => (float) $r->total_weight > 0 ? sl_weight($r->total_weight) : '—', 'total' => sl_money($r->total_order),
+            'dest' => $dest, 'kg' => (float) $r->total_weight > 0 ? sl_weight($r->total_weight) : '—', 'total' => (float) $r->total_order > 0 ? sl_money($r->total_order) : 'No price yet',
             'pay' => $payLabel, 'payCls' => $payCls, 'payMethod' => $pay[(int) $r->order_payment_method] ?? '',
             'st' => str_replace('_', ' ', $eff->mod_style ?: ($statusMap[(int) $r->status_courier]->mod_style ?? '—')), 'stCls' => sl_statusClass($eff->status_id), 'stColor' => $eff->color, 'stId' => (int) $eff->status_id,
             'badges' => $badges, 'dg' => (int) $r->is_dangerous_good === 1, 'selectable' => !cdp_isHandedOver($r->status_courier) && (int) $r->status_courier !== 21,
             'driver_id' => (int) $r->driver_id, 'stId' => (int) $eff->status_id, 'day' => (string) $r->order_date,
-            'acts' => sl_shipmentActions($user, $r, $client),
+            'acts' => $forExport ? [] : sl_shipmentActions($user, $r, $client),
         ];
     }
     $d['rows'] = $list;
@@ -505,7 +510,7 @@ function sl_shipmentDetailData($user, $core, int $id): array
         'pickup' => $client ? ['assigned' => false] : sl_pickupInfo($id),
         'activity' => $client ? ['rows' => [], 'counts' => []] : sl_shipmentActivity($id, (string) $s['track'], (int) $o->sender_id),
         'files' => array_map(fn($f) => ['name' => $f->name, 'url' => $f->url, 'img' => in_array(strtolower((string) $f->file_type), ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)], $s['files']),
-        'total' => sl_money($o->total_order), 'pay' => $payLabel, 'payCls' => $payCls, 'payMethod' => $s['payMode']->name_pay ?? ($s['payLabel']->label ?? '—'), 'terms' => $s['payLabel']->label ?? '',
+        'total' => sl_moneyDue($o->total_order), 'pay' => $payLabel, 'payCls' => $payCls, 'payMethod' => $s['payMode']->name_pay ?? ($s['payLabel']->label ?? '—'), 'terms' => $s['payLabel']->label ?? '',
         'payRef' => $s['gateway']->payment_transaction ?? ($s['charge']->number_reference ?? '—'), 'paidOn' => $o->payment_date ? sl_date($o->payment_date) : ($s['charge'] ? sl_date($s['charge']->charge_date) : '—'), 'due' => $o->due_date ? sl_date($o->due_date) : '—',
         'events' => $events, 'eventCount' => count($events),
         'driver' => $s['driver'] ? ['name' => sl_userName($s['driver']), 'ini' => sl_initials(sl_userName($s['driver'])), 'veh' => trim(($s['driver']->vehiclecode ?? '') . ' ' . ($s['driver']->enrollment ?? '')) ?: 'No vehicle on file', 'phone' => $s['driver']->phone ?? '', 'id' => (int) $s['driver']->id] : null,
@@ -518,12 +523,13 @@ function sl_shipmentDetailData($user, $core, int $id): array
         'canLabel' => $user->cdp_hasPermission('print_label'), 'canPrint' => $user->cdp_hasPermission('print_shipment'),
         'canVerify' => !$client && (int) $o->status_invoice === 3 && $user->cdp_hasPermission('verify_payments'),
         'canPay' => $client && (int) $o->status_invoice === 2,
+        'canClear' => !$client && !cdp_fsIsCleared($o->fs_cleared_for_delivery ?? 0) && !cdp_isHandedOver($o->status_courier) && !in_array((int) $o->status_courier, [12, 21], true) && $user->cdp_hasPermission('fs_clear_delivery'),
         'canAssign' => !$client && $user->cdp_hasPermission('assign_drivers'),
         'statuses' => $client ? [] : sl_rows('SELECT id, mod_style FROM cdb_styles ORDER BY mod_style'),
         'offices' => $client ? [] : sl_rows('SELECT id, name_off FROM cdb_offices ORDER BY name_off'),
         'countries' => $client ? [] : sl_rows('SELECT id, name FROM cdb_countries ORDER BY name'),
         'drivers' => $client ? [] : sl_rows('SELECT id, fname, lname FROM cdb_users WHERE userlevel = 3 AND active = 1 ORDER BY fname'),
-        'office' => (int) $o->origin_off, 'shownId' => (int) $s['eff']->status_id, 'statusId' => $client ? (int) $s['eff']->status_id : (int) $o->status_courier, // staff: its own, for the status form
+        'office' => (int) $o->origin_off, 'shownId' => (int) $s['eff']->status_id, 'inherits' => !empty($s['eff']->inherits), 'charge' => (float) $o->total_order, 'statusId' => $client ? (int) $s['eff']->status_id : (int) $o->status_courier, // staff: its own, for the status form
         'publicUrl' => 'track.php?order_track=' . rawurlencode($s['track']),
     ];
     return $d + sl_shipmentDetailCharts($s, $step);
@@ -782,7 +788,7 @@ function sl_shipmentTrackingData($user, $core, int $id, string $q = ''): array
     // Alerts
     $alerts = [];
     if ($d['risk'] === 'High') $alerts[] = ['lvl' => 'bad', 'icon' => 'i-alert', 't' => 'Past the estimated arrival', 'd' => $d['riskWhy']];
-    if (in_array((int) $o->status_invoice, [2, 23], true) && !$delivered) $alerts[] = ['lvl' => 'warn', 'icon' => 'i-dollar', 't' => 'Payment outstanding', 'd' => sl_money($o->total_order) . ' due' . ($o->due_date ? ' by ' . sl_date($o->due_date) : '')];
+    if (in_array((int) $o->status_invoice, [2, 23], true) && !$delivered) $alerts[] = ['lvl' => 'warn', 'icon' => 'i-dollar', 't' => 'Payment outstanding', 'd' => sl_moneyDue($o->total_order) . ' due' . ($o->due_date ? ' by ' . sl_date($o->due_date) : '')];
     if (empty($s['carrier']->tracking_number)) $alerts[] = ['lvl' => 'warn', 'icon' => 'i-tag', 't' => 'No postal tracking number', 'd' => 'Add it from the detail page so carrier scans can be matched'];
     if (in_array((int) $o->status_courier, [28, 29], true)) $alerts[] = ['lvl' => 'bad', 'icon' => 'i-ban', 't' => 'On hold', 'd' => (int) $o->status_courier === 29 ? 'Customer account on hold' : 'Held at the warehouse'];
     if ((int) ($o->is_dangerous_good ?? 0) === 1) $alerts[] = ['lvl' => 'warn', 'icon' => 'i-alert', 't' => 'Dangerous goods' . (($o->dg_tags ?? '') !== '' ? ': ' . $o->dg_tags : ''), 'd' => 'Needs an approved declaration before the flight'];

@@ -37,5 +37,5 @@ echo rx_probTop($can ? $s['who'] . ', ' . $s['ref'] : 'Report what went wrong');
 <?php if ($k === 'dam' && $wa !== ''): ?><a class="tbtn wide" href="<?= h($wa) ?>" target="_blank" rel="noopener"><?= rx_ic('image') ?>Send dispatch a photo on WhatsApp</a><?php endif; ?>
 <?php if ($k === 'adr'): ?><a class="tbtn wide" href="<?= h(sl_route('RiderChat')) ?>?f=dispatch"><?= rx_ic('pin') ?>Ask dispatch for the right place</a><?php endif; ?></div><?php endforeach; ?></div>
 <div class="rx-nxt"><h3>What happens next</h3><?= $door ? rx_li('users', 'Dispatch decides', 'They send it out again or cancel it', '', '', '', 'plain') . rx_li('message', strtok($s['who'], ' ') . ' is told', 'They can read what you write', '', '', '', 'plain') : rx_li('note', 'It goes on the record', 'The stop stays on your list', '', '', '', 'plain') ?><?= $s['pickup'] ? '' : rx_li('reply', 'Take it back to the hub', $s['nTxt'], '', rk_url('return')) ?></div></div></div>
-<div class="rx-ft"><button type="submit" class="tbtn red rx-go">Send report to dispatch</button></div></form>
+<div class="rx-ft"><button type="submit" class="tbtn pri rx-go">Send report to dispatch</button></div></form>
 <?php endif; ?></div></main>

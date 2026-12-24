@@ -1,7 +1,7 @@
 <?php
 /**
  * M-EmailBuilder for newsletter.php. Without ?design: the saved designs. ?design=id or ?design=new: the blocks of one
- * e-mail (move, change the words, remove, add), its preview and its settings. The e-mail is drawn by the web builder's
+ * email (move, change the words, remove, add), its preview and its settings. The email is drawn by the web builder's
  * own renderer (window.SLEmailCanvas, dataJs/sl/email_builder.js) and saved with ajax/tools/newsletter_ajax.php (save | test | upload).
  */
 require_once CDP_ROOT . '/views/sl/data/phone_msg.php';
@@ -21,9 +21,9 @@ $r = $one['row'] ?? null;
     $slPhone['scripts'][] = 'dataJs/sl/phone/na_email.js';
     $json = $one ? json_decode((string) $r->design_json, true) : null;
 ?>
-<?= sl_phoneTop('Email builder', $r->name ?? 'New e-mail', ['back' => sl_url(['design' => null])], na_more([
+<?= sl_phoneTop('Email builder', $r->name ?? 'New email', ['back' => sl_url(['design' => null])], na_more([
     ['icon' => 'mail', 'label' => 'Saved designs', 'href' => sl_url(['design' => null])],
-    ['icon' => 'send', 'label' => 'Send a campaign', 'sub' => 'Compose message, by e-mail', 'href' => sl_route('CommsSend', ['mode' => 'campaign', 'channel' => 'email'])],
+    ['icon' => 'send', 'label' => 'Send a campaign', 'sub' => 'Compose message, by email', 'href' => sl_route('CommsSend', ['mode' => 'campaign', 'channel' => 'email'])],
 ])) ?>
 <main class="mx-body">
 <div class="mx-seg" role="tablist" aria-label="Email" data-v2-tabs><button type="button" role="tab" id="eb-bl-t" aria-controls="eb-bl" aria-selected="true" class="on">Blocks</button><button type="button" role="tab" id="eb-pv-t" aria-controls="eb-pv" aria-selected="false" data-eb-preview>Preview</button><button type="button" role="tab" id="eb-st-t" aria-controls="eb-st" aria-selected="false">Settings</button></div>
@@ -37,7 +37,7 @@ $r = $one['row'] ?? null;
 <button type="button" data-eb-add="button"><span><i class="ic i-link" aria-hidden="true"></i></span><small>Button</small></button>
 </section>
 </div>
-<div role="tabpanel" id="eb-pv" aria-labelledby="eb-pv-t" hidden><iframe class="pm-prev" title="Preview of the e-mail" sandbox="" data-eb-frame></iframe></div>
+<div role="tabpanel" id="eb-pv" aria-labelledby="eb-pv-t" hidden><iframe class="pm-prev" title="Preview of the email" sandbox="" data-eb-frame></iframe></div>
 <form role="tabpanel" id="eb-st" aria-labelledby="eb-st-t" hidden>
 <section class="mx-card mx-form">
 <label class="mx-f"><small>Name of the design</small><input class="mx-in" name="name" maxlength="150" value="<?= h($r->name ?? '') ?>" placeholder="Only your team sees it"></label>
@@ -52,9 +52,9 @@ $r = $one['row'] ?? null;
 <?php sl_phoneSheet('eb-edit', 'Change this block', '<form class="v2-shb" id="eb-form"></form>'); ?>
 <script type="application/json" id="na-eb-data"><?= json_encode(['ajax' => $ajax, 'id' => (int) ($r->id ?? 0), 'cfg' => ['siteUrl' => $cfg['siteUrl'] ?? '', 'siteName' => $cfg['siteName'] ?? '', 'logo' => $cfg['logo'] ?? ''], 'design' => is_array($json) ? $json : ['settings' => new stdClass(), 'blocks' => []], 'open' => sl_url(['design' => '__ID__'])], JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <?php else: $designs = sl_pmDesigns(); ?>
-<?= sl_phoneTop('Email builder', 'Saved designs', ['back' => sl_route('CommsHub')], na_more([
-    ['icon' => 'send', 'label' => 'Send a campaign', 'sub' => 'Compose message, by e-mail', 'href' => sl_route('CommsSend', ['mode' => 'campaign', 'channel' => 'email'])],
-    ['icon' => 'file', 'label' => 'System e-mail texts', 'href' => 'templates_email.php'],
+<?= sl_phoneTop('Email builder', 'Saved designs', ['back' => sl_route('CommsHub')], sl_phoneIcon('plus', 'New email', sl_url(['design' => 'new'])) . na_more([
+    ['icon' => 'send', 'label' => 'Send a campaign', 'sub' => 'Compose message, by email', 'href' => sl_route('CommsSend', ['mode' => 'campaign', 'channel' => 'email'])],
+    ['icon' => 'file', 'label' => 'System email texts', 'href' => 'templates_email.php'],
 ])) ?>
 <main class="mx-body">
 <?php if ($designs): ?>
@@ -64,8 +64,8 @@ $r = $one['row'] ?? null;
 <?php endforeach; ?>
 </section>
 <?php else: ?>
-<?= sl_mxEmpty('mail', 'No saved designs yet', 'Build an e-mail from blocks: a heading, a text, a picture, a button.', 'Start a new e-mail', sl_url(['design' => 'new'])) ?>
+<?= sl_mxEmpty('mail', 'No saved designs yet', 'Build an email from blocks: a heading, a text, a picture, a button.', 'Start a new email', sl_url(['design' => 'new'])) ?>
 <?php endif; ?>
 </main>
-<a class="mx-fab" href="<?= h(sl_url(['design' => 'new'])) ?>" aria-label="New e-mail"><i class="ic i-plus" aria-hidden="true"></i></a>
+
 <?php endif; ?>

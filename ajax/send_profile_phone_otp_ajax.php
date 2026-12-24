@@ -24,6 +24,7 @@ require_once("../lib/OtpService.php");
 require_once(__DIR__ . "/notify_whatsapp/api_whatsapp_service_v2.php");
 require_once("../helpers/ajax_guard.php");
 require_login();
+us_refuseWhileViewing();
 
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -46,6 +47,8 @@ if (!$u) {
     echo json_encode(['status' => 'error', 'message' => 'User not found.']);
     exit;
 }
+
+sc_guardPhoneChange($u->phone, $phone, true);
 
 // ── OTP switched off system-wide: store the number right away ────────────────
 if (!cdp_otpEnabled()) {

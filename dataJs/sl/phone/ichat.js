@@ -151,7 +151,7 @@
       var x = new XMLHttpRequest(); x.open('POST', endpoint); x.setRequestHeader('X-Requested-With', 'XMLHttpRequest'); x.timeout = 180000;
       x.upload.onprogress = function (e) { if (e.lengthComputable && p.attachment) say('Uploading · ' + Math.round(e.loaded / e.total * 100) + '%'); };
       x.onload = function () { try { var j = JSON.parse(x.responseText); if (!j.success) throw Error(j.message || 'Send failed'); resolve(j); } catch (e) { reject(e); } };
-      x.onerror = function () { reject(Error('Network error. Tap send again: the same message reference is reused.')); }; x.ontimeout = function () { reject(Error('Upload timed out. Tap send again.')); };
+      x.onerror = function () { reject(Error('No connection. Tap send again: the same message reference is reused.')); }; x.ontimeout = function () { reject(Error('Upload timed out. Tap send again.')); };
       x.send(fd);
     });
   }
@@ -196,14 +196,14 @@
     api('ai', { chat_id: chatId, mode: mode, draft: body.value }, true).then(function (j) {
       say('');
       if (mode === 'refine') { body.value = j.text || body.value; body.focus(); return; }
-      sug.replaceChildren(); var h = el('div', 'na-sgh'); h.innerHTML = '<i class="ic ic-sm i-spark" aria-hidden="true"></i>'; h.append(el('small', '', 'Mr. GEE suggests'));
+      sug.replaceChildren(); var h = el('div', 'na-sgh'); h.innerHTML = '<i class="ic ic-sm i-ai" aria-hidden="true"></i>'; h.append(el('small', '', 'Mr. GEE suggests'));
       var x = el('button', '', ''); x.type = 'button'; x.setAttribute('aria-label', 'Close suggestions'); x.innerHTML = '<i class="ic ic-sm i-x" aria-hidden="true"></i>'; x.addEventListener('click', function () { sug.hidden = true; }); h.append(x); sug.append(h);
       (j.suggestions || []).forEach(function (t) { var b = el('button', '', t); b.type = 'button'; b.addEventListener('click', function () { body.value = t; sug.hidden = true; body.focus(); }); sug.append(b); });
-      sug.hidden = !(j.suggestions || []).length; if (sug.hidden) toast('AI had no suggestion.'); else sug.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      sug.hidden = !(j.suggestions || []).length; if (sug.hidden) toast('Mr. GEE has no suggestion.'); else sug.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }).catch(function (e) { say(''); toast(e.message, true); }).finally(function () { btn.disabled = false; });
   }); });
 
-  /* look up a locker ID, tracking number, phone or e-mail */
+  /* look up a locker ID, tracking number, phone or email */
   var look = main.querySelector('[data-ic-look]'), REF = /\b(?=[A-Z0-9-]*\d)(?=[A-Z0-9-]*[A-Z])[A-Z][A-Z0-9-]{3,19}\b|\+?\b\d{9,13}\b/gi;
   function parcel(p) { var a = el('a', 'na-parc'); a.href = p.href; var rm = el('span', 'mx-rm'); rm.append(el('b', 'mono', p.trk), el('small', '', p.kind + ' · ' + p.date + ' · ' + p.kg + ' ' + UNIT)); a.append(rm, el('span', 'sl-pill ' + (/deliver|ready/i.test(p.status) ? 'delivered' : 'transit'), p.status || '—')); return a; }
   function openInfo(q) {
@@ -213,14 +213,14 @@
       var lh = el('div', 'na-lh'); lh.innerHTML = '<i class="ic ic-sm i-search" aria-hidden="true"></i>'; lh.append(el('small', '', 'Look up · ' + q)); look.append(lh);
       info.customers.forEach(function (c) {
         var lc = el('div', 'na-lc'), av = el('span', 'mx-ava na-avl', initials(c.name)), rm = el('div', 'mx-rm'); rm.append(el('b', '', c.name), el('small', '', 'Locker ' + (c.locker || '—') + (c.since ? ' · customer since ' + c.since : ''))); lc.append(av, rm); look.append(lc);
-        var facts = el('div', 'na-facts'); [['Phone', c.phone || '—'], ['E-mail', c.email || '—'], ['Air shipments', c.air], ['Sea packages', c.sea]].concat(FIN ? [['Unpaid', money(c.owed)]] : []).forEach(function (kv) { var d = el('div'); d.append(el('small', '', kv[0]), el('b', '', String(kv[1]))); facts.append(d); }); look.append(facts);
+        var facts = el('div', 'na-facts'); [['Phone', c.phone || '—'], ['Email', c.email || '—'], ['Air shipments', c.air], ['Sea packages', c.sea]].concat(FIN ? [['Unpaid', money(c.owed)]] : []).forEach(function (kv) { var d = el('div'); d.append(el('small', '', kv[0]), el('b', '', String(kv[1]))); facts.append(d); }); look.append(facts);
         if (c.recent.length) { look.append(el('small', 'na-up', 'Latest parcels')); c.recent.forEach(function (p) { look.append(parcel(p)); }); }
         var two = el('div', 'mx-two'), pr = el('a', 'mx-btn sec', 'Open full profile'); pr.href = c.href; var ins = el('button', 'mx-btn sec', 'Insert into message'); ins.type = 'button';
         ins.addEventListener('click', function () { body.value = (body.value ? body.value + '\n' : '') + c.name + ' (locker ' + (c.locker || '—') + ', ' + (c.phone || 'no phone') + ') · ' + c.air + ' air, ' + c.sea + ' sea' + (FIN ? ' · unpaid ' + money(c.owed) : ''); look.hidden = true; body.focus(); });
         two.append(pr, ins); look.append(two);
       });
       if (!info.customers.length && info.parcels.length) { look.append(el('small', 'na-up', 'Parcels')); info.parcels.forEach(function (p) { look.append(parcel(p)); }); }
-      if (!info.customers.length && !info.parcels.length) look.append(el('small', 'na-up', 'Nothing found for ' + q + '. Try a locker ID, tracking number, phone or e-mail.'));
+      if (!info.customers.length && !info.parcels.length) look.append(el('small', 'na-up', 'Nothing found for ' + q + '. Try a locker ID, tracking number, phone or email.'));
       var x = el('button', 'mx-lnk', 'Close'); x.type = 'button'; x.addEventListener('click', function () { look.hidden = true; }); look.append(x);
       setTimeout(function () { look.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
     }).catch(function (e) { look.replaceChildren(el('small', 'na-up', e.message)); });

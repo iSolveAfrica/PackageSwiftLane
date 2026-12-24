@@ -13,22 +13,22 @@ function sl_reportCatalogue(): array
 {
     return [
         ['id' => 'ship', 'icon' => 'i-box', 'title' => 'Packages and shipments', 'items' => [
-            ['General shipments', 'Every air shipment registered', 'report_general.php', 'report_general_excel.php', 'report_general_print.php', 'view_general_shipments', false, [['By branch', 'report_agency.php'], ['By driver', 'report_driver_list.php'], ['By employee', 'report_employees.php'], ['By customer', 'report_customer.php']], 'cdb_add_order'],
-            ['Packages registered', 'Customer packages entered (sea / locker)', 'report_packages_registered.php', 'report_packages_registered_excel.php', 'report_packages_registered_print.php', 'view_general_package_records', false, [['By branch', 'report_packages_registered_agency.php'], ['By driver', 'report_packages_registered_driver.php'], ['By employee', 'report_packages_registered_employee.php']], 'cdb_customers_packages'],
+            ['General shipments', 'Every air shipment registered', 'report_general.php', 'report_general_excel.php', 'report_general_print.php', 'view_general_shipments', false, [['By branch', 'report_agency.php'], ['By rider', 'report_driver_list.php'], ['By employee', 'report_employees.php'], ['By customer', 'report_customer.php']], 'cdb_add_order'],
+            ['Packages registered', 'Customer packages entered (sea / locker)', 'report_packages_registered.php', 'report_packages_registered_excel.php', 'report_packages_registered_print.php', 'view_general_package_records', false, [['By branch', 'report_packages_registered_agency.php'], ['By rider', 'report_packages_registered_driver.php'], ['By employee', 'report_packages_registered_employee.php']], 'cdb_customers_packages'],
             ['Shipments by branch', 'Agency totals', 'report_agency.php', 'report_agency_excel.php', 'report_agency_print.php', 'view_shipment_by_agencies', false, [], null],
             ['Shipments by customer', 'Per customer', 'report_customer.php', 'report_customer_excel.php', 'report_customer_print.php', 'view_shipment_by_clients', false, [], null],
             ['Shipments by employee', 'Who registered what', 'report_employees.php', 'report_employees_excel.php', 'report_employees_print.php', 'view_shipment_by_employees', false, [], null],
-            ['Shipments by driver', 'Deliveries per rider', 'report_driver_list.php', 'report_driver_excel.php', 'report_driver_print.php', 'view_shipment_by_drivers', false, [], null],
+            ['Shipments by rider', 'Deliveries per rider', 'report_driver_list.php', 'report_driver_excel.php', 'report_driver_print.php', 'view_shipment_by_drivers', false, [], null],
             ['Top users · air', 'Biggest air customers', 'report_top_users_air.php', null, null, 'view_top_users_air', false, [], null],
             ['Top users · sea', 'Biggest sea customers', 'report_top_users_sea.php', null, null, 'view_top_users_sea', false, [], null],
         ]],
         ['id' => 'cons', 'icon' => 'i-layers', 'title' => 'Consolidation', 'items' => [
-            ['Consolidated shipments', 'Air consolidations', 'report_consolidate_general_list.php', 'report_consolidate_general_excel.php', 'report_consolidate_general_print.php', 'view_general_consolidated_shipments', false, [['By branch', 'report_consolidate_agency_list.php'], ['By customer', 'report_consolidate_customers_list.php'], ['By driver', 'report_consolidate_driver_list.php'], ['By employee', 'report_consolidate_employees_list.php']], 'cdb_consolidate'],
-            ['Consolidated packages', 'Sea consolidations', 'report_consolidate_packages_general_list.php', 'report_consolidate_packages_general_excel.php', 'report_consolidate_packages_general_print.php', 'view_general_consolidated_shipments', false, [['By branch', 'report_consolidate_packages_agency_list.php'], ['By customer', 'report_consolidate_packages_customers_list.php'], ['By driver', 'report_consolidate_packages_driver_list.php'], ['By employee', 'report_consolidate_packages_employees_list.php']], 'cdb_consolidate_packages'],
+            ['Consolidated shipments', 'Air consolidations', 'report_consolidate_general_list.php', 'report_consolidate_general_excel.php', 'report_consolidate_general_print.php', 'view_general_consolidated_shipments', false, [['By branch', 'report_consolidate_agency_list.php'], ['By customer', 'report_consolidate_customers_list.php'], ['By rider', 'report_consolidate_driver_list.php'], ['By employee', 'report_consolidate_employees_list.php']], 'cdb_consolidate'],
+            ['Consolidated packages', 'Sea consolidations', 'report_consolidate_packages_general_list.php', 'report_consolidate_packages_general_excel.php', 'report_consolidate_packages_general_print.php', 'view_general_consolidated_shipments', false, [['By branch', 'report_consolidate_packages_agency_list.php'], ['By customer', 'report_consolidate_packages_customers_list.php'], ['By rider', 'report_consolidate_packages_driver_list.php'], ['By employee', 'report_consolidate_packages_employees_list.php']], 'cdb_consolidate_packages'],
         ]],
         ['id' => 'pick', 'icon' => 'i-truck', 'title' => 'Pickups and riders', 'items' => [
-            ['Pickups', 'Every pickup request', 'report_pickup_general_list.php', 'report_pickup_general_excel.php', 'report_pickup_general_print.php', 'view_general_pickups', false, [['By branch', 'report_pickup_agency_list.php'], ['By customer', 'report_pickup_customers_list.php'], ['By driver', 'report_pickup_driver_list.php'], ['By employee', 'report_pickup_employees_list.php']], 'pickup'],
-            ['Pickup aging', 'Unclaimed parcels by age', 'pickup_aging.php', null, null, 'view_pickup_aging', false, [], null],
+            ['Pickups', 'Every pickup request', 'report_pickup_general_list.php', 'report_pickup_general_excel.php', 'report_pickup_general_print.php', 'view_general_pickups', false, [['By branch', 'report_pickup_agency_list.php'], ['By customer', 'report_pickup_customers_list.php'], ['By rider', 'report_pickup_driver_list.php'], ['By employee', 'report_pickup_employees_list.php']], 'pickup'],
+            ['Waiting parcels', 'Unclaimed parcels by age', 'pickup_aging.php', null, null, 'view_pickup_aging', false, [], null],
         ]],
         ['id' => 'fin', 'icon' => 'i-dollar', 'title' => 'Money', 'items' => [
             ['Payments received', 'Cash and gateway payments', 'report_payments_received_list.php', 'report_payments_received_excel.php', 'report_payments_received_print.php', 'view_received_payments', true, [], 'pay'],
@@ -43,7 +43,7 @@ function sl_reportCatalogue(): array
             ['Customers', 'Accounts and activity', 'customers_list.php', 'customers_list.php?export=csv', null, 'view_client_list', false, [], null],
             ['Staff productivity', 'Actions per person', 'staff_productivity.php', null, null, 'view_staff_productivity', false, [], null],
             ['Activity log', 'Audit trail', 'activity_logs.php', null, null, 'view_activity_logs', false, [], null],
-            ['Message logs', 'Every SMS, WhatsApp and e-mail', 'message_logs.php', null, null, 'view_message_logs', false, [], null],
+            ['Message logs', 'Every SMS, WhatsApp and email', 'message_logs.php', null, null, 'view_message_logs', false, [], null],
             ['System logs', 'Errors and security', 'system_logs.php', null, null, 'view_system_logs', false, [], null],
         ]],
     ];
@@ -98,7 +98,12 @@ function sl_reportsData($user, $core): array
     $sea = sl_monthlyCounts('cdb_customers_packages', 'order_date', $year, $mine);
     $mx = max(1, max($ship), max($pick), max($sea));
     $d['monthly'] = ['values' => [['name' => 'Shipments', 'values' => $ship], ['name' => 'Pickups', 'values' => $pick], ['name' => 'Sea packages', 'values' => $sea]], 'year' => $year, 'mx' => $mx, 'ship' => sl_svgLinePath($ship, 634, 160, 10, $mx, 44), 'shipA' => sl_svgAreaPath($ship, 634, 160, 10, $mx, 44), 'pick' => sl_svgLinePath($pick, 634, 160, 10, $mx, 44), 'sea' => sl_svgLinePath($sea, 634, 160, 10, $mx, 44)];
-    $rows = sl_rows("SELECT COALESCE(s.mod_style,'Other') AS l, COALESCE(s.color,'#94a3b8') AS c, COUNT(*) AS n FROM cdb_add_order a LEFT JOIN cdb_styles s ON s.id = a.status_courier WHERE a.is_deleted = 0 AND a.order_date BETWEEN :f AND :t $agency GROUP BY a.status_courier ORDER BY n DESC LIMIT 6", $b);
+    $rows = sl_rows("SELECT COALESCE(s.mod_style,'Other') AS l, a.status_courier AS sid, COUNT(*) AS n FROM cdb_add_order a LEFT JOIN cdb_styles s ON s.id = a.status_courier WHERE a.is_deleted = 0 AND a.order_date BETWEEN :f AND :t $agency GROUP BY a.status_courier ORDER BY n DESC LIMIT 6", $b);
+    // Status colours: grey waits, blue moves, green is ready or done, gold waits for the customer, red is a problem.
+    // Two statuses of one kind get two shades of its colour.
+    $shades = ['gr' => ['#A9A69E', '#7C7A74', '#C9C6BE'], 'sky' => ['#2F7DD1', '#7FB2E8', '#1D5A9C'], 'ok' => ['#1F9D6B', '#6CC7A1', '#0F6E4A'], '' => ['#D98E00', '#F2BE5C', '#A66C00'], 'bad' => ['#D92D34', '#EF8A8E', '#A11D23']];
+    $used = [];
+    foreach ($rows as $r) { $k = sl_customerTone((int) $r->sid); $r->c = $shades[$k][($used[$k] = ($used[$k] ?? -1) + 1) % 3]; }
     $tot = array_sum(array_map(fn($r) => (int) $r->n, $rows)) ?: 1;
     $d['mix'] = ['conic' => sl_conic(array_map(fn($r) => [$r->c, (int) $r->n], $rows ?: [])), 'rows' => array_map(fn($r) => ['l' => ucwords(str_replace('_', ' ', $r->l)), 'c' => $r->c, 'pct' => sl_pct($r->n, $tot), 'n' => (int) $r->n], $rows), 'total' => array_sum(array_map(fn($r) => (int) $r->n, $rows))];
     // catalogue, permission filtered, with a count per report where cheap

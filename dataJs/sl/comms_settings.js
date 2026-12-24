@@ -145,24 +145,25 @@
     if (b.getAttribute('aria-busy') === 'true') return;
     var act = b.getAttribute('data-cs-do'), scope = scopeOf(b);
     var msg = b.getAttribute('data-cs-confirm');
-    if (msg && !window.confirm(msg)) return;
-    var data = { action: act };
-    if (act === 'mnotify_balance') { var k = scope.querySelector('[name="mnotify_api_key"]'); if (k && k.value) data.mnotify_api_key = k.value; }
-    // The SMTP check tests what is on screen (a blank password means the saved one, for the saved host only).
-    if (act === 'check_smtp') ['mailer', 'smtp_host', 'smtp_user', 'smtp_port', 'smtp_secure', 'smtp_password'].forEach(function (n) {
-      var f = scope.querySelector('[name="' + n + '"]'); if (f) data[n] = f.value;
+    (msg ? SL.ask(msg, b.textContent.trim()) : Promise.resolve(true)).then(function (yes) { if (!yes) return;
+      var data = { action: act };
+      if (act === 'mnotify_balance') { var k = scope.querySelector('[name="mnotify_api_key"]'); if (k && k.value) data.mnotify_api_key = k.value; }
+      // The SMTP check tests what is on screen (a blank password means the saved one, for the saved host only).
+      if (act === 'check_smtp') ['mailer', 'smtp_host', 'smtp_user', 'smtp_port', 'smtp_secure', 'smtp_password'].forEach(function (n) {
+        var f = scope.querySelector('[name="' + n + '"]'); if (f) data[n] = f.value;
+      });
+      b.setAttribute('aria-busy', 'true'); b.classList.add('loading');
+      out(scope, act, 'Working…', false);
+      SL.post(ajax, data).then(function (j) {
+        var ok = j.success === true;
+        out(scope, act, j.message || (ok ? 'Done' : 'Failed'), !ok);
+        if (act === 'rotate_key' && ok && j.webhook) {
+          var h = document.querySelector('[data-cs-hook]'); if (h) h.value = j.webhook;
+          SL.toast(j.message);
+        }
+      }).catch(function (err) { out(scope, act, err.message || SL.netError, true); })
+        .finally(function () { b.removeAttribute('aria-busy'); b.classList.remove('loading'); });
     });
-    b.setAttribute('aria-busy', 'true'); b.classList.add('loading');
-    out(scope, act, 'Working…', false);
-    SL.post(ajax, data).then(function (j) {
-      var ok = j.success === true;
-      out(scope, act, j.message || (ok ? 'Done' : 'Failed'), !ok);
-      if (act === 'rotate_key' && ok && j.webhook) {
-        var h = document.querySelector('[data-cs-hook]'); if (h) h.value = j.webhook;
-        SL.toast(j.message);
-      }
-    }).catch(function (err) { out(scope, act, err.message || 'Network error', true); })
-      .finally(function () { b.removeAttribute('aria-busy'); b.classList.remove('loading'); });
   });
 
   /* ---- copy the webhook address ---- */
@@ -200,15 +201,16 @@
       var q = want === 'comms'
         ? 'Hand status messages to the Automation Center? From now on it sends them with the texts of Status messages, and the old screens stop sending them.'
         : 'Give status messages back to the old screens? They send them again with their own templates.';
-      if (!window.confirm(q)) return;
-      ownerBox.setAttribute('aria-busy', 'true');
-      SL.post(ajax, { action: 'set_owner', owner: want }).then(function (j) {
-        var ok = j.success === true;
-        SL.toast(j.message || (ok ? 'Saved' : 'Not saved'), !ok);
-        setOwner(ok ? want : (j.owner || cur));
-        if (j.status) paintStatus(j.status);
-      }).catch(function (err) { SL.toast(err.message || 'Network error', true); setOwner(cur); })
-        .finally(function () { ownerBox.removeAttribute('aria-busy'); });
+      SL.ask(q, want === 'comms' ? 'Hand over' : 'Give back').then(function (yes) { if (!yes) return;
+        ownerBox.setAttribute('aria-busy', 'true');
+        SL.post(ajax, { action: 'set_owner', owner: want }).then(function (j) {
+          var ok = j.success === true;
+          SL.toast(j.message || (ok ? 'Saved' : 'Not saved'), !ok);
+          setOwner(ok ? want : (j.owner || cur));
+          if (j.status) paintStatus(j.status);
+        }).catch(function (err) { SL.toast(err.message || SL.netError, true); setOwner(cur); })
+          .finally(function () { ownerBox.removeAttribute('aria-busy'); });
+      });
     });
   }
 
@@ -231,7 +233,7 @@
           var inp = test.elements.namedItem(k); if (!inp) return;
           inp.classList.add('is-invalid'); inp.setAttribute('aria-invalid', 'true'); inp.focus();
         });
-      }).catch(function (err) { out(test, 'test', err.message || 'Network error', true); })
+      }).catch(function (err) { out(test, 'test', err.message || SL.netError, true); })
         .finally(function () { test.removeAttribute('aria-busy'); if (btn) { btn.classList.remove('loading'); btn.disabled = false; } });
     });
   }

@@ -12,7 +12,7 @@ $admin = !empty($d['isAdmin']);
 $s = $d['settings'] ?? [];
 $nc = array_filter(explode(',', (string) ($s['notify_channels'] ?? 'email')));
 $health = $d['health'] ?? [];
-$hint = ['email' => 'E-mail · outgoing updates', 'whatsapp' => 'WhatsApp · outgoing updates', 'sms' => 'SMS · outgoing updates'];
+$hint = ['email' => 'Email · outgoing updates', 'whatsapp' => 'WhatsApp · outgoing updates', 'sms' => 'SMS · outgoing updates'];
 $detail = [];
 foreach ($health as $hr) $detail[$hr['label']] = $hr['detail'];
 ?>

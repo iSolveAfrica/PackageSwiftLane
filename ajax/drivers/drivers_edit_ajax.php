@@ -52,7 +52,7 @@ if ($cur && $cur['rowCount'] == 1) {
     $currentRow = $cur['data'];
 }
 if (!$currentRow) {
-    $errors[] = 'Driver not found.';
+    $errors[] = 'Rider not found.';
 } else {
     foreach (['fname', 'lname', 'email', 'phone', 'enrollment', 'vehiclecode', 'gender'] as $k) {
         $v = isset($_POST[$k]) ? trim((string) $_POST[$k]) : '';
@@ -135,6 +135,9 @@ if (CDP_APP_MODE_DEMO === true) {
         $insert = cdp_updateDrivers($data);
 
         if ($insert) {
+            if ($_POST['password'] != "") {
+                sc_credentialsChanged((int) $_POST['id'], (int) $_POST['id'] !== (int) ($_SESSION['userid'] ?? 0));
+            }
             $response['status'] = 'success';
             $response['message'] = $lang['message_ajax_success_updated'];
         } else {

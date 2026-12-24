@@ -7,6 +7,7 @@
  *   php scripts/seed_smart_routing_delivery.php <route_id> [--fail]
  * Refuses unless the database name is "swiftlane" or contains "test". Prints JSON.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/../loader.php';
 if (class_exists('Core')) { try { new Core(); } catch (Throwable $e) { /* keep the CLI default */ } }
 require_once CDP_ROOT . '/helpers/sl_view.php';

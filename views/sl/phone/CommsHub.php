@@ -20,8 +20,6 @@ $sentBars = na_daily('cdb_message_log', "SELECT DATE(created_at) d, COUNT(*) n F
 $rateBars = na_daily('cdb_message_log', "SELECT DATE(created_at) d, 100 * SUM(status = 'sent') / COUNT(*) n FROM cdb_message_log WHERE created_at >= :f AND status IN ('sent','failed') GROUP BY d");
 $inBars = na_daily('cdb_comm_messages', "SELECT DATE(created_at) d, COUNT(*) n FROM cdb_comm_messages WHERE created_at >= :f AND direction = 'in' GROUP BY d");
 require_once CDP_ROOT . '/helpers/sl_phone_tools.php';
-$total = 0;
-foreach ($d['channels'] ?? [] as $c) $total += (int) $c['sent'];
 // The places of this area, as tiles; the pages without a tile are listed under it.
 $acts = [];
 if ($canSend) { $acts[] = ['message', 'Inbox', sl_route('CommsInbox')]; $acts[] = ['mail', 'Compose', sl_route('ComposeMessage')]; }
@@ -42,8 +40,8 @@ $short = $days === 1 ? 'today' : $days . ' days';
     ['icon' => 'calendar', 'label' => 'Change the period', 'sub' => 'Now: ' . strtolower($period[$days] ?? ''), 'attrs' => 'data-sheet="period"'],
 ])) ?>
 <main class="mx-body">
-<?php if (empty($d['ready'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The message tables could not be created. The database user needs the CREATE privilege once.</span></div><?php endif; ?>
-<a class="mx-card mx-row" href="<?= h(sl_route('CommsCenter')) ?>"><span class="mx-li"><i class="ic i-send" aria-hidden="true"></i></span><span class="mx-rm"><b>Communication center</b><small>Staff announcements and team channels</small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a>
+<?php if (empty($d['ready'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h(sl_notSetUp()) ?></span></div><?php endif; ?>
+<a class="mx-card mx-row" href="<?= h(sl_route('CommsCenter')) ?>"><span class="mx-li"><i class="ic i-send" aria-hidden="true"></i></span><span class="mx-rm"><b>Communication center</b></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a>
 <section class="mx-k c2" aria-label="Messages in the period">
 <?= na_kpi('send', 'Sent ' . $short, sl_num((int) $st['sent']), $sentBars, '', $ol(['status' => 'sent'])) ?>
 <?= na_kpi('check', 'Delivered', $rate === null ? 'No sends' : $rate . '%', $rateBars, (int) $st['failed'] ? sl_num((int) $st['failed']) . ' failed' : '', $ol(['status' => 'failed'])) ?>
@@ -51,11 +49,7 @@ $short = $days === 1 ? 'today' : $days . ' days';
 <?= na_kpi('dollar', 'Cost ' . $short, $money($st['cost'] ?? 0), [], (int) $st['waiting'] ? sl_num((int) $st['waiting']) . ' waiting to go' : '', $can('view_message_logs') && sl_phoneMayOpen(sl_route('MessageCosts')) ? sl_route('MessageCosts') : '', true) ?>
 </section>
 <div class="mx-sec"><h2>By channel</h2><button type="button" class="mx-lnk" data-sheet="period" aria-haspopup="dialog"><?= h($period[$days] ?? '') ?></button></div>
-<section class="mx-card mx-mts">
-<?php foreach ($d['channels'] ?? [] as $i => $c): $s = $d['status'][$c['ch']] ?? null; ?>
-<a class="mx-mt" href="<?= h($c['href']) ?>"><div><span><?= h($c['label'] === 'E-mail' ? 'Email' : $c['label']) ?><?= $s && !$s['ok'] ? ' · ' . h(strtolower($s['state'])) : '' ?></span><b><?= sl_num($c['sent']) ?></b></div><span class="mx-trk"><i class="<?= $i === 0 ? 'ok' : '' ?>" style="width:<?= $total ? (int) round(100 * $c['sent'] / $total) : 0 ?>%"></i></span></a>
-<?php endforeach; ?>
-</section>
+<section class="mx-card mx-sqc"><?= sl_phoneChartCss() . sl_phoneSquareRows(array_map(function ($c) use ($d) { $s = $d['status'][$c['ch']] ?? null; return [($c['label']) . ($s && !$s['ok'] ? ' · ' . strtolower($s['state']) : ''), (int) $c['sent'], $c['href']]; }, $d['channels'] ?? [])) ?></section>
 <?php if ($acts): ?><section class="mx-act c4" aria-label="Go to">
 <?php foreach ($acts as [$ic, $l, $href]): ?><a href="<?= h($href) ?>"><span><i class="ic i-<?= h($ic) ?>" aria-hidden="true"></i></span><small><?= h($l) ?></small></a><?php endforeach; ?>
 </section><?php endif; ?>
@@ -63,7 +57,7 @@ $short = $days === 1 ? 'today' : $days . ' days';
 <div class="mx-sec"><h2>Needs attention</h2></div>
 <section class="mx-card mx-list">
 <?php foreach ($d['alerts'] as $a): $a['href'] = sl_phoneMayOpen($a['href']) ? $a['href'] : ''; $tag = $a['href'] !== '' ? 'a' : 'div'; ?>
-<<?= $tag ?> class="mx-row <?= $a['lvl'] === 'bad' ? 'bad' : '' ?>"<?= $a['href'] !== '' ? ' href="' . h($a['href']) . '"' : '' ?>><span class="mx-li"><i class="ic <?= h($a['icon']) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($a['t']) ?></b><small class="na-full"><?= h($a['d']) ?></small></span><?php if ($a['href'] !== ''): ?><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i><?php endif; ?></<?= $tag ?>>
+<<?= $tag ?> class="mx-row <?= $a['lvl'] === 'bad' ? 'bad' : '' ?>"<?= $a['href'] !== '' ? ' href="' . h($a['href']) . '"' : '' ?>><span class="mx-li"><i class="ic <?= h($a['icon']) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($a['t']) ?></b></span><?php if ($a['href'] !== ''): ?><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i><?php endif; ?></<?= $tag ?>>
 <?php endforeach; ?>
 </section>
 <?php endif; ?>
@@ -79,7 +73,7 @@ $short = $days === 1 ? 'today' : $days . ' days';
 <div class="mx-sec"><h2>More</h2></div>
 <section class="mx-card mx-list">
 <?php foreach ($rest as $l): ?>
-<a class="mx-row" href="<?= h($l['href']) ?>"><span class="mx-li"><i class="ic <?= h($l['icon']) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($l['label']) ?></b><small><?= h($l['what']) ?></small></span><?php if (($l['c1'] ?? '') !== ''): ?><span class="mx-cnt"><?= h($l['c1']) ?></span><?php endif; ?><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a>
+<a class="mx-row" href="<?= h($l['href']) ?>"><span class="mx-li"><i class="ic <?= h($l['icon']) ?>" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($l['label']) ?></b></span><?php if (($l['c1'] ?? '') !== ''): ?><span class="mx-cnt"><?= h($l['c1']) ?></span><?php endif; ?><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a>
 <?php endforeach; ?>
 </section>
 <?php endif; ?>

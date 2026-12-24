@@ -65,7 +65,7 @@
   /* ---------- confirm dialog ---------- */
   function ask(title, msg, okLabel) {
     var dlg = document.getElementById('sr-ask');
-    if (!dlg) return Promise.resolve(window.confirm(title + '\n\n' + msg));
+    if (!dlg) return SL.ask(/\?\s*$/.test(title) ? title + ' ' + msg : title + '? ' + msg, okLabel || 'Continue');
     return new Promise(function (resolve) {
       $('[data-sr-ask-title]', dlg).textContent = title;
       $('[data-sr-ask-msg]', dlg).textContent = msg || '';
@@ -443,7 +443,7 @@
       '<div class="row between g8 wrap"><span class="mut sm" data-sr-note-meta>' + (j.note.at ? 'Saved ' + esc(j.note.at) + (j.note.by ? ' by ' + esc(j.note.by) : '') : 'Only staff see this note.') + '</span><button class="sl-btn ghost sr-pillbtn sm" type="submit">Save note</button></div></form>';
     h += '<details class="sr-acc"><summary>Recipient information<span class="sr-round"><i class="ic ic-sm i-down" aria-hidden="true"></i></span></summary><dl>' +
       dlRow('Deliver to', esc(rec.name)) + dlRow('Phone', rec.phone ? '<a href="tel:' + esc(rec.phone.replace(/[^\d+]/g, '')) + '">' + esc(rec.phone) + '</a>' : '') + dlRow('Received by', esc(rec.received_by)) +
-      dlRow('Customer account', esc(rec.customer)) + dlRow('E-mail', esc(rec.email)) + dlRow('Address', esc(s.address)) + dlRow('Instructions', esc(s.instructions)) + '</dl></details>';
+      dlRow('Customer account', esc(rec.customer)) + dlRow('Email', esc(rec.email)) + dlRow('Address', esc(s.address)) + dlRow('Instructions', esc(s.instructions)) + '</dl></details>';
     var parcels = (o.parcels || []).map(function (p) { return '<li>' + esc(p.tracking || 'Parcel') + (p.contents ? ' · ' + esc(p.contents) : '') + ' · ' + esc(wt(p.kg)) + (p.handling.length ? ' · ' + esc(p.handling.join(', ').replace(/_/g, ' ')) : '') + '</li>'; }).join('');
     var events = (o.events || []).map(function (ev) { return '<li>' + esc(ev.at) + ' · ' + esc(ev.state) + (ev.note ? ': ' + esc(ev.note) : '') + (ev.by ? ' (' + esc(ev.by) + ')' : '') + '</li>'; }).join('');
     h += '<details class="sr-acc"><summary>Order information<span class="sr-round"><i class="ic ic-sm i-down" aria-hidden="true"></i></span></summary><dl>' +

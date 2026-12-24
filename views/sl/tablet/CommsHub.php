@@ -15,7 +15,7 @@ $rate = $done ? round(100 * $st['sent'] / $done, 1) : null;
 $log = ca_open(sl_route('CommsOutbox')) !== '';
 $u = fn(array $q) => $log ? $ol($q) : '';
 $tiles = [['send', 'Sent', sl_num((int) ($st['sent'] ?? 0)), 'href' => $u(['status' => 'sent'])]];
-foreach ($d['channels'] ?? [] as $c) $tiles[] = [['whatsapp' => 'whatsapp', 'sms' => 'sms', 'email' => 'mail'][$c['ch']] ?? 'send', $c['label'] === 'E-mail' ? 'Email' : $c['label'], sl_num((int) $c['sent']), 'href' => $log ? $c['href'] : ''];
+foreach ($d['channels'] ?? [] as $c) $tiles[] = [['whatsapp' => 'whatsapp', 'sms' => 'sms', 'email' => 'mail'][$c['ch']] ?? 'send', $c['label'] === 'Email' ? 'Email' : $c['label'], sl_num((int) $c['sent']), 'href' => $log ? $c['href'] : ''];
 $tiles[] = ['check', 'Delivered', $rate === null ? 'No sends' : $rate . '%', 'href' => $u(['status' => 'sent'])];
 if ($costs && cdp_financeEnabled()) $tiles[] = ['dollar', 'Cost', trim(($d['currency'] ?? '') . ' ' . number_format((float) ($st['cost'] ?? 0), 2)), 'href' => $costs];
 $staff = cdp_opsRank($user) >= 2 && !empty($d['ready']);

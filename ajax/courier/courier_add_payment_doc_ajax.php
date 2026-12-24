@@ -42,7 +42,7 @@ $userData = $user->cdp_getUserData();
 $order_id = (int) ($_GET['order_id'] ?? 0);
 $paidRecord = null;
 if ($order_id > 0) {
-    $db->cdp_query("SELECT order_id, sender_id, driver_id, agency FROM cdb_add_order WHERE order_id = :id LIMIT 1");
+    $db->cdp_query("SELECT order_id, sender_id, driver_id, agency, status_invoice FROM cdb_add_order WHERE order_id = :id LIMIT 1");
     $db->bind(':id', $order_id);
     $db->cdp_execute();
     $paidRecord = $db->cdp_registro();
@@ -60,6 +60,8 @@ if ($canPay && cdp_roleRankById((int) $userData->userlevel) < 2) {
 }
 if (!$canPay) {
     $errors['order_id'] = $lang['message_ajax_error2'];
+} elseif (in_array((int) $paidRecord->status_invoice, [1, 19], true)) {
+    $errors['order_id'] = 'This invoice is already paid, so no new proof is needed. Reload the page to see its payment.';
 }
 
 

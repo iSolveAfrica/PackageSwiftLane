@@ -12,11 +12,11 @@ $icons = ['overview' => 'i-grid', 'activity' => 'i-clock', 'staff' => 'i-users',
   <div class="sl-head lc-head">
     <div>
       <h1 class="sl-title">Log Center</h1>
-      <p class="sl-lede">Query, chart and question every log — activity, staff productivity, messages and the system — with anomaly detection and AI</p>
+      <p class="sl-lede">Query, chart and question every log — activity, staff productivity, messages and the system</p>
     </div>
     <div class="row g8 wrap lc-head-tools">
       <div class="sl-seg boxed" role="group" aria-label="Time range" data-lc-ranges>
-        <?php foreach (['1h', '24h', '7d', '30d', '90d', 'custom'] as $r): ?><button type="button" data-range="<?= h($r) ?>" class="<?= $r === $c['range'] ? 'on' : '' ?>"><?= $r === 'custom' ? 'Custom' : h($r) ?></button><?php endforeach; ?>
+        <?php foreach (['1h' => '1 hour', '24h' => '24 hours', '7d' => '7 days', '30d' => '30 days', '90d' => '90 days', 'custom' => 'Custom'] as $r => $rl): ?><button type="button" data-range="<?= h($r) ?>" class="<?= $r === $c['range'] ? 'on' : '' ?>"><?= h($rl) ?></button><?php endforeach; ?>
       </div>
       <span class="lc-custom row g6" data-lc-custom <?= $c['range'] === 'custom' ? '' : 'hidden' ?>>
         <input class="sl-in mono" type="date" aria-label="From" data-lc-from value="<?= h(substr($c['from'], 0, 10)) ?>">
@@ -35,7 +35,7 @@ $icons = ['overview' => 'i-grid', 'activity' => 'i-clock', 'staff' => 'i-users',
       </button>
     <?php endforeach; ?>
     <span class="grow"></span>
-    <?php if ($c['ai']): ?><span class="lc-ai-pill"><i class="ic ic-sm i-spark" aria-hidden="true"></i><?= h($c['king']) ?> AI on</span><?php else: ?><span class="lc-ai-pill off" title="Connect an AI provider under Tools › Mr. GEE to ask questions in plain English">AI off</span><?php endif; ?>
+    <?php if ($c['ai']): ?><span class="lc-ai-pill"><i class="ic ic-sm i-ai" aria-hidden="true"></i><?= h($c['king']) ?> on</span><?php else: ?><span class="lc-ai-pill off" title="Set him up under Tools › Mr. GEE to ask questions in plain English">Mr. GEE off</span><?php endif; ?>
   </nav>
 
   <div class="lc-body" data-lc-body aria-live="polite">

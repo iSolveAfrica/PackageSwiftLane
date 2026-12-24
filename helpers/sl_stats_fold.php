@@ -11,7 +11,7 @@
  * Mark the tiles container inside with data-sf-tiles so a headline figure opens the bar at its matching tile
  * (data-sf-tiles="click" presses the tile instead, for tiles that open their own detail, as on Customers).
  *
- * @param array $peek up to 4 items: ['label' => string, 'value' => string]
+ * @param array $peek up to 4 items: ['label' => string, 'value' => string]; with 'href' the figure is a link that filters the list, 'on' => true when it does so now
  */
 function sl_statsFoldOpen(string $id, string $sub, array $peek = [], string $title = 'Statistics', string $icon = 'i-chart'): void
 {
@@ -24,6 +24,10 @@ function sl_statsFoldOpen(string $id, string $sub, array $peek = [], string $tit
         . '<span class="sl-sf-tt"><b id="sf-' . h($id) . '-t">' . h($title) . '</b><small>' . h($sub) . '</small></span></div>'
         . '<div class="sl-sf-peek">';
     foreach (array_slice($peek, 0, 4) as $i => $p) {
+        if (($p['href'] ?? '') !== '') {
+            echo '<a class="sl-sf-pk" href="' . h($p['href']) . '"' . (!empty($p['on']) ? ' aria-current="true"' : '') . '><small>' . h($p['label']) . '</small><b>' . h($p['value']) . '</b></a>';
+            continue;
+        }
         echo '<button type="button" class="sl-sf-pk" data-sf-peek="' . (int) $i . '" title="' . h($p['label'] . ': ' . $p['value']) . '"><small>' . h($p['label']) . '</small><b>' . h($p['value']) . '</b></button>';
     }
     echo '</div>'

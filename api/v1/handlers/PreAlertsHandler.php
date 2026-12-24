@@ -9,11 +9,30 @@
  */
 class PreAlertsHandler
 {
+    /**
+     * Row scope of the calling account. A pre-alert has no agency of its own: it
+     * belongs to an agency through its customer (u), or because that customer has
+     * parcels there (as on the web list).
+     */
+    private static function scope(): string
+    {
+        $via = [ApiAuth::scopeSql('p.customer_id', null, 'u.agency_id')];
+        foreach (['cdb_add_order', 'cdb_customers_packages'] as $t) {
+            $via[] = " AND EXISTS (SELECT 1 FROM {$t} o WHERE o.sender_id = p.customer_id" . ApiAuth::scopeSql('o.sender_id', null, 'o.agency') . ')';
+        }
+        return ' AND ((1=1' . implode(') OR (1=1', $via) . '))';
+    }
+
+    private static function requireInScope(int $id): void
+    {
+        ApiAuth::requireRow('SELECT 1 FROM cdb_pre_alert p LEFT JOIN cdb_users u ON p.customer_id = u.id WHERE p.pre_alert_id = :id' . self::scope(), $id);
+    }
+
     // ── GET /api/v1/pre-alerts ────────────────────────────────────────────────
 
     public function index(): void
     {
-        $authUser = ApiAuth::requirePermission('prealert_list');
+        ApiAuth::requirePermission('prealert_list');
 
         $db      = new Conexion();
         $page    = max(1, (int)($_GET['page']     ?? 1));
@@ -25,11 +44,8 @@ class PreAlertsHandler
         $params = [];
         $where  = 'WHERE 1=1';
 
-        $ulevel = (int)$authUser->userlevel;
-        if ($ulevel === 1) {
-            // Customers only see their own pre-alerts (integer ID – safe to inline)
-            $where .= ' AND p.customer_id = ' . (int)$authUser->id;
-        }
+        // Only the pre-alerts this account may see.
+        $where .= self::scope();
 
         // String search – parameterized
         if ($search !== '') {
@@ -37,7 +53,7 @@ class PreAlertsHandler
             $params[':search'] = '%' . $search . '%';
         }
 
-        $db->cdp_query("SELECT COUNT(*) AS total FROM cdb_pre_alert p {$where}");
+        $db->cdp_query("SELECT COUNT(*) AS total FROM cdb_pre_alert p LEFT JOIN cdb_users u ON p.customer_id = u.id {$where}");
         foreach ($params as $key => $val) { $db->bind($key, $val); }
         $db->cdp_execute();
         $total = (int)($db->cdp_registro()->total ?? 0);
@@ -165,7 +181,7 @@ class PreAlertsHandler
 
     public function show(int $id): void
     {
-        $authUser = ApiAuth::requirePermission('prealert_list');
+        ApiAuth::requirePermission('prealert_list');
 
         $db = new Conexion();
         $db->cdp_query("
@@ -183,9 +199,7 @@ class PreAlertsHandler
         if (!$row) {
             ApiResponse::notFound("Pre-alert #{$id} not found.");
         }
-        if ((int)$authUser->userlevel === 1 && (int)$row->customer_id !== (int)$authUser->id) {
-            ApiResponse::forbidden();
-        }
+        self::requireInScope($id);
 
         ApiResponse::success(self::formatRow($row));
     }
@@ -194,7 +208,7 @@ class PreAlertsHandler
 
     public function delete(int $id): void
     {
-        $authUser = ApiAuth::requirePermission('prealert_list');
+        ApiAuth::requirePermission('prealert_list');
 
         $db = new Conexion();
         $db->cdp_query('SELECT pre_alert_id, customer_id FROM cdb_pre_alert WHERE pre_alert_id = :id LIMIT 1');
@@ -205,9 +219,9 @@ class PreAlertsHandler
         if (!$row) {
             ApiResponse::notFound("Pre-alert #{$id} not found.");
         }
-        if ((int)$authUser->userlevel === 1 && (int)$row->customer_id !== (int)$authUser->id) {
-            ApiResponse::forbidden();
-        }
+        // Narrower than reading: only the customer's own office may remove it (as in ajax/sl/prealert_ajax.php).
+        ApiAuth::requireRow('SELECT 1 FROM cdb_pre_alert p LEFT JOIN cdb_users u ON p.customer_id = u.id WHERE p.pre_alert_id = :id'
+            . ApiAuth::scopeSql('p.customer_id', null, 'u.agency_id'), $id);
 
         $db->cdp_query('DELETE FROM cdb_pre_alert WHERE pre_alert_id = :id');
         $db->bind(':id', $id);

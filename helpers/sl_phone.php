@@ -221,7 +221,7 @@ function sl_phoneMeButton(): string
         $rows = [['icon' => 'user', 'label' => $staff ? 'My profile' : 'My account', 'sub' => $staff ? 'Shift, tasks and what I did' : '', 'href' => sl_phoneMyUrl()]];
         if ($staff) $rows[] = ['icon' => 'cog', 'label' => 'Settings', 'sub' => 'Appearance, security, devices and more', 'href' => sl_route('Workspace') . '?tab=settings'];
         else foreach ([['lock', 'Account security', sl_route('AccountSecurity')], ['eye', 'Reading and comfort', 'comfort.php']] as [$i, $l, $u]) $rows[] = ['icon' => $i, 'label' => $l, 'href' => $u];
-        $rows[] = ['icon' => 'bell', 'label' => 'Alerts', 'href' => sl_userIs('client') ? sl_route('MyNotifications') : sl_route('Notifications')];
+        $rows[] = ['icon' => 'bell', 'label' => 'Notifications', 'href' => sl_userIs('client') ? sl_route('MyNotifications') : sl_route('Notifications')];
         $rows[] = ['icon' => 'home', 'label' => sl_phoneTabSetFor() === 'admin' ? 'Overview' : 'Home', 'href' => sl_userIs('driver') ? sl_route('RiderHome') : sl_route('Main')];
         if (sl_phoneMenuUrl() !== sl_phoneMyUrl()) $rows[] = ['icon' => 'menu', 'label' => 'Menu', 'href' => sl_phoneMenuUrl()];
         $html = '<div class="v2-who v2-whos"><span class="mx-av" aria-hidden="true">' . h($me['ini']) . '<i></i></span><div class="mx-rm"><b>' . h($me['name']) . '</b></div></div>' . implode('', array_map('sl_phoneSheetRow', $rows)) . sl_phoneDarkRow()
@@ -278,19 +278,26 @@ function sl_phoneSteps(array $steps, int $at): string
     return $out . '</div>';
 }
 
-/** Small bars under a KPI from real values (.mx-sp); '' when there is nothing to draw. */
+/** The last seven figures as --v 0 to 100: [[share, class], ...]; [] when fewer than three days have a figure, so nothing is drawn. */
+function sl_sparkCells(array $values): array
+{
+    $v = array_slice(array_map('floatval', array_values($values)), -7);
+    if (count(array_filter($v, fn($x) => $x > 0)) < 3) return [];
+    $top = max($v); $last = count($v) - 1;
+    return array_map(fn($x, $i) => [$x > 0 ? max(9, (int) round($x / $top * 100)) : 0, trim(($x > 0 ? '' : 'z') . ($i === $last ? ' now' : ''))], $v, array_keys($v));
+}
+
+/** Seven small squares under a figure from real values (.mx-sp); '' when there is too little to draw. */
 function sl_phoneSpark(array $values): string
 {
-    $values = array_map('floatval', array_values($values));
-    if (count($values) < 2 || max($values) <= 0) return '';
-    $top = max($values); $last = count($values) - 1; $out = '<div class="mx-sp" aria-hidden="true">';
-    foreach ($values as $i => $v) $out .= '<i class="' . ($i === $last ? 'now' : '') . '" style="height:' . max(8, (int) round($v / $top * 100)) . '%"></i>';
-    return $out . '</div>';
+    $out = '';
+    foreach (sl_sparkCells($values) as [$v, $c]) $out .= '<i class="' . $c . '" style="--v:' . $v . '"></i>';
+    return $out !== '' ? '<div class="mx-sp" aria-hidden="true">' . $out . '</div>' : '';
 }
 
 /**
  * App bar (.mx-top). $lead: ['back' => url] | ['avatar' => 'KA', 'href' => url, 'online' => bool] | null.
- * $actions: icon buttons from sl_phoneIcon().
+ * With $lead['copy'] => number, the title is a button that copies the number. $actions: icon buttons from sl_phoneIcon().
  */
 function sl_phoneTop(string $title, string $sub = '', ?array $lead = null, string $actions = ''): string
 {
@@ -301,7 +308,8 @@ function sl_phoneTop(string $title, string $sub = '', ?array $lead = null, strin
     } elseif (isset($lead['avatar']) && $mine === '') {
         $out .= '<a class="mx-av" href="' . h($lead['href'] ?? '#') . '" aria-label="My account">' . h($lead['avatar']) . (!empty($lead['online']) ? '<i aria-hidden="true"></i>' : '') . '</a>';
     }
-    $out .= '<div class="mx-ttl"><h1>' . h($title) . '</h1>' . ($sub !== '' ? '<small>' . h($sub) . '</small>' : '') . '</div>';
+    $name = (string) ($lead['copy'] ?? '') !== '' ? '<button type="button" class="mx-cpy" data-sl-copy="' . h($lead['copy']) . '" aria-label="' . h('Copy ' . $lead['copy']) . '">' . h($title) . '<i class="ic ic-sm i-copy" aria-hidden="true"></i></button>' : h($title);
+    $out .= '<div class="mx-ttl"><h1>' . $name . '</h1>' . ($sub !== '' ? '<small>' . h($sub) . '</small>' : '') . '</div>';
     // Room for the title: with two or more buttons the bell gives way. The profile sheet lists Alerts, and unread ones put a dot on the picture.
     if ($mine !== '' && substr_count($actions, 'class="mx-ib"') >= 2 && preg_match('~<a class="mx-ib" href="[^"]*" aria-label="(?:Notifications|Alerts)[^"]*">.*?</a>~s', $actions, $bell)) {
         $actions = str_replace($bell[0], '', $actions);
@@ -336,8 +344,14 @@ function sl_phoneIcon(string $icon, string $label, string $href, int $badge = 0)
 function sl_phoneMe(): array
 {
     global $userData;
-    $name = trim((string) (($userData->fname ?? '') . ' ' . ($userData->lname ?? ''))) ?: (string) ($userData->username ?? '');
-    $first = trim((string) ($userData->fname ?? '')) ?: $name;
+    static $own = null;
+    $who = $userData;
+    if (empty($userData->username) && !empty($_SESSION['userid']) && function_exists('sl_row')) { // a page that did not load the person
+        $own = $own ?? (sl_row('SELECT fname, lname, username FROM cdb_users WHERE id = :u', [':u' => (int) $_SESSION['userid']]) ?: new stdClass);
+        $who = $own;
+    }
+    $name = trim((string) (($who->fname ?? '') . ' ' . ($who->lname ?? ''))) ?: (string) ($who->username ?? '');
+    $first = trim((string) ($who->fname ?? '')) ?: $name;
     // One friendly word for greetings: the first part of the first name, in normal case (HENRY NTIAKO -> Henry).
     $first = (string) (preg_split('/\s+/u', $first)[0] ?? '');
     if ($first !== '') $first = mb_convert_case(mb_strtolower($first), MB_CASE_TITLE, 'UTF-8');

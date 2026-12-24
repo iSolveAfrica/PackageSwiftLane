@@ -1,4 +1,4 @@
--- Swift Lane database package, generated 2026-12-16 by scripts/build_database_package.php
+-- Swift Lane database package, generated 2026-12-24 by scripts/build_database_package.php
 -- Engine: MySQL 8.0+ (tested on 9.7) or MariaDB 10.6+. Character set utf8mb4.
 -- FRESH INSTALL: schema + reference data + every migration. Run on an EMPTY database only.
 -- Creates no user accounts: run `php scripts/create_admin.php` afterwards.
@@ -161671,4 +161671,715 @@ CREATE TABLE IF NOT EXISTS cdb_swiftai_knowledge (
     updated_at      DATETIME     NOT NULL,
     KEY idx_status (status, used_count)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+
+-- >>> migrations/2026_12_17_king_learning.sql
+-- Mr. GEE learns from the team (helpers/support_learn.php creates these too, on first use).
+CREATE TABLE IF NOT EXISTS cdb_cs_learned (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      question TEXT NOT NULL,
+      question_key VARCHAR(191) NOT NULL DEFAULT '',
+      answer TEXT NULL,
+      status ENUM('unanswered','suggested','approved','dismissed') NOT NULL DEFAULT 'unanswered',
+      source ENUM('unanswered','staff_reply','manual') NOT NULL DEFAULT 'unanswered',
+      conversation_id INT UNSIGNED NULL, ticket_id INT UNSIGNED NULL, message_id INT UNSIGNED NULL,
+      customer_id INT UNSIGNED NULL, answered_by INT UNSIGNED NULL, approved_by INT UNSIGNED NULL,
+      times_asked INT UNSIGNED NOT NULL DEFAULT 1, times_used INT UNSIGNED NOT NULL DEFAULT 0,
+      helpful INT UNSIGNED NOT NULL DEFAULT 0, not_helpful INT UNSIGNED NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL,
+      KEY idx_status (status, updated_at), KEY idx_key (question_key), KEY idx_conv (conversation_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cdb_cs_king_votes (
+      message_id INT UNSIGNED NOT NULL PRIMARY KEY,
+      conversation_id INT UNSIGNED NOT NULL, customer_id INT UNSIGNED NOT NULL,
+      helpful TINYINT(1) NOT NULL, created_at DATETIME NOT NULL,
+      KEY idx_at (created_at)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- >>> migrations/2026_12_17_shipment_type_required.sql
+-- Every shipment has a shipment type (cdb_category). Rows saved without one, or with a type that
+-- no longer exists, get the default for their table: Air Freight for courier shipments,
+-- Ocean Freight for customer packages. Rows that already have a valid type are not touched.
+-- New and edited rows are enforced in helpers/querys.php (cdp_shipTypeEnforce / cdp_shipTypeKeep).
+UPDATE cdb_add_order a
+   SET a.order_item_category = COALESCE((SELECT id FROM cdb_category WHERE id = 26), (SELECT MIN(id) FROM cdb_category WHERE LOWER(name_item) LIKE '%air%'))
+ WHERE a.order_item_category IS NULL OR a.order_item_category = 0
+    OR a.order_item_category NOT IN (SELECT id FROM cdb_category);
+
+UPDATE cdb_customers_packages p
+   SET p.order_item_category = COALESCE((SELECT id FROM cdb_category WHERE id = 27), (SELECT MIN(id) FROM cdb_category WHERE LOWER(name_item) REGEXP 'ocean|sea|marit'))
+ WHERE p.order_item_category IS NULL OR p.order_item_category = 0
+    OR p.order_item_category NOT IN (SELECT id FROM cdb_category);
+
+
+-- >>> migrations/2026_12_18_campaign_monitor.sql
+-- =============================================================================
+-- 2026-12-18  Comms > Campaigns: live monitor, receipts, pause / resume and pace
+-- Per-message receipts (provider id, delivered, read, clicked), campaign pace
+-- (messages a minute), pause / finish times, and the in-app notifications a
+-- campaign created. helpers/comms_campaign_insights.php cdp_cmpiEnsure() adds the
+-- same on first use; this file is for running it ahead of time. Safe to run again.
+-- On a database where the messaging tables do not exist yet (they are made on first use of
+-- helpers/comms.php) the column steps are skipped and the first use adds them.
+-- Run: mysql -u USER -p DBNAME < migrations/2026_12_18_campaign_monitor.sql
+-- =============================================================================
+SET NAMES utf8mb4;
+
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_outbox' AND COLUMN_NAME = 'provider_id');
+SET @tab := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_outbox');
+SET @sql := IF(@has = 0 AND @tab = 1, 'ALTER TABLE cdb_comm_outbox ADD COLUMN provider_id VARCHAR(120) NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_outbox' AND COLUMN_NAME = 'delivered_at');
+SET @tab := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_outbox');
+SET @sql := IF(@has = 0 AND @tab = 1, 'ALTER TABLE cdb_comm_outbox ADD COLUMN delivered_at DATETIME NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_outbox' AND COLUMN_NAME = 'read_at');
+SET @tab := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_outbox');
+SET @sql := IF(@has = 0 AND @tab = 1, 'ALTER TABLE cdb_comm_outbox ADD COLUMN read_at DATETIME NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_outbox' AND COLUMN_NAME = 'clicked_at');
+SET @tab := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_outbox');
+SET @sql := IF(@has = 0 AND @tab = 1, 'ALTER TABLE cdb_comm_outbox ADD COLUMN clicked_at DATETIME NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns' AND COLUMN_NAME = 'throttle_per_min');
+SET @tab := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns');
+SET @sql := IF(@has = 0 AND @tab = 1, 'ALTER TABLE cdb_comm_campaigns ADD COLUMN throttle_per_min INT NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns' AND COLUMN_NAME = 'paused_at');
+SET @tab := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns');
+SET @sql := IF(@has = 0 AND @tab = 1, 'ALTER TABLE cdb_comm_campaigns ADD COLUMN paused_at DATETIME NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns' AND COLUMN_NAME = 'finished_at');
+SET @tab := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_campaigns');
+SET @sql := IF(@has = 0 AND @tab = 1, 'ALTER TABLE cdb_comm_campaigns ADD COLUMN finished_at DATETIME NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_outbox' AND INDEX_NAME = 'idx_provider');
+SET @tab := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_comm_outbox');
+SET @sql := IF(@has = 0 AND @tab = 1, 'ALTER TABLE cdb_comm_outbox ADD KEY idx_provider (provider_id)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+CREATE TABLE IF NOT EXISTS cdb_comm_inapp_sent (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    campaign_id INT NOT NULL,
+    user_id INT NOT NULL,
+    notification_id INT NOT NULL,
+    created_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_cmp_user (campaign_id, user_id),
+    KEY idx_notification (notification_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+
+-- >>> migrations/2026_12_18_promos.sql
+-- Promotions shown to customers (ribbon, dashboard hero, calculator and new-shipment prices).
+-- The app also creates this table on first use (helpers/promos.php, cdp_promoEnsure).
+CREATE TABLE IF NOT EXISTS cdb_promos (
+    id INT NOT NULL AUTO_INCREMENT,
+    title VARCHAR(120) NOT NULL,
+    headline VARCHAR(190) NOT NULL DEFAULT '',
+    details TEXT NULL,
+    kind VARCHAR(10) NOT NULL DEFAULT 'percent',
+    value DECIMAL(12,2) NOT NULL DEFAULT 0,
+    category_id INT NOT NULL DEFAULT 0,
+    origin_id INT NOT NULL DEFAULT 0,
+    destiny_id INT NOT NULL DEFAULT 0,
+    starts_at DATETIME NOT NULL,
+    ends_at DATETIME NOT NULL,
+    theme VARCHAR(12) NOT NULL DEFAULT 'sunset',
+    code VARCHAR(40) NOT NULL DEFAULT '',
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    created_by INT NULL,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_live (active, starts_at, ends_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+
+-- >>> migrations/2026_12_18_support_message_automations.sql
+-- =============================================================================
+-- 2026-12-18  Support > Automate: customer-message pack
+-- 29 shared saved replies plus 30 more ready-made rules (50 in all with the 20 from
+-- 2026_11_08_support_rule_templates.sql). Rules are installed as DRAFTS: nothing runs
+-- until an admin reviews and publishes each one. Also points the three older drafts
+-- that send a saved reply at a real reply. Safe to run again.
+-- Source of truth: helpers/support.php cdp_csSavedReplyTemplates() / cdp_csRuleTemplates().
+-- Run: mysql -u USER -p DBNAME < migrations/2026_12_18_support_message_automations.sql
+-- =============================================================================
+SET NAMES utf8mb4;
+
+-- Saved replies ---------------------------------------------------------------
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'We have your message', 'Hi {first_name}, thanks for contacting {site_name}. We have your message ({ticket_ref}) and a member of the team will reply here shortly. You do not need to send it again.', '/received', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/received');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Weekend: we will reply on Monday', 'Hi {first_name}, thanks for your message ({ticket_ref}). Our support team is away for the weekend and will reply on the next business day. If it is about a shipment, keep your tracking number handy so we can help you quickly.', '/after-hours', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/after-hours');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Are you still there?', 'Hi {first_name}, we are following up on {ticket_ref}. We are waiting for your reply to continue. Just answer this message and we will pick it up from here.', '/still-there', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/still-there');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Closing this request', 'Hi {first_name}, we have not heard back about {ticket_ref}, so we are closing it for now. If you still need help, reply to this message and it will reopen with all the details.', '/closing', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/closing');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Please send your tracking number', 'Hi {first_name}, to check this for you we need the tracking number. You will find it on your receipt, under Track my parcels in your account, and in the message we sent when the package was received.', '/need-tracking', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/need-tracking');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Checking where your parcel is', 'Hi {first_name}, thanks. We are checking the latest scan for your parcel now and will update you here. You can also follow it any time under Track my parcels in your account.', '/where-is-it', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/where-is-it');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Store says delivered, not in your account yet', 'Hi {first_name}, sorry about the worry. Please send us the store''s carrier tracking number (UPS, FedEx, USPS, DHL or Amazon) and a screenshot of the order showing the shipping address. We will check it against what our US warehouse received and get back to you.', '/delivered-not-received', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/delivered-not-received');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Your shipping address abroad', 'Hi {first_name}, your overseas shipping addresses are on your Dashboard when you sign in, each with your locker number. Always copy the address exactly as shown, including the locker number, so the warehouse can match the package to you.', '/mailbox', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/mailbox');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Customs and duty', 'Hi {first_name}, customs duty is set by the Ghana Revenue Authority from the item type and declared value, not by us. We clear the shipment for you and show any duty on your bill before you pay, so there are no surprises at collection.', '/customs', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/customs');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Pickup request received', 'Hi {first_name}, we have your pickup request. Our dispatch team will confirm a time with you shortly. Please have the items packed and labelled with your name and phone number.', '/pickup', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/pickup');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Address change on hold', 'Hi {first_name}, we have put the delivery on hold while we confirm the new address. Please reply with the full address, a landmark and a phone number the rider can call. We will confirm before anything leaves.', '/address-change', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/address-change');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'How to pay your bill', 'Hi {first_name}, you can pay online from My bills: mobile money through Paystack or Hubtel in cedis, or PayPal in US dollars if you are paying from the US. You can also pay by cash, MoMo or card at our office. Your packages are released as soon as the payment is confirmed.', '/how-to-pay', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/how-to-pay');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Checking your payment', 'Hi {first_name}, thanks for paying. We are matching your payment to your bill now. To speed this up, please send the transaction ID or a screenshot of the payment confirmation.', '/payment-check', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/payment-check');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Refund request received', 'Hi {first_name}, we have your refund request ({ticket_ref}). Our billing team is checking the payment and will confirm the amount and timing here. Refunds go back to the method you paid with.', '/refund', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/refund');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Lost or damaged: what we need', 'Hi {first_name}, we are sorry to hear this. Please send photos of the item and the packaging (all sides and the label), the purchase receipt or invoice, and a short description of what happened. We will open a claim as soon as we have them.', '/damage', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/damage');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Items we cannot ship', 'Hi {first_name}, some items cannot go by air or need special handling, for example loose lithium batteries, perfume, aerosols, flammable liquids and some foods and medicines. Tell us exactly what the item is and we will confirm whether it can ship and how.', '/cannot-ship', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/cannot-ship');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Rates and quotes', 'Hi {first_name}, happy to quote. Reply with what the item is, its weight and size (or the store link), and whether you prefer air or sea, and we will send you the price.', '/rates', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/rates');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Air or sea?', 'Hi {first_name}, air freight is the fastest and suits small or urgent items. Sea freight takes longer but is much cheaper for heavy or bulky items. Each shipment shows its expected arrival in your account once it is on the way.', '/air-or-sea', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/air-or-sea');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Combining packages', 'Hi {first_name}, yes, we can combine your packages into one shipment to save on cost. Tell us which tracking numbers to combine and we will hold them at the warehouse until they have all arrived.', '/combine', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/combine');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Collecting your package', 'Hi {first_name}, when your package is ready for collection you will get a message. Please bring your tracking number and a valid ID, and make sure the bill is paid so we can release it straight away.', '/collect', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/collect');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Delivery to your door', 'Hi {first_name}, we can deliver to your address. Once your package is ready, use Request delivery in your account or reply here with the address and a phone number, and we will send you the delivery fee and a time.', '/home-delivery', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/home-delivery');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Login and code help', 'Hi {first_name}, please use Forgot password on the sign-in page to set a new password. If the code does not arrive, check that your phone number and e-mail are correct and wait a minute before asking again. Reply here if it still does not work.', '/login', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/login');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Updating your account', 'Hi {first_name}, you can change most details under My account > Profile. For a new name or phone number on shipments already on the way, reply here with the tracking numbers and the new details and we will update them.', '/account-update', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/account-update');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Business and bulk shipping', 'Hi {first_name}, thanks for your interest in shipping with us as a business. A member of our business team will contact you to understand your volumes and offer the right rates. Feel free to share your usual weights, routes and how often you ship.', '/business', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/business');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'We are sorry', 'Hi {first_name}, we are sorry about your experience. Your message ({ticket_ref}) has gone straight to a team lead, who will look into it and reply to you personally.', '/sorry', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/sorry');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Invoice or receipt copy', 'Hi {first_name}, you can download your invoices and receipts from My bills in your account. If you need one with company details on it, reply with the name and address to show and we will send it.', '/invoice', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/invoice');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Package on hold or in storage', 'Hi {first_name}, we are checking why your package is on hold and will tell you here what is needed to release it. Packages left after they are ready may attract storage charges, so we will let you know straight away.', '/on-hold', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/on-hold');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'Update on a delay', 'Hi {first_name}, sorry for the wait. We are checking the latest status of your shipment with the team and will update you here as soon as we know more.', '/delay', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/delay');
+INSERT INTO cdb_cs_canned (title, body, shortcut, shared, created_at, updated_at)
+SELECT 'A person is on it', 'Hi {first_name}, a member of our team is taking over your conversation now and will reply here. Thanks for your patience.', '/person', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_canned WHERE shortcut = '/person');
+
+-- Rules (drafts) --------------------------------------------------------------
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Reopened with nobody on it: assign', 'automation', 'ticket.reopened', 'all', '[{"field":"assignee","op":"is","value":"none"}]', '[{"type":"auto_assign","value":"least_loaded"},{"type":"add_tag","value":"reopened"}]', 'draft', 110, 0, 1, 1, 0, 0, 'reopened_assign', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'reopened_assign');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Shipment question without a tracking number: ask for it', 'automation', 'ticket.created', 'all', '[{"field":"category","op":"is","value":"shipment"},{"field":"has_link","op":"is","value":"none"}]', CONCAT('[{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/need-tracking'), '"},{"type":"add_tag","value":"needs-tracking"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'need_tracking', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'need_tracking');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Where is my parcel: tell them we are checking', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"where is my"},{"field":"message","op":"contains","value":"tracking"},{"field":"message","op":"contains","value":"not moved"},{"field":"message","op":"contains","value":"no update"}]', CONCAT('[{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/where-is-it'), '"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'tracking_reply', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'tracking_reply');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Store says delivered, not in the account', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"says delivered"},{"field":"message","op":"contains","value":"shows delivered"},{"field":"message","op":"contains","value":"marked delivered"},{"field":"message","op":"contains","value":"amazon delivered"}]', CONCAT('[{"type":"set_category","value":"warehouse"},{"type":"set_priority","value":"high"},{"type":"add_tag","value":"warehouse-check"},{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/delivered-not-received'), '"},{"type":"create_task","value":"Match the store tracking number against warehouse receipts | 24"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'store_delivered', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'store_delivered');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Customs and duty: send the explainer', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"customs"},{"field":"message","op":"contains","value":"duty"},{"field":"message","op":"contains","value":"clearance"}]', CONCAT('[{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/customs'), '"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'customs_reply', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'customs_reply');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Pickup request: confirm we have it', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"pickup request"},{"field":"message","op":"contains","value":"request a pickup"},{"field":"message","op":"contains","value":"book a pickup"},{"field":"message","op":"contains","value":"pick up my"},{"field":"message","op":"contains","value":"come and collect"}]', CONCAT('[{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/pickup'), '"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'pickup_reply', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'pickup_reply');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Address change: hold and ask for details', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"wrong address"},{"field":"message","op":"contains","value":"change address"},{"field":"message","op":"contains","value":"change my address"},{"field":"message","op":"contains","value":"new address"}]', CONCAT('[{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/address-change'), '"},{"type":"create_task","value":"Hold the delivery until the new address is confirmed | 2"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'address_change_reply', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'address_change_reply');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'How do I pay: send the payment options', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"how to pay"},{"field":"message","op":"contains","value":"how do i pay"},{"field":"message","op":"contains","value":"pay with momo"},{"field":"message","op":"contains","value":"mobile money"},{"field":"message","op":"contains","value":"paypal"},{"field":"message","op":"contains","value":"pay online"}]', CONCAT('[{"type":"set_category","value":"billing"},{"type":"add_tag","value":"payment-help"},{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/how-to-pay'), '"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'how_to_pay', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'how_to_pay');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Paid but still owing: check the payment', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"paid but"},{"field":"message","op":"contains","value":"payment not showing"},{"field":"message","op":"contains","value":"not reflecting"},{"field":"message","op":"contains","value":"still owing"},{"field":"message","op":"contains","value":"already paid"}]', CONCAT('[{"type":"set_category","value":"billing"},{"type":"set_priority","value":"high"},{"type":"add_tag","value":"payment-check"},{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/payment-check'), '"},{"type":"create_task","value":"Match the payment to the bill in the Financial Sheet | 4"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'payment_missing', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'payment_missing');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Refund request: billing and leads', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"refund"},{"field":"message","op":"contains","value":"money back"},{"field":"message","op":"contains","value":"reimburse"}]', CONCAT('[{"type":"set_category","value":"billing"},{"type":"add_tag","value":"refund"},{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/refund'), '"},{"type":"notify_leads","value":"Refund requested"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'refund_request', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'refund_request');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Lost or damaged: ask for photos and receipt', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"damaged"},{"field":"message","op":"contains","value":"broken"},{"field":"message","op":"contains","value":"missing item"},{"field":"message","op":"contains","value":"lost my"},{"field":"message","op":"contains","value":"arrived open"}]', CONCAT('[{"type":"set_category","value":"claim"},{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/damage'), '"},{"type":"create_task","value":"Open a claim once photos and receipt arrive | 24"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'damage_reply', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'damage_reply');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Can I ship this item?', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"can i ship"},{"field":"message","op":"contains","value":"can you ship"},{"field":"message","op":"contains","value":"allowed to ship"},{"field":"message","op":"contains","value":"battery"},{"field":"message","op":"contains","value":"batteries"},{"field":"message","op":"contains","value":"perfume"},{"field":"message","op":"contains","value":"lithium"},{"field":"message","op":"contains","value":"liquid"}]', CONCAT('[{"type":"add_tag","value":"item-check"},{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/cannot-ship'), '"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'restricted_items', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'restricted_items');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Price questions: ask for details to quote', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"how much"},{"field":"message","op":"contains","value":"price"},{"field":"message","op":"contains","value":"quote"},{"field":"message","op":"contains","value":"shipping cost"},{"field":"message","op":"contains","value":"cost to ship"},{"field":"message","op":"contains","value":"per kg"},{"field":"message","op":"contains","value":"per pound"}]', CONCAT('[{"type":"add_tag","value":"pricing"},{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/rates'), '"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'rates_quote', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'rates_quote');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Air or sea, how long: explain the choice', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"air or sea"},{"field":"message","op":"contains","value":"sea or air"},{"field":"message","op":"contains","value":"sea freight"},{"field":"message","op":"contains","value":"air freight"},{"field":"message","op":"contains","value":"how long does"},{"field":"message","op":"contains","value":"how many days"}]', CONCAT('[{"type":"add_tag","value":"transit-time"},{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/air-or-sea'), '"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'air_or_sea', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'air_or_sea');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Combine packages into one shipment', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"combine"},{"field":"message","op":"contains","value":"consolidate"},{"field":"message","op":"contains","value":"ship together"},{"field":"message","op":"contains","value":"in one box"}]', CONCAT('[{"type":"set_category","value":"warehouse"},{"type":"add_tag","value":"consolidation"},{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/combine'), '"},{"type":"create_task","value":"Hold the listed packages for consolidation | 24"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'combine_packages', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'combine_packages');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Collecting a package: what to bring', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"ready for pickup"},{"field":"message","op":"contains","value":"ready for collection"},{"field":"message","op":"contains","value":"collect my"},{"field":"message","op":"contains","value":"where is your office"},{"field":"message","op":"contains","value":"opening hours"}]', CONCAT('[{"type":"set_category","value":"delivery"},{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/collect'), '"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'collect_info', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'collect_info');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Delivery to my door', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"deliver to my"},{"field":"message","op":"contains","value":"home delivery"},{"field":"message","op":"contains","value":"doorstep"},{"field":"message","op":"contains","value":"deliver it to"}]', CONCAT('[{"type":"set_category","value":"delivery"},{"type":"add_tag","value":"delivery-request"},{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/home-delivery'), '"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'home_delivery', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'home_delivery');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Login or code trouble: send the steps', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"password"},{"field":"message","op":"contains","value":"otp"},{"field":"message","op":"contains","value":"cannot log"},{"field":"message","op":"contains","value":"can''t log"},{"field":"message","op":"contains","value":"verification code"}]', CONCAT('[{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/login'), '"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'login_reply', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'login_reply');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Change my phone, e-mail or name', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"change my phone"},{"field":"message","op":"contains","value":"change my number"},{"field":"message","op":"contains","value":"update my email"},{"field":"message","op":"contains","value":"change my email"},{"field":"message","op":"contains","value":"change my name"},{"field":"message","op":"contains","value":"update my details"}]', CONCAT('[{"type":"set_category","value":"account"},{"type":"add_tag","value":"account-update"},{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/account-update'), '"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'account_update', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'account_update');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Business enquiry: thank them and hand to sales', 'automation', 'ticket.created', 'any', '[{"field":"category","op":"is","value":"business"},{"field":"message","op":"contains","value":"bulk"},{"field":"message","op":"contains","value":"wholesale"},{"field":"message","op":"contains","value":"my business"},{"field":"message","op":"contains","value":"for my shop"},{"field":"message","op":"contains","value":"container"}]', CONCAT('[{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/business'), '"},{"type":"create_task","value":"Call the business customer about volumes and rates | 24"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'business_reply', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'business_reply');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Complaint: apologise and escalate', 'automation', 'ticket.created', 'any', '[{"field":"category","op":"is","value":"complaint"},{"field":"message","op":"contains","value":"complain"},{"field":"message","op":"contains","value":"terrible"},{"field":"message","op":"contains","value":"worst"},{"field":"message","op":"contains","value":"disappointed"},{"field":"message","op":"contains","value":"unacceptable"},{"field":"message","op":"contains","value":"very bad service"}]', CONCAT('[{"type":"set_category","value":"complaint"},{"type":"set_priority","value":"high"},{"type":"add_tag","value":"complaint"},{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/sorry'), '"},{"type":"notify_leads","value":"Customer complaint"},{"type":"ai_summarize","value":""}]'), 'draft', 110, 0, 1, 1, 0, 0, 'complaint', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'complaint');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Legal or police mention: urgent for leads', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"lawyer"},{"field":"message","op":"contains","value":"take you to court"},{"field":"message","op":"contains","value":"legal action"},{"field":"message","op":"contains","value":"police"}]', '[{"type":"set_priority","value":"urgent"},{"type":"add_tag","value":"legal"},{"type":"notify_leads","value":"Customer mentions legal action or police"},{"type":"ai_summarize","value":""}]', 'draft', 110, 0, 1, 1, 0, 0, 'legal_threat', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'legal_threat');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Invoice or receipt copy', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"invoice copy"},{"field":"message","op":"contains","value":"copy of my invoice"},{"field":"message","op":"contains","value":"receipt"},{"field":"message","op":"contains","value":"send me the invoice"}]', CONCAT('[{"type":"set_category","value":"billing"},{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/invoice'), '"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'invoice_copy', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'invoice_copy');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Package on hold or storage question', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"on hold"},{"field":"message","op":"contains","value":"storage fee"},{"field":"message","op":"contains","value":"storage charge"},{"field":"message","op":"contains","value":"why is my package held"}]', CONCAT('[{"type":"set_category","value":"warehouse"},{"type":"add_tag","value":"on-hold"},{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/on-hold'), '"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'on_hold', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'on_hold');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Delay complaint: apologise and check', 'automation', 'ticket.created', 'any', '[{"field":"message","op":"contains","value":"delayed"},{"field":"message","op":"contains","value":"is late"},{"field":"message","op":"contains","value":"taking long"},{"field":"message","op":"contains","value":"still waiting"},{"field":"message","op":"contains","value":"too long"}]', CONCAT('[{"type":"set_category","value":"shipment"},{"type":"add_tag","value":"delay"},{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/delay'), '"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'delay_update', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'delay_update');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Weekend handover: say when a person replies', 'automation', 'handover.requested', 'all', '[{"field":"business_hours","op":"is","value":"no"}]', CONCAT('[{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/after-hours'), '"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'weekend_handover', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'weekend_handover');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Handover on a weekday: tell them a person is on it', 'automation', 'handover.requested', 'all', '[{"field":"business_hours","op":"is","value":"yes"}]', CONCAT('[{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/person'), '"}]'), 'draft', 110, 0, 1, 1, 0, 0, 'handover_reply', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'handover_reply');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'High priority waiting 4 hours on us: tell the leads', 'automation', 'schedule.no_reply', 'all', '[{"field":"priority","op":"any_of","value":"high,urgent"},{"field":"status","op":"any_of","value":"new,open,pending_internal"},{"field":"hours_since_customer","op":"gt","value":"4"}]', '[{"type":"notify_leads","value":"High-priority customer waiting more than 4 hours"},{"type":"add_tag","value":"waiting-on-us"}]', 'draft', 110, 0, 1, 1, 0, 0, 'high_waiting', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'high_waiting');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'Nobody on it after 2 hours: assign', 'automation', 'schedule.no_reply', 'all', '[{"field":"assignee","op":"is","value":"none"},{"field":"status","op":"any_of","value":"new,open"},{"field":"hours_open","op":"gt","value":"2"}]', '[{"type":"auto_assign","value":"least_loaded"},{"type":"notify_team","value":"New ticket had no owner for 2 hours"}]', 'draft', 110, 0, 1, 1, 0, 0, 'unassigned_2h', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'unassigned_2h');
+INSERT INTO cdb_cs_rules (name, kind, trigger_event, match_mode, conditions, actions, status, sort_order, stop_processing, max_per_ticket, version, run_count, fail_count, template_key, created_at, updated_at)
+SELECT 'WhatsApp from an unknown number: verify first', 'automation', 'ticket.created', 'all', '[{"field":"channel","op":"is","value":"whatsapp"},{"field":"customer","op":"is","value":"unknown"}]', '[{"type":"add_tag","value":"verify-identity"},{"type":"add_note","value":"Number not linked to an account. Confirm who this is (name, locker number or tracking number) before sharing shipment or payment details."}]', 'draft', 110, 0, 1, 1, 0, 0, 'unknown_whatsapp', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM cdb_cs_rules WHERE template_key = 'unknown_whatsapp');
+
+-- Older drafts that send a saved reply but had none chosen ---------------------
+UPDATE cdb_cs_rules SET actions = REPLACE(actions, '{"type":"reply_canned","value":""}', CONCAT('{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/still-there'), '"}'))
+WHERE template_key = 'no_reply_reminder' AND actions LIKE '%"type":"reply_canned","value":""%' AND EXISTS (SELECT 1 FROM (SELECT id FROM cdb_cs_canned WHERE shortcut = '/still-there') x);
+UPDATE cdb_cs_rules SET actions = REPLACE(actions, '{"type":"reply_canned","value":""}', CONCAT('{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/mailbox'), '"}'))
+WHERE template_key = 'mailbox_address' AND actions LIKE '%"type":"reply_canned","value":""%' AND EXISTS (SELECT 1 FROM (SELECT id FROM cdb_cs_canned WHERE shortcut = '/mailbox') x);
+UPDATE cdb_cs_rules SET actions = REPLACE(actions, '{"type":"reply_canned","value":""}', CONCAT('{"type":"reply_canned","value":"', (SELECT CAST(MIN(id) AS CHAR) FROM cdb_cs_canned WHERE shortcut = '/after-hours'), '"}'))
+WHERE template_key = 'after_hours' AND actions LIKE '%"type":"reply_canned","value":""%' AND EXISTS (SELECT 1 FROM (SELECT id FROM cdb_cs_canned WHERE shortcut = '/after-hours') x);
+
+
+-- >>> migrations/2026_12_21_recycle_bin.sql
+-- Recycle Bin (Insights › Recycle Bin, recycle_bin.php; engine helpers/recycle_bin.php, docs/RECYCLE_BIN.md).
+-- Tables for the bin, the append-only deletion log and the trigger ledger, plus three permissions.
+-- The capture triggers depend on each table's live columns, so they are installed by PHP, not here:
+--   php cron/recycle_bin.php                       (app account needs the TRIGGER privilege)
+--   php scripts/recycle_bin_triggers.php > rb.sql  (prints the SQL for a database administrator)
+-- Safe to run more than once.
+
+CREATE TABLE IF NOT EXISTS cdb_schema_migrations (
+    name        VARCHAR(190) NOT NULL,
+    applied_at  DATETIME NOT NULL,
+    PRIMARY KEY (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_recycle_bin (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    batch_id VARCHAR(40) NOT NULL,
+    table_name VARCHAR(64) NOT NULL,
+    row_pk VARCHAR(190) NULL,
+    label VARCHAR(190) NULL,
+    row_data LONGTEXT NULL,
+    capture VARCHAR(10) NOT NULL DEFAULT 'trigger',
+    status VARCHAR(10) NOT NULL DEFAULT 'binned',
+    deleted_at DATETIME NOT NULL,
+    deleted_by INT NULL,
+    deleted_by_name VARCHAR(150) NULL,
+    deleted_ip VARCHAR(45) NULL,
+    deleted_uri VARCHAR(190) NULL,
+    reason VARCHAR(500) NULL,
+    restored_at DATETIME NULL, restored_by INT NULL, restored_by_name VARCHAR(150) NULL,
+    purged_at DATETIME NULL, purged_by INT NULL, purged_by_name VARCHAR(150) NULL, purge_reason VARCHAR(500) NULL,
+    PRIMARY KEY (id),
+    KEY idx_rb_batch (batch_id),
+    KEY idx_rb_status (status, deleted_at),
+    KEY idx_rb_table (table_name, row_pk),
+    KEY idx_rb_actor (deleted_by, deleted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_deletion_log (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    created_at DATETIME NOT NULL,
+    event VARCHAR(12) NOT NULL,
+    module VARCHAR(60) NULL,
+    entity_type VARCHAR(60) NULL,
+    entity_id VARCHAR(64) NULL,
+    entity_label VARCHAR(190) NULL,
+    summary VARCHAR(500) NULL,
+    batch_id VARCHAR(40) NULL,
+    rows_count INT NOT NULL DEFAULT 0,
+    actor_id INT NULL,
+    actor_name VARCHAR(150) NULL,
+    role_name VARCHAR(100) NULL,
+    ip VARCHAR(45) NULL,
+    endpoint VARCHAR(190) NULL,
+    reason VARCHAR(500) NULL,
+    details TEXT NULL,
+    PRIMARY KEY (id),
+    KEY idx_dl_event (event, created_at),
+    KEY idx_dl_batch (batch_id),
+    KEY idx_dl_actor (actor_id, created_at),
+    KEY idx_dl_entity (entity_type, entity_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS cdb_recycle_bin_triggers (
+    table_name VARCHAR(64) NOT NULL,
+    trigger_name VARCHAR(64) NOT NULL,
+    signature CHAR(32) NOT NULL,
+    installed_at DATETIME NOT NULL,
+    PRIMARY KEY (table_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO cdb_user_module_permissions (module_name, description) SELECT 'SWIFTLANE_UI', 'Swift Lane interface, logs, finance and warehouse permissions' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_user_module_permissions WHERE module_name = 'SWIFTLANE_UI');
+SET @mod := (SELECT id FROM cdb_user_module_permissions WHERE module_name = 'SWIFTLANE_UI' LIMIT 1);
+
+INSERT INTO cdb_user_module_actions (module_id, action_name, description_module)
+SELECT @mod, a.name, a.descr FROM (
+    SELECT 'view_recycle_bin' AS name, 'Recycle bin: see deleted records and the deletion log' AS descr UNION ALL
+    SELECT 'restore_recycle_bin', 'Recycle bin: restore deleted records' UNION ALL
+    SELECT 'purge_recycle_bin', 'Recycle bin: delete permanently (only takes effect for Administrator rank and above)'
+) a WHERE NOT EXISTS (SELECT 1 FROM cdb_user_module_actions x WHERE x.action_name = a.name);
+
+-- Super admin (9) and Administrator (2). Super admins pass every check anyway.
+INSERT INTO cdb_user_role_permissions (role_id, module_action_id, permitted, created_at)
+SELECT r.role_id, ma.id, 1, NOW() FROM cdb_user_module_actions ma JOIN cdb_user_roles r ON r.role_id IN (9, 2)
+WHERE ma.action_name IN ('view_recycle_bin', 'restore_recycle_bin', 'purge_recycle_bin')
+  AND NOT EXISTS (SELECT 1 FROM cdb_user_role_permissions p WHERE p.role_id = r.role_id AND p.module_action_id = ma.id);
+
+INSERT INTO cdb_schema_migrations (name, applied_at) SELECT '2026_12_21_recycle_bin', NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_schema_migrations WHERE name = '2026_12_21_recycle_bin');
+SELECT 'ok: 2026_12_21_recycle_bin' AS result;
+
+
+-- >>> migrations/2026_12_22_carrier_logos.sql
+-- Carrier logos (helpers/carrier_logos.php): which logo each shipping company shows.
+-- '' = match the name automatically, 'none' = no logo, otherwise a file in assets/swiftlane/carriers/.
+-- An uploaded logo (logo_file) is used before the pack's logo; 'none' hides both.
+-- Without this column the logos are still matched from the names.
+
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_courier_com' AND COLUMN_NAME = 'logo');
+SET @sql := IF(@has = 0, "ALTER TABLE cdb_courier_com ADD COLUMN logo VARCHAR(40) NOT NULL DEFAULT '' AFTER name_com", 'SELECT 1');
+PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+-- A logo uploaded and fitted in Settings → Carrier logos (assets/uploads/carriers/<logo_file>), and the
+-- editor settings (source image, zoom, position, padding, background) to open it again for changes.
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_courier_com' AND COLUMN_NAME = 'logo_file');
+SET @sql := IF(@has = 0, "ALTER TABLE cdb_courier_com ADD COLUMN logo_file VARCHAR(120) NOT NULL DEFAULT '' AFTER logo, ADD COLUMN logo_edit TEXT NULL AFTER logo_file", 'SELECT 1');
+PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+INSERT INTO cdb_schema_migrations (name, applied_at) SELECT '2026_12_22_carrier_logos', NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_schema_migrations WHERE name = '2026_12_22_carrier_logos');
+
+
+-- >>> migrations/2026_12_23_dg_tags.sql
+-- Dangerous goods tags (helpers/dg_tags.php): optional short labels such as "Perfume, Power bank" that say
+-- what makes a shipment dangerous. Comma separated. Without this column the tags are simply not shown.
+
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_add_order' AND COLUMN_NAME = 'dg_tags');
+SET @sql := IF(@has = 0, "ALTER TABLE cdb_add_order ADD COLUMN dg_tags VARCHAR(255) NOT NULL DEFAULT ''", 'SELECT 1');
+PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+INSERT INTO cdb_schema_migrations (name, applied_at) SELECT '2026_12_23_dg_tags', NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_schema_migrations WHERE name = '2026_12_23_dg_tags');
+
+
+-- >>> migrations/2026_12_24_attendance_device_ip.sql
+-- Attendance devices: optional address check per device (iclock.php, Attendance > Devices).
+-- allowed_ips empty = every address, as before. The other columns only feed the warnings on the Devices screen.
+SET @tab := (SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_att_devices');
+
+SET @has := (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_att_devices' AND COLUMN_NAME = 'allowed_ips');
+SET @sql := IF(@has = 0 AND @tab = 1, 'ALTER TABLE cdb_att_devices ADD COLUMN allowed_ips VARCHAR(255) NULL', 'SELECT 1');
+PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @has := (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_att_devices' AND COLUMN_NAME = 'ip_before');
+SET @sql := IF(@has = 0 AND @tab = 1, 'ALTER TABLE cdb_att_devices ADD COLUMN ip_before VARCHAR(64) NULL, ADD COLUMN ip_changed_at DATETIME NULL', 'SELECT 1');
+PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @has := (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_att_devices' AND COLUMN_NAME = 'refused_ip');
+SET @sql := IF(@has = 0 AND @tab = 1, 'ALTER TABLE cdb_att_devices ADD COLUMN refused_ip VARCHAR(64) NULL, ADD COLUMN refused_at DATETIME NULL', 'SELECT 1');
+PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+INSERT INTO cdb_schema_migrations (name, applied_at) SELECT '2026_12_24_attendance_device_ip', NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_schema_migrations WHERE name = '2026_12_24_attendance_device_ip');
+
+
+-- >>> migrations/2026_12_24_auth_rate_hits.sql
+-- Limits on one-time codes, sign-ups and public checks (helpers/security_controls.php sc_limitHit / sc_limitReached).
+-- One row per counted event; rows older than a day are removed by the code. Kept apart from cdb_login_attempts, which
+-- the security screens report as failed sign-ins and which can block a password sign-in.
+-- The code makes the table itself when it is missing.
+CREATE TABLE IF NOT EXISTS cdb_auth_rate_hits (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    bucket VARCHAR(30) NOT NULL,
+    who VARCHAR(64) NOT NULL,
+    created_at DATETIME NOT NULL,
+    KEY idx_auth_rate (bucket, who, created_at),
+    KEY idx_auth_rate_age (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO cdb_schema_migrations (name, applied_at) SELECT '2026_12_24_auth_rate_hits', NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_schema_migrations WHERE name = '2026_12_24_auth_rate_hits');
+
+
+-- >>> migrations/2026_12_24_customer_role_staff_grants.sql
+-- The customer role (1) held permissions that only staff use (confirm payments, delete, cancel, deliver and assign
+-- shipments, add and delete customers). The endpoints now refuse customers (helpers/ajax_guard.php); this switches the
+-- rights off as well. Kept on purpose: view_client_list and edit_client (a customer's own profile through the API),
+-- view_payment_list and view_payment_shipment_list (their own Payments page), and everything the customer app shows.
+-- A permission can be given back in Permissions; running this file again does not take it away.
+
+UPDATE cdb_user_role_permissions rp
+  JOIN cdb_user_module_actions ma ON ma.id = rp.module_action_id
+   SET rp.permitted = 0
+ WHERE rp.role_id = 1
+   AND NOT EXISTS (SELECT 1 FROM cdb_schema_migrations m WHERE m.name = '2026_12_24_customer_role_staff_grants')
+   AND ma.action_name IN ('verify_payments', 'delete_shipment', 'assign_drivers', 'deliver_shipment', 'cancel_shipment',
+      'add_client', 'delete_client', 'send_email_attachment', 'payments_gateways_consolidate_shipment',
+      'payments_gateways_package_consolidate', 'view_dashboard_ship', 'view_sales_graph');
+
+INSERT INTO cdb_schema_migrations (name, applied_at) SELECT '2026_12_24_customer_role_staff_grants', NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_schema_migrations WHERE name = '2026_12_24_customer_role_staff_grants');
+
+
+-- >>> migrations/2026_12_24_employee_settings_off.sql
+-- Ordinary employees (role 4) no longer open or change company settings: general settings, taxes, numbering, offices,
+-- statuses, tariffs, payment methods, places and the permission list. They keep the read-only lists (view_*).
+-- Administrators are not touched. A permission can be given back in Permissions; running this file again does not take it away.
+
+UPDATE cdb_user_role_permissions rp
+  JOIN cdb_user_module_actions ma ON ma.id = rp.module_action_id
+   SET rp.permitted = 0
+ WHERE rp.role_id = 4
+   AND NOT EXISTS (SELECT 1 FROM cdb_schema_migrations m WHERE m.name = '2026_12_24_employee_settings_off')
+   AND ma.action_name IN (
+      'view_tools', 'configurations_all', 'verify_updates', 'manage_default_shipping_info', 'manage_taxes_and_fees',
+      'track_invoices', 'create_branch', 'edit_branch', 'delete_branch', 'create_category',
+      'edit_category', 'delete_category', 'create_courier_company', 'edit_courier_company', 'delete_courier_company',
+      'create_delivery_time', 'edit_delivery_time', 'delete_delivery_time', 'create_office', 'edit_office',
+      'delete_office', 'create_packaging', 'edit_packaging', 'delete_packaging', 'create_shipping_mode',
+      'edit_shipping_mode', 'delete_shipping_mode', 'create_status', 'edit_status', 'delete_status',
+      'create_shipping_tariff', 'edit_shipping_tariff', 'delete_shipping_tariff', 'create_permission', 'edit_permission',
+      'delete_permission', 'manage_payment_methods', 'payment_methods_add', 'payment_methods_edit', 'payment_methods_delete',
+      'manage_payment_modes', 'payment_mode_edit', 'manage_cities', 'manage_cities_add', 'manage_cities_edit',
+      'manage_cities_delete', 'manage_states', 'manage_states_add', 'manage_states_edit', 'manage_states_delete',
+      'manage_countries', 'manage_countries_add', 'manage_countries_edit', 'manage_countries_delete');
+
+INSERT INTO cdb_schema_migrations (name, applied_at) SELECT '2026_12_24_employee_settings_off', NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_schema_migrations WHERE name = '2026_12_24_employee_settings_off');
+
+
+-- >>> migrations/2026_12_24_money_decimal_columns.sql
+-- Money columns that were FLOAT become exact decimals.
+--
+-- A FLOAT keeps about 7 digits, so a bill of 12,345.67 read back as 12,345.70. The four
+-- parcel tables now store amounts as DECIMAL(14,2) and rates and percentages as
+-- DECIMAL(14,4). Weights are left alone.
+-- cdb_customers_packages.price_purchase was DOUBLE(5,2): a sea package bought for 1,000 or
+-- more could not be saved. It becomes DECIMAL(12,2), as in cdb_add_order.
+--
+-- Every column keeps its name and stays NULL by default. Only columns that are still FLOAT or
+-- DOUBLE are changed, so this can be run again. Each table is rebuilt once: take a backup first
+-- and run it at a quiet hour. Cents already lost in rows saved again since cannot come back.
+SET NAMES utf8mb4;
+SET SESSION group_concat_max_len = 100000;
+
+SET @money := 'total_insured_value,sub_total,total_tax_insurance,total_tax_custom_tariffis,total_tax,total_declared_value,total_fixed_value,total_tax_discount,total_reexp,total_order';
+SET @rates := 'tax_value,tax_insurance_value,tax_custom_tariffis_value,value_weight,declared_value,tax_discount';
+
+SET @cols := (SELECT GROUP_CONCAT(CONCAT('MODIFY `', COLUMN_NAME, '` ', CASE WHEN COLUMN_NAME = 'price_purchase' THEN 'DECIMAL(12,2)' WHEN FIND_IN_SET(COLUMN_NAME, @money) THEN 'DECIMAL(14,2)' ELSE 'DECIMAL(14,4)' END, ' NULL DEFAULT NULL') ORDER BY ORDINAL_POSITION SEPARATOR ', ')
+    FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_add_order' AND DATA_TYPE IN ('float', 'double')
+      AND (FIND_IN_SET(COLUMN_NAME, @money) OR FIND_IN_SET(COLUMN_NAME, @rates) OR COLUMN_NAME = 'price_purchase'));
+SET @sql := IF(@cols IS NULL, 'SELECT 1', CONCAT('ALTER TABLE cdb_add_order ', @cols));
+PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @cols := (SELECT GROUP_CONCAT(CONCAT('MODIFY `', COLUMN_NAME, '` ', CASE WHEN COLUMN_NAME = 'price_purchase' THEN 'DECIMAL(12,2)' WHEN FIND_IN_SET(COLUMN_NAME, @money) THEN 'DECIMAL(14,2)' ELSE 'DECIMAL(14,4)' END, ' NULL DEFAULT NULL') ORDER BY ORDINAL_POSITION SEPARATOR ', ')
+    FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_customers_packages' AND DATA_TYPE IN ('float', 'double')
+      AND (FIND_IN_SET(COLUMN_NAME, @money) OR FIND_IN_SET(COLUMN_NAME, @rates) OR COLUMN_NAME = 'price_purchase'));
+SET @sql := IF(@cols IS NULL, 'SELECT 1', CONCAT('ALTER TABLE cdb_customers_packages ', @cols));
+PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @cols := (SELECT GROUP_CONCAT(CONCAT('MODIFY `', COLUMN_NAME, '` ', CASE WHEN COLUMN_NAME = 'price_purchase' THEN 'DECIMAL(12,2)' WHEN FIND_IN_SET(COLUMN_NAME, @money) THEN 'DECIMAL(14,2)' ELSE 'DECIMAL(14,4)' END, ' NULL DEFAULT NULL') ORDER BY ORDINAL_POSITION SEPARATOR ', ')
+    FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_consolidate' AND DATA_TYPE IN ('float', 'double')
+      AND (FIND_IN_SET(COLUMN_NAME, @money) OR FIND_IN_SET(COLUMN_NAME, @rates) OR COLUMN_NAME = 'price_purchase'));
+SET @sql := IF(@cols IS NULL, 'SELECT 1', CONCAT('ALTER TABLE cdb_consolidate ', @cols));
+PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @cols := (SELECT GROUP_CONCAT(CONCAT('MODIFY `', COLUMN_NAME, '` ', CASE WHEN COLUMN_NAME = 'price_purchase' THEN 'DECIMAL(12,2)' WHEN FIND_IN_SET(COLUMN_NAME, @money) THEN 'DECIMAL(14,2)' ELSE 'DECIMAL(14,4)' END, ' NULL DEFAULT NULL') ORDER BY ORDINAL_POSITION SEPARATOR ', ')
+    FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_consolidate_packages' AND DATA_TYPE IN ('float', 'double')
+      AND (FIND_IN_SET(COLUMN_NAME, @money) OR FIND_IN_SET(COLUMN_NAME, @rates) OR COLUMN_NAME = 'price_purchase'));
+SET @sql := IF(@cols IS NULL, 'SELECT 1', CONCAT('ALTER TABLE cdb_consolidate_packages ', @cols));
+PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+INSERT INTO cdb_schema_migrations (name, applied_at) SELECT '2026_12_24_money_decimal_columns', NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_schema_migrations WHERE name = '2026_12_24_money_decimal_columns');
+SELECT 'ok: 2026_12_24_money_decimal_columns' AS result;
+
+
+-- >>> migrations/2026_12_24_money_guards.sql
+-- Money guards.
+--
+-- 1. cdb_request_tokens: the one-time value of a payment form. The unique key makes the
+--    database refuse a form that is sent twice; the repeat gets the first answer back
+--    (helpers/money_guard.php). Without this table the forms save as before.
+-- 2. cdb_fs_payment_intents.claimed_at: when a checkout started to be confirmed, so one
+--    whose confirming process died can be confirmed again after a few minutes
+--    (helpers/fs_payments.php).
+-- Additive and re-runnable.
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS cdb_request_tokens (
+    token_key CHAR(64) NOT NULL,
+    action VARCHAR(60) NOT NULL,
+    user_id INT NOT NULL DEFAULT 0,
+    fields_hash CHAR(64) NOT NULL,
+    result TEXT NULL,
+    created_at DATETIME NOT NULL,
+    PRIMARY KEY (token_key),
+    KEY idx_rt_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+SET @t := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_fs_payment_intents');
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_fs_payment_intents' AND COLUMN_NAME = 'claimed_at');
+SET @sql := IF(@t = 1 AND @c = 0, 'ALTER TABLE cdb_fs_payment_intents ADD COLUMN claimed_at DATETIME NULL AFTER created_at', 'SELECT 1');
+PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+INSERT INTO cdb_schema_migrations (name, applied_at) SELECT '2026_12_24_money_guards', NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_schema_migrations WHERE name = '2026_12_24_money_guards');
+SELECT 'ok: 2026_12_24_money_guards' AS result;
+
+
+-- >>> migrations/2026_12_24_monitor_light.sql
+-- Activity monitor (helpers/heatmap.php): when somebody last looked at a live visit in the console. Such a visit is
+-- recorded while it is watched, although only a share of the visits is recorded by default. Additive and re-runnable.
+SET NAMES utf8mb4;
+
+SET @t := (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_hm_sessions');
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_hm_sessions' AND COLUMN_NAME = 'watch_at');
+SET @sql := IF(@t = 1 AND @c = 0, 'ALTER TABLE cdb_hm_sessions ADD COLUMN watch_at DATETIME NULL AFTER state_at', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+INSERT INTO cdb_schema_migrations (name, applied_at) SELECT '2026_12_24_monitor_light', NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_schema_migrations WHERE name = '2026_12_24_monitor_light');
+SELECT 'ok: 2026_12_24_monitor_light' AS result;
+
+
+-- >>> migrations/2026_12_24_speed_indexes.sql
+-- Indexes for the lookups that run on every signed-in request (cdb_users by username / email) and on every parcel,
+-- load and address list. These tables had the primary key only, so each lookup read the whole table.
+-- Ordinary indexes, never UNIQUE: live data can hold empty or repeated e-mails. An index that already leads with the
+-- column, under any name, is left alone. Additive and re-runnable; run it at a quiet time.
+SET NAMES utf8mb4;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_users' AND COLUMN_NAME = 'username' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_users ADD KEY idx_users_username (username(64))', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_users' AND COLUMN_NAME = 'email' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_users ADD KEY idx_users_email (email)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_add_order' AND COLUMN_NAME = 'order_no' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_add_order ADD KEY idx_order_no (order_no(32))', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_add_order' AND COLUMN_NAME = 'receiver_id' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_add_order ADD KEY idx_order_receiver (receiver_id)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_add_order_item' AND COLUMN_NAME = 'order_id' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_add_order_item ADD KEY idx_item_order (order_id)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_address_shipments' AND COLUMN_NAME = 'order_id' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_address_shipments ADD KEY idx_as_order (order_id)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_customers_packages' AND COLUMN_NAME = 'order_no' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_customers_packages ADD KEY idx_pkg_order_no (order_no(32))', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_consolidate_detail' AND COLUMN_NAME = 'consolidate_id' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_consolidate_detail ADD KEY idx_cd_consolidate (consolidate_id)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_consolidate_detail' AND COLUMN_NAME = 'order_id' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_consolidate_detail ADD KEY idx_cd_order (order_id)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_consolidate_detail' AND COLUMN_NAME = 'order_no' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_consolidate_detail ADD KEY idx_cd_order_no (order_no(32))', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_consolidate_packages_detail' AND COLUMN_NAME = 'consolidate_id' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_consolidate_packages_detail ADD KEY idx_cpd_consolidate (consolidate_id)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_consolidate_packages_detail' AND COLUMN_NAME = 'order_id' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_consolidate_packages_detail ADD KEY idx_cpd_order (order_id)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_consolidate_packages_detail' AND COLUMN_NAME = 'order_no' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_consolidate_packages_detail ADD KEY idx_cpd_order_no (order_no(32))', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_recipients' AND COLUMN_NAME = 'sender_id' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_recipients ADD KEY idx_rec_sender (sender_id)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_recipients_addresses' AND COLUMN_NAME = 'recipient_id' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_recipients_addresses ADD KEY idx_ra_recipient (recipient_id)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_senders_addresses' AND COLUMN_NAME = 'user_id' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_senders_addresses ADD KEY idx_sa_user (user_id)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_charges_order' AND COLUMN_NAME = 'order_id' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_charges_order ADD KEY idx_co_order (order_id)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @c := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cdb_order_user_history' AND COLUMN_NAME = 'order_id' AND SEQ_IN_INDEX = 1);
+SET @sql := IF(@c = 0, 'ALTER TABLE cdb_order_user_history ADD KEY idx_ouh_order (order_id)', 'SELECT 1'); PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+
+INSERT INTO cdb_schema_migrations (name, applied_at) SELECT '2026_12_24_speed_indexes', NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_schema_migrations WHERE name = '2026_12_24_speed_indexes');
+SELECT 'ok: 2026_12_24_speed_indexes' AS result;
+
+
+-- >>> migrations/2026_12_24_user_sessions.sql
+-- Signed-in devices (helpers/user_sessions.php, sessions.php): one row per signed-in browser or app, so a person can
+-- see where their account is open and sign the others out. Only a hash of the session's own token is kept.
+-- Without this table sign-in works as before; the screen then has nothing to list.
+CREATE TABLE IF NOT EXISTS cdb_user_sessions (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    token_hash CHAR(64) NOT NULL,
+    user_agent VARCHAR(255) NULL,
+    ip VARCHAR(45) NULL,
+    app VARCHAR(12) NULL,
+    created_at DATETIME NOT NULL,
+    last_seen_at DATETIME NOT NULL,
+    ended_at DATETIME NULL,
+    end_reason VARCHAR(20) NULL,
+    UNIQUE KEY uq_us_token (token_hash),
+    KEY idx_us_user (user_id, ended_at, last_seen_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO cdb_schema_migrations (name, applied_at) SELECT '2026_12_24_user_sessions', NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cdb_schema_migrations WHERE name = '2026_12_24_user_sessions');
 

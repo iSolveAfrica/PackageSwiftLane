@@ -145,6 +145,11 @@ function sendPhoneAndVerify(phone) {
                 });
             },
             error: function (xhr) {
+                var j = xhr.responseJSON || {};
+                if (j.need_password && window.SL && SL.askPassword) {
+                    SL.askPassword(j.message).then(function (ok) { if (ok) { sendPhoneAndVerify(phone).then(resolve); } else { resolve(null); } });
+                    return;
+                }
                 var msg = "Something went wrong sending the code. Please try again.";
                 try { msg = (xhr.responseJSON || JSON.parse(xhr.responseText)).message || msg; } catch (e) {}
                 Swal.fire({ icon: "error", title: "Error", text: msg, allowOutsideClick: false }).then(function () { resolve(null); });

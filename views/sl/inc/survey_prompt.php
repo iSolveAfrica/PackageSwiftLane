@@ -125,7 +125,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var d = dlg.querySelector('[data-sp-done]'); d.hidden = false;
       if (j.thanks) dlg.querySelector('[data-sp-thanks]').textContent = j.thanks;
       dlg.querySelector('[data-sp-thanks-h]').focus();
-    }).catch(function (err) { msg(err.message || 'Network error. Please try again.'); })
+    }).catch(function (err) { msg(err.message || SL.netError); })
       .finally(function () { busy = false; btn.classList.remove('loading'); btn.disabled = false; });
   });
   // Wait for any other dialog the page opened first (install prompt, sign-in notices).

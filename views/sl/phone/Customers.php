@@ -34,7 +34,7 @@ $canScan = $user->cdp_hasPermission(['package_intake', 'add_package']);
 <?php if ($d['rows']): ?>
 <section class="mx-card mx-list">
 <?php foreach ($d['rows'] as $r): $flag = in_array($r['cls'], ['overdue', 'onway', 'pending'], true); ?>
-  <a class="mx-row" href="<?= h(sl_route('CustomerProfile', ['id' => $r['id']])) ?>"><span class="mx-ava"><?= h($r['ini']) ?></span><span class="mx-rm"><b><?= h($r['name']) ?></b><small><?= h($r['locker']) ?> · <?= (int) $r['n'] ?> parcel<?= $r['n'] === 1 ? '' : 's' ?><?= $r['city'] !== '—' ? ' · ' . h($r['city']) : '' ?></small></span><span class="mx-rr"><?php if ($flag): ?><span class="sl-pill <?= h($r['cls']) ?>"><?= h($r['cls'] === 'onway' ? 'Owes ' . $r['bal'] : $r['st']) ?></span><?php else: ?><small><?= h($r['st']) ?></small><?php endif; ?></span></a>
+  <a class="mx-row" href="<?= h(sl_route('CustomerProfile', ['id' => $r['id']])) ?>"><span class="mx-ava"><?= h($r['ini']) ?></span><span class="mx-rm"><b><?= h($r['name']) ?></b><small><?= h($r['locker']) ?> · <?= (int) $r['n'] ?> parcel<?= $r['n'] === 1 ? '' : 's' ?><?= $r['city'] !== '—' ? ' · ' . h($r['city']) : '' ?></small></span><span class="mx-rr"><?php if ($flag): ?><span class="sl-pill <?= h($r['cls'] === 'onway' ? 'pending' : $r['cls']) ?>"><?= h($r['cls'] === 'onway' ? 'Owes ' . $r['bal'] : $r['st']) ?></span><?php else: ?><small><?= h($r['st']) ?></small><?php endif; ?></span></a>
 <?php endforeach; ?>
 </section>
 <?= sl_ppPager((int) $d['page'], (int) $d['per'], (int) $d['count']) ?>
@@ -42,4 +42,4 @@ $canScan = $user->cdp_hasPermission(['package_intake', 'add_package']);
 <?= sl_mxEmpty('users', 'No customers match', ($d['q'] ?? '') !== '' ? 'Nothing found for “' . $d['q'] . '”.' : 'No customer is in this group.', 'Show everyone', 'customers_list.php') ?>
 <?php endif; ?>
 </main>
-<?php if ($user->cdp_hasPermission('add_client')): ?><a class="mx-fab" href="<?= h(sl_route('AddCustomer')) ?>" aria-label="Add customer"><i class="ic i-plus" aria-hidden="true"></i></a><?php endif; ?>
+

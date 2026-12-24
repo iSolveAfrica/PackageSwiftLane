@@ -90,6 +90,7 @@ function sl_rmTrips(int $riderId, string $from, string $to): array
 {
     require_once CDP_ROOT . '/views/sl/data/riders.php';
     global $core;
+    if (!is_object($core)) $core = new Core(); // without it a GHS share would be added up as if it were dollars
     $trips = [];
     $viaDoor = [];
     $skipped = 0;
@@ -162,6 +163,36 @@ function sl_rmBalance(int $riderId): array
     $owed = round($earned - $settledPaid - $requestPaid, 2);
     $openAmount = $open ? (float) $open->amount : 0.0;
     return ['earned' => round($earned, 2), 'paid' => round($settledPaid + $requestPaid, 2), 'owed' => $owed, 'pending' => round($settledPending, 2), 'open' => $open, 'available' => max(0.0, round($owed - $openAmount, 2))];
+}
+
+/**
+ * What a settlement of [from, to] pays: the wallet's own trips of that period, never more than the
+ * rider is still owed (payout requests may have paid part of it) or than is left after the
+ * settlements already waiting to be paid. The rider page shows this and the save books the same.
+ */
+function sl_rmPeriodDue(int $riderId, string $from, string $to): array
+{
+    $out = ['from' => $from, 'to' => $to, 'n' => 0, 'pickups' => 0, 'fees' => 0.0, 'share' => 0.0];
+    foreach (sl_rmTrips($riderId, $from, $to)['trips'] as $t) {
+        $out['n']++;
+        $out['pickups'] += $t['kind'] === 'Pickup' ? 1 : 0;
+        $out['fees'] += $t['fee'];
+        $out['share'] += $t['share'];
+    }
+    $bal = sl_rmBalance($riderId);
+    $out['fees'] = round($out['fees'], 2);
+    $out['share'] = round($out['share'], 2);
+    $out['rid'] = max(0.0, min($out['share'], round($bal['owed'] - $bal['pending'], 2)));
+    return $out;
+}
+
+/** One money decision at a time for a rider: settlements and payout requests draw on the same balance. */
+function sl_rmLock(int $riderId): void
+{
+    require_once __DIR__ . '/money_guard.php';
+    if (!cdp_lockTake('rider_pay:' . $riderId)) {
+        sl_json(['success' => false, 'message' => 'Another payment for this rider is being saved. Wait a moment, reload the page, then try again.'], 409);
+    }
 }
 
 /** The rider's payout request that staff have not finished (requested or approved), or null. */

@@ -16,7 +16,7 @@ $asks = $d['msgs'] ? [] : sl_geeNow($user);
 <?= sl_phoneTop($root ? $king : 'Ask ' . $king, $d['conv']['title'] ?? ($live ? ($d['model'] ?? '') : 'Not set up'), $root ? null : ['back' => sl_route('Main')], sl_deskMore(array_merge([['icon' => 'plus', 'label' => 'New chat', 'href' => sl_route('StaffAI')], ['icon' => 'phone', 'label' => 'Speak instead of typing', 'href' => 'gee_voice.php'], ['icon' => 'book', 'label' => 'Where the last answer came from', 'href' => 'gee_sources.php']], $d['conv'] ? [['icon' => 'trash', 'label' => 'Delete this chat', 'attrs' => 'id="ak-del"', 'bad' => true]] : []))) ?>
 <main class="mx-body" id="ak" data-live="<?= $live ? 1 : 0 ?>" data-conv="<?= (int) ($d['conv']['id'] ?? 0) ?>" data-auto="<?= !empty($d['autoSend']) ? 1 : 0 ?>" data-king="<?= h($king) ?>">
 <?php if (!$live): ?>
-<div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h($king) ?> is not set up yet. <?= !empty($d['canManage']) ? 'Choose the provider, API key and model in the AI centre.' : 'A super admin sets it up in the AI centre.' ?> Until then no answers are given.</span></div>
+<div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h($king) ?> is not set up yet. <?= !empty($d['canManage']) ? 'Choose the provider, API key and model in the Mr. GEE centre.' : 'A super admin sets it up in the Mr. GEE centre.' ?> Until then no answers are given.</span></div>
 <?php endif; ?>
 <section class="mx-chat" id="ak-th" aria-live="polite">
 <?php foreach ($d['msgs'] as $m): ?>

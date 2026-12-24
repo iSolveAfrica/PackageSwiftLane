@@ -16,20 +16,20 @@ $sel = function (string $name, array $rows, $cur) {
     return '<span class="sl-sel native"><select name="' . h($name) . '" aria-label="' . h($name) . '">' . $o . '</select><i class="ic ic-sm i-down" aria-hidden="true"></i></span>';
 };
 ?>
-<div class="sl-head"><div><h1 class="sl-title" style="font-size:20px">Package Intake</h1><p class="sl-lede">Enter or scan a carrier tracking number. <?= $d['ai'] ? 'AI fills in the rest.' : 'The matching pre-alert fills in the rest.' ?></p></div><div class="row g8 wrap"><span class="ov-pill ok"><span data-ix-today><?= (int) $d['todayCount'] ?></span>&nbsp;added today</span><button type="button" class="sl-btn ghost" data-ix-focus><i class="ic ic-sm i-scan" aria-hidden="true"></i>Scan package</button><button type="button" class="sl-btn" data-ix-new><i class="ic ic-sm i-plus" aria-hidden="true"></i>New package</button></div></div>
+<div class="sl-head"><div><h1 class="sl-title">Package Intake</h1><p class="sl-lede">Enter or scan a carrier tracking number. <?= $d['ai'] ? 'Mr. GEE fills in the rest.' : 'The matching pre-alert fills in the rest.' ?></p></div><div class="row g8 wrap"><span class="ov-pill ok"><span data-ix-today><?= (int) $d['todayCount'] ?></span>&nbsp;added today</span><button type="button" class="sl-btn ghost" data-ix-focus><i class="ic ic-sm i-scan" aria-hidden="true"></i>Scan package</button><button type="button" class="sl-btn" data-ix-new><i class="ic ic-sm i-plus" aria-hidden="true"></i>New package</button></div></div>
 
 <form class="ix" id="ix-form" action="ajax/sl/package_ajax.php" method="post" novalidate data-rates="<?= h(json_encode($d['rates'])) ?>">
 <input type="hidden" name="op" value="create"><input type="hidden" name="code_prefix" value="<?= h($d['prefix']) ?>"><input type="hidden" name="prealert_id" value=""><input type="hidden" name="packages" value="[]">
 <input type="hidden" name="order_service_options" value="<?= (int) $df['order_service_options'] ?>"><input type="hidden" name="order_item_category" value="27"><input type="hidden" name="notify_whatsapp" value="1">
 <div class="ix-main">
   <section class="sl-card col g12">
-    <div class="row between wrap g8"><h2 class="sl-ct">1 · Carrier and tracking number</h2><span class="ix-ai"><i class="ic ic-sm i-spark" aria-hidden="true"></i><?= $d['ai'] ? 'AI lookup' : 'Pre-alert lookup' ?></span></div>
+    <div class="row between wrap g8"><h2 class="sl-ct">1 · Carrier and tracking number</h2><span class="ix-ai"><i class="ic ic-sm i-ai" aria-hidden="true"></i><?= $d['ai'] ? 'Mr. GEE lookup' : 'Pre-alert lookup' ?></span></div>
     <?= cdp_carrierPicker('order_courier', $d['carriers'], $df['order_courier'], ['size' => 'lg', 'label' => 'Carrier that brought it', 'required' => true, 'class' => 'ix-carpick']) ?>
     <div class="ix-find">
       <label class="ix-track"><i class="ic i-search mut" aria-hidden="true"></i><input name="tracking_purchase" aria-label="Carrier tracking number" placeholder="Tracking number, e.g. 1Z999AA10123456784" autocomplete="off" data-ix-track autofocus></label>
-      <button type="button" class="sl-btn" style="height:52px;padding:0 22px" data-ix-lookup><i class="ic ic-sm i-spark" aria-hidden="true"></i>Look up package</button>
+      <button type="button" class="sl-btn" style="height:52px;padding:0 22px" data-ix-lookup><i class="ic ic-sm i-search" aria-hidden="true"></i>Look up package</button>
     </div>
-    <div class="ix-load" aria-live="polite" hidden data-ix-loading><div class="row g8 sm"><i class="ic ic-sm i-spark" aria-hidden="true"></i>Looking for a pre-alert<?= $d['ai'] ? ' and reading the items' : '' ?>…</div><i style="width:70%"></i><i style="width:90%"></i><i style="width:55%"></i></div>
+    <div class="ix-load" aria-live="polite" hidden data-ix-loading><div class="row g8 sm"><i class="ic ic-sm i-search" aria-hidden="true"></i>Looking for a pre-alert<?= $d['ai'] ? ' and reading the items' : '' ?>…</div><i style="width:70%"></i><i style="width:90%"></i><i style="width:55%"></i></div>
     <div class="sm" hidden data-ix-msg></div>
     <div class="ix-match" hidden data-ix-match aria-live="polite"></div>
   </section>

@@ -12,6 +12,7 @@ require_once("../helpers/profile.php");
 require_once("../lib/OtpService.php");
 require_once("../helpers/ajax_guard.php");
 require_login();
+us_refuseWhileViewing();
 
 header('Content-Type: application/json; charset=UTF-8');
 

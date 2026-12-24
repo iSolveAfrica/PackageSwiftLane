@@ -12,7 +12,7 @@ if (!empty($d['missing'])):
 <?php return; endif;
 include __DIR__ . '/_ship_detail.php';
 ?>
-<?= sl_eTop($d['track'], '', sl_route('AirShipments'), $rows, '', false) ?>
+<?= sl_eTop($d['track'], '', sl_route('AirShipments'), $rows, '', false, ['copy' => $d['track']]) ?>
 <main class="mx-body">
 <section class="mx-hero <?= sl_eHero($d['stCls']) ?>"><div class="mx-hk"><?= h($d['mode'] . ' · ' . explode(',', $d['from'])[0] . ' → ' . explode(',', $d['to'])[0]) ?><?php if (cdp_financeEnabled()): ?><span class="mx-tag<?= $d['payCls'] === 'paid' ? ' ok' : '' ?>"><?= h($d['pay']) ?></span><?php endif; ?></div><b class="mx-hv"><?= h(sl_eSt($d['status'])) ?></b><small><?= h(implode(' · ', $meta)) ?></small><div class="mx-prog" role="img" aria-label="Step <?= (int) $d['step'] ?> of <?= $steps ?>: <?= h($d['steps'][$d['step'] - 1] ?? '') ?>"><i style="width:<?= max(4, $pct) ?>%"></i></div></section>
 <?php if ($d['dangerous']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Dangerous goods: handle and declare accordingly.</span></div><?php if (($d['dgTags'] ?? '') !== ''): ?><div class="sl-dgbs"><?= cdp_dgBadges($d['dgTags']) ?></div><?php endif; ?><?php endif; ?>
@@ -46,4 +46,5 @@ include __DIR__ . '/_ship_detail.php';
 <section class="mx-ph"><?php foreach (array_slice($d['files'], 0, 6) as $f): ?><a href="<?= h(preg_match('#^(?:https?:|/)#i', (string) $f['url']) ? $f['url'] : cdp_asset($f['url'])) ?>" target="_blank" rel="noopener"><span><?php if ($f['img']): ?><img src="<?= h(preg_match('#^(?:https?:|/)#i', (string) $f['url']) ? $f['url'] : cdp_asset($f['url'])) ?>" alt="" loading="lazy"><?php else: ?><i class="ic i-file" aria-hidden="true"></i><?php endif; ?></span><small><?= h($f['name']) ?></small></a><?php endforeach; ?></section>
 <?php endif; ?>
 </main>
+<?php if ($next): // one next step; every other action is behind the three dots ?><div class="mx-foot"><div class="nx-foot"><?php if (!empty($next['href'])): ?><a class="mx-btn" href="<?= h($next['href']) ?>" <?= $next['attrs'] ?>><?php else: ?><button type="button" class="mx-btn" <?= $next['attrs'] ?>><?php endif; ?><i class="ic ic-sm i-<?= h($next['icon']) ?>" aria-hidden="true"></i><?= h($next['label']) ?><?= !empty($next['href']) ? '</a>' : '</button>' ?></div></div><?php endif; ?>
 <?php include __DIR__ . '/_ship_sheets.php'; ?>

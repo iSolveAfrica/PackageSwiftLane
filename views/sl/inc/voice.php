@@ -8,7 +8,7 @@ if (!empty($GLOBALS['slVoiceDone']) || empty($_SESSION['userid'])) return;
 $GLOBALS['slVoiceDone'] = true;
 $slvTts = 'browser'; $slvStt = 'browser'; $slvEngine = ''; $slvEngines = []; $slvLex = []; $slvLang = 'en-GB'; $slvPreset = 'gh_man'; $slvTone = 'warm';
 try {
-    require_once CDP_ROOT . '/helpers/voice_engine.php'; // which service speaks and listens (AI centre › Settings & voice)
+    require_once CDP_ROOT . '/helpers/voice_engine.php'; // which service speaks and listens (Mr. GEE centre › Settings & voice)
     $slvEngine = sl_voiceTtsEngine();
     $slvEngines = sl_voiceTtsEngines(); // with both keys saved, each person can switch between them in Voice & tone
     $slvTts = $slvEngine !== '' ? 'server' : 'browser';

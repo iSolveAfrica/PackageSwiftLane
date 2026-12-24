@@ -585,7 +585,7 @@ if (!function_exists('fx_rows')) {
         }
         // 2. The record was saved.
         $ev[] = fx_ev(['ts' => $rec['created'], 'src' => 'record', 'kind' => 'create', 'icon' => $rec['icon'], 'tone' => 'ok',
-            'title' => $rec['type'] . ' ' . $trk . ' saved', 'detail' => trim('For ' . ($rec['customer'] ?: 'no customer') . ($rec['weight'] ? ' · ' . $rec['weight'] . ' kg' : '') . ($rec['total'] ? ' · total ' . number_format($rec['total'], 2) : '')),
+            'title' => $rec['type'] . ' ' . $trk . ' saved', 'detail' => trim('For ' . ($rec['customer'] ?: 'no customer') . ($rec['weight'] ? ' · ' . sl_weight($rec['weight']) : '') . ($rec['total'] ? ' · total ' . number_format($rec['total'], 2) : '')),
             'who' => $rec['createdBy'], 'uid' => $rec['createdById'], 'ref' => $trk, 'rec' => $recRef]);
 
         // 3. Activity log.
@@ -683,7 +683,7 @@ if (!function_exists('fx_rows')) {
                 $skip = (string) $r->code_method !== 'code';
                 $ev[] = fx_ev(['ts' => (string) $r->created_at, 'src' => 'handover', 'kind' => 'handover', 'icon' => 'i-warehouse', 'tone' => $skip ? 'warn' : 'ok',
                     'title' => 'Handed out to ' . (fx_custLabel($r->sender_id) ?: 'customer') . ($skip ? ' WITHOUT pickup code' : ' with pickup code'),
-                    'detail' => trim(($skip && $r->skip_reason ? 'Reason: ' . $r->skip_reason . ' · ' : '') . 'Paid: ' . ((int) $r->paid ? 'yes' : 'NO') . ' · ' . $r->weight . ' kg · via ' . $r->source),
+                    'detail' => trim(($skip && $r->skip_reason ? 'Reason: ' . $r->skip_reason . ' · ' : '') . 'Paid: ' . ((int) $r->paid ? 'yes' : 'NO') . ' · ' . sl_weight($r->weight) . ' · via ' . $r->source),
                     'who' => fx_name($r->handed_by), 'uid' => (int) $r->handed_by, 'ref' => $trk, 'rec' => $recRef]);
             }
         }
@@ -731,7 +731,7 @@ if (!function_exists('fx_rows')) {
             foreach (fx_rows("SELECT * FROM cdb_fs_payments WHERE {$cw}cleared_orders LIKE :l OR note LIKE :l2 OR reference = :trk ORDER BY recorded_at LIMIT 100",
                 array_merge($isCons ? [':cid' => $id] : [], [':l' => '%' . $trk . '%', ':l2' => '%' . $trk . '%', ':trk' => $trk])) as $r) {
                 $ev[] = fx_ev(['ts' => (string) $r->recorded_at, 'src' => 'payment', 'kind' => 'payment', 'icon' => 'i-dollar', 'tone' => !empty($r->reversed_at) ? 'warn' : 'ok',
-                    'title' => 'GHS ' . number_format((float) $r->amount_ghs, 2) . ' ' . ($r->mode ?: 'payment') . ' · ' . ($r->gateway_status ?: 'recorded'),
+                    'title' => 'GH₵' . number_format((float) $r->amount_ghs, 2) . ' ' . ($r->mode ?: 'payment') . ' · ' . ($r->gateway_status ?: 'recorded'),
                     'detail' => trim('Ref ' . $r->reference . ((int) $r->cleared_for_delivery ? ' · cleared for delivery' : '') . (!empty($r->refunded_at) ? ' · refunded ' . $r->refunded_ghs : '')),
                     'who' => fx_name($r->recorded_by), 'uid' => (int) $r->recorded_by, 'ref' => $trk, 'rec' => $recRef]);
                 if (!empty($r->reversed_at)) {
@@ -1018,7 +1018,7 @@ if (!function_exists('fx_rows')) {
             if ($q !== '') { $w .= " AND (reference LIKE :q OR cleared_orders LIKE :q2)"; $b += [':q' => $ql, ':q2' => $ql]; }
             foreach (fx_rows("SELECT * FROM cdb_fs_payments WHERE $w ORDER BY recorded_at DESC LIMIT $lim", $b) as $r) {
                 $ev[] = fx_ev(['ts' => (string) $r->recorded_at, 'src' => 'payment', 'kind' => 'payment', 'icon' => 'i-dollar', 'tone' => !empty($r->reversed_at) ? 'warn' : 'ok',
-                    'title' => 'GHS ' . number_format((float) $r->amount_ghs, 2) . ' from ' . (fx_custLabel($r->sender_id) ?: 'customer') . ' · ' . ($r->gateway_status ?: $r->mode),
+                    'title' => 'GH₵' . number_format((float) $r->amount_ghs, 2) . ' from ' . (fx_custLabel($r->sender_id) ?: 'customer') . ' · ' . ($r->gateway_status ?: $r->mode),
                     'detail' => 'Ref ' . $r->reference . (!empty($r->reversed_at) ? ' · REVERSED' : '') . (!empty($r->refunded_at) ? ' · refunded' : ''), 'who' => fx_name($r->recorded_by), 'uid' => (int) $r->recorded_by, 'ref' => (string) $r->reference]);
             }
         }
@@ -1594,7 +1594,7 @@ if (!function_exists('fx_rows')) {
         @include_once __DIR__ . '/ai_assistant.php';
         @include_once __DIR__ . '/ai_assistant_llm.php';
         if (!function_exists('cdp_aiConfigured') || !cdp_aiConfigured() || !function_exists('cdp_aiComplete')) {
-            return ['ok' => true, 'source' => 'rules', 'text' => '- ' . implode("\n- ", $fallback), 'note' => 'No AI provider is connected (AI Center › settings), so this summary is computed from the data.'];
+            return ['ok' => true, 'source' => 'rules', 'text' => '- ' . implode("\n- ", $fallback), 'note' => 'Mr. GEE is not connected (Mr. GEE centre › settings), so this summary is computed from the data.'];
         }
         $system = 'You are a forensic auditor for a parcel-forwarding and shipping company (air shipments, sea packages, pickups, consolidations). '
             . 'You receive JSON evidence extracted from the company database: records, timelines of events (activity log, status history, messages, hand-outs, pickup codes, payments, files) and integrity findings. '
@@ -1612,7 +1612,7 @@ if (!function_exists('fx_rows')) {
             . "\n\nEVIDENCE (JSON):\n" . fx_aiFacts($scope, $facts);
         $r = cdp_aiComplete($system, $prompt, null, null, null, 2000);
         if (empty($r['ok']) || trim((string) ($r['text'] ?? '')) === '') {
-            return ['ok' => true, 'source' => 'rules', 'text' => '- ' . implode("\n- ", $fallback), 'note' => 'The AI provider did not answer (' . ($r['error'] ?? 'empty reply') . '); showing the computed summary.'];
+            return ['ok' => true, 'source' => 'rules', 'text' => '- ' . implode("\n- ", $fallback), 'note' => 'Mr. GEE did not answer (' . ($r['error'] ?? 'empty reply') . '); showing the computed summary.'];
         }
         return ['ok' => true, 'source' => 'ai', 'text' => (string) $r['text'], 'model' => (string) ($r['model'] ?? '')];
     }

@@ -32,6 +32,7 @@ $rows = array_filter([
     $can['packing'] !== '' ? ['icon' => 'print', 'label' => 'Packing list', 'href' => $can['packing'], 'attrs' => $blank] : null,
     $can['print'] !== '' ? ['icon' => 'file', 'label' => 'Manifest', 'href' => $can['print'], 'attrs' => $blank] : null,
     $can['deliver'] !== '' ? ['icon' => 'check', 'label' => 'Hand over', 'href' => $can['deliver']] : null,
+    !empty($d['other']) ? ['icon' => $d['other']['type'] === 'sea' ? 'ship' : 'plane', 'label' => 'Switch to ' . ($d['other']['type'] === 'sea' ? 'sea' : 'air') . ' version', 'href' => sl_route('ConsolidationDetail', ['id' => $d['other']['id'], 'type' => $d['other']['type']])] : null,
 ]);
 $icons = ['route' => 'route', 'waybill' => 'file', 'lading' => 'file', 'airline' => 'plane', 'line' => 'ship', 'carrier' => 'truck', 'seal' => 'lock', 'arriv' => 'calendar', 'date' => 'calendar', 'depart' => 'calendar', 'weight' => 'box', 'office' => 'warehouse', 'flight' => 'plane', 'vessel' => 'ship', 'container' => 'box', 'customer' => 'users', 'total' => 'dollar', 'charge' => 'dollar', 'pay' => 'card'];
 ?>
@@ -73,9 +74,8 @@ if ($can['label'] !== '' && count($acts) < 4) $acts[] = [$can['label'], 'tag', '
 <?php foreach ($d['info'] as [$k, $v]): if (in_array($v, ['—', 'Not set', ''], true)) continue; $ic = 'info'; foreach ($icons as $w => $i) if (stripos($k, $w) !== false) { $ic = $i; break; } ?><?= sl_eKv($ic, $k, h($v)) ?><?php endforeach; ?>
 </section>
 <div class="mx-btns">
-<?php if ($can['track'] !== ''): ?><a class="mx-btn" href="<?= h($can['track']) ?>"><?= $d['sea'] ? 'Update status' : 'Close and send to airline' ?></a><?php endif; ?>
+<?php if ($can['track'] !== '' && !in_array(sl_eSt($d['st']), ['Delivered', 'Picked up'], true)): ?><a class="mx-btn" href="<?= h($can['track']) ?>">Update status</a><?php endif; ?>
 <?php if ($can['deliver'] !== ''): ?><a class="mx-btn sec" href="<?= h($can['deliver']) ?>">Hand over</a><?php endif; ?>
-<?php if (!empty($d['other'])): ?><a class="mx-btn sec" href="<?= h(sl_route('ConsolidationDetail', ['id' => $d['other']['id'], 'type' => $d['other']['type']])) ?>">Switch to <?= $d['other']['type'] === 'sea' ? 'sea' : 'air' ?> version</a><?php endif; ?>
 </div>
 <?php if ($user->cdp_hasPermission('view_tools')): ?><section class="mx-card mx-list"><?= sl_eGo('image', 'Status pictures', 'A picture for each stage', sl_route('StatusPictures')) ?></section><?php endif; ?>
 <?php if (!empty($d['adding'])): // ?add=1: add waiting parcels, take parcels off (the web page's own panel)

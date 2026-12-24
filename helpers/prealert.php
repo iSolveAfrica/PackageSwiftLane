@@ -47,14 +47,26 @@ if (!function_exists('cdp_preAlertReady')) {
      */
     function cdp_preAlertPackagesByTracking(string $tracking): array
     {
-        $t = cdp_preAlertNormTracking($tracking);
-        if ($t === '') return [];
+        return cdp_preAlertPackagesByTrackings([$tracking])[cdp_preAlertNormTracking($tracking)] ?? [];
+    }
+
+    /** The same for a whole page in one read of each parcel table: normalised number => packages (5 newest sea, then 5 newest air). */
+    function cdp_preAlertPackagesByTrackings(array $trackings): array
+    {
+        $bind = [];
+        foreach (array_unique(array_filter(array_map('cdp_preAlertNormTracking', $trackings), fn($t) => $t !== '')) as $t) $bind[':t' . count($bind)] = $t;
+        if (!$bind) return [];
+        $in = implode(', ', array_keys($bind));
         $out = [];
-        foreach (sl_rows("SELECT order_id, order_prefix, order_no, sender_id, status_courier FROM cdb_customers_packages WHERE REPLACE(UPPER(tracking_purchase), ' ', '') = :t ORDER BY order_id DESC LIMIT 5", [':t' => $t]) as $r) {
-            $out[] = ['module' => 'package', 'id' => (int) $r->order_id, 'ref' => $r->order_prefix . $r->order_no, 'customer_id' => (int) $r->sender_id, 'status' => (int) $r->status_courier, 'href' => 'customer_packages_view.php?id=' . (int) $r->order_id];
+        $n = [];
+        foreach (sl_rows("SELECT order_id, order_prefix, order_no, sender_id, status_courier, REPLACE(UPPER(tracking_purchase), ' ', '') AS t FROM cdb_customers_packages WHERE REPLACE(UPPER(tracking_purchase), ' ', '') IN ($in) ORDER BY order_id DESC", $bind) as $r) {
+            if (($n[$r->t] = ($n[$r->t] ?? 0) + 1) > 5) continue;
+            $out[$r->t][] = ['module' => 'package', 'id' => (int) $r->order_id, 'ref' => $r->order_prefix . $r->order_no, 'customer_id' => (int) $r->sender_id, 'status' => (int) $r->status_courier, 'href' => 'customer_packages_view.php?id=' . (int) $r->order_id];
         }
-        foreach (sl_rows("SELECT order_id, order_prefix, order_no, sender_id, status_courier FROM cdb_add_order WHERE is_deleted = 0 AND REPLACE(UPPER(tracking_purchase), ' ', '') = :t ORDER BY order_id DESC LIMIT 5", [':t' => $t]) as $r) {
-            $out[] = ['module' => 'air', 'id' => (int) $r->order_id, 'ref' => $r->order_prefix . $r->order_no, 'customer_id' => (int) $r->sender_id, 'status' => (int) $r->status_courier, 'href' => 'courier_view.php?id=' . (int) $r->order_id];
+        $n = [];
+        foreach (sl_rows("SELECT order_id, order_prefix, order_no, sender_id, status_courier, REPLACE(UPPER(tracking_purchase), ' ', '') AS t FROM cdb_add_order WHERE is_deleted = 0 AND REPLACE(UPPER(tracking_purchase), ' ', '') IN ($in) ORDER BY order_id DESC", $bind) as $r) {
+            if (($n[$r->t] = ($n[$r->t] ?? 0) + 1) > 5) continue;
+            $out[$r->t][] = ['module' => 'air', 'id' => (int) $r->order_id, 'ref' => $r->order_prefix . $r->order_no, 'customer_id' => (int) $r->sender_id, 'status' => (int) $r->status_courier, 'href' => 'courier_view.php?id=' . (int) $r->order_id];
         }
         return $out;
     }

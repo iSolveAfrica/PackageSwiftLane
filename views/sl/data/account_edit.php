@@ -209,7 +209,7 @@ function sl_ownSignInData(int $uid, string $username): array
         $hasLog = sl_tableExists('cdb_activity_log');
         $cookie = explode(':', (string) ($_COOKIE['trusted_device'] ?? ''), 2)[0];
         $rows = sl_rows('SELECT id, selector, created_at, last_used_at, expires_at' . ($hasIp ? ', ip' : '') . ($hasUa ? ', user_agent' : '')
-            . ' FROM cdb_auth_trusted_devices WHERE user_id = :u AND revoked_at IS NULL AND expires_at > NOW() ORDER BY COALESCE(last_used_at, created_at) DESC LIMIT 50', [':u' => $uid]);
+            . ' FROM cdb_auth_trusted_devices WHERE user_id = :u AND revoked_at IS NULL AND expires_at > ' . Conexion::appNow() . ' ORDER BY COALESCE(last_used_at, created_at) DESC LIMIT 50', [':u' => $uid]);
         foreach ($rows as $r) {
             $ua = $hasUa ? (string) ($r->user_agent ?? '') : '';
             $ip = $hasIp ? (string) ($r->ip ?? '') : '';

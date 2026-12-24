@@ -11,4 +11,4 @@ if (!cdp_csIsAgent($user)) {
     exit;
 }
 require_once 'views/sl/data/support.php';
-sl_render('CsAI', ['id' => 'cssupai', 'title' => 'AI for Customers', 'board' => 'CsAI', 'scripts' => ['dataJs/sl/cs_common.js']], sl_csAiData($user, $core));
+sl_render('CsAI', ['id' => 'cssupai', 'title' => 'Mr. GEE for customers', 'board' => 'CsAI', 'scripts' => ['dataJs/sl/cs_common.js']], sl_csAiData($user, $core));

@@ -23,7 +23,7 @@ require_once __DIR__ . '/phpmailer/class.smtp.php';
 require_once dirname(__DIR__) . '/ajax/notify_whatsapp/api_whatsapp_service_v2.php';
 
 /**
- * Deliver one admin message to one user over WhatsApp and e-mail.
+ * Deliver one admin message to one user over WhatsApp and email.
  *
  * @param object $user     cdb_users row
  * @param string $subject
@@ -94,13 +94,13 @@ function cdp_pushNotifyUser($user, $subject, $message, $settings, array $ctx = [
         }
     }
 
-    // ── E-mail (template 29) ────────────────────────────────────────────────
+    // ── Email (template 29) ────────────────────────────────────────────────
     $to = trim((string) ($user->email ?? ''));
     if (!in_array('email', $chosen, true)) {
         // Not chosen for this push.
     } elseif ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
-        $out['email'] = ['status' => 'skipped', 'detail' => 'No valid e-mail address.'];
-        cdp_msgLog(['channel' => 'email', 'status' => 'skipped', 'status_detail' => 'No valid e-mail address.',
+        $out['email'] = ['status' => 'skipped', 'detail' => 'No valid email address.'];
+        cdp_msgLog(['channel' => 'email', 'status' => 'skipped', 'status_detail' => 'No valid email address.',
             'recipient_to' => $to, 'body' => $message]);
     } else {
         try {
@@ -185,7 +185,7 @@ function cdp_pushNotifyUser($user, $subject, $message, $settings, array $ctx = [
  * The channel choice posted by the push pages, as a list of 'whatsapp',
  * 'email', 'sms'. The pages post a comma list from their check boxes; the
  * old radio values 'both' / 'whatsapp' / 'email' still mean what they meant.
- * Nothing valid chosen = WhatsApp + E-mail, as before.
+ * Nothing valid chosen = WhatsApp + Email, as before.
  *
  * @return string[]
  */
@@ -214,7 +214,7 @@ function cdp_pushChannels($channels)
 /** Human label of a channel choice, for summaries and the activity log. */
 function cdp_pushChannelsLabel($channels)
 {
-    $names = ['whatsapp' => 'WhatsApp', 'email' => 'E-mail', 'sms' => 'SMS'];
+    $names = ['whatsapp' => 'WhatsApp', 'email' => 'Email', 'sms' => 'SMS'];
     $set   = cdp_pushChannelSet($channels);
     $label = implode(' + ', array_map(function ($c) use ($names) { return $names[$c]; }, $set));
     return count($set) === 1 ? $label . ' Only' : $label;
@@ -376,7 +376,7 @@ function cdp_pushNotifyUsers(array $users, $subject, $message, $settings, array 
 
         $name = trim((string) ($u->fname ?? '') . ' ' . (string) ($u->lname ?? ''));
         $parts = [];
-        foreach (['whatsapp' => 'WhatsApp', 'email' => 'E-mail', 'sms' => 'SMS'] as $ch => $chLabel) {
+        foreach (['whatsapp' => 'WhatsApp', 'email' => 'Email', 'sms' => 'SMS'] as $ch => $chLabel) {
             if ($r[$ch]['status'] === 'off') {
                 continue;   // channel not chosen for this push
             }

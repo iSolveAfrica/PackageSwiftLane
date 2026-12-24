@@ -17,7 +17,7 @@ $sections = [
     ['Modifications', 'We reserve the right to modify these Terms at any time. Modifications will take effect as soon as they are published on the website.'],
     ['Governing law', 'These Terms are governed by the laws in effect in the country where our company is registered.'],
 ];
-sl_render('Terms', ['title' => 'Terms and conditions', 'board' => '', 'plain' => true], [
+sl_render('Terms', ['title' => 'Terms and conditions', 'board' => '', 'plain' => true, 'robots' => 'index, follow', 'description' => 'The terms and conditions for using the Swift Lane website and shipping services.', 'canonical' => 'terms.php'], [
     'site' => $site,
     'email' => (string) ($core->site_email ?? ''),
     'sections' => $sections,

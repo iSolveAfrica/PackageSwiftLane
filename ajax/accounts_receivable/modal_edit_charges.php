@@ -24,7 +24,8 @@
 require_once("../../loader.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_login();
-require_permission('view_receivable_accounts');
+require_once(__DIR__ . '/../../helpers/charges.php');
+cdp_chargesRequireWrite();
 
 
 $db = new Conexion;
@@ -37,23 +38,11 @@ $payrow = $core->cdp_getPayment();
 $order_id = intval($_REQUEST['id']);
 $id_charge = intval($_REQUEST['id_charge']);
 
-$sWhere = "";
-
-if ($order_id > 0) {
-
-	$sWhere .= " where order_id = '" . $order_id . "'";
+$data = cdp_chargesOrder($order_id);
+$charges = cdp_chargesRow($id_charge);
+if (!$data || !$charges || (int) $charges->order_id !== $order_id) {
+	exit('<div class="alert alert-warning">Payment not found. Refresh the page and try again.</div>');
 }
-
-
-$sql = "SELECT * FROM cdb_add_order 
-			$sWhere
-			
-			 order by order_id desc 
-			 ";
-
-
-$db->cdp_query($sql);
-$data = $db->cdp_registro();
 
 $sql_customer = "SELECT * FROM cdb_users where id= '" . $data->sender_id . "'			
 			 ";
@@ -73,12 +62,6 @@ $sum_payment = $db->cdp_registro();
 
 $pendiente = $data->total_order - $sum_payment->total;
 
-
-$sql_charge = "SELECT * FROM cdb_charges_order where id_charge= '" . $id_charge . "' ";
-
-
-$db->cdp_query($sql_charge);
-$charges = $db->cdp_registro();
 
 ?>
 

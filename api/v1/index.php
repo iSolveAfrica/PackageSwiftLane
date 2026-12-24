@@ -51,6 +51,8 @@
  * GET    notifications              NotificationsHandler::index
  * PATCH  notifications/{id}/read    NotificationsHandler::markRead
  * PATCH  notifications/read-all     NotificationsHandler::markAllRead
+ *
+ * GET    health                     database answers: 200 {"status":"ok"}, else 503 (public)
  */
 
 require_once __DIR__ . '/bootstrap.php';
@@ -71,6 +73,7 @@ require_once __DIR__ . '/handlers/NotificationsHandler.php';
 // ── Request log (cdb_api_request_log, one lean row per request) ─────────────
 $GLOBALS['cdp_api_t0'] = microtime(true);
 register_shutdown_function(function () {
+    if (!empty($GLOBALS['cdp_api_nolog'])) return;
     try {
         $path = (string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
         $db = new Conexion();
@@ -285,6 +288,18 @@ try {
                     ApiResponse::methodNotAllowed($method);
             }
             break;
+
+        // ── health (uptime monitors) ──────────────────────────────────────────
+        case 'health':
+            $GLOBALS['cdp_api_nolog'] = true; // a probe a minute would fill the request log
+            if ($method !== 'GET') ApiResponse::methodNotAllowed($method);
+            header('Cache-Control: no-store');
+            $db = new Conexion(); // answers 503 itself when the database cannot be reached
+            $db->cdp_query('SELECT 1 AS ok');
+            $ok = (int) ($db->cdp_registro()->ok ?? 0) === 1;
+            http_response_code($ok ? 200 : 503);
+            echo json_encode(['status' => $ok ? 'ok' : 'unavailable']);
+            exit;
 
         // ── root info ─────────────────────────────────────────────────────────
         case '':

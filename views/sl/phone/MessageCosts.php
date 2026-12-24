@@ -1,5 +1,5 @@
 <?php
-/** M-DevCosts: what SMS, WhatsApp and e-mail cost. Data: sl_messageCostsData (same as the web MessageCosts, ?range=). Unit prices are edited on the full page. */
+/** M-DevCosts: what SMS, WhatsApp and email cost. Data: sl_messageCostsData (same as the web MessageCosts, ?range=). Unit prices are edited on the full page. */
 require_once CDP_ROOT . '/views/sl/data/dev_phone.php';
 $slPhone['cls'] = 'dk';
 if (is_file(CDP_ROOT . '/views/sl/data/dev_observe.php')) {
@@ -38,6 +38,6 @@ $back = $slPhone['nav'] === 'dev' ? sl_route('DevOverview') : 'menu.php';
 <?php if ($bars): ?><?= sl_phDevBarsHtml($bars, fn($v) => $cur . ' ' . number_format((float) $v, 2)) ?><?php else: ?><p style="margin:8px 0 0;color:var(--muted);font-size:13px">No priced messages in this period.</p><?php endif; ?>
 </section>
 <?php if (!empty($d['topSrc']) && $d['topSrc'] !== '—'): ?>
-<section class="mx-card mx-kv"><div><span>Most spent on</span><b><?= h($d['topSrc']) ?></b></div><?php foreach (['sms' => 'Per SMS', 'whatsapp' => 'Per WhatsApp', 'email' => 'Per e-mail'] as $k => $l): ?><div><span><?= h($l) ?></span><b><?= h($cur . ' ' . ($d['current'][$k] ?? '0')) ?></b></div><?php endforeach; ?></section>
+<section class="mx-card mx-kv"><div><span>Most spent on</span><b><?= h($d['topSrc']) ?></b></div><?php foreach (['sms' => 'Per SMS', 'whatsapp' => 'Per WhatsApp', 'email' => 'Per email'] as $k => $l): ?><div><span><?= h($l) ?></span><b><?= h($cur . ' ' . ($d['current'][$k] ?? '0')) ?></b></div><?php endforeach; ?></section>
 <?php endif; ?>
 </main>

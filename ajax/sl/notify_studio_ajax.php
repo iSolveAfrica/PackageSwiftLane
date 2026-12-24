@@ -103,14 +103,14 @@ switch ($op) {
 
     case 'test':
         if ($channel !== 'email') {
-            sl_json(['success' => false, 'message' => 'Tests are sent by e-mail only, so they cost nothing.'], 422);
+            sl_json(['success' => false, 'message' => 'Tests are sent by email only, so they cost nothing.'], 422);
         }
         if (!$blocks) {
             sl_json(['success' => false, 'message' => 'Add at least one block first.'], 422);
         }
         $me = sl_row('SELECT id, fname, lname, email FROM cdb_users WHERE id = :id', [':id' => $uid]);
         if (!$me || !filter_var((string) $me->email, FILTER_VALIDATE_EMAIL)) {
-            sl_json(['success' => false, 'message' => 'Your account has no valid e-mail address.'], 422);
+            sl_json(['success' => false, 'message' => 'Your account has no valid email address.'], 422);
         }
         $html = cdp_notifyRender(cdp_notifyCompileBlocks($blocks, $sample), $sample, true);
         $res = cdp_commSendEmail($me, '[Test] ' . cdp_notifyRender($subject !== '' ? $subject : 'Notification', $sample), CDP_NOTIFY_HTML_MARK . $html);
@@ -170,7 +170,7 @@ if ($isComms) {
     }
     if ($channel === 'email') {
         if (!$blocks || $subject === '') {
-            sl_json(['success' => false, 'message' => 'The e-mail needs a subject and at least one block.'], 422);
+            sl_json(['success' => false, 'message' => 'The email needs a subject and at least one block.'], 422);
         }
         $r = cdp_commSaveTemplate(['event_key' => $event, 'channel' => 'email', 'subject' => $subject,
             'body' => CDP_NOTIFY_HTML_MARK . cdp_notifyCompileBlocks($blocks), 'active' => 1]);
@@ -222,11 +222,11 @@ function notify_studio_ai(string $key, string $channel, bool $isComms, string $e
     $setup = function_exists('sl_route') ? sl_route('AiCenter') : 'ai_center.php';
     if (!cdp_aiConfigured()) {
         sl_json(['success' => false, 'code' => 'not_configured', 'setup_url' => $setup,
-            'message' => $king . ' is not set up yet. A super admin switches it on and adds an AI provider key in the AI centre.']);
+            'message' => $king . ' is not set up yet. A super admin switches it on and adds a provider key in the Mr. GEE centre.']);
     }
     if (!cdp_aiCanUse($user)) {
         sl_json(['success' => false, 'code' => 'not_allowed', 'setup_url' => $setup,
-            'message' => 'Your role cannot use ' . $king . '. The AI centre sets who may use it.']);
+            'message' => 'Your role cannot use ' . $king . '. The Mr. GEE centre sets who may use it.']);
     }
     if ($isComms && (!function_exists('cdp_opsRank') || cdp_opsRank() < 3)) {
         sl_json(['success' => false, 'message' => 'Only administrators change automation messages.'], 403);
@@ -277,6 +277,7 @@ function notify_studio_ai(string $key, string $channel, bool $isComms, string $e
     [$system, $prompt] = cdp_notifyAiPrompt($ctx, $channels, $current, $tone, $instruction, $king, $company);
 
     require_once __DIR__ . '/../../helpers/ai_assistant_llm.php';
+    session_write_close(); // the answer can take a minute; this person's other pages must not wait for it
     $res = cdp_aiComplete($system, $prompt, null, null, null, $channel === 'all' ? 6000 : 3000);
     if (empty($res['ok'])) {
         sl_json(['success' => false, 'code' => 'provider', 'setup_url' => $setup,

@@ -6,6 +6,7 @@ require_once CDP_ROOT . '/helpers/sl_mx.php';   // card, row, KPI and switch hel
 require_once CDP_ROOT . '/helpers/sl_nav.php';
 unset($GLOBALS['slPhoneSheets'], $GLOBALS['slPhoneMore'], $GLOBALS['slPhoneSquares']);
 require_once __DIR__ . '/_charts.php'; // charts as squares
+require_once __DIR__ . '/_sp.php'; // small squares in tiles
 $slPhone = ($slPage['phone'] ?? []) + ['nav' => '', 'tab' => '', 'cls' => '', 'scripts' => []];
 $slPhoneBoard = (string) ($slPage['board'] ?? ''); // kept for the AI pop-up (suggested questions per screen)
 if (empty($slPhoneGeneric)) $slPage['board'] = ''; // the web page's own stylesheet is for the web layout (kept for _web.php)

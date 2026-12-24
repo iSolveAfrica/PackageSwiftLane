@@ -27,7 +27,7 @@ $ringMax = max(1, (int) $d['assignedMonth'], (int) $d['month']);
   </div>
   <div class="ovh-me-bars">
     <div class="row between sm"><span class="mut">My deliveries, 14 days</span></div>
-    <div class="ovh-bars violet" role="img" aria-label="Deliveries per day, last 14 days"><?php $nb = count($d['bars']); foreach ($d['bars'] as $i => $b): ?><i class="<?= $i === $nb - 1 ? 'now' : '' ?>" style="<?= h($b['s']) ?>" title="<?= h($b['t']) ?>"></i><?php endforeach; ?></div>
+    <?php require_once CDP_ROOT . '/views/sl/pages/partials/square_bars.php'; echo sl_squareBars($d['bars'], 3, 'Deliveries per day, last 14 days'); ?>
   </div>
   <div class="ovh-chips">
     <a href="<?= h(sl_route('DriverApp')) ?>"><i class="ic ic-sm i-box" aria-hidden="true"></i>My jobs <b><?= sl_num($d['collect'] + $d['onRoute']) ?></b></a>

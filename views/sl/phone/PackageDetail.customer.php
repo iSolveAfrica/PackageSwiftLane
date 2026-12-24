@@ -11,6 +11,7 @@ require_once __DIR__ . '/_ca_more.php';
 include __DIR__ . '/_cparcel_sea.php';
 $fin = cdp_financeEnabled(); // no bill and nothing to pay when finance is switched off
 if (!$fin) $unpaid = false;
+$payAmt = $unpaid ? sl_moneyDue(sl_scalar('SELECT total_order FROM cdb_customers_packages WHERE order_id = :i AND sender_id = :u', [':i' => (int) $d['id'], ':u' => (int) $_SESSION['userid']])) : ''; // to the cent, as in the list
 $hero = $done || $ready ? 'h-ok' : ($unpaid ? 'h-warn' : '');
 $icFor = function (string $t): string {
     $s = strtolower($t);
@@ -30,7 +31,7 @@ $icFor = function (string $t): string {
 <?php if ($ready && !$done): ?>
 <section class="b1-next"><div><span><i class="ic i-key" aria-hidden="true"></i></span><div><b>Ready for pickup: bring ID and code</b><small><?= h($hub !== '' && $hub !== '—' ? $hub . '. ' : '') ?>Someone else can collect with your code and their ID.</small></div></div><div class="b1-pair"><a class="b1-amb" href="get_parcel.php?id=<?= (int) $d['id'] ?>&amp;t=sea" style="min-height:48px;font-size:14px">Get my parcel</a><a class="b1-wht" href="<?= h($deliverHref) ?>" style="min-height:48px;font-size:14px"><i class="ic ic-sm i-truck" aria-hidden="true"></i> Deliver it</a></div></section>
 <?php elseif ($unpaid): ?>
-<section class="b1-next"><div><span><i class="ic i-receipt" aria-hidden="true"></i></span><div><b><?= h($d['total']) ?> to pay</b><small>Settle the bill so the package is released as soon as it is ready.</small></div></div><div class="b1-pair"><a class="b1-amb" href="add_payment_gateways_package.php?id_order=<?= (int) $d['id'] ?>" style="min-height:48px;font-size:14px"><i class="ic ic-sm i-card" aria-hidden="true"></i> Pay now</a><a class="b1-wht" href="<?= h($journey) ?>" style="min-height:48px;font-size:14px">Full journey</a></div></section>
+<section class="b1-next"><div><span><i class="ic i-receipt" aria-hidden="true"></i></span><div><b><?= h($payAmt) ?> to pay</b></div></div><div class="b1-pair"><a class="b1-amb pay" href="add_payment_gateways_package.php?id_order=<?= (int) $d['id'] ?>" style="min-height:48px;font-size:14px"><i class="ic ic-sm i-card" aria-hidden="true"></i> Pay <?= h($payAmt) ?></a><a class="b1-wht" href="<?= h($journey) ?>" style="min-height:48px;font-size:14px">Full journey</a></div></section>
 <?php elseif (!$done): ?>
 <section class="b1-next"><div><span><i class="ic i-ship" aria-hidden="true"></i></span><div><b>Next: <?= h($todo[0] ?? 'Ready for pickup') ?></b><small><?= ($d['eta'] ?? 'Not set') !== 'Not set' ? 'Estimated arrival ' . h($d['eta']) . '. ' : '' ?>We message you at every step.</small></div></div><div class="b1-pair"><a class="b1-amb" href="<?= h($journey) ?>" style="min-height:48px;font-size:14px">Full journey</a><a class="b1-wht" href="<?= h($deliverHref) ?>" style="min-height:48px;font-size:14px"><i class="ic ic-sm i-truck" aria-hidden="true"></i> Deliver it</a></div></section>
 <?php endif; ?>
@@ -40,7 +41,7 @@ $icFor = function (string $t): string {
 <a class="<?= $ready && !$done ? 'amb' : '' ?>" href="<?= h(sl_route('PickupCodes')) ?>"><span><i class="ic i-key" aria-hidden="true"></i></span>Pickup code</a>
 <a href="<?= h(sl_route('MyPrint', ['items' => 'p' . (int) $d['id']])) ?>"><span><i class="ic i-send" aria-hidden="true"></i></span>Print or share</a>
 <?php if (cdp_financeEnabled()): require_once CDP_ROOT . '/views/sl/data/bill_change.php'; if (!empty(sl_billChangeData((int) $_SESSION['userid'], (int) $d['id'], 'sea')['change'])): ?><a class="amb" href="bill_change.php?id=<?= (int) $d['id'] ?>&amp;t=sea"><span><i class="ic i-alert" aria-hidden="true"></i></span>Bill changed</a><?php endif; endif; ?>
-<?php if ($unpaid): ?><a class="amb" href="add_payment_gateways_package.php?id_order=<?= (int) $d['id'] ?>"><span><i class="ic i-card" aria-hidden="true"></i></span>Pay now</a><?php elseif ($fin): ?><a class="off" href="#pk-pay"><span><i class="ic i-card" aria-hidden="true"></i></span><?= h($d['pay'] ?? 'Payment') ?></a><?php endif; ?>
+<?php if ($fin && !$unpaid): ?><a class="off" href="#pk-pay"><span><i class="ic i-card" aria-hidden="true"></i></span><?= h($d['pay'] ?? 'Payment') ?></a><?php endif; ?>
 </section>
 <div class="b1-shd"><h2>Boxes</h2></div>
 <?php if (!empty($d['boxes'])): ?>
@@ -69,7 +70,7 @@ $icFor = function (string $t): string {
 <?php if (($d['paidOn'] ?? '—') !== '—'): ?><div><span><i class="ic ic-sm i-card" aria-hidden="true"></i>Paid on</span><b><?= h($d['paidOn']) ?></b></div><?php endif; ?>
 </section>
 <?php endif; ?>
-<?php if ($unpaid): ?><a class="mx-btn or" href="add_payment_gateways_package.php?id_order=<?= (int) $d['id'] ?>"><i class="ic ic-sm i-card" aria-hidden="true"></i>Pay <?= h($d['total']) ?></a><?php endif; ?>
+<?php if ($unpaid && $ready && !$done): // the card at the top shows the pickup then ?><a class="mx-btn or pay" href="add_payment_gateways_package.php?id_order=<?= (int) $d['id'] ?>"><i class="ic ic-sm i-card" aria-hidden="true"></i>Pay <?= h($payAmt) ?></a><?php endif; ?>
 <?php if (!empty($d['files'])): ?>
 <div class="b1-shd"><h2>Files</h2></div>
 <section class="mx-card"><?php foreach ((array) $d['files'] as $f): $img = (bool) preg_match('/\.(jpe?g|png|gif|webp)$/i', (string) $f['url']); ?><a class="b1-file" href="<?= h(preg_match('#^(?:https?:|/)#i', (string) $f['url']) ? $f['url'] : cdp_asset($f['url'])) ?>" target="_blank" rel="noopener"><span><i class="ic <?= $img ? 'i-image' : 'i-file' ?>" aria-hidden="true"></i></span><div><b><?= h($f['name']) ?></b><small>Added <?= h($f['date']) ?></small></div><i class="ic ic-sm mx-ch i-download" aria-hidden="true"></i></a><?php endforeach; ?></section>

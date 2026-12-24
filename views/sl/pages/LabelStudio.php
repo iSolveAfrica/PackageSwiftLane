@@ -19,7 +19,7 @@ $pill = function (string $group, string $k, string $v, string $label, $cur) use 
 };
 $printUrl = $l ? 'print_label_ship.php?id=' . (int) $l['id'] : '';
 ?>
-<div class="sl-head"><div><h1 class="sl-title" style="font-size:20px">Label Studio</h1><p class="sl-lede"><?= $l ? h($l['track'] . ' · ' . ucwords(strtolower($l['name']))) . ' · ' : '' ?>choose what every label shows, preview it live, print</p></div><div class="row g8 wrap"><a class="sl-btn ghost" href="<?= sl_route('PackageIntake') ?>"><i class="ic ic-sm i-left" aria-hidden="true"></i>Back to intake</a><?php if ($canEdit): ?><a class="sl-btn ghost" href="<?= sl_route('ReceiptStudio') ?>"><i class="ic ic-sm i-receipt" aria-hidden="true"></i>Receipt layout</a><?php endif; ?><?php if ($l): ?><a class="sl-btn ghost" href="<?= h($printUrl . '&size=12') ?>" target="_blank"><i class="ic ic-sm i-tag" aria-hidden="true"></i>Small 1 × 2 label</a><a class="sl-btn" href="<?= h($printUrl . '&size=46') ?>" target="_blank"><i class="ic ic-sm i-print" aria-hidden="true"></i>Print <?= (int) $l['pieces'] * (int) $o['copies'] ?></a><?php endif; ?></div></div>
+<div class="sl-head"><div><h1 class="sl-title">Label Studio</h1><p class="sl-lede say"><?= $l ? h($l['track'] . ' · ' . ucwords(strtolower($l['name']))) : '' ?></p></div><div class="row g8 wrap"><a class="sl-btn ghost" href="<?= sl_route('PackageIntake') ?>"><i class="ic ic-sm i-left" aria-hidden="true"></i>Back to intake</a><?php if ($canEdit): ?><a class="sl-btn ghost" href="<?= sl_route('ReceiptStudio') ?>"><i class="ic ic-sm i-receipt" aria-hidden="true"></i>Receipt layout</a><?php endif; ?><?php if ($l): ?><a class="sl-btn ghost" href="<?= h($printUrl . '&size=12') ?>" target="_blank"><i class="ic ic-sm i-tag" aria-hidden="true"></i>Small 1 × 2 label</a><a class="sl-btn" href="<?= h($printUrl . '&size=46') ?>" target="_blank"><i class="ic ic-sm i-print" aria-hidden="true"></i>Print <?= (int) $l['pieces'] * (int) $o['copies'] ?></a><?php endif; ?></div></div>
 <form method="get" class="row g8 wrap sm"><span class="mut">Preview with shipment:</span><span class="sl-search" style="max-width:260px"><i class="ic ic-sm i-search" aria-hidden="true"></i><input name="q" value="<?= h($d['q']) ?>" placeholder="Tracking number" aria-label="Shipment for the preview"></span><button class="sl-btn sm ghost" type="submit">Load</button><?php foreach ($d['recent'] as $r): ?><a class="sl-btn sm <?= $l && $r['id'] === $l['id'] ? '' : 'ghost' ?>" href="<?= h(sl_url(['id' => $r['id'], 'q' => null])) ?>"><?= h($r['track']) ?></a><?php endforeach; ?></form>
 <?php if (!$canEdit): ?><div class="sl-banner warn">You can preview labels. Changing the label options needs the Settings permission.</div><?php endif; ?>
 <div class="lsx">
@@ -52,7 +52,7 @@ $printUrl = $l ? 'print_label_ship.php?id=' . (int) $l['id'] : '';
 <?php $pv = $d['view'] === '12' ? '12' : '46'; $src = 'print_label_ship.php?' . ($l ? 'id=' . (int) $l['id'] : 'test=1') . '&size=' . $pv . '&embed=1'; ?>
 <div class="col g8" style="align-items:center;width:100%">
   <iframe class="ls-frame<?= $pv === '12' ? ' sm' : '' ?>" src="<?= h($src) ?>" title="Label preview" loading="lazy"></iframe>
-  <span style="color:#fff;font-size:13px"><?= $l ? 'The label exactly as it prints' : 'Sample label: search a shipment above to preview a real one' ?> · <a style="color:#fff;text-decoration:underline" href="<?= h(str_replace('&embed=1', '', $src)) ?>" target="_blank" rel="noopener">open print page</a></span>
+  <span class="mut" style="font-size:13px"><?= $l ? 'The label exactly as it prints' : 'Sample label: search a shipment above to preview a real one' ?> · <a style="text-decoration:underline" href="<?= h(str_replace('&embed=1', '', $src)) ?>" target="_blank" rel="noopener">open print page</a></span>
 </div>
 </div>
 <div class="row between wrap g8 sm"><span class="mut"><?= h($d['summary']) ?></span><span class="mut"><?= h($o['printer']) ?> · browser print to PDF or label printer</span></div>
@@ -118,7 +118,7 @@ $printUrl = $l ? 'print_label_ship.php?id=' . (int) $l['id'] : '';
         SL.post('ajax/sl/label_options_ajax.php', { group: 'big', key: k === 'from' ? 'sender' : 'contents', value: on ? 1 : 0 }).then(function (j) { if (j.success) location.reload(); else SL.toast(j.message || 'Not saved', true); });
       } else saveLayout();
     });
-    document.getElementById('ll-reset').addEventListener('click', function () { if (confirm('Put the label blocks back in the default order and show them all?')) saveLayout(true); });
+    document.getElementById('ll-reset').addEventListener('click', function () { SL.ask('Put the label blocks back in the default order and show them all?', 'Put back', function () { saveLayout(true); }); });
   }
 })();
 </script>

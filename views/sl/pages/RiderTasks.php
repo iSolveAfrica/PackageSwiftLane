@@ -6,7 +6,7 @@
  */
 if (!isset($d)) { $d = []; }
 $ph = !empty($roPhone);
-if (empty($d['isRider'])) { ro_notRider($ph, 'Task list'); return; }
+if (empty($d['isRider'])) { ro_notRider($ph, 'New jobs'); return; }
 $slPhone['tab'] = 'Jobs';
 $door = array_values(array_filter($d['new'], fn($s) => $s['src'] === 'request'));
 $ship = array_values(array_filter($d['new'], fn($s) => $s['src'] === 'order'));
@@ -20,12 +20,13 @@ $card = function (array $s) use ($ph): string {
         . '<span class="mx-rm"><b>' . h($s['src'] === 'request' ? $s['name'] : $s['ref']) . '</b><small>' . h($s['src'] === 'request' ? $s['ref'] . ($s['since'] !== '' ? ' · assigned ' . sl_ago($s['since']) : '') : $s['kindTxt'] . ' · ' . $s['name']) . '</small></span><b class="ra-tp">' . h($s['payTxt']) . '</b></div>'
         . '<ol class="ra-st" aria-label="Stops">' . $lines . '</ol><div class="ra-tm">' . $tags . '</div></a>';
 };
-echo ro_open($ph, 'Jobs', $d['sub'], ['back' => sl_route('RiderHome')], sl_mxIcon('route', 'Route map', sl_route('RiderMap')));
+$tools = $ph && $d['new'] ? '<button type="button" class="mx-ib" data-ro-find aria-expanded="false" aria-controls="ro-find" aria-label="Search the list"><i class="ic i-search" aria-hidden="true"></i></button><button type="button" class="mx-ib" data-sheet="tasks" aria-haspopup="dialog" aria-label="Filter the list"><i class="ic i-sliders" aria-hidden="true"></i><b data-ro-fn hidden></b></button>' : '';
+echo ro_open($ph, $ph ? 'New jobs' : 'Jobs', $ph ? '' : $d['sub'], ['back' => sl_route($ph ? 'RiderQueue' : 'RiderHome')], $tools !== '' ? $tools : sl_mxIcon('route', 'Route map', sl_route('RiderMap')));
 ?>
-<div class="ra-tt"><h2 class="mx-big">Task list</h2><?php if ($ph && $d['new']): ?><button type="button" class="mx-ib" data-ro-find aria-expanded="false" aria-controls="ro-find" aria-label="Search the list"><i class="ic i-search" aria-hidden="true"></i></button><button type="button" class="mx-ib" data-sheet="tasks" aria-haspopup="dialog" aria-label="Filter the list"><i class="ic i-sliders" aria-hidden="true"></i><b data-ro-fn hidden></b></button><?php endif; ?></div>
-<?php if (!$d['duty']['online']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>You are offline. Dispatch will not send you new door deliveries until you go online on Home.</span></div><?php endif; ?>
+<?php if (!$ph): ?><div class="ra-tt"><h2 class="mx-big">New jobs</h2></div><?php endif; ?>
+<?php if (!$d['duty']['online']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?php if ($ph): ?>You are offline. No new jobs until you go online.<?php else: ?>You are offline. Dispatch will not send you new door deliveries until you go online on Home.<?php endif; ?></span></div><?php endif; ?>
 <?php if (!$d['new']): ?>
-<?= sl_mxEmpty('inbox', 'No jobs waiting to start', 'Dispatch assigns jobs to you. They stay here until you start them.', count($d['active']) ? 'Open my run' : '', sl_route('RiderQueue')) ?>
+<?= sl_mxEmpty('inbox', 'No new jobs', $ph ? '' : 'Dispatch assigns jobs to you. They stay here until you start them.', count($d['active']) ? $ph ? 'Open my jobs' : 'Open my run' : '', sl_route('RiderQueue')) ?>
 <?php else: ?>
 <?php if ($ph): $first = $ship ? 'ship' : 'door'; ?>
 <div class="ro-find" id="ro-find" hidden><i class="ic ic-sm i-search" aria-hidden="true"></i><input type="search" data-v2-filter="#ro-tasks" data-v2-none="#ro-none" aria-label="Search by name, address or tracking number" placeholder="Name, address or tracking" autocomplete="off"></div>
@@ -62,6 +63,6 @@ echo ro_open($ph, 'Jobs', $d['sub'], ['back' => sl_route('RiderHome')], sl_mxIco
 <?php if ($ship): ?><div class="mxp-grid"><?php foreach ($ship as $s) echo $card($s); ?></div><?php else: ?><p class="mx-note">No assigned shipments are waiting.</p><?php endif; ?>
 <?php endif; ?>
 <?php endif; ?>
-<?php if ($d['active']): ?><a class="mx-card ra-en" href="<?= h(sl_route('RiderQueue')) ?>"><span class="mx-li"><i class="ic i-box" aria-hidden="true"></i></span><span class="mx-rm"><b>My run</b><small><?= count($d['active']) ?> started or to collect</small></span><span class="mx-cnt"><?= count($d['active']) ?></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endif; ?>
-<p class="mx-note">Amounts are your share of the delivery fee. Dispatch assigns jobs; to hand one back, message dispatch. Tap a job to see it and start.</p>
+<?php if ($d['active']): ?><a class="mx-card ra-en" href="<?= h(sl_route('RiderQueue')) ?>"><span class="mx-li"><i class="ic i-box" aria-hidden="true"></i></span><span class="mx-rm"><b><?= $ph ? 'Jobs on the way' : 'My run' ?></b><small><?= count($d['active']) ?> started or to collect</small></span><span class="mx-cnt"><?= count($d['active']) ?></span><i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i></a><?php endif; ?>
+<?php if (!$ph): ?><p class="mx-note">Amounts are your share of the delivery fee. Dispatch assigns jobs; to hand one back, message dispatch. Tap a job to see it and start.</p><?php endif; ?>
 <?= ro_close($ph) ?>

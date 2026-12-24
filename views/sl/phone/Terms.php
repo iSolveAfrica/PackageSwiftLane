@@ -1,7 +1,7 @@
 <?php
 /**
  * M-CTerms "Terms and conditions" (terms.php, public): the sections terms.php passes in ($d['sections'],
- * the same text as views/sl/pages/Terms.php) as a table of contents and accordions, the site's contact e-mail,
+ * the same text as views/sl/pages/Terms.php) as a table of contents and accordions, the site's contact email,
  * Register / Sign in.
  */
 require_once __DIR__ . '/_cmore.php';

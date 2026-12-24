@@ -14,6 +14,10 @@ if ($ctx['is_restricted']) {
     $where = ' AND u.agency_id = :agency';
     $bind[':agency'] = (int) ($ctx['agency_id'] ?? -1);
 }
+if (cdp_roleHasFlag((int) ($_SESSION['userlevel'] ?? 0), 'is_driver')) {
+    // riders may add a shipment but never see whose pre-alert a number belongs to
+    sl_json(['success' => true, 'prealert' => null, 'received' => null]);
+}
 if (cdp_roleIsClient((int) ($_SESSION['userlevel'] ?? 0))) {
     $where .= ' AND p.customer_id = :customer';
     $bind[':customer'] = (int) $_SESSION['userid'];

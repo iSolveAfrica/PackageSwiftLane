@@ -14,7 +14,7 @@ $slPhone['nav'] = 'staff';
 array_push($slPhone['scripts'], 'dataJs/sl/phone/settings.js', 'dataJs/sl/tablet/manage.js');
 require CDP_ROOT . '/views/sl/phone/_sethub.php';
 $say = ['Rates & tariffs' => 'Rates', 'Staff & permissions' => 'Staff and permissions', 'Maps & addresses' => 'Maps and addresses', 'Email, SMS and WhatsApp setup' => 'Email, SMS and WhatsApp'];
-$subs = ['Air, sea, finance, AI, loyalty on/off' => 'Parts of the app, on or off', 'SMTP, Hubtel, WhatsApp' => 'How messages are sent'];
+$subs = ['Air, sea, finance, Mr. GEE, loyalty on/off' => 'Parts of the app, on or off', 'SMTP, Hubtel, WhatsApp' => 'How messages are sent'];
 $seen = []; $first = '';
 $li = function (string $ic, string $t, string $sub, string $href) use (&$seen, &$first): string {
     $seen[$href] = 1; $on = $first === ''; if ($on) $first = $href;

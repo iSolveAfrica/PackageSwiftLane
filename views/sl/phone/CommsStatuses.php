@@ -3,7 +3,7 @@
  * M-CommsStatus: Notifications & Messages > Status messages on a phone (comms_statuses.php). Same $d as the web view
  * (views/sl/data/comms_automations.php sl_commsStatusesData: rows with a cell per channel, counts, draftsOn, open).
  * Tapping a status opens it on this page (?status=ID&ch=whatsapp|sms|inapp) with its text in a plain editor that saves
- * through ajax/comms/automation_ajax.php (template_save / inapp_save / template_reset). E-mail designs need the
+ * through ajax/comms/automation_ajax.php (template_save / inapp_save / template_reset). Email designs need the
  * builder, so they open the full page.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
@@ -14,7 +14,7 @@ $rows = $d['rows'] ?? [];
 $canEdit = !empty($d['canEdit']);
 $isAdmin = !empty($d['isAdmin']);
 $ajax = 'ajax/comms/automation_ajax.php';
-$chs = ['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'E-mail', 'inapp' => 'In-app'];
+$chs = ['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'Email', 'inapp' => 'In-app'];
 $stateLabel = ['drafted' => 'Drafted', 'shared' => 'Shared', 'custom' => 'Custom', 'off' => 'Off'];
 $stateCls = ['drafted' => 'na-cd', 'shared' => 'na-cs', 'custom' => 'na-cc', 'off' => 'na-co'];
 $openRow = null;
@@ -62,8 +62,8 @@ $vars = array_values(array_filter(array_keys((array) ($tv['tags'][$ch] ?? sl_caS
 <section class="mx-card na-edit">
 <div class="na-eh"><span class="mx-li"><i class="ic i-<?= $ch === 'email' ? 'mail' : ($ch === 'inapp' ? 'bell' : ($ch === 'sms' ? 'sms' : 'whatsapp')) ?>" aria-hidden="true"></i></span><div class="mx-rm"><b><?= h($openRow['label']) ?> · <?= h($chs[$ch]) ?></b><small><?= h($stateLabel[$cell['state']] ?? $cell['state']) ?><?= ($cell['via'] ?? '') === 'any' ? ' · on via Any other status' : '' ?><?= $ch !== 'inapp' && ($tv['sources'][$ch] ?? '') === 'saved' ? ' · your own text' : '' ?></small></div><?= sl_pill($cell['on'] ? 'On' : 'Off', $cell['on'] ? 'delivered' : 'plain') ?></div>
 <?php if ($ch === 'email'): ?>
-<p class="mx-note" style="margin:0">Subject: <b><?= h($vals['email']['subject'] ?? '') ?: 'Predefined' ?></b>. The e-mail design is edited in the builder on the full page.</p>
-<div class="mx-two"><a class="mx-btn" href="<?= h(sl_url(['view' => 'web', 'status' => (int) $openRow['id']])) ?>">Open the e-mail builder</a><?php if ($canEdit): ?><button type="button" class="mx-btn sec" data-na-post="<?= h($ajax) ?>" data-p-action="save_rule" data-p-key="<?= h($key) ?>" data-p-channel="email" data-p-value="<?= $cell['on'] ? 0 : 1 ?>" data-sl-reload>Switch e-mail <?= $cell['on'] ? 'off' : 'on' ?></button><?php endif; ?></div>
+<p class="mx-note" style="margin:0">Subject: <b><?= h($vals['email']['subject'] ?? '') ?: 'Predefined' ?></b>. The email design is edited in the builder on the full page.</p>
+<div class="mx-two"><a class="mx-btn" href="<?= h(sl_url(['view' => 'web', 'status' => (int) $openRow['id']])) ?>">Open the email builder</a><?php if ($canEdit): ?><button type="button" class="mx-btn sec" data-na-post="<?= h($ajax) ?>" data-p-action="save_rule" data-p-key="<?= h($key) ?>" data-p-channel="email" data-p-value="<?= $cell['on'] ? 0 : 1 ?>" data-sl-reload>Switch email <?= $cell['on'] ? 'off' : 'on' ?></button><?php endif; ?></div>
 <?php else: ?>
 <form data-sl-form action="<?= h($ajax) ?>" method="post" class="na-form" style="display:contents">
 <input type="hidden" name="<?= h(cdp_csrf_param()) ?>" value="<?= $csrf ?>"><input type="hidden" name="action" value="<?= $ch === 'inapp' ? 'inapp_save' : 'template_save' ?>"><input type="hidden" name="key" value="<?= h($key) ?>"><input type="hidden" name="channel" value="<?= h($ch) ?>"><input type="hidden" name="language" value="en"><input type="hidden" name="enabled" value="<?= $ch === 'inapp' ? ($cell['on'] ? '1' : '0') : '' ?>" id="cs-en">
@@ -71,7 +71,7 @@ $vars = array_values(array_filter(array_keys((array) ($tv['tags'][$ch] ?? sl_caS
 <?php if ($vars): ?><div class="mx-chips"><?php foreach ($vars as $v): ?><button type="button" data-na-ins="{<?= h($v) ?>}"<?= $canEdit ? '' : ' disabled' ?>>{<?= h($v) ?>}</button><?php endforeach; ?></div><?php endif; ?>
 <?php if ($ch === 'inapp'): ?><div class="mx-tg"><span class="mx-rm"><b>Show the in-app line</b><small>In the notification bell</small></span><button type="button" class="mx-sw<?= $cell['on'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $cell['on'] ? 'true' : 'false' ?>" aria-label="Show the in-app line" data-input="#cs-en" <?= $canEdit ? '' : 'disabled' ?>></button></div><?php endif; ?>
 <?php if ($canEdit): ?>
-<div class="mx-two"><a class="mx-btn sec" href="<?= h(sl_url(['view' => 'web', 'status' => (int) $openRow['id']])) ?>"><i class="ic ic-sm i-spark" aria-hidden="true"></i>Write with <?= h($d['ai']['name'] ?? 'Mr. GEE') ?></a><button type="button" class="mx-btn sec" data-na-post="<?= h($ajax) ?>" data-p-action="<?= $ch === 'inapp' ? 'inapp_reset' : 'template_reset' ?>" data-p-key="<?= h($key) ?>" data-p-channel="<?= h($ch) ?>" data-p-language="en" data-sl-yes="Go back to the predefined text" data-sl-confirm="Go back to the predefined text? Your own text for this channel is removed." data-sl-reload>Reset to predefined</button></div>
+<div class="mx-two"><a class="mx-btn sec" href="<?= h(sl_url(['view' => 'web', 'status' => (int) $openRow['id']])) ?>"><i class="ic ic-sm i-spark" aria-hidden="true"></i>Write with <?= h($d['ai']['name'] ?? 'Mr. GEE') ?></a><button type="button" class="mx-btn sec" data-na-post="<?= h($ajax) ?>" data-p-action="<?= $ch === 'inapp' ? 'inapp_reset' : 'template_reset' ?>" data-p-key="<?= h($key) ?>" data-p-channel="<?= h($ch) ?>" data-p-language="en" data-sl-yes="Go back to the standard text" data-sl-confirm="Go back to the standard text? Your own text for this channel is removed." data-sl-reload>Reset to predefined</button></div>
 <div class="mx-btns"><button type="submit" class="mx-btn">Save message</button><?php if ($ch !== 'inapp'): ?><button type="button" class="mx-btn sec" data-na-post="<?= h($ajax) ?>" data-p-action="save_rule" data-p-key="<?= h($key) ?>" data-p-channel="<?= h($ch) ?>" data-p-value="<?= $cell['on'] ? 0 : 1 ?>" data-sl-reload>Switch <?= h($chs[$ch]) ?> <?= $cell['on'] ? 'off' : 'on' ?></button><?php endif; ?></div>
 <?php else: ?><p class="mx-note" style="margin:0">Only an administrator or someone with the notification-rules permission changes this text.</p><?php endif; ?>
 </form>

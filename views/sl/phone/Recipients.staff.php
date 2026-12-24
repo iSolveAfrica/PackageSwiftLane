@@ -8,7 +8,7 @@ require_once __DIR__ . '/_g.php';
 $slPhone['nav'] = 'staff';
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-people.css')) ?>">
-<?= sl_gTop('Recipients', '', 'menu.php', [['icon' => 'download', 'label' => 'Export recipients', 'sub' => 'CSV file of this list', 'href' => sl_url(['export' => 'csv', 'page' => null]), 'attrs' => 'download']]) ?>
+<?= sl_gTop('Recipients', '', 'menu.php', [['icon' => 'download', 'label' => 'Export recipients', 'sub' => 'CSV file of this list', 'href' => sl_url(['export' => 'csv', 'page' => null]), 'attrs' => 'download']], $user->cdp_hasPermission('add_client') ? sl_phoneIcon('plus', 'Add recipient', sl_route('AddCustomer', ['type' => 'recipient'])) : '') ?>
 <main class="mx-body">
 <form class="mx-srch" method="get" role="search">
   <?php if ($d['country']): ?><input type="hidden" name="country" value="<?= (int) $d['country'] ?>"><?php endif; ?>
@@ -35,4 +35,4 @@ $slPhone['nav'] = 'staff';
 <?= sl_mxEmpty('pin', 'No recipients match', $d['q'] !== '' ? 'Nothing found for “' . $d['q'] . '”.' : 'No recipient has been added yet.') ?>
 <?php endif; ?>
 </main>
-<?php if ($user->cdp_hasPermission('add_client')): ?><a class="mx-fab" href="<?= h(sl_route('AddCustomer', ['type' => 'recipient'])) ?>" aria-label="Add recipient"><i class="ic i-plus" aria-hidden="true"></i></a><?php endif; ?>
+

@@ -141,7 +141,7 @@ function sl_tcSince(?string $from): string
 /** Filters the full Live Tracking page offers (key => label). */
 function sl_tcFilters(): array
 {
-    return ['all' => 'Everything moving', 'air' => 'Air', 'sea' => 'Sea', 'con' => 'Consolidations', 'late' => 'Delayed', 'ready' => 'Arrived · ready', 'done' => 'Delivered'];
+    return ['all' => 'All moving', 'air' => 'Air', 'sea' => 'Sea', 'con' => 'Consolidations', 'late' => 'Delayed', 'ready' => 'Arrived · ready', 'done' => 'Delivered'];
 }
 
 /**
@@ -197,19 +197,48 @@ function sl_tcKinds($user, string $source): array
 /** Freight leg of a record from Waybills & Manifests: waybill, container, seal, voyage, vessel, departs / arrives. */
 function sl_tcFreight(string $code, ?string $conCode = null): array
 {
+    return sl_tcFreightMany([[$code, $conCode]])[0];
+}
+
+/** The same for many rows in one query: [[code, consolidation code], ...] => one result per row, same keys. */
+function sl_tcFreightMany(array $pairs): array
+{
+    $none = array_map(fn($p) => [], $pairs);
     static $ok = null;
     if ($ok === null) $ok = sl_tableExists('cdb_waybills') && sl_tableExists('cdb_waybill_items');
-    if (!$ok) return [];
-    $codes = array_values(array_filter([$code, $conCode]));
+    if (!$ok) return $none;
+    $up = fn($c) => mb_strtoupper(trim((string) $c)); // codes match in any case, as in the database
+    $codes = [];
+    foreach ($pairs as $p) foreach ($p as $c) if ($up($c) !== '') $codes[$up($c)] = true;
+    $codes = array_map('strval', array_keys($codes));
+    if (!$codes) return $none;
     $b = [];
     $inA = []; $inB = [];
     foreach ($codes as $i => $c) { $b[':a' . $i] = $c; $b[':b' . $i] = $c; $inA[] = ':a' . $i; $inB[] = ':b' . $i; }
     $sched = sl_tableExists('cdb_freight_schedules');
-    $w = sl_row('SELECT w.waybill_no, w.container_no, w.seal_no, w.carrier' . ($sched ? ', s.voyage_no, s.carrier_name, s.departs_at, s.arrives_at, s.arrived_at, s.status AS sstatus' : '') . '
+    $found = sl_rows('SELECT w.id, w.consolidation_no, w.waybill_no, w.container_no, w.seal_no, w.carrier' . ($sched ? ', s.voyage_no, s.carrier_name, s.departs_at, s.arrives_at, s.arrived_at, s.status AS sstatus' : '') . '
         FROM cdb_waybills w ' . ($sched ? 'LEFT JOIN cdb_freight_schedules s ON s.id = w.schedule_id ' : '') . '
         WHERE w.consolidation_no IN (' . implode(',', $inA) . ') OR w.id IN (SELECT i.waybill_id FROM cdb_waybill_items i WHERE i.order_track IN (' . implode(',', $inB) . "))
-        ORDER BY (w.kind = 'master') DESC, w.id DESC LIMIT 1", $b);
-    if (!$w) return [];
+        ORDER BY (w.kind = 'master') DESC, w.id DESC", $b);
+    if (!$found) return $none;
+    // the codes each waybill answers for; rows come best first, so the first match wins
+    $by = [];
+    foreach ($found as $w) $by[(int) $w->id] = [$up($w->consolidation_no) => true];
+    $ib = [];
+    foreach ($codes as $i => $c) $ib[':c' . $i] = $c;
+    foreach (sl_rows('SELECT waybill_id, order_track FROM cdb_waybill_items WHERE order_track IN (' . implode(',', array_keys($ib)) . ')', $ib) as $it) $by[(int) $it->waybill_id][$up($it->order_track)] = true;
+    $out = $none;
+    foreach ($pairs as $k => $p) {
+        foreach ($found as $w) {
+            if (array_filter($p, fn($c) => $up($c) !== '' && isset($by[(int) $w->id][$up($c)]))) { $out[$k] = sl_tcFreightRow($w); break; }
+        }
+    }
+    return $out;
+}
+
+/** What the panel shows of one waybill row. */
+function sl_tcFreightRow(object $w): array
+{
     return array_filter([
         'waybill' => (string) $w->waybill_no, 'container' => (string) ($w->container_no ?? ''), 'seal' => (string) ($w->seal_no ?? ''),
         'voyage' => (string) ($w->voyage_no ?? ''), 'vessel' => (string) (($w->carrier_name ?? '') ?: ($w->carrier ?? '')),
@@ -351,15 +380,35 @@ function sl_trackConsoleData($user, $core, string $source = 'shipments', int $li
     $services = [];
     if (sl_tableExists('cdb_shipping_mode')) foreach (sl_rows('SELECT id, ship_mode FROM cdb_shipping_mode') as $sm) $services[(int) $sm->id] = $sm->ship_mode;
 
-    foreach ($rows as $r) {
+    // histories, waybills and what is inside each consolidation: one query each instead of one per row
+    $hists = sl_trackHistories(array_map(fn($r) => $r->code, $rows));
+    $freights = sl_tcFreightMany(array_map(fn($r) => [(string) $r->code, $r->kind === 'consolidation' ? null : ($inCon[$r->mode][(int) $r->id]['code'] ?? null)], $rows));
+    $inside = []; $people = [];
+    foreach (['air' => ['cdb_consolidate_detail', 'cdb_add_order'], 'sea' => ['cdb_consolidate_packages_detail', 'cdb_customers_packages']] as $m => [$dt, $ptbl]) {
+        $ids = array_map(fn($r) => (int) $r->id, array_filter($rows, fn($r) => $r->kind === 'consolidation' && $r->mode === $m));
+        if (!$ids) continue;
+        $keep = []; $n = [];
+        foreach (sl_rows("SELECT detail_id, consolidate_id FROM $dt WHERE consolidate_id IN (" . implode(',', $ids) . ') ORDER BY detail_id') as $x) {
+            $n[$x->consolidate_id] = ($n[$x->consolidate_id] ?? 0) + 1;
+            if ($n[$x->consolidate_id] <= 25) $keep[] = (int) $x->detail_id;
+        }
+        if (!$keep) continue;
+        $got = sl_rows("SELECT d.consolidate_id, d.order_id, d.order_no, CONCAT(d.order_prefix, d.order_no) AS code, d.weight, d.length, d.width, d.height, o.status_courier, o.sender_id
+            FROM $dt d LEFT JOIN $ptbl o ON o.order_id = d.order_id WHERE d.detail_id IN (" . implode(',', $keep) . ') ORDER BY d.detail_id');
+        cdp_prefetchConsolidations(array_map(fn($c) => $c->order_no, $got), $m === 'sea');
+        foreach ($got as $c) { $inside[$m . (int) $c->consolidate_id][] = $c; $people[] = $c->sender_id; }
+    }
+    $insideWho = $client ? [] : sl_usersById($people);
+
+    foreach ($rows as $ri => $r) {
         $vm = $r->vmode ?? $r->mode;   // how it travels (a sea-freight shipment in the air table is 'sea')
         $lane = $lanes[$vm];
         $isCon = $r->kind === 'consolidation';
         $st = $isCon ? (int) $r->st : sl_shownStatus($r->no, $r->st, $r->kind === 'package');
         $id = (int) $r->id;
-        $hist = sl_trackHistory((string) $r->code);
+        $hist = $hists[mb_strtoupper(trim((string) $r->code))] ?? [];
         $con = $isCon ? null : ($inCon[$r->mode][$id] ?? null);
-        $fr = sl_tcFreight((string) $r->code, $con['code'] ?? null);
+        $fr = $freights[$ri];
         $eta = $r->eta ?: (!empty($fr['eta']) ? substr($fr['eta'], 0, 10) : null);
         $departed = null;
         foreach (array_reverse($hist) as $h) { if (sl_stageOf($h->status_courier) >= 3) { $departed = $h->t_date; break; } }
@@ -447,16 +496,13 @@ function sl_trackConsoleData($user, $core, string $source = 'shipments', int $li
         // contents of a consolidation (first 25 parcels)
         $contents = [];
         if ($isCon) {
-            $ptbl = $r->mode === 'sea' ? 'cdb_customers_packages' : 'cdb_add_order';
-            foreach (sl_rows("SELECT d.order_id, d.order_no, CONCAT(d.order_prefix, d.order_no) AS code, d.weight, d.length, d.width, d.height, o.status_courier, o.sender_id
-                FROM {$r->detail} d LEFT JOIN $ptbl o ON o.order_id = d.order_id WHERE d.consolidate_id = :c ORDER BY d.detail_id LIMIT 25", [':c' => $id]) as $c) {
+            foreach ($inside[$r->mode . $id] ?? [] as $c) {
                 $cst = $c->status_courier !== null ? sl_shownStatus($c->order_no, $c->status_courier, $r->mode === 'sea') : null;
                 $contents[] = ['code' => (string) $c->code, 'w' => sl_weight($c->weight), 'dim' => ((float) $c->length && (float) $c->width && (float) $c->height) ? (float) $c->length . '×' . (float) $c->width . '×' . (float) $c->height : '—',
                     'st' => $cst !== null ? sl_statusLabel($cst) : '—', 'cls' => $cst !== null ? sl_statusClass($cst) : '', 'sender' => (int) $c->sender_id];
             }
             if (!$client) {
-                $cu = sl_usersById(array_column($contents, 'sender'));
-                foreach ($contents as &$c) $c['who'] = sl_userName($cu[$c['sender']] ?? null);
+                foreach ($contents as &$c) $c['who'] = sl_userName($insideWho[$c['sender']] ?? null);
                 unset($c);
             }
         }

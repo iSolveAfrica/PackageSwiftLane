@@ -29,7 +29,8 @@ require_once("../../helpers/querys.php");
 require_once("../../helpers/ajax_guard.php");
 require_once("../../helpers/rbac.php");
 require_login();
-require_permission('edit_client'); // was login-only; now honors the RBAC grant
+// A customer passes with customers_profile_edit and may only save their own account (checked below).
+require_permission(['edit_client', 'customers_profile_edit']);
 
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -65,7 +66,7 @@ if (!$currentRow) {
     exit;
 }
 // Role 1 (Customers) and role 6 (Agency) hold edit_client too: a customer may only save their own account and never its
-// staff fields; an agency or driver account only customers of its own agency.
+// staff fields; agency users and branch staff only customers of their own branch.
 $cdpEditRank = cdp_roleRankById((int) $user->userlevel);
 if ($cdpEditRank < 1) {
     if ($targetId !== (int) ($_SESSION['userid'] ?? 0)) {
@@ -74,9 +75,9 @@ if ($cdpEditRank < 1) {
         exit;
     }
     unset($_POST['active'], $_POST['stat'], $_POST['notes'], $_POST['approve']);
-} elseif ($cdpEditRank < 2 && !cdp_ajaxRowInAgencyScope((object) ['agency' => (int) ($currentRow->agency_id ?? 0)])) {
+} elseif (!cdp_ajaxRowInAgencyScope((object) ['agency' => (int) ($currentRow->agency_id ?? 0)])) {
     http_response_code(403);
-    echo json_encode(['status' => 'error', 'message' => 'This customer belongs to another agency.']);
+    echo json_encode(['status' => 'error', 'message' => 'This customer belongs to another branch. Ask that branch or an administrator to make the change.']);
     exit;
 }
 foreach (['fname', 'lname', 'email', 'phone', 'document_type', 'document_number', 'gender', 'company'] as $k) {
@@ -124,6 +125,16 @@ if (CDP_APP_MODE_DEMO === true) {
     exit;
 }
 
+// What decides who can sign in: never through "View as", and on your own account only with the current password.
+$cdpSelf = $targetId === (int) ($_SESSION['userid'] ?? 0);
+if (!empty($_POST['password']) || strcasecmp(trim($_POST['email']), (string) $currentRow->email) !== 0) {
+    us_refuseWhileViewing();
+    if ($cdpSelf) {
+        sc_requirePassword();
+    }
+}
+sc_guardPhoneChange($currentRow->phone, $_POST['phone'], $cdpSelf);
+
 {
     {
         $response = array();
@@ -166,6 +177,9 @@ if (CDP_APP_MODE_DEMO === true) {
         }
 
         $update = cdp_updateCustomers($datos, $cdpEditRank >= 1); // saving also approves, except when customers edit themselves
+        if ($update && !empty($_POST['password'])) {
+            sc_credentialsChanged($targetId, !$cdpSelf);
+        }
 
         if ($update && isset($_POST['total_address'])) {
             // Addresses of this customer, for ownership and the keep-blank merge.

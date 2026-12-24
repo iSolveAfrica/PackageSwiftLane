@@ -16,7 +16,7 @@ $canEdit = !empty($d['canEdit']);
 $isAdmin = !empty($d['isAdmin']);
 $ai = $d['ai'] ?? ['ok' => false, 'name' => 'Mr. GEE', 'message' => '', 'setup_url' => '', 'tones' => [], 'code' => ''];
 $king = (string) $ai['name'];
-$chs = ['whatsapp' => ['WhatsApp', 'i-wa'], 'sms' => ['SMS', 'i-sms'], 'email' => ['E-mail', 'i-mail'], 'inapp' => ['In-app', 'i-bell']];
+$chs = ['whatsapp' => ['WhatsApp', 'i-wa'], 'sms' => ['SMS', 'i-sms'], 'email' => ['Email', 'i-mail'], 'inapp' => ['In-app', 'i-bell']];
 $stateLabel = ['drafted' => 'Drafted', 'shared' => 'Shared', 'custom' => 'Custom', 'off' => 'Off'];
 $ajax = 'ajax/comms/automation_ajax.php';
 $rows = (array) ($d['rows'] ?? []);
@@ -31,7 +31,7 @@ $legacyOwner = ($d['owner'] ?? 'legacy') !== 'comms';
 <div class="sl-head">
   <div>
     <h1 class="sl-title">Status messages</h1>
-    <p class="sl-lede">What a customer gets when their shipment or package moves to each status: one message written for every status, on WhatsApp, SMS, e-mail and in the notification bell. Edit any of them, or let <?= h($king) ?> rewrite them.</p>
+    <p class="sl-lede">What a customer gets when their shipment or package moves to each status: one message written for every status, on WhatsApp, SMS, email and in the notification bell. Edit any of them, or let <?= h($king) ?> rewrite them.</p>
   </div>
   <div class="row g8 wrap">
     <?php if ($canEdit && $rows): ?><button type="button" class="sl-btn ghost" data-cs-redraft><span class="ca-k" aria-hidden="true">&#10022;</span>Redraft all with <?= h($king) ?></button><?php endif; ?>
@@ -142,11 +142,11 @@ $legacyOwner = ($d['owner'] ?? 'legacy') !== 'comms';
 <div class="sl-dialog" id="cs-redraft" hidden><div class="sl-modal col g12 cs-rd" role="dialog" aria-labelledby="cs-rd-t">
   <div class="row between g8"><div class="col"><h2 class="sl-ct" id="cs-rd-t">Redraft all with <?= h($king) ?></h2><span class="mut sm"><?= h($king) ?> rewrites every status message you choose. You review each proposal; nothing is saved until you accept it.</span></div><button type="button" class="sl-ib" data-sl-close aria-label="Close"><i class="ic ic-sm i-x" aria-hidden="true"></i></button></div>
   <?php if (!$ai['ok']): ?>
-    <div class="sl-banner"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h($ai['message'] ?: $king . ' is not set up yet.') ?><?php if ($ai['setup_url'] !== ''): ?> <a href="<?= h($ai['setup_url']) ?>">Open the AI centre</a><?php endif; ?></span></div>
+    <div class="sl-banner"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h($ai['message'] ?: $king . ' is not set up yet.') ?><?php if ($ai['setup_url'] !== ''): ?> <a href="<?= h($ai['setup_url']) ?>">Open the Mr. GEE centre</a><?php endif; ?></span></div>
   <?php else: ?>
   <div class="cs-rd-form col g12" data-rd-form>
     <fieldset class="cs-rd-ch"><legend class="sl-lab">Channels</legend>
-      <?php foreach (['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'E-mail'] as $c => $l): ?><label class="row g6"><input type="checkbox" value="<?= h($c) ?>" data-rd-ch <?= $c !== 'email' ? 'checked' : '' ?>><span><?= h($l) ?></span></label><?php endforeach; ?>
+      <?php foreach (['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'Email'] as $c => $l): ?><label class="row g6"><input type="checkbox" value="<?= h($c) ?>" data-rd-ch <?= $c !== 'email' ? 'checked' : '' ?>><span><?= h($l) ?></span></label><?php endforeach; ?>
     </fieldset>
     <fieldset class="cs-rd-ch"><legend class="sl-lab">Statuses</legend>
       <label class="row g6"><input type="radio" name="rd-which" value="all" data-rd-which checked><span>All <?= count($rows) ?></span></label>

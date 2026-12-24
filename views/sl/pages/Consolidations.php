@@ -6,7 +6,7 @@
  * The sidebar starts collapsed (navCollapsed in consolidate_list.php) for a wider view.
  */
 if (!isset($d)) { $d = []; }
-$modes = $d['modes'];
+$modes = array_filter($d['modes'], fn($m) => $m['mode'] !== 'sea' || !function_exists('sl_moduleEnabled') || sl_moduleEnabled('sea')); // Sea can be switched off
 $stageL = ['loading' => 'Loading at US warehouse', 'transit' => 'In transit', 'ready' => 'Arrived', 'done' => 'Handed over this month', 'late' => 'Past ETA'];
 $filtered = $d['mode'] !== '' || $d['stage'] !== 'all' || $d['q'] !== '';
 ?>
@@ -37,7 +37,7 @@ $filtered = $d['mode'] !== '' || $d['stage'] !== 'all' || $d['q'] !== '';
     </div>
     <div class="cb-foot">
       <dl class="cb-facts"><?php foreach ($m['facts'] as [$k, $v]): ?><div><dt><?= h($k) ?></dt><dd><?= h($v) ?></dd></div><?php endforeach; ?></dl>
-      <div class="cb-spark"><div class="ovh-bars" role="img" aria-label="Consolidations created per day, last 14 days"><?php $nb = count($m['bars']); foreach ($m['bars'] as $bi => $b): ?><i class="<?= $bi === $nb - 1 ? 'now' : '' ?>" style="<?= h($b['s']) ?>" title="<?= h($b['t']) ?>"></i><?php endforeach; ?></div><small class="mut"><?= sl_num($m['barsN']) ?> created in the last 14 days</small></div>
+      <div class="cb-spark"><?php require_once CDP_ROOT . '/views/sl/pages/partials/square_bars.php'; echo sl_squareBars($m['bars'], 1, 'Consolidations created per day, last 14 days'); ?><small class="mut"><?= sl_num($m['barsN']) ?> created in the last 14 days</small></div>
     </div>
   </section>
   <?php endforeach; ?>

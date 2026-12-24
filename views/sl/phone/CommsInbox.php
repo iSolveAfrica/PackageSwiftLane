@@ -30,7 +30,7 @@ $me2 = sl_phoneMe();
     na_more(array_values(array_filter([
         $closed ? ['icon' => 'refresh', 'label' => 'Open it again', 'attrs' => 'data-pm-op="reopen"'] : null,
         $closed ? null : ((int) $t->assignee_id !== $me ? ['icon' => 'user', 'label' => 'Assign to me', 'attrs' => 'data-pm-op="assign_me"'] : ['icon' => 'user', 'label' => 'Give it back', 'sub' => 'Nobody is assigned then', 'attrs' => 'data-pm-op="unassign"']),
-        $closed ? null : ['icon' => 'spark', 'label' => $bot ? 'Stop ' . $king : 'Let ' . $king . ' answer', 'attrs' => 'data-pm-op="' . ($bot ? 'bot_off' : 'bot_on') . '"'],
+        $closed ? null : ['icon' => 'ai', 'label' => $bot ? 'Stop ' . $king : 'Let ' . $king . ' answer', 'attrs' => 'data-pm-op="' . ($bot ? 'bot_off' : 'bot_on') . '"'],
         $closed ? null : ['icon' => 'check', 'label' => 'Close this conversation', 'attrs' => 'data-pm-op="close" data-sl-soft data-sl-yes="Close it" data-sl-confirm="Close this conversation? It opens again when the customer writes."'],
         (int) $t->user_id > 0 ? ['icon' => 'clock', 'label' => 'Message history', 'href' => sl_route('CommsCustomers', ['user' => (int) $t->user_id])] : null,
         (int) $t->user_id > 0 && $canCustomer ? ['icon' => 'users', 'label' => 'Customer page', 'href' => sl_route('CustomerProfile', ['id' => (int) $t->user_id])] : null,

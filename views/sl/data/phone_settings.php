@@ -76,7 +76,7 @@ function sl_phReportStats(array $rep, string $from, string $to): ?array
     return ['noun' => $noun, 'icon' => $icon, 'n' => (int) $tot->n, 'w' => (float) $tot->w, 'bars' => $bars, 'per' => $span > 56 ? 'Per month' : 'Per week'];
 }
 
-/** Calls per hour for the last 12 hours, inbound API + outbound provider calls, as .mx-sp bar heights. */
+/** Calls per hour for the last 12 hours, inbound API + outbound provider calls, 0 to 100. */
 function sl_phTrafficSpark(): array
 {
     $hrs = array_fill(0, 12, ['n' => 0, 'e' => 0]);
@@ -95,20 +95,15 @@ function sl_phTrafficSpark(): array
     $mn = max(1, max(array_column($hrs, 'n')));
     $me = max(1, max(array_column($hrs, 'e')));
     return [
-        'calls' => array_map(fn($x) => max(8, (int) round($x['n'] / $mn * 100)), $hrs),
-        'errors' => array_map(fn($x) => max(8, (int) round($x['e'] / $me * 100)), $hrs),
+        'calls' => array_map(fn($x) => (int) round($x['n'] / $mn * 100), $hrs),
+        'errors' => array_map(fn($x) => (int) round($x['e'] / $me * 100), $hrs),
     ];
 }
 
-/** Bars of an .mx-sp sparkline (last one lit). */
+/** The last seven figures as small squares (.mx-sp), see sl_phoneSpark(). */
 function sl_phSpark(array $heights): string
 {
-    $out = '<div class="mx-sp" aria-hidden="true">';
-    $last = count($heights) - 1;
-    foreach (array_values($heights) as $i => $h) {
-        $out .= '<i' . ($i === $last ? ' class="now"' : '') . ' style="height:' . (int) $h . '%"></i>';
-    }
-    return $out . '</div>';
+    return sl_phoneSpark($heights);
 }
 
 /**

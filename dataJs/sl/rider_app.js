@@ -14,7 +14,7 @@
     set(b);
     SL.post(g.getAttribute('data-rm-url'), { key: g.getAttribute('data-rm-pref'), value: b.getAttribute('data-value') }).then(function (j) {
       if (j.success !== true) { set(prev); toast(j.message || 'Not saved', true); } else if (j.message) toast(j.message);
-    }).catch(function (err) { set(prev); toast(err.message || 'Network error. Please try again.', true); });
+    }).catch(function (err) { set(prev); toast(err.message || SL.netError, true); });
   });
 
   /* "before you ride" checklist */
@@ -29,7 +29,7 @@
       var card = b.closest('.rd-chk'), c = card.querySelector('[data-rm-chk-count]'), p = card.querySelector('[data-rm-chk-pill]'), all = j.done === j.total;
       if (c) c.textContent = j.done + ' of ' + j.total + ' done today';
       if (p) { p.textContent = all ? 'Ready' : 'To do'; p.classList.toggle('delivered', all); p.classList.toggle('plain', !all); }
-    }).catch(function (err) { set(!on); toast(err.message || 'Network error. Please try again.', true); }).finally(function () { b.removeAttribute('aria-busy'); });
+    }).catch(function (err) { set(!on); toast(err.message || SL.netError, true); }).finally(function () { b.removeAttribute('aria-busy'); });
   });
 
   /* payout account: cash at the office needs no account fields */

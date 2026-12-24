@@ -1,7 +1,7 @@
 <?php
 /**
  * ============================================================================
- * Message Log — one row for every outbound WhatsApp / e-mail / SMS.
+ * Message Log — one row for every outbound WhatsApp / email / SMS.
  *
  * "What was sent, to whom, by whom, when, and did it go" — across the whole
  * system, from one table (cdb_message_log, sql/message_log.sql).
@@ -115,7 +115,8 @@ function cdp_msgNewBatchId($prefix = 'b')
 //
 // Keys: source, source_label, template_id, entity_type, entity_id,
 //       entity_label, batch_id, recipient_user_id, recipient_name, subject,
-//       outbox_id (cdb_comm_outbox row; set by cdp_commDeliverContext)
+//       outbox_id (cdb_comm_outbox row; set by cdp_commDeliverContext),
+//       sensitive_body (true: the text holds a password and is not logged)
 // ---------------------------------------------------------------------------
 function &cdp_msgContextStore()
 {
@@ -172,7 +173,7 @@ function cdp_msgInferSource()
         ['push_notifications',               'push_notification',               'Push Notification'],
         ['notify_pending_payments',          'pending_payments',                'Pending Payments Reminder'],
         ['notify_general_customers',         'general_notice',                  'General Customer Notice'],
-        ['pickup_aging',                     'pickup_aging',                    'Pickup Aging Reminder'],
+        ['pickup_aging',                     'pickup_aging',                    'Waiting parcel reminder'],
         ['pickup_code',                      'pickup_code',                     'Pickup Code'],
         ['config_sms',                       'sms_test',                        'SMS Settings Test'],
         ['send_profile_phone_otp',           'otp',                             'One-Time Password'],
@@ -180,7 +181,7 @@ function cdp_msgInferSource()
         ['forgot',                           'otp',                             'Password Reset'],
         ['login',                            'otp',                             'Login Verification'],
         ['sign-up',                          'signup',                          'Sign Up'],
-        ['update_driver',                    'driver_assignment',               'Driver Assignment'],
+        ['update_driver',                    'driver_assignment',               'Rider assigned'],
         ['update_multiple',                  'bulk_status_update',              'Bulk Status Update'],
         ['shipment_tracking',                'tracking_update',                 'Tracking Update'],
         ['package_tracking',                 'tracking_update',                 'Tracking Update'],
@@ -194,7 +195,7 @@ function cdp_msgInferSource()
         ['edit_courier',                     'shipment_updated',                'Shipment Updated'],
         ['edit_customers_packages',          'shipment_updated',                'Shipment Updated'],
         ['financial_sheet',                  'financial_sheet',                 'Financial Sheet'],
-        ['send_email_pdf',                   'invoice_email',                   'Invoice E-mail'],
+        ['send_email_pdf',                   'invoice_email',                   'Invoice Email'],
         ['prealert',                         'prealert',                        'Pre-Alert'],
         ['newsletter',                       'newsletter',                      'Newsletter'],
         ['users_add',                        'user_account',                    'User Account'],
@@ -227,15 +228,15 @@ function cdp_msgSources()
         'consolidation_update'            => 'Consolidation Update (Package Owners)',
         'shipment_registered'             => 'Shipment Registered',
         'shipment_updated'                => 'Shipment Updated',
-        'driver_assignment'               => 'Driver Assignment',
+        'driver_assignment'               => 'Rider assigned',
         'delivery'                        => 'Delivery',
         'pending_payments'                => 'Pending Payments Reminder',
         'general_notice'                  => 'General Customer Notice',
-        'pickup_aging'                    => 'Pickup Aging Reminder',
+        'pickup_aging'                    => 'Waiting parcel reminder',
         'pickup_code'                     => 'Pickup Code',
         'sms_test'                        => 'SMS Settings Test',
         'financial_sheet'                 => 'Financial Sheet',
-        'invoice_email'                   => 'Invoice E-mail',
+        'invoice_email'                   => 'Invoice Email',
         'otp'                             => 'One-Time Password',
         'signup'                          => 'Sign Up',
         'prealert'                        => 'Pre-Alert',
@@ -256,7 +257,7 @@ function cdp_msgChannels()
 {
     return [
         'whatsapp' => ['label' => 'WhatsApp', 'color' => '#25d366'],
-        'email'    => ['label' => 'E-mail',   'color' => '#336aea'],
+        'email'    => ['label' => 'Email',   'color' => '#336aea'],
         'sms'      => ['label' => 'SMS',      'color' => '#9b6ef3'],
     ];
 }
@@ -273,7 +274,7 @@ function cdp_msgStatuses()
 // ---------------------------------------------------------------------------
 // Redaction — one-time codes (sign-in, reset, pickup) must not sit in a log
 // anyone with the page permission can read. Applied to the subject as well as
-// the body: the pickup-code e-mail carries the code in its subject.
+// the body: the pickup-code email carries the code in its subject.
 // ---------------------------------------------------------------------------
 function cdp_msgRedact($body, $source, $templateId = null)
 {
@@ -317,7 +318,7 @@ function cdp_msgUserByEmail($email)
 }
 
 /**
- * Who an e-mail address belongs to, for the log. Several accounts can share
+ * Who an email address belongs to, for the log. Several accounts can share
  * one address, so when the caller named the recipient (context
  * recipient_user_id) and the address is that account's, the named account wins
  * over "the first account with this address". Any other address of the same
@@ -414,6 +415,10 @@ function cdp_msgLog(array $o)
         $templateId = ($templateId === null || $templateId === '') ? null : (int) $templateId;
 
         $body = cdp_msgRedact((string) $get('body'), $source, $templateId);
+        // The mail carried a password (new or re-invited account): the log says that it went out, not what it said.
+        if (!empty($ctx['sensitive_body'])) {
+            $body = '[hidden: account message]';
+        }
         if (function_exists('mb_substr')) {
             $body = mb_substr($body, 0, 60000);
         } else {

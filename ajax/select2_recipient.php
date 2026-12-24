@@ -57,7 +57,8 @@ if ($ctx['is_restricted']) {
 // any account's contact details (staff and admins included) and saved recipients by walking ids.
 // Drivers are not refused outright: their default role has add_shipment (NewShipment uses this).
 if ($sender_id > 0 && (cdp_roleRankById((int) $__u->userlevel) === 1 || $ctx['is_restricted'])) {
-    $db->cdp_query("SELECT id FROM cdb_users WHERE id = :id AND userlevel = 1" . $extraWhere . " LIMIT 1");
+    $db->cdp_query("SELECT id FROM cdb_users WHERE id = :id AND userlevel = 1" . $extraWhere
+        . (cdp_roleIsRider((int) $__u->userlevel) ? ' AND ' . cdp_riderKnownSql($__u->uid) : '') . " LIMIT 1");
     $db->bind(':id', $sender_id);
     $db->cdp_execute();
     if (!$db->cdp_registro()) {
@@ -121,8 +122,8 @@ $sql = "SELECT * FROM cdb_recipients
             phone LIKE '%$search%'
         )";
 
-if ($ctx['is_restricted'] && $ctx['agency_id'] !== null) {
-    $sql .= " AND agency_id=" . (int)$ctx['agency_id'];
+if ($ctx['is_restricted']) {
+    $sql .= " AND agency_id=" . (int) ($ctx['agency_id'] ?: -1);
 }
 
 $db->cdp_query($sql);

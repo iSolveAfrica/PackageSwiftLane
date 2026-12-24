@@ -43,6 +43,31 @@ $errors = array();
 
 $db = new Conexion;
 
+// Same row check as add_courier_tracking.php: customers are refused; drivers and agency users only
+// touch their assigned / their agency's packages; restricted staff only their agency's packages.
+require_once(__DIR__ . '/../../helpers/rbac.php');
+$cdpScopeUser = $user->cdp_getUserData();
+$cdpRank = cdp_roleRankById((int) ($cdpScopeUser->userlevel ?? 0));
+$cdpScopeRow = cdp_getCustomerPackage(intval($_POST['package_id'] ?? 0));
+$cdpScopeOk = $cdpRank >= 1 && $user->cdp_hasPermission(['track_package', 'track_shipment', 'select_change_status_courier', 'select_change_status']);
+if ($cdpScopeOk && $cdpRank >= 2) {
+    $cdpScopeOk = !$cdpScopeRow || cdp_ajaxRowInAgencyScope($cdpScopeRow);
+} elseif ($cdpScopeOk) {
+    $cdpScopeCtx = cdp_getAgencyContext();
+    $cdpScopeAgencies = array_filter([
+        (int) ($cdpScopeCtx['agency_id'] ?? 0),
+        ((int) $cdpScopeUser->userlevel === 6) ? (int) cdp_getAgencyBranchIdForUser($cdpScopeUser->name_off) : 0,
+    ]);
+    $cdpScopeOk = $cdpScopeRow && ((int) $cdpScopeRow->driver_id === (int) ($_SESSION['userid'] ?? 0)
+        || in_array((int) $cdpScopeRow->agency, $cdpScopeAgencies, true));
+}
+if (!$cdpScopeOk) {
+    header('HTTP/1.1 403 Forbidden');
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['success' => false, 'error' => 'Forbidden', 'message' => 'You cannot update this package. Ask an administrator if you need access.']);
+    exit;
+}
+
 if (empty($_POST['t_date']))
 
     $errors['t_date'] = $lang['validate_field_ajax159'];
@@ -176,9 +201,8 @@ if (empty($errors)) {
         $app_url = rtrim((string) $settings->site_url, '/') . '/track.php?order_track=' . $fullshipment;
         $subject = $lang['notification_shipment9'] . ' ' . $lang['notification_shipment6'] .  $fullshipment;
 
-        $status_courier_deliver = "" . $_POST['status_courier'] . "";
-
-        $db->cdp_query("SELECT * FROM cdb_styles where id= '" . $status_courier_deliver . "'");
+        $db->cdp_query('SELECT * FROM cdb_styles WHERE id = :id');
+        $db->bind(':id', $status);
         $status_data = $db->cdp_registro();
 
 

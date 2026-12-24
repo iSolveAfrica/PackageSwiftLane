@@ -54,6 +54,23 @@
     while ((n = walker.nextNode())) { if (/\d/.test(n.nodeValue)) return n; }
     return null;
   }
+  /* A table wider than its box keeps its last column in sight (.is-cut) until it is scrolled to the end (.is-end). */
+  if ('ResizeObserver' in window) {
+    var cut = function (box) {
+      var room = box.scrollWidth - box.clientWidth;
+      box.classList.toggle('has-acts', !!box.querySelector('tbody td:last-child:not(:first-child) :is(button,summary,.sl-btn,.sl-ib)')); // only buttons stay in sight, not a text column
+      box.classList.toggle('is-cut', room > 2);
+      box.classList.toggle('is-end', box.scrollLeft >= room - 2);
+    };
+    var tables = new ResizeObserver(function (entries) {
+      entries.forEach(function (entry) { cut(entry.target.closest('.sl-tw') || entry.target); });
+    });
+    document.querySelectorAll('.sl-tw').forEach(function (box) {
+      tables.observe(box);
+      if (box.firstElementChild) tables.observe(box.firstElementChild);
+      box.addEventListener('scroll', function () { cut(box); }, { passive: true });
+    });
+  }
   var banner;
   function connection() {
     if (!banner) {
@@ -76,4 +93,13 @@
     document.addEventListener('focusout', function () { document.documentElement.classList.remove('sl-keyboard-open'); });
     window.addEventListener('orientationchange', function () { initialHeight = window.innerHeight; });
   }
+
+  // The empty pin box on the rail shows only while a menu link is being dragged to it.
+  document.addEventListener('dragstart', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-shortcut-id]')) return;
+    setTimeout(function () { document.documentElement.classList.add('sl-pinning'); }, 0);
+  });
+  ['dragend', 'drop'].forEach(function (n) {
+    document.addEventListener(n, function () { setTimeout(function () { document.documentElement.classList.remove('sl-pinning'); }, 0); }, true);
+  });
 })();

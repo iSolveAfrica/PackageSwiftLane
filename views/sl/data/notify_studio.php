@@ -17,7 +17,7 @@ function sl_notifyStudioBuiltin(string $kind, string $channel, bool $draftsOn = 
         return 'The message drafted for this status, shown below.';
     }
     return [
-        'email' => 'The shared status e-mail (E-mail templates: shipment tracking update), the same for every status.',
+        'email' => 'The shared status email (Email templates: shipment tracking update), the same for every status.',
         'sms' => 'The status text from the SMS templates.',
         'whatsapp' => 'The standard WhatsApp status update.',
         'inapp' => 'The standard "shipment updated" bell notification.',
@@ -115,8 +115,8 @@ function sl_notifyStudioData($user, $core): array
     $aiCanUse = cdp_aiCanUse($user);
     $ai = ['name' => $king, 'ready' => $aiConfigured && $aiCanUse, 'configured' => $aiConfigured, 'canUse' => $aiCanUse,
         'canManage' => cdp_aiCanManage($user), 'setupUrl' => sl_route('AiCenter'),
-        'why' => !$aiConfigured ? $king . ' is not set up yet. A super admin switches it on and adds an AI provider key in the AI centre.'
-            : (!$aiCanUse ? 'Your role cannot use ' . $king . '. The AI centre sets who may use it.' : ''),
+        'why' => !$aiConfigured ? $king . ' is not set up yet. A super admin switches it on and adds a provider key in the Mr. GEE centre.'
+            : (!$aiCanUse ? 'Your role cannot use ' . $king . '. The Mr. GEE centre sets who may use it.' : ''),
         'tones' => array_map(function ($t) { return $t[0]; }, cdp_notifyAiTones())];
 
     // Who else messages the customer on a status change (read only).

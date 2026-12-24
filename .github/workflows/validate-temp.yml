@@ -32,6 +32,25 @@ jobs:
         run: php scripts/check_consolidation_load_plan.php
       - name: Check design routes
         run: node scripts/check_design_routes.cjs
+      - name: Check every AJAX endpoint asks who is calling
+        run: php scripts/check_ajax_guards.php
+      - name: Check menu destinations
+        run: php scripts/check_command_centers.php
+      - name: Check the database package holds every migration
+        run: php scripts/check_database_package.php
+      - name: Run the tests that need no database
+        shell: bash
+        run: |
+          set -euo pipefail
+          for t in tests/attendance_test.php tests/cost_management_test.php tests/dev_migrations_test.php tests/file_sharing_test.php \
+                   tests/invoice_builder_test.php tests/print_batch_test.php tests/recycle_bin_test.php tests/ops/ops_test.php \
+                   tests/hrm/access_test.php tests/hrm/payroll_engine_test.php tests/customer/next_actions_test.php tests/developer/evidence_test.php; do
+            echo "== $t"; php "$t"
+          done
+      - name: Check composer files
+        run: composer validate --no-check-publish
+      - name: Run the API unit tests
+        run: composer install --no-interaction --no-progress && php vendor/bin/phpunit
       - name: Install browser test dependency
         run: npm install --prefix /tmp/swiftlane-tests playwright
       - name: Install browser
@@ -45,6 +64,7 @@ jobs:
           NODE_PATH: /tmp/swiftlane-tests/node_modules
         run: node -e "process.env.CHROMIUM_PATH=require('playwright').chromium.executablePath(); require('./scripts/check_interactions.cjs')"
       - name: Check page shell
+        if: always()
         run: node scripts/check_page_shell.js
   delivery-storage:
     runs-on: ubuntu-latest

@@ -8,6 +8,7 @@
  * rates in the fixture (the same values the migration seeds). Amounts are in
  * pesewas: 91075 = GHS 910.75.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 require_once dirname(__DIR__, 2) . '/helpers/payroll_engine.php';
 

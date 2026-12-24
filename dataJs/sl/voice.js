@@ -22,7 +22,7 @@
   if (!/^[a-z]{2}-/i.test(LANG)) LANG = LANG === 'en' ? 'en-GB' : LANG;
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
-  var siteSTT = C.stt === 'server' || C.stt === 'always'; // the site can write down what is said (AI centre › Settings & voice)
+  var siteSTT = C.stt === 'server' || C.stt === 'always'; // the site can write down what is said (Mr. GEE centre › Settings & voice)
   var canSTT = !!SR || (canRec && siteSTT);
   var UA = navigator.userAgent || '', IOS = /iP(hone|ad|od)/.test(UA) || (/Mac/.test(UA) && navigator.maxTouchPoints > 1), ANDROID = /Android/i.test(UA), MOBILE = IOS || ANDROID;
   var AC = window.AudioContext || window.webkitAudioContext;
@@ -78,7 +78,7 @@
       .replace(/[*_`#>]+/g, '').replace(/^\s*[-•]\s+/gm, '').replace(/https?:\/\/\S+/g, 'the link on screen')
       .replace(/\bGHS\b/g, 'cedis').replace(/\bkg\b/g, 'kilograms').replace(/\blbs?\b/g, 'pounds').replace(/\bMr\. GEE\b/g, 'Mister Gee')
       .replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim();
-    LEX.forEach(function (x) { t = t.replace(x[0], function (m, pre) { return pre + x[1]; }); }); // pronunciations taught in the AI centre
+    LEX.forEach(function (x) { t = t.replace(x[0], function (m, pre) { return pre + x[1]; }); }); // pronunciations taught in the Mr. GEE centre
     return t;
   }
   function chunks(t) { // the browser voices stop on very long text: sentence by sentence
@@ -111,7 +111,7 @@
     });
     best = best || vs[0];
     var bi = voiceInfo(best);
-    voiceNote = p.accent === 'gh' && bi.a < 3 ? 'This browser uses its closest voice (' + best.name + '). The natural voice needs an OpenAI key in the AI centre.' : 'Browser voice: ' + best.name;
+    voiceNote = p.accent === 'gh' && bi.a < 3 ? 'This browser uses its closest voice (' + best.name + '). The natural voice needs an OpenAI key in the Mr. GEE centre.' : 'Browser voice: ' + best.name;
     return best;
   }
   if (synth) { voice = pickVoice(); if (synth.onvoiceschanged !== undefined) synth.onvoiceschanged = function () { voice = pickVoice(); }; }

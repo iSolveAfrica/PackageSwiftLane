@@ -10,6 +10,7 @@
  * The rewrite in .htaccess maps /iclock/<op> to iclock.php?op=<op>. Only devices whose serial
  * number is registered (Attendance › Devices) are accepted; unknown serials are listed for the
  * administrator and their logs are refused, so the device keeps them and re-sends once added.
+ * A device can be limited to its office's addresses (allowed_ips); empty means any address.
  * Punches are idempotent: the same log line sent twice stores one punch.
  */
 require_once __DIR__ . '/loader.php';
@@ -38,6 +39,24 @@ if (!$dev || !(int) $dev['active']) {
     att_q('INSERT INTO cdb_att_unknown_devices(serial,ip,first_seen,last_seen) VALUES(?,?,NOW(),NOW()) ON DUPLICATE KEY UPDATE ip=VALUES(ip),last_seen=NOW(),hits=hits+1', [$sn, $ip]);
     http_response_code(403);
     exit('Device not registered');
+}
+// Optional address check, set per device on Attendance > Devices. The connection's own address is used, as everywhere
+// else in the app: a forwarded-for header can be written by the caller. A refused device keeps its logs and sends them again.
+if (array_key_exists('allowed_ips', $dev)) {
+    if (!att_ipAllowed($ip, $dev['allowed_ips'])) {
+        // devices call every few seconds: one log line per address and hour
+        if ($dev['refused_ip'] !== $ip || !att_val('SELECT refused_at > NOW() - INTERVAL 1 HOUR FROM cdb_att_devices WHERE id=?', [$dev['id']])) {
+            att_audit(0, 'device_refused_address', 'device', $dev['id'], ['serial' => $sn, 'ip' => $ip]);
+            error_log('iclock: device ' . $sn . ' refused, address ' . $ip . ' is not in its allowed list');
+            att_q('UPDATE cdb_att_devices SET refused_ip=?, refused_at=NOW() WHERE id=?', [$ip, $dev['id']]);
+        }
+        http_response_code(403);
+        exit('Address not allowed');
+    }
+    if ((string) $dev['ip'] !== '' && $dev['ip'] !== $ip) {
+        att_q('UPDATE cdb_att_devices SET ip_before=ip, ip_changed_at=NOW() WHERE id=?', [$dev['id']]);
+        att_audit(0, 'device_address_changed', 'device', $dev['id'], ['serial' => $sn, 'from' => $dev['ip'], 'to' => $ip]);
+    }
 }
 att_q('UPDATE cdb_att_devices SET last_seen=NOW(), ip=? WHERE id=?', [$ip, $dev['id']]);
 $body = (string) file_get_contents('php://input');

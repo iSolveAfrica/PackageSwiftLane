@@ -26,10 +26,11 @@ require_once('helpers/fs_reports.php');
 
 $db = new Conexion;
 
-$range = $_REQUEST['range'];
-$agency_courier = intval($_REQUEST['agency_courier']);
-$pay_mode = intval($_REQUEST['pay_mode']);
-$customer_id = intval($_REQUEST['customer_id']);
+require_once(dirname(__DIR__, 4) . '/helpers/report_access.php');
+$range = cdp_reportRange($_REQUEST['range'] ?? '');
+$agency_courier = (int) ($_REQUEST['agency_courier'] ?? 0);
+$pay_mode = (int) ($_REQUEST['pay_mode'] ?? 0);
+$customer_id = (int) ($_REQUEST['customer_id'] ?? 0);
 
 $sWhere = "";
 
@@ -74,7 +75,6 @@ $data = cdp_fsBillingSummary([
 ]);
 $numrows = count($data);
 
-$fecha = str_replace('-', '/', $fecha);
 
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -119,7 +119,7 @@ $fecha = str_replace('-', '/', $fecha);
         <h2><?php echo $core->site_name; ?><br>
             <?php echo $lang['report-text85'] ?> <br>
 
-            [<?php echo $fecha[0] . ' - ' . $fecha[1]; ?>] <br>
+            [<?php echo cdp_reportRangeLabel($range); ?>] <br>
 
 
         </h2>
@@ -163,7 +163,7 @@ $fecha = str_replace('-', '/', $fecha);
                     <tr class="card-hovera">
                         <td><?php echo $count; ?></td>
 
-                        <td><b><a data-toggle="modal" data-target="#charges_list" data-id="<?php echo $row->order_id; ?>"><?php echo cdp_consolidationRefHtml($row->consol_no); ?></a></b></td>
+                        <td><b><a data-toggle="modal" data-target="#charges_list" data-id="<?php echo (int) ($row->order_id ?? 0); ?>"><?php echo cdp_consolidationRefHtml($row->consol_no); ?></a></b></td>
 
                         <td class="text-center">
                             <?php echo htmlspecialchars($row->customer); ?>

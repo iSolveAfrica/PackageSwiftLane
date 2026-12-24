@@ -13,6 +13,7 @@ if (($_GET['export'] ?? '') === 'csv') {
     $out = fopen('php://output', 'w');
     fputcsv($out, ['Name', 'Email', 'Role', 'Branch', 'Last active', 'Status']);
     foreach ($d['rows'] as $r) fputcsv($out, [$r['name'], $r['mail'], $r['role'], $r['branch'], $r['seen'], $r['st']]);
+    sl_exportLeftOut($out, $d['count'], count($d['rows']));
     fclose($out);
     exit;
 }

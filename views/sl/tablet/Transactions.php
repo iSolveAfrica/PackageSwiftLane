@@ -39,7 +39,7 @@ sl_phoneSheet('totals', 'Totals', '<div class="v2-shb"><div class="kv c1">' . im
 $icon = fn(string $m) => preg_match('/momo|mobile|hubtel/i', $m) ? 'phone' : (stripos($m, 'cash') !== false ? 'dollar' : (preg_match('/card|paystack|stripe|paypal/i', $m) ? 'card' : (preg_match('/bank|wire|transfer|cheque/i', $m) ? 'database' : 'receipt')));
 $sub = array_filter([$d['in']['v'] . ' in, ' . strtolower($d['rangeLabel']), $pv && $pv['rows'] ? sl_money($pv['sum']) . ' to check' : '']);
 echo sl_tmCss() . sl_tabletTop('Payments', implode(' · ', $sub), sl_tmPeriods(['today' => 'Today', '7d' => 'Week', '30d' => 'Month', '90d' => 'Quarter'], 'range', $range) . sl_tabletIcon('more', 'More actions', '', 'data-sheet="more" aria-haspopup="dialog"')
-    . ($record !== '' ? '<a class="tbtn red tm-recb" href="' . h($record) . '" data-tb-pane><i class="ic i-plus" aria-hidden="true"></i>Record</a>' : ''));
+    . ($record !== '' ? '<a class="tbtn pri tm-recb" href="' . h($record) . '" data-tb-pane><i class="ic i-plus" aria-hidden="true"></i>Record payment</a>' : ''));
 if ($check) {
     $sel = isset($items[$_GET['sel'] ?? '']) ? (string) $_GET['sel'] : (string) array_key_first($items);
 } else {

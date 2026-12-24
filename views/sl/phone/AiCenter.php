@@ -19,14 +19,14 @@ $king = cdp_kingName();
 $gee = [];
 if (sl_deskPage('csai') !== '') $gee[] = ['message', 'Replies to customers', 'Drafts and answers in support', sl_deskPage('csai')];
 if (sl_deskPage('automations') !== '') $gee[] = ['bolt', 'Automations', 'What the system does by itself', sl_deskPage('automations')];
-$gee[] = ['cpu', 'AI models and voice', 'Which model does what, and how it sounds', 'ai_models.php'];
+$gee[] = ['cpu', 'Models and voice', 'Which model does what, and how it sounds', 'ai_models.php'];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-centres.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-desk.css')) ?>">
 <?= sl_phoneTop(cdp_kingName() . ' centre', $d['providerLabel'] . ' · ' . ($d['configured'] ? 'on' : 'off'), ['back' => 'menu.php'], sl_deskMore($d['canManage'] ? [['icon' => 'cog', 'label' => 'Provider settings', 'sub' => 'On the full website', 'href' => 'ai_center.php?view=web#settings']] : [])) ?>
 <main class="mx-body">
 <?php if (!$d['configured']): ?>
-<div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><b>Provider not configured.</b> <?= $d['hasKey'] ? 'A key is saved but the assistant is switched off.' : 'No API key is saved.' ?> Nothing here calls a model until a super admin sets it up on the website.</span></div>
+<div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><b>Provider not configured.</b> <?= $d['hasKey'] ? 'A key is saved but Mr. GEE is switched off.' : 'No API key is saved.' ?></span></div>
 <?php endif; ?>
 <section class="mx-hero">
   <div class="mx-hk">Last 30 days <?= h($king) ?> answered<?php if ($total): ?><span class="mx-tag"><?= $okPct ?>% answered</span><?php endif; ?></div>
@@ -43,11 +43,11 @@ $gee[] = ['cpu', 'AI models and voice', 'Which model does what, and how it sound
 </section>
 <?php endforeach; ?>
 <?php if (!$ideas): ?>
-<?= sl_mxEmpty('ai', 'No open page ideas', $d['configured'] ? 'Analyse the questions people asked to get ideas.' : 'Ideas appear once the assistant is set up.') ?>
+<?= sl_mxEmpty('ai', 'No open page ideas', $d['configured'] ? 'Analyse the questions people asked to get ideas.' : 'Ideas appear once Mr. GEE is set up.') ?>
 <?php endif; ?>
 <?php if ($d['configured']): ?><div class="mx-btns"><button type="button" class="mx-btn sec pc-btn" data-aic="analyse">Analyse questions</button></div><?php endif; ?>
-<?= sl_mxSec('What the assistant knows') ?>
-<form class="mx-card mx-form" data-aic-form="knowledge_add"><label class="mx-f"><small>Teach a fact (added to every conversation)</small><input class="mx-in" name="note" placeholder="e.g. Air cut-off is Friday 18:00" maxlength="1000" autocomplete="off" required></label><button class="mx-btn pc-btn" type="submit">Add fact</button></form>
+<?= sl_mxSec('What Mr. GEE knows') ?>
+<form class="mx-card mx-form" data-aic-form="knowledge_add"><label class="mx-f"><small>Teach a fact (added to every conversation)</small><input class="mx-in" name="note" placeholder="e.g. Air cut-off is Friday 18:00" maxlength="1000" autocomplete="off" required></label><button class="mx-btn sec pc-btn" type="submit">Add fact</button></form>
 <?php if ($d['knowledge']): ?>
 <section class="mx-card mx-list pc-wrap">
 <?php foreach (array_slice($d['knowledge'], 0, 10) as $k): ?>

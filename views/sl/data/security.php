@@ -213,9 +213,9 @@ function sl_securityData($user, $core): array
     // 1. One-time code
     $add('otp', 'One-time code on sign-in', $otpOn ? 'On' . ($otp && (int) $otp->n ? ' · ' . (int) $otp->ok . ' of ' . (int) $otp->n . ' codes verified in 7 days' : ' · no codes sent in 7 days') : 'Off in Settings: staff sign in with a password only', $otpOn, false, [
         'icon' => 'i-key',
-        'what' => 'Whether people must type a 6-digit code, sent by e-mail or WhatsApp, after their password (Settings › Company and sign-up, cdb_settings.active_otp), and how the codes sent in the last 7 days ended.',
+        'what' => 'Whether people must type a 6-digit code, sent by email or WhatsApp, after their password (Settings › Company and sign-up, cdb_settings.active_otp), and how the codes sent in the last 7 days ended.',
         'why' => 'With the code on, a stolen or guessed password alone is not enough to get in. A device the person ticks as trusted skips the code for ' . $devDays . ' days.',
-        'fix' => $otpOn ? 'Nothing to do. If many codes fail or expire, check that e-mail and WhatsApp messages are delivered (Message logs).' : 'Switch on "E-mail one-time code at sign-in and sign-up" in Settings › Company and sign-up. Check first that e-mail sending works, or staff will not receive their codes.',
+        'fix' => $otpOn ? 'Nothing to do. If many codes fail or expire, check that email and WhatsApp messages are delivered (Message logs).' : 'Switch on "Email one-time code at sign-in and sign-up" in Settings › Company and sign-up. Check first that email sending works, or staff will not receive their codes.',
         'facts' => [['Setting', $otpOn ? 'On' : 'Off'], ['Codes sent (7 d)', $otp ? sl_num($otp->n) : '0'], ['Verified', $otp ? sl_num($otp->ok) : '0'], ['Failed, expired or locked', $otp ? sl_num($otp->bad) : '0'], ['Replaced by a new code', $otp ? sl_num($otp->rep) : '0'], ['Limits', '1 code a minute, 5 per 30 min, 5 tries per code']],
         'links' => [['Settings › Company and sign-up', $otpSettings, 'i-cog'], ['Message logs', sl_route('MessageLogs'), 'i-mail']],
     ]);
@@ -280,7 +280,7 @@ function sl_securityData($user, $core): array
     // 6. Roles and permissions
     $roleRows = [];
     foreach (sl_rows("SELECT r.role_id, r.role_name, r.is_superadmin, r.is_admin, r.is_staff, r.is_driver, r.is_client, r.is_agency, (SELECT COUNT(*) FROM cdb_users u WHERE u.userlevel = r.role_id AND u.active = 1) AS people, (SELECT COUNT(*) FROM cdb_user_role_permissions p WHERE p.role_id = r.role_id AND p.permitted = 1) AS g FROM cdb_user_roles r WHERE r.rol_active = 1 ORDER BY r.role_id") as $r) {
-        $kind = $r->is_superadmin ? 'Super admin' : ($r->is_admin ? 'Admin' : ($r->is_driver ? 'Driver' : ($r->is_client ? 'Customer' : ($r->is_agency ? 'Agency' : ($r->is_staff ? 'Staff' : '—')))));
+        $kind = $r->is_superadmin ? 'Super admin' : ($r->is_admin ? 'Admin' : ($r->is_driver ? 'Rider' : ($r->is_client ? 'Customer' : ($r->is_agency ? 'Agency' : ($r->is_staff ? 'Staff' : '—')))));
         $roleRows[] = [['t' => $r->role_name, 'b' => true], $kind, ['t' => sl_num($r->people), 'num' => true], ['t' => $r->is_superadmin ? 'all' : sl_num($r->g) . ' of ' . sl_num($actions), 'num' => true]];
     }
     $add('roles', 'Roles and permissions', $roles . ' roles · ' . $actions . ' actions · ' . $grants . ' grants · enforcement ' . $rbac, $rbac === 'enforce', false, [
@@ -416,7 +416,7 @@ function sl_securityData($user, $core): array
     $add('cron', 'Cron jobs', $cronRuns ? $cronRuns . ' runs in 24 h · ' . $cronFails . ' failed' : 'No runs recorded in 24 h (cdb_cron_runs)', $cronRuns > 0 && $cronFails === 0, $cronFails > 0, [
         'icon' => 'i-clock', 'wide' => true,
         'what' => 'The background scripts in cron/ (sending queued messages, alerts, clean-up) and their runs in the last 24 hours (cdb_cron_runs).',
-        'why' => 'If cron does not run, queued WhatsApp, SMS and e-mail messages are not sent, alerts do not fire and old uploads pile up.',
+        'why' => 'If cron does not run, queued WhatsApp, SMS and email messages are not sent, alerts do not fire and old uploads pile up.',
         'fix' => $cronRuns ? ($cronFails ? 'Open Developer logs › Cron runs to read why the failed job stopped.' : 'Nothing to do.') : 'Add the scripts to the server\'s crontab (crontab -e), each with the schedule shown below. For example, the message worker every minute:',
         'fixCode' => $cronRuns ? '' : '* * * * * php ' . CDP_ROOT . '/cron/comms_worker.php',
         'tables' => [['head' => ['Job', 'Schedule', 'Last run', 'Status', 'Last 24 h'], 'rows' => $cronRows, 'empty' => 'No scripts in cron/.']],
@@ -426,7 +426,7 @@ function sl_securityData($user, $core): array
     $add('queue', 'Notification queue', $q['exists'] ? $q['queued'] . ' waiting · ' . $q['dead'] . ' dead' : 'Outbox not created yet', !$q['exists'] || ($q['dead'] === 0 && $q['queued'] < 200), false, [
         'icon' => 'i-send',
         'what' => 'Messages waiting to be sent by the background worker (cdb_cs_outbox): waiting, retrying, given up ("dead") and sent in the last day.',
-        'why' => 'A growing queue means customers are not getting their WhatsApp, SMS or e-mail updates. Dead messages failed every retry.',
+        'why' => 'A growing queue means customers are not getting their WhatsApp, SMS or email updates. Dead messages failed every retry.',
         'fix' => !$q['exists'] ? 'Nothing to do: the outbox is created the first time Customer service sends something.' : ($q['dead'] || $q['queued'] >= 200 ? 'Check that cron/comms_worker.php runs (Cron jobs check) and that the channels are set up in Customer service › Channels.' : 'Nothing to do.'),
         'facts' => [['Waiting', sl_num($q['queued'])], ['Retrying', sl_num($q['retry'])], ['Dead', sl_num($q['dead'])], ['Sent (24 h)', sl_num($q['sent24'])], ['Oldest waiting', $q['queued'] ? $q['oldest_min'] . ' min' : '—']],
         'links' => [['Customer service › Channels', sl_route('CsChannels'), 'i-send'], ['Message logs', sl_route('MessageLogs'), 'i-mail']],

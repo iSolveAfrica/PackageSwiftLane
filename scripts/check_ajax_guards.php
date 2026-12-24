@@ -4,15 +4,19 @@
  * cdp_loginCheck / an explicit owner or token check), except the short list of public endpoints below.
  * Run: php scripts/check_ajax_guards.php   (exit 1 and a list when an endpoint has no check)
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 $root = dirname(__DIR__);
 $public = [
     // reachable without an account on purpose: sign-up, password reset, public tracking, payment
     // provider callbacks (verified by signature or reference inside the file)
-    'ajax/sign_up_ajax.php', 'ajax/forgot-password-ajax.php', 'ajax/check_tracking.php', 'ajax/check_email_ajax.php',
-    'ajax/validate_track_number_courier.php', 'ajax/validate_track_number_consolidate.php', 'ajax/validate_track_number_customer_package.php',
+    'ajax/sign_up_ajax.php', 'ajax/forgot-password-ajax.php',
     'ajax/validate_locker_virtual.php', 'ajax/gateway/', 'ajax/support/public_',
     // location pickers of the sign-up page (dataJs/sl/auth.js): reference data only, inputs bound
     'ajax/select2_countries.php', 'ajax/select2_states.php', 'ajax/select2_cities.php',
+    // delivery offer link sent to a customer: the link token is the key and reaches only the parcels of its offer
+    'ajax/sl/delivery_offer_ajax.php',
+    // Activity monitor beacon of every page, signed in or not: only takes data in, tied to the PHP session by hm_tokenOk()
+    'ajax/sl/hm_collect.php',
 ];
 // The last alternative is the direct-request stop of a library that lives under ajax/ but is only
 // ever included (ajax/notify_*/api_*_service*.php, ajax/reports/financial_sheet_sl.php). Only the

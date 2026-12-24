@@ -18,7 +18,7 @@ $p = !empty($_GET['id']) ? ($d['p'] ?? null) : null;
 <?php if ($p['notes'] !== ''): ?><section class="mx-card mx-form"><p class="pd-note" style="margin:0;white-space:pre-line;color:var(--ink-2)"><?= h($p['notes']) ?></p></section><?php endif; ?>
 <div class="mx-btns">
 <?php if ($p['phone'] !== ''): ?><a class="mx-btn" href="tel:<?= h(preg_replace('/[^0-9+]/', '', $p['phone'])) ?>">Call <?= h($p['phone']) ?></a><?php endif; ?>
-<?php if ($p['email'] !== ''): ?><a class="mx-btn sec" href="mailto:<?= h($p['email']) ?>">E-mail <?= h($p['email']) ?></a><?php endif; ?>
+<?php if ($p['email'] !== ''): ?><a class="mx-btn sec" href="mailto:<?= h($p['email']) ?>">Email <?= h($p['email']) ?></a><?php endif; ?>
 <a class="mx-btn sec" href="<?= h(sl_route('FreightSchedule')) ?>">Departures</a>
 </div>
 <?php else: ?>
@@ -39,7 +39,7 @@ $p = !empty($_GET['id']) ? ($d['p'] ?? null) : null;
 <div class="pd-row2"><label class="pd-f"><small>Code</small><input class="pd-in mono" name="code"></label><label class="pd-f"><small>Contract ends</small><input class="pd-in" type="date" name="contract_ends"></label></div>
 <label class="pd-f"><small>Lanes</small><input class="pd-in" name="lanes" placeholder="JFK → ACC, Newark → Tema"></label>
 <label class="pd-f"><small>Contact name</small><input class="pd-in" name="contact_name" autocomplete="off"></label>
-<div class="pd-row2"><label class="pd-f"><small>Phone</small><input class="pd-in" type="tel" name="contact_phone" autocomplete="off"></label><label class="pd-f"><small>E-mail</small><input class="pd-in" type="email" name="contact_email" autocomplete="off"></label></div>
+<div class="pd-row2"><label class="pd-f"><small>Phone</small><input class="pd-in" type="tel" name="contact_phone" autocomplete="off"></label><label class="pd-f"><small>Email</small><input class="pd-in" type="email" name="contact_email" autocomplete="off"></label></div>
 <div class="pd-row2"><label class="pd-f"><small>Rate</small><input class="pd-in mono" type="number" inputmode="decimal" step="0.0001" min="0" name="rate_value"></label><label class="pd-f"><small>Unit</small><input class="pd-in" name="rate_unit" placeholder="per <?= sl_frWt() ?>"></label><label class="pd-f"><small>Currency</small><input class="pd-in mono" name="rate_currency" maxlength="5" placeholder="USD"></label></div>
 <label class="pd-f"><small>API link</small><input class="pd-in" name="api_link" type="url"></label>
 <label class="pd-f"><small>Notes</small><textarea class="pd-in" name="notes" rows="2"></textarea></label>

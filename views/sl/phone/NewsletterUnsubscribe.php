@@ -1,6 +1,6 @@
 <?php
 /**
- * M-CUnsub "Unsubscribe" (newsletter_unsubscribe.php, view NewsletterUnsubscribe): the e-mail link, public.
+ * M-CUnsub "Unsubscribe" (newsletter_unsubscribe.php, view NewsletterUnsubscribe): the email link, public.
  * States: confirm (GET with a valid signed link), done (after the POST), bad link. The POST keeps the page's own
  * fields (e, t); re-subscribing is done from the notification preferences.
  */
@@ -10,9 +10,9 @@ $slPhone['cls'] = 'mx-bare';
 global $core;
 ?>
 <main class="mx-body">
-<header class="b4-brand"><a class="b4-logo" href="<?= h(sl_route('Main')) ?>"><?= sl_brandLogo('color', 30) ?></a><span class="b4-lock"><i class="ic ic-sm i-lock" aria-hidden="true"></i>E-mail link</span></header>
+<header class="b4-brand"><a class="b4-logo" href="<?= h(sl_route('Main')) ?>"><?= sl_brandLogo('color', 30) ?></a><span class="b4-lock"><i class="ic ic-sm i-lock" aria-hidden="true"></i>Email link</span></header>
 <?php if (empty($d['valid'])): ?>
-<div class="b4-st"><section class="b4-end bad"><span class="b4-endi"><i class="ic i-alert" aria-hidden="true"></i></span><b>Link not recognised</b><p>This link is incomplete or has been changed. Sign in to manage your e-mails, or open the latest newsletter and use its link.</p></section>
+<div class="b4-st"><section class="b4-end bad"><span class="b4-endi"><i class="ic i-alert" aria-hidden="true"></i></span><b>Link not recognised</b><p>This link is incomplete or has been changed. Sign in to manage your emails, or open the latest newsletter and use its link.</p></section>
 <div class="mx-btns"><a class="mx-btn" href="<?= h(sl_route('Login')) ?>">Sign in</a><a class="mx-btn sec" href="<?= h(sl_route('CustomerNotifications')) ?>">Notification preferences</a></div></div>
 <?php elseif (!empty($d['done'])): ?>
 <div class="b4-st"><section class="b4-end ok"><span class="b4-endi"><i class="ic i-check" aria-hidden="true"></i></span><b>You are unsubscribed</b><p>We stopped newsletters to <b><?= h($d['email']) ?></b>. Messages about your shipments are not affected. Mail already scheduled can take up to 48 hours to stop.</p></section>

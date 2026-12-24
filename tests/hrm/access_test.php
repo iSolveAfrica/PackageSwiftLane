@@ -4,6 +4,7 @@
  *
  *   php tests/hrm/access_test.php
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 define('CDP_ROOT', dirname(__DIR__, 2));
 require_once CDP_ROOT . '/helpers/hr_access.php';
 require_once CDP_ROOT . '/helpers/ops_db.php';

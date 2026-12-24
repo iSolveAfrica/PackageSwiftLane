@@ -2,7 +2,8 @@
 # docs/SECURITY_PERFORMANCE_CONTROLS.md). New uploads are stored under our own
 # name with the extension of the type read from their contents
 # (helpers/uploads.php); this refuses anything script-like that is already here
-# or arrives another way. Images, PDFs and office files are served as before.
+# or arrives another way.
+# Everything else goes through private_file.php (root .htaccess), which checks who is asking.
 <FilesMatch "(?i)\.(php[0-9]?|phtml|phar|pht|phps|cgi|pl|py|sh|asp|aspx|jsp|shtml|html?|xhtml|svgz?|js)(\.|$)">
     <IfModule mod_authz_core.c>
         Require all denied
@@ -12,3 +13,14 @@
         Deny from all
     </IfModule>
 </FilesMatch>
+# Customers' files: the root .htaccess sends every request to private_file.php, which
+# checks who is asking. Without mod_rewrite nothing here is served.
+<IfModule !mod_rewrite.c>
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</IfModule>

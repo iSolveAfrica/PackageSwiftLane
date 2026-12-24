@@ -57,7 +57,7 @@
       }).join('') || '<span class="mut sm">No packages on this bill.</span>';
       box.querySelectorAll('input').forEach(function (i) { i.addEventListener('change', refresh); });
       refresh();
-    }).catch(function () { if (version === loadVersion) box.innerHTML = '<div class="sl-banner bad" role="alert">Network error. Reload the page.</div>'; })
+    }).catch(function () { if (version === loadVersion) box.innerHTML = '<div class="sl-banner bad" role="alert">No connection. Reload the page.</div>'; })
       .finally(function () { if (version === loadVersion) box.removeAttribute('aria-busy'); });
   }
   if (sel) sel.addEventListener('change', function () { load(sel.value); });
@@ -74,7 +74,7 @@
       if (j.ok && j.url) { location.href = j.url; return; }
       SL.toast(j.message || 'The payment could not be started.', true);
       pay.disabled = false;
-    }).catch(function () { SL.toast('Network error', true); pay.disabled = false; })
+    }).catch(function (err) { SL.toast((err && err.message) || SL.netError, true); pay.disabled = false; })
       .finally(function () {
         paying = false; pay.classList.remove('loading'); pay.removeAttribute('aria-busy');
         if (sel) sel.disabled = false;

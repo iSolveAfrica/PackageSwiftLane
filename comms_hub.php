@@ -55,7 +55,7 @@ $spark = function (string $ch) use ($hasLog) {
     return sl_sparkBars($v, 6);
 };
 $channels = [];
-foreach (['whatsapp' => ['WhatsApp', 'i-wa'], 'sms' => ['SMS', 'i-sms'], 'email' => ['E-mail', 'i-mail']] as $ch => [$label, $icon]) {
+foreach (['whatsapp' => ['WhatsApp', 'i-wa'], 'sms' => ['SMS', 'i-sms'], 'email' => ['Email', 'i-mail']] as $ch => [$label, $icon]) {
     $s = $cache['chan'][$ch] ?? ($ready ? cdp_commOutboxStats(cdp_commOutboxFilters($base + ['channel' => $ch])) : ['sent' => 0, 'failed' => 0, 'skipped' => 0, 'waiting' => 0, 'received' => 0, 'cost' => 0]);
     $fresh['chan'][$ch] = $s;
     $fresh['spark'][$ch] = $cache['spark'][$ch] ?? $spark($ch);
@@ -136,16 +136,16 @@ if ($waiting > 0) {
         'href' => sl_route('CommsInbox'), 'cta' => 'Open WhatsApp'];
 }
 if ($status['king']['warn']) {
-    $alerts[] = ['lvl' => 'warn', 'icon' => 'i-ai', 't' => cdp_kingName() . ' is on but the AI is not set up', 'd' => 'WhatsApp chats go straight to a person until the AI centre has a provider.',
-        'href' => sl_route('AiCenter'), 'cta' => 'AI centre'];
+    $alerts[] = ['lvl' => 'warn', 'icon' => 'i-ai', 't' => cdp_kingName() . ' is on but not set up', 'd' => 'WhatsApp chats go straight to a person until the Mr. GEE centre has a provider.',
+        'href' => sl_route('AiCenter'), 'cta' => 'Mr. GEE centre'];
 }
 $owner = function_exists('cdp_commStatusOwner') ? cdp_commStatusOwner() : 'legacy';
 
 // Quick links: every page of the area this person may open, with what it is for.
 $what = [
-    'commsautomations' => 'Everything that sends a message, with WhatsApp, SMS and e-mail per trigger.',
+    'commsautomations' => 'Everything that sends a message, with WhatsApp, SMS and email per trigger.',
     'commsstatuses' => 'One message per shipment status and channel, predefined and editable.',
-    'commssend' => 'One person, several people or a campaign, with the phone and e-mail editors.',
+    'commssend' => 'One person, several people or a campaign, with the phone and email editors.',
     'commsoutbox' => 'Every message: automatic, campaigns, individual and inbox replies.',
     'commsinbox' => 'WhatsApp conversations with customers, ' . cdp_kingName() . ' and your team.',
     'commswaweb' => 'The company WhatsApp number inside the app: every chat and group, with replies.',

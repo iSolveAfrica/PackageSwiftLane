@@ -22,7 +22,7 @@ $acts = array_filter([
 <?= sl_eTop('Warehouse', '', 'menu.php', array_filter([['icon' => 'scan', 'label' => 'Scan', 'href' => 'scan.php'], ['icon' => 'check', 'label' => 'Ready to hand over', 'href' => 'handover_ready.php'],
     $user->cdp_hasPermission(['print_label', 'print_package']) ? ['icon' => 'print', 'label' => 'Print jobs', 'href' => 'print_jobs.php'] : null, ['icon' => 'key', 'label' => 'Locker search', 'href' => sl_route('LockerSearch')]])) ?>
 <main class="mx-body">
-<a class="mx-card mx-row" href="<?= $d['canHand'] ? h(sl_route('WarehouseDelivery')) : '#ready' ?>"><span class="mx-li"><i class="ic i-key" aria-hidden="true"></i></span><span class="mx-rm"><b>Ready to hand over</b><small><?= sl_num(max(0, $S['ready'] - $S['clearance'])) ?> cleared to go · <?= sl_num($S['past']) ?> past the waiting period</small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a>
+<a class="mx-card mx-row" href="<?= $d['canHand'] ? h(sl_route('WarehouseDelivery')) : '#ready' ?>"><span class="mx-li"><i class="ic i-key" aria-hidden="true"></i></span><span class="mx-rm"><b>Ready to hand over</b><small><?= sl_num(max(0, $S['ready'] - $S['clearance'])) ?> cleared to go · <?= sl_num($S['past']) ?> past the wait</small></span><i class="ic ic-sm i-right mx-ch" aria-hidden="true"></i></a>
 <section class="mx-k c2">
 <?= sl_eKpi('warehouse', 'On shelves', sl_num($S['ready']), ['note' => sl_num($S['customers']) . ' customer' . ((int) $S['customers'] === 1 ? '' : 's')]) ?>
 <?= sl_eKpi('clock', 'Over ' . (int) $S['waitDays'] . ' days', sl_num($S['past']), ['note' => 'past the waiting period', 'tone' => $S['past'] ? 'down' : '']) ?>
@@ -31,7 +31,7 @@ $acts = array_filter([
 </section>
 <?php if ($bays): ?>
 <?= sl_mxSec('Parcels by bay') ?>
-<section class="mx-card mx-mts"><?php foreach (array_slice($bays, 0, 6, true) as $b => $n): $p = (int) round($n / $inBays * 100); ?><div class="mx-mt"><div><span><?= h($b) ?></span><b><?= sl_num($n) ?> · <?= $p ?>%</b></div><span class="mx-trk"><i class="<?= $b === 'No bay yet' ? 'warn' : '' ?>" style="width:<?= max(2, $p) ?>%"></i></span></div><?php endforeach; ?></section>
+<section class="mx-card mx-sqc"><?= sl_phoneSquareRows(array_map(fn($b, $n) => [(string) $b, (int) $n, '#ready', 1, sl_num($n) . ' · ' . (int) round($n / $inBays * 100) . '%'], array_keys(array_slice($bays, 0, 6, true)), array_slice($bays, 0, 6, true))) ?></section>
 <?php endif; ?>
 <?php if ($acts): ?><section class="mx-act c<?= max(3, count($acts)) ?>"><?php foreach ($acts as [$i, $l, $u]): ?><a href="<?= h($u) ?>"><span><i class="ic i-<?= $i ?>" aria-hidden="true"></i></span><small><?= $l ?></small></a><?php endforeach; ?></section><?php endif; ?>
 <div id="ready"></div>
@@ -40,7 +40,7 @@ $acts = array_filter([
 <?php if ($d['rows']): ?>
 <section class="mx-card mx-list">
 <?php foreach ($d['rows'] as $r): ?>
-<a class="mx-row" href="<?= h($r['href']) ?>"><span class="mx-ava"><?= h($r['ini']) ?></span><span class="mx-rm"><b><?= h($r['cust']) ?></b><small><?= h($r['id']) ?><?= $r['bay'] === '—' ? '' : ' · bay ' . h($r['bay']) ?> · <?= h($r['days']) ?></small></span><span class="mx-rr"><span class="sl-pill <?= !$r['cleared'] ? 'pending' : ($r['verified'] ? 'delivered' : ($r['dn'] >= 7 ? 'overdue' : 'sorting')) ?>"><?= h(!$r['cleared'] ? 'Awaiting clearance' : ($r['verified'] ? 'Verified' : $r['code'])) ?></span></span></a>
+<a class="mx-row" href="<?= h($r['href']) ?>"><span class="mx-ava"><?= h($r['ini']) ?></span><span class="mx-rm"><b><?= h($r['cust']) ?></b><small><?= h($r['id']) ?><?= $r['bay'] === '—' ? '' : ' · bay ' . h($r['bay']) ?> · <?= h($r['days']) ?></small></span><span class="mx-rr"><span class="sl-pill <?= !$r['cleared'] ? 'pending' : ($r['verified'] ? 'delivered' : ($r['code'] === 'No code yet' ? 'pending' : 'plain')) ?>"><?= h(!$r['cleared'] ? 'Awaiting clearance' : ($r['verified'] ? 'Verified' : $r['code'])) ?></span></span></a>
 <?php endforeach; ?>
 </section>
 <?= sl_ePager((int) $d['count'], (int) $d['per'], (int) $d['page']) ?>

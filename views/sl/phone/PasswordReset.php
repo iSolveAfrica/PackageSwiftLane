@@ -25,6 +25,7 @@ $cur = $rotate ? ($done ? 3 : 2) : 3;
 <form method="post" action="forgot-reset.php" id="reset-form" autocomplete="off" style="display:contents">
 <input type="hidden" name="<?= h(cdp_csrf_param()) ?>" value="<?= h(cdp_csrf_token()) ?>">
 <section class="mx-card mx-form">
+<?php if (!empty($d['askCurrent'])): ?><label class="mx-f"><small>Current password</small><input class="mx-in mx-inp" id="current_password" name="current_password" type="password" autocomplete="current-password" required><small>Do not know it? <a class="mx-lnk" href="logout.php">Sign out</a>, then choose Forgot password.</small></label><?php endif; ?>
 <div class="mx-f"><small><label for="password">New password</label></small><div class="pa-pw"><input class="mx-in mx-inp" id="password" name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters" data-sl-pw="#pw-meter" data-sl-pw-msg="#pw-msg" data-sl-pw-confirm="#password_confirm" data-sl-pw-match="#pw-match" data-sl-pw-submit="#pw-submit"><button type="button" class="mx-ib" data-sl-peek="#password" aria-label="Show password" aria-pressed="false"><i class="ic ic-sm i-eye" aria-hidden="true"></i></button></div></div>
 <label class="mx-f"><small>Confirm password</small><input class="mx-in mx-inp" id="password_confirm" name="password_confirm" type="password" autocomplete="new-password" minlength="8" required placeholder="Repeat the password"><small class="mx-vh" id="pw-match" aria-live="polite"></small></label>
 </section>

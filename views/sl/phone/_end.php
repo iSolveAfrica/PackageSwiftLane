@@ -1,13 +1,11 @@
 <?php
 /** Phone frame, bottom: wraps the template in .mx with its classes, adds the tab bar, the install prompt and scripts. */
 $slPhoneBody = ob_get_clean();
-// A running promo for customers: the big card on the home screen, the ribbon on every other screen,
-// at the top of the screen's content (views/sl/inc/promo.php).
-if (function_exists('sl_userIs') && sl_userIs('client') && !sl_isPane()) {
+// A running promo for customers: a strip at the top of the pages about prices and booking (views/sl/inc/promo.php). The home screen prints its own small row.
+if (in_array(strtok((string) ($slPhoneView ?? ''), '.'), ['QuoteCalculator', 'NewShipment', 'MyOffers'], true) && function_exists('sl_userIs') && sl_userIs('client') && !sl_isPane()) {
     require_once CDP_ROOT . '/views/sl/inc/promo.php';
     ob_start();
-    if (($slPhoneView ?? '') === 'ClientDashboard') sl_promoHero(['ship' => !empty($GLOBALS['user']) && $GLOBALS['user']->cdp_hasPermission('courier_add_client') ? 'courier_add_client.php' : '']);
-    else sl_promoRibbon();
+    sl_promoRibbon();
     $slPromo = ob_get_clean();
     if ($slPromo !== '') {
         $slPromo = '<div class="pr-mx">' . $slPromo . '</div>';
@@ -40,6 +38,7 @@ if ($slNet !== '') $slPhoneBody = preg_replace('/(<main\b)/', str_replace(['\\',
 $slAs = !empty($_SESSION['imp_original_username']) && !sl_isPane() ? '<div class="mx-ban warn v2-as" role="status"><i class="ic ic-sm i-eye" aria-hidden="true"></i><span>Viewing as <b>' . h(sl_phoneMe()['name']) . '</b></span><a href="view_as.php?stop=1">Exit</a></div>' : '';
 $slMoreAi = $slPhoneAi && isset($GLOBALS['slPhoneMore']);
 $slPane = sl_isPane();
+if ($slTab && $slNav === 'none' && $slSignedIn && !preg_match('/\.public$|^(PublicTracking|Survey|NewsletterUnsubscribe|LinkGone|Terms)$/', (string) ($slPhoneView ?? ''))) $slNav = sl_phoneTabSetFor(); // a tablet has room for the rail on every page: Menu and the profile stay in view
 $slBar = $slNav === 'none' || $slPane ? '' : ($slTab ? sl_tabletRail($slNav, (string) $slPhone['tab'], $slPhoneAi) : sl_phoneNav($slNav, (string) $slPhone['tab']));
 if ($slTab) $slCls .= $slPane ? ' tpane' : ' tb' . (!empty($GLOBALS['slTabletScreen']) ? ' tn' : ' tf') . ($slBar === '' ? ' solo' : '');
 ?>
@@ -57,13 +56,14 @@ if ($slPhoneAi):
 if ($slPhoneKing) { $kcMode = 'dock'; include CDP_ROOT . '/views/sl/inc/king_chat.php'; }
 ?>
 <div id="sl-toast" class="sl-toast" role="status" aria-live="polite" hidden></div>
+<?php if (!empty($GLOBALS['slProtected'])): ?><script src="<?= h(cdp_asset('dataJs/sl/protected_lock.js')) ?>"></script><?php endif; ?>
 <script src="<?= h(cdp_asset('assets/swiftlane/swiftlane.js')) ?>"></script>
 <script src="<?= h(cdp_asset('dataJs/sl/mx.js')) ?>"></script>
 <script src="<?= h(cdp_asset('dataJs/sl/phone/v2.js')) ?>"></script>
 <?php if ($slTab): ?><script src="<?= h(cdp_asset('dataJs/sl/tablet/tablet.js')) ?>"></script>
 <?php endif; ?>
 <?php if (!empty($slPhoneAi)): ?><script src="<?= h(cdp_asset('dataJs/sl/ai_page.js')) ?>"></script><?php endif; ?>
-<?php foreach (array_unique(array_merge((array) ($slPage['phoneScripts'] ?? []), (array) $slPhone['scripts'], !empty($GLOBALS['slPhoneSquares']) ? ['dataJs/sl/phone/charts.js'] : [])) as $slJs): ?>
+<?php foreach (array_unique(array_merge(!empty($slPhoneGeneric) ? (array) ($slPage['scripts'] ?? []) : [] /* the web page shown in the app frame needs its own scripts */, (array) ($slPage['phoneScripts'] ?? []), (array) $slPhone['scripts'], !empty($GLOBALS['slPhoneSquares']) ? ['dataJs/sl/phone/charts.js'] : [])) as $slJs): ?>
 <script src="<?= h(cdp_asset($slJs)) ?>"></script>
 <?php endforeach; ?>
 <?php include CDP_ROOT . '/views/sl/inc/voice.php'; /* voice for Mr. GEE's chats */ ?>

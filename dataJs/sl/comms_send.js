@@ -4,7 +4,7 @@
 (function () {
     'use strict';
     var AJAX = 'ajax/comms/send_ajax.php';
-    var CH = { whatsapp: ['WhatsApp', 'i-wa'], sms: ['SMS', 'i-sms'], email: ['E-mail', 'i-mail'], inapp: ['In-app', 'i-bell'] };
+    var CH = { whatsapp: ['WhatsApp', 'i-wa'], sms: ['SMS', 'i-sms'], email: ['Email', 'i-mail'], inapp: ['In-app', 'i-bell'] };
     var SHORT = { ok: 'Gets it', no_address: 'No address', opted_out: 'Opted out', no_consent: 'No consent', channel_off: 'Channel off', unsubscribed: 'Unsubscribed',
         contact_opted_out: 'Replied STOP', customer_contact: 'Reached as customer', not_found: 'Not found' };
 
@@ -62,7 +62,7 @@
         }
         function mailExtra(box) {
             box.innerHTML = '<div class="snd-subj col g8"><div class="row g8 wrap"><button type="button" class="sl-btn ghost sm" data-subj-go' + (B.ai.ok ? '' : ' disabled') + '><span aria-hidden="true">&#10022;</span>Suggest subject lines with ' + esc(B.ai.name) + '</button>' +
-                (B.ai.ok ? '' : '<span class="mut sm">' + esc(B.ai.message) + ' <a href="' + esc(B.ai.setup) + '">Open the AI centre</a></span>') + '</div><div class="row g6 wrap" data-subj-list></div></div>';
+                (B.ai.ok ? '' : '<span class="mut sm">' + esc(B.ai.message) + ' <a href="' + esc(B.ai.setup) + '">Open the Mr. GEE centre</a></span>') + '</div><div class="row g6 wrap" data-subj-list></div></div>';
             var go = box.querySelector('[data-subj-go]'), list = box.querySelector('[data-subj-list]');
             go.addEventListener('click', function () {
                 var v = editor.getValue('email');
@@ -70,7 +70,7 @@
                 post({ action: 'subjects', name: ($('snd-name') || {}).value || '', goal: $('snd-goal').value, text: (v.text || '').slice(0, 1500) }).then(function (j) {
                     if (!j.success) { list.innerHTML = '<span class="snd-err sm">' + esc(j.message || 'No subject lines came back.') + '</span>'; return; }
                     list.innerHTML = (j.subjects || []).map(function (s) { return '<button type="button" class="snd-sopt" data-subj="' + esc(s) + '">' + esc(s) + '</button>'; }).join('');
-                }).catch(function (e) { list.innerHTML = '<span class="snd-err sm">' + esc(e.message || 'Network error') + '</span>'; })
+                }).catch(function (e) { list.innerHTML = '<span class="snd-err sm">' + esc(e.message || SL.netError) + '</span>'; })
                     .finally(function () { go.disabled = false; go.classList.remove('loading'); });
             });
             list.addEventListener('click', function (e) { var b = e.target.closest('[data-subj]'); if (!b) return; editor.setValue('email', { subject: b.getAttribute('data-subj') }); toast('Subject line used'); });
@@ -113,12 +113,12 @@
                         editor.show('email');
                         editor.setValue('email', { subject: r.subject, preheader: r.preheader, design: r.design });
                         wideMail();
-                        toast('Newsletter added as the e-mail (' + r.template + '). Check it, then send.');
+                        toast('Newsletter added as the email (' + r.template + '). Check it, then send.');
                         $('snd-msg').scrollIntoView({ behavior: 'smooth', block: 'start' });
                     } });
             });
             $('snd-pvbtn').addEventListener('click', function () {
-                SLStudio.previewAll({ dlg: $('snd-pva'), editor: editor, post: post, sample: B.sample || {}, senderSms: B.senderSms, labels: { whatsapp: 'WhatsApp', sms: 'SMS', email: 'E-mail', inapp: 'In-app' },
+                SLStudio.previewAll({ dlg: $('snd-pva'), editor: editor, post: post, sample: B.sample || {}, senderSms: B.senderSms, labels: { whatsapp: 'WhatsApp', sms: 'SMS', email: 'Email', inapp: 'In-app' },
                     channels: chosen, inapp: function () { return inT.value; } });
             });
         }
@@ -262,7 +262,7 @@
                 if (!j.success) { $('snd-reach-ch').innerHTML = '<span class="snd-err sm">' + esc(j.message || 'Could not count the audience.') + '</span>'; return; }
                 S.reach = j.reach; S.reach.label = j.label || ''; S.reach.kind = j.kind; S.reach.tooMany = !!j.too_many; S.sample = j.sample || [];
                 drawReach(); notes(); goLabel(); cost();
-            }).catch(function (e) { if (n === reqN) $('snd-reach-ch').innerHTML = '<span class="snd-err sm">' + esc(e.message || 'Network error') + '</span>'; })
+            }).catch(function (e) { if (n === reqN) $('snd-reach-ch').innerHTML = '<span class="snd-err sm">' + esc(e.message || SL.netError) + '</span>'; })
                 .finally(function () { if (n === reqN) $('snd-spin').hidden = true; });
         }, 250);
         function drawReach() {
@@ -323,7 +323,7 @@
         function notes() {
             var n = [], camp = S.mode === 'campaign', chs = chosen();
             if (camp) {
-                n.push(['info', 'Campaigns are marketing: a customer only gets one on a channel where they agreed to receive offers (their message preferences). E-mail addresses that unsubscribed are left out, and an opt-out line is added automatically.']);
+                n.push(['info', 'Campaigns are marketing: a customer only gets one on a channel where they agreed to receive offers (their message preferences). Email addresses that unsubscribed are left out, and an opt-out line is added automatically.']);
                 if (S.audience.contacts.on) n.push(['info', 'WhatsApp contacts saved from chats and groups count as reachable (your choice); anyone who replied STOP is left out, and a contact who is also a customer follows the customer\'s own choices.']);
                 if (B.quiet && B.quiet[0] && B.quiet[0] !== B.quiet[1]) n.push(['info', 'Campaign messages wait for the end of quiet hours (' + B.quiet[0] + '–' + B.quiet[1] + ') and go out in batches of 500.']);
                 if (B.needsApproval) n.push(B.selfApprove ? ['info', 'Approval is on. As a super administrator, your campaigns go out without a second approval.'] : ['warn', 'Approval is on: an administrator other than you approves the campaign before it goes out.']);
@@ -376,37 +376,39 @@
         function busy(btn, on) { btn.disabled = on; btn.classList.toggle('loading', on); }
         $('snd-form').addEventListener('submit', function (e) {
             e.preventDefault();
-            var btn = $('snd-go'), d = collect();
+            var btn = $('snd-go'), d = collect(), ask = '';
             if (!chosen().length) { toast('Switch on at least one channel.', true); return; }
             if (S.mode === 'campaign') {
                 if (!$('snd-name').value.trim()) { toast('Give the campaign a name.', true); $('snd-name').focus(); return; }
                 d.action = 'campaign_submit'; d.id = S.campaignId || ''; d.name = $('snd-name').value; d.audience = JSON.stringify(S.audience);
                 var ppl = S.reach ? (S.reach.people || 0) : 0;
                 if (S.reach && !ppl) { var why = 'Nobody in this audience can receive it on the chosen channels. See the reasons under Who will get it.'; result(esc(why), 'bad'); toast(why, true); return; }
-                if (!confirm((B.needsApproval && !B.selfApprove ? 'Send this campaign for approval? About ' + num(ppl) + ' people can receive it.' : (S.when === 'later' ? 'Schedule' : 'Start') + ' this campaign? About ' + num(ppl) + ' people can receive it' + (S.reach && S.reach.total > ppl ? ' (' + num(S.reach.total - ppl) + ' in the audience are skipped)' : '') + '.') + ' People who did not agree to offers are not sent anything.')) return;
+                var ask = (B.needsApproval && !B.selfApprove ? 'Send this campaign for approval? About ' + num(ppl) + ' people can receive it.' : (S.when === 'later' ? 'Schedule' : 'Start') + ' this campaign? About ' + num(ppl) + ' people can receive it' + (S.reach && S.reach.total > ppl ? ' (' + num(S.reach.total - ppl) + ' in the audience are skipped)' : '') + '.') + ' People who did not agree to offers are not sent anything.';
             } else {
                 var n = S.reach ? S.reach.total : 0;
                 if (!n) { toast(S.mode === 'one' ? 'Choose a customer first.' : 'Add at least one person.', true); return; }
                 d.action = 'send';
                 if (S.mode === 'one') d.ids = String(S.one.id);
                 else { d.ids = S.picked.map(function (p) { return p.id; }).join(','); d.list = $('snd-list').value; }
-                if (n > 1 && !confirm((S.when === 'later' ? 'Schedule' : 'Send') + ' this message to ' + n + ' people?')) return;
+                if (n > 1) ask = (S.when === 'later' ? 'Schedule' : 'Send') + ' this message to ' + n + ' people?';
             }
-            busy(btn, true); result('');
-            post(d).then(function (j) {
-                if (!j.success) { result(esc(j.message || 'Not sent.'), 'bad'); toast(j.message || 'Not sent.', true); if (j.id) { S.campaignId = j.id; if ($('snd-new')) $('snd-new').hidden = false; loadCampaigns(); } return; }
-                toast(j.message || 'Done');
-                if (S.mode === 'campaign') {
-                    // Locked until "New campaign": a second press must not start the same campaign again.
-                    result('<b>' + esc(j.message) + '</b> <a href="#campaigns" data-snd-jump="campaigns">See it in the campaign list</a><span class="sm">To send another, choose New campaign.</span>', 'ok');
-                    S.campaignId = 0; S.campaignStatus = ''; editor.markClean(); lockForm(true); loadCampaigns();
-                } else {
-                    var skipped = Object.keys(j.skipped || {}).map(function (k) { return j.skipped[k] + ' · ' + k; });
-                    result('<b>' + esc(j.message) + '</b>' + (skipped.length ? '<span class="sm">Not sent: ' + esc(skipped.join('; ')) + '</span>' : '') + '<span class="sm" data-st></span><a class="sm" href="' + esc(B.outboxUrl) + '">Open the Outbox</a>', 'ok');
-                    S.outbox = j.outbox_ids || []; editor.markClean();
-                    if (S.outbox.length && !j.scheduled) poll(0);
-                }
-            }).catch(function (err) { result(esc(err.message || 'Network error'), 'bad'); }).finally(function () { busy(btn, false); if (S.locked && S.mode === 'campaign') btn.disabled = true; });
+            (ask ? SL.ask(ask, ask.split(' ')[0] === 'Send' ? 'Send' : ask.split(' ')[0] + ' it') : Promise.resolve(true)).then(function (yes) { if (!yes) return;
+              busy(btn, true); result('');
+              post(d).then(function (j) {
+                  if (!j.success) { result(esc(j.message || 'Not sent.'), 'bad'); toast(j.message || 'Not sent.', true); if (j.id) { S.campaignId = j.id; if ($('snd-new')) $('snd-new').hidden = false; loadCampaigns(); } return; }
+                  toast(j.message || 'Done');
+                  if (S.mode === 'campaign') {
+                      // Locked until "New campaign": a second press must not start the same campaign again.
+                      result('<b>' + esc(j.message) + '</b> <a href="#campaigns" data-snd-jump="campaigns">See it in the campaign list</a><span class="sm">To send another, choose New campaign.</span>', 'ok');
+                      S.campaignId = 0; S.campaignStatus = ''; editor.markClean(); lockForm(true); loadCampaigns();
+                  } else {
+                      var skipped = Object.keys(j.skipped || {}).map(function (k) { return j.skipped[k] + ' · ' + k; });
+                      result('<b>' + esc(j.message) + '</b>' + (skipped.length ? '<span class="sm">Not sent: ' + esc(skipped.join('; ')) + '</span>' : '') + '<span class="sm" data-st></span><a class="sm" href="' + esc(B.outboxUrl) + '">Open the Outbox</a>', 'ok');
+                      S.outbox = j.outbox_ids || []; editor.markClean();
+                      if (S.outbox.length && !j.scheduled) poll(0);
+                  }
+              }).catch(function (err) { result(esc(err.message || SL.netError), 'bad'); }).finally(function () { busy(btn, false); if (S.locked && S.mode === 'campaign') btn.disabled = true; });
+            });
         });
         function lockForm(on) {
             S.locked = on;
@@ -430,7 +432,7 @@
             var d = collect(); d.action = 'test'; d.channel = ch;
             busy(btn, true);
             post(d).then(function (j) { toast(j.message || (j.success ? 'Test sent' : 'Test not sent'), !j.success); result(esc(j.message || ''), j.success ? 'ok' : 'bad'); })
-                .catch(function (err) { toast(err.message || 'Network error', true); }).finally(function () { busy(btn, false); });
+                .catch(function (err) { toast(err.message || SL.netError, true); }).finally(function () { busy(btn, false); });
         });
         if ($('snd-draft')) {
             $('snd-draft').addEventListener('click', function () {
@@ -439,11 +441,10 @@
                 d.action = 'campaign_save'; d.id = S.campaignId || ''; d.name = $('snd-name').value; d.audience = JSON.stringify(S.audience);
                 busy(btn, true);
                 post(d).then(function (j) { toast(j.message || (j.success ? 'Saved' : 'Not saved'), !j.success); if (j.success) { S.campaignId = j.id; $('snd-new').hidden = false; editor.markClean(); loadCampaigns(); } })
-                    .catch(function (err) { toast(err.message || 'Network error', true); }).finally(function () { busy(btn, false); });
+                    .catch(function (err) { toast(err.message || SL.netError, true); }).finally(function () { busy(btn, false); });
             });
             $('snd-new').addEventListener('click', function () {
-                if (editor.isDirty() && !confirm('Start a new campaign? Unsaved changes are lost.')) return;
-                location.href = location.pathname + '?mode=campaign';
+                (editor.isDirty() ? SL.ask('Start a new campaign? Unsaved changes are lost.', 'Start new') : Promise.resolve(true)).then(function (yes) { if (yes) location.href = location.pathname + '?mode=campaign'; });
             });
         }
 
@@ -482,16 +483,17 @@
                 var act = b.getAttribute('data-cact'), id = b.getAttribute('data-id');
                 if (act === 'edit') { openCampaign(+id); return; }
                 var ask = { campaign_pause: 'Pause this campaign? Messages not yet sent wait until you resume.', campaign_cancel: 'Cancel this campaign? Messages not yet sent will not go out.', campaign_delete: 'Delete this draft?', campaign_approve: 'Approve this campaign? It goes out at its time (now when none is set).' }[act];
-                if (ask && !confirm(ask)) return;
-                busy(b, true);
-                post({ action: act, id: id }).then(function (j) {
-                    toast(j.message || (j.success ? 'Done' : 'Failed'), !j.success);
-                    if (!j.success) return;
-                    if (act === 'campaign_delete' && +id === S.campaignId) { editor.markClean(); history.replaceState(null, '', location.pathname + '?mode=campaign#campaigns'); location.reload(); return; }
-                    if (act === 'campaign_duplicate' && j.id) openCampaign(j.id);
-                    loadCampaigns();
-                })
-                    .catch(function (err) { toast(err.message || 'Network error', true); }).finally(function () { busy(b, false); });
+                (ask ? SL.ask(ask, ask.split(' ')[0] + (act === 'campaign_delete' ? ' draft' : ' campaign')) : Promise.resolve(true)).then(function (yes) { if (!yes) return;
+                  busy(b, true);
+                  post({ action: act, id: id }).then(function (j) {
+                      toast(j.message || (j.success ? 'Done' : 'Failed'), !j.success);
+                      if (!j.success) return;
+                      if (act === 'campaign_delete' && +id === S.campaignId) { editor.markClean(); history.replaceState(null, '', location.pathname + '?mode=campaign#campaigns'); location.reload(); return; }
+                      if (act === 'campaign_duplicate' && j.id) openCampaign(j.id);
+                      loadCampaigns();
+                  })
+                      .catch(function (err) { toast(err.message || SL.netError, true); }).finally(function () { busy(b, false); });
+                });
             });
             setInterval(function () { if (document.visibilityState === 'visible' && $$('#snd-clist .sl-pill.sorting, #snd-clist .sl-pill.transit').length) loadCampaigns(); }, 15000);
         }
@@ -522,7 +524,7 @@
                         // Written before the builder: its text comes in as a text block so nothing is lost.
                         var tmp = new DOMParser().parseFromString(String(b.email.html).replace(/<(br|\/p|\/div|\/h[1-6]|\/tr)[^>]*>/gi, '$&\n'), 'text/html').body;
                         ev.blocks = [{ type: 'text', text: (tmp.textContent || '').replace(/\n{3,}/g, '\n\n').trim() }];
-                        toast('This e-mail was written before the builder: its text was loaded as a text block. Check the layout before sending.');
+                        toast('This email was written before the builder: its text was loaded as a text block. Check the layout before sending.');
                     }
                     editor.setValue('email', ev);
                 }

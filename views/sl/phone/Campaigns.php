@@ -48,7 +48,7 @@ $first = $running ? 'run' : ($planned['scheduled'] ? 'sch' : 'done');
 <?php if ($dt['n'] > 40): ?><p class="mx-note">First 40 of <?= sl_num($dt['n']) ?> shown. <a href="<?= h(sl_route('MessageLogs', ['batch_id' => $dt['id']])) ?>">Every message is in Message logs</a>.</p><?php endif; ?>
 </main>
 <?php else: ?>
-<?= sl_phoneTop('Campaigns', $d['days'] . ' days · ' . ($d['totalCost'] ?? ''), ['back' => sl_route('CommsHub')], na_more([['icon' => 'inbox', 'label' => 'Outbox', 'sub' => 'Every message', 'href' => sl_route('CommsOutbox')], ['icon' => 'clock', 'label' => (int) $d['days'] === 90 ? 'Last 30 days' : 'Last 90 days', 'href' => sl_url(['days' => (int) $d['days'] === 90 ? 30 : 90, 'all' => 1])]], false)) ?>
+<?= sl_phoneTop('Campaigns', $d['days'] . ' days · ' . ($d['totalCost'] ?? ''), ['back' => sl_route('CommsHub')], ($canSend ? sl_phoneIcon('plus', 'New campaign', $newHref) : '') . na_more([['icon' => 'inbox', 'label' => 'Outbox', 'sub' => 'Every message', 'href' => sl_route('CommsOutbox')], ['icon' => 'clock', 'label' => (int) $d['days'] === 90 ? 'Last 30 days' : 'Last 90 days', 'href' => sl_url(['days' => (int) $d['days'] === 90 ? 30 : 90, 'all' => 1])]], false)) ?>
 <main class="mx-body">
 <?php if (empty($d['ready'])): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Message logging is not set up yet.</span></div><?php endif; ?>
 <div class="mx-seg" role="tablist" aria-label="Campaigns" data-v2-tabs><?php foreach ($tabs as [$k, $l, $n]): ?><button type="button" role="tab" id="cp-<?= $k ?>-t" aria-controls="cp-<?= $k ?>" class="<?= $k === $first ? 'on' : '' ?>" aria-selected="<?= $k === $first ? 'true' : 'false' ?>"><?= $l ?><?= $n ? ' ' . $n : '' ?></button><?php endforeach; ?></div>
@@ -75,5 +75,5 @@ $first = $running ? 'run' : ($planned['scheduled'] ? 'sch' : 'done');
 </section>
 <?php endif; ?>
 </main>
-<?php if ($canSend): ?><a class="mx-fab" href="<?= h($newHref) ?>" aria-label="New campaign"><i class="ic i-plus" aria-hidden="true"></i></a><?php endif; ?>
+
 <?php endif; ?>

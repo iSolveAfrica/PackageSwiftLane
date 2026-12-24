@@ -1,5 +1,6 @@
 <?php
 // php tests/print_batch_test.php — pure checks for batch print item parsing (no database).
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 define('CDP_ROOT', dirname(__DIR__));
 require_once CDP_ROOT . '/helpers/sl_view.php';
 require_once CDP_ROOT . '/views/sl/data/print_batch.php';

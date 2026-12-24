@@ -65,9 +65,12 @@ $prompt = ($q !== ''
         : "Write today's shipment brief in at most 170 words with three short sections: **What stands out** (trends: this month against last month, the 12-month pattern), **Needs attention** (payment, customs, open work), **Suggested actions** (2-3 concrete steps, naming customers or items where the data supports it).")
     . "\n\nFigures:\n" . json_encode($facts, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 
+session_write_close(); // the answer can take a minute; this person's other pages must not wait for it
 $r = cdp_aiComplete($system, $prompt, null, null, null, 1500);
 if (empty($r['ok']) || trim((string) ($r['text'] ?? '')) === '') {
-    sl_json(['success' => false, 'message' => $r['error'] ?? 'The AI did not answer. Please try again.'], 502);
+    sl_json(['success' => false, 'message' => $r['error'] ?? 'Mr. GEE did not answer. Please try again.'], 502);
 }
+session_start(); // only long enough to keep the answer
 $_SESSION['sl_ship_ai'][$cacheKey] = ['t' => time(), 'text' => $r['text']];
+session_write_close();
 sl_json(['success' => true, 'text' => $r['text'], 'at' => date('H:i'), 'cached' => false]);

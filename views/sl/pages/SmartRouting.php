@@ -207,7 +207,7 @@ $srAv = fn(array $r, string $cls = '') => '<span class="sr-av' . ($cls ? ' ' . $
 <?php /* ---------------------------------------------------------------- vehicle (riders view) */ ?>
 <?php if ($srView === 'riders'): $srSel = $d['rv']['sel'] ?? null; $srV = $srSel['vehicle'] ?? null; ?>
 <div class="sl-dialog" id="sr-vehicle" hidden><form class="sl-modal sr-modal" data-sr-vehicle-form aria-labelledby="sr-veh-h">
-  <?php if (srv_unit()[0] === 'lbs'): ?><input type="hidden" name="weight_unit" value="lb"><?php endif; ?>
+  <?php if (srv_unit()[0] === 'lb'): ?><input type="hidden" name="weight_unit" value="lb"><?php endif; ?>
   <div class="sr-modal-h"><div><h2 class="sr-h2" id="sr-veh-h">Vehicle</h2></div><button class="sr-round" type="button" data-sl-close aria-label="Close"><i class="ic ic-sm i-x" aria-hidden="true"></i></button></div>
   <div class="sr-modal-b">
     <div class="sr-form2">

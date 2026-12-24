@@ -68,7 +68,7 @@ if (cdp_pickupCodeGatedStatus($status)) {
             . '. Hand each one over from its own page.';
     } else {
         $cdpPickupGate = cdp_pickupCodeGate('air', $cdpResolved['ids'], $status);
-        $cdpPickupMsg  = $cdpPickupGate['ok'] ? '' : $cdpPickupGate['message'];
+        $cdpPickupMsg  = cdp_handoverClearance('air', $cdpResolved['ids'], $status) ?: ($cdpPickupGate['ok'] ? '' : $cdpPickupGate['message']);
     }
     if ($cdpPickupMsg !== '') {
         echo '<div class="alert alert-danger" id="success-alert"><p>' . htmlspecialchars($cdpPickupMsg, ENT_QUOTES, 'UTF-8') . '</p></div>';
@@ -202,7 +202,7 @@ foreach ($data as $key) {
                 }
             }
         } catch (Throwable $e) {
-            error_log('Error sending status e-mail for bulk update: ' . $e->getMessage());
+            error_log('Error sending status email for bulk update: ' . $e->getMessage());
         }
 
         // Agregar mensaje de éxito

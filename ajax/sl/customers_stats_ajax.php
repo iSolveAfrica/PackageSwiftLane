@@ -14,6 +14,7 @@ require_once CDP_ROOT . '/views/sl/data/customers.php';
 
 $user = new User();
 require_login();
+require_staff_or_agency();
 require_permission('view_client_list');
 // The list page refuses without this permission in every RBAC mode, and refuses customer and
 // driver accounts (sl_customersCanView); so does its detail.
@@ -159,7 +160,7 @@ function cxs_customers(string $title, string $filter, string $order, ?callable $
 }
 function cxs_method(string $m): string
 {
-    return ['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'no_otp' => 'Without a code (OTP off)', 'email' => 'E-mail'][strtolower($m)] ?? ucfirst(str_replace('_', ' ', $m));
+    return ['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'no_otp' => 'Without a code (OTP off)', 'email' => 'Email'][strtolower($m)] ?? ucfirst(str_replace('_', ' ', $m));
 }
 function cxs_joined($r): string { return 'Joined ' . sl_date($r->created, 'M j, Y') . ($r->src ? ' · ' . $r->src : ''); }
 

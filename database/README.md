@@ -9,7 +9,7 @@ Supported engine: **MySQL 8.0 or newer** (tested on MySQL 9.7) and **MariaDB 10.
 | `fresh_install_schema.sql` | Creating a **new, empty** database. Contains every table, the reference data (roles, permissions, statuses, lookups, countries/states/cities, templates) and every migration. Creates **no user account** and holds no secrets. Run once on an empty schema. |
 | `upgrade_existing_database.sql` | Upgrading an **existing** Swift Lane database (vendor baseline of 2026‑02‑28 or any later production schema). Only additive, guarded statements. |
 | `rollback_2026_11_06.sql` | Removing the tables that only the new interface writes to, if the release is rolled back. Column additions are kept (see the file header). |
-| `../migrations/*.sql` | The individual migration files the upgrade is built from. `scripts/build_database_package.php` regenerates both package files from them. |
+| `../migrations/*.sql` | The individual migration files the upgrade is built from. `scripts/build_database_package.php` regenerates both package files from them, `scripts/check_database_package.php` (also in CI) fails when a file is missing from either. |
 
 Baseline reference: `install.done/swiftlane_database.sql` is the vendor dump the schema was derived from (demo data, kept for traceability; do not load it on a server).
 
@@ -32,7 +32,7 @@ The upgrade runs the migration files in this order: `2026_11_06_swiftlane_ui_cor
 
 ## HR & Payroll (2026-11-30)
 
-Not yet in the two package files. Apply it on its own (additive, re-runnable), after a backup:
+In both package files. A database that was upgraded before them can take the two files on their own (additive, re-runnable), after a backup:
 
 ```bash
 mysql -u USER -p DBNAME < migrations/2026_11_30_hrm_payroll.sql
@@ -43,7 +43,7 @@ Rollback: `database/rollback_2026_12_01_hrm_people_ops.sql` (part 2 only) or `da
 
 ## Recycle Bin (2026-12-21)
 
-Not yet in the two package files. Apply it on its own (additive, re-runnable), then install the capture triggers:
+The tables come with the package files; `php scripts/check_database_package.php` lists any migration the two files miss. The capture triggers are always a separate step (the first command is only for a database whose package file did not hold the migration; it is safe to run again):
 
 ```bash
 mysql -u USER -p DBNAME < migrations/2026_12_21_recycle_bin.sql
@@ -101,4 +101,5 @@ Compare the row counts of `cdb_users`, `cdb_add_order`, `cdb_customers_packages`
 ## Recovery
 
 - Code problem after the upgrade: roll the code back; the old release ignores the new tables and columns.
+- After any restore of a backup made by the application itself (`php helpers/dev_github.php backup`, the developer console): it holds no triggers. Run `php cron/recycle_bin.php` and `php cron/security_controls.php` straight away.
 - Schema problem: `mysql -u USER -p DBNAME < database/rollback_2026_11_06.sql` removes the new tables, or restore the backup taken before the upgrade (`mysql -u USER -p DBNAME < backup-….sql`) for a full return to the previous state.

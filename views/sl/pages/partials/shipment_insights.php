@@ -37,7 +37,7 @@ $rank = function (array $rows, string $valueKey, callable $labelFn, callable $su
 ?>
 <section class="si" aria-labelledby="si-title">
   <div class="si-head">
-    <div><span class="si-eyebrow"><i class="ic ic-sm i-spark" aria-hidden="true"></i> Shipment insights</span><h2 id="si-title" class="si-title"><?= sl_num($in['all']) ?> shipments · <?= sl_num($in['customers']) ?> customers</h2></div>
+    <div><span class="si-eyebrow"><i class="ic ic-sm i-ai" aria-hidden="true"></i> Shipment insights</span><h2 id="si-title" class="si-title"><?= sl_num($in['all']) ?> shipments · <?= sl_num($in['customers']) ?> customers</h2></div>
     <nav class="sl-seg boxed" aria-label="Period for status, shippers and items"><?php foreach (['30d' => '30 days', '90d' => '90 days', '12m' => '12 months', 'all' => 'All time'] as $k => $t): ?><a class="<?= $in['range'] === $k ? 'on' : '' ?>" href="<?= h(sl_url(['ins' => $k])) ?>#si-title"<?= $in['range'] === $k ? ' aria-current="true"' : '' ?>><?= h($t) ?></a><?php endforeach; ?></nav>
   </div>
 
@@ -54,7 +54,7 @@ $rank = function (array $rows, string $valueKey, callable $labelFn, callable $su
     <article class="si-card">
       <div class="si-ch"><div><span class="si-k">Registered in <?= h($in['monthName']) ?></span><div class="si-big"><?= sl_num($in['month']) ?> <small>packages</small></div></div>
         <?php if ($in['change'] !== null): ?><span class="si-delta <?= $in['change'] < 0 ? 'down' : '' ?>"><?= $in['change'] > 0 ? '▲ +' : ($in['change'] < 0 ? '▼ ' : '') ?><?= (int) $in['change'] ?>%</span><?php endif; ?></div>
-      <p class="si-sub"><?= $in['change'] !== null ? 'Against ' . sl_num($in['lastSame']) . ' in the same ' . (int) $in['today'] . ' days of last month' : 'No packages in the same days of last month' ?> · <?= h(sl_weight($in['monthWeight'])) ?> · <?= h(sl_money($in['monthValue'])) ?> billed</p>
+      <p class="si-sub"><?= $in['change'] !== null ? 'Against ' . sl_num($in['lastSame']) . ' in the same ' . (int) $in['today'] . ' days of last month' : 'No packages in the same days of last month' ?> · <?= h(sl_weight($in['monthWeight'])) ?><?= cdp_financeEnabled() ? ' · ' . h(sl_money($in['monthValue'])) . ' billed' : '' ?></p>
       <div class="si-plot">
         <span class="si-peak" style="bottom:100%">Peak <?= sl_num($dayPeak) ?>/day</span>
         <div class="si-cols blue" <?= sl_chartAttrs([['name' => 'Packages registered', 'values' => array_values($days)]], $dayLabels, 'Packages registered per day') ?> role="img" aria-label="Packages registered per day in <?= h($in['monthName']) ?>"><?php foreach ($days as $k => $v): ?><span><i style="height:<?= $v ? max(3, round(100 * $v / $dayPeak, 1)) : 0 ?>%"<?= $k === $in['today'] ? ' class="now"' : '' ?>></i></span><?php endforeach; ?></div>
@@ -115,7 +115,7 @@ $rank = function (array $rows, string $valueKey, callable $labelFn, callable $su
     </article>
     <article class="si-card">
       <div class="si-ch"><div><span class="si-k">Top shippers</span><div class="si-mid"><?= h($in['rangeLabel']) ?></div></div></div>
-      <?= $rank($in['shippers'], 'n', fn($r) => $r['name'], fn($r) => ($r['locker'] !== '' ? 'Locker ' . $r['locker'] . ' · ' : '') . sl_weight($r['w']) . ' · ' . sl_money($r['v']), fn($v) => sl_num($v), 'Shipments per customer', 'violet', fn($r) => sl_route('CustomerProfile', ['id' => $r['id']])) ?>
+      <?= $rank($in['shippers'], 'n', fn($r) => $r['name'], fn($r) => ($r['locker'] !== '' ? 'Locker ' . $r['locker'] . ' · ' : '') . sl_weight($r['w']) . (cdp_financeEnabled() ? ' · ' . sl_money($r['v']) : ''), fn($v) => sl_num($v), 'Shipments per customer', 'violet', fn($r) => sl_route('CustomerProfile', ['id' => $r['id']])) ?>
     </article>
     <article class="si-card">
       <div class="si-ch"><div><span class="si-k">Most shipped items</span><div class="si-mid"><?= h($in['rangeLabel']) ?></div></div></div>
@@ -124,12 +124,12 @@ $rank = function (array $rows, string $valueKey, callable $labelFn, callable $su
   </div>
 
   <article class="si-card si-ai" id="si-ai">
-    <div class="si-ch"><div class="row g8" style="align-items:center"><span class="si-aiic"><i class="ic ic-sm i-spark" aria-hidden="true"></i></span><div><span class="si-k"><?= h(cdp_kingName()) ?> · shipment insight</span><div class="si-mid">Ask about your shipments in plain words</div></div></div>
-      <?php if (!empty($d['aiOn'])): ?><button type="button" class="sl-btn sm" data-si-ask=""><i class="ic ic-sm i-spark" aria-hidden="true"></i>Get today's brief</button><?php endif; ?></div>
+    <div class="si-ch"><div class="row g8" style="align-items:center"><span class="si-aiic"><i class="ic ic-sm i-ai" aria-hidden="true"></i></span><div><span class="si-k"><?= h(cdp_kingName()) ?> · shipment insight</span><div class="si-mid">Ask about your shipments in plain words</div></div></div>
+      <?php if (!empty($d['aiOn'])): ?><button type="button" class="sl-btn sm" data-si-ask=""><i class="ic ic-sm i-ai" aria-hidden="true"></i>Get today's brief</button><?php endif; ?></div>
     <?php if (!empty($d['aiOn'])): ?>
     <div class="si-chips"><?php foreach (['What needs my attention today?', 'Which customers are growing or slowing down?', 'Which items should we plan space for next month?', 'How does this month compare with the last 12 months?', 'Who owes the most and what should we chase?'] as $c): ?><button type="button" data-si-ask="<?= h($c) ?>"><?= h($c) ?></button><?php endforeach; ?></div>
     <form class="si-askf" data-si-form><input class="sl-in" name="q" maxlength="400" placeholder="Ask anything about shipments, e.g. which customer shipped the most laptops?" aria-label="Question about shipments"><button class="sl-btn sm" type="submit">Ask</button></form>
-    <div class="si-out" data-si-out data-voice-read aria-live="polite"><p class="mut sm">The brief reads the figures on this page (same branch scope) and suggests what to do next. Answers come from the AI set up on Tools > Mr. GEE.</p></div>
+    <div class="si-out" data-si-out data-voice-read aria-live="polite"><p class="mut sm">The brief reads the figures on this page (same branch scope) and suggests what to do next.</p></div>
     <?php else: ?>
     <p class="mut sm" style="margin:0"><?= h(cdp_kingName()) ?> is not set up yet. A super admin turns it on in Tools > Mr. GEE; the shipment brief and questions then appear here.</p>
     <?php endif; ?>
@@ -156,9 +156,9 @@ $rank = function (array $rows, string $valueKey, callable $labelFn, callable $su
     out.innerHTML = '<p class="si-think"><span></span><span></span><span></span> ' + (q ? 'Thinking about: ' + esc(q) : 'Reading your shipments…') + '</p>';
     SL.post('ajax/sl/shipment_insights_ai.php', { range: range, q: q || '', fresh: fresh ? 1 : 0 }).then(function (j) {
       if (!j.success) { out.innerHTML = '<p class="si-err">' + esc(j.message || 'No answer. Please try again.') + '</p>'; return; }
-      out.innerHTML = (q ? '<p class="si-q">' + esc(q) + '</p>' : '') + '<div class="si-md">' + md(j.text) + '</div><p class="mut sm si-meta">' + (j.cached ? 'From ' : 'Generated at ') + esc(j.at) + ' · AI can be wrong; check the figures above · <button type="button" class="si-link" data-si-again>Refresh</button></p>';
+      out.innerHTML = (q ? '<p class="si-q">' + esc(q) + '</p>' : '') + '<div class="si-md">' + md(j.text) + '</div><p class="mut sm si-meta">' + (j.cached ? 'From ' : 'Generated at ') + esc(j.at) + ' · Mr. GEE can be wrong; check the figures above · <button type="button" class="si-link" data-si-again>Refresh</button></p>';
       out.querySelector('[data-si-again]').addEventListener('click', function () { ask(q, true); });
-    }).catch(function (e) { out.innerHTML = '<p class="si-err">' + esc(e.message || 'Network error') + '</p>'; }).finally(function () { busy = false; });
+    }).catch(function (e) { out.innerHTML = '<p class="si-err">' + esc(e.message || SL.netError) + '</p>'; }).finally(function () { busy = false; });
   }
   box.addEventListener('click', function (e) { var b = e.target.closest('[data-si-ask]'); if (b) ask(b.getAttribute('data-si-ask')); });
   box.querySelector('[data-si-form]').addEventListener('submit', function (e) { e.preventDefault(); var v = this.q.value.trim(); if (v) ask(v); });

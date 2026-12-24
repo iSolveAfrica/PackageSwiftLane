@@ -8,7 +8,7 @@ $chan = $d['channels']; unset($chan['web']);
 $teams = ['0' => 'Default team']; foreach ($d['teams'] as $t) $teams[(string) $t['id']] = $t['name'];
 $f = fn($l, $in) => '<label class="pd-f"><small>' . h($l) . '</small>' . $in . '</label>';
 sl_phoneSheet('cs-new', 'New ticket', '<form class="v2-shb" data-cs-form="create" data-cs-redirect="' . h($csNewTo ?? 'support_ticket.php?id={id}') . '" autocomplete="off"><p class="pd-note">For a phone call, a visit or a staff request. Chats and web requests open tickets by themselves.</p>'
-    . $f('Customer', '<input class="pd-in" type="search" placeholder="Name, e-mail, phone or locker" data-cs-custq="cs-new-list" data-cs-target="#cs-new-cust"><input type="hidden" name="customer_id" id="cs-new-cust" value="0">') . '<div id="cs-new-list" class="pd-picks"></div>'
+    . $f('Customer', '<input class="pd-in" type="search" placeholder="Name, email, phone or locker" data-cs-custq="cs-new-list" data-cs-target="#cs-new-cust"><input type="hidden" name="customer_id" id="cs-new-cust" value="0">') . '<div id="cs-new-list" class="pd-picks"></div>'
     . '<label class="pd-chk"><input type="checkbox" name="is_internal" value="1"> Staff request, no customer</label>'
     . $f('How did it come in?', '<select class="pd-in" name="channel">' . $opt($chan, 'phone') . '</select>')
     . $f('Subject', '<input class="pd-in" name="subject" maxlength="190" required>')

@@ -24,7 +24,7 @@ $db = new Conexion();
 
 if ($op === 'online') {
     $duty = ro_duty($me);
-    if (!$duty['ready']) sl_json(['success' => false, 'message' => 'Going on and off duty needs the database upgrade. Ask the office.'], 409);
+    if (!$duty['ready']) sl_json(['success' => false, 'message' => 'Going on and off duty is not set up yet. Ask the office.'], 409);
     if ($duty['suspended']) sl_json(['success' => false, 'message' => 'Your rider account is suspended. Contact the office.'], 403);
     $on = (string) ($_POST['value'] ?? '') === '1';
     if ($on !== $duty['online']) {
@@ -42,7 +42,7 @@ if ($op === 'online') {
 }
 
 if ($op === 'scan' || $op === 'unscan') {
-    if (!sl_tableExists('cdb_rider_scans')) sl_json(['success' => false, 'message' => 'The pickup checklist needs the database upgrade. Ask the office.'], 409);
+    if (!sl_tableExists('cdb_rider_scans')) sl_json(['success' => false, 'message' => 'The pickup checklist is not set up yet. Ask the office.'], 409);
     $open = array_values(array_filter(ro_stops($me), fn($s) => in_array($s['state'], ['active', 'new'], true)));
     $found = null;
     if ($op === 'scan') {

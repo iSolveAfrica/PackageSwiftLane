@@ -20,7 +20,7 @@ $admin = sl_userIs('admin') || sl_userIs('superadmin');
 $rows = [];
 if ($user->cdp_hasPermission('view_package_list')) $rows[] = ['icon' => 'activity', 'label' => 'Sea control tower', 'href' => sl_route('SeaPackages', ['panel' => 'tower'])];
 ?>
-<?= sl_eTop('Sea packages', '', 'menu.php', $rows) ?>
+<?= sl_eTop('Sea packages', '', 'menu.php', $rows, $d['canAdd'] ? sl_phoneIcon('plus', 'New package', sl_route('NewPackage')) : '') ?>
 <main class="mx-body">
 <section class="mx-k c2">
 <?= sl_eKpi('ship', 'On water', sl_num($k['transit'] ?? 0), ['note' => $next ? $next->code . ' due ' . sl_date($next->estimated_eta, 'M j') : 'no arrival date set', 'href' => $url('transit'), 'spark' => sl_eDays("cdb_customers_packages a WHERE a.status_courier IN (3,5,7,13) $scope", 'a.order_date')]) ?>
@@ -44,7 +44,7 @@ if ($user->cdp_hasPermission('view_package_list')) $rows[] = ['icon' => 'activit
 <section class="mx-card mx-list"><?= sl_eGo('layers', 'Add many at once', 'One customer, several packages', 'customer_packages_multiple.php') ?></section>
 <?php endif; ?>
 </main>
-<?php if ($d['canAdd']): ?><a class="mx-fab" href="<?= h(sl_route('NewPackage')) ?>" aria-label="New package"><i class="ic i-plus" aria-hidden="true"></i></a><?php endif; ?>
+
 <?php if ($pickable): ?>
 <div class="e-pick" id="e-pick" hidden><b aria-live="polite" data-pick-count>0 selected</b><button type="button" class="mx-btn sec" data-pick-stop>Cancel</button><button type="button" class="mx-btn" data-sheet="pick" aria-haspopup="dialog">Update</button></div>
 <?php

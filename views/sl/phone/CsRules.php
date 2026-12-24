@@ -17,13 +17,14 @@ $free = array_values(array_filter($d['templates'], fn($t) => !$t['added']));
 <?php if ($d['rules']): ?>
 <section class="mx-card mx-list">
 <?php foreach ($d['rules'] as $r): ?>
-<div class="mx-row"><span class="mx-li"><i class="ic i-filter" aria-hidden="true"></i></span><span class="mx-rm"><b><?= h($r['name']) ?></b><small class="pd-clamp"><?= h($r['sentence']) ?></small><small><?= h($r['footer']) ?></small></span><span class="mx-rr"><?php if ($admin): ?><button type="button" class="mx-sw<?= $r['on'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $r['on'] ? 'true' : 'false' ?>" aria-label="<?= h($r['name']) ?>" data-pd-rule="<?= (int) $r['id'] ?>"></button><?php else: ?><span class="sl-pill <?= $r['on'] ? 'delivered' : 'plain' ?>"><?= $r['on'] ? 'On' : ($r['status'] === 'draft' ? 'Draft' : 'Off') ?></span><?php endif; ?></span></div>
+<div class="mx-row"><button type="button" class="mx-rm mx-rwb" data-sheet="cr-<?= (int) $r['id'] ?>" aria-haspopup="dialog"><b><?= h($r['name']) ?></b></button><span class="mx-rr"><?php if ($admin): ?><button type="button" class="mx-sw<?= $r['on'] ? ' on' : '' ?>" role="switch" aria-checked="<?= $r['on'] ? 'true' : 'false' ?>" aria-label="<?= h($r['name']) ?>" data-pd-rule="<?= (int) $r['id'] ?>"></button><?php else: ?><span class="sl-pill <?= $r['on'] ? 'delivered' : 'plain' ?>"><?= $r['on'] ? 'On' : ($r['status'] === 'draft' ? 'Draft' : 'Off') ?></span><?php endif; ?></span></div>
 <?php endforeach; ?>
 </section>
+<?php foreach ($d['rules'] as $r) sl_phoneSheet('cr-' . (int) $r['id'], $r['name'], '<div class="v2-shb"><p class="mx-note">' . h($r['sentence']) . '</p><p class="mx-note">' . h($r['footer']) . '</p></div>'); ?>
 <?php elseif ($d['ready']): ?>
 <?= sl_mxEmpty('filter', 'No rules yet', 'Rules route, tag and escalate tickets by themselves.') ?>
 <?php else: ?>
-<?= sl_mxEmpty('filter', 'Helpdesk not installed', 'Ask an administrator to run the support migration.') ?>
+<?= sl_mxEmpty('filter', sl_notSetUp(), '') ?>
 <?php endif; ?>
 <?php if ($admin && $d['ready']): ?><div class="mx-btns"><button type="button" class="mx-btn" data-sheet="pd-tpl" aria-haspopup="dialog">New rule</button></div><?php endif; ?>
 </main>

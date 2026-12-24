@@ -1,7 +1,8 @@
 /* Rider live tracking (Bridges-style console): map + card rail + tally bar.
    Markup: views/sl/pages/RiderTracking.php · behaviour: live-tracking.js */
 
-.lv { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 14px; align-items: stretch; }
+/* [data-lv]: the word "lv" is also a small level tag in swiftlane.css, so its size and padding are set back here */
+.lv[data-lv] { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 14px; align-items: stretch; justify-content: stretch; align-self: stretch; width: 100%; height: auto; padding: 0; border-radius: 0; font: inherit; }
 
 /* ---- map ---- */
 .lv-map { position: relative; border-radius: var(--r-lg, 16px); overflow: hidden; border: 1px solid var(--line); background: #E7EDF1; min-height: 560px; }
@@ -72,7 +73,7 @@
 .lv-q .ic { color: var(--muted); flex: none; }
 .lv-q input { border: 0; background: none; outline: none; width: 100%; font: inherit; color: inherit; }
 .lv-x { display: inline-grid; place-items: center; color: var(--muted); }
-.lv-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.lv-chips { display: flex; flex: none; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .lv-chips a { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 13px; color: var(--ink-2); background: var(--field); white-space: nowrap; }
 .lv-chips a.on { background: var(--ink); color: var(--inverse); border-color: var(--ink); }
 .lv-found { margin: 0; }
@@ -94,10 +95,10 @@
 .lv-tile { width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--field); border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink-2); }
 .lv-st { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .lv-st i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.lv-st.onroute { color: #2B5CE6; background: rgba(43, 92, 230, .1); border: 1px solid rgba(43, 92, 230, .35); }
+.lv-st.onroute { color: var(--sky-ink); background: rgba(43, 92, 230, .1); border: 1px solid rgba(43, 92, 230, .35); }
 .lv-st.late { color: #D4453B; background: rgba(212, 69, 59, .08); border: 1px solid rgba(212, 69, 59, .3); }
 .lv-st.loading { color: #5A6482; background: rgba(138, 147, 184, .14); border: 1px solid rgba(138, 147, 184, .4); }
-.lv-st.done { color: #1E8E5A; background: rgba(30, 142, 90, .1); border: 1px solid rgba(30, 142, 90, .3); }
+.lv-st.done { color: var(--green-ink); background: rgba(30, 142, 90, .1); border: 1px solid rgba(30, 142, 90, .3); }
 
 .lv-route { display: flex; align-items: center; gap: 8px; }
 .lv-pt { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
@@ -124,7 +125,7 @@
 
 /* ---- mobile: map on top, jobs below (rider app view) ---- */
 @media (max-width: 920px) {
-  .lv { display: flex; flex-direction: column; }
+  .lv[data-lv] { grid-template-columns: minmax(0, 1fr); }
   .lv-map { min-height: 46vh; }
   .lv-side { max-height: none; }
   .lv-cards { overflow: visible; }

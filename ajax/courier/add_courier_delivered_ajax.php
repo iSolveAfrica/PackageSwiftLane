@@ -132,6 +132,13 @@ $cdpPickupGate = cdp_pickupCodeGate('air', [intval($_POST['shipment_id'] ?? 0)],
 if (!$cdpPickupGate['ok']) {
     $errors['pickup_code'] = $cdpPickupGate['message'];
 }
+if ($cdpHeld = cdp_handoverClearance('air', [intval($_POST['shipment_id'] ?? 0)], $status)) {
+    $errors['clearance'] = $cdpHeld;
+}
+$cdpNow = cdp_getCourier(intval($_POST['shipment_id'] ?? 0));
+if ($cdpNow && in_array((int) $cdpNow->status_courier, [12, 21], true)) {
+    $errors['cancelled'] = 'This shipment was cancelled or refused, so it cannot be handed over. Reload the page, and ask the office if this is wrong.';
+}
 
 if (empty($errors)) {
 
@@ -192,7 +199,8 @@ if (empty($errors)) {
             'shipment_id' => $shipment_id,
             'photo_delivered' => null,
             'status_courier' =>  cdp_sanitize(intval($status)),
-            'person_receives' => cdp_sanitize($_POST["person_receives"])
+            'person_receives' => cdp_sanitize($_POST["person_receives"]),
+            'was' => $shipment->status_courier,
         );
 
 
@@ -205,6 +213,24 @@ if (empty($errors)) {
 
 
         $update = updateCourierStatusDelivered($dataUpdate);
+        if (!$update) {
+            // A second tap, or two people at once: the first one is tracked and messaged, this one is not.
+            $now = $update === 0 ? cdp_getCourier($shipment_id) : null;
+            if ($now && (int) $now->status_courier === (int) $status) {
+                $lateDb = new Conexion; // keep a name or photo that only the second send carries
+                $lateDb->cdp_query("UPDATE cdb_add_order SET photo_delivered = COALESCE(:ph, photo_delivered), person_receives = COALESCE(NULLIF(:p, ''), person_receives) WHERE order_id = :id");
+                $lateDb->bind(':ph', $dataUpdate['photo_delivered']);
+                $lateDb->bind(':p', $dataUpdate['person_receives']);
+                $lateDb->bind(':id', $shipment_id);
+                $lateDb->cdp_execute();
+                echo json_encode(['success' => true, 'messages' => [$handover_done], 'shipment_id' => $shipment_id, 'repeat' => true]);
+            } else {
+                echo json_encode(['success' => false, 'errors' => ['critical_error' => $now
+                    ? 'Someone else changed this shipment just now. Reload the page to see where it stands.'
+                    : 'The hand-over was not saved because of a system problem. Try again.']]);
+            }
+            exit;
+        }
         if (cdp_pickupCodeGatedStatus($status)) {
             cdp_pickupCodeConsume('air', [$shipment_id], (int) ($_SESSION['userid'] ?? 0));
         }

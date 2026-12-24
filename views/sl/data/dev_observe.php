@@ -9,7 +9,7 @@
  *   server     /proc (CPU, memory, network, disk I/O), sys_getloadavg, disk_free_space
  *   database   timed ping, SHOW GLOBAL STATUS, information_schema sizes (helpers/devops.php)
  *   jobs       cdb_cron_runs, support-worker and collector heartbeats, cdb_cs_outbox
- *   channels   cdb_message_log (e-mail, SMS, WhatsApp), cdb_cs_ai_runs (AI), payment gateway config
+ *   channels   cdb_message_log (email, SMS, WhatsApp), cdb_cs_ai_runs (AI), payment gateway config
  *   logs       PHP error log (CDP_ERROR_LOG), cdb_activity_log, cdb_message_log, cdb_cron_runs,
  *              cdb_cs_ai_runs, cdb_dev_alerts, cdb_dev_requests
  * When something cannot be measured on this host the page says so and how to enable it. A value
@@ -607,7 +607,7 @@ function sl_dvxComponents(): array
     // Messaging channels (message log, 24 h). Status from the log itself: no traffic is idle, failures
     // without any success are degraded (down only when recent sends keep failing), skipped-only is idle.
     $ch = $snap['channels'] ?? [];
-    foreach (['email' => ['E-mail', 'i-mail', 'ch_email'], 'sms' => ['SMS', 'i-sms', 'ch_sms'], 'whatsapp' => ['WhatsApp', 'i-whatsapp', 'ch_whatsapp']] as $k => [$label, $icon, $sk]) {
+    foreach (['email' => ['Email', 'i-mail', 'ch_email'], 'sms' => ['SMS', 'i-sms', 'ch_sms'], 'whatsapp' => ['WhatsApp', 'i-whatsapp', 'ch_whatsapp']] as $k => [$label, $icon, $sk]) {
         $x = $ch[$k] ?? null;
         $sent = (int) ($x['sent'] ?? 0);
         $fail = (int) ($x['failed'] ?? 0);
@@ -660,8 +660,8 @@ function sl_dvxComponents(): array
             $aiSt = $runSt;
         }
     }
-    $add(['key' => 'ai', 'name' => 'AI provider', 'icon' => 'i-ai', 'layer' => 'external', 'tech' => $ai['tech'] ?? 'Not set up', 'status' => $aiSt,
-        'check_ms' => $ai['latency_ms'] ?? ($aiRuns && $aiRuns->l !== null ? round((float) $aiRuns->l) : null), 'check' => 'AI runs ledger (cdb_cs_ai_runs): latency and errors, 24 h',
+    $add(['key' => 'ai', 'name' => 'Mr. GEE', 'icon' => 'i-ai', 'layer' => 'external', 'tech' => $ai['tech'] ?? 'Not set up', 'status' => $aiSt,
+        'check_ms' => $ai['latency_ms'] ?? ($aiRuns && $aiRuns->l !== null ? round((float) $aiRuns->l) : null), 'check' => 'Mr. GEE runs (cdb_cs_ai_runs): latency and errors, 24 h',
         'uptime' => $aiN ? round(($aiN - $aiE) / $aiN * 100, 2) : null, 'uptime_label' => 'calls without an error, 24 h',
         'thr' => $aiN ? $aiN . ' calls in 24 h' : ($ai['throughput'] ?? '—'), 'last_error' => $aiLast ? mb_substr((string) ($aiLast->detail ?: 'error'), 0, 160) : null, 'last_error_at' => $aiLast->created_at ?? null,
         'checked_at' => $aiRuns->last ?? null, 'at_kind' => 'activity',
@@ -719,7 +719,7 @@ function sl_dvxComponents(): array
 /** Log sources: key => label. */
 function sl_dvxSources(): array
 {
-    return ['php' => 'PHP error log', 'activity' => 'Activity log', 'messages' => 'Message log', 'cron' => 'Cron runs', 'requests' => 'Request metrics', 'ai' => 'AI runs', 'alerts' => 'Alerts'];
+    return ['php' => 'PHP error log', 'activity' => 'Activity log', 'messages' => 'Message log', 'cron' => 'Cron runs', 'requests' => 'Request metrics', 'ai' => 'Mr. GEE runs', 'alerts' => 'Alerts'];
 }
 
 /** Saved filters a link can name with ?view= (each limited to one source). */
@@ -906,11 +906,11 @@ function sl_dvxLogs(array $f): array
                     'detail' => ['action' => $r->action, 'outcome' => $r->outcome, 'actor' => $r->actor_name, 'role' => $r->role_name,
                         'entity' => trim($r->entity_type . ' ' . $r->entity_id . ' ' . $r->entity_label), 'request' => trim($r->method . ' ' . $r->endpoint), 'ip' => $r->ip]];
             } elseif ($s === 'messages') {
-                $rows[] = ['id' => 'm' . $r->id, 'ts' => $r->created_at, 'source' => 'messages', 'service' => strtoupper((string) $r->channel) === 'EMAIL' ? 'E-mail' : ucfirst((string) $r->channel), 'level' => $r->lvl,
+                $rows[] = ['id' => 'm' . $r->id, 'ts' => $r->created_at, 'source' => 'messages', 'service' => strtoupper((string) $r->channel) === 'EMAIL' ? 'Email' : ucfirst((string) $r->channel), 'level' => $r->lvl,
                     'message' => ucfirst((string) $r->status) . ': ' . ($r->subject ?: $r->source_label) . ' → ' . ($r->recipient_name ?: $r->recipient_to) . ($r->status === 'failed' && $r->status_detail ? ' · ' . mb_substr((string) $r->status_detail, 0, 160) : ''),
                     'detail' => ['channel' => $r->channel, 'to' => $r->recipient_to, 'status' => $r->status, 'status_detail' => $r->status_detail, 'source' => $r->source_label, 'sent_by' => $r->sent_by_name]];
             } elseif ($s === 'ai') {
-                $rows[] = ['id' => 'k' . $r->id, 'ts' => $r->created_at, 'source' => 'ai', 'service' => 'Mr. GEE AI', 'level' => $r->lvl,
+                $rows[] = ['id' => 'k' . $r->id, 'ts' => $r->created_at, 'source' => 'ai', 'service' => 'Mr. GEE', 'level' => $r->lvl,
                     'message' => ucfirst((string) $r->kind) . ' ' . $r->outcome . ($r->latency_ms ? ' in ' . $r->latency_ms . ' ms' : '') . ($r->lvl !== 'INFO' && $r->detail ? ' · ' . mb_substr((string) $r->detail, 0, 200) : ''),
                     'detail' => ['provider' => $r->provider, 'model' => $r->model, 'outcome' => $r->outcome, 'detail' => $r->detail, 'latency_ms' => $r->latency_ms,
                         'tokens' => (int) $r->tokens_in + (int) $r->tokens_out, 'ticket_id' => $r->ticket_id, 'conversation_id' => $r->conversation_id]];

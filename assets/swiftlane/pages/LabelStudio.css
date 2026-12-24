@@ -5,9 +5,6 @@
 .ov-card .fig{font-size:15.5px;margin-top:8px}
 .ov-card .fig i{font-style:normal;color:var(--muted)}
 .ov-card .ft{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
-.ov-seg{display:flex;gap:2px;font-size:13px;color:var(--muted)}
-.ov-seg button{border:0;background:transparent;color:inherit;font:inherit;padding:5px 9px;border-radius:8px;cursor:pointer}
-.ov-seg button.on{background:var(--active);color:var(--ink)}
 .ov-avg{font-size:13.5px;color:var(--muted)}.ov-avg b{color:var(--ink);font-weight:500}
 .ov-chart text{font-size:11px;fill:var(--muted);font-family:var(--font)}
 .ov-qa{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -36,23 +33,23 @@
 
 .lsx{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
 .ls-opt{flex:0 1 380px;min-width:0;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--card);box-shadow:0 10px 30px rgba(22,22,21,.06)}
-.ls-oh{background:#0A3D2C;color:#fff;padding:18px 20px;display:flex;align-items:center;justify-content:space-between}
+.ls-oh{border-bottom:1px solid var(--line);padding:18px 20px;display:flex;align-items:center;justify-content:space-between}
 .ls-oh b{font-size:17px;font-weight:600}
 .ls-ob{padding:18px 20px;display:flex;flex-direction:column;gap:16px}
 .ls-sec{display:flex;flex-direction:column;gap:8px}
 .ls-sec>span{font-size:12.5px;font-weight:500;color:var(--ink-2)}
 .ls-pills{display:flex;flex-wrap:wrap;gap:6px}
 .ls-pills button{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--field);font:500 13px var(--font);color:var(--ink-2);cursor:pointer}
-.ls-pills button.on{background:#0A3D2C;border-color:#0A3D2C;color:#fff}
+.ls-pills button.on{background:var(--ink);border-color:var(--ink);color:var(--inverse)}
 .ls-chk{display:flex;align-items:flex-start;gap:12px;font-size:14px;line-height:1.4;cursor:pointer;border:0;background:transparent;text-align:left;padding:4px 0;color:var(--ink);font-family:var(--font)}
 .ls-box{width:20px;height:20px;border-radius:5px;border:1.5px solid var(--line-2);display:grid;place-items:center;flex:none;margin-top:1px;color:#fff}
-.ls-box.on{background:#0A3D2C;border-color:#0A3D2C}
+.ls-box.on{background:var(--ink);border-color:var(--ink)}
 .ls-chk small{display:block;color:var(--muted);font-size:12px}
 .ls-step{display:flex;align-items:center;gap:8px}
 .ls-step button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line-2);background:var(--field);cursor:pointer;font-size:18px;color:var(--ink)}
 .ls-step b{min-width:28px;text-align:center;font-family:var(--mono)}
 .ls-stage{flex:1 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px}
-.ls-canvas{border-radius:20px;background:#1F9D62;padding:36px 24px;display:flex;flex-wrap:wrap;gap:24px;justify-content:center;align-items:flex-start;min-height:640px;position:relative}
+.ls-canvas{border-radius:20px;background:var(--active);padding:36px 24px;display:flex;flex-wrap:wrap;gap:24px;justify-content:center;align-items:flex-start;min-height:640px;position:relative}
 .ls-canvas .ix-paper{background:#fff;border-radius:6px;box-shadow:0 16px 40px rgba(0,0,0,.25)}
 .lbx{width:384px;height:576px;padding:12px 14px;display:flex;flex-direction:column;gap:0;border:none;font-size:11px}
 .lbx>div{border-bottom:2px solid #000;padding:7px 0}

@@ -37,7 +37,7 @@ require_once(dirname(__DIR__, 4) . '/helpers/report_access.php');
 $show_money = cdp_reportShowMoney($user);
 
 $status_courier = intval($_REQUEST['status_courier']);
-$range = $_REQUEST['range'];
+$range = cdp_reportRange($_REQUEST['range'] ?? '');
 $customer_id = intval($_REQUEST['customer_id']);
 
 
@@ -87,7 +87,6 @@ $numrows = $db->cdp_rowCount();
 $db->cdp_query($sql);
 $data = $db->cdp_registros();
 
-$fecha = str_replace('-', '/', $fecha);
 
 $html = '
 	<html>
@@ -96,7 +95,7 @@ $html = '
 		<h2>' . $core->site_name . '<br>
 		' . $lang['report-text80'] . ' <br>
 
-		[' . $fecha[0] . ' - ' . $fecha[1] . ']</h2>
+		[' . cdp_reportRangeLabel($range) . ']</h2>
 
 
 		<table border=1>

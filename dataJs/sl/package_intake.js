@@ -160,8 +160,8 @@
     b.disabled = true;
     SL.post('ajax/sl/prealert_ajax.php', { op: 'link', id: b.getAttribute('data-ix-linkpa'), module: 'package', order_id: b.getAttribute('data-pkg'), fill: 1 }).then(function (j) {
       SL.toast(j.message || '', !j.success);
-      if (j.success && j.href) setTimeout(function () { location.href = j.href; }, 700);
-    }).finally(function () { b.disabled = false; });
+      if (j.success && j.href) SL.go(j.href, j.message); else b.disabled = false;
+    }).catch(function (x) { b.disabled = false; SL.toast((x && x.message) || SL.netError, true); });
   });
   $('[data-ix-track]').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); lookup(); } });
   document.querySelectorAll('[data-ix-focus]').forEach(function (b) { b.addEventListener('click', function () { var i = $('[data-ix-track]'); i.focus(); i.select(); SL.toast('Scan the barcode with the scanner: it types into the tracking box.'); }); });
@@ -214,7 +214,7 @@
       var first = done.querySelector('[data-ix-print]'); if (first) setPrint(first.getAttribute('data-ix-print'));
       done.hidden = false;
       var t = document.querySelector('[data-ix-today]'); if (t) t.textContent = (+t.textContent || 0) + 1;
-    }).catch(function () { SL.toast('Network error. Please try again.', true); })
+    }).catch(function (err) { SL.toast((err && err.message) || SL.netError, true); })
       .finally(function () { btn.disabled = false; btn.classList.remove('loading'); });
   });
   document.querySelectorAll('[data-ix-new]').forEach(function (b) { b.addEventListener('click', function () { location.href = location.pathname; }); });

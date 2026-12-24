@@ -9,7 +9,7 @@ $post = $d['post'] ?? [];
 <?php if ($d['error'] ?? ''): ?><div class="sl-banner warn" role="alert"><?= h($d['error']) ?></div><?php endif; ?>
 
 <?php if ($mode === 'list'): ?>
-<div class="sl-head"><div><h1 class="sl-title">Notice Board</h1><p class="sl-lede">Notices for the team and for clients: holidays, training, policy changes. Everyone it is for gets it in the app and by WhatsApp or e-mail.</p></div>
+<div class="sl-head"><div><h1 class="sl-title">Notice Board</h1><p class="sl-lede">Notices for the team and for clients: holidays, training, policy changes. Everyone it is for gets it in the app and by WhatsApp or email.</p></div>
   <?php if ($d['manage']): ?><div class="row g8 wrap"><a class="sl-btn" href="notice_board.php?new=1"><i class="ic ic-sm i-plus" aria-hidden="true"></i>Add new notice</a><a class="sl-btn ghost" href="<?= h(sl_url(['export' => 'csv'])) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export</a></div><?php endif; ?>
 </div>
 <form class="sl-card nb-filters" method="get">
@@ -35,8 +35,8 @@ $post = $d['post'] ?? [];
 </section>
 
 <?php elseif ($mode === 'view'): $n = $d['n']; ?>
-<div class="sl-head"><div><a class="mut sm" href="notice_board.php">← Notice Board</a><h1 class="sl-title"><?= h($n['heading']) ?></h1><p class="sl-lede"><?= h(sl_date($n['created_at'], 'l j M Y, H:i')) ?> · by <?= h($n['author'] ?: 'Admin') ?> · <?= h($d['to']) ?></p></div>
-  <?php if ($d['manage']): ?><form method="post" onsubmit="return confirm('Delete this notice? People will no longer see it.')"><input type="hidden" name="_csrf_token" value="<?= h(cdp_csrf_token()) ?>"><input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="<?= (int) $n['id'] ?>"><button class="sl-btn ghost" type="submit">Delete</button></form><?php endif; ?>
+<div class="sl-head"><div><a class="mut sm" href="notice_board.php">← Notice Board</a><h1 class="sl-title"><?= h($n['heading']) ?></h1><p class="sl-lede say"><?= h(sl_date($n['created_at'], 'l j M Y, H:i')) ?> · by <?= h($n['author'] ?: 'Admin') ?> · <?= h($d['to']) ?></p></div>
+  <?php if ($d['manage']): ?><form method="post" data-sl-confirm="Delete this notice? People will no longer see it."><input type="hidden" name="_csrf_token" value="<?= h(cdp_csrf_token()) ?>"><input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="<?= (int) $n['id'] ?>"><button class="sl-btn ghost" type="submit">Delete</button></form><?php endif; ?>
 </div>
 <div class="nb-view">
   <article class="sl-card nb-body">
@@ -89,7 +89,7 @@ $post = $d['post'] ?? [];
   </div>
   <label class="nb-drop" data-nb-drop><input type="file" name="file" data-nb-file accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.pptx,.txt,.csv,.zip"><span data-nb-file-t><b>Choose a file</b> or drop it here<br><span class="mut sm">PDF, image, Word, Excel, PowerPoint · up to 15 MB</span></span></label>
   <div class="nb-send">
-    <label><input type="checkbox" name="send" value="1" checked> Also send by WhatsApp and e-mail <span class="mut sm">(each person's notification settings apply)</span></label>
+    <label><input type="checkbox" name="send" value="1" checked> Also send by WhatsApp and email <span class="mut sm">(each person's notification settings apply)</span></label>
     <label data-nb-staff><input type="checkbox" name="to_chat" value="1" checked> Post in Chat → Company announcements <span class="mut sm">(when it is for all employees)</span></label>
   </div>
   <div class="row g8"><button class="sl-btn" type="submit"><i class="ic ic-sm i-check" aria-hidden="true"></i>Publish</button><a class="sl-btn ghost" href="notice_board.php">Cancel</a></div>

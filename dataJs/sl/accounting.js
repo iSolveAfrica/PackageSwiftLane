@@ -24,7 +24,13 @@
   document.querySelectorAll('.ac-form').forEach(function (form) {
     form.addEventListener('submit', function (event) {
       var action = form.querySelector('[name=action]').value;
-      if (['bank_delete', 'reverse', 'settings', 'document_void', 'check_void', 'document_cancel', 'journal_cancel', 'bank_void', 'bank_unmatch', 'bill_payment_void'].includes(action) && !form.closest('#acd_dlg') && !window.confirm('Apply this change to the accounting records?')) { event.preventDefault(); return; }
+      if (['bank_delete', 'reverse', 'settings', 'document_void', 'check_void', 'document_cancel', 'journal_cancel', 'bank_void', 'bank_unmatch', 'bill_payment_void'].includes(action) && !form.closest('#acd_dlg') && form._sure !== true) {
+        event.preventDefault();
+        var words = event.submitter ? event.submitter.textContent.trim() : '';
+        SL.ask('Apply this change to the accounting records?', words && words.length <= 28 ? words : 'Apply', function () { form._sure = true; form.requestSubmit(event.submitter || undefined); });
+        return;
+      }
+      form._sure = false;
       form.querySelectorAll('button[type=submit]').forEach(function (button) { button.disabled = true; button.textContent = 'Saving…'; });
     });
   });
@@ -151,9 +157,9 @@
       var r = await fetch('ajax/sl/accounting_ai.php', { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': box.dataset.csrf }, signal: ctl.signal });
       var j = await r.json().catch(function () { return { success: false, message: 'The server answered HTTP ' + r.status + '.' }; });
       out.classList.remove('loading');
-      if (!j.success) { out.textContent = j.message || 'AI could not answer.'; out.classList.add('error'); return; }
+      if (!j.success) { out.textContent = j.message || 'Mr. GEE could not answer.'; out.classList.add('error'); return; }
       out.classList.remove('error'); render(j.text);
-    } catch (e) { out.classList.remove('loading'); out.classList.add('error'); out.textContent = 'AI took too long to answer. Try again.'; }
+    } catch (e) { out.classList.remove('loading'); out.classList.add('error'); out.textContent = 'Mr. GEE took too long to answer. Try again.'; }
     finally { clearTimeout(t); button.disabled = false; button.textContent = label; }
   }
   go.addEventListener('click', function () { run('', go); });

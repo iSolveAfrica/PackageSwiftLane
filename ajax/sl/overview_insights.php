@@ -14,5 +14,6 @@ if ($dashboard !== 'admin' && ($dashboard !== 'roles' || !$user->cdp_hasPermissi
 
 header('Cache-Control: private, no-store');
 header('Content-Type: text/html; charset=UTF-8');
+session_write_close(); // read only: the overview's other requests must not wait for it
 $d = ['insights' => sl_overviewChartsData($user)];
 require CDP_ROOT . '/views/sl/pages/partials/overview_insights.php';

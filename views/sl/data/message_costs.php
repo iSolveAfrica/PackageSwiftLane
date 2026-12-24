@@ -29,7 +29,7 @@ function sl_messageCostsData($user, $core): array
     $money = fn($v) => $cur . ' ' . cdp_mcMoney((float) $v * $f);
     $d = ['ok' => !empty($r['ok']), 'range' => $range, 'currency' => $cur, 'priceCcy' => $priceCcy, 'rate' => $rate, 'converted' => $view !== $priceCcy, 'canEdit' => cdp_mcCanEdit($user),
         'ranges' => [['k' => 'today', 'l' => 'Today'], ['k' => '7d', 'l' => '7d'], ['k' => 'month', 'l' => 'This month'], ['k' => 'year', 'l' => 'This year'], ['k' => 'all', 'l' => 'All time']]];
-    $labels = ['sms' => ['SMS', 'i-sms', ''], 'whatsapp' => ['WhatsApp', 'i-phone', 'y'], 'email' => ['E-mail · SMTP', 'i-mail', 'r']];
+    $labels = ['sms' => ['SMS', 'i-sms', ''], 'whatsapp' => ['WhatsApp', 'i-phone', 'y'], 'email' => ['Email · SMTP', 'i-mail', 'r']];
     $current = $r['current'] ?? cdp_mcCurrentRates();
     $grand = max(0.000001, (float) ($r['grand']['cost'] ?? 0));
     $d['cards'] = [];

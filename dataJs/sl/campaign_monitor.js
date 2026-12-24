@@ -7,7 +7,7 @@
     var API = 'ajax/comms/campaign_monitor_ajax.php', SEND = 'ajax/comms/send_ajax.php';
     // Series colours, validated together (fixed order, light and dark): sent, delivered, clicked, seen.
     var SERIES = [['sent', 'Sent', '#2F7FC8'], ['delivered', 'Delivered', '#0EAD78'], ['clicked', 'Clicked', '#E2632A'], ['seen', 'Seen', '#6C4BDD']];
-    var CH = { whatsapp: ['WhatsApp', 'i-wa'], sms: ['SMS', 'i-sms'], email: ['E-mail', 'i-mail'], inapp: ['In-app', 'i-bell'] };
+    var CH = { whatsapp: ['WhatsApp', 'i-wa'], sms: ['SMS', 'i-sms'], email: ['Email', 'i-mail'], inapp: ['In-app', 'i-bell'] };
     var STATES = { waiting: ['Waiting', 'onway'], held: ['Paused', 'pending'], sent: ['Sent', 'transit'], delivered: ['Delivered', 'delivered'], seen: ['Seen', 'delivered'],
         clicked: ['Clicked', 'delivered'], failed: ['Failed', 'overdue'], cancelled: ['Cancelled', 'skipped'] };
     var PILL = { draft: '', pending: 'onway', scheduled: 'transit', launching: 'transit', sending: 'sorting', paused: 'onway', sent: 'delivered', cancelled: 'pending' };
@@ -49,7 +49,7 @@
                 draw();
                 schedule();
                 if (!quiet) loadRows();
-            }).catch(function () { $('cmn-sub').textContent = 'Network error. Refresh to try again.'; });
+            }).catch(function () { $('cmn-sub').textContent = 'No connection. Refresh to try again.'; });
         }
         function schedule() {
             clearTimeout(timer);
@@ -92,7 +92,7 @@
                 ['i-users', 'People reached', num(C.people), C.recipients ? 'of ' + num(C.recipients) + ' in the audience' : ''],
                 ['i-check', 'Delivered', pct(t.delivered, t.sent) + '%', num(t.delivered) + ' of ' + num(t.sent) + ' sent'],
                 ['i-eye', 'Seen', trackSeen ? pct(t.seen, t.sent) + '%' : '—', trackSeen ? num(t.seen) + ' messages · ' + num(C.engaged) + ' people' : 'Not tracked on these channels'],
-                ['i-link', 'Clicked', trackClick ? pct(t.clicked, t.sent) + '%' : '—', trackClick ? num(t.clicked) + ' people clicked a link' : 'E-mail links only'],
+                ['i-link', 'Clicked', trackClick ? pct(t.clicked, t.sent) + '%' : '—', trackClick ? num(t.clicked) + ' people clicked a link' : 'Email links only'],
                 ['i-alert', 'Failed', num(t.failed), t.failed ? pct(t.failed, t.queued) + '% of messages' : 'None']
             ];
             $('cmn-kpis').innerHTML = items.map(function (k, i) {
@@ -176,8 +176,8 @@
                 if (ph.setTicks && pvCh === 'whatsapp') ph.setTicks('read');
             } else if (pvCh === 'email') {
                 var e = ct.email || {}, html = SLCommsEditor.fill ? fillHtml(e.html || '', sample) : (e.html || '');
-                box.innerHTML = '<div class="cmn-mail ' + dev + '"><div class="cmn-inbox"><span class="cmn-av">' + esc((sample.company || 'S').charAt(0)) + '</span><span class="col"><b>' + esc(sample.company || 'Company') + '</b><span class="cmn-subj">' + esc(SLCommsEditor.fill(e.subject || '(no subject)', sample)) + '</span><small class="mut">' + esc(SLCommsEditor.fill(e.preheader || '', sample)) + '</small></span><small class="mut">now</small></div><iframe sandbox="" title="E-mail as received"></iframe></div>';
-                box.querySelector('iframe').srcdoc = html || '<p style="font:14px sans-serif;color:#777;padding:20px">No e-mail content.</p>';
+                box.innerHTML = '<div class="cmn-mail ' + dev + '"><div class="cmn-inbox"><span class="cmn-av">' + esc((sample.company || 'S').charAt(0)) + '</span><span class="col"><b>' + esc(sample.company || 'Company') + '</b><span class="cmn-subj">' + esc(SLCommsEditor.fill(e.subject || '(no subject)', sample)) + '</span><small class="mut">' + esc(SLCommsEditor.fill(e.preheader || '', sample)) + '</small></span><small class="mut">now</small></div><iframe sandbox="" title="Email as received"></iframe></div>';
+                box.querySelector('iframe').srcdoc = html || '<p style="font:14px sans-serif;color:#777;padding:20px">No email content.</p>';
             } else if (pvCh === 'inapp') {
                 box.innerHTML = '<div class="snd-bell cmn-bell"><div class="snd-bell-h"><i class="ic ic-sm i-bell" aria-hidden="true"></i><b>Notifications</b></div><div class="snd-bell-i"><span class="snd-bell-d" aria-hidden="true"></span><span class="col"><span class="sm">' + SLCommsEditor.smsHtml(ct.inapp || '', sample) + '</span><small class="mut">just now</small></span></div></div>';
             } else {
@@ -191,7 +191,7 @@
         /* ---------------- failures, links, activity ---------------- */
         function lists() {
             $('cmn-fails').innerHTML = (C.fails || []).map(function (f) { return '<div class="cmn-li"><span><small class="mut">' + esc((CH[f.channel] || [f.channel])[0]) + '</small> ' + esc(f.error) + '</span><b>' + num(f.n) + '</b></div>'; }).join('') || '<p class="mut sm">Nothing failed.</p>';
-            $('cmn-links').innerHTML = (C.links || []).map(function (l) { return '<div class="cmn-li"><span title="' + esc(l.url) + '">' + esc(l.url.replace(/^https?:\/\//, '')) + '</span><b>' + num(l.n) + '</b><small class="mut">' + num(l.people) + ' people</small></div>'; }).join('') || '<p class="mut sm">No link clicks yet. Clicks are counted on e-mail links.</p>';
+            $('cmn-links').innerHTML = (C.links || []).map(function (l) { return '<div class="cmn-li"><span title="' + esc(l.url) + '">' + esc(l.url.replace(/^https?:\/\//, '')) + '</span><b>' + num(l.n) + '</b><small class="mut">' + num(l.people) + ' people</small></div>'; }).join('') || '<p class="mut sm">No link clicks yet. Clicks are counted on email links.</p>';
             $('cmn-act').innerHTML = (C.activity || []).map(function (a) { return '<li><span class="cmn-adot ' + esc(a.kind) + '" aria-hidden="true"></span><span class="col"><b class="fw5">' + esc(a.text) + '</b><small class="mut">' + esc(when(a.at)) + (a.who ? ' · ' + esc(a.who) : '') + '</small></span></li>'; }).join('') || '<li class="mut sm">No activity yet.</li>';
         }
 
@@ -247,7 +247,7 @@
                 $('cmn-msg').innerHTML = '<div class="cmn-msg-g"><div class="cmn-msg-pv"></div><div class="col g12">' + steps + (ev ? '<div class="col g6"><b class="sm">Links clicked</b>' + ev + '</div>' : '') + '</div></div>';
                 var pv = $('cmn-msg').querySelector('.cmn-msg-pv');
                 if (m.channel === 'email') {
-                    pv.innerHTML = '<div class="cmn-mail phone"><div class="cmn-inbox"><span class="col"><b class="cmn-subj">' + esc(m.subject || '(no subject)') + '</b><small class="mut">to ' + esc(m.to) + '</small></span></div><iframe sandbox="" title="E-mail as received"></iframe></div>';
+                    pv.innerHTML = '<div class="cmn-mail phone"><div class="cmn-inbox"><span class="col"><b class="cmn-subj">' + esc(m.subject || '(no subject)') + '</b><small class="mut">to ' + esc(m.to) + '</small></span></div><iframe sandbox="" title="Email as received"></iframe></div>';
                     pv.querySelector('iframe').srcdoc = m.html || ('<pre style="font:14px sans-serif;white-space:pre-wrap;padding:16px">' + esc(m.body) + '</pre>');
                 } else {
                     var ph = SLCommsEditor.phone(pv, { channel: m.channel === 'sms' ? 'sms' : 'whatsapp', name: m.channel === 'sms' ? (B.senderSms || 'SMS') : ((B.sample || {}).company || 'Business'), sub: m.channel === 'sms' ? 'Text message' : 'Business account', counter: false });
@@ -260,11 +260,12 @@
 
         /* ---------------- actions ---------------- */
         function act(action, confirmText, after) {
-            if (confirmText && !confirm(confirmText)) return;
-            SL.post(SEND, { action: action, id: id }).then(function (j) {
-                toast(j.message || (j.success ? 'Done' : 'Not done'), !j.success);
-                if (j.success) { if (after) after(j); else load(); }
-            }).catch(function (e) { toast(e.message || 'Network error', true); });
+            (confirmText ? SL.ask(confirmText, confirmText.split(' ')[0] + ' campaign') : Promise.resolve(true)).then(function (yes) { if (!yes) return;
+              SL.post(SEND, { action: action, id: id }).then(function (j) {
+                  toast(j.message || (j.success ? 'Done' : 'Not done'), !j.success);
+                  if (j.success) { if (after) after(j); else load(); }
+              }).catch(function (e) { toast(e.message || SL.netError, true); });
+            });
         }
         if ($('cmn-pause')) {
             $('cmn-pause').addEventListener('click', function () { act('campaign_pause', 'Pause this campaign? Messages not sent yet are held until you resume.'); });

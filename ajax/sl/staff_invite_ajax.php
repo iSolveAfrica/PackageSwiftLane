@@ -19,8 +19,8 @@ $role = (int) ($_POST['role'] ?? 0);
 $username = preg_replace('/[^A-Za-z0-9]/', '', (string) ($_POST['username'] ?? ''));
 if ($username === '') $username = preg_replace('/[^A-Za-z0-9]/', '', explode('@', $email)[0] ?? '');
 if ($name === '' || !str_contains($name, ' ')) $errors['name'] = 'First and last name';
-if (!$user->cdp_isValidEmail($email)) $errors['email'] = 'Valid e-mail required';
-elseif ($user->cdp_emailExists($email)) $errors['email'] = 'This e-mail already has an account';
+if (!$user->cdp_isValidEmail($email)) $errors['email'] = 'Valid email required';
+elseif ($user->cdp_emailExists($email)) $errors['email'] = 'This email already has an account';
 if ($phone === '') $errors['phone'] = 'Required';
 if ($branch === '' || !sl_scalar('SELECT COUNT(*) FROM cdb_offices WHERE name_off = :b', [':b' => $branch])) $errors['branch_office'] = 'Pick a branch';
 $roles = sl_staffRoles();
@@ -59,5 +59,5 @@ $sent = false;
 if (!empty($_POST['notify'])) {
     $sent = sl_staffInviteMail((object) ['username' => $username, 'fname' => $fname, 'lname' => $lname, 'email' => $email, 'name_off' => $branch], $password);
 }
-cdp_activityLog(['module' => 'users', 'verb' => 'create', 'action' => 'invite', 'action_label' => 'Invited staff', 'outcome' => 'ok', 'entity_type' => 'user', 'entity_id' => $newId, 'entity_label' => $name, 'summary' => "invited $name ($email) as " . $roles[$role]->role_name . ($sent ? ', e-mail sent' : ''), 'meta' => ['username' => $username, 'role_id' => $role, 'email' => $email, 'mail_sent' => $sent]]);
-sl_json(['success' => true, 'message' => $sent ? "Invitation sent to $email" : "Account created for $name" . (!empty($_POST['notify']) ? ' (e-mail could not be sent; share the username ' . $username . ' with them and reset the password)' : ''), 'redirect' => sl_route('StaffRoles')]);
+cdp_activityLog(['module' => 'users', 'verb' => 'create', 'action' => 'invite', 'action_label' => 'Invited staff', 'outcome' => 'ok', 'entity_type' => 'user', 'entity_id' => $newId, 'entity_label' => $name, 'summary' => "invited $name ($email) as " . $roles[$role]->role_name . ($sent ? ', email sent' : ''), 'meta' => ['username' => $username, 'role_id' => $role, 'email' => $email, 'mail_sent' => $sent]]);
+sl_json(['success' => true, 'message' => $sent ? "Invitation sent to $email" : "Account created for $name" . (!empty($_POST['notify']) ? ' (email could not be sent; share the username ' . $username . ' with them and reset the password)' : ''), 'redirect' => sl_route('StaffRoles')]);

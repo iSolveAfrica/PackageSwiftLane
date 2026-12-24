@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__.'/../helpers/consolidation_load_plan.php';
 function expectRejected(array $positions,array $ids): void {
     try {sl_loadPositions($positions,$ids);}catch(DomainException $e){return;}

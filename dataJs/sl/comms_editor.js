@@ -75,7 +75,7 @@
     var CH = {
         whatsapp: { label: 'WhatsApp', icon: 'i-wa' },
         sms: { label: 'SMS', icon: 'i-sms' },
-        email: { label: 'E-mail', icon: 'i-mail' }
+        email: { label: 'Email', icon: 'i-mail' }
     };
     var KING = function (o) { return (o && o.name) || window.SL_KING_NAME || 'Mr. GEE'; };
     var TONES = [['keep', 'Keep tone'], ['warmer', 'Warmer'], ['formal', 'More formal'], ['shorter', 'Shorter'], ['urgent', 'More urgent'], ['reassuring', 'Reassuring']];
@@ -310,7 +310,7 @@
         var name = KING(o), tones = o.tones || TONES, busy = false, ctrl = null, last = null, disabled = o.enabled === false;
         container.classList.add('ce-king');
         container.innerHTML =
-            '<div class="ce-k-hd"><span class="ce-k-av" aria-hidden="true">&#10022;</span><b>Write with ' + esc(name) + '</b><span class="ce-k-ai">AI</span></div>' +
+            '<div class="ce-k-hd"><span class="ce-k-av" aria-hidden="true">&#10022;</span><b>Write with ' + esc(name) + '</b></div>' +
             '<p class="ce-k-intro mut sm">Tell ' + esc(name) + ' what to change, pick a tone, and review the proposal before it goes into the editor. Nothing is saved until you save.</p>' +
             '<label class="sl-field"><span class="sl-lab">Instruction <span class="mut">(optional)</span></span><textarea class="ce-ta ce-k-ins" rows="2" maxlength="400" placeholder="e.g. Mention our opening hours and keep it under two sentences"></textarea></label>' +
             '<div class="ce-k-tones" role="radiogroup" aria-label="Tone">' + tones.map(function (t, i) { return '<button type="button" role="radio" class="ce-tone' + (i === 0 ? ' on' : '') + '" aria-checked="' + (i === 0) + '" data-tone="' + esc(t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') + '</div>' +
@@ -320,10 +320,10 @@
             '<div class="ce-k-prop" hidden><div class="ce-k-ph"><b>' + esc(name) + '\'s proposal</b><span class="mut sm ce-k-meta"></span></div><div class="ce-k-pv"></div><ul class="ce-k-warn" hidden></ul>' +
             '<div class="row g8 wrap"><button type="button" class="sl-btn sm ce-k-acc"><i class="ic ic-sm i-check" aria-hidden="true"></i>Accept</button><button type="button" class="sl-btn ghost sm ce-k-again"><i class="ic ic-sm i-reply" aria-hidden="true"></i>Try again</button><button type="button" class="sl-btn ghost sm ce-k-dis"><i class="ic ic-sm i-x" aria-hidden="true"></i>Discard</button></div></div>';
         var q = function (s) { return container.querySelector(s); }, go = q('.ce-k-go'), msg = q('.ce-k-msg'), prop = q('.ce-k-prop');
-        function say(text, kind, link) { msg.hidden = !text; msg.className = 'ce-k-msg' + (kind ? ' ' + kind : ''); msg.innerHTML = text ? esc(text) + (link ? ' <a href="' + esc(link) + '">Open the AI centre</a>' : '') : ''; }
+        function say(text, kind, link) { msg.hidden = !text; msg.className = 'ce-k-msg' + (kind ? ' ' + kind : ''); msg.innerHTML = text ? esc(text) + (link ? ' <a href="' + esc(link) + '">Open the Mr. GEE centre</a>' : '') : ''; }
         function setDisabled(text, link) { disabled = true; go.disabled = true; say(text, 'warn', link); }
         if (disabled) setDisabled(o.message || name + ' is not set up yet.', o.setupUrl);
-        if (!o.url) setDisabled('No AI endpoint was given for this editor.');
+        if (!o.url) setDisabled('Mr. GEE is not available in this editor.');
         q('.ce-k-tones').addEventListener('click', function (e) { var b = e.target.closest('[data-tone]'); if (!b) return; $$('[data-tone]', container).forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); }); });
         function tone() { var b = q('.ce-tone.on'); return b ? b.getAttribute('data-tone') : 'keep'; }
         function channel() { return typeof o.channel === 'function' ? o.channel() : (o.channel || 'whatsapp'); }
@@ -334,7 +334,7 @@
                 var design = p.design || (p.design_json ? (function () { try { return JSON.parse(p.design_json); } catch (e) { return null; } })() : null) || (p.blocks ? blocksToDesign(p.blocks) : null);
                 p._design = design;
                 var html = (p.preview && p.preview.html) || (design && window.SLEmailCanvas ? fillHtml(SLEmailCanvas.previewHtml(design, null, p.subject || ''), o.sample) : '');
-                pv.innerHTML = '<div class="ce-k-subj"><span class="mut sm">Subject</span><b></b></div><iframe class="ce-k-frame" sandbox="" title="Proposed e-mail"></iframe>';
+                pv.innerHTML = '<div class="ce-k-subj"><span class="mut sm">Subject</span><b></b></div><iframe class="ce-k-frame" sandbox="" title="Proposed email"></iframe>';
                 pv.querySelector('b').textContent = fill((p.preview && p.preview.subject) || p.subject || '', o.sample) || '(no subject)';
                 pv.querySelector('iframe').srcdoc = html || '<p style="font:14px sans-serif;color:#777">No preview</p>';
             } else {
@@ -371,7 +371,7 @@
                 showProposal(p, ch);
             }).catch(function (err) {
                 if (err && err.name === 'AbortError') say(timedOut ? name + ' did not answer in time. Try again.' : 'Stopped.', timedOut ? 'bad' : '');
-                else say((err && err.message) || 'Network error. Try again.', 'bad');
+                else say((err && err.message) || SL.netError, 'bad');
             }).finally(function () { clearTimeout(timer); busy = false; ctrl = null; if (!disabled) go.disabled = false; go.classList.remove('loading'); q('.ce-k-stop').hidden = true; });
         }
         go.addEventListener('click', run);
@@ -397,7 +397,7 @@
         var body = new URLSearchParams(); Object.keys(data).forEach(function (k) { body.append(k, data[k]); }); body.append(pm ? pm.content : 'csrf_token', token);
         return fetch(url, { method: 'POST', body: body, signal: signal, credentials: 'same-origin', headers: { 'X-CSRF-Token': token, 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) {
             if (r.redirected && /\/(login|auth-otp)\.php(?:[?#]|$)/.test(r.url)) throw new Error('Your session expired. Sign in again.');
-            return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { j = null; } if (!j || typeof j !== 'object') j = { success: false, message: 'The server returned an unexpected response.' }; if (!r.ok) j.success = false; return j; });
+            return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { j = null; } if (!j || typeof j !== 'object') j = { success: false, message: SL.failed }; if (!r.ok) j.success = false; return j; });
         });
     }
 
@@ -448,7 +448,7 @@
         /* ---------- shared bits of a panel ---------- */
         function switchRow(c) {
             if (enabled[c] === null) return '';
-            return '<label class="ce-switch"><input type="checkbox" data-enabled' + (enabled[c] ? ' checked' : '') + '><span class="ce-sw" aria-hidden="true"></span><span><b class="fw5">Send by ' + CH[c].label + '</b><small class="mut">' + (c === 'email' ? 'Off: no e-mail is sent for this message.' : 'Off: no ' + CH[c].label + ' is sent for this message.') + '</small></span></label>';
+            return '<label class="ce-switch"><input type="checkbox" data-enabled' + (enabled[c] ? ' checked' : '') + '><span class="ce-sw" aria-hidden="true"></span><span><b class="fw5">Send by ' + CH[c].label + '</b><small class="mut">' + (c === 'email' ? 'Off: no email is sent for this message.' : 'Off: no ' + CH[c].label + ' is sent for this message.') + '</small></span></label>';
         }
         function kingBox(c, p) {
             if (o.king === false || !o.king) return;
@@ -523,12 +523,12 @@
         function emailPanel() {
             var p = panel('email'), v = values.email;
             p.innerHTML = '<div class="ce-mail col g12">' + switchRow('email') +
-                '<div class="ce-mhead"><label class="sl-field grow"><span class="sl-lab">Subject</span><input class="sl-in" data-subject maxlength="255" placeholder="What is this e-mail about?"></label>' +
+                '<div class="ce-mhead"><label class="sl-field grow"><span class="sl-lab">Subject</span><input class="sl-in" data-subject maxlength="255" placeholder="What is this email about?"></label>' +
                 '<label class="sl-field grow"><span class="sl-lab">Preview text <span class="mut">(optional)</span></span><input class="sl-in" data-pre maxlength="255" placeholder="Shown after the subject in most inboxes"></label>' +
                 '<button type="button" class="sl-btn ghost ce-pvb" data-preview><i class="ic ic-sm i-eye" aria-hidden="true"></i>Preview</button></div>' +
                 '<div class="col g6"><span class="sl-lab">Placeholders <span class="mut">insert into the subject, or into the selected block\'s text</span></span><div data-chips></div></div>' +
                 '<div data-canvas class="ce-canvas"></div><div data-extra></div><div class="ce-mking"></div></div>' +
-                '<div class="ce-pv" data-pvbox hidden><div class="ce-pv-in sl-card col g12"><div class="row between wrap g8"><div class="col" style="min-width:0"><b class="fw5" data-pv-s></b><span class="mut sm" data-pv-p></span></div><div class="row g8"><div class="sl-seg boxed" data-pv-dev><button type="button" class="on" data-w="100%">Desktop</button><button type="button" data-w="375px">Phone</button></div><button type="button" class="sl-btn ghost sm" data-pv-x aria-label="Close preview"><i class="ic ic-sm i-x" aria-hidden="true"></i></button></div></div><div class="ce-pv-stage"><iframe data-pv-f sandbox="allow-popups allow-popups-to-escape-sandbox" title="E-mail preview"></iframe></div><span class="mut sm">Placeholders show the sample values; each customer gets their own.</span></div></div>';
+                '<div class="ce-pv" data-pvbox hidden><div class="ce-pv-in sl-card col g12"><div class="row between wrap g8"><div class="col" style="min-width:0"><b class="fw5" data-pv-s></b><span class="mut sm" data-pv-p></span></div><div class="row g8"><div class="sl-seg boxed" data-pv-dev><button type="button" class="on" data-w="100%">Desktop</button><button type="button" data-w="375px">Phone</button></div><button type="button" class="sl-btn ghost sm" data-pv-x aria-label="Close preview"><i class="ic ic-sm i-x" aria-hidden="true"></i></button></div></div><div class="ce-pv-stage"><iframe data-pv-f sandbox="allow-popups allow-popups-to-escape-sandbox" title="Email preview"></iframe></div><span class="mut sm">Placeholders show the sample values; each customer gets their own.</span></div></div>';
             var subj = p.querySelector('[data-subject]'), pre = p.querySelector('[data-pre]');
             subj.value = v.subject || ''; pre.value = v.preheader || '';
             fields.email = { subject: subj, preheader: pre };
@@ -542,7 +542,7 @@
             var sw = p.querySelector('[data-enabled]'); if (sw) sw.addEventListener('change', function () { enabled.email = sw.checked; stateBadge('email'); changed('email'); });
             var host = p.querySelector('[data-canvas]');
             if (!window.SLEmailCanvas || !document.querySelector('template[data-ec-template]')) {
-                host.innerHTML = '<div class="sl-banner warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The e-mail builder is not on this page (include views/sl/inc/email_canvas.php with template on, and dataJs/sl/email_builder.js).</span></div>';
+                host.innerHTML = '<div class="sl-banner warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The email builder is not on this page (include views/sl/inc/email_canvas.php with template on, and dataJs/sl/email_builder.js).</span></div>';
             } else {
                 var design = v.design || null;
                 if (!design && v.design_json) { try { design = JSON.parse(v.design_json); } catch (e) { design = null; } }
@@ -645,13 +645,14 @@
         });
         wire('.ce-reset', function (b) {
             var c = cur;
-            if (!confirm('Go back to the predefined ' + CH[c].label + ' message? Your changes to it are replaced.')) return;
-            busy(b, true);
-            Promise.resolve(o.onReset(c, api)).then(function (r) {
-                if (r && (r.success === false || r.ok === false)) { status(errText(r, 'Not reset'), true); return; }
-                if (r && r.value) { setValue(c, r.value); }
-                setDirty(c, false); status((r && r.message) || 'Back to the predefined message'); toast((r && r.message) || 'Back to the predefined message');
-            }).catch(function (err) { status((err && err.message) || 'Not reset', true); }).finally(function () { busy(b, false); });
+            SL.ask('Go back to the predefined ' + CH[c].label + ' message? Your changes to it are replaced.', 'Go back to it').then(function (yes) { if (!yes) return;
+              busy(b, true);
+              Promise.resolve(o.onReset(c, api)).then(function (r) {
+                  if (r && (r.success === false || r.ok === false)) { status(errText(r, 'Not reset'), true); return; }
+                  if (r && r.value) { setValue(c, r.value); }
+                  setDirty(c, false); status((r && r.message) || 'Back to the predefined message'); toast((r && r.message) || 'Back to the predefined message');
+              }).catch(function (err) { status((err && err.message) || 'Not reset', true); }).finally(function () { busy(b, false); });
+            });
         });
 
         function isDirty(c) { return c ? !!dirty[c] : channels.some(function (x) { return dirty[x]; }); }
@@ -666,7 +667,7 @@
         }
         function close(force) {
             if (!drawer || !overlay) return true;
-            if (!force && isDirty() && !confirm('Close without saving your changes?')) return false;
+            if (!force && isDirty()) { SL.ask('Close without saving your changes?', 'Close', function () { close(true); }); return false; }
             overlay.classList.remove('in');
             document.removeEventListener('keydown', onKey, true);
             setTimeout(function () { destroy(); if (prevFocus && prevFocus.isConnected) prevFocus.focus(); }, 180);

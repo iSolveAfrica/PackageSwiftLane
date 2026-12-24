@@ -10,9 +10,9 @@ $src = $d['src']; $res = $d['res']; $sys = $src === 'system';
 $king = function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE';
 $rt = ['24h' => 'Last 24 h', '7d' => '7 days', '30d' => '30 days'];
 $url = fn(array $p) => 'log_center.php?' . http_build_query(array_filter($p + ['tab' => $src, 'range' => $d['range']] + (isset($_GET['q']) ? ['q' => $d['q']] : []), fn($v) => $v !== null));
-$quick = ['system' => ['Errors' => 'level:err', 'Warnings' => 'level:warn', 'Errors by page' => 'level:err | stats count by source', 'Everything' => ''],
-    'activity' => ['Everything' => '', 'Failed' => 'outcome:failure', 'By person' => '| stats count by user', 'By area' => '| stats count by module'],
-    'messages' => ['Everything' => '', 'Failed' => 'status:failed', 'By channel' => '| stats count by channel'], 'staff' => ['Everything' => '']][$src] ?? [];
+$quick = ['system' => ['Errors' => 'level:err', 'Warnings' => 'level:warn', 'Errors by page' => 'level:err | stats count by source', 'All' => ''],
+    'activity' => ['All' => '', 'Failed' => 'outcome:failure', 'By person' => '| stats count by user', 'By area' => '| stats count by module'],
+    'messages' => ['All' => '', 'Failed' => 'status:failed', 'By channel' => '| stats count by channel'], 'staff' => ['All' => '']][$src] ?? [];
 $hm = fn($t) => date('Y-m-d', strtotime((string) $t)) === date('Y-m-d') ? date('H:i', strtotime((string) $t)) : date('M j, H:i', strtotime((string) $t));
 $line = function (array $r) use ($src, $hm): array { // [title, sub]
     switch ($src) {
@@ -22,9 +22,12 @@ $line = function (array $r) use ($src, $hm): array { // [title, sub]
     }
     return [(string) $r['message'], $hm($r['time']) . ($r['file'] !== '' ? ' · ' . $r['file'] : '')];
 };
+$pick = array_flip($quick);
+if (!isset($pick[$d['q']])) $pick = [$d['q'] => 'Your search'] + $pick;
+sl_spFilterSheet('log-flt', 'Filter this log', 'log_center.php', ['tab' => $src], (count($quick) > 1 ? sl_spChoice('Show', 'q', $pick, $d['q']) : '') . sl_spChoice('Period', 'range', $rt, $d['range']), 'log_center.php?tab=' . rawurlencode($src));
 $words = ['err' => ['overdue', 'Error'], 'warn' => ['onway', 'Warning']];
 sl_phoneSheet('logline', 'One line', '<div class="v2-shb"><section class="mx-kv q-kv" style="padding:0" data-lc-kv></section><pre class="q-pre" data-lc-text tabindex="0" aria-label="Full text" hidden></pre><div class="mx-ban info" data-lc-answer hidden><i class="ic ic-sm i-ai" aria-hidden="true"></i><span></span></div>'
-    . '<div class="mx-btns">' . ($d['ai'] ? '<button type="button" class="mx-btn" data-lc-explain><i class="ic ic-sm i-ai" aria-hidden="true"></i>Ask ' . h($king) . ' to explain</button>' : '') . '<button type="button" class="mx-btn sec" data-sheet-close>Close</button></div>' . ($d['ai'] ? '<p class="mx-note">This line is sent to the AI service set up for ' . h($king) . '.</p>' : '') . '</div>');
+    . '<div class="mx-btns">' . ($d['ai'] ? '<button type="button" class="mx-btn" data-lc-explain><i class="ic ic-sm i-ai" aria-hidden="true"></i>Ask ' . h($king) . ' to explain</button>' : '') . '<button type="button" class="mx-btn sec" data-sheet-close>Close</button></div>' . ($d['ai'] ? '<p class="mx-note">This line is sent to the service set up for ' . h($king) . '.</p>' : '') . '</div>');
 sl_phoneSheet('logtips', 'How to search', '<div class="v2-shb"><section class="mx-kv q-kv" style="padding:0">' . implode('', array_map(fn($x) => '<div><span class="mono">' . h($x[0]) . '</span><b>' . h($x[1]) . '</b></div>', $sys
     ? [['timeout', 'Any line with this word'], ['level:err', 'Errors only'], ['file:login', 'From one file'], ['-kind:cron', 'Leave something out'], ['| stats count by file', 'Count them']]
     : [['ama', 'Any line with this word'], ['user:ama', 'One field'], ['-user:admin', 'Leave something out'], ['| stats count by user', 'Count them']])) . '</section><div class="mx-btns"><button type="button" class="mx-btn sec" data-sheet-close>Close</button></div></div>');
@@ -32,10 +35,8 @@ sl_phoneSheet('logtips', 'How to search', '<div class="v2-shb"><section class="m
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-q.css')) ?>">
 <?= sl_phoneTop('Log centre', '', ['back' => 'admin_controls.php'], sl_phoneMore(array_merge([['icon' => 'help', 'label' => 'How to search', 'attrs' => 'data-sheet="logtips" aria-haspopup="dialog"']], $user->cdp_hasPermission('view_system_logs') ? [['icon' => 'eye', 'label' => 'Activity monitor', 'href' => 'monitor.php']] : [], [['icon' => 'home', 'label' => 'Home', 'href' => sl_route('Main')]]))) ?>
 <main class="mx-body" data-lc="<?= h($src) ?>" data-range="<?= h($d['range']) ?>">
+<form class="mx-srch" method="get" action="log_center.php" role="search"><input type="hidden" name="tab" value="<?= h($src) ?>"><input type="hidden" name="range" value="<?= h($d['range']) ?>"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" class="mono" name="q" aria-label="Search this log" placeholder="<?= $sys ? 'level:err' : 'A word or user:ama' ?>" value="<?= in_array($d['q'], $quick, true) ? '' : h($d['q']) ?>" autocapitalize="none" autocomplete="off" spellcheck="false" enterkeyhint="search"></label><?= sl_spFilter('log-flt', (int) ($d['range'] !== '24h') + (int) (isset($_GET["q"]) && $d["q"] !== "" && in_array($d["q"], $quick, true))) ?></form>
 <?php if (count($d['sources']) > 1): ?><nav class="mx-seg" aria-label="Which log"><?php foreach ($d['sources'] as $k => $l): ?><a href="log_center.php?tab=<?= h($k) ?>&amp;range=<?= h($d['range']) ?>"<?= $k === $src ? ' class="on" aria-current="page"' : '' ?>><?= h($l) ?></a><?php endforeach; ?></nav><?php endif; ?>
-<form class="mx-srch" method="get" action="log_center.php" role="search"><input type="hidden" name="tab" value="<?= h($src) ?>"><input type="hidden" name="range" value="<?= h($d['range']) ?>"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" class="mono" name="q" aria-label="Search this log" placeholder="<?= $sys ? 'level:err' : 'A word or user:ama' ?>" value="<?= h($d['q']) ?>" autocapitalize="none" autocomplete="off" spellcheck="false" enterkeyhint="search"></label></form>
-<nav class="b1-chips" aria-label="Period"><?php foreach ($rt as $k => $l): ?><a href="<?= h($url(['range' => $k])) ?>"<?= $k === $d['range'] ? ' class="on" aria-current="true"' : '' ?>><?= h($l) ?></a><?php endforeach; ?></nav>
-<?php if (count($quick) > 1): ?><nav class="b1-chips" aria-label="Ready searches"><?php foreach ($quick as $l => $v): ?><a href="<?= h($url(['q' => $v])) ?>"<?= $v === $d['q'] ? ' class="on" aria-current="true"' : '' ?>><?= h($l) ?></a><?php endforeach; ?></nav><?php endif; ?>
 <?php if (!$d['ready']): ?>
 <?= sl_phoneState('file', 'This log is not set up', 'Its table does not exist on this system yet.', []) ?>
 <?php elseif (empty($res['ok'])): ?>

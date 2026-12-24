@@ -241,8 +241,8 @@ if (!function_exists('cdp_isWhatsAppNumber')) {
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 4,
             CURLOPT_TIMEOUT        => 8,
-            CURLOPT_SSL_VERIFYHOST => 0,
-            CURLOPT_SSL_VERIFYPEER => 0,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_SSL_VERIFYPEER => true,
         ));
         $resp = curl_exec($ch);
         $err  = curl_error($ch);
@@ -900,7 +900,7 @@ if (!function_exists('cdp_notifyOwnerOfConsolidationUpdate')) {
             cdp_msgClearContext(array('template_id'));
             cdp_statusNotifyEmail($owner, $ns['email'], $subject);
         } elseif ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
-            cdp_msgLog(array('channel' => 'email', 'status' => 'skipped', 'status_detail' => 'No valid e-mail address.',
+            cdp_msgLog(array('channel' => 'email', 'status' => 'skipped', 'status_detail' => 'No valid email address.',
                 'recipient_to' => $to, 'body' => ''));
         } else {
             try {
@@ -918,7 +918,7 @@ if (!function_exists('cdp_notifyOwnerOfConsolidationUpdate')) {
                     '[URL_SHIP]'         => $trackUrl,
                 ), $subject);
                 if (empty($res['ok'])) {
-                    cdp_wa_log("fan-out e-mail failed for {$trackingList}: " . ($res['error'] ?? ''));
+                    cdp_wa_log("fan-out email failed for {$trackingList}: " . ($res['error'] ?? ''));
                     if ((string) ($res['error'] ?? '') !== '' && strpos((string) $res['error'], 'SMTP send error') !== 0) {
                         // PHPMailer and PHP mail() log their own outcome; a template error does not.
                         cdp_msgLog(array('channel' => 'email', 'status' => 'failed', 'status_detail' => (string) ($res['error'] ?? 'Send failed'),
@@ -927,7 +927,7 @@ if (!function_exists('cdp_notifyOwnerOfConsolidationUpdate')) {
                 }
                 // A PHP mail() send and a gated skip are logged by cdp_sendTemplateEmail itself.
             } catch (\Throwable $e) {
-                cdp_wa_log('fan-out e-mail error for ' . $trackingList . ': ' . $e->getMessage());
+                cdp_wa_log('fan-out email error for ' . $trackingList . ': ' . $e->getMessage());
             }
         }
 
@@ -1108,7 +1108,7 @@ if (!function_exists('cdp_statusNotifyMailError')) {
     {
         $msg = (string) $msg;
         if ($msg === '' || stripos($msg, 'setFrom') !== false || stripos($msg, 'sender') !== false) {
-            return 'No sender e-mail address is configured (Settings > E-mail)';
+            return 'No sender email address is configured (Settings > Email)';
         }
         return $msg;
     }
@@ -1162,7 +1162,7 @@ if (!function_exists('cdp_statusNotifyEmail')) {
             }
             return ['ok' => !empty($res['success']), 'error' => $msg];
         } catch (Throwable $e) {
-            error_log('status notify e-mail: ' . $e->getMessage());
+            error_log('status notify email: ' . $e->getMessage());
             $logFail($e->getMessage());
             return ['ok' => false, 'error' => $e->getMessage()];
         }

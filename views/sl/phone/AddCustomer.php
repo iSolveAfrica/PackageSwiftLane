@@ -1,7 +1,7 @@
 <?php
 /**
  * M-AddCust: add a customer (or a recipient with ?type=recipient) on a phone. Same $d and the same endpoints
- * and field names as the web page: customer → ajax/customers/customers_add_ajax.php with the e-mail OTP step
+ * and field names as the web page: customer → ajax/customers/customers_add_ajax.php with the email OTP step
  * (client_otp_send / verify / discard); recipient → ajax/sl/recipient_ajax.php (op=save).
  */
 require_once CDP_ROOT . '/views/sl/data/phone_people.php';
@@ -36,8 +36,8 @@ $countries = function () use ($d) { $o = '<option value="">Choose</option>'; for
 </section>
 <section class="mx-card mx-tgs">
   <div class="mx-tg"><span class="mx-rm"><b>Locker ID</b><small><?= h($d['lockerHint']) ?> · <?= h($d['agency']) ?></small></span><span class="sl-pill delivered">Auto</span></div>
-  <div class="mx-tg"><span class="mx-rm"><b>E-mail check</b><small><?= $d['otp'] ? 'A code is sent to the customer after saving' : 'Off (Settings › Login)' ?></small></span><span class="sl-pill <?= $d['otp'] ? 'delivered' : 'plain' ?>"><?= $d['otp'] ? 'On' : 'Off' ?></span></div>
-  <div class="mx-tg"><span class="mx-rm"><b>Send offers and news by e-mail</b></span><button type="button" class="mx-sw" role="switch" aria-checked="false" aria-label="Send offers and news by e-mail" data-input="#ac-news"></button><input type="hidden" name="newsletter" id="ac-news" value="0"></div>
+  <div class="mx-tg"><span class="mx-rm"><b>Email check</b><small><?= $d['otp'] ? 'A code is sent to the customer after saving' : 'Off (Settings › Login)' ?></small></span><span class="sl-pill <?= $d['otp'] ? 'delivered' : 'plain' ?>"><?= $d['otp'] ? 'On' : 'Off' ?></span></div>
+  <div class="mx-tg"><span class="mx-rm"><b>Send offers and news by email</b></span><button type="button" class="mx-sw" role="switch" aria-checked="false" aria-label="Send offers and news by email" data-input="#ac-news"></button><input type="hidden" name="newsletter" id="ac-news" value="0"></div>
 </section>
 <section class="mx-card mx-form" id="ac-otp" hidden>
   <div class="mx-ban info"><i class="ic ic-sm i-mail" aria-hidden="true"></i><span>A 6-digit code was sent to <b id="ac-otp-mail"></b>. Ask the customer for it.</span></div>
@@ -59,7 +59,7 @@ $countries = function () use ($d) { $o = '<option value="">Choose</option>'; for
   <label class="mx-f"><small>Belongs to customer</small><select class="mx-in" name="sender_id"><option value="<?= (int) $_SESSION['userid'] ?>">Me (staff)</option><?php foreach ($d['customers'] as $c): ?><option value="<?= (int) $c->id ?>"<?= (int) $c->id === $d['owner'] ? ' selected' : '' ?>><?= h(trim($c->fname . ' ' . $c->lname) . ($c->locker ? ' · ' . $c->locker : '')) ?></option><?php endforeach; ?></select></label>
   <div class="mx-two"><label class="mx-f"><small>First name</small><input class="mx-in" name="fname" required></label><label class="mx-f"><small>Last name</small><input class="mx-in" name="lname"></label></div>
   <label class="mx-f"><small>Phone</small><input class="mx-in" type="tel" name="phone" required inputmode="tel"></label>
-  <label class="mx-f"><small>E-mail (optional)</small><input class="mx-in" type="email" name="email" inputmode="email"></label>
+  <label class="mx-f"><small>Email (optional)</small><input class="mx-in" type="email" name="email" inputmode="email"></label>
 </section>
 <section class="mx-card mx-form">
   <label class="mx-f"><small>Country</small><select class="mx-in" name="country" required data-sl-address-country><?= $countries() ?></select></label>

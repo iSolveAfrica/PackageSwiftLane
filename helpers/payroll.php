@@ -702,7 +702,7 @@ if (!function_exists('hr_runs')) {
         require_once __DIR__ . '/comms.php';
         $settings = function_exists('cdp_getSettingsCourier') ? cdp_getSettingsCourier() : null;
         if (!$settings || !filter_var((string) ($settings->email_address ?? ''), FILTER_VALIDATE_EMAIL)) {
-            return ['ok' => false, 'error' => 'No sender e-mail is configured (Settings > E-mail).'];
+            return ['ok' => false, 'error' => 'No sender email is configured (Settings > Email).'];
         }
         require_once __DIR__ . '/phpmailer/class.phpmailer.php';
         require_once __DIR__ . '/phpmailer/class.smtp.php';
@@ -747,7 +747,7 @@ if (!function_exists('hr_runs')) {
                 $failed++;
             }
         }
-        hr_audit('payroll', 'send', "Payslips of {$run->ref} e-mailed: {$sent} sent, {$failed} failed", 'hr_run', $run->id);
+        hr_audit('payroll', 'send', "Payslips of {$run->ref} emailed: {$sent} sent, {$failed} failed", 'hr_run', $run->id);
         return ['ok' => true, 'message' => "{$sent} payslips sent, {$failed} failed."];
     }
 

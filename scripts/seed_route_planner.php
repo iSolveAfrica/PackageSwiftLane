@@ -8,6 +8,7 @@
  * Refuses unless the database name is "swiftlane" or contains "test".
  * Seeded rows are tagged: users.notes = 'RPSEED', order notes 'RPSEED', request place_id 'RPSEED-*'.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/../loader.php';
 require_once CDP_ROOT . '/helpers/route_planner.php';
 // Same clock as the web pages (Core sets the site time zone), so seeded times line up with them.

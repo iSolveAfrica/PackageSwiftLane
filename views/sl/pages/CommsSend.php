@@ -10,11 +10,11 @@
 if (!isset($d)) { $d = []; }
 $commsTab = 'commssend';
 include __DIR__ . '/partials/comms_tabs.php';
-$chs = ['whatsapp' => ['WhatsApp', 'i-wa'], 'sms' => ['SMS', 'i-sms'], 'email' => ['E-mail', 'i-mail'], 'inapp' => ['In-app', 'i-bell']];
+$chs = ['whatsapp' => ['WhatsApp', 'i-wa'], 'sms' => ['SMS', 'i-sms'], 'email' => ['Email', 'i-mail'], 'inapp' => ['In-app', 'i-bell']];
 $boot = $d;
 unset($boot['canvas']);
 ?>
-<div class="sl-head"><div><h1 class="sl-title">Send a message</h1><p class="sl-lede">One person, several people or a whole campaign, by WhatsApp, SMS, e-mail or in the app.</p></div>
+<div class="sl-head"><div><h1 class="sl-title">Send a message</h1><p class="sl-lede">One person, several people or a whole campaign, by WhatsApp, SMS, email or in the app.</p></div>
 <div class="row g8 wrap snd-hrow"><?php if ($d['canCampaign']): ?><a class="sl-btn ghost" href="#campaigns" data-snd-jump="campaigns"><i class="ic ic-sm i-send" aria-hidden="true"></i>Campaigns</a><a class="sl-btn ghost" href="<?= h($d['reportUrl']) ?>?all=1"><i class="ic ic-sm i-chart" aria-hidden="true"></i>All bulk sends</a><?php endif; ?><a class="sl-btn ghost" href="<?= h($d['outboxUrl']) ?>"><i class="ic ic-sm i-file" aria-hidden="true"></i>Outbox</a></div></div>
 <?php if (!$d['ready']): ?>
 <div class="sl-banner bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The communication tables could not be created. The database user needs the CREATE privilege once.</span></div>
@@ -33,13 +33,13 @@ unset($boot['canvas']);
 </div>
 
 <div class="snd-pane col g12" data-pane="one" hidden>
-<div class="sl-field snd-find"><label class="sl-lab" for="snd-q1">Customer</label><div class="snd-search"><i class="ic ic-sm i-search" aria-hidden="true"></i><input class="sl-in" id="snd-q1" autocomplete="off" placeholder="Name, locker, phone or e-mail" aria-controls="snd-sug1" aria-autocomplete="list"></div><div class="snd-sug" id="snd-sug1" role="listbox" hidden></div></div>
+<div class="sl-field snd-find"><label class="sl-lab" for="snd-q1">Customer</label><div class="snd-search"><i class="ic ic-sm i-search" aria-hidden="true"></i><input class="sl-in" id="snd-q1" autocomplete="off" placeholder="Name, locker, phone or email" aria-controls="snd-sug1" aria-autocomplete="list"></div><div class="snd-sug" id="snd-sug1" role="listbox" hidden></div></div>
 <div class="snd-one" id="snd-one" hidden></div>
 </div>
 
 <div class="snd-pane col g12" data-pane="several" hidden>
-<div class="sl-field snd-find"><label class="sl-lab" for="snd-q2">Add customers</label><div class="snd-chips" id="snd-chips"><i class="ic ic-sm i-search mut" aria-hidden="true"></i><input id="snd-q2" autocomplete="off" placeholder="Name, locker, phone or e-mail" aria-controls="snd-sug2" aria-autocomplete="list"></div><div class="snd-sug" id="snd-sug2" role="listbox" hidden></div></div>
-<label class="sl-field"><span class="sl-lab">Or paste phone numbers and e-mail addresses</span><textarea class="sl-in snd-ta" id="snd-list" rows="3" placeholder="ama@mail.com, 024 551 0921&#10;One per line, or separated by commas"><?= h($d['list']) ?></textarea><span class="sl-hint">Numbers and addresses that belong to a customer are matched to that customer. Up to <?= (int) $d['directMax'] ?> people; for more, send a campaign.</span></label>
+<div class="sl-field snd-find"><label class="sl-lab" for="snd-q2">Add customers</label><div class="snd-chips" id="snd-chips"><i class="ic ic-sm i-search mut" aria-hidden="true"></i><input id="snd-q2" autocomplete="off" placeholder="Name, locker, phone or email" aria-controls="snd-sug2" aria-autocomplete="list"></div><div class="snd-sug" id="snd-sug2" role="listbox" hidden></div></div>
+<label class="sl-field"><span class="sl-lab">Or paste phone numbers and email addresses</span><textarea class="sl-in snd-ta" id="snd-list" rows="3" placeholder="ama@mail.com, 024 551 0921&#10;One per line, or separated by commas"><?= h($d['list']) ?></textarea><span class="sl-hint">Numbers and addresses that belong to a customer are matched to that customer. Up to <?= (int) $d['directMax'] ?> people; for more, send a campaign.</span></label>
 </div>
 
 <?php if ($d['canCampaign']): ?>
@@ -68,7 +68,7 @@ unset($boot['canvas']);
 <div class="snd-chs" role="group" aria-label="Channels"><?php foreach ($chs as $k => [$l, $ic]): $hh = $d['health'][$k] ?? ['ok' => true, 'state' => '']; ?>
 <button type="button" class="snd-ch" data-ch="<?= $k ?>" aria-pressed="false" title="<?= h($l . ' · ' . $hh['state']) ?>"><span class="snd-tick" aria-hidden="true"></span><i class="ic ic-sm <?= $ic ?>" aria-hidden="true"></i><span><?= h($l) ?></span><?php if (!$hh['ok']): ?><em class="snd-warn" title="<?= h($hh['state']) ?>">!</em><?php endif; ?></button><?php endforeach; ?></div>
 <label class="sl-field"><span class="sl-lab">What is it about? <span class="mut">(helps <?= h($d['ai']['name']) ?> write; customers do not see it)</span></span><input class="sl-in" id="snd-goal" maxlength="600" placeholder="e.g. 15% off sea freight booked before 20 December"></label>
-<div class="row g8 wrap snd-studio"><button type="button" class="sl-btn ghost sm" id="snd-nlbtn"><span aria-hidden="true">&#10022;</span>Turn into a newsletter</button><button type="button" class="sl-btn ghost sm" id="snd-pvbtn"><i class="ic ic-sm i-eye" aria-hidden="true"></i>Preview everywhere</button><span class="mut sm">Write the WhatsApp or SMS text once, then let <?= h($d['ai']['name']) ?> turn it into a designed e-mail.</span></div>
+<div class="row g8 wrap snd-studio"><button type="button" class="sl-btn ghost sm" id="snd-nlbtn"><span aria-hidden="true">&#10022;</span>Turn into a newsletter</button><button type="button" class="sl-btn ghost sm" id="snd-pvbtn"><i class="ic ic-sm i-eye" aria-hidden="true"></i>Preview everywhere</button><span class="mut sm">Write the WhatsApp or SMS text once, then let <?= h($d['ai']['name']) ?> turn it into a designed email.</span></div>
 <div id="snd-editor" class="snd-editor"></div>
 <div class="snd-inapp sl-card col g10" id="snd-inapp" hidden>
 <div class="row between wrap g8"><b class="fw5 row g6"><i class="ic ic-sm i-bell" aria-hidden="true"></i>In-app notification</b><span class="mut sm">Shown in the customer's bell when they open the app or website. Up to 350 characters.</span></div>

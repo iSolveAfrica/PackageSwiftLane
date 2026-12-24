@@ -21,6 +21,8 @@
   if (!inside && phone && document.body.dataset.mobileRole === role && !/^print_|^download/.test(location.pathname.split('/').pop())) {
     const page = location.pathname.slice(root.pathname.length);
     if (/^[a-z0-9_-]+\.php$/i.test(page) && await supportsAppRoutes()) {
+      // next time the server goes there itself (sl_appRoute in helpers/sl_mobile.php), without loading this page first
+      document.cookie = 'sl_approute=' + role + ';path=/;max-age=86400;SameSite=Lax' + (location.protocol === 'https:' ? ';Secure' : '');
       location.replace(new URL('app.php/' + (role === 'rider' && page === 'index.php' ? home : page) + location.search + location.hash, scope));
       return;
     }
@@ -153,8 +155,8 @@
     if (update && registration && registration.waiting) {
       if (document.querySelector('[aria-busy="true"]')) { window.SL && SL.toast('Finish the current action before updating.'); return; }
       // An explicit update click protects unsent forms; never reload while the user is working.
-      if (!window.confirm('Update the app now? Save or finish any form first.')) return;
-      askedToUpdate = true; registration.waiting.postMessage({ type: 'APPLY_UPDATE' });
+      const go = () => { if (registration && registration.waiting) { askedToUpdate = true; registration.waiting.postMessage({ type: 'APPLY_UPDATE' }); } };
+      if (window.SL && SL.ask) SL.ask('Update the app now? Save or finish any form first.', 'Update', go, true); else go();
     }
   });
   function showInstallInstructions() {

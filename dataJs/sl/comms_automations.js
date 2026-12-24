@@ -19,7 +19,7 @@
         var cfg; try { cfg = JSON.parse(cfgEl.textContent); } catch (e) { return; }
         var CE = window.SLCommsEditor;
         var AJAX = cfg.ajax, AI = cfg.ai || {}, KING = AI.name || 'Mr. GEE';
-        var CH = { whatsapp: 'WhatsApp', sms: 'SMS', email: 'E-mail', inapp: 'In-app' };
+        var CH = { whatsapp: 'WhatsApp', sms: 'SMS', email: 'Email', inapp: 'In-app' };
         var STATE = { drafted: 'Drafted', shared: 'Shared', custom: 'Custom', off: 'Off' };
         var STATES = ['drafted', 'shared', 'custom', 'off'];
         window.SL_KING_NAME = KING;
@@ -117,19 +117,20 @@
             e.stopPropagation(); e.preventDefault();
             if (sw.hasAttribute('data-static') || sw.getAttribute('aria-busy') === 'true') return;
             var on = !sw.classList.contains('on');
-            if (sw === master && on && !confirm('Switch automations on? Every trigger switched on below starts sending messages to customers.')) return;
-            sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false'); sw.setAttribute('aria-busy', 'true');
-            var data = { key: sw.getAttribute('data-key') || '', value: on ? 1 : 0 };
-            Array.prototype.forEach.call(sw.attributes, function (at) { if (at.name.indexOf('data-p-') === 0) data[at.name.slice(7)] = at.value; });
-            function rollback(msg) { sw.classList.toggle('on', !on); sw.setAttribute('aria-checked', String(!on)); toast(msg || 'Not saved', true); }
-            queue = queue.then(function () {
-                return post(data).then(function (j) {
-                    if (!j || j.success !== true) { rollback(fail(j, 'Not saved')); return; }
-                    if (j.message) toast(j.message);
-                    if (j.cells) applyCells(data.key, j.cells);
-                    if (j.rows) Object.keys(j.rows).forEach(function (k) { applyCells(k, j.rows[k]); });
-                }).catch(function (err) { rollback((err && err.message) || 'Network error. Please try again.'); })
-                  .then(function () { sw.removeAttribute('aria-busy'); });
+            (sw === master && on ? SL.ask('Switch automations on? Every trigger switched on below starts sending messages to customers.', 'Switch on') : Promise.resolve(true)).then(function (yes) { if (!yes) return;
+              sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false'); sw.setAttribute('aria-busy', 'true');
+              var data = { key: sw.getAttribute('data-key') || '', value: on ? 1 : 0 };
+              Array.prototype.forEach.call(sw.attributes, function (at) { if (at.name.indexOf('data-p-') === 0) data[at.name.slice(7)] = at.value; });
+              function rollback(msg) { sw.classList.toggle('on', !on); sw.setAttribute('aria-checked', String(!on)); toast(msg || 'Not saved', true); }
+              queue = queue.then(function () {
+                  return post(data).then(function (j) {
+                      if (!j || j.success !== true) { rollback(fail(j, 'Not saved')); return; }
+                      if (j.message) toast(j.message);
+                      if (j.cells) applyCells(data.key, j.cells);
+                      if (j.rows) Object.keys(j.rows).forEach(function (k) { applyCells(k, j.rows[k]); });
+                  }).catch(function (err) { rollback((err && err.message) || SL.netError); })
+                    .then(function () { sw.removeAttribute('aria-busy'); });
+              });
             });
         }, true);
 
@@ -218,8 +219,7 @@
                 smsSample(ed, j.sample, j.sample_sms);
                 lockInputs(ed);
                 langPicker(ed, j, function (nl) {
-                    if (ed.isDirty() && !confirm('Switch language? Unsaved changes in this editor are lost.')) return false;
-                    return post({ action: 'template_get', key: key, language: nl }).then(function (r) {
+                    return (ed.isDirty() ? SL.ask('Switch language? Unsaved changes in this editor are lost.', 'Switch') : Promise.resolve(true)).then(function (yes) { return yes && post({ action: 'template_get', key: key, language: nl }).then(function (r) {
                         if (!r || !r.success) { toast(fail(r), true); return false; }
                         lang = nl;
                         ['whatsapp', 'sms', 'email'].forEach(function (c) { ed.setValue(c, r.values[c]); });
@@ -227,10 +227,10 @@
                         ed.markClean(); showSources(ed, r.sources);
                         ed.status(nl === 'en' ? 'English text.' : (cfg.langs[nl] || nl) + ': ' + (r.sources.whatsapp === 'saved' ? 'saved text.' : 'no own text yet; the English text is shown and sent until you save one.'));
                         return true;
-                    });
+                    }); });
                 });
                 if (!cfg.canEdit) ed.status('You can read these messages; an administrator changes them.');
-            }).catch(function (e) { toast(e.message || 'Network error', true); });
+            }).catch(function (e) { toast(e.message || SL.netError, true); });
         }
         function showSources(ed, sources) {
             if (!sources) return;
@@ -254,7 +254,7 @@
         function save(key, v, ed, langOf) {
             var data = { action: 'template_save', key: key, channel: v.channel, language: langOf(), subject: v.subject || '', via_ai: v.via_ai ? 1 : 0,
                 enabled: v.enabled === null || v.enabled === undefined ? '' : (v.enabled ? 1 : 0) };
-            if (v.channel === 'email') { data.html = v.html || ''; data.design_json = v.design_json || ''; if (!data.html) return { success: false, message: 'Open the e-mail tab and change something before saving it.' }; }
+            if (v.channel === 'email') { data.html = v.html || ''; data.design_json = v.design_json || ''; if (!data.html) return { success: false, message: 'Open the email tab and change something before saving it.' }; }
             else data.body = v.body || '';
             if (v.channel === 'whatsapp') Object.assign(data, waFields(ed));
             return post(data).then(function (r) {
@@ -268,17 +268,17 @@
         }
         function test(key, v, fixHtml) {
             var data = { action: 'test_send', key: key, channel: v.channel, subject: v.subject || '', body: v.body || '', html: v.channel === 'email' ? (v.html || '') : '' };
-            if (v.channel === 'email' && !data.html) return { success: false, message: 'Open the e-mail first.' };
+            if (v.channel === 'email' && !data.html) return { success: false, message: 'Open the email first.' };
             if (v.channel !== 'email' && !String(data.body).trim()) return { success: false, message: 'Write the message first.' };
             if (fixHtml && data.html) data.html = fixHtml(data.html);
-            if (v.channel !== 'email' && !confirm('Send this ' + CH[v.channel] + ' test to your own phone number? Providers charge for it.')) return { success: false, message: 'Test not sent.' };
-            return post(data);
+            if (v.channel === 'email') return post(data);
+            return SL.ask('Send this ' + CH[v.channel] + ' test to your own phone number? Providers charge for it.', 'Send test').then(function (yes) { return yes ? post(data) : { success: false, message: 'Test not sent.' }; });
         }
 
         /* ---------- the editor for an old-screen message (legacy template rows) ---------- */
         /* Old e-mails load images from [URL]/uploads/...: shown from this site in the editor, saved back as [URL]. */
         var SITE = (location.origin + location.pathname.replace(/[^/]*$/, '')).replace(/\/$/, '');
-        var LOGO = '';   // [URL_LINK] in the old e-mails is the logo file under assets/
+        var LOGO = '';   // [URL_LINK] in the old emails is the logo file under assets/
         function urlIn(t) { t = String(t || '').replace(/(src=\\?["'])\[URL\]/g, '$1' + SITE); return LOGO ? t.split(SITE + '/assets/[URL_LINK]').join(SITE + '/assets/' + LOGO) : t; }
         function urlOut(t) { t = String(t || ''); if (LOGO) t = t.split(SITE + '/assets/' + LOGO).join(SITE + '/assets/[URL_LINK]'); return t.split(SITE + '/').join('[URL]/').split(SITE + '"').join('[URL]"'); }
         function designIn(d) { if (!d) return d; try { return JSON.parse(urlIn(JSON.stringify(d))); } catch (e) { return d; } }
@@ -318,8 +318,9 @@
                             var sel = $('[data-leg-pick]', box);
                             if (sel) sel.addEventListener('change', function () {
                                 var id = +sel.value;
-                                if (ed.isDirty(c) && !confirm('Switch template? Unsaved changes are lost.')) { sel.value = pick[c]; return; }
-                                pick[c] = id; ed.setValue(c, valueOf(c, rowOf(c, id))); ed.markClean(c); draw();
+                                (ed.isDirty(c) ? SL.ask('Switch template? Unsaved changes are lost.', 'Switch') : Promise.resolve(true)).then(function (yes) { if (!yes) { sel.value = pick[c]; return; }
+                                  pick[c] = id; ed.setValue(c, valueOf(c, rowOf(c, id))); ed.markClean(c); draw();
+                                });
                             });
                         }
                         draw();
@@ -334,7 +335,7 @@
                     labels: { reset: 'Undo changes' },
                     onSave: cfg.canEdit ? function (v) {
                         var data = { action: 'legacy_save', key: key, channel: v.channel, id: pick[v.channel], subject: v.subject || '' };
-                        if (v.channel === 'email') { data.html = urlOut(v.html || ''); data.design_json = urlOut(v.design_json || ''); if (!data.html) return { success: false, message: 'Open the e-mail first.' }; }
+                        if (v.channel === 'email') { data.html = urlOut(v.html || ''); data.design_json = urlOut(v.design_json || ''); if (!data.html) return { success: false, message: 'Open the email first.' }; }
                         else data.body = v.body || '';
                         var rule = (!j.locked && v.enabled !== null && v.enabled !== undefined && v.enabled !== startEnabled[v.channel])
                             ? post({ action: 'save_rule', key: key, channel: v.channel, value: v.enabled ? 1 : 0 }) : Promise.resolve({ success: true });
@@ -356,7 +357,7 @@
                 if (j.unassigned) ed.status('No trigger on this page uses these rows; a screen may still send one. Choose the row, edit and save.');
                 else if (j.locked) ed.status('Security messages are always sent; only their wording can change.');
                 if (!cfg.canEdit) ed.status('You can read these messages; an administrator changes them.');
-            }).catch(function (e) { toast(e.message || 'Network error', true); });
+            }).catch(function (e) { toast(e.message || SL.netError, true); });
         }
 
         /* ---------- wiring: Automations ---------- */
@@ -437,10 +438,11 @@
                 }).catch(function (e) { st.textContent = e.message; }).finally(function () { sv.disabled = false; });
             });
             if (rs) rs.addEventListener('click', function () {
-                if (!confirm('Go back to the predefined in-app line?')) return;
-                post({ action: 'inapp_reset', key: inKey }).then(function (r) {
-                    if (r && r.success) { $('[data-inapp-body]', inDlg).value = r.body || ''; $('[data-inapp-on]', inDlg).checked = true; inPreview(); applyCells(inKey, r.cells); }
-                    st.textContent = fail(r, 'Done'); toast(st.textContent, !(r && r.success));
+                SL.ask('Go back to the predefined in-app line?', 'Go back to it').then(function (yes) { if (!yes) return;
+                  post({ action: 'inapp_reset', key: inKey }).then(function (r) {
+                      if (r && r.success) { $('[data-inapp-body]', inDlg).value = r.body || ''; $('[data-inapp-on]', inDlg).checked = true; inPreview(); applyCells(inKey, r.cells); }
+                      st.textContent = fail(r, 'Done'); toast(st.textContent, !(r && r.success));
+                  });
                 });
             });
         }
@@ -496,25 +498,26 @@
                 var which = ($$('[data-rd-which]', rd).filter(function (i) { return i.checked; })[0] || {}).value || 'all';
                 var rows = $$('[data-ca-row]', root).filter(function (r) { return which === 'all' || !r.hidden; });
                 var tone = $('[data-rd-tone]', rd).value, ins = $('[data-rd-ins]', rd).value.trim();
-                if (rows.length * chans.length > 20 && !confirm(KING + ' will write ' + rows.length * chans.length + ' proposals, one request each. Continue?')) return;
-                jobs = []; list.innerHTML = ''; list.hidden = false; prog.hidden = false; halt = false; running = true; go.disabled = true; stop.hidden = false; accAll.hidden = true;
-                rows.forEach(function (r) { chans.forEach(function (c) { jobs.push({ key: r.getAttribute('data-key'), label: $('.ca-nt', r).textContent.trim(), ch: c, sample: null }); }); });
-                jobs.forEach(function (jb) { item(jb); render(jb); });
-                var i = 0;
-                (function next() {
-                    if (halt || i >= jobs.length) { finish(); return; }
-                    var jb = jobs[i++];
-                    nEl.textContent = 'Writing ' + i + ' of ' + jobs.length + ': ' + jb.label + ' (' + CH[jb.ch] + ')';
-                    bar.style.width = Math.round(100 * (i - 1) / jobs.length) + '%';
-                    post({ action: 'ai', key: jb.key, channel: jb.ch, tone: tone, instruction: ins }).then(function (r) {
-                        if (r && r.success) { jb.proposal = (r.proposals || {})[jb.ch]; if (!jb.proposal) jb.error = KING + ' answered without a proposal.'; }
-                        else {
-                            jb.error = fail(r, KING + ' could not write this one.');
-                            if (r && (r.code === 'not_configured' || r.code === 'not_allowed')) halt = true;
-                        }
-                        render(jb);
-                    }).catch(function (e) { jb.error = e.message || 'Network error'; render(jb); }).then(function () { bar.style.width = Math.round(100 * i / jobs.length) + '%'; next(); });
-                })();
+                (rows.length * chans.length > 20 ? SL.ask('Write ' + rows.length * chans.length + ' proposals? ' + KING + ' sends one request for each.', 'Write them') : Promise.resolve(true)).then(function (yes) { if (!yes) return;
+                  jobs = []; list.innerHTML = ''; list.hidden = false; prog.hidden = false; halt = false; running = true; go.disabled = true; stop.hidden = false; accAll.hidden = true;
+                  rows.forEach(function (r) { chans.forEach(function (c) { jobs.push({ key: r.getAttribute('data-key'), label: $('.ca-nt', r).textContent.trim(), ch: c, sample: null }); }); });
+                  jobs.forEach(function (jb) { item(jb); render(jb); });
+                  var i = 0;
+                  (function next() {
+                      if (halt || i >= jobs.length) { finish(); return; }
+                      var jb = jobs[i++];
+                      nEl.textContent = 'Writing ' + i + ' of ' + jobs.length + ': ' + jb.label + ' (' + CH[jb.ch] + ')';
+                      bar.style.width = Math.round(100 * (i - 1) / jobs.length) + '%';
+                      post({ action: 'ai', key: jb.key, channel: jb.ch, tone: tone, instruction: ins }).then(function (r) {
+                          if (r && r.success) { jb.proposal = (r.proposals || {})[jb.ch]; if (!jb.proposal) jb.error = KING + ' answered without a proposal.'; }
+                          else {
+                              jb.error = fail(r, KING + ' could not write this one.');
+                              if (r && (r.code === 'not_configured' || r.code === 'not_allowed')) halt = true;
+                          }
+                          render(jb);
+                      }).catch(function (e) { jb.error = e.message || SL.netError; render(jb); }).then(function () { bar.style.width = Math.round(100 * i / jobs.length) + '%'; next(); });
+                  })();
+                });
             });
             stop.addEventListener('click', function () { halt = true; stEl.textContent = 'Stopping after this one…'; });
             accAll.addEventListener('click', function () {

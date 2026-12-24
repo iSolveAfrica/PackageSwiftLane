@@ -1,5 +1,6 @@
 <?php
 /** Isolated fixture tables in a disposable MySQL database. */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 if (getenv('SL_SYNC_TEST_DB') !== 'sync_test') {
     exit("Set SL_SYNC_TEST_DB=sync_test and SL_SYNC_TEST_HOST for a disposable MySQL database.\n");
 }

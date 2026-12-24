@@ -88,6 +88,7 @@ $acxPresets = [
     'Last year' => [($t->format('Y') - 1) . '-01-01', ($t->format('Y') - 1) . '-12-31'],
 ];
 ?>
+<?php $acxGee = sl_navAllowed('ai:use', []) && function_exists('cdp_aiConfigured') && cdp_aiConfigured(); // Mr. GEE is set up and this person may ask him ?>
 <div class="ac-workspace acx acx-framed">
 <aside class="acx-side" aria-label="Finance menu">
     <div class="acx-side-top">
@@ -108,12 +109,13 @@ $acxPresets = [
 <div class="acx-main">
     <header class="acx-hero">
         <span class="acx-hero-ic"><i class="ic i-<?= h($acxMeta[$view][0] ?? 'dollar') ?>" aria-hidden="true"></i></span>
-        <div class="acx-hero-t"><p class="acx-eyebrow">Finance &amp; Accounting · GH₵</p><h1><?= h($d['pages'][$view]) ?></h1><p><?= h($acxMeta[$view][1] ?? '') ?></p></div>
+        <div class="acx-hero-t"><p class="acx-eyebrow">Finance &amp; Accounting · GH₵</p><h1><?= h($d['pages'][$view]) ?></h1></div>
         <div class="acx-hero-a">
-            <?php if ($can['prepare'] && in_array($view, ['expenses', 'bills'], true)): ?><button type="button" class="sl-btn" data-acd="new"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New <?= $view === 'bills' ? 'bill' : 'expense' ?></button><?php endif; ?>
+            <?php if ($acxGee): ?><button type="button" class="sl-btn ghost" aria-expanded="false" aria-controls="ac-ai" onclick="var b=document.getElementById('ac-ai');b.hidden=!b.hidden;this.setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden)b.querySelector('input[name=question]').focus()"><i class="ic ic-sm i-ai" aria-hidden="true"></i>Ask Mr. GEE</button><?php endif; ?>
             <?php if ($can['prepare'] && $view !== 'journals'): ?><a class="sl-btn ghost" href="accounting_journals.php"><i class="ic ic-sm i-plus" aria-hidden="true"></i>Journal entry</a><?php endif; ?>
             <a class="sl-btn ghost" href="financial_sheet.php"><i class="ic ic-sm i-file" aria-hidden="true"></i>Financial sheet</a>
-            <?php if ($view !== 'reports'): ?><a class="sl-btn" href="accounting_reports.php"><i class="ic ic-sm i-chart" aria-hidden="true"></i>Reports</a><?php endif; ?>
+            <?php if ($view !== 'reports'): ?><a class="sl-btn ghost" href="accounting_reports.php"><i class="ic ic-sm i-chart" aria-hidden="true"></i>Reports</a><?php endif; ?>
+            <?php if ($can['prepare'] && in_array($view, ['expenses', 'bills'], true)): ?><button type="button" class="sl-btn" data-acd="new"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New <?= $view === 'bills' ? 'bill' : 'expense' ?></button><?php endif; ?>
         </div>
     </header>
     <?php if($d['pending_sync']): ?><div class="acx-alert info" role="status"><i class="ic i-refresh" aria-hidden="true"></i><span><b><?= (int) $d['pending_sync'] ?> shipment changes</b> are waiting to post to the ledger.</span><a class="sl-btn ghost sm" href="accounting_transactions.php">Review</a></div><?php endif; ?>
@@ -123,7 +125,7 @@ $acxPresets = [
     <?php if (!in_array($view, ['settings', 'rules'], true)): ?>
     <form method="get" class="acx-period" action="<?= h($acxSelf) ?>">
         <div class="acx-presets" role="group" aria-label="Period">
-            <?php foreach ($acxPresets as $label => [$pf, $pt]): ?><a href="<?= h($acxQ(['from' => $pf, 'to' => $pt])) ?>" class="<?= $pf === $d['from'] && $pt === $d['to'] ? 'on' : '' ?>"><?= h($label) ?></a><?php endforeach; ?>
+            <?php $acxOn = false; foreach ($acxPresets as $label => [$pf, $pt]): $acxHit = !$acxOn && $pf === $d['from'] && $pt === $d['to']; $acxOn = $acxOn || $acxHit; ?><a href="<?= h($acxQ(['from' => $pf, 'to' => $pt])) ?>" class="<?= $acxHit ? 'on' : '' ?>"><?= h($label) ?></a><?php endforeach; ?>
         </div>
         <div class="acx-range">
             <label><span>From</span><input type="date" name="from" value="<?= h($d['from']) ?>"></label>
@@ -137,12 +139,12 @@ $acxPresets = [
     </form>
     <?php endif; ?>
 
-    <section class="ac-ai" data-acc-ai data-view="<?= h($view) ?>" data-from="<?= h($d['from']) ?>" data-to="<?= h($d['to']) ?>" data-report="<?= h($d['report']) ?>" data-account="<?= (int) $d['account'] ?>" data-csrf="<?= h(cdp_csrf_token()) ?>">
-        <div class="ac-ai-head"><span class="ac-ai-mark" aria-hidden="true">✨</span><div><h2>AI insights</h2><p>Explains this page's figures for <?= h(sl_date($d['from'],'j M Y')) ?> – <?= h(sl_date($d['to'],'j M Y')) ?>. It never changes the books.</p></div>
-            <button type="button" class="sl-btn" data-acc-ai-go><i class="ic ic-sm i-spark" aria-hidden="true"></i>Get insights</button></div>
+    <?php if ($acxGee): ?><section class="ac-ai" id="ac-ai" hidden data-acc-ai data-view="<?= h($view) ?>" data-from="<?= h($d['from']) ?>" data-to="<?= h($d['to']) ?>" data-report="<?= h($d['report']) ?>" data-account="<?= (int) $d['account'] ?>" data-csrf="<?= h(cdp_csrf_token()) ?>">
+        <div class="ac-ai-head"><span class="ac-ai-mark" aria-hidden="true"><i class="ic i-ai"></i></span><div><h2>Ask Mr. GEE</h2></div>
+            <button type="button" class="sl-btn ghost" data-acc-ai-go>Explain this page</button></div>
         <form class="ac-ai-ask" data-acc-ai-ask><input type="text" name="question" maxlength="1000" placeholder="Ask about the accounts, e.g. Why did expenses rise in October? Who owes us the most?" aria-label="Ask a question about the accounts"><button type="submit" class="sl-btn ghost">Ask</button></form>
         <div class="ac-ai-out" data-acc-ai-out aria-live="polite" hidden></div>
-    </section>
+    </section><?php endif; ?>
 
     <?php if ($view !== 'dashboard') include __DIR__ . '/partials/accounting_top.php'; ?>
 
@@ -293,8 +295,8 @@ $acxPresets = [
     <?php endif; ?>
 
     <?php elseif($view==='transactions'): ?>
-    <section class="ac-panel"><div class="ac-panel-head"><div><h2>Source transactions</h2><p>Financial sheet bills and confirmed payments retain their GHS amounts. Later changes create linked adjustment journals.</p></div></div>
-    <?php if($can['post']): acc_form('sync','');acc_end('Synchronize shipment invoices and payments');endif; ?>
+    <section class="ac-panel"><div class="ac-panel-head"><div><h2>Source transactions</h2></div></div>
+    <?php if($can['post']): acc_form('sync','');acc_end('Sync now');endif; ?>
     <?php $autoSync=(int)$s->query('SELECT auto_sync FROM cdb_acc_settings WHERE id=1')->fetchColumn(); ?><p class="ac-note"><?= $autoSync?'Automatic synchronization is enabled. Source changes are processed after saving; failed events remain below for review.':'Automatic posting is disabled. Synchronize all sources to initialize the books and enable posting of later shipment changes.' ?></p>
     <?php acc_table($s->query('SELECT consolidate_id Shipment,sender_id Customer,updated_at Updated,last_error Error FROM cdb_acc_sync_queue ORDER BY updated_at')->fetchAll(PDO::FETCH_ASSOC),'No source changes waiting to post.'); ?>
     <?php acc_table($s->query("SELECT source_key AS Source,revision AS Revision,last_journal AS Journal,updated_at AS Updated FROM cdb_acc_source_state ORDER BY updated_at DESC LIMIT 250")->fetchAll(PDO::FETCH_ASSOC),'Shipment sources are ready to be mapped. Synchronize to post their dated GHS snapshots.'); ?>

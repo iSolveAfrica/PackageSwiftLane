@@ -34,4 +34,5 @@ sl_render('Monitor', ['id' => 'monitor', 'title' => $person ? 'Activity · ' . $
     'scripts' => ['assets/vendor/rrweb/rrweb-player-2.2.2.min.js', 'dataJs/sl/hm_monitor.js']],
     ['ok' => $ok, 'tab' => in_array($_GET['tab'] ?? '', ['live', 'sessions', 'heat', 'overview'], true) ? $_GET['tab'] : ($person ? 'overview' : 'live'), 'sid' => $visit,
      'user' => $person, 'name' => $name, 'embed' => $embed, 'retention' => HM_RETENTION_DAYS,
+     'rate' => hm_settings()['rate'], 'canSet' => cdp_roleRankById((int) $user->userlevel) >= 3,
      'path' => mb_substr((string) ($_GET['path'] ?? ''), 0, 190), 'days' => (int) ($_GET['days'] ?? 30)]);

@@ -14,7 +14,7 @@ $v = $map[$d['state']] ?? $map['failed'];
 <section class="sl-card col g16" style="max-width:560px;margin:32px auto;text-align:center;align-items:center;padding:32px">
   <span class="sl-tile" style="width:64px;height:64px;color:<?= h($v[1]) ?>"><i class="ic <?= h($v[0]) ?>" aria-hidden="true" style="width:30px;height:30px"></i></span>
   <h1 class="sl-title"><?= h($v[2]) ?></h1>
-  <p class="sl-lede" style="max-width:420px"><?= h($v[3]) ?></p>
+  <p class="sl-lede say" style="max-width:420px"><?= h($v[3]) ?></p>
   <?php if ($d['message'] !== '' && $d['state'] !== 'success'): ?><div class="sl-banner <?= h($v[4]) ?>" style="text-align:left"><?= h($d['message']) ?></div><?php endif; ?>
   <?php if ($d['reference'] !== ''): ?><div class="mut sm">Reference <b class="mono"><?= h($d['reference']) ?></b></div><?php endif; ?>
   <div class="row g8 wrap" style="justify-content:center"><a class="sl-btn" href="<?= h(sl_route('MyBills')) ?>"><i class="ic ic-sm i-receipt" aria-hidden="true"></i>Back to my bills</a><a class="sl-btn ghost" href="index.php">Dashboard</a></div>

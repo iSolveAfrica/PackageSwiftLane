@@ -6,7 +6,7 @@
 if (!isset($d)) { $d = []; }
 ?>
         <div class="sl-head">
-          <div><h1 class="sl-title">Notifications</h1><p class="sl-lede"><?= (int) $d['unread'] ?> unread · choose what reaches you and how</p></div>
+          <div><h1 class="sl-title">Notifications</h1><p class="sl-lede say"><?= (int) $d['unread'] ?> unread</p></div>
           <button class="sl-btn ghost" data-sl-action="ajax/sl/notifications_ajax.php" data-p-op="read_all" data-sl-reload <?= $d['unread'] ? '' : 'disabled' ?>>Mark All Read</button>
         </div>
         <div class="split">

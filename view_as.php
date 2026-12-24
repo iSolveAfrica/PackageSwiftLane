@@ -8,6 +8,9 @@
 // * Authority is rank-based (helpers/rbac.php::cdp_canViewAs):           *
 // *   super admin -> anyone; admin -> anyone but super admins;           *
 // *   employee/staff -> clients only; drivers/agencies/clients -> none.  *
+// * Staff also need edit_client, and an account tied to a branch only    *
+// * views its own branch (cdp_canViewAsAccount). A start from another    *
+// * website or a pasted link is refused.                                 *
 // * The real identity is stashed in imp_original_* so the banner's       *
 // * "Exit view" always returns to it. Nested impersonation is not        *
 // * allowed — the authority is always the stashed original.              *
@@ -34,6 +37,23 @@ function cdp_viewAsApplyIdentity($row) {
     $_SESSION['name']      = $row->fname . ' ' . $row->lname;
     $_SESSION['userlevel'] = $row->userlevel;
     $_SESSION['last']      = $row->lastlogin;
+}
+
+// Back to the home page with the reason shown.
+function cdp_viewAsRefuse($message) {
+    $_SESSION['sl_flash'] = ['type' => 'bad', 'text' => $message];
+    header("Location: index.php");
+    exit;
+}
+
+// The start is a plain link in many screens, so it must come from one of our own pages: browsers say so in
+// Sec-Fetch-Site (HTTPS), otherwise the referring page does.
+function cdp_viewAsFromOurPage() {
+    $site = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
+    if ($site !== '') { return $site === 'same-origin'; }
+    $ref = parse_url((string) ($_SERVER['HTTP_REFERER'] ?? ''));
+    $from = ($ref['host'] ?? '') . (isset($ref['port']) ? ':' . $ref['port'] : '');
+    return $from !== '' && strcasecmp($from, (string) ($_SERVER['HTTP_HOST'] ?? '')) === 0;
 }
 
 // Keep only a safe, same-app relative path (no host, no scheme) so the return
@@ -95,6 +115,10 @@ if ($targetId <= 0) {
     exit;
 }
 
+if (!cdp_viewAsFromOurPage()) {
+    cdp_viewAsRefuse('To view as someone, open their profile here and choose View as.');
+}
+
 // The AUTHORITY is the stashed original when already impersonating, otherwise
 // the current (real) user. This blocks privilege re-escalation via a nested
 // view-as from within a lower-privilege impersonated session.
@@ -117,23 +141,21 @@ $db->cdp_execute();
 $target = $db->cdp_registro();
 
 if (!$target) {
-    $_SESSION['view_as_error'] = 'That account could not be found.';
-    header("Location: index.php");
-    exit;
+    cdp_viewAsRefuse('That account could not be found.');
 }
 
 // Never view-as yourself.
 if ((int) $target->id === $authUserid) {
-    $_SESSION['view_as_error'] = 'You cannot view as your own account.';
-    header("Location: index.php");
-    exit;
+    cdp_viewAsRefuse('You cannot view as your own account.');
 }
 
 // Enforce the role hierarchy against the AUTHORITY, not the acting identity.
-if (!cdp_canViewAs($authUserlevel, (int) $target->userlevel)) {
-    $_SESSION['view_as_error'] = 'You are not allowed to view as that account.';
-    header("Location: index.php");
-    exit;
+$auth = clone $user;
+$auth->uid = $auth->userid = $authUserid;
+$auth->userlevel = $authUserlevel;
+$auth->permissions = []; // reload for the real account
+if (!cdp_canViewAsAccount($auth, $target)) {
+    cdp_viewAsRefuse('You cannot view as that account. It belongs to another branch or has a higher role. Ask an administrator.');
 }
 
 // Stash the real identity once (first entry into impersonation), along with

@@ -5,7 +5,7 @@
  *   ajax/save_profile_document_ajax.php              document_type, document_number; photos document_photo / document_photo_back
  *   ajax/send_profile_phone_otp_ajax.php, ajax/verify_profile_phone_otp_ajax.php   own WhatsApp number with a code
  *   ajax/sl/account_security_ajax.php                revoke_device, revoke_all_devices (own account)
- *   ajax/customers/customers_profile_edit_ajax.php   customer accounts: name, e-mail, gender, notes, addresses, password
+ *   ajax/customers/customers_profile_edit_ajax.php   customer accounts: name, email, gender, notes, addresses, password
  *   ajax/customers/customers_avatar_edit_ajax.php    customer accounts: photo
  * Customers have their own screen (ProfileEdit.customer.php); riders are sent to rider_account.php by the page.
  */
@@ -96,7 +96,7 @@ if ($tabs) $slPhone['scripts'][] = 'dataJs/sl/address_rows.js';
 $names = ['phone' => 'WhatsApp number', 'idno' => 'ID type and number', 'front' => 'front of the ID card', 'back' => 'back of the ID card', 'password' => 'new password'];
 $left = array_map(fn($k) => $names[$k] ?? $k, $todo);
 $rows = $own ? [
-    $editUrl !== '' ? ['icon' => 'edit', 'label' => 'Edit my staff profile', 'sub' => 'Name, e-mail and phone', 'href' => $editUrl] : null,
+    $editUrl !== '' ? ['icon' => 'edit', 'label' => 'Edit my staff profile', 'sub' => 'Name, email and phone', 'href' => $editUrl] : null,
     ['icon' => 'image', 'label' => 'My photo', 'href' => 'my_photo.php'],
     ['icon' => 'shield', 'label' => 'Sign-in protection', 'sub' => '2-step sign-in and this phone', 'href' => sl_route('AccountSecurity')],
     ['icon' => 'phone', 'label' => 'Signed-in devices', 'href' => 'sessions.php'],
@@ -104,7 +104,7 @@ $rows = $own ? [
     ['icon' => 'user', 'label' => 'Open the profile', 'href' => $profile],
     $client && $may ? ['icon' => 'image', 'label' => 'Change the profile photo', 'attrs' => 'data-sheet="pe5-photo"'] : null,
     $client && $user->cdp_hasPermission('edit_client') ? ['icon' => 'edit', 'label' => 'Edit customer', 'sub' => 'Phone, company and status', 'href' => 'customers_edit.php?user=' . $id] : null,
-    $editUrl !== '' ? ['icon' => 'edit', 'label' => $rider ? 'Edit rider' : 'Edit account', 'sub' => 'Name, e-mail, phone and password', 'href' => $editUrl] : null,
+    $editUrl !== '' ? ['icon' => 'edit', 'label' => $rider ? 'Edit rider' : 'Edit account', 'sub' => 'Name, email, phone and password', 'href' => $editUrl] : null,
 ];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-r5-profileedit.css')) ?>">
@@ -186,7 +186,7 @@ if ($d['passkeys'] !== null) {
 <?= sl_gSec('Personal details', 'Blank keeps what is stored') ?>
 <section class="mx-card mx-form">
 <div class="mx-two"><?= r3_in('First name', 'fname', $plain($r->fname)) ?><?= r3_in('Last name', 'lname', $plain($r->lname)) ?></div>
-<?= r3_in('E-mail', 'email', $r->email, 'text', 'inputmode="email" autocapitalize="none" spellcheck="false"') ?>
+<?= r3_in('Email', 'email', $r->email, 'text', 'inputmode="email" autocapitalize="none" spellcheck="false"') ?>
 <?= r3_sel('Gender', 'gender', ['Male' => 'Male', 'Female' => 'Female', 'Other' => 'Other'], $r->gender, 'Not set') ?>
 <label class="mx-f"><small>Notes</small><textarea class="mx-in area" name="notes" rows="3" placeholder="Delivery instructions or anything we should know"><?= h($plain($r->notes)) ?></textarea></label>
 </section>

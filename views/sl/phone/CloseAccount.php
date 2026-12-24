@@ -18,7 +18,7 @@ $canAsk = !empty($d['ready']) && !$open && !$sent;
 <?php if (($d['error'] ?? '') !== ''): ?><div class="mx-ban bad" role="alert"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h($d['error']) ?></span></div><?php endif; ?>
 <section class="b4-card"><div class="b4-two"><span class="mx-li"><i class="ic i-download" aria-hidden="true"></i></span><span class="mx-rm"><b>Download my data</b><small>Parcels, payments and messages as a ZIP</small></span></div>
 <?php if (!empty($d['dataExport'])): ?><button class="mx-btn b4-b sec" type="button"><i class="ic ic-sm i-archive" aria-hidden="true"></i>Prepare my ZIP</button>
-<?php else: ?><p class="mx-note">Not available in the app yet. Ask us and we send your data by e-mail to <?= h($d['email'] ?: 'your address') ?>.</p><a class="mx-btn b4-b sec" href="support.php?view=new"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Ask for my data</a><?php endif; ?>
+<?php else: ?><p class="mx-note">Not available in the app yet. Ask us and we send your data by email to <?= h($d['email'] ?: 'your address') ?>.</p><a class="mx-btn b4-b sec" href="support.php?view=new"><i class="ic ic-sm i-headset" aria-hidden="true"></i>Ask for my data</a><?php endif; ?>
 </section>
 <?php if ($blocking > 0): ?>
 <section class="b4-block"><div class="b4-bh"><i class="ic ic-sm i-alert" aria-hidden="true"></i><b>Finish these first</b><span class="b4-pill bad sm"><?= $blocking ?> open</span></div>
@@ -27,7 +27,7 @@ $canAsk = !empty($d['ready']) && !$open && !$sent;
 </section>
 <?php endif; ?>
 <?php if ($sent): ?>
-<div class="mx-ban ok" role="status"><i class="ic ic-sm i-check" aria-hidden="true"></i><span>Request received · ref <b><?= h($sent['ref']) ?></b>. We close the account once every bill is paid and every parcel is collected, and e-mail you within 3 working days. <a href="<?= h('support.php?t=' . (int) $sent['id']) ?>">Follow it</a>.</span></div>
+<div class="mx-ban ok" role="status"><i class="ic ic-sm i-check" aria-hidden="true"></i><span>Request received · ref <b><?= h($sent['ref']) ?></b>. We close the account once every bill is paid and every parcel is collected, and email you within 3 working days. <a href="<?= h('support.php?t=' . (int) $sent['id']) ?>">Follow it</a>.</span></div>
 <?php elseif ($open): ?>
 <div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>We already have your request <b><?= h($open['ref']) ?></b> from <?= h($open['at']) ?> · <?= h(strtolower($open['status'])) ?>. <a href="<?= h('support.php?t=' . (int) $open['id']) ?>">Open it</a>.</span></div>
 <?php elseif (empty($d['ready'])): ?>
@@ -55,7 +55,11 @@ $canAsk = !empty($d['ready']) && !$open && !$sent;
     var ok = c.value.trim().toUpperCase() === 'CLOSE';
     go.disabled = !ok; m.textContent = ok ? 'Confirmed' : (c.value ? 'Type CLOSE exactly' : 'Type the word in capitals'); m.className = 'mx-vh' + (ok ? ' ok' : (c.value ? ' bad' : ''));
   });
-  document.getElementById('ca-form').addEventListener('submit', function (e) { if (go.disabled || !confirm('Send the request to close your account?')) e.preventDefault(); });
+  document.getElementById('ca-form').addEventListener('submit', function (e) { 
+    if (this.getAttribute('data-sure')) return;
+    e.preventDefault(); if (go.disabled) return;
+    var f = this; SL.ask('Close your account?', 'Send the request', function () { f.setAttribute('data-sure', '1'); f.requestSubmit ? f.requestSubmit() : f.submit(); });
+  });
 })();
 </script>
 <?php endif; ?>

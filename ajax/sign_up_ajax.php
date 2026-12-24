@@ -24,6 +24,14 @@ if (isset($core->reg_allowed) && (string) $core->reg_allowed === '0') {
     exit;
 }
 
+// Every try says which username, e-mail or document is taken, so tries from one address are limited (generous: people
+// on one office or mobile network share an address).
+if (sc_limitReached('signup_ip', sc_limitIp(), 30, 900)) {
+    echo json_encode(['success' => false, 'errors' => 'Too many sign-up tries from this network. Wait 15 minutes, then try again.']);
+    exit;
+}
+sc_limitHit('signup_ip', sc_limitIp());
+
 $error = "";
 
 // Max file size: 5MB (adjust to taste)
@@ -173,7 +181,7 @@ if (empty($error)) {
             echo json_encode(['success' => false, 'errors' => 'Invalid document photo file type.']);
             exit;
         }
-        $finalName = 'docphoto_' . uniqid() . '.' . $ext;
+        $finalName = 'docphoto_' . bin2hex(random_bytes(16)) . '.' . $ext;
         move_uploaded_file($_FILES['document_photo']['tmp_name'], $uploadDir . $finalName);
         $documentPhotoPath = '../assets/uploads/users/' . $finalName;
     }

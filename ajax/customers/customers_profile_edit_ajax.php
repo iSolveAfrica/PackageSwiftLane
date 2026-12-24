@@ -185,6 +185,14 @@ if (!empty($errors)) {
     cdp_profileRespond('error', implode(' ', array_values($errors)), ['errors' => $errors]);
 }
 
+// What decides who can sign in: never through "View as", and on your own account only with the current password.
+if ($pass !== '' || strcasecmp($email, (string) $row->email) !== 0) {
+    us_refuseWhileViewing();
+    if ($targetId === (int) $user->uid) {
+        sc_requirePassword();
+    }
+}
+
 // ── Save ─────────────────────────────────────────────────────────────────────
 $sql = 'UPDATE cdb_users SET fname = :fname, lname = :lname, email = :email, gender = :gender, notes = :notes'
      . ($pass !== '' ? ', password = :password' : '')
@@ -202,6 +210,10 @@ $db->bind(':id', $targetId);
 
 if (!$db->cdp_execute()) {
     cdp_profileRespond('error', $lang['message_ajax_error1'] ?? 'Could not save your profile.');
+}
+
+if ($pass !== '') {
+    sc_credentialsChanged($targetId, $targetId !== (int) $user->uid);
 }
 
 foreach ($addresses as $a) {

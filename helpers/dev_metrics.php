@@ -296,6 +296,11 @@ if (!function_exists('cdp_reqmArm')) {
     function cdp_reqmMaintainLate(): void
     {
         try {
+            // cron/devops_collector.php does this every hour; somebody's page only does it on a host without that cron
+            $last = cdp_reqmQ("SELECT v FROM cdb_dev_state WHERE k = 'metrics_cleaned'");
+            if ($last && time() - (int) json_decode((string) $last[0]['v'], true) < 86400) {
+                return;
+            }
             if (function_exists('fastcgi_finish_request')) {
                 @fastcgi_finish_request();
             }

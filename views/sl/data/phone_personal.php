@@ -28,7 +28,7 @@ function sl_ppMore(string $skip = ''): array
         ['icon' => 'sun', 'label' => 'Appearance', 'href' => 'appearance.php'],
         ['icon' => 'cloud', 'label' => 'Offline and sync', 'href' => 'sync.php'],
         ['icon' => 'phone', 'label' => 'Signed-in devices', 'href' => 'sessions.php'],
-        ['icon' => 'menu', 'label' => 'Everything', 'href' => sl_ppHome()],
+        ['icon' => 'menu', 'label' => 'Menu', 'href' => sl_ppHome()],
     ];
     return array_values(array_filter($rows, fn($r) => $r['href'] !== $skip));
 }

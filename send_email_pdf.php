@@ -33,13 +33,6 @@ require 'helpers/phpmailer/PHPMailer/src/SMTP.php';
 
 
 
-// Habilitar la visualización de errores
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
-
-
-
-session_start();
 // get the HTML
 ob_start();
 if (!isset($_SESSION['userid'])) {
@@ -70,6 +63,8 @@ require_once(__DIR__ . '/helpers/print_access.php');
 cdp_printOwnerOr403('shipment', [$cdp_id]);
 // Sends mail to an address from the request: refuse cross-site requests (CSRF).
 cdp_printRequireAppRequest();
+// Building and sending the PDF is slow: free the session so the person's other tabs do not wait.
+session_write_close();
 
 $core = new Core;
 $db = new Conexion;
@@ -188,7 +183,8 @@ if ($core->mailer == 'PHP') {
 		// send the PDF
 
 	} catch (Throwable $e) {
-		echo $e->getMessage();
+		error_log(basename(__FILE__) . ': ' . $e->getMessage());
+		echo "<div class='alert alert-warning'>" . $lang['message_ajax_error2'] . "</div>";
 		exit;
 	}
 } elseif ($core->mailer == 'SMTP') {
@@ -242,7 +238,8 @@ if ($core->mailer == 'PHP') {
 			echo "<div class='alert alert-warning'>" . $lang['message_ajax_error2'] . "</div>", $mail->ErrorInfo;
 		}
 	} catch (Throwable $e) {
-		echo $e->getMessage();
+		error_log(basename(__FILE__) . ': ' . $e->getMessage());
+		echo "<div class='alert alert-warning'>" . $lang['message_ajax_error2'] . "</div>";
 		exit;
 	}
 }

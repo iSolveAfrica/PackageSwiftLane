@@ -45,18 +45,17 @@ function sl_tabletPager(int $total, int $per, int $page, string $param = 'page')
     return '<div class="tb-pg"><span>' . (($page - 1) * $per + 1) . ' to ' . min($total, $page * $per) . ' of ' . sl_num($total) . '</span>' . $a($page - 1, 'Previous page', 'left') . $a($page + 1, 'Next page', 'right') . '</div>';
 }
 
-/** Small bars from real figures; '' when there is nothing to draw. */
+/** Seven small squares from real figures, today last; '' when there is too little to draw. */
 function sl_tabletSpark(array $values): string
 {
-    $values = array_map('floatval', array_values($values));
-    if (count($values) < 2 || max($values) <= 0) return '';
-    $top = max($values);
-    return '<div class="sk" aria-hidden="true">' . implode('', array_map(fn($v) => '<i style="height:' . max(6, (int) round($v / $top * 100)) . '%"></i>', $values)) . '</div>';
+    $out = '';
+    foreach (sl_sparkCells($values) as [$v, $c]) $out .= '<i' . ($c !== '' ? ' class="' . $c . '"' : '') . ' style="--v:' . $v . '"></i>';
+    return $out !== '' ? '<div class="sk" aria-hidden="true">' . $out . '</div>' : '';
 }
 
 /**
- * Summary tiles in a row: yellow icon, label, figure, note and small bars from real figures.
- * $tiles: [['icon', 'label', 'value', 'note' => '', 'tone' => up|dn|wn, 'spark' => [figures], 'href' => '', 'attrs' => '']]. $slim: without bars, for screens that fill the height.
+ * Summary tiles in a row: yellow icon, label, figure, note and small squares from real figures.
+ * $tiles: [['icon', 'label', 'value', 'note' => '', 'tone' => up|dn|wn, 'spark' => [figures], 'href' => '', 'attrs' => '']]. $slim: without squares, for screens that fill the height.
  */
 function sl_tabletTiles(array $tiles, bool $slim = false): string
 {
@@ -99,6 +98,14 @@ function sl_tabletFilters(array $tiles, string $param, string $now): string
     return $out === '' ? '' : '<section class="fcs" data-tb-part="tiles" aria-label="Choose what the list shows">' . $out . '</section>';
 }
 
+/** Nothing here yet: icon, title and one button when there is something to do. $attrs: trusted attributes; with an $href it is a link. */
+function sl_tabNone(string $icon, string $title, string $label = '', string $href = '', string $attrs = ''): string
+{
+    $a = $attrs !== '' ? ' ' . $attrs : '';
+    $btn = $label === '' ? '' : ($href !== '' ? '<a class="tbtn" href="' . h($href) . '"' . $a . '>' . h($label) . '</a>' : '<button type="button" class="tbtn"' . $a . '>' . h($label) . '</button>');
+    return '<div class="none"><i class="ic i-' . h($icon) . '" aria-hidden="true"></i><b>' . h($title) . '</b>' . $btn . '</div>';
+}
+
 /** Icon and one short line for each section in the Menu panel. */
 function sl_tabletSectionLooks(): array
 {
@@ -129,6 +136,58 @@ function sl_tabletDevPlaces(): array
     return array_values(array_filter($all, fn($t) => sl_phoneMayOpen($t[2])));
 }
 
+/** What waits in the places of the rail, page => [number, some of it late]: the same figures the pages show, kept in the session for a minute. $places as from sl_tabletPlaces(), already checked for this person. */
+function sl_tabletCounts(array $places): array
+{
+    global $user;
+    $uid = (int) ($_SESSION['userid'] ?? 0);
+    $client = sl_userIs('client');
+    $data = CDP_ROOT . '/views/sl/data/';
+    $how = [
+        'approvals.php' => function () use ($user, $data) { require_once $data . 'phone_admin.php'; return [pa_mayApprove($user) ? (int) pa_approvals($user)['n'] : 0, false]; },
+        'my_queue.php' => function () use ($user, $data) {
+            if (sl_userIs('client') || sl_userIs('driver')) return [0, false];
+            require_once $data . 'wh_phone.php';
+            $now = sl_wpQueue($user, $GLOBALS['userData'] ?? null)['now'];
+            return [count($now), in_array('overdue', array_column($now, 'cls'), true)];
+        },
+        'support_inbox.php' => function () use ($user, $uid) {
+            require_once __DIR__ . '/support_king.php';
+            if (!cdp_csIsAgent($user) || !sl_tableExists('cdb_cs_tickets')) return [0, false];
+            $c = cdp_csInboxCounts($uid);
+            return [(int) $c['all'], $c['overdue'] > 0];
+        },
+        'pickup_client.php' => function () use ($data, $client) { if ($client) return [0, false]; require_once $data . 'warehouse.php'; return [(int) sl_hoSearch('')['total'], false]; },
+        'delivery_dispatch.php' => function () use ($user) {
+            require_once __DIR__ . '/delivery_service.php';
+            if (!dl_manager($user) || !sl_tableExists('cdb_delivery_requests')) return [0, false];
+            $a = dl_agency();
+            return [(int) sl_scalar("SELECT COUNT(*) FROM cdb_delivery_requests WHERE state IN ('awaiting_price','pending','assigned','onroute','failed')" . ($a ? ' AND agency_id = ' . $a : '')), false];
+        },
+        'prealert_list.php' => function () use ($data, $client, $uid) {
+            require_once $data . 'wh_phone.php';
+            $r = sl_row('SELECT COUNT(*) AS n, SUM(estimated_date < CURDATE()) AS late FROM cdb_pre_alert WHERE is_package = 0' . ($client ? ' AND customer_id = ' . $uid : sl_wpCustScope('customer_id')));
+            return [(int) ($r->n ?? 0), !$client && (int) ($r->late ?? 0) > 0];
+        },
+        'notifications_list.php' => fn() => [(int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users JOIN cdb_notifications USING (notification_id) WHERE cdb_notifications_users.user_id = :u AND notification_read = 0', [':u' => $uid]), false],
+    ];
+    $here = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+    $kept = $_SESSION['sl_tab_counts'] ?? [];
+    if (($kept['u'] ?? 0) !== $uid) $kept = ['u' => $uid];
+    $out = [];
+    foreach ($places as $p) {
+        $f = basename((string) strtok($p[2], '?#'));
+        if (!isset($how[$f])) continue;
+        if ($f === $here || ($kept[$f][0] ?? 0) < time() - 60) { // on its own page the number is always fresh
+            try { $n = $how[$f](); } catch (Throwable $e) { $n = [0, false]; }
+            $kept[$f] = [time(), $n];
+        }
+        $out[$f] = $kept[$f][1];
+    }
+    if (session_status() === PHP_SESSION_ACTIVE) $_SESSION['sl_tab_counts'] = $kept;
+    return $out;
+}
+
 /** The rail: section, its places, Menu, your profile. $set and $tab as in sl_phoneNav(); $ask adds Mr. GEE for the screen you are on. */
 function sl_tabletRail(string $set, string $tab = '', bool $ask = false): string
 {
@@ -145,7 +204,7 @@ function sl_tabletRail(string $set, string $tab = '', bool $ask = false): string
         $places = [];
         foreach (sl_phoneTabs($set) as $t) if ($t[3] !== 'menu') $places[] = [$t[0], $t[1], $t[2], $t[3] === 'mid'];
         $has = array_map(fn($p) => (string) strtok($p[2], '?#'), $places);
-        $more = $staff ? [['My queue', 'layers', 'my_queue.php'], ['Alerts', 'bell', sl_route('Notifications')]]
+        $more = $staff ? [['My queue', 'layers', 'my_queue.php'], ['Notifications', 'bell', sl_route('Notifications')]]
             : ($set === 'customer' ? array_merge([['Ship', 'plane', 'courier_add_client.php']], in_array('support.php', $has, true) ? [] : [['Help', 'help', 'support.php']])
             : ($set === 'rider' ? [['Wallet', 'dollar', sl_route('RiderWallet')], ['Chat', 'message', sl_route('RiderChat')]] : []));
         foreach ($more as $m) if (!in_array((string) strtok($m[2], '?#'), $has, true) && ($staff || sl_phoneMayOpen($m[2]))) $places[] = [$m[0], $m[1], $m[2], false];
@@ -161,10 +220,12 @@ function sl_tabletRail(string $set, string $tab = '', bool $ask = false): string
     $name = ['dev' => 'Developer', 'ai' => $king, 'delivery' => 'Riders', 'messages' => 'Messages'][$sec] ?? ($sec !== '' ? sl_phoneSections()[$sec]['name'] : ($staff ? (sl_phoneTabSetFor() === 'admin' ? 'Overview' : 'Home') : $site));
     $icon = $sec !== '' ? $looks[$sec][0] : ($staff ? 'home' : ($set === 'rider' ? 'wheel' : 'box'));
     $out = '<nav class="tr" aria-label="' . h($name) . '"><div class="tr-b"><i class="lg"><i class="ic i-' . h($icon) . '" aria-hidden="true"></i></i><div><b>' . h($name) . '</b><small>' . h($staff || $set === 'dev' ? $site : ($set === 'rider' ? 'Rider app' : 'Customer app')) . '</small></div></div>';
+    $waits = sl_tabletCounts($places);
     foreach ($places as $p) {
         $on = $p[2] === $lit;
+        [$n, $late] = $waits[basename((string) strtok($p[2], '?#'))] ?? [0, false];
         $cls = trim((!empty($p[3]) ? 'key ' : '') . ($on ? 'on' : ''));
-        $out .= '<a' . ($cls !== '' ? ' class="' . $cls . '"' : '') . ' href="' . h($p[2]) . '"' . ($on ? ' aria-current="page"' : '') . '><i class="ic i-' . h($p[1]) . '" aria-hidden="true"></i><span>' . h($p[0]) . '</span></a>';
+        $out .= '<a' . ($cls !== '' ? ' class="' . $cls . '"' : '') . ' href="' . h($p[2]) . '"' . ($on ? ' aria-current="page"' : '') . ($n > 0 ? ' aria-label="' . h($p[0] . ', ' . sl_num($n) . ' waiting') . '"' : '') . '><i class="ic i-' . h($p[1]) . '" aria-hidden="true"></i><span>' . h($p[0]) . '</span>' . ($n > 0 ? '<em' . ($late ? ' class="late"' : '') . '>' . ($n > 99 ? '99+' : $n) . '</em>' : '') . '</a>';
     }
     sl_phoneSheet('tmenu', 'Menu', sl_tabletMenu($set, $sec));
     sl_phoneMeButton(); // registers the profile panel; on your own page there is none
@@ -186,7 +247,7 @@ function sl_tabletMenu(string $set, string $sec): string
     if ($set === 'customer' || $set === 'rider') {
         $all = $set === 'customer'
             ? [['Home', 'home', sl_route('Main')], ['Parcels', 'box', sl_route('MyParcels')], ['Track', 'route', sl_route('LiveTracking')], ['Ship a parcel', 'plane', 'courier_add_client.php'], ['Bills', 'receipt', sl_route('MyBills')], ['Pre-alerts', 'inbox', sl_route('PreAlerts')],
-                ['Pickup codes', 'key', sl_route('PickupCodes')], ['Door delivery', 'truck', sl_route('MyDeliveries')], ['Get a quote', 'dollar', sl_route('QuoteCalculator')], ['Recipients', 'pin', sl_route('RecipientsMine')], ['Rewards', 'star', sl_route('MyRewards')], ['Alerts', 'bell', sl_route('MyNotifications')], ['Help', 'help', 'support.php'], ['My account', 'user', sl_route('MyAccount')]]
+                ['Pickup codes', 'key', sl_route('PickupCodes')], ['Door delivery', 'truck', sl_route('MyDeliveries')], ['Get a quote', 'dollar', sl_route('QuoteCalculator')], ['Recipients', 'pin', sl_route('RecipientsMine')], ['Rewards', 'star', sl_route('MyRewards')], ['Notifications', 'bell', sl_route('MyNotifications')], ['Help', 'help', 'support.php'], ['My account', 'user', sl_route('MyAccount')]]
             : [['Today', 'home', sl_route('RiderHome')], ['Jobs', 'box', sl_route('RiderQueue')], ['Route', 'route', sl_route('RiderMap')], ['Proof', 'image', 'rider_proof.php'], ['Scan', 'scan', sl_route('RiderScan')], ['Wallet', 'dollar', sl_route('RiderWallet')], ['Earnings', 'chart', sl_route('RiderEarnings')], ['My vehicle', 'scooter', sl_route('RiderVehicle')], ['Shifts', 'calendar', sl_route('RiderShifts')], ['Chat', 'message', sl_route('RiderChat')],
                 ['Safety', 'shield', sl_route('RiderSafety')], ['Ratings', 'star', sl_route('RiderRatings')], ['Account', 'user', sl_route('RiderAccount')]];
         foreach ($all as [$l, $i, $u]) if ($u !== '#' && sl_phoneMayOpen($u)) $out .= $tile($i, $l, '', $u);

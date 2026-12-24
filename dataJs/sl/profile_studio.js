@@ -13,7 +13,7 @@
         var ok = j.success === true || j.status === 'success';
         SL.toast(j.message || (ok ? 'Photo updated' : 'Could not upload the photo'), !ok);
         if (ok) setTimeout(function () { location.reload(); }, 600);
-      }).catch(function () { SL.toast('Network error', true); });
+      }).catch(function (err) { SL.toast((err && err.message) || SL.netError, true); });
     });
   }
   var use = document.getElementById('st-use');

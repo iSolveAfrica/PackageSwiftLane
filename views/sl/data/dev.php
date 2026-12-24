@@ -152,7 +152,7 @@ function sl_devLogsData($user, $core): array
     $d['tabs'] = array_map(fn($t) => ['label' => $t[1], 'cls' => $tab === $t[0] ? 'on' : '', 'href' => sl_url(['tab' => $t[0]])], [['all', 'All sources'], ['php', 'PHP error log'], ['cron', 'Cron runs'], ['api', 'API requests']]);
     $d['levels'] = array_map(fn($l) => ['label' => $l ?: 'All', 'cls' => $lv === $l ? 'on' : '', 'href' => sl_url(['level' => $l])], ['', 'INFO', 'WARN', 'ERROR']);
     $d['windows'] = [15 => 'Last 15 min', 60 => 'Last hour', 1440 => 'Last 24 h', 10080 => 'Last 7 days'];
-    $d['sources'] = ['' => 'All services', 'activity' => 'Application', 'messages' => 'Messages', 'ai' => 'AI', 'php' => 'PHP errors', 'alerts' => 'Alerts'];
+    $d['sources'] = ['' => 'All services', 'activity' => 'Application', 'messages' => 'Messages', 'ai' => 'Mr. GEE', 'php' => 'PHP errors', 'alerts' => 'Alerts'];
     $rows = [];
     if ($tab === 'all') {
         foreach (cdp_devLogs(['window' => $win, 'limit' => 300, 'source' => $src, 'q' => $q, 'level' => $lv]) as $l) {
@@ -552,7 +552,7 @@ function sl_devIntegrationsData($user, $core): array
     $d['total'] = count($list);
     $d['channels'] = $d['snap']['channels'];
     $d['webhooks'] = sl_tableExists('cdb_package_status_webhooks') ? sl_rows('SELECT id, created_at, LEFT(payload, 160) AS p FROM cdb_package_status_webhooks ORDER BY id DESC LIMIT 5') : [];
-    $d['tokens'] = sl_tableExists('cdb_api_tokens') ? sl_rows("SELECT t.name, t.created_at, t.last_used_at, t.expires_at, CONCAT(u.fname,' ',u.lname) AS who FROM cdb_api_tokens t LEFT JOIN cdb_users u ON u.id = t.user_id WHERE t.revoked_at IS NULL AND t.expires_at > NOW() ORDER BY t.id DESC LIMIT 6") : [];
+    $d['tokens'] = sl_tableExists('cdb_api_tokens') ? sl_rows("SELECT t.name, t.created_at, t.last_used_at, t.expires_at, CONCAT(u.fname,' ',u.lname) AS who FROM cdb_api_tokens t LEFT JOIN cdb_users u ON u.id = t.user_id WHERE t.revoked_at IS NULL AND t.expires_at > " . Conexion::appNow() . " ORDER BY t.id DESC LIMIT 6") : [];
     $d['cors'] = sl_tableExists('cdb_cors_origins') ? sl_rows('SELECT origin, active FROM cdb_cors_origins ORDER BY id LIMIT 10') : [];
     return $d;
 }

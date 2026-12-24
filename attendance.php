@@ -58,6 +58,17 @@ if ($ready && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 att_audit($uid, 'device_saved', 'device', $id, ['name' => $name, 'serial' => $serial]);
                 $_SESSION['att_flash'] = 'Device saved. Point it to this server in ADMS mode; it appears online at its next contact.';
                 break;
+            case 'device_ip':
+                $id = (int) ($_POST['id'] ?? 0);
+                $dev = att_q('SELECT * FROM cdb_att_devices WHERE id=?', [$id])->fetch(PDO::FETCH_ASSOC);
+                if (!$dev) throw new DomainException('Device not found. Refresh the page.');
+                if (!array_key_exists('allowed_ips', $dev)) throw new DomainException('This needs the database update 2026_12_24_attendance_device_ip.');
+                $ips = att_ipListClean((string) ($_POST['allowed_ips'] ?? ''));
+                att_q('UPDATE cdb_att_devices SET allowed_ips=?, refused_ip=NULL, refused_at=NULL, ip_before=NULL, ip_changed_at=NULL WHERE id=?', [$ips !== '' ? $ips : null, $id]);
+                att_audit($uid, 'device_addresses', 'device', $id, ['serial' => $dev['serial'], 'from' => $dev['allowed_ips'], 'to' => $ips]);
+                $_SESSION['att_flash'] = $ips === '' ? 'Saved. ' . $dev['name'] . ' is accepted from any address.'
+                    : 'Saved. ' . $dev['name'] . ' is accepted only from ' . $ips . '.' . ($dev['ip'] && !att_ipAllowed($dev['ip'], $ips) ? ' It last connected from ' . $dev['ip'] . ', which is not in the list: it will be refused until you add that address.' : '');
+                break;
             case 'device_delete':
                 $id = (int) ($_POST['id'] ?? 0);
                 $n = (int) att_val('SELECT COUNT(*) FROM cdb_att_punches WHERE device_id=?', [$id]);

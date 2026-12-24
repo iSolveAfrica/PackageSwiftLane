@@ -18,14 +18,14 @@ $tiles = [
 // Air shows air only, Sea shows sea only: no sea tiles on the Air view and the other way round.
 if (in_array($d['filter'], ['air', 'sea'], true)) $tiles = array_values(array_filter($tiles, fn($x) => $x[4] === $d['filter']));
 $labels = sl_tcFilters();
-if ($client) $labels['all'] = 'Everything moving';
+if ($client) $labels['all'] = 'All moving parcels';
 ?>
 <div class="sl-head"><div><h1 class="sl-title row g8" style="font-size:22px"><i class="ic i-route" aria-hidden="true"></i><?= $client ? 'Track my parcels' : 'Live tracking' ?></h1>
-<p class="sl-lede"><?= $client ? 'Every parcel you ship with us, by air and by sea, and the consolidations they travel in. Pick one to see where it is.' : 'Every air shipment, sea package and consolidation you can see, on one map. Search a tracking number, customer, locker, store tracking, container or a parcel inside a consolidation.' ?></p></div>
+<p class="sl-lede"><?= $client ? 'Your parcels by air and sea' : 'Air, sea and consolidations on one map' ?></p></div>
 </div>
 <form method="get" class="lt-q" role="search" data-lt-form>
   <i class="ic i-search" aria-hidden="true"></i>
-  <input type="search" name="q" data-lt-q autocomplete="off" enterkeyhint="search" aria-label="Search all tracking" placeholder="<?= $client ? 'Type a tracking number or store tracking…' : 'Search everything: tracking number, customer, locker, store tracking, container…' ?>" value="<?= h($d['q']) ?>">
+  <input type="search" name="q" data-lt-q autocomplete="off" enterkeyhint="search" aria-label="Search all tracking" placeholder="<?= $client ? 'Type a tracking number or store tracking…' : 'Tracking number, customer, locker or container' ?>" value="<?= h($d['q']) ?>">
   <?php if ($d['filter'] !== 'all'): ?><input type="hidden" name="f" value="<?= h($d['filter']) ?>"><?php endif; ?>
   <span class="lt-spin" data-lt-spin hidden aria-hidden="true"></span>
   <button type="button" class="lt-x" data-lt-clear<?= $d['q'] === '' ? ' hidden' : '' ?> aria-label="Clear search"><i class="ic ic-sm i-x" aria-hidden="true"></i></button>
@@ -57,6 +57,7 @@ if ($client) $labels['all'] = 'Everything moving';
 <?php if ($tc['shown'] < $tc['total'] && $d['limit'] < 1200): ?><div class="lt-more-row"><a class="sl-btn ghost" data-lt-more href="<?= h(sl_url(['n' => $d['limit'] + 60])) ?>"><i class="ic ic-sm i-down" aria-hidden="true"></i>Load more · <?= sl_num($tc['shown']) ?> of <?= sl_num($tc['total']) ?> shown</a></div><?php endif; ?>
 </div>
 <style>
+[data-lt-region] { display: flex; flex-direction: column; gap: 14px; }
 .lt-q { position: relative; display: flex; align-items: center; gap: 12px; padding: 0 16px 0 20px; min-height: 60px; border-radius: 18px; background: var(--card); border: 2px solid var(--accent, #E08A3C); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent, #E08A3C) 14%, transparent), 0 10px 30px -18px rgba(0,0,0,.35); }
 .lt-q:focus-within { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent, #E08A3C) 22%, transparent), 0 10px 30px -18px rgba(0,0,0,.35); }
 .lt-q > .ic { width: 22px; height: 22px; color: var(--accent, #E08A3C); flex: none; }

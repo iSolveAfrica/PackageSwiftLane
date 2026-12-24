@@ -6,11 +6,12 @@
  */
 if (!isset($d)) { $d = []; }
 $k = $d['kpi'];
+require_once __DIR__ . '/partials/square_bars.php';
 ?>
 <div class="fx-bn" role="note"><i class="ic i-lock" aria-hidden="true"></i><span class="grow"><b class="fw5">Viewing as <?= h($d['roleName']) ?>.</b> This role cannot see financial figures, so amounts are hidden. Counts, names and charts stay readable.</span><a class="sl-btn sm ghost" href="<?= sl_route('StaffPermissions') ?>">Request access</a></div>
         <div class="sl-head">
-          <div><h1 class="sl-title">Financial Overview</h1><p class="sl-lede">Revenue, costs and margin for <?= h($d['hub']) ?> · <?= h($d['rangeLabel']) ?></p></div>
-          <div class="row g8 wrap"><div class="sl-seg boxed"><?php foreach ($d['ranges'] as $r): ?><a class="<?= h($r['cls']) ?>" href="<?= h(sl_url(['range' => $r['f']])) ?>"><?= h($r['label']) ?></a><?php endforeach; ?></div></div>
+          <div><h1 class="sl-title">Financial Overview</h1><p class="sl-lede say"><?= h($d['hub']) ?> · <?= h($d['rangeLabel']) ?></p></div>
+          <div class="row g8 wrap"><div class="sl-seg boxed"><?php foreach ($d['ranges'] as $r): ?><a class="<?= h($r['cls']) ?>" href="<?= h(sl_url(['range' => $r['f']])) ?>"><?= h(sl_rangeWord((string) $r['label'])) ?></a><?php endforeach; ?></div></div>
         </div>
         <div class="grid cols3">
           <div class="sl-card sl-metric"><div class="sl-ml"><span><i class="ic ic-sm i-dollar" aria-hidden="true"></i>Revenue</span></div><div class="sl-mv"><span class="fr-hid" title="Hidden for your role"><?= h($k['revenue']['v']) ?></span></div><div class="sl-ticks"><i style="width: <?= (int) $k['revenue']['pct'] ?>%"></i></div><div class="sl-mf"><?= h($k['revenue']['foot']) ?></div></div>
@@ -27,7 +28,7 @@ $k = $d['kpi'];
             <?php if (!$d['gw']): ?><div class="sl-empty">No payments in this period.</div><?php endif; ?>
           </aside>
         </div>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px"><?php foreach ($d['counts'] as $c): ?><div class="fr-k"><small><?= h($c['l']) ?></small><b><?= h($c['v']) ?></b><small><?= h($c['s']) ?></small></div><?php endforeach; ?></div>
+      <div class="sl-stats"><?php foreach ($d['counts'] as $c): ?><div class="fr-k"><small><?= h($c['l']) ?></small><b><?= h($c['v']) ?></b><small><?= h($c['s']) ?></small></div><?php endforeach; ?></div>
 <div class="split"><section class="a sl-card flush"><div class="row between wrap g8" style="padding:16px 18px"><div><h2 class="sl-ct">Invoices to follow up</h2><span class="mut sm">You can see who owes and how long, and send reminders. Amounts stay hidden.</span></div><div class="sl-seg boxed"><?php foreach ($d['invF'] as $x): ?><a class="<?= h($x['cls']) ?>" href="<?= h(sl_url(['inv' => $x['f']])) ?>"><?= h($x['label']) ?></a><?php endforeach; ?></div></div>
 <div class="sl-tw"><table class="sl-table"><thead><tr><th>Customer</th><th>Invoice</th><th>Parcels</th><th>Status</th><th>Days open</th><th>Amount</th><th></th></tr></thead><tbody><?php foreach ($d['invs'] as $r): ?><tr><td><div class="sl-cell"><span class="sl-av sm"><?= h($r['ini']) ?></span><span class="col"><span class="fw5"><?= h($r['name']) ?></span><span class="mut" style="font-size:14px"><?= h($r['lock']) ?></span></span></div></td><td class="mono sm"><?= h($r['inv']) ?></td><td class="sm"><?= h($r['p']) ?></td><td><span class="sl-pill <?= h($r['pc']) ?>"><?= h($r['st']) ?></span></td><td class="mono sm"><?= h($r['days']) ?></td><td><span class="fr-hid" title="Hidden for your role">₵ ••••</span></td><td><?php if ($user->cdp_hasPermission('view_receivable_accounts')): ?><button class="sl-btn ghost sm" data-sl-action="ajax/sl/ar_remind_ajax.php" data-p-op="one" data-p-kind="shipment" data-p-id="<?= (int) $r['id'] ?>"><?= h($r['rl']) ?></button><?php endif; ?></td></tr><?php endforeach; ?><?php if (!$d['invs']): ?><tr><td colspan="7"><div class="sl-empty">No invoices to follow up.</div></td></tr><?php endif; ?></tbody></table></div></section>
 <aside class="b col g16"><section class="sl-card col g10"><h2 class="sl-ct">What this role can see</h2><?php foreach ($d['perm'] as $p): ?><div class="row g10 sm"><span class="fr-ok <?= h($p['c']) ?>"><i class="ic ic-sm <?= h($p['i']) ?>" aria-hidden="true"></i></span><span class="grow"><?= h($p['t']) ?></span></div><?php endforeach; ?>

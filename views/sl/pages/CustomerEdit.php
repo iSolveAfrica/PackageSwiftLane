@@ -15,10 +15,10 @@ $doc = $d['doc'];
 ?>
 <div class="row g8 mut sm"><a href="<?= sl_route('Customers') ?>">Customers</a><i class="ic ic-sm i-right" aria-hidden="true"></i><a href="<?= h(sl_route('CustomerProfile', ['id' => $id])) ?>"><?= h($d['name']) ?></a><i class="ic ic-sm i-right" aria-hidden="true"></i><span style="color:var(--ink)">Edit</span></div>
 <div class="sl-head">
-  <div><h1 class="sl-title">Edit <?= h($d['name']) ?></h1><p class="sl-lede">Locker <span class="mono"><?= h($r->locker) ?></span> · username <?= h($r->username) ?> · a blank field keeps what is stored</p></div>
+  <div><h1 class="sl-title">Edit <?= h($d['name']) ?></h1><p class="sl-lede say">Locker <span class="mono"><?= h($r->locker) ?></span> · username <?= h($r->username) ?></p></div>
   <div class="row g8 wrap">
     <?php if ($d['canApprove']): ?>
-      <?php if (!(int) $r->approve): ?><button class="sl-btn ghost" type="button" data-sl-action="ajax/customers/customers_status_ajax.php" data-p-id="<?= $id ?>" data-p-approve="1" data-sl-confirm="Approve and activate this customer? They get the activation e-mail." data-sl-reload><i class="ic ic-sm i-check" aria-hidden="true"></i>Approve</button>
+      <?php if (!(int) $r->approve): ?><button class="sl-btn ghost" type="button" data-sl-action="ajax/customers/customers_status_ajax.php" data-p-id="<?= $id ?>" data-p-approve="1" data-sl-confirm="Approve and activate this customer? They get the activation email." data-sl-reload><i class="ic ic-sm i-check" aria-hidden="true"></i>Approve</button>
       <?php elseif ((int) $r->active): ?><button class="sl-btn ghost" type="button" data-sl-action="ajax/customers/customers_status_ajax.php" data-p-id="<?= $id ?>" data-p-stat="0" data-sl-confirm="Deactivate this account? The customer can no longer sign in." data-sl-reload style="color:var(--red-ink)"><i class="ic ic-sm i-ban" aria-hidden="true"></i>Deactivate</button>
       <?php else: ?><button class="sl-btn ghost" type="button" data-sl-action="ajax/customers/customers_status_ajax.php" data-p-id="<?= $id ?>" data-p-stat="1" data-sl-reload><i class="ic ic-sm i-check" aria-hidden="true"></i>Activate</button><?php endif; ?>
     <?php endif; ?>
@@ -35,11 +35,11 @@ $doc = $d['doc'];
         <div class="grid cols2" style="gap:12px">
           <?= sl_fInput('First name', 'fname', $r->fname) ?>
           <?= sl_fInput('Last name', 'lname', $r->lname) ?>
-          <?= sl_fInput('E-mail', 'email', $r->email, 'email') ?>
+          <?= sl_fInput('Email', 'email', $r->email, 'email') ?>
           <?= sl_fInput('WhatsApp phone', 'phone', $r->phone, 'tel', 'placeholder="+233 20 000 0000"') ?>
           <?= sl_fInput('Company (optional)', 'company', $r->company ?? '') ?>
           <?= sl_fSelect('Gender', 'gender', ['Male' => 'Male', 'Female' => 'Female', 'Other' => 'Other'], $r->gender, '—') ?>
-          <?= sl_fInput('New password', 'password', '', 'text', 'autocomplete="new-password" minlength="6"', 'Leave blank to keep the current password') ?>
+          <?= sl_fInput('New password', 'password', '', 'text', 'autocomplete="new-password" minlength="6"', 'Leave blank to keep the current password. A new one also ends their connected apps and fingerprint sign-in, which they then set up again.') ?>
         </div>
         <div class="grid cols2" style="gap:12px">
           <?= sl_fRadios('Account', 'active', ['1' => 'Active', '0' => 'Inactive'], (string) (int) $r->active) ?>

@@ -273,6 +273,9 @@ $cdpPickupGate = cdp_pickupCodeGate('air', [intval($_POST['order_id'] ?? 0)], in
 if (!$cdpPickupGate['ok']) {
     $errors['pickup_code'] = $cdpPickupGate['message'];
 }
+if ($cdpHeld = cdp_handoverClearance('air', [intval($_POST['order_id'] ?? 0)], intval($_POST['status_courier'] ?? 0))) {
+    $errors['clearance'] = $cdpHeld;
+}
 
 // Attachments are stored in order_files/, which the web server serves. The stored
 // name kept the client's file name and extension, so a .php or .html file could be

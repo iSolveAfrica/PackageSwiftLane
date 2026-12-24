@@ -13,7 +13,7 @@ $slPhone['scripts'][] = 'dataJs/sl/phone/charts.js';
 echo sl_ftCss() . sl_phoneChartCss();
 if (!$d['ready']): ?>
 <?= sl_tabletTop('Rewards and offers') ?>
-<main class="tc"><section class="pn"><div class="none"><i class="ic i-star" aria-hidden="true"></i><b>Rewards are not set up</b><span>Ask an administrator to run the loyalty migration.</span></div></section></main>
+<main class="tc"><section class="pn"><div class="none"><i class="ic i-star" aria-hidden="true"></i><b>Rewards</b><span><?= h(sl_notSetUp()) ?></span></div></section></main>
 <?php return; endif;
 $EP = 'ajax/sl/loyalty_ajax.php';
 $s = $d['settings'];
@@ -50,7 +50,7 @@ foreach ($by as $name => $x) {
     if (array_sum($v) > 0) $series[] = [$name, $name === 'Given' ? 1 : 2, $v];
 }
 $grid = ['icon' => 'star', 'title' => 'Points day by day', 'type' => 'grid', 'series' => $series, 'all' => false];
-$form = fn(string $op, string $in, string $go) => '<form class="ft-form ft-pad" data-sl-form data-sl-reload action="' . $EP . '" method="post" autocomplete="off"><input type="hidden" name="op" value="' . $op . '">' . $in . '<button type="submit" class="tbtn red wide">' . $go . '</button></form>';
+$form = fn(string $op, string $in, string $go) => '<form class="ft-form ft-pad" data-sl-form data-sl-reload action="' . $EP . '" method="post" autocomplete="off"><input type="hidden" name="op" value="' . $op . '">' . $in . '<button type="submit" class="tbtn pri wide">' . $go . '</button></form>';
 $num = 'min="0" step="any" required inputmode="decimal"';
 sl_phoneSheet('rules', 'Points and levels', $form('settings', '<div class="ft-two">'
     . sl_ftField('Points by air, for each ' . sl_money(1), 'loyalty_points_air', (string) $s['loyalty_points_air'], $num, 'number') . sl_ftField('Points by sea, for each ' . sl_money(1), 'loyalty_points_sea', (string) $s['loyalty_points_sea'], $num, 'number')
@@ -58,7 +58,7 @@ sl_phoneSheet('rules', 'Points and levels', $form('settings', '<div class="ft-tw
     . sl_ftField('Silver from', 'loyalty_tier_silver', (string) $s['loyalty_tier_silver'], $num, 'number') . sl_ftField('Gold from', 'loyalty_tier_gold', (string) $s['loyalty_tier_gold'], $num, 'number') . '</div>', 'Save'));
 sl_phoneSheet('friend', 'Bring a friend', $form('settings', sl_ftField('The friend gets', 'referral_friend_reward', (string) $s['referral_friend_reward'], 'maxlength="190"') . sl_ftField('Points for the customer', 'referral_referrer_points', (string) $s['referral_referrer_points'], $num, 'number'), 'Save'));
 foreach ($off ? [] : $rows as $r) { $n = trim($r->fname . ' ' . $r->lname);
-    sl_phoneSheet('give' . (int) $r->id, 'Points for ' . $n, $form('award', '<input type="hidden" name="user_id" value="' . (int) $r->id . '"><span class="ft-mu">Has ' . sl_num($r->points_balance ?? 0) . ' points</span>' . sl_ftField('Points, minus takes away', 'points', '', 'required min="-100000" max="100000" step="1"', 'number') . sl_ftField('Why', 'note', '', 'required maxlength="190"'), 'Save points')); }
+    sl_phoneSheet('give' . (int) $r->id, 'Points for ' . $n, $form('award', '<input type="hidden" name="once" value="' . h(cdp_onceToken()) . '"><input type="hidden" name="user_id" value="' . (int) $r->id . '"><span class="ft-mu">Has ' . sl_num($r->points_balance ?? 0) . ' points</span>' . sl_ftField('Points, minus takes away', 'points', '', 'required min="-100000" max="100000" step="1"', 'number') . sl_ftField('Why', 'note', '', 'required maxlength="190"'), 'Save points')); }
 sl_phoneSheet('offer', 'New offer', $form('reward_save', '<div class="ft-two">' . sl_ftField('Code', 'code', '', 'required maxlength="40" autocapitalize="characters"') . sl_ftPick('Kind', 'kind', ['coupon' => 'Coupon', 'voucher' => 'Gift voucher', 'birthday' => 'Birthday']) . '</div>' . sl_ftField('Title', 'title', '', 'required maxlength="160"')
     . '<div class="ft-two">' . sl_ftField('Value', 'value_amount', '', 'required min="0" step="0.01" inputmode="decimal"', 'number') . sl_ftPick('Type', 'value_type', ['amount' => 'Amount', 'percent' => 'Percent']) . sl_ftField('Cost in points', 'points_cost', '0', 'min="0" step="1"', 'number') . sl_ftField('Most uses, 0 for no limit', 'max_uses', '0', 'min="0" step="1"', 'number') . sl_ftField('Ends', 'ends_at', '', '', 'date') . '</div>', 'Create offer'));
 if ($off) $d['rewards'] = sl_rows('SELECT * FROM cdb_rewards ORDER BY active DESC, id DESC LIMIT 100');

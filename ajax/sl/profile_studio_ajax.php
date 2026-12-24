@@ -46,6 +46,7 @@ switch ($op) {
         if ($errors) {
             sl_json(['success' => false, 'message' => 'Please check the highlighted fields', 'errors' => $errors], 422);
         }
+        if ($phone !== null) sc_guardPhoneChange($row->phone, $phone, true);
         $db->cdp_query('UPDATE cdb_users SET fname = :f, lname = :l' . ($phone !== null ? ', phone = :p' : '') . ' WHERE id = :id');
         $db->bind(':f', $fname);
         $db->bind(':l', $lname);

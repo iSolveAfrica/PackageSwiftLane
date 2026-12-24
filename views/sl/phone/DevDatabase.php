@@ -49,7 +49,7 @@ $tiles = [
 <?php endif; ?>
 <?= sl_mxSec('Run pending migrations') ?>
 <section class="mx-card nd-pad nd-col">
-<form method="post" style="display:contents" onsubmit="return confirm('Run <?= (int) $pending ?> pending migration(s) on <?= h($d['db']) ?>?')"><?= $csrf ?><input type="hidden" name="op" value="run_all">
+<form method="post" style="display:contents" data-sl-confirm="Run <?= (int) $pending ?> pending migration(s) on <?= h($d['db']) ?>?" data-sl-yes="Run"><?= $csrf ?><input type="hidden" name="op" value="run_all">
 <label class="nd-chk<?= $d['privateOk'] ? '' : ' off' ?>"><input type="checkbox" name="backup" value="1" checked<?= $d['privateOk'] ? '' : ' disabled' ?>><span>Back up the database first<?php if (!$d['privateOk']): ?><small>Needs the private folder</small><?php endif; ?></span></label>
 <?php if (!$unlocked): ?><label class="mx-f"><small>Your password</small><input class="mx-in" type="password" name="password" required placeholder="••••••••" autocomplete="current-password"></label><?php else: ?><p class="mx-note">Unlocked until <?= h(date('H:i', $unlocked)) ?>. No password needed.</p><?php endif; ?>
 <button class="mx-btn<?= $pending && $canRun ? '' : ' sec' ?>" type="submit" style="width:100%;cursor:pointer;font-family:inherit"<?= $pending && $canRun ? '' : ' disabled aria-disabled="true"' ?>><i class="ic ic-sm i-rocket" aria-hidden="true"></i>Run <?= (int) $pending ?> pending</button>
@@ -69,7 +69,7 @@ $tiles = [
 <summary><div class="nd-mig"><span class="mx-rm"><b class="mono"><?= h($f['name']) ?></b><small><?= h(trim($sub, ' ·')) ?></small><?php if (!empty($rec['error']) && $f['status'] === 'failed'): ?><small style="color:var(--red-ink)"><?= h(mb_strimwidth($rec['error'], 0, 160, '…')) ?></small><?php endif; ?><?php if (($rec['status'] ?? '') === 'marked'): ?><small>marked: <?= h($rec['note'] ?? '') ?></small><?php endif; ?></span><span class="nd-cr"><span class="sl-pill <?= $sc ?>"><?= h($sl) ?></span><span class="nd-sb<?= in_array($f['status'], ['pending', 'failed'], true) ? ' pri' : '' ?>"><?= $f['status'] === 'looks_applied' ? 'Mark applied' : $verb ?></span></span></div></summary>
 <div class="nd-pop">
 <?php if ($f['status'] !== 'looks_applied'): ?>
-<form method="post" style="display:contents" onsubmit="return confirm('Run <?= h($f['name']) ?> on <?= h($d['db']) ?>?')"><?= $csrf ?><input type="hidden" name="op" value="run"><input type="hidden" name="name" value="<?= h($f['name']) ?>">
+<form method="post" style="display:contents" data-sl-confirm="Run <?= h($f['name']) ?> on <?= h($d['db']) ?>?" data-sl-yes="Run"><?= $csrf ?><input type="hidden" name="op" value="run"><input type="hidden" name="name" value="<?= h($f['name']) ?>">
 <label class="nd-chk<?= $d['privateOk'] ? '' : ' off' ?>"><input type="checkbox" name="backup" value="1" checked<?= $d['privateOk'] ? '' : ' disabled' ?>><span>Back up first</span></label>
 <?php if (!$unlocked): ?><input class="mx-in" type="password" name="password" required placeholder="Your password" autocomplete="current-password" aria-label="Your password"><?php endif; ?>
 <button class="mx-btn" type="submit" style="width:100%;border:0;cursor:pointer;font-family:inherit"<?= $canRun ? '' : ' disabled' ?>><?= h($verb) ?> now</button></form>
@@ -80,12 +80,12 @@ $tiles = [
 <button class="mx-btn sec" type="submit" style="width:100%;cursor:pointer;font-family:inherit">Record as applied</button></form>
 <?php endif; ?>
 <?php if ($f['status'] === 'looks_applied'): ?>
-<form method="post" style="display:contents" onsubmit="return confirm('Run <?= h($f['name']) ?> on <?= h($d['db']) ?>?')"><?= $csrf ?><input type="hidden" name="op" value="run"><input type="hidden" name="name" value="<?= h($f['name']) ?>">
+<form method="post" style="display:contents" data-sl-confirm="Run <?= h($f['name']) ?> on <?= h($d['db']) ?>?" data-sl-yes="Run"><?= $csrf ?><input type="hidden" name="op" value="run"><input type="hidden" name="name" value="<?= h($f['name']) ?>">
 <?php if (!$unlocked): ?><input class="mx-in" type="password" name="password" required placeholder="Your password to run it instead" autocomplete="current-password" aria-label="Your password"><?php endif; ?>
 <button class="mx-btn sec" type="submit" style="width:100%;cursor:pointer;font-family:inherit"<?= $canRun ? '' : ' disabled' ?>>Run it anyway</button></form>
 <?php endif; ?>
 <?php if ($f['source'] === 'upload' && !in_array($f['status'], ['applied', 'changed'], true)): ?>
-<form method="post" style="display:contents" onsubmit="return confirm('Delete this uploaded migration?')"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="name" value="<?= h($f['name']) ?>"><button class="mx-btn bad" type="submit" style="width:100%;cursor:pointer;font-family:inherit">Delete upload</button></form>
+<form method="post" style="display:contents" data-sl-confirm="Delete this uploaded migration?" data-sl-yes="Delete"><?= $csrf ?><input type="hidden" name="op" value="delete"><input type="hidden" name="name" value="<?= h($f['name']) ?>"><button class="mx-btn bad" type="submit" style="width:100%;cursor:pointer;font-family:inherit">Delete upload</button></form>
 <?php endif; ?>
 <a class="mx-btn sec" href="<?= h(sl_url(['show' => $f['name']])) ?>#preview">View SQL</a>
 </div>

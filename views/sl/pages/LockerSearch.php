@@ -6,7 +6,7 @@
  */
 if (!isset($d)) { $d = []; }
 $c = $d['cust'];
-$kindL = ['tracking' => 'Looks like a tracking number', 'phone' => 'Looks like a phone number', 'email' => 'Looks like an e-mail address', 'locker' => 'Looks like a locker number', 'text' => ''][$d['kind']] ?? '';
+$kindL = ['tracking' => 'Looks like a tracking number', 'phone' => 'Looks like a phone number', 'email' => 'Looks like an email address', 'locker' => 'Looks like a locker number', 'text' => ''][$d['kind']] ?? '';
 ?>
 <div class="ss-hero">
   <h1 class="sl-title row g8"><i class="ic i-search" aria-hidden="true"></i>Smart Search</h1>
@@ -19,9 +19,9 @@ $kindL = ['tracking' => 'Looks like a tracking number', 'phone' => 'Looks like a
   </form>
   <?php if ($d['q'] !== ''): ?>
   <div class="ss-scope">
-    <a class="<?= $d['in'] === 'all' ? 'on' : '' ?>" href="<?= h(sl_url(['in' => null, 'cust' => null])) ?>">Everything <b><?= sl_num(array_sum(array_column($d['counts'] ?? [], 'n'))) ?></b></a>
+    <a class="<?= $d['in'] === 'all' ? 'on' : '' ?>" href="<?= h(sl_url(['in' => null, 'cust' => null])) ?>">All <b><?= sl_num(array_sum(array_column($d['counts'] ?? [], 'n'))) ?></b></a>
     <?php foreach ($d['counts'] ?? [] as $g): ?><a class="<?= $d['in'] === $g['key'] ? 'on' : '' ?>" href="<?= h(sl_url(['in' => $g['key'], 'cust' => null])) ?>"><?= h($g['label']) ?> <b><?= sl_num($g['n']) ?></b></a><?php endforeach; ?>
-    <?php if ($kindL): ?><span class="ss-kind"><i class="ic ic-sm i-spark" aria-hidden="true"></i><?= h($kindL) ?></span><?php endif; ?>
+    <?php if ($kindL): ?><span class="ss-kind"><i class="ic ic-sm i-search" aria-hidden="true"></i><?= h($kindL) ?></span><?php endif; ?>
   </div>
   <?php endif; ?>
 </div>
@@ -74,7 +74,7 @@ $kindL = ['tracking' => 'Looks like a tracking number', 'phone' => 'Looks like a
   </section>
 <?php endforeach; ?>
 </div>
-<?php if (!$d['groups']): ?><div class="sl-card"><div class="sl-empty"><span class="sl-tile"><i class="ic i-search" aria-hidden="true"></i></span>Nothing found for “<?= h($d['q']) ?>”. Check the spelling, try part of the number, or ask the AI assistant.</div></div><?php endif; ?>
+<?php if (!$d['groups']): ?><div class="sl-card"><div class="sl-empty"><span class="sl-tile"><i class="ic i-search" aria-hidden="true"></i></span>Nothing found for “<?= h($d['q']) ?>”. Check the spelling, try part of the number, or ask Mr. GEE.</div></div><?php endif; ?>
 <?php if ($d['canAi']): ?><a class="ss-ai" href="<?= sl_route('StaffAI', ['q' => $d['q']]) ?>"><span class="ss-ai-ic"><i class="ic i-ai" aria-hidden="true"></i></span><span class="col"><b>Ask <?= h(cdp_kingName()) ?> about “<?= h($d['q']) ?>”</b><span class="mut sm"><?= h(cdp_kingName()) ?> reads shipments, payments, riders and messages, and answers in plain words with links.</span></span><i class="ic ic-sm i-right" aria-hidden="true"></i></a><?php endif; ?>
 <?php endif; ?>
 <style>

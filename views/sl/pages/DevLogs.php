@@ -12,7 +12,7 @@ include CDP_ROOT . '/views/sl/pages/partials/dev_subnav.php';
 ?>
 <div class="dvx-page" data-dvx-page="logs" data-dvx-ajax="<?= h($d['ajax']) ?>">
 <header class="dvx-head">
-  <div class="col g4"><h1 class="dvx-title">Logs explorer</h1><p class="dvx-lede">PHP errors, application activity, messages, cron runs, requests, AI and alerts in one stream</p></div>
+  <div class="col g4"><h1 class="dvx-title">Logs explorer</h1><p class="dvx-lede">PHP errors, application activity, messages, cron runs, requests, Mr. GEE and alerts in one stream</p></div>
   <div class="row g8 wrap"><span class="dvx-live off" data-dvx-live><i class="dvx-pulse" aria-hidden="true"></i><span data-dvx-live-t>Live tail off</span></span><button class="dvx-btn" type="button" data-dvx-tailbtn aria-pressed="false"><i class="ic ic-sm i-play" aria-hidden="true"></i><span>Start live tail</span></button></div>
 </header>
 

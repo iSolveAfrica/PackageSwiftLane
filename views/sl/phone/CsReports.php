@@ -14,7 +14,7 @@ $k = $d['kpi'] ?? [];
 <main class="mx-body">
 <nav class="mx-seg" aria-label="Period"><?php foreach ([7 => 'Week', 30 => 'Month', 90 => 'Quarter'] as $n => $l): ?><a class="<?= $d['days'] === $n ? 'on' : '' ?>" href="<?= h(sl_url(['days' => $n])) ?>"<?= $d['days'] === $n ? ' aria-current="page"' : '' ?>><?= h($l) ?></a><?php endforeach; ?></nav>
 <?php if (!$r): ?>
-<?= sl_mxEmpty('chart', 'No reports yet', 'The helpdesk tables are missing; ask an administrator to run the support migration.') ?>
+<?= sl_mxEmpty('chart', 'No reports yet', sl_notSetUp()) ?>
 <?php else: ?>
 <?php
 $fr = na_daily('cdb_cs_tickets', "SELECT DATE(created_at) d, AVG(TIMESTAMPDIFF(MINUTE, created_at, human_first_response_at)) n FROM cdb_cs_tickets WHERE human_first_response_at IS NOT NULL AND created_at >= :f GROUP BY DATE(created_at)");
@@ -32,9 +32,9 @@ $all = (int) $r['tickets'];
 <?php $bars = sl_pdTicketsPerDay(7); $max = max(1, max(array_column($bars, 'n'))); ?>
 <section class="mx-card mx-bars"><div class="mx-bh"><b>Tickets per day</b><small>Last 7 days</small></div><?= sl_phoneSquareRow('Tickets per day', array_column($bars, 'n'), array_column($bars, 'l'), ['last' => false, 'note' => 'In 7 days']) ?></section>
 <?= sl_mxSec('Top reasons') ?>
-<?php $tot = max(1, array_sum(array_column($d['topics'], 'n'))); ?>
+<?php $tot = max(1, array_sum(array_column($d['topics'], 'n'))); $cat = array_flip(cdp_csCategories()); ?>
 <?php if ($d['topics']): ?>
-<section class="mx-card mx-mts"><?php foreach (array_slice($d['topics'], 0, 5) as $tp): $p = (int) round($tp['n'] / $tot * 100); ?><div class="mx-mt"><div><span><?= h($tp['label']) ?></span><b><?= $p ?>%</b></div><span class="mx-trk"><i class="<?= stripos($tp['label'], 'claim') !== false || stripos($tp['label'], 'complaint') !== false ? 'warn' : '' ?>" style="width:<?= $p ?>%"></i></span></div><?php endforeach; ?></section>
+<section class="mx-card mx-sqc"><?= sl_phoneSquareRows(array_map(fn($tp) => [$tp['label'], $tp['n'], sl_route('CsInbox', array_filter(['view' => 'all', 'category' => $cat[$tp['label']] ?? '', 'q' => isset($cat[$tp['label']]) ? '' : $tp['label'], 'from' => substr((string) $d['from'], 0, 10)])), 1, round($tp['n'] / $tot * 100) . '%'], array_slice($d['topics'], 0, 5))) ?></section>
 <?php else: ?>
 <?= sl_mxEmpty('chart', 'No tickets in this period', 'Pick a longer period above.') ?>
 <?php endif; ?>

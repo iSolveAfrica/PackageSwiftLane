@@ -24,6 +24,7 @@ require_once __DIR__ . '/../../helpers/live_mirror.php';
 require_login();
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') sl_json(['success' => false, 'message' => 'POST required'], 405);
 require_permission('view_developer');
+require_protected('developer');
 if (!sl_ghCan($user, 'deployments') || !sl_ghCan($user, 'database')) sl_json(['success' => false, 'message' => 'You do not have access to the database tools'], 403);
 if (CDP_APP_MODE_DEMO === true) sl_json(['success' => false, 'message' => 'Demo mode: database tools are disabled'], 403);
 @set_time_limit(300);

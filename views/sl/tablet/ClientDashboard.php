@@ -17,7 +17,7 @@ if (!empty($d['canBills'])) { // the same bills as the Bills screen: shipped-tog
     $d['dueN'] = count($owe);
     $usd = array_sum(array_map(fn($b) => $b['ghs'] ? 0 : $b['balance'], $owe));
     $ghs = array_sum(array_map(fn($b) => $b['ghs'] ? $b['balance'] : 0, $owe));
-    $d['dueMoney'] = $usd > 0 || !$ghs ? sl_money($usd) : 'GH₵' . number_format($ghs, 2);
+    $d['dueMoney'] = $usd > 0 || !$ghs ? sl_moneyDue($usd) : 'GH₵' . number_format($ghs, 2);
     $also = $usd > 0 && $ghs > 0 ? 'and GH₵' . number_format($ghs, 2) : '';
 }
 $due = !empty($d['canBills']) && (int) $d['dueN'] > 0;
@@ -71,7 +71,7 @@ $find = '<form method="get" action="' . h(sl_route('LiveTracking')) . '" role="s
 <?php endif; ?>
 </div>
 <?php if ($due || $promo): ?><div class="s4"><div class="g" style="height:100%;grid-auto-rows:<?= $due && $promo ? '1fr auto' : '1fr' ?>">
-<?php if ($due): ?><article class="pn pad cu-pay<?= $promo ? ' p6' : '' ?>"><div class="rowx"><span class="gi"><i class="ic i-receipt" aria-hidden="true"></i></span><span class="tx"><b><?= sl_num($d['dueN']) ?> bill<?= (int) $d['dueN'] === 1 ? '' : 's' ?> to pay</b></span><?php if (($d['dueDate'] ?? '') !== ''): ?><span class="sl-pill pending">Due <?= h($d['dueDate']) ?></span><?php endif; ?></div><b class="cu-big"><?= h($d['dueMoney']) ?><?php if ($also !== ''): ?><small><?= h($also) ?></small><?php endif; ?></b><a class="tbtn red wide" href="<?= h(sl_route('MyBills')) ?>">See what to pay</a></article><?php endif; ?>
+<?php if ($due): ?><article class="pn pad cu-pay<?= $promo ? ' p6' : '' ?>"><div class="rowx"><span class="gi"><i class="ic i-receipt" aria-hidden="true"></i></span><span class="tx"><b><?= sl_num($d['dueN']) ?> bill<?= (int) $d['dueN'] === 1 ? '' : 's' ?> to pay</b></span><?php if (($d['dueDate'] ?? '') !== ''): ?><span class="sl-pill pending">Due <?= h($d['dueDate']) ?></span><?php endif; ?></div><b class="cu-big"><?= h($d['dueMoney']) ?><?php if ($also !== ''): ?><small><?= h($also) ?></small><?php endif; ?></b><a class="tbtn gold wide" href="<?= h(sl_route('MyBills')) ?>">See what to pay</a></article><?php endif; ?>
 <?php if ($promo): ?><a class="cu-offer<?= $due ? ' p6' : '' ?>" href="<?= h(sl_route('QuoteCalculator')) ?>"><i class="o"><i class="ic i-tag" aria-hidden="true"></i></i><span style="flex:1;min-width:0"><b><?= h($promo['offer']) ?></b><small><?= h($promo['headline']) ?></small><small>Until <?= h(date('j F', (int) ($promo['endsTs'] / 1000))) ?><?= $promo['code'] !== '' ? ' · code ' . h($promo['code']) : '' ?></small></span><i class="ic ic-sm i-right" aria-hidden="true"></i></a><?php endif; ?>
 </div></div><?php endif; ?>
 </section>

@@ -1,6 +1,7 @@
 <?php
 // Isolated rendering of the WhatsApp screen template (views/sl/pages/WhatsAppWeb.php)
 // for scripts/check_whatsapp_web.cjs; no loader, database or provider calls.
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 error_reporting(E_ALL);
 set_error_handler(function ($severity, $message, $file, $line) { throw new ErrorException($message, 0, $severity, $file, $line); });
 define('CDP_ROOT', dirname(__DIR__, 2));

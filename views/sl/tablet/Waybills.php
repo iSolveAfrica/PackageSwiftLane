@@ -11,7 +11,7 @@ if (empty($d['ready'])): ?>
 <main class="tc"><section class="pn"><div class="none"><i class="ic i-file" aria-hidden="true"></i><b>Waybills are not set up</b><span>Ask an administrator to switch them on.</span></div></section></main>
 <?php return; endif;
 $can = !empty($d['canManage']);
-$lb = fn($t) => preg_replace('/ lb$/', ' lbs', (string) $t); // the parcels' own weight, in the unit of the settings
+$lb = fn($t) => (string) $t; // the parcels' own weight, in the unit of the settings
 $rate = fn($x) => sl_moneyExact($x) . ' a ' . sl_ftUnit(); // with cents: 3.20 is not 3
 $money = cdp_financeEnabled() && cdp_canViewMoney($user, 'dashboard');
 $q = trim((string) ($_GET['q'] ?? ''));
@@ -29,7 +29,7 @@ if ($can) {
     $new = '<form class="v2-shb ft-form" data-sl-form action="ajax/sl/waybill_ajax.php" method="post"><input type="hidden" name="op" value="create">' . sl_ftField('Waybill number', 'waybill_no', '', 'required autocomplete="off"') . sl_ftPick('Flight or sailing', 'schedule_id', $sc) . '<div class="ft-two">'
         . sl_ftField('Carrier', 'carrier') . sl_ftField('Load number', 'consolidation_no', '', 'autocomplete="off"') . sl_ftField('From', 'origin', '', 'placeholder="From the flight"') . sl_ftField('To', 'destination', '', 'placeholder="From the flight"')
         . sl_ftField('Rate for a ' . sl_ftUnit(), 'rate_per_kg', '', 'step="0.0001" min="0" inputmode="decimal"', 'number') . sl_ftField('Extra for a ' . sl_ftUnit(), 'surcharge_per_kg', '', 'step="0.0001" min="0" inputmode="decimal"', 'number')
-        . sl_ftField('Container', 'container_no', '', 'placeholder="Sea only"') . sl_ftField('Seal', 'seal_no') . sl_ftField('Container space, ft³', 'container_ft3', '', 'min="0" inputmode="numeric"', 'number') . '</div><label class="fld"><span>Notes</span><textarea name="notes" rows="3"></textarea></label><div class="rowx"><button type="button" class="tbtn wide" data-sheet-close>Cancel</button><button type="submit" class="tbtn pri wide">Create</button></div></form>';
+        . sl_ftField('Container', 'container_no', '', 'placeholder="Sea only"') . sl_ftField('Seal', 'seal_no') . sl_ftField('Container space, ft³', 'container_ft3', '', 'min="0" inputmode="numeric"', 'number') . '</div><label class="fld"><span>Notes</span><textarea name="notes" rows="3"></textarea></label><div class="rowx"><button type="button" class="tbtn wide" data-sheet-close>Cancel</button><button type="submit" class="tbtn pri wide">Create waybill</button></div></form>';
     sl_phoneSheet('new', 'New master waybill', $new);
 }
 ?>

@@ -292,7 +292,33 @@ switch ($action) {
             echo json_encode(['ok' => false, 'message' => 'That payment method is not available right now. Pick another one.']);
             exit;
         }
+        // A second tap or a second tab must not open a second charge for the same packages.
+        $open = cdp_fsOpenAttempt($cid, $sid, $mode, (float) $amount, $payable);
+        if ($open && $open['state'] === 'confirming') {
+            // Ask the payment company again: this also finishes a confirmation that was cut off.
+            $res = cdp_fsCompleteIntent($open['reference']);
+            if ($res['status'] === 'success' || $res['status'] === 'already') {
+                echo json_encode(['ok' => false, 'paid' => true, 'reference' => $open['reference'], 'message' => 'Your earlier payment went through. Reload the page to see your bill.']);
+                exit;
+            }
+        }
+        $lock = 'checkout:' . $cid . ':' . $sid;
+        if (!cdp_lockTake($lock)) {
+            echo json_encode(['ok' => false, 'message' => 'Your payment page is already opening. Wait a moment, then try again.']);
+            exit;
+        }
+        $open = cdp_fsOpenAttempt($cid, $sid, $mode, (float) $amount, $payable);
+        if ($open) {
+            cdp_lockDrop($lock);
+            echo json_encode($open['state'] === 'reuse'
+                ? ['ok' => true, 'url' => $open['url'], 'reference' => $open['reference'], 'amount' => $amount, 'mode' => $mode, 'message' => '']
+                : ['ok' => false, 'reference' => $open['reference'] ?? '', 'message' => $open['state'] === 'confirming'
+                    ? 'Your payment is being confirmed. Wait a few minutes, then reload the page. Do not pay again. If it stays like this, contact us with reference ' . $open['reference'] . '.'
+                    : 'Your payment page is already opening. Wait a moment, then try again.']);
+            exit;
+        }
         $res = cdp_fsCreateIntent($cid, $sid, $mode, $amount, $payable, [
+            'on_saved'       => function () use ($lock) { cdp_lockDrop($lock); },
             'email'          => $email,
             // Paystack: browser redirect (appends ?reference). Hubtel: server
             // callback. Hubtel and PayPal send the browser to return_url, built
@@ -302,6 +328,7 @@ switch ($action) {
             'description'    => 'SwiftLane bill ' . ($bill['consol_ref'] ?: $cid),
             'exchange_rate'  => $bill['rate'] ?? (float) $core->exchange_rate,
         ], $sid);
+        cdp_lockDrop($lock);
 
         echo json_encode([
             'ok'        => !empty($res['ok']),
@@ -323,7 +350,7 @@ switch ($action) {
             echo json_encode(['ok' => false, 'status' => 'not_found']);
             exit;
         }
-        if ($intent->status === 'pending') {
+        if ($intent->status === 'pending' || $intent->status === 'processing') {
             $res = cdp_fsCompleteIntent($ref);
             echo json_encode(['ok' => !empty($res['ok']), 'status' => $res['status'], 'message' => $res['message']]);
             exit;

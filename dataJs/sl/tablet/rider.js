@@ -134,7 +134,7 @@
     var s = e.target.closest('[data-rx-switch]'); if (!s || s.getAttribute('aria-busy') === 'true') return;
     var on = s.getAttribute('aria-checked') !== 'true', set = function (v) { s.setAttribute('aria-checked', String(v)); s.classList.toggle('on', v); };
     set(on); s.setAttribute('aria-busy', 'true');
-    SL.post('ajax/sl/rider_app_ajax.php', { key: s.getAttribute('data-rx-switch'), value: on ? 1 : 0 }).then(function (j) { if (j.success !== true) set(!on); if (j.message) SL.toast(j.message, j.success !== true); }).catch(function () { set(!on); SL.toast('No connection. Not saved.', true); }).finally(function () { s.removeAttribute('aria-busy'); });
+    SL.post('ajax/sl/rider_app_ajax.php', { key: s.getAttribute('data-rx-switch'), value: on ? 1 : 0 }).then(function (j) { if (j.success !== true) set(!on); if (j.message) SL.toast(j.message, j.success !== true); }).catch(function (e) { set(!on); SL.toast((e && e.message) || SL.netError, true); }).finally(function () { s.removeAttribute('aria-busy'); });
   });
 
   /* ---- a problem at a stop: the choices become the note of the failed attempt ---- */

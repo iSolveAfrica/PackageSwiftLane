@@ -10,11 +10,22 @@
  */
 class CustomersHandler
 {
+    /** Row scope of the calling account (ApiAuth::scopeSql): riders see no customers here. */
+    private static function scope(): string
+    {
+        return ApiAuth::scopeSql('cdb_users.id', null, 'cdb_users.agency_id');
+    }
+
+    private static function requireInScope(int $id): void
+    {
+        ApiAuth::requireRow("SELECT 1 FROM cdb_users WHERE id = :id AND userlevel = '1'" . self::scope(), $id);
+    }
+
     // ── GET /api/v1/customers ─────────────────────────────────────────────────
 
     public function index(): void
     {
-        $authUser = ApiAuth::requirePermission('view_client_list');
+        ApiAuth::requirePermission('view_client_list');
 
         $db      = new Conexion();
         $page    = max(1, (int)($_GET['page']     ?? 1));
@@ -27,13 +38,8 @@ class CustomersHandler
         $params = [];
         $where  = "WHERE userlevel = '1'";
 
-        // Agency scoping (integer ID – safe to inline after cast)
-        if ((int)$authUser->userlevel === 6) {
-            $ctx = cdp_getAgencyContext();
-            if ($ctx['agency_id']) {
-                $where .= ' AND agency_id = ' . (int)$ctx['agency_id'];
-            }
-        }
+        // A customer sees only their own row, restricted staff only their agency's customers.
+        $where .= self::scope();
 
         // String search – parameterized
         if ($search !== '') {
@@ -63,7 +69,11 @@ class CustomersHandler
 
     public function create(): void
     {
-        ApiAuth::requirePermission('add_client');
+        $authUser = ApiAuth::requirePermission('add_client');
+        // The Customers role holds add_client for its own screens; new accounts are made by staff and agencies.
+        if (ApiAuth::rank($authUser) < 1) {
+            ApiResponse::forbidden();
+        }
         $data = ApiResponse::getRequestData();
 
         $errors = ApiValidator::validate($data, [
@@ -112,8 +122,9 @@ class CustomersHandler
             'created'         => date('Y-m-d H:i:s'),
         ];
 
-        if (!empty($data['agency_id'])) {
-            $customerData['agency_id'] = (int)$data['agency_id'];
+        $agencyId = ApiAuth::agencyForNew($authUser, (int)($data['agency_id'] ?? 0));
+        if ($agencyId > 0) {
+            $customerData['agency_id'] = $agencyId;
         }
 
         $newId = cdp_insertCustomer($customerData);
@@ -134,12 +145,7 @@ class CustomersHandler
 
     public function show(int $id): void
     {
-        $authUser = ApiAuth::requirePermission('view_client_list');
-
-        // Customers may only view their own profile
-        if ((int)$authUser->userlevel === 1 && (int)$authUser->id !== $id) {
-            ApiResponse::forbidden();
-        }
+        ApiAuth::requirePermission('view_client_list');
 
         $db = new Conexion();
         $db->cdp_query("SELECT * FROM cdb_users WHERE id = :id AND userlevel = '1' LIMIT 1");
@@ -150,6 +156,7 @@ class CustomersHandler
         if (!$row) {
             ApiResponse::notFound("Customer #{$id} not found.");
         }
+        self::requireInScope($id);
 
         ApiResponse::success(self::formatRow($row));
     }
@@ -161,9 +168,14 @@ class CustomersHandler
         $authUser = ApiAuth::requirePermission(['edit_client', 'view_client_list']);
         $data     = ApiResponse::getRequestData();
 
-        // Customers may only edit themselves
-        if ((int)$authUser->userlevel === 1 && (int)$authUser->id !== $id) {
-            ApiResponse::forbidden();
+        // view_client_list alone is enough only for one's own row.
+        $isSelf = (int)$authUser->id === $id;
+        if (!$isSelf) {
+            ApiAuth::requirePermission('edit_client');
+        }
+        // Staff-only fields: a customer cannot activate an account or write its notes.
+        if (ApiAuth::rank($authUser) < 1) {
+            unset($data['active'], $data['notes']);
         }
 
         $db = new Conexion();
@@ -174,6 +186,7 @@ class CustomersHandler
         if (!$existing) {
             ApiResponse::notFound("Customer #{$id} not found.");
         }
+        self::requireInScope($id);
 
         $errors = ApiValidator::validate($data, [
             'email'      => 'nullable|email|max:100',
@@ -182,6 +195,7 @@ class CustomersHandler
             'phone'      => 'nullable|string|max:30',
             'gender'     => 'nullable|in:M,F,O',
             'active'     => 'nullable|integer|in:0,1',
+            'password'   => 'nullable|string|min:8|max:100',
         ]);
         if (!empty($errors)) {
             ApiResponse::validationError($errors);
@@ -210,9 +224,13 @@ class CustomersHandler
             'document_type'   => cdp_sanitize($data['document_type']   ?? $existing->document_type),
             'document_number' => cdp_sanitize($data['document_number'] ?? $existing->document_number),
             'password'        => $newPw,
+            'company'         => cdp_sanitize($data['company'] ?? $existing->company ?? ''),
         ];
 
-        cdp_updateCustomers($updateData);
+        if (cdp_updateCustomers($updateData) && $newPw !== $existing->password) {
+            // Changed by someone else counts as a recovery: API keys and fingerprint sign-in end too.
+            sc_credentialsChanged($id, !$isSelf);
+        }
 
         $db->cdp_query('SELECT * FROM cdb_users WHERE id = :id LIMIT 1');
         $db->bind(':id', $id);
@@ -224,11 +242,7 @@ class CustomersHandler
 
     public function addresses(int $id): void
     {
-        $authUser = ApiAuth::requirePermission('view_client_list');
-
-        if ((int)$authUser->userlevel === 1 && (int)$authUser->id !== $id) {
-            ApiResponse::forbidden();
-        }
+        ApiAuth::requirePermission('view_client_list');
 
         $db = new Conexion();
         $db->cdp_query("SELECT * FROM cdb_users WHERE id = :id AND userlevel = '1' LIMIT 1");
@@ -237,6 +251,7 @@ class CustomersHandler
         if (!$db->cdp_registro()) {
             ApiResponse::notFound("Customer #{$id} not found.");
         }
+        self::requireInScope($id);
 
         $db->cdp_query("
             SELECT sa.*, co.name AS country_name, st.name AS state_name, ci.name AS city_name

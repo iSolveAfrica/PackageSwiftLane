@@ -59,10 +59,10 @@ $load = function () use ($uid, $isAdmin) {
     $channels[] = ['key' => 'web', 'label' => 'Web chat (Support Hub and chat button)', 'state' => 'live', 'detail' => 'Signed-in customers. Built in.'];
     $channels[] = ['key' => 'portal', 'label' => 'Support request form', 'state' => 'live', 'detail' => 'Help & Support > New request. Built in.'];
     $emailOk = $settings && (($settings->mailer ?? '') === 'PHP' || trim((string) ($settings->smtp_host ?? '')) !== '');
-    $channels[] = ['key' => 'email', 'label' => 'E-mail (outgoing updates)', 'state' => $emailOk ? 'live' : 'setup', 'detail' => $emailOk ? 'Uses the app\'s mail settings (Tools > Email).' : 'Set up the mail server on Tools > Email.'];
+    $channels[] = ['key' => 'email', 'label' => 'Email (outgoing updates)', 'state' => $emailOk ? 'live' : 'setup', 'detail' => $emailOk ? 'Uses the app\'s mail settings (Tools > Email).' : 'Set up the mail server on Tools > Email.'];
     $channels[] = ['key' => 'whatsapp', 'label' => 'WhatsApp (outgoing updates)', 'state' => 'configured_elsewhere', 'detail' => 'Uses the WhatsApp provider from Tools > WhatsApp; template 12 carries the message.'];
     $channels[] = ['key' => 'sms', 'label' => 'SMS (outgoing updates)', 'state' => 'configured_elsewhere', 'detail' => 'Uses the SMS provider from Tools > SMS.'];
-    $channels[] = ['key' => 'inbound', 'label' => 'Incoming e-mail / WhatsApp / SMS into tickets', 'state' => 'not_connected', 'detail' => 'Not connected. Needs a provider webhook with a signing secret; customers reach support through the web chat and request form meanwhile.'];
+    $channels[] = ['key' => 'inbound', 'label' => 'Incoming email / WhatsApp / SMS into tickets', 'state' => 'not_connected', 'detail' => 'Not connected. Needs a provider webhook with a signing secret; customers reach support through the web chat and request form meanwhile.'];
     $outbox = cdp_csQ("SELECT status, COUNT(*) AS n FROM cdb_cs_outbox WHERE created_at >= NOW() - INTERVAL 7 DAY GROUP BY status");
     $dead = cdp_csQ("SELECT id, ticket_id, channel, kind, last_error, attempts, created_at FROM cdb_cs_outbox WHERE status IN ('dead','retry') ORDER BY id DESC LIMIT 20");
     $lastWorker = cdp_csSetting('worker_last_run', '');
@@ -111,7 +111,7 @@ switch ($action) {
                 continue;
             }
             if ($k === 'king_mode' && $v === 'customer' && !cdp_csAiReady()) {
-                $reply(['ok' => false, 'error' => 'Set the AI provider, key and model on Tools > Mr. GEE first, then switch Mr. GEE on for customers.']);
+                $reply(['ok' => false, 'error' => 'Set the provider, key and model on Tools > Mr. GEE first, then switch Mr. GEE on for customers.']);
             }
             if ($k === 'king_name') {
                 $v = cdp_csClip($v, 40) ?: 'Mr. GEE';

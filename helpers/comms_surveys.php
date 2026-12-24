@@ -48,7 +48,7 @@ if (!function_exists('cdp_surveyEnsure')) {
     /** Survey channels: the three invitation channels plus the in-app pop-up. */
     function cdp_surveyChannels()
     {
-        return ['inapp' => 'In-app pop-up', 'whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'E-mail'];
+        return ['inapp' => 'In-app pop-up', 'whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'Email'];
     }
 
     /** The questions of the default form ("How did we do?"): today's rating and comment. */
@@ -167,7 +167,7 @@ if (!function_exists('cdp_surveyEnsure')) {
                 'html' => cdp_notifyCompileBlocks($blocks), 'design_json' => json_encode(cdp_commBlocksToCanvas($blocks), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'active' => 1]);
             return !empty($r['ok']);
         } catch (Throwable $e) {
-            error_log('survey invite e-mail: ' . $e->getMessage());
+            error_log('survey invite email: ' . $e->getMessage());
             return false;
         }
     }
@@ -464,7 +464,7 @@ if (!function_exists('cdp_surveyEnsure')) {
         $chs = array_values(array_intersect(array_keys(cdp_surveyChannels()), (array) ($d['channels'] ?? [])));
         $active = !empty($d['active']) && $d['active'] !== '0';
         if ($active && !$chs) {
-            return ['ok' => false, 'error' => 'Choose at least one way to ask: the in-app pop-up, WhatsApp, SMS or e-mail.'];
+            return ['ok' => false, 'error' => 'Choose at least one way to ask: the in-app pop-up, WhatsApp, SMS or email.'];
         }
         $delay = (int) ($d['delay_hours'] ?? 0);
         $freq = (int) ($d['frequency_days'] ?? 7);

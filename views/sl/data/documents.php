@@ -15,32 +15,32 @@ function sl_documentCatalogue(): array
         ['g' => 'Shipments', 'file' => 'report_general_excel.php', 'label' => 'Shipments · all', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Shipments', 'file' => 'report_customer_excel.php', 'label' => 'Shipments by customer', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Shipments', 'file' => 'report_agency_excel.php', 'label' => 'Shipments by agency', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
-        ['g' => 'Shipments', 'file' => 'report_driver_excel.php', 'label' => 'Shipments by driver', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
+        ['g' => 'Shipments', 'file' => 'report_driver_excel.php', 'label' => 'Shipments by rider', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Shipments', 'file' => 'report_employees_excel.php', 'label' => 'Shipments by employee', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Shipments', 'file' => 'courier_list.php?export=csv', 'label' => 'Air shipment list (current filters)', 'fmt' => 'CSV', 'range' => false, 'perm' => 'view_shipment_list'],
         ['g' => 'Shipments', 'file' => 'top_users_air_excel.php', 'label' => 'Top customers · air', 'fmt' => 'Excel', 'range' => true, 'perm' => 'top_users_air_print'],
         // Packages (sea)
         ['g' => 'Packages', 'file' => 'report_packages_registered_excel.php', 'label' => 'Packages registered', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Packages', 'file' => 'report_packages_registered_agency_excel.php', 'label' => 'Packages by agency', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
-        ['g' => 'Packages', 'file' => 'report_packages_registered_driver_excel.php', 'label' => 'Packages by driver', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
+        ['g' => 'Packages', 'file' => 'report_packages_registered_driver_excel.php', 'label' => 'Packages by rider', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Packages', 'file' => 'report_packages_registered_employee_excel.php', 'label' => 'Packages by employee', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Packages', 'file' => 'top_users_sea_excel.php', 'label' => 'Top customers · sea', 'fmt' => 'Excel', 'range' => true, 'perm' => 'top_users_sea_print'],
         // Pickups
         ['g' => 'Pickups', 'file' => 'report_pickup_general_excel.php', 'label' => 'Pickups · all', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Pickups', 'file' => 'report_pickup_customers_excel.php', 'label' => 'Pickups by customer', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Pickups', 'file' => 'report_pickup_agency_excel.php', 'label' => 'Pickups by agency', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
-        ['g' => 'Pickups', 'file' => 'report_pickup_driver_excel.php', 'label' => 'Pickups by driver', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
+        ['g' => 'Pickups', 'file' => 'report_pickup_driver_excel.php', 'label' => 'Pickups by rider', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Pickups', 'file' => 'report_pickup_employees_excel.php', 'label' => 'Pickups by employee', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         // Consolidations / manifests
         ['g' => 'Manifests', 'file' => 'report_consolidate_general_excel.php', 'label' => 'Air consolidations', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Manifests', 'file' => 'report_consolidate_customers_excel.php', 'label' => 'Air consolidations by customer', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Manifests', 'file' => 'report_consolidate_agency_excel.php', 'label' => 'Air consolidations by agency', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
-        ['g' => 'Manifests', 'file' => 'report_consolidate_driver_excel.php', 'label' => 'Air consolidations by driver', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
+        ['g' => 'Manifests', 'file' => 'report_consolidate_driver_excel.php', 'label' => 'Air consolidations by rider', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Manifests', 'file' => 'report_consolidate_employees_excel.php', 'label' => 'Air consolidations by employee', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Manifests', 'file' => 'report_consolidate_packages_general_excel.php', 'label' => 'Sea consolidations', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Manifests', 'file' => 'report_consolidate_packages_customers_excel.php', 'label' => 'Sea consolidations by customer', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Manifests', 'file' => 'report_consolidate_packages_agency_excel.php', 'label' => 'Sea consolidations by agency', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
-        ['g' => 'Manifests', 'file' => 'report_consolidate_packages_driver_excel.php', 'label' => 'Sea consolidations by driver', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
+        ['g' => 'Manifests', 'file' => 'report_consolidate_packages_driver_excel.php', 'label' => 'Sea consolidations by rider', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Manifests', 'file' => 'report_consolidate_packages_employees_excel.php', 'label' => 'Sea consolidations by employee', 'fmt' => 'Excel', 'range' => true, 'perm' => $rep],
         ['g' => 'Manifests', 'file' => 'consolidate_parking_list_excel.php', 'label' => 'Packing list (open a consolidation first)', 'fmt' => 'Excel', 'range' => false, 'perm' => ['view_consolidate_list', 'view_consolidate_package_list'], 'needsId' => true],
         // Finance
@@ -94,7 +94,7 @@ function sl_documentName(string $ep, array $params): string
     ];
     if (isset($map[$base])) return $map[$base];
     foreach (sl_documentCatalogue() as $e) if (strtok($e['file'], '?') === $ep) return $e['label'] . ' · ' . $e['fmt'];
-    return ucfirst(str_replace(['print_', '_excel', '_'], ['', ' export', ' '], $base));
+    return ucfirst(str_replace(['print_', '_excel', 'driver', '_'], ['', ' export', 'rider', ' '], $base));
 }
 
 /** Record ids a document was made for: ?id=, or the JSON list a bulk print sends in ?data=. */

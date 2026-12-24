@@ -7,7 +7,7 @@ require_once CDP_ROOT . '/helpers/sl_mx.php';
 $slPhone['scripts'][] = 'dataJs/sl/cs_common.js';
 $slPhone['scripts'][] = 'dataJs/sl/phone/cs_desk.js';
 include_once __DIR__ . '/_cs_more.php';
-$aud = ['public' => 'Shared with customers and AI', 'customer' => 'Signed-in customers', 'staff' => 'Staff only'];
+$aud = ['public' => 'Shared with customers and Mr. GEE', 'customer' => 'Signed-in customers', 'staff' => 'Staff only'];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-desk.css')) ?>">
 <?= sl_phoneTop('Playbooks & knowledge', '', ['back' => sl_route('CsInbox')], cs_more('CsPlaybook')) ?>

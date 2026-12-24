@@ -217,6 +217,8 @@
 
   // Closing with unsaved changes asks first (Escape and outside clicks are handled by swiftlane.js).
   dlg.addEventListener('click', function (e) {
-    if (e.target.closest('[data-sl-close]') && dirty && !confirm('Close without saving this logo?')) { e.stopImmediatePropagation(); e.preventDefault(); }
+    var c = e.target.closest('[data-sl-close]'); if (!c || !dirty) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    SL.ask('Close without saving this logo?', 'Close', function () { dirty = false; c.click(); });
   }, true);
 })();

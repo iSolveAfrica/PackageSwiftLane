@@ -119,7 +119,7 @@ foreach ($d['idle'] as $x) echo sl_lRow('user', $x['name'], $x['role'] . ' · no
 <details class="mx-card lx-ftr"<?= $nf ? ' open' : '' ?>><summary>Filter<?= $nf ? ' · ' . $nf . ' on' : '' ?><i class="ic ic-sm i-down" aria-hidden="true"></i></summary>
 <form action="forensics.php" method="get" class="lx-in" novalidate><input type="hidden" name="tab" value="explorer"><input type="hidden" name="q" value="<?= h($f['q']) ?>"><input type="hidden" name="from" value="<?= h($d['from']) ?>"><input type="hidden" name="to" value="<?= h($d['to']) ?>">
 <?php $so = []; foreach ($d['sources'] as $k => $s) if ($s['ready'] && ($finMoney || $k !== 'payment')) $so[$k] = $s['label']; $po = []; foreach ($d['people'] as $x) $po[(int) $x['id']] = $x['name']; ?>
-<?= sl_gSel('Kind of record', 'src[]', $so, $f['src'][0] ?? '', 'Everything') ?>
+<?= sl_gSel('Kind of record', 'src[]', $so, $f['src'][0] ?? '', 'All') ?>
 <?= sl_gSel('Person', 'uid', $po, $f['uid'] ?: '', 'Everyone') ?>
 <?= sl_gSel('How serious', 'tone', ['bad' => 'Serious', 'warn' => 'To check', 'ok' => 'Done well', 'info' => 'Information'], $f['tone'], 'All') ?>
 <div class="mx-btns"><button type="submit" class="mx-btn">Show these</button><?php if ($nf): ?><a class="mx-btn sec" href="<?= $fu(['tab' => 'explorer']) ?>">Clear the filter</a><?php endif; ?></div></form></details>
@@ -128,7 +128,7 @@ foreach ($d['idle'] as $x) echo sl_lRow('user', $x['name'], $x['role'] . ' · no
 <?php if ($pages > 1): ?><div class="lx-2"><?php if ($d['page'] > 1): ?><a class="mx-btn sec" href="<?= $fu($pq + ['page' => $d['page'] - 1]) ?>">Newer</a><?php else: ?><span></span><?php endif; ?><?php if ($d['page'] < $pages): ?><a class="mx-btn sec" href="<?= $fu($pq + ['page' => $d['page'] + 1]) ?>">Older</a><?php endif; ?></div><?php endif; ?>
 
 <?php else: ?>
-<?php if (!$d['aiReady']): ?><div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>No AI model is connected, so the answer is counted from the records.</span></div><?php endif; ?>
+<?php if (!$d['aiReady']): ?><div class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>Mr. GEE is not connected, so the answer is counted from the records.</span></div><?php endif; ?>
 <form class="mx-card lx-in" data-lx-ask="<?= h(json_encode(['scope' => 'period'] + $span)) ?>">
 <?= sl_gIn('Your question about ' . $period, 'q', 'area', '', 'rows="3" maxlength="600" placeholder="Who changed prices after hours?"') ?>
 <button type="submit" class="mx-btn">Ask</button></form>

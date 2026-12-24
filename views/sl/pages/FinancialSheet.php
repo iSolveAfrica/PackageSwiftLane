@@ -10,7 +10,7 @@
 if (!isset($d)) { $d = []; }
 ?>
 <div class="row g8 mut sm"><a href="<?= sl_route('BillingHub') ?>">Billing and finance</a><i class="ic ic-sm i-right" aria-hidden="true"></i><span style="color:var(--ink)">Financial sheet</span></div>
-<div class="sl-head"><div><h1 class="sl-title" style="font-size:20px">Financial sheet</h1><p class="sl-lede">Price package items, bill each customer, take payments and discounts, and clear packages for delivery.</p></div>
+<div class="sl-head"><div><h1 class="sl-title">Financial sheet</h1><p class="sl-lede">Price package items, bill each customer, take payments and discounts, and clear packages for delivery.</p></div>
 <div class="row g8 wrap"><div class="sl-seg boxed" id="fs-cur" role="group" aria-label="Display currency"><button type="button" data-cur="ghs" class="on">GH₵</button><button type="button" data-cur="usd">$</button></div><?php if ($d['canRate']): ?><button type="button" class="sl-btn ghost" id="fs-rate-btn"><i class="ic ic-sm i-sliders" aria-hidden="true"></i>Weight rate <span class="mono" id="fs-wr"><?= h($d['symbol'] . $d['weightRate']) ?>/<?= h($d['unit']) ?></span></button><?php endif; ?><a class="sl-btn ghost" href="<?= sl_route('FinancialOverview') ?>"><i class="ic ic-sm i-chart" aria-hidden="true"></i>Overview</a></div></div>
 <div class="sl-banner info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span>Rate: $1 = ₵<span class="mono" id="fs-rate"><?= h(rtrim(rtrim(number_format((float) $d['rate'], 4, '.', ''), '0'), '.')) ?></span><span id="fs-ratelog"></span>. Prices are stored in USD; bills, payments and discounts in GHS at the rate of the day.</span></div>
 <div class="fs-ws">

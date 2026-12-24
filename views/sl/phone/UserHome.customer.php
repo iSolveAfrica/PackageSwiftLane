@@ -1,7 +1,7 @@
 <?php
 /**
  * M-CProfile (view): the customer's profile at a glance (customers_profile_edit.php without ?edit, sl_userHomeData()).
- * Photo, first and last name and e-mail are changed here (the endpoints of the web form: a blank field keeps what is
+ * Photo, first and last name and email are changed here (the endpoints of the web form: a blank field keeps what is
  * stored); addresses and delivery notes on ?edit=1, the phone number and the ID card on account_security.php.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
@@ -36,7 +36,7 @@ $complete = max(0, min(100, (int) ($d['complete'] ?? 0)));
 <section class="mx-card mx-form">
 <div class="mx-two"><label class="mx-f"><small>First name *</small><input class="mx-in mx-inp" name="fname" required minlength="2" maxlength="60" autocomplete="given-name" value="<?= h($own->fname ?? '') ?>"></label><label class="mx-f"><small>Last name *</small><input class="mx-in mx-inp" name="lname" required minlength="2" maxlength="60" autocomplete="family-name" value="<?= h($own->lname ?? '') ?>"></label></div>
 <small class="mx-fh">Must match your ID for customs</small>
-<label class="mx-f"><small>E-mail *</small><input class="mx-in mx-inp" type="email" name="email" required maxlength="150" autocomplete="email" value="<?= h($d['email'] ?? '') ?>"></label>
+<label class="mx-f"><small>Email *</small><input class="mx-in mx-inp" type="email" name="email" required maxlength="150" autocomplete="email" value="<?= h($d['email'] ?? '') ?>"></label>
 <div class="mx-f"><small>Phone (WhatsApp)</small><div class="mx-in b3-rof"><span><?= h(($d['phone'] ?? '') !== '' ? $d['phone'] : 'Not on file') ?></span><i class="ic ic-sm i-lock" aria-hidden="true"></i></div><a class="b3-lk" href="<?= h($sec) ?>">Change in Security and ID<i class="ic ic-sm i-right" aria-hidden="true"></i></a></div>
 <?php if (!empty($own->username)): ?><div class="mx-f"><small>Username</small><div class="mx-in b3-rof"><span><?= h($own->username) ?></span><i class="ic ic-sm i-lock" aria-hidden="true"></i></div></div><?php endif; ?>
 </section></form>

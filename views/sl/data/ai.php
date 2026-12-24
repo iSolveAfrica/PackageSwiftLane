@@ -49,7 +49,7 @@ function sl_aiStaffData($user, $core, $userData): array
     $d['autoSend'] = $d['draft'] !== '' && $d['configured'] && $d['canUse'];
     $ctx = cdp_aiContext($user, $userData);
     $scope = $ctx['scope']['type'] ?? 'all';
-    $d['scope'] = ['all' => 'Staff', 'agency' => 'Branch', 'driver' => 'Driver', 'client' => 'Customer'][$scope] ?? ucfirst($scope);
+    $d['scope'] = ['all' => 'Staff', 'agency' => 'Branch', 'driver' => 'Rider', 'client' => 'Customer'][$scope] ?? ucfirst($scope);
     $starters = [
         'all' => [['i-chart', 'Give me an overview of this week'], ['i-alert', 'What issues need attention?'], ['i-box', 'Unpaid packages over 14 days'], ['i-layers', 'Consolidations in transit'], ['i-clock', 'What changed today?'], ['i-spark', 'Which page would help me most?']],
         'agency' => [['i-chart', 'Overview of my branch this month'], ['i-alert', 'What is stuck at my branch?'], ['i-dollar', 'Unpaid at my branch'], ['i-pin', 'Where do I find…']],
@@ -105,15 +105,15 @@ function sl_aiCenterData($user, $core): array
         ['icon' => 'i-ai', 'l' => 'Assistant', 'v' => $d['configured'] ? 'On' : ($d['hasKey'] ? 'Off' : 'Not set up'), 's' => $d['providerLabel'] . ' · ' . $d['model'], 'sp' => $spark('cdb_ai_messages', "role = 'assistant'")],
         ['icon' => 'i-clock', 'l' => 'Questions · 30 days', 'v' => sl_num($stats['total']), 's' => sl_num($stats['users'] ?? 0) . ' people asked', 'sp' => $spark('cdb_ai_questions')],
         ['icon' => 'i-alert', 'l' => 'Not answered', 'v' => sl_num((int) ($stats['unanswered_total'] ?? 0)), 's' => 'errors or no access', 'sp' => $spark('cdb_ai_questions', "outcome <> 'answered'")],
-        ['icon' => 'i-spark', 'l' => 'Mr. GEE for customers', 'v' => ['off' => 'Off', 'copilot' => 'Agents only', 'customer' => 'On'][$king] ?? $king, 's' => sl_num($d['usage']['csRuns']) . ' runs · ' . sl_num($d['usage']['csErrors']) . ' failed', 'sp' => $spark('cdb_cs_ai_runs')],
+        ['icon' => 'i-ai', 'l' => 'Mr. GEE for customers', 'v' => ['off' => 'Off', 'copilot' => 'Agents only', 'customer' => 'On'][$king] ?? $king, 's' => sl_num($d['usage']['csRuns']) . ' runs · ' . sl_num($d['usage']['csErrors']) . ' failed', 'sp' => $spark('cdb_cs_ai_runs')],
         ['icon' => 'i-scan', 'l' => 'Tokens · 30 days', 'v' => sl_num($d['usage']['tokens'] + $d['usage']['csTokens']), 's' => 'staff assistant and Mr. GEE', 'sp' => $spark('cdb_ai_messages', "role = 'assistant'")],
     ];
     $cov = [
         ['Staff chat with ' . cdp_kingName(), cdp_kingName(), 'StaffAI', $d['configured']], ['Explain this page', 'Help menu → Ask ' . cdp_kingName(), 'StaffAI', $d['configured']], ['Answers scoped to the role', cdp_kingName(), 'StaffAI', true],
         [cdp_kingName() . ' for customers', cdp_kingName() . ' for customers', 'CsAI', $king === 'customer'], ['Reply drafts for agents', 'Support ticket', 'CsAI', $king !== 'off'], ['Ticket summaries', 'Support ticket', 'CsAI', $king !== 'off'],
-        ['Language and tag detection', 'AI for customers', 'CsAI', $king !== 'off'], ['Help articles from tickets', 'Playbook', 'CsPlaybook', $king !== 'off'], ['Providers and keys', 'Settings below', '#', true],
+        ['Language and tag detection', 'Mr. GEE for customers', 'CsAI', $king !== 'off'], ['Help articles from tickets', 'Playbook', 'CsPlaybook', $king !== 'off'], ['Providers and keys', 'Settings below', '#', true],
         ['Taught facts', 'Knowledge below', '#', true], ['Page ideas from questions', 'Page ideas below', '#', true], ['Question log', 'Questions below', '#', true], ['Usage and cost', 'Usage above', '#', true],
-        ['Profile photo retouch', 'AI profile studio', 'AiStudio', true],
+        ['Profile photo retouch', 'Profile photo studio', 'AiStudio', true],
     ];
     $d['cov'] = array_map(fn($c, $i) => ['n' => $i + 1, 't' => $c[0], 'where' => $c[1], 'href' => $c[2] === '#' ? '#' : sl_route($c[2]), 'here' => $c[2] === '#', 'st' => $c[2] === '#' ? 'Here' : ($c[3] ? 'On' : 'Off'), 'pc' => $c[2] === '#' ? 'onway' : ($c[3] ? 'delivered' : 'plain'), 'off' => $c[3] ? '' : 'off'], $cov, array_keys($cov));
     return $d;

@@ -30,6 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !($isGet && $op === 'fetch')) {
     sl_json(['success' => false, 'message' => 'POST required'], 405);
 }
 require_permission('view_developer');
+require_protected('developer');
 // the tools live on the Deployments page: both grants are needed, so "database" alone gives no hidden powers
 if (!sl_ghCan($user, 'deployments') || !sl_ghCan($user, 'database')) {
     sl_json(['success' => false, 'message' => 'You do not have access to the database tools'], 403);

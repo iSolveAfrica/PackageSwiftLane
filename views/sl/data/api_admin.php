@@ -79,7 +79,7 @@ function sl_apiMonitorData($user, $core): array
         $b = [];
         $wq = '';
         if ($q !== '') { $wq = " AND (t.name LIKE :q OR u.fname LIKE :q OR u.lname LIKE :q OR u.username LIKE :q)"; $b[':q'] = '%' . $q . '%'; }
-        foreach (sl_rows("SELECT t.id, t.name, t.user_id, t.expires_at, t.revoked_at, t.last_used_at, TRIM(CONCAT(u.fname, ' ', u.lname)) owner FROM cdb_api_tokens t LEFT JOIN cdb_users u ON u.id = t.user_id WHERE t.revoked_at IS NULL AND t.expires_at > NOW() $wq ORDER BY t.last_used_at DESC LIMIT 25", $b) as $t) {
+        foreach (sl_rows("SELECT t.id, t.name, t.user_id, t.expires_at, t.revoked_at, t.last_used_at, TRIM(CONCAT(u.fname, ' ', u.lname)) owner FROM cdb_api_tokens t LEFT JOIN cdb_users u ON u.id = t.user_id WHERE t.revoked_at IS NULL AND t.expires_at > " . Conexion::appNow() . " $wq ORDER BY t.last_used_at DESC LIMIT 25", $b) as $t) {
             $calls = $d['ready'] ? sl_row("SELECT COUNT(*) n, SUM(status >= 400) e FROM cdb_api_request_log WHERE user_id = :u AND created_at >= NOW() - INTERVAL 24 HOUR", [':u' => (int) $t->user_id]) : null;
             $n = (int) ($calls->n ?? 0);
             $er = $n ? round((int) $calls->e / $n * 100, 1) : 0;
@@ -90,9 +90,9 @@ function sl_apiMonitorData($user, $core): array
     }
     $d['keys'] = $keys;
     $d['q'] = $q;
-    $d['keyN'] = $hasTok ? (int) sl_scalar('SELECT COUNT(*) FROM cdb_api_tokens WHERE revoked_at IS NULL AND expires_at > NOW()') : 0;
-    $d['userN'] = $hasTok ? (int) sl_scalar('SELECT COUNT(DISTINCT user_id) FROM cdb_api_tokens WHERE revoked_at IS NULL AND expires_at > NOW()') : 0;
-    $d['canRevoke'] = $user->cdp_hasPermission(['revoke_api_tokens', 'manage_api_clients']);
+    $d['keyN'] = $hasTok ? (int) sl_scalar('SELECT COUNT(*) FROM cdb_api_tokens WHERE revoked_at IS NULL AND expires_at > ' . Conexion::appNow() . '') : 0;
+    $d['userN'] = $hasTok ? (int) sl_scalar('SELECT COUNT(DISTINCT user_id) FROM cdb_api_tokens WHERE revoked_at IS NULL AND expires_at > ' . Conexion::appNow() . '') : 0;
+    $d['canRevoke'] = !sl_userIs('client') && $user->cdp_hasPermission(['revoke_api_tokens', 'manage_api_clients']);
     return $d;
 }
 
@@ -133,7 +133,7 @@ function sl_apiTrafficData($user, $core): array
     $d['kpis'] = [
         ['l' => 'API calls received today', 'v' => sl_num($in->n ?? 0), 's' => sl_num($in->e ?? 0) . ' errors', 'a' => ''],
         ['l' => 'Average response', 'v' => round((float) ($in->a ?? 0)) . ' ms', 's' => 'our REST API', 'a' => ''],
-        ['l' => 'Provider calls today', 'v' => sl_num($out->n ?? 0), 's' => 'SMS, WhatsApp, e-mail', 'a' => ''],
+        ['l' => 'Provider calls today', 'v' => sl_num($out->n ?? 0), 's' => 'SMS, WhatsApp, email', 'a' => ''],
         ['l' => 'Provider failures', 'v' => sl_num($out->e ?? 0), 's' => 'today', 'a' => ''],
     ];
     $provs = [];

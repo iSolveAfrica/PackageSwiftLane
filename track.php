@@ -39,4 +39,5 @@
     $d['loggedIn'] = $user->cdp_loginCheck();
     $d['site'] = $core->site_name ?? 'Swift Lane';
     $d['rate'] = (float) ($core->exchange_rate ?? 0);
-    sl_render('PublicTracking', ['title' => $code !== '' ? 'Tracking ' . $code : 'Track a parcel', 'board' => 'PublicTracking', 'plain' => true], $d);
+    sl_render('PublicTracking', ['title' => $code !== '' ? 'Tracking ' . $code : 'Track a parcel', 'board' => 'PublicTracking', 'plain' => true]
+        + ($code === '' ? ['robots' => 'index, follow', 'description' => 'Enter your tracking number to see where your Swift Lane parcel is and when it should arrive.', 'canonical' => 'track.php'] : []), $d);

@@ -15,7 +15,7 @@ $listUrl = fn(array $p) => h(sl_url($p + ['page' => null, 'q' => null, 'city' =>
 ?>
 <?php if (!$listOnly): $st = $d['status']; $kpiCount = count($d['kpi']); ?>
         <div class="sl-head">
-          <div><h1 class="sl-title">Customers</h1><p class="sl-lede"><?= sl_num($d['total']) ?> accounts · <?= (int) $d['newM'] ?> joined this month</p></div>
+          <div><h1 class="sl-title">Customers</h1><p class="sl-lede say"><?= sl_num($d['total']) ?> accounts · <?= (int) $d['newM'] ?> joined this month</p></div>
           <div class="row g8 wrap"><a class="sl-btn ghost" href="<?= h(sl_url(['export' => 'csv'])) ?>"><i class="ic ic-sm i-download" aria-hidden="true"></i>Export</a><?php if ($user->cdp_hasPermission('add_client')): ?><a class="sl-btn" href="<?= sl_route('AddCustomer') ?>"><i class="ic ic-sm i-plus" aria-hidden="true"></i>Add Customer</a><?php endif; ?></div>
         </div>
         <form class="row wrap g8" method="get" action="customers_list.php"><label class="sl-field"><span class="sl-lab">Customer group</span><select class="sl-in" name="group_id"><option value="0">All groups</option><?php foreach($d['customerGroups']??[] as $group):?><option value="<?= (int)$group->id ?>" <?= (int)($d['groupId']??0)===(int)$group->id?'selected':'' ?>><?= h($group->name) ?></option><?php endforeach;?></select></label><button class="sl-btn ghost">Filter group</button></form>
@@ -116,7 +116,7 @@ $listUrl = fn(array $p) => h(sl_url($p + ['page' => null, 'q' => null, 'city' =>
   <div class="row g10"><span class="sl-tile" style="background:var(--red-bg);color:var(--red-ink)"><i class="ic i-ban" aria-hidden="true"></i></span><div class="col grow"><b class="fw5">Block <span id="cb-name"></span>?</b><span class="mut sm">They can't log in, book pickups or receive offers. Parcels already in the system stay on hold until you unblock them.</span></div></div>
   <div class="row wrap g6" data-sl-filter-seg><?php foreach (['Fake payment receipt', 'Abusive to staff', 'Unpaid balance', 'Suspicious parcels', 'Other'] as $i => $reason): ?><button type="button" class="cb-r <?= $i === 0 ? 'on' : '' ?>" data-reason="<?= h($reason) ?>"><?= h($reason) ?></button><?php endforeach; ?></div>
   <input type="hidden" name="reason" id="cb-reason" value="Fake payment receipt">
-  <div class="grid cols2" style="gap:10px"><label class="row g8 sm"><span class="sl-toggle on" role="switch" aria-checked="true" aria-label="Hold parcels"><input type="hidden" name="hold" value="1"></span>Hold their parcels at the warehouse</label><label class="row g8 sm"><span class="sl-toggle" role="switch" aria-checked="false" aria-label="Tell the customer"><input type="hidden" name="notify" value="0"></span>Tell them by e-mail why</label></div>
+  <div class="grid cols2" style="gap:10px"><label class="row g8 sm"><span class="sl-toggle on" role="switch" aria-checked="true" aria-label="Hold parcels"><input type="hidden" name="hold" value="1"></span>Hold their parcels at the warehouse</label><label class="row g8 sm"><span class="sl-toggle" role="switch" aria-checked="false" aria-label="Tell the customer"><input type="hidden" name="notify" value="0"></span>Tell them by email why</label></div>
   <div class="row g8"><button type="submit" class="sl-btn cb-danger"><i class="ic ic-sm i-ban" aria-hidden="true"></i>Block customer</button><button type="button" class="sl-btn ghost" data-sl-close>Cancel</button></div>
 </form></div>
 <script>

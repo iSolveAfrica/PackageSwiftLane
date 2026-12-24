@@ -223,7 +223,7 @@ if (!function_exists('cdp_staffWorkspace')) {
                          FROM cdb_add_order o LEFT JOIN cdb_users d ON d.id = o.driver_id LEFT JOIN cdb_users u ON u.id = o.sender_id WHERE o.status_courier = 7 $scope ORDER BY o.order_id DESC LIMIT 15");
         $panels[] = ['title' => 'Out for delivery', 'kpis' => [['label' => 'On route now', 'value' => (int) cdp_opsVal("SELECT COUNT(*) FROM cdb_add_order o WHERE o.status_courier = 7 $scope")],
             ['label' => 'Without a driver', 'value' => (int) cdp_opsVal("SELECT COUNT(*) FROM cdb_add_order o WHERE o.status_courier = 7 AND COALESCE(o.driver_id,0) = 0 $scope")]],
-            'table' => cdp_wsTable([['trk', 'Tracking'], ['customer', 'Customer'], ['driver', 'Driver']], $out), 'empty' => 'Nothing on route.',
+            'table' => cdp_wsTable([['trk', 'Tracking'], ['customer', 'Customer'], ['driver', 'Rider']], $out), 'empty' => 'Nothing on route.',
             'links' => [['href' => 'delivery_dispatch.php', 'label' => 'Delivery requests'], ['href' => 'rider_dispatch.php', 'label' => 'Dispatch board']]];
         // Customer delivery bookings were retired (delivery_schedule.php now says the link has closed).
         $send = $branches ? cdp_opsQ("SELECT t.ref, tb.name to_name, (SELECT COUNT(*) FROM cdb_staff_transfer_items i WHERE i.transfer_id = t.id) items FROM cdb_staff_transfers t

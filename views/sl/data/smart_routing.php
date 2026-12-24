@@ -35,12 +35,12 @@ function srv_dur(int $s): string
     return $h ? $h . ' h' . ($m ? ' ' . $m . ' min' : '') : max(1, $m) . ' min';
 }
 
-/** Loads are kept in kg and shown in the unit of the settings: ['lbs', 2.20462] or ['kg', 1]. */
+/** Loads are kept in kg and shown in the unit of the settings: ['lb', 2.20462] or ['kg', 1]. */
 function srv_unit(): array
 {
     global $core;
     static $u = null;
-    return $u ??= stripos((string) ($core->weight_p ?? ''), 'lb') === 0 ? ['lbs', 2.20462262] : ['kg', 1.0];
+    return $u ??= stripos((string) ($core->weight_p ?? ''), 'lb') === 0 ? ['lb', 2.20462262] : ['kg', 1.0];
 }
 
 function srv_wt(float $kg, bool $unit = true): string

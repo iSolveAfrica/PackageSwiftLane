@@ -1,5 +1,6 @@
 <?php
 /** Read-only owner, search and pagination checks for the unified customer list. */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__.'/../loader.php';require_once CDP_ROOT.'/views/sl/data/portal.php';
 if(!preg_match('/test|audit/i',CDP_DB_NAME)){fwrite(STDERR,"Use a disposable test/audit database\n");exit(1);}
 $core=new Core();$owners=sl_rows('SELECT DISTINCT sender_id FROM cdb_add_order WHERE sender_id>0 ORDER BY sender_id LIMIT 2');

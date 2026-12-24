@@ -17,14 +17,13 @@ $canSkip = $c && $d['canCode'] && function_exists('cdp_pickupCodeCanSkip') && cd
 <?php if (!$c): ?>
 <?= sl_eTop('Hand out', sl_num($d['todayTot']) . ' handed over today · ' . sl_num($d['readyN']) . ' ready', $canWh ? sl_route('Warehouse') : 'menu.php', $rows) ?>
 <main class="mx-body">
-<form method="get" class="mx-srch" role="search"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q']) ?>" aria-label="Find the customer" placeholder="Name, locker, phone or tracking" enterkeyhint="search"></label><button class="mx-ib" type="submit" aria-label="Find"><i class="ic i-right" aria-hidden="true"></i></button></form>
-<div class="mx-ban info"><i class="ic ic-sm i-key" aria-hidden="true"></i><span>Find the customer, then ask for the pickup code that came with the ready message.</span></div>
+<form method="get" class="mx-srch" role="search"><label><i class="ic i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($d['q']) ?>" aria-label="Find the customer" placeholder="Name, locker or phone" enterkeyhint="search"></label><button class="mx-ib" type="submit" aria-label="Find"><i class="ic i-right" aria-hidden="true"></i></button></form>
 <?php $seen = []; foreach ($d['pkgs'] as $k) { if (empty($k['sender']) || isset($seen[$k['sender']])) continue; $seen[$k['sender']] = $k + ['n' => 0]; } foreach ($d['pkgs'] as $k) if (!empty($k['sender'])) $seen[$k['sender']]['n']++; ?>
 <?php if ($seen): ?>
 <?= sl_mxSec($d['filter'] === 'handed' ? 'Handed over' : 'Waiting at the counter') ?>
 <section class="mx-card mx-list">
 <?php foreach ($seen as $sid => $k): ?>
-<a class="mx-row" href="<?= h(sl_url(['customer' => $sid, 'q' => null, 'page' => null])) ?>"><span class="mx-ava"><?= h($k['ini']) ?></span><span class="mx-rm"><b><?= h($k['cust']) ?></b><small><?= (int) $k['n'] ?> parcel<?= $k['n'] === 1 ? '' : 's' ?><?= $k['locker'] !== '' ? ' · ' . h($k['locker']) : '' ?><?= $k['days'] !== '' ? ' · ' . h($k['days']) : '' ?></small></span><span class="mx-rr"><span class="sl-pill <?= h($k['pc']) ?>"><?= h($k['st']) ?></span></span></a>
+<a class="mx-row" href="<?= h(sl_url(['customer' => $sid, 'q' => null, 'page' => null])) ?>"><span class="mx-ava"><?= h($k['ini']) ?></span><span class="mx-rm"><b><?= h($k['cust']) ?></b><small><?= (int) $k['n'] ?> parcel<?= $k['n'] === 1 ? '' : 's' ?><?= $k['locker'] !== '' ? ' · ' . h($k['locker']) : '' ?><?= $k['days'] !== '' ? ' · ' . h($k['days']) : '' ?></small></span><span class="mx-rr"><?= sl_pill(sl_eSt((string) $k['st']), $k['pc']) ?></span></a>
 <?php endforeach; ?>
 </section>
 <?= sl_ePager((int) $d['count'], (int) $d['per'], (int) $d['page']) ?>
@@ -52,7 +51,7 @@ $canSkip = $c && $d['canCode'] && function_exists('cdp_pickupCodeCanSkip') && cd
 <div class="mx-ban bad ho-hide-done" id="ho-scanbad" hidden><i class="ic ic-sm i-x" aria-hidden="true"></i><span></span></div>
 <section class="mx-card mx-list wh-items ho-hide-done">
 <?php foreach ($c['pkgs'] as $k): ?>
-<label class="mx-row" data-item="<?= h($k['module'] . ':' . $k['oid']) ?>" data-trk="<?= h($k['id']) ?>" data-cleared="<?= $k['cleared'] ? 1 : 0 ?>"><input type="checkbox" disabled aria-label="Hand over <?= h($k['id']) ?>"><span class="mx-rm"><b class="mono"><?= h($k['id']) ?></b><small><?= h($k['what']) ?> · <?= h($k['w']) ?> · <?= $k['bay'] === '—' ? 'no bay' : 'bay ' . h($k['bay']) ?></small></span><span class="mx-rr"><span class="sl-pill <?= $k['cleared'] ? 'pending' : 'overdue' ?>"><?= $k['cleared'] ? 'Ready' : 'Awaiting clearance' ?></span></span></label>
+<label class="mx-row" data-item="<?= h($k['module'] . ':' . $k['oid']) ?>" data-trk="<?= h($k['id']) ?>" data-cleared="<?= $k['cleared'] ? 1 : 0 ?>"><input type="checkbox" disabled aria-label="Hand over <?= h($k['id']) ?>"><span class="mx-rm"><b class="mono"><?= h($k['id']) ?></b><small><?= h($k['what']) ?> · <?= h($k['w']) ?> · <?= $k['bay'] === '—' ? 'no bay' : 'bay ' . h($k['bay']) ?></small></span><span class="mx-rr"><span class="sl-pill <?= $k['cleared'] ? 'delivered' : 'pending' ?>"><?= $k['cleared'] ? 'Ready' : 'Awaiting clearance' ?></span></span></label>
 <?php endforeach; ?>
 </section>
 <?php else: ?>
@@ -66,7 +65,7 @@ $canSkip = $c && $d['canCode'] && function_exists('cdp_pickupCodeCanSkip') && cd
 <?php if ($canSkip): ?><button class="mx-btn sec wh-unver" type="button" id="ho-skip">Skip the code</button><?php endif; ?>
 </div>
 <?php if ($canWh): ?><section class="mx-card mx-list ho-hide-done"><?= sl_eGo('key', 'Hand-over view', 'Everything ready, waiting or unpaid', sl_route('Warehouse')) ?></section><?php endif; ?>
-<section class="mx-card mx-codew" id="ho-done" hidden><span class="mx-li" style="background:var(--green-bg);color:var(--green-ink)"><i class="ic i-check" aria-hidden="true"></i></span><h2 style="margin:0;font-size:16px;text-align:center"></h2><small>The customer is told by WhatsApp and e-mail.</small><a class="mx-btn" style="width:100%" href="<?= h(sl_route('WarehouseDelivery')) ?>">Next customer</a></section>
+<section class="mx-card mx-codew" id="ho-done" hidden><span class="mx-li" style="background:var(--green-bg);color:var(--green-ink)"><i class="ic i-check" aria-hidden="true"></i></span><h2 style="margin:0;font-size:16px;text-align:center"></h2><small>The customer is told by WhatsApp and email.</small><a class="mx-btn" style="width:100%" href="<?= h(sl_route('WarehouseDelivery')) ?>">Next customer</a></section>
 </main>
 <?php $slPreVerified = $c['verifiedItems'] ?? []; include CDP_ROOT . '/views/sl/inc/handover_js.php'; ?>
 <?php endif; ?>

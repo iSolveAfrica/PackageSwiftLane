@@ -36,11 +36,7 @@ $done = (int) ($d['doneToday'] ?? 0);
 $deskPct = $done + $nNeeds > 0 ? sl_pct($done, $done + $nNeeds) : 100;
 $pill = ['hi' => ['overdue', 'Needs you'], 'md' => ['pending', 'Watch'], 'ok' => ['delivered', 'Going well'], 'in' => ['delivered', 'Going well']];
 
-$spark = function (array $bars): string {
-    $h = '<div class="mx-sp" aria-hidden="true">';
-    foreach ($bars as $b) $h .= '<i class="' . h($b['c']) . '" style="' . h($b['h']) . '"></i>';
-    return $h . '</div>';
-};
+$spark = fn(array $bars): string => sl_spSquares(array_column($bars, 'h'));
 $actions = [];
 if ($can('add_shipment')) $actions[] = ['plus', 'New shipment', sl_route('NewShipment')];
 if ($can(['package_intake', 'add_package'])) $actions[] = ['scan', 'Intake scan', sl_route('PackageIntake')];
@@ -67,7 +63,7 @@ $nextSteps = $next ? ['Scheduled', $next->mode === 'sea' ? 'Loading' : 'Boarding
 $nextAt = $next ? ['scheduled' => 0, 'boarding' => 1, 'in_transit' => 2][$next->status] ?? (strtotime((string) $next->departs_at) < time() ? 2 : 0) : 0;
 $nextSay = $next ? ['scheduled' => 'is scheduled', 'boarding' => $next->mode === 'sea' ? 'is loading' : 'is boarding', 'in_transit' => $next->mode === 'sea' ? 'is at sea' : 'is in the air', 'delayed' => 'is delayed'][$next->status] : '';
 $nextWhen = $next ? ($nextAt < 2 ? 'leaves ' . sl_date($next->departs_at, 'D j M, H:i') : ($next->arrives_at ? 'due ' . sl_date($next->arrives_at, 'D j M, H:i') : 'no arrival time yet')) : '';
-$nextBooked = $next && (float) $next->capacity_booked > 0 ? sl_num($next->capacity_booked) . ' ' . (['pkgs' => 'parcels', 'ft3' => 'ft³'][$next->capacity_unit] ?? $next->capacity_unit) . ' booked, ' : '';
+$nextBooked = $next && (float) $next->capacity_booked > 0 ? ($next->capacity_unit === 'kg' ? sl_weight($next->capacity_booked, 'kg') : sl_num($next->capacity_booked) . ' ' . (['pkgs' => 'parcels', 'ft3' => 'ft³'][$next->capacity_unit] ?? $next->capacity_unit)) . ' booked, ' : '';
 
 // The desk: the role's work first, then what the briefing says needs someone.
 $desk = [];

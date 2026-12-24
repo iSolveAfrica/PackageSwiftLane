@@ -5,6 +5,7 @@ header('Content-type: application/json; charset=UTF-8');
 
 require_once("../../../loader.php");
 require_once(__DIR__ . '/../../../helpers/ajax_guard.php');
+require_once(__DIR__ . '/../../../helpers/rbac.php');
 require_login();
 require_permission('view_role_assignment');
 
@@ -28,6 +29,11 @@ $db->bind(':r', $baseRole);
 $db->cdp_execute();
 if (!$db->cdp_registro()) {
     echo json_encode(['status' => 'error', 'message' => 'Base role not found.']);
+    exit;
+}
+
+if (!cdp_canAssignRole($user, $baseRole)) {
+    echo json_encode(['status' => 'error', 'message' => 'Pick a base role below your own rank.']);
     exit;
 }
 

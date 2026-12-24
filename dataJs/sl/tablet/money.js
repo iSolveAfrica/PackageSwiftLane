@@ -66,6 +66,7 @@
     list.querySelector('[data-tm-none]').hidden = hit > 0 || !w;
   }
   document.addEventListener('input', function (e) { if (e.target.matches('[data-tm-find]')) { word = e.target.value; find(); } });
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-tm-all]')) { word = ''; find(); } });
   document.addEventListener('tb:swap', find);
 
   /* invoice: the note is on the paper while it is typed; Mr. GEE writes a draft */

@@ -1386,11 +1386,15 @@ if (!function_exists('sl_ghCan')) {
         try {
             $pdo = sl_dbPdo();
             $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+            // One point in time for every InnoDB table, so a payment and its journal are both in the file or both out.
+            $pdo->exec('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+            $pdo->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT');
+            $pdo->exec('SAVEPOINT sl_backup');
             $list = [];
             $q = $pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'");
             foreach ($q->fetchAll(PDO::FETCH_NUM) as $t) $list[] = $t[0];
             $q->closeCursor();
-            fwrite($fh, "-- Swift Lane database backup\n-- Database: " . CDP_DB_NAME . "\n-- Created: " . date('c') . " ($reason)\n-- Tables: " . count($list) . "\n\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n\n");
+            fwrite($fh, "-- Swift Lane database backup\n-- Database: " . CDP_DB_NAME . "\n-- Created: " . date('c') . " ($reason)\n-- Tables: " . count($list) . "\n\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n-- Old rows may break today's strict rules (an empty enum, id 0): take every row as it was, as mysqldump does.\nSET SESSION sql_mode='NO_AUTO_VALUE_ON_ZERO';\n\n");
             sl_dbJobLog($jobId, 'Backing up ' . count($list) . ' tables to the private backups folder (' . $name . ')');
             foreach ($list as $t) {
                 if (!preg_match('/^[A-Za-z0-9_$]+$/', $t)) continue;
@@ -1401,7 +1405,11 @@ if (!function_exists('sl_ghCan')) {
                 $cols = null;
                 $batch = [];
                 $size = 0;
-                $st = $pdo->query('SELECT * FROM `' . $t . '`');
+                // A computed column cannot be written back: the database fills it in again.
+                $c = $pdo->query('SHOW COLUMNS FROM `' . $t . '`');
+                $names = array_column(array_filter($c->fetchAll(PDO::FETCH_ASSOC), fn($x) => !preg_match('/(VIRTUAL|STORED|PERSISTENT) GENERATED|^(VIRTUAL|PERSISTENT)$/i', (string) $x['Extra'])), 'Field');
+                $c->closeCursor();
+                $st = $pdo->query('SELECT `' . implode('`, `', $names) . '` FROM `' . $t . '`');
                 while ($r = $st->fetch(PDO::FETCH_ASSOC)) {
                     if ($cols === null) $cols = '(`' . implode('`, `', array_keys($r)) . '`)';
                     $vals = [];
@@ -1420,10 +1428,13 @@ if (!function_exists('sl_ghCan')) {
                 if ($batch) fwrite($fh, "INSERT INTO `$t` $cols VALUES\n" . implode(",\n", $batch) . ";\n");
                 fwrite($fh, "\n");
                 $tables++;
+                $pdo->exec('ROLLBACK TO SAVEPOINT sl_backup'); // lets go of this table, so an ALTER elsewhere does not wait for the whole backup
             }
+            $pdo->exec('COMMIT');
             fwrite($fh, "SET FOREIGN_KEY_CHECKS=1;\n");
             fclose($fh);
         } catch (Throwable $e) {
+            $q = $c = $st = $pdo = null; // closes the connection: an open snapshot would hold up the ALTERs of a migration
             if (is_resource($fh)) fclose($fh);
             @unlink($path);
             $r = $fail('Backup failed: ' . $e->getMessage());

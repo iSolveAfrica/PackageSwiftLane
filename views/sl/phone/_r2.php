@@ -47,7 +47,7 @@ if (!function_exists('r2_top')) {
     function r2_who(string $label, string $current): string
     {
         global $user;
-        sl_phoneSheet('r2-who', 'Choose the customer', '<div class="v2-shb"><label class="mx-f"><small>Name, locker ID, phone or e-mail</small><input class="mx-in" type="search" data-r2-q autocomplete="off" enterkeyhint="search"></label></div><div data-r2-found aria-live="polite"></div>'
+        sl_phoneSheet('r2-who', 'Choose the customer', '<div class="v2-shb"><label class="mx-f"><small>Name, locker ID, phone or email</small><input class="mx-in" type="search" data-r2-q autocomplete="off" enterkeyhint="search"></label></div><div data-r2-found aria-live="polite"></div>'
             . ($user->cdp_hasPermission('add_client') ? '<div class="v2-shb"><a class="mx-btn sec" href="' . h(sl_route('AddCustomer')) . '" target="_blank">Add a new customer</a></div>' : ''));
         return '<div class="mx-f sl-field"><small id="r2-wl">' . h($label) . '</small><button type="button" class="mx-in sel r2-who" data-sheet="r2-who" data-value="" aria-haspopup="dialog" aria-labelledby="r2-wl r2-wn"><span id="r2-wn" data-r2-name>' . h($current !== '' ? $current : 'Choose a customer') . '</span><i class="ic ic-sm i-search" aria-hidden="true"></i></button></div>';
     }

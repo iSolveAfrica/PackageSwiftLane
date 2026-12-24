@@ -174,7 +174,7 @@
     if (!check(1)) { show(1); return; }
     if (!check(2)) { show(2); return; }
     busy = true;
-    var btns = $$('[type="submit"]'); btns.forEach(function (b) { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
+    var btns = $$('[type="submit"]'); btns.forEach(function (b) { b.disabled = true; b.setAttribute('aria-busy', 'true'); b.classList.add('loading'); });
     var fd = new FormData(f);
     ['filesMultiple[]', 'filesVideo[]'].forEach(function (k) {
       var keep = fd.getAll(k).filter(function (x) { return x && typeof x === 'object' && x.size > 0 && x.name; });
@@ -193,8 +193,8 @@
       var errs = j.errors || {}, first = '';
       Object.keys(errs).forEach(function (k) { var m = Array.isArray(errs[k]) ? errs[k].join(' ') : errs[k]; first = first || m; });
       SL.toast(first || j.message || j.error || 'The shipment could not be saved', true);
-    }).catch(function () { SL.toast('Network error. Please try again.', true); })
-      .finally(function () { busy = false; btns.forEach(function (b) { b.disabled = saved; b.removeAttribute('aria-busy'); }); });
+    }).catch(function (err) { SL.toast((err && err.message) || SL.netError, true); })
+      .finally(function () { if (saved) return; busy = false; btns.forEach(function (b) { b.disabled = false; b.removeAttribute('aria-busy'); b.classList.remove('loading'); }); });
   });
 
   renderItems(); show(1);

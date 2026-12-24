@@ -29,7 +29,7 @@ if ($d['canAdd']) {
 <label class="fld">What is in it<input name="description" required autocomplete="off"></label>
 <div class="ts-2"><label class="fld">Price paid<input name="price" type="number" step="0.01" min="0.01" inputmode="decimal" required></label><label class="fld">Expected<input name="date" type="date" value="<?= h(date('Y-m-d', strtotime('+5 days'))) ?>" required></label></div>
 <div class="rowx ts-inv"><span class="gi"><i class="ic i-file" aria-hidden="true"></i></span><span class="tx"><b data-ts-file>Invoice, if there is one</b></span><label class="tbtn push">Add<input type="file" name="file_invoice" accept=".pdf,image/*" class="ts-hid" aria-label="Invoice"></label></div>
-<button type="submit" class="tbtn red wide">Add pre-alert</button></form>
+<button type="submit" class="tbtn pri wide">Add pre-alert</button></form>
 <?php sl_phoneSheet('new', 'New pre-alert', (string) ob_get_clean());
 }
 ?>

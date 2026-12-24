@@ -25,6 +25,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     sl_json(['success' => false, 'message' => 'POST required'], 405);
 }
 require_permission('view_developer');
+require_protected('developer');
 $core = new Core(); // applies the application time zone, so stored times match the rest of the console
 if (defined('CDP_APP_MODE_DEMO') && CDP_APP_MODE_DEMO === true) {
     sl_json(['success' => false, 'message' => 'Demo mode: changes are disabled'], 403);
@@ -176,7 +177,7 @@ switch ($op) {
             }
         });
         $msg = ($o['checked'] ?? 0) . ' rules checked · ' . ($o['firing'] ?? 0) . ' firing · ' . ($o['opened'] ?? 0) . ' opened · ' . ($o['resolved'] ?? 0) . ' resolved'
-            . (($o['opened'] ?? 0) ? ' · developers are e-mailed in the background' : '');
+            . (($o['opened'] ?? 0) ? ' · developers are emailed in the background' : '');
         $log('alerts_evaluate', 'Evaluated alert rules', $msg, 'dev_alert_rule', null, 'all rules');
         sl_json(['success' => true, 'message' => $msg, 'reload' => true]);
         break;
@@ -281,7 +282,7 @@ switch ($op) {
             }
         }
         if ($bad) {
-            sl_json(['success' => false, 'message' => 'Not an e-mail address: ' . mb_substr(implode(', ', array_slice($bad, 0, 3)), 0, 120), 'errors' => ['extra' => 'Check the addresses']], 422);
+            sl_json(['success' => false, 'message' => 'Not an email address: ' . mb_substr(implode(', ', array_slice($bad, 0, 3)), 0, 120), 'errors' => ['extra' => 'Check the addresses']], 422);
         }
         if (count($extra) > 10) {
             sl_json(['success' => false, 'message' => 'At most 10 extra addresses', 'errors' => ['extra' => 'At most 10']], 422);
@@ -289,7 +290,7 @@ switch ($op) {
         $old = sl_dinfNotifySettings();
         $new = ['on' => (int) ($in('on') !== '' && $in('on') !== '0'), 'min' => $in('min') === 'critical' ? 'critical' : 'warning', 'builtin' => (int) ($in('builtin') !== '' && $in('builtin') !== '0'), 'extra' => array_values(array_unique($extra))];
         cdp_devStateSet('alert_notify', $new);
-        $log('alert_notify', 'Changed alert e-mail settings', 'Alert e-mails ' . ($new['on'] ? 'on' : 'off') . ' · minimum ' . $new['min'] . ' · built-in checks ' . ($new['builtin'] ? 'included' : 'left out') . ' · ' . count($new['extra']) . ' extra address(es)', 'dev_alert_rule', null, 'notifications',
+        $log('alert_notify', 'Changed alert email settings', 'Alert emails ' . ($new['on'] ? 'on' : 'off') . ' · minimum ' . $new['min'] . ' · built-in checks ' . ($new['builtin'] ? 'included' : 'left out') . ' · ' . count($new['extra']) . ' extra address(es)', 'dev_alert_rule', null, 'notifications',
             ['on' => ['from' => (int) $old['on'], 'to' => $new['on']], 'min' => ['from' => $old['min'], 'to' => $new['min']], 'extra' => ['from' => count($old['extra']), 'to' => count($new['extra'])]]);
         sl_json(['success' => true, 'message' => 'Notification settings saved', 'reload' => true]);
         break;
@@ -297,19 +298,19 @@ switch ($op) {
     case 'notify_test':
         $to = sl_dinfRecipients();
         if (!$to) {
-            sl_json(['success' => false, 'message' => 'No developer has an e-mail address and no extra address is set'], 422);
+            sl_json(['success' => false, 'message' => 'No developer has an email address and no extra address is set'], 422);
         }
         $sent = 0;
         $fail = [];
         foreach (array_slice($to, 0, 10) as $r) {
-            $x = sl_dinfSendMail($r['email'], 'Test: developer console alerts · ' . (string) gethostname(), "This is a test from the Alerts page of the developer console on " . (string) gethostname() . ".\nSent by " . $actorName . ' at ' . date('Y-m-d H:i:s') . ".\n\nNew alerts will reach this address while alert e-mails are switched on.");
+            $x = sl_dinfSendMail($r['email'], 'Test: developer console alerts · ' . (string) gethostname(), "This is a test from the Alerts page of the developer console on " . (string) gethostname() . ".\nSent by " . $actorName . ' at ' . date('Y-m-d H:i:s') . ".\n\nNew alerts will reach this address while alert emails are switched on.");
             if (!empty($x['success'])) {
                 $sent++;
             } else {
                 $fail[] = (string) ($x['message'] ?? 'failed');
             }
         }
-        $log('alert_notify_test', 'Sent test alert e-mail', 'Test alert e-mail: ' . $sent . ' sent, ' . count($fail) . ' failed', 'dev_alert_rule', null, 'notifications');
-        sl_json(['success' => $sent > 0, 'message' => $sent . ' of ' . min(10, count($to)) . ' test e-mail(s) sent' . ($fail ? ' · ' . mb_substr($fail[0], 0, 140) : '')], $sent > 0 ? 200 : 502);
+        $log('alert_notify_test', 'Sent test alert email', 'Test alert email: ' . $sent . ' sent, ' . count($fail) . ' failed', 'dev_alert_rule', null, 'notifications');
+        sl_json(['success' => $sent > 0, 'message' => $sent . ' of ' . min(10, count($to)) . ' test email(s) sent' . ($fail ? ' · ' . mb_substr($fail[0], 0, 140) : '')], $sent > 0 ? 200 : 502);
         break;
 }

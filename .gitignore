@@ -43,7 +43,11 @@ migrate_v2.php
 .gitignore
 
 api/v1/docs/7uERR3XTYWW.md
-doc_signs/
+doc_signs/*
+!doc_signs/.htaccess
+# Rider photos and licences
+driver_files/*
+!driver_files/.htaccess
 files/
 sql/
 # local UI previews (not part of the app)
@@ -68,4 +72,5 @@ stageshow/node_modules/
 # HR document vault (served only through ajax/hrm/hrm_ajax.php?action=doc_download)
 hr_files/*
 !hr_files/.htaccess
-/uploads/
+/uploads/*
+!/uploads/.htaccess

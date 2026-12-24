@@ -86,8 +86,6 @@ $catName = fn($c) => trim(html_entity_decode((string) $c->name_item, ENT_QUOTES)
 </div>
 <script>
 (function () {
-  // Ask before deleting (runs before the shared form handler).
-  document.addEventListener('submit', function (e) { var f = e.target.closest && e.target.closest('[data-pm-confirm]'); if (f && !confirm(f.getAttribute('data-pm-confirm'))) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   var f = document.getElementById('pm-form'); if (!f) return;
   var std = <?= json_encode((float) $d['standard']) ?>, sym = <?= json_encode($sym) ?>;
   var on = f.querySelector('input[name="active"][type="checkbox"]'), off = f.querySelector('[data-pm-off]');

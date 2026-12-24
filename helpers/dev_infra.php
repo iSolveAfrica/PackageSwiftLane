@@ -88,7 +88,7 @@ function sl_dinfConsoleCatalog(): array
         'server_label' => ['label' => 'Server name', 'unit' => '', 'type' => 'text', 'group' => 'Console', 'icon' => 'i-server', 'hint' => 'Friendly name instead of the host name, e.g. "Cloudways Frankfurt".'],
     ];
     $names = ['web' => 'Web application', 'api' => 'REST API v1', 'clients' => 'Browsers & apps', 'db' => 'Database', 'storage' => 'File storage', 'cron' => 'Cron worker',
-        'outbox' => 'Notification outbox', 'email' => 'E-mail', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'payments' => 'Payment gateways', 'ai' => 'AI provider',
+        'outbox' => 'Notification outbox', 'email' => 'Email', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'payments' => 'Payment gateways', 'ai' => 'Mr. GEE',
         'github' => 'GitHub', 'backups' => 'Database backups'];
     foreach ($names as $k => $n) {
         $out['comp_' . $k . '_status'] = ['label' => $n . ' · status', 'unit' => '', 'type' => 'enum', 'opts' => ['operational', 'degraded', 'down', 'not_configured'], 'group' => 'Components',

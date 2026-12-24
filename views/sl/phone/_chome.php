@@ -1,18 +1,16 @@
 <?php
 /** The customer's home, phone and tablet: what is ready, what needs them, and the address to ship to. From $d = sl_clientDashboardData(). */
 $uid = (int) ($d['uid'] ?? 0);
-$unread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0', [':u' => $uid]);
+$unread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users JOIN cdb_notifications USING (notification_id) WHERE cdb_notifications_users.user_id = :u AND notification_read = 0', [':u' => $uid]);
 $hour = (int) date('G');
 $greet = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
 // The parcels waiting at the hub (own rows only): the first one is the card at the top.
 $readyN = (int) ($d['ready'] ?? 0);
 $ready = $readyN > 0 ? sl_portalShipments($uid, 1, 0, '', 'ready')[0] ?? null : null;
-$st = function (array $r): string {
-    if (stripos($r['st'], 'ready') !== false) return 'ok';
-    if (in_array($r['st'], ['Delivered', 'Picked up'], true)) return 'ink';
-    if (in_array($r['cls'], ['overdue'], true) || stripos($r['st'], 'payment') !== false) return 'bad';
-    return $r['mode'] === 'Air' ? 'air' : 'am';
-};
+// The same colour for a status as in the parcel lists (sl_customerTone); the rows carry its words only.
+$tones = [];
+for ($i = 32; $i > 0; $i--) if (($l = sl_customerStatus($i)['label']) !== 'Unknown') $tones[$l] = ['sky' => 'air', 'ok' => 'ok', 'bad' => 'bad', 'gr' => 'gr', '' => 'am'][sl_customerTone($i)];
+$st = fn(array $r): string => $tones[$r['st']] ?? 'gr';
 $act = (array) ($d['parcelActivity'] ?? []);
 $week = array_slice($act, -7, 7, true);
 $weekTop = max(5, ...array_values($week ?: [0]));

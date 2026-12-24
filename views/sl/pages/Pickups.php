@@ -11,15 +11,15 @@ $steps = ['Requested', 'Scheduled', 'Collected', 'At warehouse', 'Shipped'];
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/overview-hero.css')) ?>">
         <div class="sl-head">
-          <div><h1 class="sl-title"><?= $d['isClient'] ? 'My pickups' : 'Home pickups' ?></h1><p class="sl-lede"><?= h($d['lede']) ?></p></div>
-          <div class="row g8 wrap"><?php if ($d['canAdd']): ?><a class="sl-btn" href="<?= $d['isClient'] ? 'pickup_add.php' : sl_route('SchedulePickup') ?>"><i class="ic ic-sm i-plus" aria-hidden="true"></i><?= $d['isClient'] ? 'Request a pickup' : 'Schedule pickup' ?></a><?php endif; ?></div>
+          <div><h1 class="sl-title"><?= $d['isClient'] ? 'My pickups' : 'Home pickups' ?></h1><p class="sl-lede say"><?= h($d['lede']) ?></p></div>
+          <div class="row g8 wrap"><?php if ($d['canAdd']): ?><a class="sl-btn" href="<?= $d['isClient'] ? 'pickup_add.php' : sl_route('SchedulePickup') ?>"><i class="ic ic-sm i-plus" aria-hidden="true"></i><?= $d['isClient'] ? 'Request pickup' : 'Book pickup' ?></a><?php endif; ?></div>
         </div>
 
         <nav class="pk-flow" aria-label="Pickup stages">
           <?php foreach ($d['pipe'] as $i => $p): ?>
-          <a class="pk-st s-<?= h($p['k']) ?><?= $d['filter'] === $p['k'] ? ' on' : '' ?>" href="<?= h(sl_url(['filter' => $d['filter'] === $p['k'] ? null : $p['k'], 'page' => null])) ?>"<?= $d['filter'] === $p['k'] ? ' aria-current="true"' : '' ?>>
+          <a title="<?= h($p['sub']) ?>" class="pk-st s-<?= h($p['k']) ?><?= $d['filter'] === $p['k'] ? ' on' : '' ?>" href="<?= h(sl_url(['filter' => $d['filter'] === $p['k'] ? null : $p['k'], 'page' => null])) ?>"<?= $d['filter'] === $p['k'] ? ' aria-current="true"' : '' ?>>
             <span class="pk-ic"><i class="ic ic-sm <?= h($p['icon']) ?>" aria-hidden="true"></i></span>
-            <b><?= sl_num($p['n']) ?></b><span class="fw5"><?= h($p['label']) ?></span><small title="<?= h($p['sub']) ?>"><?= h($p['sub']) ?></small>
+            <b><?= sl_num($p['n']) ?></b><span class="fw5"><?= h($p['label']) ?></span>
           </a>
           <?php endforeach; ?>
         </nav>
@@ -27,15 +27,15 @@ $steps = ['Requested', 'Scheduled', 'Collected', 'At warehouse', 'Shipped'];
         <?php sl_statsFoldOpen('pickups', $d['isClient'] ? 'Your pickups at a glance' : 'Pickup figures · today\'s windows · riders', array_map(fn($c) => ['label' => $c['eyebrow'], 'value' => (string) $c['big']], $d['cards']), 'Statistics', 'i-chart'); ?>
         <div class="pk-cards" data-sf-tiles>
           <?php foreach ($d['cards'] as $c): ?>
-          <a class="ovh-card t-<?= h($c['tone']) ?>" href="<?= h(sl_url(['filter' => $c['f'], 'page' => null])) ?>">
-            <div class="ovh-ch"><span class="ovh-eyebrow"><i class="ic ic-sm <?= h($c['icon']) ?>" aria-hidden="true"></i><?= h($c['eyebrow']) ?></span><i class="ic ic-sm i-expand ovh-go" aria-hidden="true"></i></div>
+          <article class="ovh-card t-<?= h($c['tone']) ?>">
+            <a class="ovh-ch" href="<?= h(sl_url(['filter' => $c['f'], 'page' => null])) ?>"><span class="ovh-eyebrow"><i class="ic ic-sm <?= h($c['icon']) ?>" aria-hidden="true"></i><?= h($c['eyebrow']) ?></span><i class="ic ic-sm i-expand ovh-go" aria-hidden="true"></i></a>
             <b class="ovh-big"><?= h($c['big']) ?></b>
             <span class="ovh-lede"><?= h($c['lede']) ?></span>
             <?php if ($c['alert']): ?><span class="ovh-alert pk-al"><i class="ic ic-sm i-alert" aria-hidden="true"></i><?= h($c['alert']) ?></span><?php endif; ?>
             <?php if (isset($c['meter'])): ?><div class="pk-meter" role="img" aria-label="<?= (int) $c['meter'] ?>%"><i style="width:<?= (int) $c['meter'] ?>%"></i></div><?php endif; ?>
-            <?php if ($c['bars']): ?><div class="ovh-bars" role="img" aria-label="<?= h($c['foot']) ?>"><?php $nb = count($c['bars']); foreach ($c['bars'] as $bi => $b): ?><i class="<?= $bi === $nb - 1 ? 'now' : '' ?>" style="<?= h($b['s']) ?>" title="<?= h($b['t']) ?>"></i><?php endforeach; ?></div><?php endif; ?>
+            <?php if ($c['bars']): ?><?php require_once CDP_ROOT . '/views/sl/pages/partials/square_bars.php'; echo sl_squareBars($c['bars'], ['mint' => 3, 'blue' => 2][$c['tone']] ?? 1, (string) $c['foot']); ?><?php endif; ?>
             <div class="ovh-foot"><span><?= h($c['foot']) ?></span></div>
-          </a>
+          </article>
           <?php endforeach; ?>
         </div>
 
@@ -76,10 +76,10 @@ $steps = ['Requested', 'Scheduled', 'Collected', 'At warehouse', 'Shipped'];
                     <span class="sub pk-rider"><i class="ic ic-sm i-wheel" aria-hidden="true"></i><?= $r['drv'] !== '' ? h($r['drv']) : ($r['open'] ? '<span class="pk-none">No rider yet</span>' : '—') ?></span>
                   </td>
                   <td><span class="row g4 pk-act">
-                    <?php if ($r['requested'] && $can['accept']): ?><a class="sl-btn sm" href="pickup_accept.php?id=<?= (int) $r['id'] ?>">Accept</a>
+                    <?php if ($r['requested'] && $can['accept']): ?><a class="sl-btn ghost sm" href="pickup_accept.php?id=<?= (int) $r['id'] ?>">Accept</a>
                     <?php elseif ($r['open'] && $r['stage'] !== 'collected' && $r['drv'] === '' && $can['driver']): ?><button type="button" class="sl-btn sm ghost" data-sl-open="pk-driver" data-drv-id="<?= (int) $r['id'] ?>" data-drv-trk="<?= h($r['trk']) ?>">Assign rider</button>
                     <?php elseif ($r['stage'] === 'scheduled' && $can['collect']): ?><button type="button" class="sl-btn sm ghost" data-sl-open="pk-collect" data-col-id="<?= (int) $r['id'] ?>" data-col-trk="<?= h($r['trk']) ?>" data-col-name="<?= h($r['name']) ?>" title="Mark collected from the home">Collected</button>
-                    <?php elseif ($r['stage'] === 'collected' && $can['receive']): ?><button type="button" class="sl-btn sm" data-sl-open="pk-receive" data-rcv-id="<?= (int) $r['id'] ?>" data-rcv-trk="<?= h($r['trk']) ?>" title="Receive at the US warehouse">Receive</button><?php endif; ?>
+                    <?php elseif ($r['stage'] === 'collected' && $can['receive']): ?><button type="button" class="sl-btn ghost sm" data-sl-open="pk-receive" data-rcv-id="<?= (int) $r['id'] ?>" data-rcv-trk="<?= h($r['trk']) ?>" title="Receive at the US warehouse">Receive</button><?php endif; ?>
                   <details class="sl-menu" data-sl-pop><summary class="sl-ib sm" aria-label="Actions for <?= h($r['trk']) ?>"><i class="ic i-more" aria-hidden="true"></i></summary><div class="pop" role="menu">
                     <a role="menuitem" href="courier_view.php?id=<?= (int) $r['id'] ?>">View</a>
                     <?php if ($r['open'] && $can['driver']): ?><button type="button" role="menuitem" data-sl-open="pk-driver" data-drv-id="<?= (int) $r['id'] ?>" data-drv-trk="<?= h($r['trk']) ?>"><?= $r['drv'] !== '' ? 'Change rider' : 'Assign rider' ?></button><?php endif; ?>

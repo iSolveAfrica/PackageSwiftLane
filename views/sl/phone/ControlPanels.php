@@ -5,26 +5,27 @@ require_once __DIR__ . '/_desk.php';
 $slPhone['tab'] = 'Menu';
 $attn = array_values(array_filter($d['attn'] ?? [], fn($a) => !empty($a['mix'])));
 $mixIcon = ['At origin' => 'clock', 'In transit' => 'plane', 'Arrived / ready' => 'warehouse', 'Held' => 'alert', 'Out now' => 'truck', 'Ready to hand out' => 'box', 'Pickups booked' => 'calendar', 'No rider' => 'alert',
-    'Solved by AI' => 'check', 'Handed to staff' => 'users', 'Staff questions' => 'message', 'Unanswered' => 'alert'];
+    'Solved by Mr. GEE' => 'check', 'Handed to staff' => 'users', 'Staff questions' => 'message', 'Unanswered' => 'alert'];
 // Only rows whose page this person may open.
 foreach ($d['sections'] ?? [] as $k => $sec) {
     $d['sections'][$k]['rows'] = array_values(array_filter($sec['rows'], fn($r) => sl_phoneMayOpen($r['href'])));
     if (!$d['sections'][$k]['rows']) unset($d['sections'][$k]);
 }
 $d['sections'] = array_values($d['sections'] ?? []);
-$trk = ['m0' => '', 'm1' => '', 'm2' => 'ok', 'm3' => 'bad'];
+$trk = ['m0' => 0, 'm1' => 2, 'm2' => 3, 'm3' => 5]; // waiting, moving, ready, problem
 $dayL = [];
 for ($i = 6; $i >= 0; $i--) $dayL[] = substr(date('D', strtotime("-$i days")), 0, 1);
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-ph-ops.css')) ?>">
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-desk.css')) ?>">
+<?= sl_phoneChartCss() ?>
 <?= sl_phoneTop('Control panels', 'Updated ' . ($d['updated'] ?? date('H:i')), ['back' => 'menu.php'], sl_deskMore()) ?>
 <main class="mx-body" data-mx-scope>
 <?php if ($attn): ?>
 <div class="mx-seg" data-mx-seg aria-label="Panel">
 <?php foreach ($attn as $i => $a): ?><button type="button" data-mx-panel="p<?= $i ?>" class="<?= $i === 0 ? 'on' : '' ?>" aria-pressed="<?= $i === 0 ? 'true' : 'false' ?>"><?= h($a['l']) ?></button><?php endforeach; ?>
 </div>
-<?php foreach ($attn as $i => $a): $tot = max(1, array_sum(array_column($a['mix'], 1))); $peak = max(1, max($a['bars'] ?: [0])); ?>
+<?php foreach ($attn as $i => $a):  ?>
 <div data-mx-panel-of="p<?= $i ?>"<?= $i ? ' hidden' : '' ?>>
 <section class="mx-k c2">
 <?php foreach ($a['mix'] as $k => [$ml, $mv, $mc]): ?>
@@ -32,12 +33,7 @@ for ($i = 6; $i >= 0; $i--) $dayL[] = substr(date('D', strtotime("-$i days")), 0
 <?php endforeach; ?>
 </section>
 <div class="mx-sec"><h2><?= h($a['l']) ?> by stage</h2><?php if (sl_phoneMayOpen($a['href'])): ?><a href="<?= h($a['href']) ?>">Open</a><?php endif; ?></div>
-<section class="mx-card mx-mts">
-<div class="mx-mt"><div><span><?= h(ucfirst($a['unit'])) ?></span><b><?= h(sl_num($a['n'])) ?></b></div><span class="mx-trk"><i class="" style="width:100%"></i></span></div>
-<?php foreach ($a['mix'] as [$ml, $mv, $mc]): ?>
-<div class="mx-mt"><div><span><?= h($ml) ?></span><b><?= h(sl_num($mv)) ?></b></div><span class="mx-trk"><i class="<?= h($trk[$mc] ?? '') ?>" style="width:<?= (int) sl_pct($mv, $tot) ?>%"></i></span></div>
-<?php endforeach; ?>
-</section>
+<section class="mx-card mx-sqc"><?= sl_phoneSquareRows(array_map(fn($m) => [$m[0], $m[1], sl_phoneMayOpen($a['href']) ? $a['href'] : '', $trk[$m[2]] ?? 1], $a['mix'])) ?></section>
 <section class="mx-card mx-bars"><div class="mx-bh"><b><?= h($a['footL']) ?></b><small><?= h($a['footR']) ?></small></div><?= sl_phoneSquareRow($a['barsName'] . ' per day', $a['bars'], array_slice($dayL, 0, count($a['bars'])), ['xl' => array_map(fn($i) => date('l', strtotime('-' . (count($a['bars']) - 1 - $i) . ' days')), array_keys(array_values($a['bars']))), 'last' => false, 'note' => 'In 7 days', 'c' => [1, 2, 3, 4][$i % 4]]) ?></section>
 <?php if (!empty($a['why'])): ?><<?= sl_phoneTag($a['whyHref'] ?: $a['href']) ?> class="mx-ban info"><i class="ic ic-sm i-info" aria-hidden="true"></i><span><?= h($a['why']) ?></span></<?= sl_phoneTagEnd($a['whyHref'] ?: $a['href']) ?>><?php endif; ?>
 <?php foreach ($a['insights'] ?? [] as [$tip, $tipHref]): ?><<?= sl_phoneTag((string) $tipHref) ?> class="mx-ban info"><i class="ic ic-sm i-ai" aria-hidden="true"></i><span><?= h($tip) ?></span></<?= sl_phoneTagEnd((string) $tipHref) ?>><?php endforeach; ?>

@@ -8,6 +8,7 @@
  * Needs: php scripts/seed_route_planner.php. Refuses unless the database is swiftlane or *test*.
  * Run: php scripts/check_route_planner_db.php
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/../loader.php';
 if (class_exists('Core')) { try { new Core(); } catch (Throwable $e) {} } // site time zone, as on the web
 require_once CDP_ROOT . '/helpers/route_planner.php';

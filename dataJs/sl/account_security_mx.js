@@ -26,11 +26,13 @@
   sw.addEventListener('mx:switch', function (e) {
     if (e.detail.on) { add.click(); return; }
     var id = sw.getAttribute('data-id');
-    if (!id || !confirm('Turn this off? You sign in with your password on this device next time.')) { set(true, id); return; }
-    sw.setAttribute('aria-busy', 'true');
-    SL.post(EP, { op: 'delete', id: id }).then(function (j) { if (SL.toast) SL.toast(j.message || (j.success ? 'Removed' : 'Not removed'), !j.success); })
-      .catch(function (err) { if (SL.toast) SL.toast(err.message || 'Network error. Please try again.', true); })
-      .finally(function () { sw.removeAttribute('aria-busy'); sync(); });
+    if (!id) { set(true, id); return; }
+    SL.ask('Turn this off? You sign in with your password on this device next time.', 'Turn off').then(function (yes) { if (!yes) { set(true, id); return; }
+      sw.setAttribute('aria-busy', 'true');
+      SL.post(EP, { op: 'delete', id: id }).then(function (j) { if (SL.toast) SL.toast(j.message || (j.success ? 'Removed' : 'Not removed'), !j.success); })
+        .catch(function (err) { if (SL.toast) SL.toast(err.message || SL.netError, true); })
+        .finally(function () { sw.removeAttribute('aria-busy'); sync(); });
+    });
   });
   /* passkey.js marks its button .loading while the phone asks for the fingerprint; when that ends, re-read. */
   var busy = false;

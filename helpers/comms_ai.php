@@ -35,7 +35,7 @@ if (!function_exists('cdp_commAiDraft')) {
             'trigger_message' => 'Write the message an automation sends (status or event), for one channel.',
             'status_message' => 'Write the message a status sends, for one channel (context status_id or key).',
             'campaign' => 'Write a marketing campaign message for one channel.',
-            'subject_lines' => 'Suggest e-mail subject lines.',
+            'subject_lines' => 'Suggest email subject lines.',
             'survey_questions' => 'Suggest the questions of a satisfaction survey.',
             'whatsapp_reply' => 'Suggest a reply in a WhatsApp conversation.',
             'explain_failure' => 'Explain why a message was not delivered and what to do.',
@@ -69,12 +69,12 @@ if (!function_exists('cdp_commAiDraft')) {
             return $out;
         }
         if (!function_exists('cdp_aiConfigured') || !cdp_aiConfigured()) {
-            $out['message'] = $king . ' is not set up yet. A super admin switches it on and adds an AI provider key in the AI centre.';
+            $out['message'] = $king . ' is not set up yet. A super admin switches it on and adds a provider key in the Mr. GEE centre.';
             return $out;
         }
         $user = $user ?? ($GLOBALS['user'] ?? null);
         if (is_object($user) && !empty($user->logged_in) && function_exists('cdp_aiCanUse') && !cdp_aiCanUse($user)) {
-            return ['ok' => false, 'code' => 'not_allowed', 'message' => 'Your role cannot use ' . $king . '. The AI centre sets who may use it.'] + $out;
+            return ['ok' => false, 'code' => 'not_allowed', 'message' => 'Your role cannot use ' . $king . '. The Mr. GEE centre sets who may use it.'] + $out;
         }
         return ['ok' => true, 'code' => '', 'message' => ''] + $out;
     }
@@ -284,7 +284,7 @@ if (!function_exists('cdp_commAiDraft')) {
             return cdp_commAiResult(['code' => 'invalid', 'error' => 'Choose a status.']);
         }
         if (!in_array($channel, ['email', 'sms', 'whatsapp'], true)) {
-            return cdp_commAiResult(['code' => 'invalid', 'error' => 'Choose e-mail, SMS or WhatsApp.']);
+            return cdp_commAiResult(['code' => 'invalid', 'error' => 'Choose email, SMS or WhatsApp.']);
         }
         if (strpos($key, 'legacy:') === 0 || $key === 'status:*') {
             return cdp_commAiResult(['code' => 'invalid', 'error' => 'This message is written on the screen that sends it.']);
@@ -299,7 +299,7 @@ if (!function_exists('cdp_commAiDraft')) {
     function cdp_commAiCampaign(array $context, $channel, $instruction)
     {
         if (!in_array($channel, ['email', 'sms', 'whatsapp'], true)) {
-            return cdp_commAiResult(['code' => 'invalid', 'error' => 'Choose e-mail, SMS or WhatsApp.']);
+            return cdp_commAiResult(['code' => 'invalid', 'error' => 'Choose email, SMS or WhatsApp.']);
         }
         $name = mb_substr(trim((string) ($context['name'] ?? '')), 0, 120);
         $goal = mb_substr(trim(preg_replace('/\s+/', ' ', (string) ($context['goal'] ?? ''))), 0, 600);
@@ -347,7 +347,7 @@ if (!function_exists('cdp_commAiDraft')) {
         $body = mb_substr(trim(strip_tags((string) ($context['body'] ?? ''))), 0, 1500);
         $king = cdp_commAiName();
         $system = "You are {$king}, the writing assistant of " . cdp_commAiCompany() . ", a freight forwarder shipping parcels from the United States to Ghana. "
-            . "You write e-mail subject lines: plain text, at most 70 characters, no emojis, no ALL CAPS, no exclamation marks in a row, never misleading. "
+            . "You write email subject lines: plain text, at most 70 characters, no emojis, no ALL CAPS, no exclamation marks in a row, never misleading. "
             . "Placeholders in single braces are filled when sent; use only these: " . implode(', ', array_map(function ($k) { return '{' . $k . '}'; }, array_keys($allowed))) . ". Reply with JSON only.";
         $prompt = "WHAT THE E-MAIL IS ABOUT: " . $topic . "\n" . ($body !== '' ? "THE E-MAIL SAYS: " . $body . "\n" : '')
             . ($instruction !== '' ? 'INSTRUCTION: ' . $instruction . "\n" : '')
@@ -508,8 +508,8 @@ if (!function_exists('cdp_commAiDraft')) {
         if (!$f) {
             return cdp_commAiResult(['code' => 'invalid', 'error' => 'Nothing to explain.']);
         }
-        $system = "You are {$king}, helping a non-technical administrator of " . cdp_commAiCompany() . " understand why a WhatsApp, SMS or e-mail message was not delivered. "
-            . "WhatsApp goes through UltraMsg or the Meta Cloud API, SMS through Hubtel or mNotify, e-mail through SMTP or PHP mail(). "
+        $system = "You are {$king}, helping a non-technical administrator of " . cdp_commAiCompany() . " understand why a WhatsApp, SMS or email message was not delivered. "
+            . "WhatsApp goes through UltraMsg or the Meta Cloud API, SMS through Hubtel or mNotify, email through SMTP or PHP mail(). "
             . "In at most 4 short plain sentences: what most likely happened, then what to do (for example check the number, top up credit, reconnect WhatsApp by scanning the QR code, fix the SMTP password in Communications > Settings, or ask the customer for a new address). "
             . "Say when you are not sure. No markdown, no placeholders. Reply with JSON only: {\"text\": \"...\"}";
         $res = cdp_commAiCall($system, implode("\n", $f) . ($instruction !== '' ? "\nQUESTION: " . $instruction : ''), 600);

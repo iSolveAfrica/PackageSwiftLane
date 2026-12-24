@@ -33,7 +33,7 @@
               var nowIn = btn.dataset.dir === 'in';
               inBtn.hidden = nowIn; outBtn.hidden = !nowIn;
             }
-          } catch (e) { setGeo('No connection. Try again.', 'bad'); }
+          } catch (e) { setGeo(SL.netError, 'bad'); }
           btn.disabled = false; btn.innerHTML = label;
         }, function (err) {
           setGeo(err.code === 1 ? 'Location access is blocked. Allow location for this site in your browser settings, then try again.' : 'Your location could not be found. Move near a window or outside and try again.', 'bad');

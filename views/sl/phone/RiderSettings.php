@@ -34,7 +34,7 @@ $del = fn(array $r) => $d['canEdit'] ? '<button type="button" class="mx-ib pc-bt
 <form data-sl-form data-sl-reload action="ajax/sl/rider_fees_ajax.php" method="post" class="pc-form" id="rf-save"><input type="hidden" name="op" value="save">
 <main class="mx-body">
 <?php require_once CDP_ROOT . '/helpers/delivery_service.php'; require_once CDP_ROOT . '/views/sl/data/delivery.php'; if (dl_manager($user) && !dl_agency() && $user->cdp_hasPermission(['manage_freight', 'manage_rider_fees'])): ?><section class="mx-card mx-list"><?= sl_mxRow('pin', 'Delivery zones and pricing', 'Zones, fees and offices for home delivery', '<i class="ic ic-sm mx-ch i-right" aria-hidden="true"></i>', 'delivery_settings.php') ?></section><?php endif; ?>
-<div class="mx-ban info"><i class="ic ic-sm i-<?= $d['canEdit'] ? 'edit' : 'lock' ?>" aria-hidden="true"></i><span><?= $d['canEdit'] ? 'Fees are editable. A zone fee replaces the base fee; the vehicle sets the rider\'s share. Settled periods keep their amounts.' : 'You can see the fee rules. Only people allowed to manage rider fees can change them.' ?></span></div>
+<?php if (!$d['canEdit']): ?><div class="mx-ban info"><i class="ic ic-sm i-lock" aria-hidden="true"></i><span>You can look, not change.</span></div><?php endif; ?>
 <?= sl_mxSec('Base fee') ?>
 <section class="mx-card mx-list pc-wrap">
 <?php foreach ($d['base'] as $r): ?>

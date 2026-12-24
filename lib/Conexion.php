@@ -64,7 +64,9 @@ class Conexion
         $dsn = 'mysql:host=' . $host . ($port > 0 ? ';port=' . $port : '') . ';dbname=' . $this->db_name . ';charset=utf8mb4';
         $options = array(
             PDO::ATTR_PERSISTENT => true,
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_SILENT
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_SILENT,
+            // One statement per call: a value that slips into a query can never add a second one.
+            PDO::MYSQL_ATTR_MULTI_STATEMENTS => false
         );
 
         // Instanciar PDO
@@ -80,6 +82,11 @@ class Conexion
             $this->error = $e->getMessage();
             // Log the details; never print them (they can include the host, user and DSN).
             error_log('DB connection failed: ' . $this->error);
+            if (PHP_SAPI !== 'cli' && function_exists('cdp_errorPage')) {
+                // Nothing works without the database: one page (or JSON), then stop.
+                cdp_errorPage(503, 'Swift Lane is not available right now', 'Nothing is lost. Wait a minute, then load this page again.');
+                exit;
+            }
             if (PHP_SAPI !== 'cli' && !headers_sent()) {
                 http_response_code(503);
             }
@@ -87,13 +94,45 @@ class Conexion
         }
     }
 
+    /**
+     * The app's own time, quoted for SQL. Times written with PHP date() follow the zone chosen in Settings,
+     * and NOW() follows the database server: compare such a column with this, never with NOW().
+     */
+    public static function appNow(): string
+    {
+        return "'" . date('Y-m-d H:i:s') . "'";
+    }
+
     // Prepara la consulta
     public function cdp_query($sql)
     {
+        if (stripos($sql, 'CREATE TABLE IF NOT EXISTS') !== false) {
+            $sql = $this->createTableOrSkip((string) $sql);
+        }
         $this->stmt = $this->dbh->prepare($sql);
         $this->executed = false;
         $this->sql = (string) $sql;
         $this->binds = [];
+    }
+
+    /**
+     * Many helpers make sure of their table on every page view. CREATE TABLE commits an open transaction even when
+     * the table is there, so it is sent only when the table is missing, and never in the middle of a transaction.
+     */
+    private function createTableOrSkip(string $sql): string
+    {
+        if (!preg_match('/^\s*CREATE TABLE IF NOT EXISTS\s+`?(\w+)`?\s*\(/i', $sql, $m)) {
+            return $sql;
+        }
+        $q = $this->dbh->query('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ' . $this->dbh->quote($m[1]));
+        if ($q && $q->fetchColumn()) {
+            return 'DO 0';
+        }
+        if ($this->dbh->inTransaction()) {
+            error_log('Table ' . $m[1] . ' is missing and was not made inside an open transaction. Run the database update.');
+            return "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Table missing: run the database update'";
+        }
+        return $sql;
     }
 
     // Vincula un valor a un parámetro

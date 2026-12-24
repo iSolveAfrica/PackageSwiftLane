@@ -42,7 +42,7 @@ $rows = [
 <?php if ($d['canApprove']): ?><div class="mx-btns"><button type="button" class="mx-btn" data-sl-action="ajax/sl/customer_status_ajax.php" data-p-op="approve" data-p-id="<?= (int) $d['id'] ?>" data-sl-confirm="Approve <?= h($d['name']) ?>?" data-sl-reload>Approve customer</button></div><?php endif; ?>
 <?php endif; ?>
 <section class="mx-act c4">
-  <?php if ($digits !== ''): ?><a href="tel:+<?= h($digits) ?>"><span><i class="ic i-phone" aria-hidden="true"></i></span><small>Call</small></a><a href="https://wa.me/<?= h($digits) ?>" target="_blank" rel="noopener"><span><i class="ic i-whatsapp" aria-hidden="true"></i></span><small>WhatsApp</small></a><?php else: ?><a href="<?= h(sl_route('ComposeMessage', ['to' => $d['id']])) ?>"><span><i class="ic i-send" aria-hidden="true"></i></span><small>Message</small></a><a href="mailto:<?= h($d['mail']) ?>"><span><i class="ic i-mail" aria-hidden="true"></i></span><small>E-mail</small></a><?php endif; ?>
+  <?php if ($digits !== ''): ?><a href="tel:+<?= h($digits) ?>"><span><i class="ic i-phone" aria-hidden="true"></i></span><small>Call</small></a><a href="https://wa.me/<?= h($digits) ?>" target="_blank" rel="noopener"><span><i class="ic i-whatsapp" aria-hidden="true"></i></span><small>WhatsApp</small></a><?php else: ?><a href="<?= h(sl_route('ComposeMessage', ['to' => $d['id']])) ?>"><span><i class="ic i-send" aria-hidden="true"></i></span><small>Message</small></a><a href="mailto:<?= h($d['mail']) ?>"><span><i class="ic i-mail" aria-hidden="true"></i></span><small>Email</small></a><?php endif; ?>
   <?php if ($d['canShip']): ?><a href="<?= h(sl_route('NewShipment', ['sender' => $d['id']])) ?>"><span><i class="ic i-plus" aria-hidden="true"></i></span><small>Shipment</small></a><?php else: ?><a href="<?= h(sl_route('ComposeMessage', ['to' => $d['id']])) ?>"><span><i class="ic i-send" aria-hidden="true"></i></span><small>Message</small></a><?php endif; ?>
   <a href="<?= h(sl_route('HandOut')) ?>"><span><i class="ic i-key" aria-hidden="true"></i></span><small>Codes</small></a>
 </section>
@@ -73,7 +73,7 @@ $rows = [
 <?php endif; ?>
 <div class="mx-sec"><h2>Notifications and access</h2></div>
 <section class="mx-card mx-tgs">
-  <?= sl_mxToggle('Marketing messages', 'Offers and news by e-mail', (bool) $d['newsletter'], $d['canEdit'] ? 'ajax/sl/customer_profile_ajax.php' : '', 'newsletter', ['op' => 'pref', 'id' => (int) $d['id']], !$d['canEdit']) ?>
+  <?= sl_mxToggle('Marketing messages', 'Offers and news by email', (bool) $d['newsletter'], $d['canEdit'] ? 'ajax/sl/customer_profile_ajax.php' : '', 'newsletter', ['op' => 'pref', 'id' => (int) $d['id']], !$d['canEdit']) ?>
 <?php if ($d['canEdit']): ?>
 <?php if ($d['blocked']): ?>
   <div class="mx-tg"><span class="mx-rm"><b>Blocked</b><small>Stops new shipments and sign-in</small></span><button type="button" class="mx-sw on" role="switch" aria-checked="true" aria-label="Blocked" data-sl-save="ajax/sl/customer_status_ajax.php" data-key="blocked" data-p-op="unblock" data-p-id="<?= (int) $d['id'] ?>" data-sl-reload></button></div>
@@ -87,7 +87,7 @@ $rows = [
   <input type="hidden" name="op" value="block"><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
   <label class="mx-f"><small>Why block <?= h($d['name']) ?>?</small><select class="mx-in" name="reason" required><?php foreach (['Fake payment receipt', 'Abusive to staff', 'Unpaid over 90 days', 'Prohibited items', 'Duplicate account'] as $r): ?><option><?= h($r) ?></option><?php endforeach; ?></select></label>
   <div class="mx-tg"><span class="mx-rm"><b>Hold their parcels</b><small>At the warehouse until unblocked</small></span><button type="button" class="mx-sw on" role="switch" aria-checked="true" aria-label="Hold their parcels" data-input="#cp-hold"></button><input type="hidden" name="hold" id="cp-hold" value="1"></div>
-  <div class="mx-tg"><span class="mx-rm"><b>Tell them by e-mail why</b></span><button type="button" class="mx-sw" role="switch" aria-checked="false" aria-label="Tell them by e-mail why" data-input="#cp-notify"></button><input type="hidden" name="notify" id="cp-notify" value="0"></div>
+  <div class="mx-tg"><span class="mx-rm"><b>Tell them by email why</b></span><button type="button" class="mx-sw" role="switch" aria-checked="false" aria-label="Tell them by email why" data-input="#cp-notify"></button><input type="hidden" name="notify" id="cp-notify" value="0"></div>
   <div class="mx-btns"><button type="submit" class="mx-btn bad">Block customer</button></div>
 </form>
 <script>

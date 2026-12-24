@@ -93,7 +93,7 @@ $short = function (string $name): string {
     SL.post('ajax/sl/staff_access_ajax.php', { op: 'role_cell', role: c.getAttribute('data-role'), action: c.getAttribute('data-action'), value: on ? 1 : 0 }).then(function (j) {
       var ok = j.success === true || j.status === 'success';
       if (!ok) { c.checked = !on; tk.classList.toggle('on', !on); SL.toast(j.message || 'Not saved', true); } else if (j.message) SL.toast(j.message);
-    }).catch(function (err) { c.checked = !on; tk.classList.toggle('on', !on); SL.toast(err.message || 'Network error', true); }).finally(function () { c.disabled = false; });
+    }).catch(function (err) { c.checked = !on; tk.classList.toggle('on', !on); SL.toast(err.message || SL.netError, true); }).finally(function () { c.disabled = false; });
   });
   var csv = root.querySelector('[data-pc-csv]');
   if (csv) csv.addEventListener('click', function () {

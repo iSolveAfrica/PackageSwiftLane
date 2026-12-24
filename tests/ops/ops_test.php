@@ -14,6 +14,7 @@
  *
  * Env: OPS_TEST_HOST (127.0.0.1), OPS_TEST_USER (root), OPS_TEST_PASS ('').
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 $root = dirname(__DIR__, 2);
 $dbName = getenv('OPS_TEST_DB') ?: '';

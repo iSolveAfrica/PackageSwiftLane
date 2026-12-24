@@ -1,6 +1,6 @@
 <?php
 require_once 'loader.php';$user=new User();$core=new Core();require_once 'helpers/sl_view.php';sl_gate();
-if(!sl_userIs('client')){header('Location: error403.php');exit;}
+if(!sl_userIs('client')){header('Location: error403.php?from=my_parcels');exit;}
 require_once 'views/sl/data/portal.php';
 $filter=(string)($_GET['filter']??'active');if(!in_array($filter,['active','ready','delivered','all'],true))$filter='active';
 $q=mb_substr(trim((string)($_GET['q']??'')),0,100);$page=max(1,(int)($_GET['page']??1));$per=12;$owner=(int)$_SESSION['userid'];

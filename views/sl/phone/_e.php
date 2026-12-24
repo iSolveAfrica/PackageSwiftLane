@@ -25,16 +25,16 @@ if (!function_exists('sl_eTop')) {
         ];
     }
 
-    /** App bar: back, title, "..." with the page's own rows first. $rows: see sl_phoneSheetRow(). */
-    function sl_eTop(string $title, string $sub, string $back, array $rows = [], string $actions = '', bool $std = true): string
+    /** App bar: back, title, "..." with the page's own rows first. $rows: see sl_phoneSheetRow(). $lead: ['copy' => number] makes the title copy it. */
+    function sl_eTop(string $title, string $sub, string $back, array $rows = [], string $actions = '', bool $std = true, array $lead = []): string
     {
-        return sl_eCss() . sl_phoneTop($title, $sub, ['back' => $back], $actions . sl_phoneMore(array_merge(sl_phoneMayRows($rows), $std ? sl_eMoreRows($title) : [])));
+        return sl_eCss() . sl_phoneTop($title, $sub, ['back' => $back] + $lead, $actions . sl_phoneMore(array_merge(sl_phoneMayRows($rows), $std ? sl_eMoreRows($title) : [])));
     }
 
     /** App bar of a main staff screen: account, search, notifications. */
     function sl_eTopMe(string $title): string
     {
-        $unread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users WHERE user_id = :u AND notification_read = 0', [':u' => (int) $_SESSION['userid']]);
+        $unread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users JOIN cdb_notifications USING (notification_id) WHERE cdb_notifications_users.user_id = :u AND notification_read = 0', [':u' => (int) $_SESSION['userid']]);
         return sl_eCss() . sl_phoneTop($title, '', ['avatar' => sl_phoneMe()['ini'], 'href' => sl_route('Workspace'), 'online' => true], sl_phoneIcon('search', 'Search', sl_route('LockerSearch')) . sl_phoneIcon('bell', 'Notifications', sl_route('Notifications'), $unread));
     }
 
@@ -93,7 +93,7 @@ if (!function_exists('sl_eTop')) {
      */
     function sl_eCard(array $c): string
     {
-        $out = '<a class="sh-card" href="' . h($c['href']) . '"' . (isset($c['attrs']) ? ' ' . $c['attrs'] : '') . '><div class="sh-top"><span class="mx-li sh-' . h($c['cls']) . '"><i class="ic i-' . h($c['icon']) . '" aria-hidden="true"></i></span><div class="mx-rm"><b>' . h($c['trk']) . '</b><small>' . h($c['name']) . '</small></div><span class="sl-pill ' . h($c['cls']) . '">' . h($c['st']) . '</span></div>';
+        $out = '<a class="sh-card" href="' . h($c['href']) . '"' . (isset($c['attrs']) ? ' ' . $c['attrs'] : '') . '><div class="sh-top"><span class="mx-li sh-' . h($c['cls']) . '"><i class="ic i-' . h($c['icon']) . '" aria-hidden="true"></i></span><div class="mx-rm"><b>' . h($c['trk']) . '</b><small>' . h($c['name']) . '</small></div>' . sl_pill($c['st'], $c['cls']) . '</div>';
         if (isset($c['pct'], $c['lane'])) {
             $at = max(4, min(94, (int) $c['pct']));
             $out .= '<div class="sh-route"><span><b>' . h($c['lane']['from']['code']) . '</b><small>' . h($c['lane']['from']['city']) . '</small></span><span class="sh-line"><i style="left:' . $at . '%"><i class="ic ic-sm i-' . h($c['icon']) . '" aria-hidden="true"></i></i><em style="width:' . $at . '%"></em></span><span class="r"><b>' . h($c['lane']['to']['code']) . '</b><small>' . h($c['lane']['to']['city']) . '</small></span></div>';
@@ -112,7 +112,8 @@ if (!function_exists('sl_eTop')) {
     /** A status in plain case: "In_Transit" reads "In transit". */
     function sl_eSt(string $s): string
     {
-        return ucfirst(mb_strtolower(trim(str_replace('_', ' ', $s))));
+        $s = trim(str_replace('_', ' ', $s));
+        return in_array($s, ['', '—', '-'], true) ? 'No status yet' : ucfirst(mb_strtolower($s));
     }
 
     /** Icon for a tracking event, from its words. */

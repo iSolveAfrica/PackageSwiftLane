@@ -18,7 +18,7 @@ $row = function (array $i) use ($priPill): string {
 };
 ?>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-nd-dev.css')) ?>">
-<?= sl_phoneTop('Issues & change log', '', ['avatar' => $me['ini'], 'href' => sl_route('Workspace'), 'online' => true], sl_phoneIcon('search', 'Search', sl_route('LockerSearch')) . sl_phoneIcon('bell', 'Notifications', sl_route('Notifications'))) ?>
+<?= sl_phoneTop('Issues & change log', '', ['avatar' => $me['ini'], 'href' => sl_route('Workspace'), 'online' => true], ($ready && !$cur && empty($d['newOpen']) && empty($d['tLog']) && empty($d['changelogOnly']) ? sl_phoneIcon('plus', 'Report an issue', sl_url(['new' => 1])) : '') . sl_phoneIcon('search', 'Search', sl_route('LockerSearch')) . sl_phoneIcon('bell', 'Notifications', sl_route('Notifications'))) ?>
 <main class="mx-body ndp" data-mx-scope>
 <?php if (!empty($d['flash'])): ?><div class="mx-ban ok"><i class="ic ic-sm i-check" aria-hidden="true"></i><span><?= h($d['flash']) ?></span></div><?php endif; ?>
 <?php if (!empty($d['tLog'])): /* ---------------- change log tab ---------------- */ ?>
@@ -99,4 +99,4 @@ $row = function (array $i) use ($priPill): string {
 <?php endif; ?>
 <?php endif; ?>
 </main>
-<?php if ($ready && !$cur && empty($d['newOpen']) && empty($d['tLog']) && empty($d['changelogOnly'])): ?><a class="mx-fab" href="<?= h(sl_url(['new' => 1])) ?>" aria-label="Report an issue"><i class="ic i-plus" aria-hidden="true"></i></a><?php endif; ?>
+

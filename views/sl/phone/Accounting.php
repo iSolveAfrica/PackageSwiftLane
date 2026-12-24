@@ -19,12 +19,7 @@ $from = (string) ($d['from'] ?? date('Y-01-01'));
 $to = (string) ($d['to'] ?? date('Y-m-d'));
 $can = (array) ($d['can'] ?? []);
 $pages = (array) ($d['pages'] ?? []);
-$spark = function (array $bars): string {
-    if (!$bars) return '';
-    $h = '<div class="mx-sp" aria-hidden="true">';
-    foreach ($bars as $b) $h .= '<i class="' . h($b['c']) . '" style="' . h($b['h']) . '"></i>';
-    return $h . '</div>';
-};
+$spark = fn(array $bars): string => sl_spSquares(array_column($bars, 'h'));
 $kpi = function (string $icon, string $label, string $value, string $note, string $tone = '', array $sp = []) use ($spark): string {
     return '<div class="mx-kt"><div class="mx-kh"><span class="mx-kb"><i class="ic ic-sm i-' . h($icon) . '" aria-hidden="true"></i></span><small>' . h($label) . '</small></div><b>' . h($value) . '</b><em class="' . h($tone) . '">' . h($note) . '</em>' . $spark($sp) . '</div>';
 };
@@ -53,7 +48,7 @@ $ai = function () use ($d, $view, $from, $to): string {
     require_once CDP_ROOT . '/helpers/ai_assistant.php';
     require_once CDP_ROOT . '/helpers/ai_assistant_llm.php';
     if (!function_exists('cdp_aiConfigured') || !cdp_aiConfigured()) return '';
-    return '<section class="mx-card nc-ai" data-acc-ai data-view="' . h($view) . '" data-from="' . h($from) . '" data-to="' . h($to) . '" data-report="' . h((string) ($d['report'] ?? '')) . '" data-account="' . (int) ($d['account'] ?? 0) . '" data-csrf="' . h(cdp_csrf_token()) . '"><div class="nc-aih"><span class="mx-li"><i class="ic i-spark" aria-hidden="true"></i></span><span class="mx-rm"><b>AI insights</b><small>Explains this page’s figures for ' . h(sl_date($from, 'j M') . ' – ' . sl_date($to, 'j M Y')) . '. It never changes the books.</small></span></div><div data-acc-ai-out aria-live="polite" hidden></div><button type="button" class="mx-btn sec" data-acc-ai-go>Get insights</button><form class="mx-in" data-acc-ai-ask><input type="text" name="question" maxlength="1000" placeholder="Why did expenses rise?" aria-label="Ask a question about the accounts"><button type="submit" class="mx-lnk">Ask</button></form></section>';
+    return '<section class="mx-card nc-ai" data-acc-ai data-view="' . h($view) . '" data-from="' . h($from) . '" data-to="' . h($to) . '" data-report="' . h((string) ($d['report'] ?? '')) . '" data-account="' . (int) ($d['account'] ?? 0) . '" data-csrf="' . h(cdp_csrf_token()) . '"><div class="nc-aih"><span class="mx-li"><i class="ic i-ai" aria-hidden="true"></i></span><span class="mx-rm"><b>Ask Mr. GEE</b><small>Explains this page’s figures for ' . h(sl_date($from, 'j M') . ' – ' . sl_date($to, 'j M Y')) . '. It never changes the books.</small></span></div><div data-acc-ai-out aria-live="polite" hidden></div><button type="button" class="mx-btn sec" data-acc-ai-go>Get insights</button><form class="mx-in" data-acc-ai-ask><input type="text" name="question" maxlength="1000" placeholder="Why did expenses rise?" aria-label="Ask a question about the accounts"><button type="submit" class="mx-lnk">Ask</button></form></section>';
 };
 $flash = '';
 if (!empty($d['error'])) $flash .= '<div class="mx-ban bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>' . h((string) $d['error']) . '</span></div>';

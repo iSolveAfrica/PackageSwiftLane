@@ -308,7 +308,7 @@ function rp_parcelDetailsMany(array $refs): array
                 $value += (float) $it['order_item_declared_value'] * $q;
             }
             if ($kg <= 0 && $o) $kg = (float) $o['total_weight'] * $kgPer;
-            if ($value <= 0 && $o) $value = (float) ($o['total_declared_value'] ?: $o['declared_value']);
+            if ($value <= 0 && $o) $value = ((float) $o['total_declared_value'] ?: (float) $o['declared_value']);
             $l = isset($mt['length_cm']) && $mt['length_cm'] !== null ? (float) $mt['length_cm'] : $best[0];
             $w = isset($mt['width_cm']) && $mt['width_cm'] !== null ? (float) $mt['width_cm'] : $best[1];
             $h = isset($mt['height_cm']) && $mt['height_cm'] !== null ? (float) $mt['height_cm'] : $best[2];

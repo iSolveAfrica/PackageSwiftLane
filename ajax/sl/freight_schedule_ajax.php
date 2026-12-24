@@ -96,7 +96,7 @@ switch ($op) {
         $db->bind(':q', $qty); $db->bind(':c', $newCons); $db->bind(':id', $id);
         $ok = $db->cdp_execute();
         if ($ok) $log('book', 'Booked space', "booked $qty {$row->capacity_unit} on {$row->voyage_no}" . ($cons ? " for $cons" : ''), $id, $row->voyage_no);
-        sl_json(['success' => (bool) $ok, 'message' => $ok ? "Booked $qty " . $row->capacity_unit . ' on ' . $row->voyage_no : 'Could not book', 'reload' => true]);
+        sl_json(['success' => (bool) $ok, 'message' => $ok ? 'Booked ' . ($row->capacity_unit === 'kg' ? sl_weight($qty, 'kg') : $qty . ' ' . (['pkgs' => 'parcels', 'ft3' => 'ft³'][$row->capacity_unit] ?? $row->capacity_unit)) . ' on ' . $row->voyage_no : 'Could not book', 'reload' => true]);
         break;
     case 'status':
         $row = sl_row('SELECT * FROM cdb_freight_schedules WHERE id = :id', [':id' => $id]);

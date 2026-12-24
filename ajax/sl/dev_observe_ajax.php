@@ -23,6 +23,7 @@ require_once __DIR__ . '/../../helpers/ajax_guard.php';
 require_once __DIR__ . '/../../helpers/sl_view.php';
 require_login();
 require_permission('view_developer');
+require_protected('developer', in_array($_GET['op'] ?? '', ['charts', 'svc'], true)); // tail and pulse are the page's own polls
 $core = new Core(); // applies the application time zone, so date() matches the stored log times
 define('SL_DVX_AJAX', true);
 require_once CDP_ROOT . '/views/sl/data/dev_observe.php';

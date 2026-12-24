@@ -24,7 +24,7 @@ if (!isset($events[$event]) || !in_array($channel, ['email', 'sms', 'whatsapp'],
 $db = new Conexion();
 $actor = (int) $_SESSION['userid'];
 $name = $events[$event]['name'];
-$chLabel = ['email' => 'E-mail', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp'][$channel];
+$chLabel = ['email' => 'Email', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp'][$channel];
 switch ($op) {
     case 'toggle':
         if (!sl_tableExists('cdb_notification_rules')) {

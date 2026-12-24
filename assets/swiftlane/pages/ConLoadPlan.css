@@ -12,7 +12,7 @@
 .ccv-end b{font-size:24px;letter-spacing:.02em;font-family:var(--mono)}.ccv-end span{font-weight:500}.ccv-end small{color:var(--muted);font-size:12px}.ccv-end small.bad{color:var(--red-ink)}
 .ccv-track{position:relative;height:52px;margin:0 8px}
 .ccv-track::before{content:"";position:absolute;left:0;right:0;top:16px;border-top:2px dashed var(--line-2)}
-.ccv-done{position:absolute;left:0;top:15px;height:4px;border-radius:2px;background:var(--orange)}
+.ccv-done{position:absolute;left:0;top:15px;height:4px;border-radius:2px;background:var(--sky)}
 .ccv-craft{position:absolute;top:2px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:var(--ink);color:var(--inverse);display:grid;place-items:center;box-shadow:0 4px 12px rgba(22,22,21,.25)}
 .ccv-craft .ic{background:var(--inverse)}
 .ccv-track small{position:absolute;left:0;right:0;top:36px;text-align:center;font-size:11.5px;color:var(--muted)}
@@ -38,7 +38,7 @@ dialog.cpk-dlg .sl-btn.cpk-go{background:var(--red-ink);border-color:var(--red-i
 html.sl-dark .ccv-art.blend{background:#fff}html.sl-dark .ccv-art.blend img{mix-blend-mode:normal}
 .ccv-art figcaption{position:absolute;left:10px;top:10px;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:500;box-shadow:0 2px 8px rgba(22,22,21,.06)}
 .ccv-dot{width:9px;height:9px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 3px color-mix(in srgb,var(--orange) 25%,transparent)}
-.ccv-stats{margin:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.ccv-stats{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .ccv-stats>div{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:12px;background:var(--field);min-width:0}
 .ccv-stats dt{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ccv-stats dt .ic{background:var(--muted);flex:none}

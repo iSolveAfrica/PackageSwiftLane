@@ -840,15 +840,15 @@ if (!function_exists('cdp_commOutboxFeed')) {
                 'k' => (string) $r->k, 'id' => (int) $r->id, 'ref' => $r->k . '-' . (int) $r->id,
                 'at' => (string) $r->at, 'when' => sl_date($r->at, 'M j, H:i'), 'ago' => sl_ago($r->at),
                 'channel' => (string) $r->channel, 'channel_label' => $chLabel,
-                'status' => $status, 'status_label' => $overdue ? 'Late' : ($st[$status][0] ?? ucfirst($status)), 'cls' => $overdue ? 'overdue' : ($st[$status][1] ?? 'plain'),
+                'status' => $status, 'status_label' => $overdue ? 'Not sent yet' : ($st[$status][0] ?? ucfirst($status)), 'cls' => $overdue ? 'overdue' : ($st[$status][1] ?? 'plain'),
                 'overdue' => $overdue,
                 'origin' => (string) $r->origin, 'origin_label' => $origins[$r->origin] ?? ucfirst((string) $r->origin),
                 'what' => cdp_commOutboxOriginLine($r, $names),
                 'uid' => $uid, 'name' => $name !== '' ? $name : '', 'to' => (string) $r->rto,
                 'subject' => (string) $r->subject, 'excerpt' => cdp_commOutboxExcerpt($r->body),
                 'attempts' => (int) $r->attempts,
-                'detail' => $overdue && (string) $r->detail === '' ? 'Should have gone out ' . sl_date($r->send_after, 'M j, H:i') . '. The worker that sends these may not be running.' : (string) $r->detail,
-                'short' => $overdue ? 'Due ' . sl_ago($r->send_after) . ' - is the worker running?' : (function_exists('sl_msgShortDetail') ? sl_msgShortDetail((string) $r->detail) : cdp_opsClip($r->detail, 42)),
+                'detail' => $overdue && (string) $r->detail === '' ? 'Due ' . sl_ago($r->send_after) . '. Sending has stopped.' : (string) $r->detail,
+                'short' => $overdue ? 'Due ' . sl_ago($r->send_after) . '. Sending has stopped.' : (function_exists('sl_msgShortDetail') ? sl_msgShortDetail((string) $r->detail) : cdp_opsClip($r->detail, 42)),
                 'provider' => cdp_commOutboxProvider((string) $r->detail, (string) $r->channel),
                 'campaign' => (int) $r->campaign_id > 0 ? ($names[(int) $r->campaign_id] ?? '') : ($isCampaign ? cdp_commOutboxBatchName($batch, $names) : ''),
                 'batch_label' => !$isCampaign && $batch !== '' ? cdp_commOutboxBatchName($batch, $names) : '',
@@ -1231,8 +1231,8 @@ if (!function_exists('cdp_commOutboxFeed')) {
             }
         }
         if (cdp_opsTableExists('cdb_comm_consent_log')) {
-            $names = ['whatsapp' => 'WhatsApp updates', 'sms' => 'SMS updates', 'email' => 'E-mail updates', 'mkt_whatsapp' => 'WhatsApp offers', 'mkt_sms' => 'SMS offers',
-                'mkt_email' => 'E-mail offers', 'opted_out_all' => 'Opted out of everything'];
+            $names = ['whatsapp' => 'WhatsApp updates', 'sms' => 'SMS updates', 'email' => 'Email updates', 'mkt_whatsapp' => 'WhatsApp offers', 'mkt_sms' => 'SMS offers',
+                'mkt_email' => 'Email offers', 'opted_out_all' => 'Opted out of everything'];
             foreach (cdp_opsQ('SELECT created_at, field, value, source, actor_id FROM cdb_comm_consent_log WHERE user_id = :u ORDER BY id DESC LIMIT 50', [':u' => $userId]) as $r) {
                 $items[] = ['at' => $r->created_at, 'dir' => 'note', 'channel' => 'preferences', 'channel_label' => 'Preferences', 'what' => 'Preference changed', 'subject' => '',
                     'body' => ($names[$r->field] ?? $r->field) . ': ' . ($r->value ? 'on' : 'off') . ' (' . str_replace(['staff:', '_'], ['staff, ', ' '], (string) $r->source) . ')',
@@ -1453,7 +1453,7 @@ if (!function_exists('cdp_commOutboxFeed')) {
     {
         $s = (string) $s;
         $s = preg_replace('/((?:pass(?:word)?|pwd|secret|token|api[_-]?key|auth(?:orization)?)["\']?\s*(?:=>|=|:)\s*)(["\']?)[^"\'\s,}&]{3,}\2/i', '$1$2[hidden]$2', $s);
-        $s = preg_replace('/\b[\w.+-]+@[\w-]+\.[\w.]+\b/', '[e-mail]', $s);
+        $s = preg_replace('/\b[\w.+-]+@[\w-]+\.[\w.]+\b/', '[email]', $s);
         $s = preg_replace('/\+?\d[\d\s().-]{6,}\d/', '[number]', $s);
         $s = preg_replace('/\b[A-Za-z0-9_\-]{32,}\b/', '[token]', $s);
         return $s;

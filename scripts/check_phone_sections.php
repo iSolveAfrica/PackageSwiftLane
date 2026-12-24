@@ -3,6 +3,7 @@
  * Bottom bars of the staff phone screens (helpers/sl_phone_sections.php): every page and tab exists, every tab lights itself,
  * no page is in two sections, and every staff phone screen is in a section or on the short list that keeps the person's own bar.
  */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 define('CDP_ROOT', dirname(__DIR__));
 chdir(CDP_ROOT);
 require 'helpers/sl_routes.php';

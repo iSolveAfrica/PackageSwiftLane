@@ -150,8 +150,6 @@ html.sl-shield .sh-wm{position:absolute;top:-6px;right:6px;width:190px;height:19
 html.sl-shield #sl-app .sl-wrap>*:not(.sh-wm):not(.pz-wm){position:relative;z-index:1}
 html.sl-shield #sl-app .sl-wrap>.sl-dialog,html.sl-shield #sl-app .sl-wrap>dialog{position:fixed}
 /* the protected-area strip in the Shield's colours; its name watermark stays over everything */
-html.sl-shield .pz-strip{border-radius:14px;background:radial-gradient(420px 220px at 100% 0%,color-mix(in srgb,#9184d9 30%,transparent),transparent 70%),linear-gradient(135deg,#262a60,#1c1e2b 70%)!important;box-shadow:var(--rf-shadow-sm)}
-html.sl-shield .pz-seal{background:linear-gradient(135deg,#796cbf,#9184d9)}
 html.sl-shield .pz-wm{background:var(--rf-text)}
 
 /* ---------- 9. small screens ---------- */

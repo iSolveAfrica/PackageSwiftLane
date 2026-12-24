@@ -1,5 +1,6 @@
 <?php
 /** Check navigation structure and local destinations without loading the app or database. */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 define('CDP_ROOT', dirname(__DIR__));
 require CDP_ROOT . '/helpers/sl_nav.php';
 
@@ -8,16 +9,17 @@ $names = array_column($groups, 'label');
 $expectedGroups = ['Operations', 'Command Centers', 'Dev & Sec', 'Support'];
 // Other groups (e.g. RIDERS) may sit between them; these four keep their order and Operations comes first.
 if ($names[0] !== 'Operations' || array_values(array_intersect($names, $expectedGroups)) !== $expectedGroups) throw new RuntimeException('The primary sidebar groups are out of order.');
+// By id, not by label, so a page can be renamed without breaking this check.
 $expected = [
-    'Command Centers' => ['Data Center', 'Management Center', 'Gerald Master View', 'AI Automation Center', 'Payment Gateways', 'Loyalty & Referrals', 'Customer Care', 'Notifications & Messages', 'Activity monitor', 'My Account Security'],
-    // Dev & Sec: Overview, then the module menus (helpers/secops.php repeats them in the module bar)
-    'Dev & Sec' => ['Overview', 'Observe', 'Respond', 'Ship', 'Secure'],
-    'Support' => ['Support Desk', 'Service Panel', 'Service Reports', 'Playbooks', 'Knowledge Base', 'Support Settings'],
+    'Command Centers' => ['datacenter', 'execdash', 'masterview', 'aicenter', 'pay', 'loyalty', 'supporthub', 'monitor', 'accountsec'],
+    // Dev & Sec: one link to Swift Lane Shield, which lists every developer and security page (helpers/secops.php)
+    'Dev & Sec' => ['devconsole', 'security'],
+    'Support' => ['tickets', 'servicepanel', 'csrep', 'playbook', 'knowledge', 'cschan'],
 ];
 $ids = [];
 foreach ($groups as $group) {
-    $labels = array_column($group['items'], 'label');
-    if (isset($expected[$group['label']]) && array_slice($labels, 0, count($expected[$group['label']])) !== $expected[$group['label']]) {
+    $have = array_column($group['items'], 'id');
+    if (isset($expected[$group['label']]) && array_slice($have, 0, count($expected[$group['label']])) !== $expected[$group['label']]) {
         throw new RuntimeException('Incorrect destinations in ' . $group['label']);
     }
     foreach ($group['items'] as $item) {
@@ -32,7 +34,7 @@ foreach ($groups as $group) {
         }
     }
 }
-// Notifications & Messages: one Command Centers item whose sub-menu lists every messaging page, in this order.
+// Notifications & Messages: a menu of its own that lists every messaging page, in this order.
 $comms = array_column(sl_navCommsChildren(), 'label');
 $expectedComms = ['Overview', 'Automations', 'Status messages', 'Send', 'Outbox', 'Message costs', 'WhatsApp', 'WhatsApp Web', 'Customer history', 'Surveys', 'Settings'];
 if ($comms !== $expectedComms) throw new RuntimeException('The Notifications & Messages sub-menu is not ' . implode(', ', $expectedComms));

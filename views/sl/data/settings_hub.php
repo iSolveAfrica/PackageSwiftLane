@@ -17,8 +17,8 @@ function sl_settingsCatalog($user): array
             ...((int)$user->userlevel === 9 && defined('CDP_DB_IMPORT_ENABLED') && CDP_DB_IMPORT_ENABLED === true ? [['Database import', 'Upload and check a main database export', 'backup.php', 'view_tools']] : [])]],
         ['label' => 'Messaging', 'icon' => 'i-message', 'items' => [
             ['WhatsApp provider', 'UltraMsg or Meta Cloud API, link the phone by QR, webhook', 'comms_settings.php#cs-whatsapp', 'ops:admin'], ['SMS providers', 'Hubtel, mNotify, default and fallback', 'comms_settings.php#cs-sms', 'ops:admin'],
-            ['E-mail server', 'SMTP or PHP mail, from address, check the server', 'comms_settings.php#cs-email', 'ops:admin'], ['Sending rules', 'Master switch, who sends status messages, quiet hours, reminders', 'comms_settings.php#cs-rules', 'ops:admin'],
-            ['Consent and opt-out', 'STOP keywords and customer choices', 'comms_settings.php#cs-consent', 'ops:admin'], ['Test send', 'One WhatsApp, SMS or e-mail with the saved settings', 'comms_settings.php#cs-test', 'ops:admin'],
+            ['Email server', 'SMTP or PHP mail, from address, check the server', 'comms_settings.php#cs-email', 'ops:admin'], ['Sending rules', 'Master switch, who sends status messages, quiet hours, reminders', 'comms_settings.php#cs-rules', 'ops:admin'],
+            ['Consent and opt-out', 'STOP keywords and customer choices', 'comms_settings.php#cs-consent', 'ops:admin'], ['Test send', 'One WhatsApp, SMS or email with the saved settings', 'comms_settings.php#cs-test', 'ops:admin'],
             ['Automations', 'Everything that sends a message, per channel', 'comms_automations.php', 'ops:staff'],
             ['SMS (legacy Nexmo / Twilio)', 'Older SMS gateways', 'config_sms.php', 'view_tools'], ['Twilio', 'Twilio account', 'config_twilio.php', 'view_tools']]],
         ['label' => 'Logistics lists', 'icon' => 'i-truck', 'items' => [
@@ -31,9 +31,9 @@ function sl_settingsCatalog($user): array
         ['label' => 'Places', 'icon' => 'i-globe', 'items' => [
             ['Countries', 'Country list', 'countries_list.php', 'view_tools'], ['States and regions', 'State list', 'states_list.php', 'view_tools'], ['Cities', 'City list', 'cities_list.php', 'view_tools']]],
         ['label' => 'Templates', 'icon' => 'i-file', 'items' => [
-            ['Status messages', 'WhatsApp, SMS and e-mail text for every shipment status', 'comms_statuses.php', 'ops:staff'],
+            ['Status messages', 'WhatsApp, SMS and email text for every shipment status', 'comms_statuses.php', 'ops:staff'],
             ['Other message templates', 'Sign-up, pickup code, payments and the other triggers', 'comms_automations.php?tab=other', 'ops:staff'],
-            ['E-mail builder', 'Drag-and-drop e-mails and campaigns', 'comms_send.php?mode=campaign&channel=email', 'manage_newsletter']]],
+            ['Email builder', 'Drag-and-drop emails and campaigns', 'comms_send.php?mode=campaign&channel=email', 'manage_newsletter']]],
     ];
 }
 

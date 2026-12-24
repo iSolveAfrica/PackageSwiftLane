@@ -1,6 +1,7 @@
 <?php
 /**
- * Which of the owner's illustrations (assets/swiftlane/cargo, stored unaltered) goes with each shipment status.
+ * Which of the owner's illustrations (assets/swiftlane/cargo) goes with each shipment status.
+ * Screens get the *-web.webp copy, 1200 px wide; the full-size original stays beside it: make a new copy when it changes.
  * Every status in cdb_styles has a picture for air and one for sea: the owner's choice saved on Settings ›
  * Status pictures (cdb_sl_settings.cargo_art_map, JSON {"air":{status_id:key},"sea":{…}}), else a default by
  * status id, else by words in the status name, so a status the team adds later ("Accepted by airline") still
@@ -24,15 +25,15 @@ function sl_cargoArtOf(bool $sea): array
 function sl_cargoArt(): array
 {
     return [
-        'air_loading'   => ['air-1-loading.webp', 'Cargo aircraft on the ground, being loaded', 'Loading the aircraft'],
-        'air_flight'    => ['air-2-in-flight.webp', 'Cargo aircraft in flight', 'In flight'],
-        'air_unloading' => ['air-3-unloading.webp', 'Cargo aircraft unloaded, parcels going to the warehouse', 'Unloading / warehouse'],
-        'air_ready'     => ['air-4-courier-ready.webp', 'Swift Lane courier holding a parcel ready for the customer', 'Ready for the customer'],
-        'packing' => ['sea-1-packing-container.webp', 'Container being packed', 'Packing'],
-        'loading' => ['sea-2-loading-at-port.webp', 'Container lifted onto the ship at port', 'Loading at port'],
-        'ship'    => ['sea-3-ship-at-sea.webp', 'Container ship at sea', 'Ship at sea'],
-        'yard'    => ['sea-4-container-yard.webp', 'Containers in the port yard', 'Port yard'],
-        'opened'  => ['sea-5-container-opened.webp', 'Container opened, cargo ready to hand out', 'Opened container'],
+        'air_loading'   => ['air-1-loading-web.webp', 'Cargo aircraft on the ground, being loaded', 'Loading the aircraft'],
+        'air_flight'    => ['air-2-in-flight-web.webp', 'Cargo aircraft in flight', 'In flight'],
+        'air_unloading' => ['air-3-unloading-web.webp', 'Cargo aircraft unloaded, parcels going to the warehouse', 'Unloading / warehouse'],
+        'air_ready'     => ['air-4-courier-ready-web.webp', 'Swift Lane courier holding a parcel ready for the customer', 'Ready for the customer'],
+        'packing' => ['sea-1-packing-container-web.webp', 'Container being packed', 'Packing'],
+        'loading' => ['sea-2-loading-at-port-web.webp', 'Container lifted onto the ship at port', 'Loading at port'],
+        'ship'    => ['sea-3-ship-at-sea-web.webp', 'Container ship at sea', 'Ship at sea'],
+        'yard'    => ['sea-4-container-yard-web.webp', 'Containers in the port yard', 'Port yard'],
+        'opened'  => ['sea-5-container-opened-web.webp', 'Container opened, cargo ready to hand out', 'Opened container'],
     ];
 }
 

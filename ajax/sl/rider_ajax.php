@@ -11,9 +11,11 @@ require_once __DIR__ . '/../../helpers/sl_view.php';
 require_once __DIR__ . '/../../helpers/activity_log.php';
 require_once __DIR__ . '/../../helpers/querys.php';
 require_once CDP_ROOT . '/views/sl/data/riders.php';
+require_once CDP_ROOT . '/helpers/rider_money.php';
 require_login();
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') sl_json(['success' => false, 'message' => 'POST required'], 405);
 if (CDP_APP_MODE_DEMO === true) sl_json(['success' => false, 'message' => 'Demo mode: changes are disabled'], 403);
+$core = new Core(); // system timezone and currency: settlements are worked out in the site currency
 $op = (string) ($_POST['op'] ?? '');
 $db = new Conexion();
 $me = (int) $_SESSION['userid'];
@@ -75,15 +77,25 @@ switch ($op) {
                 if (!$up['ok']) sl_json(['success' => false, 'message' => 'Photo must be an image under 8 MB'], 422);
                 $photo = 'driver_files/' . $up['name'];
             }
-            $db->cdp_query('UPDATE cdb_add_order SET status_courier = 15, person_receives = :p' . (sl_columnExists('cdb_add_order', 'pod_at') ? ', pod_receiver = :p2, pod_at = NOW()' . ($photo ? ', pod_photo = :ph' : '') : '') . ' WHERE order_id = :id');
+            $db->cdp_query('UPDATE cdb_add_order SET status_courier = 15, person_receives = :p' . (sl_columnExists('cdb_add_order', 'pod_at') ? ', pod_receiver = :p2, pod_at = NOW()' . ($photo ? ', pod_photo = :ph' : '') : '') . ' WHERE order_id = :id AND status_courier IN (' . implode(',', SL_RD_OPEN_PICKUP) . ')');
             $db->bind(':p', $receiver); if (sl_columnExists('cdb_add_order', 'pod_at')) { $db->bind(':p2', $receiver); if ($photo) $db->bind(':ph', $photo); }
-            $db->bind(':id', $j->order_id); $db->cdp_execute();
+            $db->bind(':id', $j->order_id);
+            if ($db->cdp_execute() === false) sl_json(['success' => false, 'message' => 'Not saved because of a system problem. Try again.'], 500);
+            if ($db->cdp_rowCount() !== 1) sl_json(['success' => false, 'message' => $trk . ' was changed by someone else. Reload the page to see it.'], 409);
             $track($j, 15, 'Collected by rider from ' . $receiver . ($note ? ' · ' . $note : ''));
             cdp_activityLogStatus('pickups', 'pickup', $j->order_id, $trk, 15, cdp_activityStatusName(15));
             sl_json(['success' => true, 'message' => "$trk collected", 'reload' => true]);
         }
         if ($op === 'onroute') {
-            $db->cdp_query('UPDATE cdb_add_order SET status_courier = 7 WHERE order_id = :id'); $db->bind(':id', $j->order_id); $db->cdp_execute();
+            // Only from a status a rider can leave with; a delivered or cancelled parcel is never reopened by a late tap.
+            $db->cdp_query('UPDATE cdb_add_order SET status_courier = 7 WHERE order_id = :id AND status_courier <> 7 AND status_courier IN (' . implode(',', SL_RD_OPEN_DELIVERY) . ')');
+            $db->bind(':id', $j->order_id);
+            if ($db->cdp_execute() === false) sl_json(['success' => false, 'message' => 'Not saved because of a system problem. Try again.'], 500);
+            if ($db->cdp_rowCount() !== 1) {
+                $is = (int) sl_scalar('SELECT status_courier FROM cdb_add_order WHERE order_id = :id', [':id' => (int) $j->order_id]);
+                if ($is === 7) sl_json(['success' => true, 'message' => "$trk on route", 'reload' => true]);
+                sl_json(['success' => false, 'message' => $trk . ' is ' . str_replace('_', ' ', (string) cdp_activityStatusName($is)) . ' now, so it cannot go on route. Reload the page to see your jobs.', 'reload' => true], 409);
+            }
             $track($j, 7, 'Out for delivery with rider');
             cdp_activityLogStatus('shipments', 'shipment', $j->order_id, $trk, 7, cdp_activityStatusName(7));
             sl_json(['success' => true, 'message' => "$trk on route", 'reload' => true]);
@@ -100,23 +112,42 @@ switch ($op) {
         if (!isset($riders[$rid])) sl_json(['success' => false, 'message' => 'Rider not found'], 404);
         $from = (string) ($_POST['from'] ?? ''); $to = (string) ($_POST['to'] ?? '');
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) || $from > $to) sl_json(['success' => false, 'message' => 'Bad period'], 422);
+        sl_rmLock($rid);
         if (sl_scalar('SELECT COUNT(*) FROM cdb_rider_settlements WHERE driver_id = :d AND period_end >= :f', [':d' => $rid, ':f' => $from])) sl_json(['success' => false, 'message' => 'This period is already settled'], 422);
-        $s = sl_rdStats($from, $to, $rid, false)[$rid];
-        $pick = count(array_filter($s['jobs'], fn($x) => $x['st'][2] === 'done' && $x['j']->is_pickup));
+        $due = sl_rmPeriodDue($rid, $from, $to);
+        if ($due['rid'] <= 0) sl_json(['success' => false, 'message' => 'Nothing is left to pay ' . $riders[$rid]->name . ' for this period. Payout requests already paid count too.'], 409);
+        // The amount on the form is what staff pay out, so it must still be right when it is saved.
+        if (isset($_POST['expect']) && abs((float) $_POST['expect'] - $due['rid']) > 0.005) sl_json(['success' => false, 'message' => $riders[$rid]->name . ' is now owed ' . sl_moneyExact($due['rid']) . ' for this period. Reload the page and check the amount before you pay.'], 409);
         $db->cdp_query('INSERT INTO cdb_rider_settlements (driver_id, period_start, period_end, deliveries, pickups, gross, rider_share, status, paid_at, paid_by, note) VALUES (:d, :f, :t, :n, :p, :g, :r, :st, :pa, :pb, :no)');
         $paid = !empty($_POST['paid']);
-        $db->bind(':d', $rid); $db->bind(':f', $from); $db->bind(':t', $to); $db->bind(':n', $s['done'] - $pick); $db->bind(':p', $pick); $db->bind(':g', round($s['fees'], 2)); $db->bind(':r', round($s['rid'], 2));
+        $db->bind(':d', $rid); $db->bind(':f', $from); $db->bind(':t', $to); $db->bind(':n', $due['n'] - $due['pickups']); $db->bind(':p', $due['pickups']); $db->bind(':g', $due['fees']); $db->bind(':r', $due['rid']);
         $db->bind(':st', $paid ? 'paid' : 'pending'); $db->bind(':pa', $paid ? date('Y-m-d H:i:s') : null); $db->bind(':pb', $paid ? $me : null); $db->bind(':no', mb_substr(trim((string) ($_POST['note'] ?? '')), 0, 255));
-        $db->cdp_execute();
-        cdp_activityLog(['module' => 'drivers', 'verb' => 'payment', 'action' => 'rider.settle', 'action_label' => 'Rider settlement', 'outcome' => 'ok', 'entity_type' => 'user', 'entity_id' => $rid, 'entity_label' => $riders[$rid]->name, 'summary' => 'settled ' . $riders[$rid]->name . " $from – $to: " . sl_money($s['rid']) . ($paid ? ' (paid)' : '')]);
+        if ($db->cdp_execute() === false) sl_json(['success' => false, 'message' => 'The settlement was not saved because of a system problem. Try again.'], 500);
+        cdp_activityLog(['module' => 'drivers', 'verb' => 'payment', 'action' => 'rider.settle', 'action_label' => 'Rider settlement', 'outcome' => 'ok', 'entity_type' => 'user', 'entity_id' => $rid, 'entity_label' => $riders[$rid]->name, 'summary' => 'settled ' . $riders[$rid]->name . " $from – $to: " . sl_moneyExact($due['rid']) . ($paid ? ' (paid)' : '')]);
         sl_json(['success' => true, 'message' => 'Settlement recorded', 'reload' => true]);
     case 'settle_paid':
         require_permission('manage_rider_fees');
         $sid = (int) ($_POST['id'] ?? 0);
         $row = sl_row('SELECT * FROM cdb_rider_settlements WHERE id = :id', [':id' => $sid]);
         if (!$row) sl_json(['success' => false, 'message' => 'Settlement not found'], 404);
-        $db->cdp_query("UPDATE cdb_rider_settlements SET status = 'paid', paid_at = NOW(), paid_by = :u WHERE id = :id"); $db->bind(':u', $me); $db->bind(':id', $sid); $db->cdp_execute();
-        cdp_activityLog(['module' => 'drivers', 'verb' => 'payment', 'action' => 'rider.settle_paid', 'action_label' => 'Rider paid', 'outcome' => 'ok', 'entity_type' => 'user', 'entity_id' => (int) $row->driver_id, 'summary' => 'marked settlement #' . $sid . ' paid (' . sl_money($row->rider_share) . ')']);
+        sl_rmLock((int) $row->driver_id);
+        $row = sl_row('SELECT * FROM cdb_rider_settlements WHERE id = :id', [':id' => $sid]);
+        if (!$row || $row->status !== 'pending') sl_json(['success' => false, 'message' => 'This settlement is already marked paid'], 409);
+        // A payout request paid since then came out of the same money: only the rest may be paid.
+        $owed = max(0.0, sl_rmBalance((int) $row->driver_id)['owed']);
+        if ((float) $row->rider_share > $owed + 0.005) {
+            $db->cdp_query("UPDATE cdb_rider_settlements SET rider_share = :r, status = :s, paid_at = :t, paid_by = :u, note = :n WHERE id = :id AND status = 'pending'");
+            $closed = $owed <= 0;
+            $db->bind(':r', $owed); $db->bind(':s', $closed ? 'paid' : 'pending'); $db->bind(':t', $closed ? date('Y-m-d H:i:s') : null); $db->bind(':u', $closed ? $me : null);
+            $db->bind(':n', mb_substr(trim($row->note . ' · was ' . sl_moneyExact($row->rider_share) . ', part paid through payout requests', ' ·'), 0, 255)); $db->bind(':id', $sid);
+            if ($db->cdp_execute() === false) sl_json(['success' => false, 'message' => 'The settlement was not saved because of a system problem. Try again.'], 500);
+            cdp_activityLog(['module' => 'drivers', 'verb' => 'update', 'action' => 'rider.settle_reduced', 'action_label' => 'Settlement lowered', 'outcome' => 'ok', 'entity_type' => 'user', 'entity_id' => (int) $row->driver_id, 'summary' => 'settlement #' . $sid . ' lowered from ' . sl_moneyExact($row->rider_share) . ' to ' . sl_moneyExact($owed) . ': the rest was paid through payout requests']);
+            sl_json(['success' => $closed, 'message' => $closed ? 'Already paid in full through payout requests. The settlement is closed with nothing more to pay.'
+                : 'Part of this was already paid through a payout request. Only ' . sl_moneyExact($owed) . ' is left, and the settlement now shows that. Reload the page, pay that amount, then mark it paid.', 'reload' => true], $closed ? 200 : 409);
+        }
+        $db->cdp_query("UPDATE cdb_rider_settlements SET status = 'paid', paid_at = NOW(), paid_by = :u WHERE id = :id AND status = 'pending'"); $db->bind(':u', $me); $db->bind(':id', $sid);
+        if ($db->cdp_execute() === false) sl_json(['success' => false, 'message' => 'The settlement was not saved because of a system problem. Try again.'], 500);
+        cdp_activityLog(['module' => 'drivers', 'verb' => 'payment', 'action' => 'rider.settle_paid', 'action_label' => 'Rider paid', 'outcome' => 'ok', 'entity_type' => 'user', 'entity_id' => (int) $row->driver_id, 'summary' => 'marked settlement #' . $sid . ' paid (' . sl_moneyExact($row->rider_share) . ')']);
         sl_json(['success' => true, 'message' => 'Marked paid']);
     default:
         sl_json(['success' => false, 'message' => 'Unknown operation'], 422);

@@ -17,8 +17,9 @@ $chip = function (string $k, string $label, int $c) use ($f): string {
     return '<a role="radio" aria-checked="' . ($on ? 'true' : 'false') . '" class="' . ($on ? 'on' : '') . '" href="' . h(sl_url(['f' => $k])) . '">' . h($label) . ($c > 0 ? ' ' . sl_num($c) : '') . '</a>';
 };
 ?>
+<link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/pwa/phone-cust-parcels.css')) ?>">
 <?= sl_phoneTop('My requests', $sub, ['back' => 'support.php'], sl_custMore($cmShare)) ?>
-<main class="mx-body">
+<main class="mx-body fabend">
 <nav class="b3-ls" aria-label="Sections"><a href="support.php">Chat</a><a class="on" href="support.php?view=requests" aria-current="page">My requests</a><a href="support.php?view=help">Help</a></nav>
 <div class="b3-chs" role="radiogroup" aria-label="Filter"><?= $chip('all', 'All', (int) $n['all']) . $chip('open', 'Open', (int) $n['open']) . $chip('waiting', 'Waiting on you', (int) $n['waiting']) . $chip('solved', 'Solved', (int) $n['solved']) ?></div>
 <?php if (empty($d['ready'])): ?>

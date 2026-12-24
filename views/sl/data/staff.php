@@ -32,7 +32,7 @@ function sl_staffRolesData($user, $core): array
     $role = (int) ($_GET['role'] ?? 0);
     $branch = trim((string) ($_GET['branch'] ?? ''));
     $page = max(1, (int) ($_GET['page'] ?? 1));
-    $per = 25;
+    [$page, $per] = sl_listPage($page, 25);
     $where = $staffWhere;
     $binds = [];
     if ($q !== '') { $where .= " AND (CONCAT(u.fname,' ',u.lname) LIKE :q OR u.email LIKE :q OR u.username LIKE :q)"; $binds[':q'] = "%$q%"; }
@@ -43,7 +43,7 @@ function sl_staffRolesData($user, $core): array
     $onlineSql = $hasPresence ? "(SELECT MAX(minute_at) FROM cdb_staff_presence p WHERE p.user_id = u.id)" : 'NULL';
     $todaySql = $hasLog ? "(SELECT COUNT(*) FROM cdb_activity_log l WHERE l.user_id = u.id AND l.verb <> 'view' AND l.created_at >= CURDATE())" : '0';
     $lastSql = $hasLog ? "(SELECT MAX(created_at) FROM cdb_activity_log l WHERE l.user_id = u.id)" : 'NULL';
-    $trustSql = $hasTrusted ? "(SELECT COUNT(*) FROM cdb_auth_trusted_devices t WHERE t.user_id = u.id AND t.revoked_at IS NULL AND t.expires_at > NOW())" : '0';
+    $trustSql = $hasTrusted ? "(SELECT COUNT(*) FROM cdb_auth_trusted_devices t WHERE t.user_id = u.id AND t.revoked_at IS NULL AND t.expires_at > " . Conexion::appNow() . ")" : '0';
     $rows = sl_rows("SELECT u.id, u.username, u.fname, u.lname, u.email, u.userlevel, u.name_off, u.active, u.lastlogin, u.created, u.avatar, u.password_changed_at,
             $onlineSql AS seen_min, $todaySql AS tasks, $lastSql AS last_act, $trustSql AS trusted
         FROM cdb_users u WHERE $where ORDER BY u.active DESC, u.userlevel DESC, u.fname, u.id LIMIT " . (($page - 1) * $per) . ", $per", $binds);
@@ -76,7 +76,7 @@ function sl_staffRolesData($user, $core): array
     $riderIds = sl_riderRoleIds();
     $ridersOut = (int) sl_scalar("SELECT COUNT(DISTINCT driver_id) FROM cdb_add_order WHERE is_deleted = 0 AND status_courier IN (7,14) AND driver_id IS NOT NULL");
     $suspended = (int) sl_scalar("SELECT COUNT(*) FROM cdb_users u WHERE $staffWhere AND u.active = 0");
-    $trusted = $hasTrusted ? (int) sl_scalar("SELECT COUNT(DISTINCT user_id) FROM cdb_auth_trusted_devices t JOIN cdb_users u ON u.id = t.user_id WHERE $staffWhere AND t.revoked_at IS NULL AND t.expires_at > NOW()") : 0;
+    $trusted = $hasTrusted ? (int) sl_scalar("SELECT COUNT(DISTINCT user_id) FROM cdb_auth_trusted_devices t JOIN cdb_users u ON u.id = t.user_id WHERE $staffWhere AND t.revoked_at IS NULL AND t.expires_at > " . Conexion::appNow() . "") : 0;
     $otpOn = !empty($core->active_otp);
     // online list
     $onlineRows = $hasPresence && $online && (int) sl_scalar("SELECT COUNT(*) FROM cdb_staff_presence WHERE minute_at >= NOW() - INTERVAL 15 MINUTE")

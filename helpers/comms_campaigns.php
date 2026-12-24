@@ -49,7 +49,7 @@ if (!function_exists('cdp_cmpPresets')) {
     /** Message channels of the Send page (in-app = the customer's bell in the app). */
     function cdp_cmpChannels()
     {
-        return ['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'E-mail', 'inapp' => 'In-app'];
+        return ['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'Email', 'inapp' => 'In-app'];
     }
 
     /** Ready-made audiences: label and a condition over cdb_users u. */
@@ -517,10 +517,10 @@ if (!function_exists('cdp_cmpPresets')) {
     function cdp_cmpReasons()
     {
         return ['no_address' => 'No address for this channel', 'opted_out' => 'Opted out of all messages', 'no_consent' => 'Has not agreed to offers on this channel',
-            'channel_off' => 'Switched this channel off', 'unsubscribed' => 'Unsubscribed from e-mails', 'contact_opted_out' => 'Contact replied STOP',
+            'channel_off' => 'Switched this channel off', 'unsubscribed' => 'Unsubscribed from emails', 'contact_opted_out' => 'Contact replied STOP',
             'customer_contact' => 'Also a customer in this audience: reached as that customer', 'contact_no_consent' => 'Contact\'s consent was withdrawn',
             'owner_no_consent' => 'Customer has not agreed to offers', 'not_configured' => 'Channel is not set up (Settings)',
-            'not_found' => 'Not a customer and not a valid phone or e-mail'];
+            'not_found' => 'Not a customer and not a valid phone or email'];
     }
 
     /**
@@ -784,10 +784,10 @@ if (!function_exists('cdp_cmpPresets')) {
         }
         if ($ch === 'email') {
             if (trim((string) ($s->email_address ?? '')) === '') {
-                return 'E-mail sender address is not set (Settings)';
+                return 'Email sender address is not set (Settings)';
             }
             if (($s->mailer ?? '') !== 'PHP' && trim((string) ($s->smtp_host ?? '')) === '') {
-                return 'E-mail is not set up: no SMTP server (Settings)';
+                return 'Email is not set up: no SMTP server (Settings)';
             }
             return '';
         }
@@ -816,13 +816,13 @@ if (!function_exists('cdp_cmpPresets')) {
     {
         $e = trim((string) $e);
         if (stripos($e, 'setFrom') !== false || stripos($e, 'Invalid address:  (From)') !== false || preg_match('/Invalid address:\s*\(?(setFrom|From)/i', $e)) {
-            return 'E-mail sender address is not set (Settings)';
+            return 'Email sender address is not set (Settings)';
         }
         if (stripos($e, 'SMTP connect() failed') !== false || stripos($e, 'Could not connect to SMTP') !== false) {
-            return 'Could not connect to the e-mail server (check SMTP in Settings)';
+            return 'Could not connect to the email server (check SMTP in Settings)';
         }
         if (stripos($e, 'SMTP Error: Could not authenticate') !== false) {
-            return 'The e-mail server refused the user name or password (Settings)';
+            return 'The email server refused the user name or password (Settings)';
         }
         return $e;
     }
@@ -917,11 +917,11 @@ if (!function_exists('cdp_cmpPresets')) {
             $label = cdp_cmpChannels()[$ch] ?? $ch;
             if ($ch === 'email') {
                 if (trim($bodies['email']['subject'] ?? '') === '') {
-                    $err[] = 'E-mail: enter a subject line.';
+                    $err[] = 'Email: enter a subject line.';
                 }
                 $text = trim(strip_tags(preg_replace('~<(style|head)[^>]*>.*?</\1>~is', '', (string) ($bodies['email']['html'] ?? ''))));
                 if ($text === '' && stripos((string) ($bodies['email']['html'] ?? ''), '<img') === false) {
-                    $err[] = 'E-mail: add some content to the e-mail.';
+                    $err[] = 'Email: add some content to the email.';
                 }
             } elseif (!cdp_cmpHasText((string) ($bodies[$ch]['body'] ?? '')) && !($ch === 'whatsapp' && !empty($bodies['whatsapp']['media']))) {
                 $err[] = $label . ': write the message.';

@@ -6,8 +6,9 @@ cdp_financeGuardPage();
 $user = new User();
 $core = new Core();
 require_once 'helpers/sl_view.php';
+sl_gate();
+if (!sl_userIs('client')) { header('Location: error403.php?from=my_payments'); exit; }
 sl_gate('view_my_bills');
-if (!sl_userIs('client')) { header('Location: error403.php'); exit; }
 require_once 'views/sl/data/customer_money.php';
 $d = sl_cmPaymentsData($user, $core);
 if (($_GET['export'] ?? '') === 'csv') {

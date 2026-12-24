@@ -85,7 +85,7 @@
                 + (AI.ok ? '<button type="button" class="sl-btn ghost sm" data-ob-do="explain"><span aria-hidden="true">&#10022;</span>Explain with ' + esc(AI.name) + '</button>'
                     : '<button type="button" class="sl-btn ghost sm" disabled><span aria-hidden="true">&#10022;</span>Explain with ' + esc(AI.name) + '</button>') + '</div>'
                 + (AI.ok ? '<div class="ob-k-out" data-ob-kout hidden></div><form class="ob-k-ask" data-ob-ask hidden><label class="sr-only" for="ob-k-q">Ask a follow-up question</label><input class="sl-in" id="ob-k-q" maxlength="300" placeholder="Ask a follow-up, e.g. how do I fix the SMTP password?"><button class="sl-btn ghost sm" type="submit">Ask</button></form>'
-                    : '<p class="mut sm">' + esc(AI.message || (AI.name + ' is not set up yet.')) + (AI.setup_url ? ' <a href="' + esc(AI.setup_url) + '">Open the AI centre</a>' : '') + '</p>')
+                    : '<p class="mut sm">' + esc(AI.message || (AI.name + ' is not set up yet.')) + (AI.setup_url ? ' <a href="' + esc(AI.setup_url) + '">Open the Mr. GEE centre</a>' : '') + '</p>')
                 + '</section>';
         }
         var facts = '';
@@ -116,7 +116,7 @@
 
         h += '<section class="ob-sec"><h3 class="ob-h3">Message</h3>';
         if (r.subject && (r.channel === 'email' || !r.channel)) h += '<p class="ob-subj"><span class="mut">Subject</span> ' + esc(r.subject) + '</p>';
-        if (r.is_html) h += '<iframe class="ob-mail" title="The e-mail as sent" sandbox="" referrerpolicy="no-referrer" loading="lazy"></iframe>';
+        if (r.is_html) h += '<iframe class="ob-mail" title="The email as sent" sandbox="" referrerpolicy="no-referrer" loading="lazy"></iframe>';
         else h += '<div class="ob-bubble ' + esc(r.kind === 'in' ? 'in' : (r.channel || 'all')) + '">' + (esc(r.body || '(no text)')) + '</div>';
         if (safeUrl(r.media_url)) h += '<p class="sm"><a href="' + esc(safeUrl(r.media_url)) + '" target="_blank" rel="noopener">Open the attachment</a></p>';
         h += '</section>';
@@ -168,22 +168,23 @@
         dlg.hidden = false;
         setUrl(ref);
         fetch(AJ + '?action=detail&ref=' + encodeURIComponent(ref), { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
-            .then(function (res) { return res.json().catch(function () { return { ok: false, message: 'The server returned an unexpected response.' }; }); })
+            .then(function (res) { return res.json().catch(function () { return { ok: false, message: SL.failed }; }); })
             .then(function (j) {
                 if (my !== seq) return;
                 if (!j.ok) { body.innerHTML = '<div class="sl-banner bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>' + esc(j.message || 'Could not load this message.') + '</span></div>'; return; }
                 cur = j.row; render(j.row);
             })
-            .catch(function () { if (my === seq) body.innerHTML = '<div class="sl-banner bad"><span>Network error. Please try again.</span></div>'; });
+            .catch(function () { if (my === seq) body.innerHTML = '<div class="sl-banner bad"><span>No connection. Please try again.</span></div>'; });
     }
 
     function act(what, btn, extra) {
         if (!cur || typeof cur !== 'object') return;
-        if (what === 'cancel' && !confirm('Stop this message? It will not be sent.')) return;
-        if (what === 'resend' && !confirm('Send the same text to ' + (cur.to || 'this address') + ' again?')) return;
-        if (what === 'retry' && !(extra && extra.confirm) && !confirm(cur.sent_attempt
-            ? 'The provider may already have accepted this message, so the customer may get it twice. Retry anyway?'
-            : 'Put this message back in the queue? It goes out within a minute.')) return;
+        var q = what === 'cancel' ? 'Stop this message? It will not be sent.'
+            : what === 'resend' ? 'Send the same text to ' + (cur.to || 'this address') + ' again?'
+            : what === 'retry' && !(extra && extra.confirm) ? (cur.sent_attempt ? 'Send it again? The provider may already have accepted this message, so the customer may get it twice.' : 'Put this message back in the queue? It goes out within a minute.') : '';
+        if (q) SL.ask(q, what === 'cancel' ? 'Stop message' : 'Send again', function () { send(what, btn, extra); }); else send(what, btn, extra);
+    }
+    function send(what, btn, extra) {
         if (what === 'retry' && cur.sent_attempt) extra = Object.assign({ confirm: '1' }, extra || {});
         var data = Object.assign({ action: what, ref: cur.ref }, extra || {});
         btn.disabled = true; btn.classList.add('loading');
@@ -197,12 +198,12 @@
                     kout.innerHTML = '<p>' + esc(j.text) + '</p><span class="mut sm">' + esc((j.assistant || AI.name) + ' can be wrong. Check the provider response below before you act.') + '</span>';
                     var ask = body.querySelector('[data-ob-ask]'); if (ask) ask.hidden = false;
                 } else {
-                    kout.innerHTML = '<p class="ob-err">' + esc(j.message || 'No answer came back.') + (j.setup_url ? ' <a href="' + esc(j.setup_url) + '">Open the AI centre</a>' : '') + '</p>';
+                    kout.innerHTML = '<p class="ob-err">' + esc(j.message || 'No answer came back.') + (j.setup_url ? ' <a href="' + esc(j.setup_url) + '">Open the Mr. GEE centre</a>' : '') + '</p>';
                 }
                 return;
             }
             if (what === 'retry' && !ok && j.code === 'needs_confirm') {
-                if (confirm(j.message + ' Send it again anyway?')) { btn.disabled = false; btn.classList.remove('loading'); act('retry', btn, { confirm: '1' }); }
+                SL.ask('Send it again anyway? ' + j.message, 'Send again', function () { act('retry', btn, { confirm: '1' }); });
                 return;
             }
             if (what === 'resend' && !ok && j.code === 'already' && j.id) { toast(j.message, true); setTimeout(function () { open('queue-' + j.id); }, 300); return; }
@@ -211,7 +212,7 @@
                 if (j.ref) { location.href = (B.outboxUrl || 'comms_outbox.php') + '?open=' + encodeURIComponent(j.ref); return; }
                 var u = new URL(location.href); u.searchParams.set('open', cur.ref); location.href = u.toString();
             }, 400);
-        }).catch(function (e) { toast(e.message || 'Network error', true); if (kout) kout.innerHTML = '<p class="ob-err">' + esc(e.message || 'Network error') + '</p>'; })
+        }).catch(function (e) { toast(e.message || SL.netError, true); if (kout) kout.innerHTML = '<p class="ob-err">' + esc(e.message || SL.netError) + '</p>'; })
             .finally(function () { btn.disabled = false; btn.classList.remove('loading'); });
     }
 

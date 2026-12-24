@@ -145,11 +145,11 @@ switch ($op) {
         if ($isClient) sl_json(['success' => false, 'message' => 'Not allowed'], 403);
         $p = slk_pickup((int) ($_POST['id'] ?? 0));
         $drv = (int) ($_POST['driver_id'] ?? 0);
-        if (!sl_row('SELECT id FROM cdb_users WHERE id = :id AND userlevel = 3', [':id' => $drv])) sl_json(['success' => false, 'message' => 'Pick a driver', 'errors' => ['driver_id' => 'Required']], 422);
+        if (!sl_row('SELECT id FROM cdb_users WHERE id = :id AND userlevel = 3', [':id' => $drv])) sl_json(['success' => false, 'message' => 'Choose a rider', 'errors' => ['driver_id' => 'Required']], 422);
         cdp_updateDriverCourier(['id_shipment' => (int) $p->order_id, 'driver_id' => $drv]);
         try { $nid = (int) cdp_insertNotification(['user_id' => $uid, 'order_id' => (int) $p->order_id, 'notification_description' => 'Pickup ' . $p->order_prefix . $p->order_no . ' assigned to you', 'shipping_type' => '1', 'notification_date' => date('Y-m-d H:i:s')]); if ($nid) cdp_insertNotificationsUsers($nid, $drv); } catch (Throwable $e) { }
-        slk_log('assign_driver', $p, 'Driver #' . $drv . ' assigned to pickup ' . $p->order_prefix . $p->order_no);
-        sl_json(['success' => true, 'message' => 'Driver assigned']);
+        slk_log('assign_driver', $p, 'Rider #' . $drv . ' assigned to pickup ' . $p->order_prefix . $p->order_no);
+        sl_json(['success' => true, 'message' => 'Rider assigned']);
         break;
     // Home pickup lifecycle: requested (14) -> scheduled (1) -> collected from the home (15) -> received at
     // the US warehouse (4, In warehouse). Riders mark "collected" in the Rider app (ajax/sl/rider_ajax.php);

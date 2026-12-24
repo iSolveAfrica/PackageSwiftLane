@@ -25,6 +25,7 @@ require_once("../../loader.php");
 require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_once(__DIR__ . '/../../helpers/querys.php');
 require_login();
+require_staff_or_agency(); // other people's names, phones and emails
 require_permission('view_client_list');
 $userData = $user->cdp_getUserData();
 

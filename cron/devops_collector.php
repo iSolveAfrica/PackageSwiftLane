@@ -25,5 +25,10 @@ if (!cdp_devEnsureTables()) {
 }
 $snap = cdp_devCollect(true);
 cdp_devStateSet('collector_last', time());
+if (time() - (int) cdp_devState('metrics_cleaned', 0) >= 3600) { // page timings: roll finished days up, drop old rows
+    require_once 'helpers/dev_metrics.php';
+    cdp_reqmMaintain();
+    cdp_devStateSet('metrics_cleaned', time());
+}
 $down = array_filter($snap['services'], function ($s) { return $s['status'] === 'down'; });
 echo date('c') . ' sampled; ' . count($snap['services']) . ' services, ' . count($down) . " down\n";

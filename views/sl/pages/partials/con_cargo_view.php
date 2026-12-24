@@ -25,10 +25,10 @@ if (defined('CDP_ROOT')) {
     $artPick = sl_cargoArtFor((int) ($d['stId'] ?? 0), (string) ($d['st'] ?? ''), $sea);
     // Past its ETA and not yet in the air: show the aircraft still on the ground, marked delayed.
     if (!$sea && $late && !$arrived && $stageNow < 3 && $artPick['key'] !== 'air_ready') {
-        $artPick = ['key' => 'air_loading', 'file' => 'assets/swiftlane/cargo/air-1-loading.webp', 'alt' => 'Cargo aircraft still on the ground: delayed', 'custom' => false];
+        $artPick = ['key' => 'air_loading', 'file' => 'assets/swiftlane/cargo/air-1-loading-web.webp', 'alt' => 'Cargo aircraft still on the ground: delayed', 'custom' => false];
     }
 } else { // stand-alone test page without the app
-    $artPick = $sea ? ['key' => 'packing', 'file' => 'assets/swiftlane/cargo/sea-1-packing-container.webp', 'alt' => 'Container being packed'] : ['key' => 'air_loading', 'file' => 'assets/swiftlane/cargo/air-1-loading.webp', 'alt' => 'Cargo aircraft being loaded'];
+    $artPick = $sea ? ['key' => 'packing', 'file' => 'assets/swiftlane/cargo/sea-1-packing-container-web.webp', 'alt' => 'Container being packed'] : ['key' => 'air_loading', 'file' => 'assets/swiftlane/cargo/air-1-loading-web.webp', 'alt' => 'Cargo aircraft being loaded'];
 }
 $stats = [
     ['Packages', (string) count($d['rows']), 'i-box'],

@@ -12,17 +12,19 @@ require_once CDP_ROOT . '/helpers/ai_assistant.php';
 require_once CDP_ROOT . '/helpers/ai_assistant_llm.php';
 $user = new User();
 require_login();
+require_protected('finance');
 $user->cdp_getUserPermissions();
 $core = new Core();
 header('Cache-Control: private, no-store');
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !cdp_csrf_validate_request()) sl_json(['message' => 'Reload the page and try again.'], 403);
 if (!ib_canBuild()) sl_json(['message' => 'You cannot build invoices.'], 403);
-if (!cdp_aiConfigured() || (function_exists('cdp_aiCanUse') && !cdp_aiCanUse($user)) || (defined('CDP_APP_MODE_DEMO') && CDP_APP_MODE_DEMO)) sl_json(['message' => 'The AI assistant is not available for this account.'], 403);
+if (!cdp_aiConfigured() || (function_exists('cdp_aiCanUse') && !cdp_aiCanUse($user)) || (defined('CDP_APP_MODE_DEMO') && CDP_APP_MODE_DEMO)) sl_json(['message' => 'Mr. GEE is not available for this account.'], 403);
 
 $hits = array_filter((array) ($_SESSION['ib_ai_hits'] ?? []), fn($t) => $t > time() - 300);
 if (count($hits) >= 10) sl_json(['message' => 'Please wait a few minutes before asking again.'], 429);
 $hits[] = time();
 $_SESSION['ib_ai_hits'] = array_values($hits);
+session_write_close(); // the answer can take a minute; this person's other pages must not wait for it
 
 [$kind, $oid] = array_pad(explode(':', (string) ($_POST['order'] ?? '')), 2, 0);
 $doc = (int) $oid > 0 ? ib_orderDoc($kind === 'sea' ? 'sea' : 'air', (int) $oid) : null;

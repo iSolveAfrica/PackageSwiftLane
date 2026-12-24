@@ -10,7 +10,7 @@
     var OPS = window.OPS, esc = OPS.esc, CFG = window.CDP_MV || {};
     var URL = 'ajax/mgmt/mgmt_ajax.php';
     var state = { data: null, widgets: {}, layout: { order: [], hidden: [] }, branches: [] };
-    var cur = function (v) { return v === null || v === undefined ? '—' : (CFG.currency ? CFG.currency + ' ' : '') + OPS.num(v, 2); };
+    var cur = function (v) { return v === null || v === undefined ? '—' : (CFG.currency ? ({ USD: '$', GHS: 'GH₵' })[CFG.currency] || CFG.currency + ' ' : '') + OPS.num(v, 2); };
     var pct = function (v) { return v === null || v === undefined ? '—' : v + '%'; };
     var status = function (s) { return esc(String(s || '').replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); })); };
 
@@ -182,9 +182,9 @@
     W.costs = function (d) {
         var c = d.costs;
         if (!c) { return null; }
-        return { size: 'half', html: '<h2 class="card-title">Shipping cost analysis</h2>' + OPS.kpis([{ label: 'Total cost', value: cur(c.total_cost) }, { label: 'Cost per kg', value: cur(c.cost_per_kg) },
+        return { size: 'half', html: '<h2 class="card-title">Shipping cost analysis</h2>' + OPS.kpis([{ label: 'Total cost', value: cur(c.total_cost) }, { label: 'Cost per ' + (CFG.weight || 'lb'), value: cur(c.cost_per_kg) },
             { label: 'Shipments with a cost', value: pct(c.costed_pct), sub: 'purchase price recorded' }]) + OPS.table([{ key: 'mode', label: 'Mode' }, { label: 'Shipments', render: function (r) { return OPS.num(r.shipments); } },
-                { label: 'Cost / shipment', render: function (r) { return cur(r.cost_per_shipment); } }, { label: 'Cost / kg', render: function (r) { return cur(r.cost_per_kg); } }, { label: 'Cost of charges', render: function (r) { return pct(r.cost_ratio_pct); } }], c.by_mode)
+                { label: 'Cost / shipment', render: function (r) { return cur(r.cost_per_shipment); } }, { label: 'Cost / ' + (CFG.weight || 'lb'), render: function (r) { return cur(r.cost_per_kg); } }, { label: 'Cost of charges', render: function (r) { return pct(r.cost_ratio_pct); } }], c.by_mode)
             + '<p class="swl-ops-muted mt-3">By carrier</p>' + OPS.table([{ key: 'carrier', label: 'Carrier' }, { label: 'Shipments', render: function (r) { return OPS.num(r.n); } }, { label: 'Cost', render: function (r) { return cur(r.cost); } }], c.by_carrier)
             + (Number(c.overhead_per_shipment) ? '<p class="swl-ops-muted mt-2">Includes an overhead of ' + cur(c.overhead_per_shipment) + ' per shipment.</p>' : '') };
     };
@@ -210,7 +210,7 @@
         return { size: 'full', html: h };
     };
     W.insights = function () {
-        return { size: 'full', html: '<div class="d-flex justify-content-between align-items-center flex-wrap"><h2 class="card-title">AI business insights</h2><button type="button" class="btn btn-sm btn-secondary" id="mv_ai_refresh">Analyse again</button></div><div id="mv_ai">Loading…</div>' };
+        return { size: 'full', html: '<div class="d-flex justify-content-between align-items-center flex-wrap"><h2 class="card-title">Notes by Mr. GEE</h2><button type="button" class="btn btn-sm btn-secondary" id="mv_ai_refresh">Analyse again</button></div><div id="mv_ai">Loading…</div>' };
     };
 
     function md(text) {
@@ -229,7 +229,7 @@
         $('#mv_ai').html('<p class="swl-ops-muted">' + (refresh ? ('Asking ' + (window.SL_KING || 'Mr. GEE') + ' to analyse the figures…') : 'Loading…') + '</p>');
         req.then(function (r) {
             var h = '';
-            if (r.text) { h += '<div class="swl-ops-insight">' + md(r.text) + '<div class="swl-ops-small swl-ops-muted">AI analysis of the figures on this page' + (r.at ? ', ' + esc(r.at) : '') + '. Check before acting.</div></div>'; }
+            if (r.text) { h += '<div class="swl-ops-insight">' + md(r.text) + '<div class="swl-ops-small swl-ops-muted">Written by Mr. GEE from the figures on this page' + (r.at ? ', ' + esc(r.at) : '') + '. Check before acting.</div></div>'; }
             h += '<h4 class="card-title mt-3">Observations</h4><ul class="swl-ops-list">' + (r.rules || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
             if (r.note) { h += '<p class="swl-ops-muted mt-2">' + esc(r.note) + '</p>'; }
             $('#mv_ai').html(h);
@@ -338,7 +338,7 @@
             };
             var rows = (r.rows || []).slice().sort(function (a, b) { return String(a.next_run_at || '9').localeCompare(String(b.next_run_at || '9')); });
             var side = '<div class="mv-sc-head"><h2 class="card-title">Scheduled reports</h2><button type="button" class="sl-btn sm" id="sc_new">New</button></div>'
-                + '<p class="swl-ops-muted swl-ops-small">E-mailed with the report attached. Next to go out first.</p>'
+                + '<p class="swl-ops-muted swl-ops-small">Emailed with the report attached. Next to go out first.</p>'
                 + (rows.length ? '<ol class="mv-sc-list">' + rows.map(function (s, i) {
                     var ok = !s.last_status || /sent|ok/i.test(s.last_status);
                     return '<li class="' + (i === 0 ? 'next' : '') + '"><div class="mv-sc-top"><b>' + esc(s.name) + '</b><span class="mv-sc-fmt">' + esc(String(s.format).toUpperCase()) + '</span></div>'
@@ -346,9 +346,9 @@
                         + '<div class="swl-ops-small swl-ops-muted">' + esc(when(s)) + ' · ' + esc(String(s.recipients || '').split(',').filter(Boolean).length) + ' recipient' + (String(s.recipients || '').split(',').filter(Boolean).length === 1 ? '' : 's') + '</div>'
                         + '<div class="swl-ops-small"><i class="mv-dot ' + (ok ? 'ok' : 'bad') + '" aria-hidden="true"></i>Last sent ' + esc(s.last_run_at ? String(s.last_run_at).slice(0, 16) : 'never') + (s.last_status ? ' · ' + esc(s.last_status) : '') + '</div>'
                         + '<div class="mv-sc-acts"><button type="button" class="btn btn-sm btn-secondary sc-run" data-id="' + s.id + '">Send now</button><button type="button" class="btn btn-sm btn-secondary sc-edit" data-row="' + esc(JSON.stringify(s)) + '">Edit</button><button type="button" class="btn btn-sm btn-secondary sc-del" data-id="' + s.id + '">Delete</button></div></li>';
-                }).join('') + '</ol>' : '<p class="swl-ops-muted">No scheduled reports yet. Press New to send the dashboard by e-mail every day, week or month.</p>');
+                }).join('') + '</ol>' : '<p class="swl-ops-muted">No scheduled reports yet. Press New to send the dashboard by email every day, week or month.</p>');
             $('#mv_sched_side').html(side);
-            var h = '<h2 class="card-title">Scheduled reports</h2><p class="swl-ops-muted">Sent by e-mail with the report attached. Daily reports cover yesterday, weekly the last 7 days, monthly the last calendar month.</p>'
+            var h = '<h2 class="card-title">Scheduled reports</h2><p class="swl-ops-muted">Sent by email with the report attached. Daily reports cover yesterday, weekly the last 7 days, monthly the last calendar month.</p>'
                 + OPS.table([{ label: 'Report', render: function (s) { return '<strong>' + esc(s.name) + '</strong><div class="swl-ops-small swl-ops-muted">' + esc(s.recipients) + '</div>'; } },
                     { label: 'When', render: function (s) { return esc(s.frequency === 'weekly' ? 'Weekly, ' + days[s.weekday] : (s.frequency === 'monthly' ? 'Monthly, day ' + s.monthday : 'Daily')) + ' ' + String(s.hour).padStart(2, '0') + ':00 · ' + esc(String(s.format).toUpperCase()); } },
                     { label: 'Last sent', render: function (s) { return esc(s.last_run_at || 'never') + (s.last_status ? '<div class="swl-ops-small swl-ops-muted">' + esc(s.last_status) + '</div>' : '') + '<div class="swl-ops-small swl-ops-muted">next ' + esc(s.next_run_at || '') + '</div>'; } },
@@ -357,7 +357,7 @@
             var wOpts = Object.keys(r.widgets).filter(function (k) { return k !== 'insights'; });
             h += '<hr><h3 class="card-title" id="sc_title">New scheduled report</h3><input type="hidden" id="sc_id" value="0"><div class="row">'
                 + OPS.field('sc_name', 'Name', OPS.input('sc_name', 'Weekly management report', 'maxlength="120"'), 'col-md-6')
-                + OPS.field('sc_recipients', 'Send to (e-mail addresses)', OPS.input('sc_recipients', '', 'placeholder="md@example.com, ops@example.com"'), 'col-md-6')
+                + OPS.field('sc_recipients', 'Send to (email addresses)', OPS.input('sc_recipients', '', 'placeholder="md@example.com, ops@example.com"'), 'col-md-6')
                 + OPS.field('sc_frequency', 'How often', OPS.select('sc_frequency', [['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']], 'weekly'), 'col-md-3')
                 + OPS.field('sc_weekday', 'Day of week', OPS.select('sc_weekday', days.slice(1).map(function (d, i) { return [i + 1, d]; }), 1), 'col-md-3')
                 + OPS.field('sc_monthday', 'Day of month', OPS.input('sc_monthday', 1, 'type="number" min="1" max="31"'), 'col-md-3')

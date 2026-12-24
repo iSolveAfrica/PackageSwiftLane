@@ -5,6 +5,7 @@ require_once CDP_ROOT . '/helpers/ajax_guard.php';
 require_once CDP_ROOT . '/helpers/sl_view.php';
 require_login();
 require_permission('view_developer');
+require_protected('developer');
 $core = new Core();
 define('SL_DVX_AJAX', true);
 require_once CDP_ROOT . '/views/sl/data/dev_observe.php';

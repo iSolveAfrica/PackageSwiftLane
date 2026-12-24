@@ -19,7 +19,7 @@ function sl_msgEvents(): array
         'consolidation.delivered' => ['group' => 'Consolidations', 'name' => 'Consolidation delivered', 'desc' => 'When the consolidated load is delivered.', 'audience' => 'Package owners', 'when' => 'on delivery'],
         'prealert.created'        => ['group' => 'Customer account', 'name' => 'Pre-alert received', 'desc' => 'Confirmation that a pre-alert was recorded.', 'audience' => 'Customer', 'when' => 'on create'],
         'payment.pending'         => ['group' => 'Customer account', 'name' => 'Pending payment reminder', 'desc' => 'Reminder sent from Accounts Receivable.', 'audience' => 'Customer', 'when' => 'manual / reminder'],
-        'account.welcome'         => ['group' => 'Customer account', 'name' => 'Welcome e-mail', 'desc' => 'After sign-up.', 'audience' => 'Customer', 'when' => 'on sign-up'],
+        'account.welcome'         => ['group' => 'Customer account', 'name' => 'Welcome email', 'desc' => 'After sign-up.', 'audience' => 'Customer', 'when' => 'on sign-up'],
         'account.activated'       => ['group' => 'Customer account', 'name' => 'Account activated', 'desc' => 'When staff approve the account.', 'audience' => 'Customer', 'when' => 'on approval'],
         'account.password_reset'  => ['group' => 'Customer account', 'name' => 'Password reset', 'desc' => 'Reset link or code.', 'audience' => 'Customer', 'when' => 'on request'],
         'admin.new_user'          => ['group' => 'Staff', 'name' => 'New user registered (admin)', 'desc' => 'Tells the admin a customer signed up.', 'audience' => 'Admin', 'when' => 'on sign-up'],
@@ -107,7 +107,7 @@ function sl_msgChannelHealth(): array
     }
     $f = fn($ch) => ['sent' => $month[$ch]['sent'] ?? 0, 'n' => $month[$ch]['n'] ?? 0, 'rate' => ($month[$ch]['n'] ?? 0) ? sl_pct($month[$ch]['sent'], $month[$ch]['n']) : 0];
     return [
-        'email' => ['label' => 'E-mail · ' . (($s->mailer ?? '') === 'PHP' ? 'PHP mail' : 'SMTP'), 'ok' => $smtp, 'pill' => $smtp ? 'ok' : 'bad', 'state' => $smtp ? 'Connected' : 'Not set up', 'month' => $f('email')],
+        'email' => ['label' => 'Email · ' . (($s->mailer ?? '') === 'PHP' ? 'PHP mail' : 'SMTP'), 'ok' => $smtp, 'pill' => $smtp ? 'ok' : 'bad', 'state' => $smtp ? 'Connected' : 'Not set up', 'month' => $f('email')],
         'sms' => ['label' => $smsLabel, 'ok' => $sms, 'pill' => $sms ? 'ok' : 'warn', 'state' => $sms ? 'Connected' : ((int) ($s->active_sms ?? 0) === 1 ? 'No provider' : 'Switched off'), 'month' => $f('sms')],
         'whatsapp' => ['label' => 'WhatsApp API', 'ok' => $wa, 'pill' => $wa ? 'ok' : 'warn', 'state' => $wa ? 'Connected' : 'Not set up', 'month' => $f('whatsapp')],
     ];

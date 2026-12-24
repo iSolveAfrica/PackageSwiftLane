@@ -285,7 +285,7 @@ body.mx-page .tb.dk .cu-ti>div{background:#3A3935}
 body.mx-page .tb .cu-ti b{font-size:15px;font-weight:600}
 body.mx-page .tb .cu-ti .on{background:#F6AD00!important;color:#1F1A17}
 body.mx-page .tb .cu-ti .on small{color:#3D2C00}
-body.mx-page .tb .cu-prm{position:relative;overflow:hidden;background:#EA1C24;color:#fff;border-radius:26px;padding:24px 24px 22px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+body.mx-page .tb .cu-prm{position:relative;overflow:hidden;background:#F6AD00;color:#1F1A17;border-radius:26px;padding:24px 24px 22px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 body.mx-page .tb .cu-prm>.ic{position:absolute;right:-14px;top:-14px;width:130px;height:130px;opacity:.22}
 body.mx-page .tb .cu-prm small{font-size:14.5px}
 body.mx-page .tb .cu-prm>b{font-size:42px;font-weight:600;letter-spacing:-.035em;line-height:1.1}
@@ -570,3 +570,5 @@ body.mx-page .tb .cu-big small{display:block;margin-top:4px;font-size:15px;font-
 body.mx-page .tb .cu-pay>.rowx{flex-wrap:wrap}
 body.mx-page .tb .cu-pay>.rowx .tx{flex:1 0 auto}
 body.mx-page .tb .cu-pay>.rowx .tx b{white-space:nowrap}
+body.mx-page .tb.dk .cu-sg .on{background:#3A3935}
+body.mx-page .tb .cu-ms .cu-end{position:sticky;bottom:0;background:var(--card);padding:14px 0;margin-bottom:-22px}@media (max-height:860px){body.mx-page .tb.ls .cu-ms>.cu-art{height:120px}}

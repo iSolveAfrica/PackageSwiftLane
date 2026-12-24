@@ -18,20 +18,9 @@ $regToday = 0;
 foreach ($d['deskStats'] ?? [] as $s) if ($s['label'] === 'Registered today') $regToday = (int) $s['n'];
 if (isset($pulse['Registered today'])) $regToday = (int) str_replace(',', '', (string) $pulse['Registered today']['v']);
 
-$spark = function (array $bars): string {
-    $h = '<div class="mx-sp" aria-hidden="true">';
-    foreach ($bars as $b) $h .= '<i class="' . h($b['c']) . '" style="' . h($b['h']) . '"></i>';
-    return $h . '</div>';
-};
+$spark = fn(array $bars): string => sl_spSquares(array_column($bars, 'h'));
 // More of the desktop dashboard on the phone: the "today" cards, work queues, the 14-day forecast,
 // the US packages pipeline and live shipments (all already in $d, scoped to this user's permissions).
-$ovBars = function (array $bars): string {
-    if (!$bars) return '';
-    $o = '<div class="ph-sb" aria-hidden="true">';
-    $n = count($bars);
-    foreach ($bars as $i => $b) $o .= '<i class="' . ($i === $n - 1 ? 'now' : '') . '" style="' . h($b['s'] ?? '') . '"></i>';
-    return $o . '</div>';
-};
 $todayCards = array_values(array_filter($d['cards'] ?? [], fn($c) => ($c['big'] ?? '') !== ''));
 $queues = array_values($d['queues'] ?? []);
 usort($queues, fn($a, $b) => ((int) $b['n'] > 0) <=> ((int) $a['n'] > 0));
@@ -72,7 +61,7 @@ if ($tracks) $tabs['move'] = 'On the move';
 <b class="ph-tc-big"><?= h($c['big']) ?></b>
 <?php if (($c['lede'] ?? '') !== ''): ?><small class="ph-tc-lede"><?= h($c['lede']) ?></small><?php endif; ?>
 <?php if (!empty($c['sub'])): ?><div class="ph-tc-sub" style="--n:<?= min(4, count($c['sub'])) ?>"><?php foreach (array_slice($c['sub'], 0, 4) as $x): ?><span><b><?= h($x['n']) ?></b><small><?= h($x['l']) ?></small></span><?php endforeach; ?></div><?php endif; ?>
-<?= $ovBars($c['bars'] ?? []) ?>
+<?= sl_spSquares(array_column($c['bars'] ?? [], 's')) ?>
 <?php if (($c['barsL'] ?? '') !== ''): ?><div class="ph-tc-f"><span><?= h($c['barsL']) ?></span><span><?= h($c['barsR'] ?? '') ?></span></div><?php endif; ?>
 </a>
 <?php endforeach; ?>

@@ -42,6 +42,9 @@ $sWhere = "r.sender_id != ''";
 
 if ((int)$userData->userlevel === 1) {
 	$sWhere .= " AND r.sender_id = " . (int)$_SESSION['userid'];
+} elseif (cdp_roleIsClient((int) $userData->userlevel) || cdp_roleHasFlag((int) $userData->userlevel, 'is_driver')) {
+	// riders have no address book of their own; a custom customer role sees its own rows
+	$sWhere .= cdp_roleIsClient((int) $userData->userlevel) ? " AND r.sender_id = " . (int)$_SESSION['userid'] : " AND 1=0";
 } elseif ($ctx['is_restricted'] && $ctx['agency_id'] !== null) {
 	$sWhere .= " AND (r.agency_id = " . (int)$ctx['agency_id'] . " OR u.agency_id = " . (int)$ctx['agency_id'] . ")";
 } elseif ($ctx['is_restricted']) {

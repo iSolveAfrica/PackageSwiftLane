@@ -4,6 +4,7 @@
  * Run with: php -S 127.0.0.1:8765 tests/support/fake_claude.php
  * The scenario is picked from a keyword in the latest customer question.
  */
+if (!in_array(PHP_SAPI, ['cli', 'cli-server'], true)) { http_response_code(404); exit; } // support_test.php runs it with php -S
 $req = json_decode(file_get_contents('php://input'), true) ?: [];
 $msgs = $req['messages'] ?? [];
 $last = end($msgs);

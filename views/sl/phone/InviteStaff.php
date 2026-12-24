@@ -21,10 +21,10 @@ $back = $user->cdp_hasPermission('view_user_list') ? sl_route('StaffRoles') : sl
 <?= sl_gSec('Person') ?>
 <section class="mx-card mx-form">
 <?= r3_in('Full name', 'name', '', 'text', 'required placeholder="First and last name" autocapitalize="words"') ?>
-<?= r3_in('E-mail', 'email', '', 'email', 'required inputmode="email" autocapitalize="none" spellcheck="false" placeholder="name@company.com"') ?>
+<?= r3_in('Email', 'email', '', 'email', 'required inputmode="email" autocapitalize="none" spellcheck="false" placeholder="name@company.com"') ?>
 <?= r3_in('Phone (WhatsApp)', 'phone', '', 'tel', 'required inputmode="tel" placeholder="+233 24 000 0000"') ?>
 <?= r3_sel('Branch', 'branch_office', array_combine($d['branches'], $d['branches']) ?: [], '', 'Choose a branch', 'required') ?>
-<?= r3_in('Username (optional)', 'username', '', 'text', 'minlength="4" pattern="[A-Za-z0-9]+" autocapitalize="none" spellcheck="false" title="At least 4 letters or digits"', 'At least 4 letters or digits. Blank: made from the e-mail address.') ?>
+<?= r3_in('Username (optional)', 'username', '', 'text', 'minlength="4" pattern="[A-Za-z0-9]+" autocapitalize="none" spellcheck="false" title="At least 4 letters or digits"', 'At least 4 letters or digits. Blank: made from the email address.') ?>
 </section>
 <?= sl_gSec('Role', 'What they may do') ?>
 <section class="mx-card" role="radiogroup" aria-label="Role"><?php foreach ($d['roles'] as $r): ?>
@@ -40,11 +40,11 @@ $back = $user->cdp_hasPermission('view_user_list') ? sl_route('StaffRoles') : sl
 </div>
 <?= sl_gSec('Access') ?>
 <section class="mx-card mx-tgs r3-wrap">
-<?= r3_switch('Send the invitation by e-mail', $d['mailOn'] ? 'Their username and a one-time password' : 'E-mail is not set up yet', 'notify', (bool) $d['mailOn'], 'iv-notify') ?>
+<?= r3_switch('Send the invitation by email', $d['mailOn'] ? 'Their username and a one-time password' : 'Email is not set up yet', 'notify', (bool) $d['mailOn'], 'iv-notify') ?>
 <?= r3_switch('Can see amounts of money', 'Adds the finance overview for this person only', 'money', false, 'iv-money') ?>
 <div class="mx-tg"><span class="mx-rm"><b>Code at sign-in</b><small>The same for everyone, set in Settings, Login</small></span><?= $d['otpOn'] ? sl_pill('On', 'delivered') : sl_pill('Off', 'plain') ?></div>
 </section>
-<div class="mx-ban info" id="iv-nomail"<?= $d['mailOn'] ? ' hidden' : '' ?>><i class="ic ic-sm i-info" aria-hidden="true"></i><span>Without the e-mail nobody receives a password. After saving, open this person in Staff, choose Edit and set one.</span></div>
+<div class="mx-ban info" id="iv-nomail"<?= $d['mailOn'] ? ' hidden' : '' ?>><i class="ic ic-sm i-info" aria-hidden="true"></i><span>Without the email nobody receives a password. After saving, open this person in Staff, choose Edit and set one.</span></div>
 <?= sl_gSec('Note') ?>
 <section class="mx-card mx-form"><label class="mx-f"><small>Note on the account (optional)</small><textarea class="mx-in area" name="notes" rows="3"></textarea></label></section>
 </main>

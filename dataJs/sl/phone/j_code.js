@@ -15,6 +15,6 @@
   document.addEventListener('visibilitychange', function () { if (document.hidden) set(false); });
   document.addEventListener('sl:done', function (e) {
     if (!e.target.matches('[data-jc-new]') || !e.detail || !e.detail.success) return;
-    location.replace('pickup_codes.php?code=' + encodeURIComponent(e.detail.code_id) + '&new=1');
+    e.detail.redirect = 'pickup_codes.php?code=' + encodeURIComponent(e.detail.code_id) + '&new=1';
   });
 })();

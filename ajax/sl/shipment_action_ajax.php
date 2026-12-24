@@ -80,6 +80,27 @@ switch ($op) {
         sl_json(['success' => true, 'message' => $n . ($op === 'delete' ? ' shipment(s) deleted' : ' shipment(s) cancelled')]);
         break;
 
+    case 'clear_delivery':
+        // For a parcel outside any consolidation, which the Financial sheet does not list.
+        require_permission('fs_clear_delivery');
+        require_once __DIR__ . '/../../helpers/money_guard.php';
+        $rows = $loadMany((string) ($_POST['id'] ?? ''));
+        foreach ($rows as $id => $row) {
+            $track = $row->order_prefix . $row->order_no;
+            if ((int) $row->fs_cleared_for_delivery === 1) {
+                continue;
+            }
+            try {
+                cdp_clearForDelivery($id, $actor);
+            } catch (Throwable $e) {
+                sl_json(['success' => false, 'message' => cdp_failText($e, 'Clear ' . $track)], 500);
+            }
+            cdp_insertCourierShipmentUserHistory(['user_id' => $actor, 'order_id' => $id, 'order_track' => $track, 'action' => 'Cleared for delivery', 'date_history' => date('Y-m-d H:i:s')]);
+            cdp_activityLog(['module' => 'finance', 'verb' => 'update', 'action' => 'shipment.clear_delivery', 'action_label' => 'Cleared for delivery', 'outcome' => 'ok', 'entity_type' => 'shipment', 'entity_id' => $id, 'entity_label' => $track, 'summary' => 'cleared ' . $track . ' for delivery']);
+        }
+        sl_json(['success' => true, 'message' => implode(', ', array_map(fn($r) => $r->order_prefix . $r->order_no, $rows)) . ' can now be handed over', 'reload' => true]);
+        break;
+
     case 'driver':
         require_permission('assign_drivers');
         $driverId = (int) ($_POST['driver_id'] ?? 0);
@@ -103,7 +124,7 @@ switch ($op) {
                 $db->cdp_execute();
             }
             $track = $row->order_prefix . $row->order_no;
-            cdp_insertNotification(['user_id' => $actor, 'order_id' => $id, 'order_track' => $track, 'notification_description' => 'Driver assigned to shipment ' . $track, 'shipping_type' => '1', 'notification_date' => date('Y-m-d H:i:s')]);
+            cdp_insertNotification(['user_id' => $actor, 'order_id' => $id, 'order_track' => $track, 'notification_description' => 'Rider assigned to shipment ' . $track, 'shipping_type' => '1', 'notification_date' => date('Y-m-d H:i:s')]);
             $nid = (int) $db->dbh->lastInsertId();
             if ($nid > 0) {
                 cdp_insertNotificationsUsers($nid, $driverId);

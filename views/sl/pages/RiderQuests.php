@@ -6,7 +6,7 @@
  */
 if (!isset($d)) { $d = []; }
 $ph = !empty($GLOBALS['slRmPhone']);
-echo sl_rmOpen('Quests', 'Extra pay on top of trips', ['back' => sl_route('RiderEarnings')], $ph ? sl_mxIcon('route', 'Route map', sl_route('RiderMap')) : '', true);
+echo sl_rmOpen('Quests', $ph ? '' : 'Extra pay on top of trips', ['back' => sl_route('RiderEarnings')], $ph ? sl_mxIcon('route', 'Route map', sl_route('RiderMap')) : '', true);
 if (!$d['isRider']) { echo sl_rmNotRider(), sl_rmClose(); return; }
 $icons = ['live' => 'flag', 'soon' => 'calendar', 'earned' => 'check', 'missed' => 'clock'];
 ?>
@@ -19,7 +19,7 @@ $icons = ['live' => 'flag', 'soon' => 'calendar', 'earned' => 'check', 'missed' 
   <?= sl_mxKpi('alert', 'Failed attempts', (string) $d['failed'], 'Do not count', $d['failed'] ? 'warn' : '') ?>
 </section>
 <?php if (!$d['quests']): ?>
-<?= sl_mxEmpty('rocket', 'No quests are running', $d['ready'] ? 'When the office sets a quest, it appears here with your progress and the reward.' : 'Quests are not set up on this system yet.') ?>
+<?= sl_mxEmpty('rocket', 'No quests are running', $d['ready'] ? ($ph ? '' : 'When the office sets a quest, it appears here with your progress and the reward.') : 'Quests are not set up on this system yet.') ?>
 <?php endif; ?>
 <?php foreach ($d['quests'] as $q): ?>
 <section class="mx-card rc-q" aria-label="<?= h($q['title']) ?>">
@@ -33,19 +33,21 @@ $icons = ['live' => 'flag', 'soon' => 'calendar', 'earned' => 'check', 'missed' 
   <?php else: ?>Ended <?= h($q['span']) ?> · <?= (int) $q['left'] ?> short<?php endif; ?></small>
 </section>
 <?php endforeach; ?>
-<?php if ($d['quests']): ?><p class="mx-note">Quest rewards are not added to your wallet automatically yet. The office adds a reached reward when it settles your pay.</p><?php endif; ?>
+<?php if ($d['quests']): ?><p class="mx-note"><?= $ph ? 'Paid when the office settles your pay.' : 'Quest rewards are not added to your wallet automatically yet. The office adds a reached reward when it settles your pay.' ?></p><?php endif; ?>
 </div>
 <div class="mxp-col">
 <section class="mx-card rc-days7" aria-label="Days with trips this week">
   <div class="rc-d7h"><b>This week · <?= (int) $d['activeDays'] ?> <?= $d['activeDays'] === 1 ? 'day' : 'days' ?> with trips</b><small><?= (int) $d['weekTrips'] ?> trips</small></div>
-  <div class="rc-d7"><?php foreach ($d['days'] as $x): ?><span class="<?= $x['cls'] === 'now' ? 'cur' : ($x['on'] ? 'hit' : '') ?>"><i></i><small><?= h($x['l']) ?><?= $x['n'] ? ' ' . (int) $x['n'] : '' ?></small></span><?php endforeach; ?></div>
+  <?php if ($ph): require_once CDP_ROOT . '/views/sl/phone/_charts.php'; $now = array_search('now', array_column($d['days'], 'cls'), true);
+  echo sl_phoneSquareBox(sl_phoneSquareRow('Trips by day', array_map(fn($x) => (int) $x['n'], $d['days']), array_column($d['days'], 'l'), $now === false ? [] : ['now' => $now])); else: ?>
+  <div class="rc-d7"><?php foreach ($d['days'] as $x): ?><span class="<?= $x['cls'] === 'now' ? 'cur' : ($x['on'] ? 'hit' : '') ?>"><i></i><small><?= h($x['l']) ?><?= $x['n'] ? ' ' . (int) $x['n'] : '' ?></small></span><?php endforeach; ?></div><?php endif; ?>
 </section>
 <?php if ($d['extra']): ?>
 <?= sl_mxSec('Fee rules the office uses') ?>
 <section class="mx-card mx-list"><?php foreach ($d['extra'] as $r): ?><?= sl_mxRow($r['icon'], $r['label'], $r['kind'], '<b>' . h($r['amount']) . '</b>') ?><?php endforeach; ?></section>
-<p class="mx-note">These are set by the office and applied when it settles your pay. They are not added to the totals in this app.</p>
+<?php if (!$ph): ?><p class="mx-note">These are set by the office and applied when it settles your pay. They are not added to the totals in this app.</p><?php endif; ?>
 <?php endif; ?>
-<div class="mx-btns"><a class="mx-btn rs-amb" href="<?= h(sl_route('RiderQueue')) ?>"><i class="ic ic-sm i-box" aria-hidden="true"></i>Open my jobs</a><a class="mx-btn sec" href="<?= h(sl_route('RiderEarnings')) ?>">See this week’s earnings</a></div>
+<div class="mx-btns"><a class="mx-btn<?= $ph ? '' : ' rs-amb' ?>" href="<?= h(sl_route('RiderQueue')) ?>"><i class="ic ic-sm i-box" aria-hidden="true"></i>Open my jobs</a><a class="mx-btn sec" href="<?= h(sl_route('RiderEarnings')) ?>">See this week’s earnings</a></div>
 <?php if (!$ph): ?><p class="mx-note">Peak-hour boosts, tiers, streak pay and referral rewards are not available yet.</p><?php endif; ?>
 </div>
 </div>

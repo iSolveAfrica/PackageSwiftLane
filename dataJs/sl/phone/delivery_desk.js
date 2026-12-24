@@ -3,6 +3,15 @@
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); }, all = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  /* a form that writes to customers: ask once, then send it */
+  function askSend(f, q, yes) {
+    var ok = false;
+    f.addEventListener('submit', function (e) {
+      if (ok) { ok = false; return; }
+      e.preventDefault(); e.stopImmediatePropagation();
+      SL.ask(q(), yes(), function () { ok = true; f.requestSubmit(e.submitter || undefined); });
+    });
+  }
 
   /* ---- dispatch queues: one sheet for both kinds of job ---- */
   var af = $('[data-ds-form]');
@@ -37,13 +46,13 @@
       });
     });
     of.addEventListener('change', function (e) { if (e.target === allBox) rows.forEach(function (r) { if (!r.hidden) $('input', r).checked = allBox.checked; }); count(); });
-    of.addEventListener('submit', function (e) { if (!confirm(send.textContent + '? They get the message now.')) { e.preventDefault(); e.stopImmediatePropagation(); } });
+    askSend(of, function () { return send.textContent + '? They get the message now.'; }, function () { return send.textContent; });
     count();
   }
 
   /* ---- prices: a price goes to a customer, so ask once ---- */
   document.querySelectorAll('form[data-ds-price]').forEach(function (f) {
-    f.addEventListener('submit', function (e) { if (!confirm('Send this price? The customer gets a message and can approve it.')) { e.preventDefault(); e.stopImmediatePropagation(); } });
+    askSend(f, function () { return 'Send this price? The customer gets a message and can approve it.'; }, function () { return 'Send price'; });
   });
 
   /* ---- zones, when the map editor is not there to fill the form ---- */

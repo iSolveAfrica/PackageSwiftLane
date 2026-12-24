@@ -30,7 +30,7 @@ function sl_csBase($user, string $tab): array
 
 function sl_csStatusPill(string $status): array
 {
-    $map = ['new' => 'pending', 'open' => 'onway', 'pending_customer' => 'sorting', 'pending_internal' => 'sorting', 'on_hold' => 'plain', 'resolved' => 'delivered', 'closed' => 'plain'];
+    $map = ['new' => 'sorting', 'open' => 'transit', 'pending_customer' => 'pending', 'pending_internal' => 'sorting', 'on_hold' => 'plain', 'resolved' => 'delivered', 'closed' => 'plain'];
     return [cdp_csStatuses()[$status] ?? ucfirst($status), $map[$status] ?? 'plain'];
 }
 
@@ -343,7 +343,7 @@ function sl_csCustomerData($user, $core, int $customerId): array
         'id' => (int) $c->id, 'name' => $name, 'ini' => sl_initials($name), 'since' => sl_date($c->created, 'M Y'), 'locker' => $c->locker ?: '—', 'city' => $c->city ?? '', 'address' => trim(($c->address ?? '') . ' ' . ($c->city ?? '')),
         'email' => $c->email, 'phone' => $c->phone ?: '—', 'verified' => !empty($c->document_photo), 'tier' => $loy ? sl_loyaltyTierLabel($loy->tier) : '', 'points' => $loy ? (int) $loy->points_balance : null,
         'open' => $open, 'all' => $all, 'solved' => $solved, 'avgRes' => sl_csMinutes($avgRes), 'solvedPct' => sl_pct($solved, $all),
-        'shipments' => (int) ($ship->n ?? 0), 'held' => (int) ($ship->held ?? 0), 'kg' => number_format((float) ($ship->kg ?? 0), 1), 'yearPct' => sl_pct($yearN, max(1, (int) ($ship->n ?? 0))),
+        'shipments' => (int) ($ship->n ?? 0), 'held' => (int) ($ship->held ?? 0), 'kg' => sl_weight($ship->kg ?? 0), 'yearPct' => sl_pct($yearN, max(1, (int) ($ship->n ?? 0))),
         'csat' => $c360['csat_avg'] ?? null, 'csatN' => $c360['csat_n'] ?? 0, 'lastCsat' => $lastCsat ? $lastCsat->csat_score . ' on ' . sl_date($lastCsat->csat_at) : 'No rating yet',
         'due' => $money ? sl_money($due->due ?? 0) : '—', 'dueRaw' => (float) ($due->due ?? 0), 'paid' => $money ? sl_money($due->paid ?? 0) : '—', 'duePct' => sl_pct($due->due ?? 0, ((float) ($due->due ?? 0)) + ((float) ($due->paid ?? 0))),
         'records' => $c360['records'] ?? [], 'lastTicketId' => $lastTicket ? (int) $lastTicket->id : 0, 'lastTicketRef' => $lastTicket ? $lastTicket->public_ref : '',
@@ -422,10 +422,10 @@ function sl_csChannelHealth(): array
     return [
         ['label' => 'Web chat widget', 'icon' => 'globe', 'cls' => 'g', 'state' => 'ON', 'pill' => 'delivered', 'detail' => $kingOn ? cdp_kingName() . ' answers first' : 'A person answers'],
         ['label' => 'Support request form', 'icon' => 'inbox', 'cls' => 'y', 'state' => 'ON', 'pill' => 'delivered', 'detail' => 'Help & Support › New request'],
-        ['label' => 'E-mail · outgoing updates', 'icon' => 'at', 'cls' => 'v', 'state' => $emailOk ? 'ON' : 'SETUP', 'pill' => $emailOk ? 'delivered' : 'pending', 'detail' => $emailOk ? 'Uses Settings › Email' : 'Set up the mail server first'],
+        ['label' => 'Email · outgoing updates', 'icon' => 'at', 'cls' => 'v', 'state' => $emailOk ? 'ON' : 'SETUP', 'pill' => $emailOk ? 'delivered' : 'pending', 'detail' => $emailOk ? 'Uses Settings › Email' : 'Set up the mail server first'],
         ['label' => 'WhatsApp · outgoing updates', 'icon' => 'message', 'cls' => 'g', 'state' => in_array('whatsapp', explode(',', cdp_csSetting('notify_channels', 'email')), true) ? 'ON' : 'OFF', 'pill' => in_array('whatsapp', explode(',', cdp_csSetting('notify_channels', 'email')), true) ? 'delivered' : 'pending', 'detail' => 'Settings › WhatsApp provider'],
         ['label' => 'SMS · outgoing updates', 'icon' => 'sms', 'cls' => 'b', 'state' => in_array('sms', explode(',', cdp_csSetting('notify_channels', 'email')), true) ? 'ON' : 'OFF', 'pill' => in_array('sms', explode(',', cdp_csSetting('notify_channels', 'email')), true) ? 'delivered' : 'pending', 'detail' => 'Settings › SMS provider'],
-        ['label' => 'Incoming e-mail / WhatsApp into tickets', 'icon' => 'link', 'cls' => 'n', 'state' => 'SOON', 'pill' => 'onway', 'detail' => 'Needs a provider webhook'],
+        ['label' => 'Incoming email / WhatsApp into tickets', 'icon' => 'link', 'cls' => 'n', 'state' => 'SOON', 'pill' => 'onway', 'detail' => 'Needs a provider webhook'],
     ];
 }
 
@@ -659,7 +659,7 @@ function sl_csHubData($user, $core): array
     }
     $cov = [
         ['Helpdesk', 'Support inbox', 'CsInbox'], ['Ticket management', 'Support inbox', 'CsInbox'], ['Automatic ticket numbers', 'Support ticket', 'CsInbox'], ['Tickets linked to shipments', 'Support ticket', 'CsInbox'],
-        ['WhatsApp to ticket', 'Channels and teams', 'CsChannels'], ['E-mail to ticket', 'Channels and teams', 'CsChannels'], ['Live chat', 'Channels and teams', 'CsChannels'], ['AI bot hands over to staff', 'AI for customers', 'CsAI'],
+        ['WhatsApp to ticket', 'Channels and teams', 'CsChannels'], ['Email to ticket', 'Channels and teams', 'CsChannels'], ['Live chat', 'Channels and teams', 'CsChannels'], ['Mr. GEE hands over to staff', 'Mr. GEE for customers', 'CsAI'],
         ['Agent assignment', 'Ticket rules', 'CsRules'], ['Priority routing', 'Ticket rules', 'CsRules'], ['SLA timers', 'SLA board above', '#hub-sla'], ['Automatic escalation', 'Escalation rules above', '#hub-esc'],
         ['Customer history', 'Customer in support', 'Customers'], ['Complaint categories', 'Categories above', '#hub-cats'], ['Refunds and claims', 'Insurance and claims', 'InsuranceClaims'], ['Satisfaction ratings', 'Support reports', 'CsReports'],
         ['Customer notes', 'Customer in support', 'Customers'], ['Support dashboard', 'Support reports', 'CsReports'], ['Help centre', 'Playbook', 'CsPlaybook'], ['Disputes', 'Approvals above', '#hub-dis'],

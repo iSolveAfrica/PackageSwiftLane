@@ -30,9 +30,8 @@
     f.addEventListener('sl:done', function (e) {
       var j = e.detail || {}; if (j.success !== true) return;
       var to = f.getAttribute('data-rk-next'), id = f.getAttribute('data-rk-sync');
-      j.redirect = to; // the shared form code follows this one shortly after
+      j.redirect = to; // the shared form code follows this one, after the message below has left
       if (id) SL.post('ajax/sl/rider_route_ajax.php', { op: 'sync', request_id: id }).catch(function () {}); // planned route, as on the delivery screen
-      setTimeout(function () { location.href = to; }, 700);
     });
   });
 
@@ -56,23 +55,24 @@
         b.setAttribute('aria-pressed', String(on)); b.querySelector('.dp-cb').classList.toggle('on', on);
         var p = b.closest('.mx-row').querySelector('[data-rk-pill]'); p.className = 'sl-pill ' + (on ? 'delivered' : 'plain'); p.textContent = on ? 'Ticked' : 'To check';
         count();
-      }).catch(function (x) { SL.toast(x.message || 'No connection. Try again.', true); }).finally(function () { b.disabled = false; });
+      }).catch(function (x) { SL.toast(x.message || SL.netError, true); }).finally(function () { b.disabled = false; });
     });
     take.addEventListener('click', function () {
       var jobs = full(); if (!jobs.length) return;
-      if (!confirm('Take ' + jobs.length + ' job' + (jobs.length > 1 ? 's' : '') + ' and start delivering? The customers see that the parcels are on the way.')) return;
-      take.disabled = true; take.textContent = 'Recording…'; err.hidden = true;
-      var bad = [], ok = 0;
-      jobs.reduce(function (p, j) {
-        return p.then(function () {
-          var door = j.dataset.src === 'request';
-          return SL.post(door ? 'ajax/sl/delivery_ajax.php' : 'ajax/sl/rider_ajax.php', { op: door ? 'start' : 'onroute', id: j.dataset.id }).then(function (r) { if (r.success) { ok++; j.dataset.taken = '1'; } else bad.push(j.dataset.name + ': ' + (r.message || 'not started')); }, function (x) { bad.push(j.dataset.name + ': ' + (x.message || 'no answer from the server')); });
+      SL.ask('Take ' + jobs.length + ' job' + (jobs.length > 1 ? 's' : '') + ' and start delivering? The customers see that the parcels are on the way.', 'Take ' + jobs.length + ' job' + (jobs.length > 1 ? 's' : ''), null, true).then(function (yes) { if (!yes) return;
+        take.disabled = true; take.textContent = 'Recording…'; err.hidden = true;
+        var bad = [], ok = 0;
+        jobs.reduce(function (p, j) {
+          return p.then(function () {
+            var door = j.dataset.src === 'request';
+            return SL.post(door ? 'ajax/sl/delivery_ajax.php' : 'ajax/sl/rider_ajax.php', { op: door ? 'start' : 'onroute', id: j.dataset.id }).then(function (r) { if (r.success) { ok++; j.dataset.taken = '1'; } else bad.push(j.dataset.name + ': ' + (r.message || 'not started')); }, function (x) { bad.push(j.dataset.name + ': ' + (x.message || 'no answer from the server')); });
+          });
+        }, Promise.resolve()).then(function () {
+          if (ok) SL.toast(ok + ' job' + (ok > 1 ? 's' : '') + ' started');
+          if (!bad.length) { location.href = 'rider_route.php'; return; }
+          err.querySelector('span').textContent = bad.join(' · '); err.hidden = false; count();
+          if (ok) take.textContent = 'Try the rest again';
         });
-      }, Promise.resolve()).then(function () {
-        if (ok) SL.toast(ok + ' job' + (ok > 1 ? 's' : '') + ' started');
-        if (!bad.length) { location.href = 'rider_route.php'; return; }
-        err.querySelector('span').textContent = bad.join(' · '); err.hidden = false; count();
-        if (ok) take.textContent = 'Try the rest again';
       });
     });
     count();
@@ -91,6 +91,6 @@
     var b = e.target.closest('[data-rk-stop]'); if (!b || b.disabled) return;
     b.disabled = true;
     SL.post('ajax/sl/rider_position.php', { op: 'stop', id: b.getAttribute('data-rk-stop') }).then(function (j) { if (!j.ok) throw new Error(j.message || 'Not stopped. Try again.'); SL.toast('Sharing stopped'); setTimeout(function () { location.reload(); }, 400); })
-      .catch(function (x) { b.disabled = false; SL.toast(x.message || 'No connection. Try again.', true); });
+      .catch(function (x) { b.disabled = false; SL.toast(x.message || SL.netError, true); });
   });
 })();

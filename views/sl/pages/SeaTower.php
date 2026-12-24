@@ -4,25 +4,25 @@ $tracking = ($_GET['panel'] ?? '') === 'tracking';
 $v = $t['detail'];
 $place = $t['place'];
 $city = trim(implode(', ',array_filter([$place->city ?? '',$place->country ?? ''])));
+require_once __DIR__ . '/partials/square_bars.php';
 ?>
 <nav class="row wrap g8 sm mut" aria-label="Sea shipping"><a href="<?= h(sl_route('ControlPanels')) ?>">Control panels</a> ›
-<a href="<?= h(sl_url(['panel'=>'tower'])) ?>">Sea control tower</a><?php if ($tracking): ?> › Shipment tracking<?php endif; ?></nav>
-<div class="sl-head"><div><h1 class="sl-title"><?= $tracking ? 'Sea shipment tracking' : 'Sea shipping control tower' ?></h1><p class="sl-lede"><?= $tracking ? 'Follow your cargo from registration to handover.' : 'Monitor sea packages, container movements and handovers.' ?></p></div>
-<div class="row wrap g8"><?php if (sl_navAllowed('ai:use',[])): ?><a class="sl-btn ghost" href="<?= h(sl_route('StaffAI')) ?>">Ask AI</a><?php endif; ?><a class="sl-btn ghost" href="<?= h(sl_url(['export'=>'csv'])) ?>">Export CSV</a>
-<?php if ($d['canAdd']): ?><a class="sl-btn" href="<?= h(sl_route('NewPackage')) ?>">+ New package</a><?php endif; ?></div></div>
-<nav class="row wrap g8" aria-label="Sea freight views"><a class="sl-btn <?= $tracking?'ghost':'' ?>" href="<?= h(sl_url(['panel'=>'tower'])) ?>">Control tower</a>
-<a class="sl-btn <?= $tracking?'':'ghost' ?>" href="<?= h(sl_url(['panel'=>'tracking'])) ?>">Track shipments</a><a class="sl-btn ghost" href="<?= h(sl_url(['panel'=>null,'cargo'=>null])) ?>">Package register</a>
-<?php if ($user->cdp_hasPermission('view_consolidate_package_list')): ?><a class="sl-btn ghost" href="<?= h(sl_route('Consolidations',['mode'=>'sea'])) ?>">Containers</a><?php endif; ?></nav>
+<a href="<?= h(sl_url(['panel'=>'tower'])) ?>">Sea tower</a><?php if ($tracking): ?> › Shipment tracking<?php endif; ?></nav>
+<div class="sl-head"><div><h1 class="sl-title"><?= $tracking ? 'Sea shipment tracking' : 'Sea tower' ?></h1><p class="sl-lede"><?= $tracking ? 'Follow your cargo from registration to handover.' : 'Monitor sea packages, container movements and handovers.' ?></p></div>
+<div class="row wrap g8"><?php if (sl_navAllowed('ai:use',[])): ?><a class="sl-btn ghost" href="<?= h(sl_route('StaffAI')) ?>"><i class="ic ic-sm i-ai" aria-hidden="true"></i>Ask Mr. GEE</a><?php endif; ?><a class="sl-btn ghost" href="<?= h(sl_url(['export'=>'csv'])) ?>">Export CSV</a>
+<?php if ($d['canAdd']): ?><a class="sl-btn" href="<?= h(sl_route('NewPackage')) ?>">New package</a><?php endif; ?></div></div>
+<nav class="sl-seg" style="align-self:flex-start" aria-label="Sea freight views"><a class="<?= $tracking?'':'on' ?>" href="<?= h(sl_url(['panel'=>'tower'])) ?>">Control tower</a>
+<a class="<?= $tracking?'on':'' ?>" href="<?= h(sl_url(['panel'=>'tracking'])) ?>">Track shipments</a><a href="<?= h(sl_url(['panel'=>null,'cargo'=>null])) ?>">Package register</a>
+<?php if ($user->cdp_hasPermission('view_consolidate_package_list')): ?><a href="<?= h(sl_route('Consolidations',['mode'=>'sea'])) ?>">Containers</a><?php endif; ?></nav>
 <?php if (!$tracking): ?>
 <section class="sea-metrics"><?php foreach (array_merge([['label'=>'Registered','n'=>$d['total'],'href'=>sl_url(['filter'=>'all','page'=>null])],['label'=>'Open packages','n'=>$d['open'],'href'=>sl_url(['filter'=>'open','page'=>null])]],$d['kpi']) as $k): ?>
 <a class="sl-card col g8" href="<?= h($k['href']) ?>#sea-cargo"><span class="mut sm"><?= h($k['label']) ?></span><b><?= sl_num($k['n']) ?></b></a><?php endforeach; ?></section>
 <div class="sea-charts"><?php foreach ($t['charts'] as $chart): $peak=max(1,...array_merge(...array_column($chart['series'],'values'))); ?>
 <section class="sl-card col g12"><header class="row between wrap g8"><h2 class="sl-ct"><?= h($chart['title']) ?></h2><details class="sea-period"><summary><?= (int)$t['months'] ?> months</summary><div><?php foreach ([3,6,12] as $n): ?><a href="<?= h(sl_url(['months'=>$n])) ?>"><?= $n ?> months</a><?php endforeach; ?></div></details></header>
-<div class="row wrap g12 sm"><?php foreach ($chart['series'] as $s): ?><span><i class="sea-key" style="background:<?= h($s['color']) ?>"></i><?= h($s['name']) ?></span><?php endforeach; ?></div>
-<svg class="sea-chart" viewBox="0 0 640 195" role="img" aria-label="<?= h($chart['title']) ?>" <?= sl_chartAttrs($chart['series'],$t['labels'],$chart['title'],42,610) ?>>
+<?php if (count($t['labels']) <= 31): echo sl_chartSquares($chart['series'], $t['labels'], $chart['title']); else: ?><svg class="sea-chart" viewBox="0 0 640 195" role="img" aria-label="<?= h($chart['title']) ?>" <?= sl_chartAttrs($chart['series'],$t['labels'],$chart['title'],42,610) ?>>
 <?php foreach ([0,.5,1] as $fraction): $y=155-139*$fraction; ?><path d="M42 <?= $y ?> H610" stroke="var(--line)" stroke-dasharray="3 5"/><text x="36" y="<?= $y+4 ?>" text-anchor="end"><?= sl_num($peak*$fraction) ?></text><?php endforeach; ?>
 <?php foreach ($chart['series'] as $s): ?><path d="<?= h(sl_svgLinePath($s['values'],610,155,16,$peak,42)) ?>" fill="none" stroke="<?= h($s['color']) ?>" stroke-width="2.5"/><?php endforeach; ?>
-<?php foreach ($t['labels'] as $i=>$label): if(count($t['labels'])>6 && $i%2===1 && $i!==11)continue; ?><text x="<?= 42+568*$i/(count($t['labels'])-1) ?>" y="184" text-anchor="middle"><?= h($label) ?></text><?php endforeach; ?></svg></section><?php endforeach; ?></div>
+<?php foreach ($t['labels'] as $i=>$label): if(count($t['labels'])>6 && $i%2===1 && $i!==11)continue; ?><text x="<?= 42+568*$i/(count($t['labels'])-1) ?>" y="184" text-anchor="middle"><?= h($label) ?></text><?php endforeach; ?></svg><?php endif; ?></section><?php endforeach; ?></div>
 <?php endif; ?>
 <section class="sea-work <?= $tracking?'tracking':'' ?>" id="sea-cargo">
 <aside class="sl-card col g12 sea-list"><h2 class="sl-ct">Shipment tracking</h2>

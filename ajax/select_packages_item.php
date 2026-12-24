@@ -26,6 +26,7 @@ require_once("../loader.php");
 require_once(__DIR__ . '/../helpers/ajax_guard.php');
 require_login();
 require_permission('view_client_list');
+require_staff();
 
 
 $db = new Conexion;

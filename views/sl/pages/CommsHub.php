@@ -21,7 +21,7 @@ $tiles = [
     ['Received from customers', $st['received'], 'in', $ol(['status' => 'received'])],
 ];
 ?>
-<div class="sl-head"><div><h1 class="sl-title">Notifications &amp; Messages</h1><p class="sl-lede">Every WhatsApp, SMS and e-mail - automatic, campaigns, one-to-one and inbox replies - in one place.</p></div>
+<div class="sl-head"><div><h1 class="sl-title">Notifications &amp; Messages</h1><p class="sl-lede">Every WhatsApp, SMS and email - automatic, campaigns, one-to-one and inbox replies - in one place.</p></div>
 <div class="row g8 wrap"><a class="sl-btn ghost" href="<?= h(sl_route('CommsOutbox')) ?>"><i class="ic ic-sm i-archive" aria-hidden="true"></i>Outbox</a><?php if ($d['canSend']): ?><a class="sl-btn" href="<?= h(sl_route('CommsSend')) ?>"><i class="ic ic-sm i-send" aria-hidden="true"></i>Send a message</a><?php endif; ?></div></div>
 
 <?php if (!$d['ready']): ?><div class="sl-banner bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>The message tables could not be created. The database user needs the CREATE privilege once.</span></div><?php endif; ?>
@@ -54,16 +54,14 @@ $tiles = [
 <span class="col grow hb-cm"><b class="fw5"><?= h($c['label']) ?></b><span class="mut sm"><?= sl_num($c['sent']) ?> sent<?= $c['failed'] ? ' · <span class="hb-bad">' . sl_num($c['failed']) . ' failed</span>' : '' ?><?= $c['skipped'] ? ' · ' . sl_num($c['skipped']) . ' not sent' : '' ?><?= $c['received'] ? ' · ' . sl_num($c['received']) . ' received' : '' ?></span></span>
 <span class="col hb-cs"><b class="mono"><?= $c['rate'] === null ? '-' : (int) $c['rate'] . '%' ?></b><span class="mut sm">delivered</span></span>
 <span class="col hb-cs"><b class="mono"><?= h($money($c['cost'])) ?></b><span class="mut sm">cost</span></span>
-<span class="hb-spk" aria-hidden="true"><?php foreach ($c['spark'] as $b): ?><i data-t="<?= h($b['t']) ?>" style="<?= h($b['s']) ?>"></i><?php endforeach; ?></span>
+<span class="hb-spk" aria-hidden="true"><?php foreach ($c['spark'] as $b): ?><i data-t="<?= h($b['t']) ?>" style="--v:<?= (int) substr($b['s'], 7) ?>"></i><?php endforeach; ?></span>
 </a>
 <?php endforeach; ?>
 </div>
 <?php if ($d['origins']): ?>
 <h3 class="hb-h3">Where they came from</h3>
-<div class="hb-or">
-<?php $max = max(1, max(array_column($d['origins'], 'n'))); foreach ($d['origins'] as $o): ?>
-<a class="hb-o" href="<?= h($o['href']) ?>"><span class="hb-ol"><?= h($o['label']) ?></span><span class="fr-bar grow" aria-hidden="true"><i style="width:<?= max(2, round(100 * $o['n'] / $max)) ?>%"></i></span><b class="mono"><?= sl_num($o['n']) ?></b></a>
-<?php endforeach; ?>
+<div>
+<?php require_once CDP_ROOT . '/views/sl/phone/_charts.php'; ?><?= sl_phoneSquareBox(sl_phoneSquareRows(array_map(fn($o) => [$o['label'], $o['n'], $o['href'], 2], $d['origins']))) ?>
 </div>
 <?php endif; ?>
 </section>
@@ -95,7 +93,7 @@ $tiles = [
 </section>
 
 <section class="col g10" aria-labelledby="hb-ql-h">
-<h2 class="sl-ct" id="hb-ql-h">Everything in Notifications &amp; Messages</h2>
+<h2 class="sl-ct" id="hb-ql-h">All message pages</h2>
 <div class="hb-ql">
 <?php foreach ($d['links'] as $l): ?>
 <a class="sl-card hb-q" href="<?= h($l['href']) ?>"><span class="hb-qi"><i class="ic ic-sm <?= h($l['icon']) ?>" aria-hidden="true"></i></span><span class="col grow"><b class="fw5"><?= h($l['label']) ?><?php if ($l['c1'] !== ''): ?> <em class="hb-qc"><?= h($l['c1']) ?></em><?php endif; ?></b><span class="mut sm"><?= h($l['what']) ?></span></span><i class="ic ic-sm i-right mut" aria-hidden="true"></i></a>

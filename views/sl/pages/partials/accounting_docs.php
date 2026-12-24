@@ -82,10 +82,10 @@ $soon = $isExp ? null : $q("SELECT COUNT(*) n, COALESCE(SUM(amount-paid),0) a FR
 
 <section class="ac-panel acd" data-acd-kind="<?= h($kind) ?>">
     <div class="acd-bar">
-        <div><h2><?= $isExp ? 'Expenses' : 'Supplier bills' ?></h2><p>Every <?= h($noun) ?> in this period, plus drafts still waiting. Use the <b>⋯</b> button on a row to edit, approve or cancel.</p></div>
+        <div><h2><?= $isExp ? 'Expenses' : 'Supplier bills' ?></h2></div>
         <div class="acd-acts">
             <?php if ($isExp && $can['prepare']): ?><button type="button" class="sl-btn ghost" data-acd="import"><i class="ic ic-sm i-upload" aria-hidden="true"></i>Import CSV</button><?php endif; ?>
-            <?php if ($can['prepare']): ?><button type="button" class="sl-btn" data-acd="new"><i class="ic ic-sm i-plus" aria-hidden="true"></i>New <?= h($noun) ?></button><?php endif; ?>
+            
         </div>
     </div>
     <div class="acd-tools">

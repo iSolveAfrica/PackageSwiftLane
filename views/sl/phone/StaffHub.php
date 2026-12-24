@@ -50,7 +50,7 @@ if ($canPlan && $plan) {
 <?php endforeach; ?>
 </section>
 <?php else: ?>
-<?= sl_mxEmpty('clock', 'No shifts planned today', $plan ? 'Plan one below and it shows here.' : ($hub['branches'] ? 'A branch manager plans the shifts.' : 'Add a branch first, then plan shifts.')) ?>
+<?= sl_mxEmpty('clock', 'No shifts planned today', $plan ? '' : ($hub['branches'] ? 'A branch manager plans the shifts.' : 'Add a branch first, then plan shifts.')) ?>
 <?php endif; ?>
 <?php if ($plan): ?><div class="mx-btns"><button type="button" class="mx-btn" data-sheet="shift" aria-haspopup="dialog">Plan a shift</button></div><?php endif; ?>
 </main>

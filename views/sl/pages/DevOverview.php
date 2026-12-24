@@ -51,7 +51,7 @@ include CDP_ROOT . '/views/sl/pages/partials/dev_subnav.php';
     <a class="dvx-st-row" href="<?= h($s['href']) ?>"><span class="dvx-dot <?= h($s['cls']) ?>" aria-hidden="true"></span><span class="grow dvx-ell"><?= h($s['name']) ?></span><span class="dvx-st-u mono" title="<?= h($s['uptime_label']) ?>"><?= $s['uptime'] !== null ? h(sl_dvxPct($s['uptime'], 2)) : '<span class="dvx-mut">' . h($s['st']) . '</span>' ?></span></a>
   <?php endforeach; ?>
   </div>
-  <p class="dvx-cs">Percentages are success shares over 24 h from each part's own ledger (requests, cron runs, message log, AI runs); hover for the source.</p>
+  <p class="dvx-cs">Percentages are success shares over 24 h from each part's own ledger (requests, cron runs, message log, Mr. GEE runs); hover for the source.</p>
 </section>
 </div>
 

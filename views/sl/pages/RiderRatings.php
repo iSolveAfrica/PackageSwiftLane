@@ -16,17 +16,17 @@ $attempts = $p['done'] + $p['failed'];
 <section class="mx-k c2">
   <?= sl_rmKpi('check', 'Finished', (string) $p['done'], 'Deliveries and pickups', $p['done'] ? 'up' : '', $d['weekN']) ?>
   <?= sl_mxKpi('ban', 'Failed attempts', (string) $p['failed'], $attempts ? 'of ' . $attempts . ' attempts' : 'None recorded', $p['failed'] ? 'warn' : '') ?>
-  <?= sl_mxKpi('thumb', 'Completion', $p['finish'] !== null ? $p['finish'] . '%' : '—', 'Finished out of attempted') ?>
-  <?= sl_mxKpi('clock', 'Handover time', $d['handover'], $p['handoverN'] ? 'Average of ' . $p['handoverN'] . ' door deliveries' : 'No door deliveries yet') ?>
+  <?php if (!$ph || $p['finish'] !== null) echo sl_mxKpi('thumb', 'Completion', $p['finish'] !== null ? $p['finish'] . '%' : '—', 'Finished out of attempted') ?>
+  <?php if (!$ph || $p['handoverN']) echo sl_mxKpi('clock', 'Handover time', $d['handover'], $p['handoverN'] ? 'Average of ' . $p['handoverN'] . ' door deliveries' : 'No door deliveries yet') ?>
 </section>
-<div class="mx-ban info"><i class="ic ic-sm i-star" aria-hidden="true"></i><span>Customer star ratings and comments are not collected yet. When they are, they will show here.</span></div>
+<?php if (!$ph): ?><div class="mx-ban info"><i class="ic ic-sm i-star" aria-hidden="true"></i><span>Customer star ratings and comments are not collected yet. When they are, they will show here.</span></div><?php endif; ?>
 <?= sl_mxSec('The numbers') ?>
 <section class="mx-card rd-tms">
   <div class="rd-tm"><div><span>Completion</span><b><?= $p['finish'] !== null ? (int) $p['finish'] . '%' : '—' ?></b></div><span class="mx-trk rd-trk"><i class="<?= $p['finish'] !== null && $p['finish'] >= 90 ? 'ok' : 'warn' ?>" style="width:<?= (int) ($p['finish'] ?? 0) ?>%"></i></span><small><?= $attempts ? (int) $p['done'] . ' finished and ' . (int) $p['failed'] . ' failed in ' . (int) $p['days'] . ' days' : 'No finished or failed trips in the last ' . (int) $p['days'] . ' days' ?></small></div>
   <div class="rd-tm"><div><span>Customer door deliveries</span><b><?= (int) $p['door'] ?></b></div><span class="mx-trk rd-trk"><i style="width:<?= sl_pct($p['door'], max(1, $p['done'])) ?>%"></i></span><small><?= (int) $p['door'] ?> of <?= (int) $p['done'] ?> finished trips</small></div>
   <div class="rd-tm"><div><span>Pickups</span><b><?= (int) $p['pickups'] ?></b></div><span class="mx-trk rd-trk"><i style="width:<?= sl_pct($p['pickups'], max(1, $p['done'])) ?>%"></i></span><small><?= (int) $p['pickups'] ?> of <?= (int) $p['done'] ?> finished trips</small></div>
 </section>
-<p class="mx-note">On-time delivery is not measured: jobs have no promised time. Handover time runs from “on the way” to the finished delivery and exists for customer door deliveries only.</p>
+<?php if (!$ph): ?><p class="mx-note">On-time delivery is not measured: jobs have no promised time. Handover time runs from “on the way” to the finished delivery and exists for customer door deliveries only.</p><?php endif; ?>
 </div>
 <div class="mxp-col">
 <section class="mx-card mx-bars">
@@ -42,7 +42,7 @@ $attempts = $p['done'] + $p['failed'];
 <?php if ($d['recent']): ?>
 <section class="mx-card mx-list"><?php foreach ($d['recent'] as $t): ?><a class="mx-row" href="<?= h($t['href']) ?>"><span class="mx-ava"><?= h($t['ini']) ?></span><span class="mx-rm"><b><?= h($t['name']) ?></b><small><?= h($t['line']) ?></small><small class="mono"><?= h($t['ref']) ?></small></span><span class="mx-rr"><b><?= h($t['share']) ?></b></span></a><?php endforeach; ?></section>
 <?php else: ?>
-<?= sl_mxEmpty('box', 'No finished trips yet', 'Your finished deliveries and pickups build these numbers.', 'Open my jobs', sl_route('RiderQueue')) ?>
+<?= sl_mxEmpty('box', 'No finished trips yet', $ph ? '' : 'Your finished deliveries and pickups build these numbers.', 'Open my jobs', sl_route('RiderQueue')) ?>
 <?php endif; ?>
 <?= sl_mxSec('What helps') ?>
 <section class="mx-card mx-list">

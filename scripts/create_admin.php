@@ -6,9 +6,7 @@
  *
  * The password is read from the terminal (never from the command line or a file).
  */
-if (PHP_SAPI !== 'cli') {
-    exit("CLI only\n");
-}
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__) . '/loader.php';
 $opts = getopt('', ['username:', 'email:', 'name::']);
 $username = trim((string) ($opts['username'] ?? ''));

@@ -47,7 +47,7 @@ function dl_agency(): int
     $c=function_exists('cdp_getAgencyContext')?cdp_getAgencyContext():[];
     return !empty($c['is_restricted'])?(int)($c['agency_id']??-1):0;
 }
-function dl_money(int $cents,string $currency): string{return $currency.' '.number_format($cents/100,2);}
+function dl_money(int $cents,string $currency): string{require_once __DIR__.'/sl_money.php';return sl_moneyFmt($cents/100,$currency,2);}
 class DeliveryService
 {
     public PDO $db; private array $config; private DeliveryGoogle $google;
@@ -142,6 +142,19 @@ class DeliveryService
     {
         $this->sql('INSERT INTO cdb_delivery_events(request_id,actor_id,state,note) VALUES (?,?,?,?)',[$id,$actor,$state,mb_substr($note,0,700)]);
     }
+    /** The notice a rider gets: "New delivery: Labadi, 2 parcels". */
+    private function jobText(object $r): string
+    {
+        $parts=array_values(array_filter(array_map('trim',explode(',',(string)$r->address)),fn($p)=>$p!==''&&strcasecmp($p,'Unknown')!==0));
+        $area=count($parts)>2?$parts[1]:($parts[0]??'');$n=count((array)json_decode((string)$r->parcel_json,true));
+        return 'New delivery: '.($area!==''?mb_strimwidth($area,0,60,'…').', ':'').$n.($n===1?' parcel':' parcels').'.';
+    }
+    /** What the customer reads. The note goes along only when it explains why a delivery did not happen. */
+    private function stateText(int $id,string $state,string $note): string
+    {
+        $say=['quoted'=>'has a price','awaiting_price'=>'waits for a price','pending'=>'is confirmed','assigned'=>'has a rider','onroute'=>'is on the way','delivered'=>'is done','failed'=>'did not go through','cancelled'=>'was cancelled'][$state]??'was updated';
+        return 'Delivery '.$id.' '.$say.'.'.($note!==''&&in_array($state,['failed','cancelled'],true)?' '.$note:'');
+    }
     public function message(int $id,string $key,int $recipient,string $text,string $page='delivery_request.php'): void
     {
         $queued=$this->sql('INSERT IGNORE INTO cdb_delivery_outbox(event_key,recipient_id,subject,message) VALUES (?,?,?,?)',[$id.':'.$key,$recipient,'Delivery #'.$id,$text.' '.dl_url($page.'?id='.$id)]);
@@ -177,7 +190,7 @@ class DeliveryService
             $this->sql('UPDATE cdb_delivery_requests SET state=?,driver_id=?,approved_at=NOW(),assigned_at=?,updated_at=NOW() WHERE id=?',[$state,$driver,$driver?date('Y-m-d H:i:s'):null,$id]);
             $this->event($id,$owner,$state,'Customer approved '.dl_money((int)$r->amount_cents,$r->currency));
             $this->message($id,'approved',$owner,'Delivery request approved: '.dl_money((int)$r->amount_cents,$r->currency).'. '.($driver?'A rider has been assigned.':'Waiting for dispatch to assign a rider.'));
-            if($driver)$this->message($id,'assigned:'.$driver,$driver,'New delivery assigned to you. Open Rider app → Customer deliveries.','delivery_job.php');
+            if($driver)$this->message($id,'assigned:'.$driver,$driver,$this->jobText($r),'delivery_job.php');
             $this->db->commit();return $this->sql('SELECT * FROM cdb_delivery_requests WHERE id=?',[$id])->fetch(PDO::FETCH_OBJ);
         }catch(Throwable $e){if($this->db->inTransaction())$this->db->rollBack();if($e instanceof PDOException&&$e->getCode()==='23000')throw new DomainException('A parcel already has an active delivery. Refresh your requests.');throw $e;}
     }
@@ -224,7 +237,7 @@ class DeliveryService
                 if(!$this->rider($driver,(int)$r->agency_id))throw new DomainException('Choose an active rider in this agency');
                 $this->eligible($this->items($r,true));
                 $state='assigned';$this->sql('UPDATE cdb_delivery_requests SET driver_id=?,assigned_at=NOW() WHERE id=?',[$driver,$id]);
-                $this->message($id,'assignment:'.bin2hex(random_bytes(6)),$driver,'Delivery assigned. Open Rider app → Customer deliveries.','delivery_job.php');
+                $this->message($id,'assignment:'.bin2hex(random_bytes(6)),$driver,$this->jobText($r),'delivery_job.php');
             }elseif($op==='start'){
                 if($role!=='rider'||$from!=='assigned')throw new DomainException('Only the assigned rider can start this delivery');
                 $items=$this->items($r,true);$this->eligible($items);$this->cleared($r,$items);$state='onroute';$this->parcelStatus($r,$items,7,$actor,'Out for delivery');
@@ -250,7 +263,7 @@ class DeliveryService
             }else throw new DomainException('Unknown delivery operation');
             $this->sql('UPDATE cdb_delivery_requests SET state=?,updated_at=NOW() WHERE id=?',[$state,$id]);
             $this->event($id,$actor,$state,$note);
-            if($state!=='cancelled'||$r->approved_at)$this->message($id,'event:'.bin2hex(random_bytes(6)),(int)$r->customer_id,'Delivery #'.$id.': '.$state.($note?' — '.$note:''));
+            if($state!=='cancelled'||$r->approved_at)$this->message($id,'event:'.bin2hex(random_bytes(6)),(int)$r->customer_id,$this->stateText($id,$state,$note));
             $this->db->commit();
         }catch(Throwable $e){if($this->db->inTransaction())$this->db->rollBack();throw $e;}
     }

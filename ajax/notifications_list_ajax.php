@@ -164,7 +164,7 @@ if ($numrows > 0) { ?>
 
 						case '3':
 
-							$role = 'Driver';
+							$role = 'Rider';
 
 							break;
 

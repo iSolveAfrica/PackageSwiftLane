@@ -22,6 +22,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     sl_json(['success' => false, 'message' => 'POST required'], 405);
 }
 require_permission('view_developer');
+require_protected('developer');
 if (!sl_ghCan($user, 'deployments') || !sl_ghCan($user, 'database')) {
     sl_json(['success' => false, 'message' => 'You do not have access to the database tools'], 403);
 }

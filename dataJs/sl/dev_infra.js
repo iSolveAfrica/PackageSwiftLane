@@ -82,14 +82,14 @@
     if (a.detail) body.appendChild(el('p', 'dvx-p', a.detail));
     var dl = el('dl', 'dvx-dl');
     [['Source', a.source], ['Value', a.value], ['Limit', a.limit], ['Window', a.window], ['Triggered', a.first + ' (' + a.firstAgo + ')'], ['Last checked', a.last],
-      ['Resolved', a.resolved], ['Owner', a.ack], ['Notification', a.mail || 'No e-mail sent for this alert']].forEach(function (p) {
+      ['Resolved', a.resolved], ['Owner', a.ack], ['Notification', a.mail || 'No email sent for this alert']].forEach(function (p) {
       if (!p[1]) return; dl.appendChild(el('dt', null, p[0])); dl.appendChild(el('dd', 'mono', p[1]));
     });
     body.appendChild(dl);
     var tl = el('ol', 'dal-tl');
     function step(t, s, cls) { var li = el('li', cls || ''); li.appendChild(el('b', null, t)); li.appendChild(el('small', 'mono', s)); tl.appendChild(li); }
     step('Triggered', a.first, 'bad');
-    if (a.mail) step('Developers e-mailed', a.mail.split(' · ').slice(1).join(' · '), 'info');
+    if (a.mail) step('Developers emailed', a.mail.split(' · ').slice(1).join(' · '), 'info');
     if (a.ack) step('Acknowledged', a.ack.replace('Acknowledged by ', ''), 'info');
     if (a.resolved) step('Resolved', a.resolved, 'ok'); else step('Still open', 'last checked ' + a.last, 'warn');
     body.appendChild(el('h3', 'dvx-h3', 'Timeline')); body.appendChild(tl);

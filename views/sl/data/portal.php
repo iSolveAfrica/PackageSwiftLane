@@ -226,7 +226,7 @@ function sl_quoteData($core): array
                 $promo = ['headline' => (string) ($best['promo']->headline !== '' ? $best['promo']->headline : $best['promo']->title), 'offer' => cdp_promoOffer($best['promo'], rtrim($d['unit'], 's'), (string) (($core->for_symbol ?? '') ?: '$')),
                     'was' => sl_moneyExact($freight), 'now' => sl_moneyExact($now), 'save' => sl_moneyExact($freight - $now), 'perWas' => sl_moneyExact($perUnit), 'perNow' => sl_moneyExact($best['now']),
                     'code' => (string) $best['promo']->code, 'ends' => date('j M Y', strtotime((string) $best['promo']->ends_at)), 'from' => $t[1], 'to' => $t[2],
-                    'local' => $d['rate'] > 0 ? 'GHS ' . number_format($now * $d['rate'], 2) : ''];
+                    'local' => $d['rate'] > 0 ? 'GH₵' . number_format($now * $d['rate'], 2) : ''];
                 $freightNow = $now;
             }
         }
@@ -241,7 +241,7 @@ function sl_quoteData($core): array
         'total' => sl_moneyExact($promo ? $freightNow : $freight),
         'promo' => $promo,
         'minApplied' => $min > 0 && $freight === round($min, 2),
-        'local' => $d['rate'] > 0 ? 'GHS ' . number_format($freight * $d['rate'], 2) . ' at USD 1 = GHS ' . number_format($d['rate'], 2) : '',
+        'local' => $d['rate'] > 0 ? 'GH₵' . number_format($freight * $d['rate'], 2) . ' at $1 = GH₵' . number_format($d['rate'], 2) : '',
         'charge' => rtrim(rtrim(number_format($charge, 2), '0'), '.'),
         'declared' => $d['value'] > 0 ? sl_moneyExact($d['value']) : '',
         'vol' => rtrim(rtrim(number_format($vol, 2), '0'), '.'),
@@ -284,7 +284,8 @@ function sl_portalBase($userData, $core): array
         'finance' => $finance,
         'dueN' => count($owe),
         'dueAmt' => $usd,
-        'dueMoney' => $usd > 0 || !$ghs ? sl_money($usd) : 'GH₵' . number_format($ghs, 2),
+        'dueShort' => $usd > 0 || !$ghs ? ($usd < 1000 ? sl_moneyDue($usd) : sl_money($usd)) : 'GH₵' . number_format($ghs, $ghs < 1000 ? 2 : 0), // for the narrow tile: from 1,000 without cents
+        'dueMoney' => $usd > 0 || !$ghs ? sl_moneyDue($usd) : 'GH₵' . number_format($ghs, 2),
         'dueAlso' => $usd > 0 && $ghs > 0 ? 'and GH₵' . number_format($ghs, 2) : '',
         'dueDate' => $dueDate ? sl_date($dueDate, 'M j') : '',
         'ready' => $readyA + $readyP,
@@ -315,7 +316,9 @@ function sl_portalShipments(int $uid, int $limit = 6, int $offset = 0, string $q
     $air = cdp_shipCategoryIds('air');
     $out = [];
     require_once __DIR__ . '/ops_common.php';
-    foreach (sl_rows($sql, $bind) as $r) {
+    $rows = sl_rows($sql, $bind);
+    foreach (['air' => false, 'pkg' => true] as $src => $sea) cdp_prefetchConsolidations(array_map(fn($r) => $r->order_no, array_filter($rows, fn($r) => $r->src === $src)), $sea);
+    foreach ($rows as $r) {
         $r->status_courier = sl_shownStatus($r->order_no, $r->status_courier, $r->src === 'pkg'); // as Track shows it
         $st = sl_customerStatus((int) $r->status_courier);
         $isAir = $r->src === 'air' ? !cdp_isSeaCategory($r->order_item_category) : in_array((int) $r->order_item_category, $air, true);
@@ -326,8 +329,8 @@ function sl_portalShipments(int $uid, int $limit = 6, int $offset = 0, string $q
             'postal' => trim((string) $r->postal),
             'mode' => $isAir ? 'Air' : 'Sea',
             'w' => (float) $r->total_weight > 0 ? number_format((float) $r->total_weight, 1) . ' ' . ($GLOBALS['core']->weight_p ?? 'kg') : '—',
-            'c' => (float) $r->total_order > 0 ? sl_money($r->total_order) : '—',
-            'st' => $st['label'], 'cls' => $st['cls'],
+            'c' => (float) $r->total_order > 0 ? sl_moneyDue($r->total_order) : '—',
+            'st' => $st['label'], 'cls' => $st['cls'], 'sid' => (int) $r->status_courier,
             'pg' => 'width:' . sl_customerProgress((int) $r->status_courier) . '%',
             'date' => sl_date($r->order_date),
             'paid' => function_exists('sl_shipPaid') ? sl_shipPaid($r->status_invoice) : in_array((int) $r->status_invoice, [1, 19], true),
@@ -514,9 +517,9 @@ function sl_userHomeData($user, $core, $userData): array
     $d['lastShip'] = $last ? sl_date($last, 'M j') : '—';
     $notif = sl_tableExists('cdb_user_notification_prefs') ? sl_rows("SELECT channel, enabled FROM cdb_user_notification_prefs WHERE user_id = :u AND event_key = '*'", [':u' => $uid]) : [];
     $off = array_map(fn($r) => $r->channel, array_filter($notif, fn($r) => !(int) $r->enabled));
-    $chs = array_diff(['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'E-mail'], []);
+    $chs = array_diff(['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'Email'], []);
     $on = [];
-    foreach (['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'E-mail'] as $k => $l) {
+    foreach (['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'Email'] as $k => $l) {
         if (!in_array($k, $off, true)) $on[] = $l;
     }
     $d['alerts'] = $on ? implode(', ', $on) : 'All off';
@@ -613,7 +616,7 @@ function sl_billsData($user, $core, $userData): array
     }
     require_once CDP_ROOT . '/helpers/customer_bill_records.php';
     $bills = sl_customerBillRecords($uid, $core);
-    $fmt = fn($b, $v) => $b['ghs'] ? 'GHS ' . number_format($v, 2) : sl_money($v);
+    $fmt = fn($b, $v) => $b['ghs'] ? sl_moneyFmt($v, 'GHS') : sl_moneyDue($v);
     $owing = 0.0; $owingN = 0; $paidY = 0.0; $billedY = 0.0; $settledN = 0;
     $inPeriod = fn(string $date): bool => $d['period'] === 'month' ? substr($date, 0, 7) === date('Y-m') : substr($date, 0, 4) === date('Y');
     foreach ($bills as &$b) {
@@ -624,7 +627,7 @@ function sl_billsData($user, $core, $userData): array
     }
     unset($b);
     $d['owingN'] = $owingN;
-    $d['owing'] = sl_money($owing);
+    $d['owing'] = sl_moneyDue($owing);
     $d['owingGhs'] = array_sum(array_map(fn($b) => $b['ghs'] && !$b['settled'] ? $b['balance'] : 0, $bills));
     $d['paidY'] = sl_money($paidY);
     $d['billedY'] = sl_money($billedY);
@@ -673,7 +676,7 @@ function sl_notifPrefsData($user, $core, $userData): array
     $chMeta = [
         'whatsapp' => ['WhatsApp', 'i-whatsapp', (string) ($userData->phone ?? ''), 2],
         'sms' => ['SMS', 'i-sms', (string) ($userData->phone ?? ''), 3],
-        'email' => ['E-mail', 'i-mail', (string) ($userData->email ?? ''), 4],
+        'email' => ['Email', 'i-mail', (string) ($userData->email ?? ''), 4],
     ];
     $chans = [];
     foreach ($chMeta as $k => $m) {
@@ -773,7 +776,7 @@ function sl_profileStudioData($user, $core, $userData): array
         'iconLabel' => $cur[2],
         'curIconSty' => $cur[3],
         'curIconTxt' => $cur[1],
-        'sub' => sl_userIs('client') ? 'Locker ' . ($u->locker ?? '') : (string) sl_scalar('SELECT role_name FROM cdb_user_roles WHERE role_id = :r', [':r' => (int) $u->userlevel], ''),
+        'sub' => sl_userIs('client') ? 'Locker ' . ($u->locker ?? '') : (sl_userIs('driver') ? 'Rider' : (string) sl_scalar('SELECT role_name FROM cdb_user_roles WHERE role_id = :r', [':r' => (int) $u->userlevel], '')),
         'aiOn' => $aiOn,
         'isClient' => sl_userIs('client'),
         'canEditPhone' => !sl_userIs('client'),
@@ -941,7 +944,7 @@ function sl_clientModeInsights(int $uid, string $mode): array
         'where' => $where, 'items' => $items,
         'bars' => sl_sparkBars(array_column($months, 'n'), 4, array_map(fn($k) => date('F Y', strtotime($k . '-01')), $mk)),
         'axis' => array_map(fn($k) => date('M', strtotime($k . '-01')), $mk),
-        'last' => $last ? ['id' => $last->order_prefix . $last->order_no, 'date' => sl_date($last->order_date), 'st' => sl_statusLabel($last->status_courier), 'cls' => sl_statusClass($last->status_courier),
+        'last' => $last ? ['id' => $last->order_prefix . $last->order_no, 'date' => sl_date($last->order_date), 'st' => sl_statusLabel($last->status_courier), 'cls' => sl_customerStatus((int) $last->status_courier)['cls'],
             'w' => sl_weight($last->total_weight), 'href' => sl_route($sea ? 'PackageDetail' : 'ShipmentDetail', ['id' => (int) $last->order_id])] : null,
     ];
 }

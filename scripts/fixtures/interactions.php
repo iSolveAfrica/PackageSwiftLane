@@ -1,10 +1,12 @@
 <?php
 // Isolated rendering of real templates; no loader, database or provider calls.
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 error_reporting(E_ALL);
 set_error_handler(function ($severity, $message, $file, $line) { throw new ErrorException($message, 0, $severity, $file, $line); });
 define('CDP_ROOT', dirname(__DIR__, 2));
 require CDP_ROOT . '/helpers/sl_chart_interactions.php';
 require CDP_ROOT . '/helpers/sl_charts.php';
+require CDP_ROOT . '/helpers/asset.php';
 function h($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
 require CDP_ROOT . '/helpers/sl_stats_fold.php';
 function sl_route($name, $params = []) { return strtolower($name) . '.php' . ($params ? '?' . http_build_query($params) : ''); }
@@ -15,6 +17,7 @@ function cdp_kingName() { return 'Mr. GEE'; }
 function sl_date($value, $fmt = 'M j, Y') { return date($fmt, strtotime((string) $value)); }
 function sl_self() { return 'fixture.php'; }
 function sl_ago($v) { return '1 d ago'; }
+function sl_payIcon($label, $cls, $amount = '') { return '<span class="sl-payi" title="' . h('Payment: ' . $label) . '">' . h($amount) . '</span>'; }
 function sl_pct($p, $w) { return $w ? (int) round($p / $w * 100) : 0; }
 $core = (object) ['site_name' => 'Swift Lane'];
 ?>
@@ -23,7 +26,7 @@ $core = (object) ['site_name' => 'Swift Lane'];
 <style>.fixture-content{padding:24px;display:flex;flex-direction:column;gap:24px}.fixture-extra{padding:16px;background:var(--card);border:1px solid var(--line);border-radius:16px}.fixture-extra svg{width:100%;height:150px}#ai{min-width:0}.ai-th{min-width:0}.ai-chat{min-width:0}</style>
 <script defer src="/dataJs/sl/chart_interactions.js"></script>
 <div id="sl-app" class="sl-app"><main class="fixture-content">
-<aside id="nav-fixture" class="sl-side" aria-label="Main navigation">
+<aside id="sl-navigation" class="sl-side" aria-label="Main navigation">
 <?php
 $navItem = fn($label, $href, $active = false) => ['id' => strtolower(str_replace(' ', '', $label)), 'href' => $href, 'label' => $label, 'icon' => 'i-grid', 'cls' => $active ? 'is-active' : '', 'ok' => '', 'c1' => '', 'c2' => ''];
 $slNav = [
@@ -58,8 +61,8 @@ include CDP_ROOT . '/views/sl/pages/ControlPanels.php';
 ?>
 </div><div id="shipment-fixture">
 <?php
-$d = ['client'=>false,'month'=>1,'attention'=>0,'canImport'=>false,'canExport'=>false,'customs'=>0,'noCarrier'=>0,'unpaid'=>0,'canAdd'=>false,'metrics'=>[],'all'=>1,'q'=>'','status'=>0,'statuses'=>[],'drivers'=>[],'driver'=>0,'filters'=>[],'filter'=>'','period'=>'all','per'=>25,'canSelect'=>false,'canStatus'=>false,'canAssign'=>false,'canLabel'=>false,'page'=>1,'count'=>1,
-'rows'=>[['id'=>1,'track'=>'SL-TEST-001','carrier'=>'','orig'=>'','date'=>'Nov 8, 2026','time'=>'08:03','sender_id'=>1,'sender'=>'Example Customer','from'=>'TEST-001','ini'=>'HA','name'=>'Example Customer','dest'=>'Accra, Ghana','eta'=>'Nov 15, 2026','kg'=>'4 lb','total'=>'$20','payCls'=>'pending','pay'=>'Pending','stCls'=>'pending','st'=>'On Route','badges'=>[],'acts'=>[],'driver_id'=>0]]];
+$d = ['client'=>false,'month'=>1,'attention'=>0,'canImport'=>false,'canExport'=>false,'customs'=>0,'noCarrier'=>0,'unpaid'=>0,'canAdd'=>false,'metrics'=>[],'all'=>1,'q'=>'','status'=>0,'statuses'=>[],'drivers'=>[],'driver'=>0,'filters'=>[],'filter'=>'','goods'=>'','goodsTabs'=>['' => 'All goods', 'dg' => 'Dangerous goods'],'period'=>'all','per'=>25,'canSelect'=>false,'canStatus'=>false,'canAssign'=>false,'canLabel'=>false,'page'=>1,'count'=>1,
+'rows'=>[['id'=>1,'track'=>'SL-TEST-001','carrier'=>'','orig'=>'','date'=>'Nov 8, 2026','time'=>'08:03','sender_id'=>1,'sender'=>'Example Customer','from'=>'TEST-001','ini'=>'HA','name'=>'Example Customer','dest'=>'Accra, Ghana','eta'=>'Nov 15, 2026','kg'=>'4 lb','total'=>'$20','payCls'=>'pending','pay'=>'Pending','stCls'=>'pending','st'=>'On Route','badges'=>[],'acts'=>[],'driver_id'=>0,'dg'=>false,'goods'=>'','postal'=>'','postalSet'=>false]]];
 include CDP_ROOT . '/views/sl/pages/AirShipments.php';
 ?>
 </div><div id="overview-chart-fixture">
@@ -123,6 +126,6 @@ $d = ['settings'=>[],'configured'=>true,'canUse'=>true,'canManage'=>false,'canIn
 include CDP_ROOT . '/views/sl/pages/StaffAI.php';
 ?>
 </div></main></div><div id="sl-toast" role="status" hidden></div>
-<script src="/assets/swiftlane/swiftlane.js"></script>
+<script src="/assets/swiftlane/swiftlane.js"></script><script defer src="/dataJs/sl/phone/charts.js"></script>
 <script src="/assets/vendor/libs/marked/marked.min.js"></script><script src="/assets/vendor/libs/dompurify/purify.min.js"></script><script src="/dataJs/sl/ai_response.js"></script><script src="/dataJs/sl/ai_chat.js"></script><script src="/dataJs/sl/ai_center.js"></script>
 </html>

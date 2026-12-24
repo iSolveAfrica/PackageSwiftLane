@@ -81,7 +81,7 @@
         var s = document.createElement('span'); s.className = 'mut sm'; s.textContent = 'Added ' + k.added + ' · last used ' + k.used;
         t.appendChild(b); t.appendChild(s);
         var x = document.createElement('button'); x.type = 'button'; x.className = 'sl-btn ghost sm'; x.textContent = 'Remove';
-        x.addEventListener('click', function () { if (!confirm('Remove fingerprint sign-in for ' + k.label + '?')) return; post('delete', { id: k.id }).then(function (r) { toast(r.message, !r.success); loadList(); }); });
+        x.addEventListener('click', function () { SL.ask('Remove fingerprint sign-in for ' + k.label + '?', 'Remove').then(function (yes) { if (!yes) return; post('delete', { id: k.id }).then(function (r) { toast(r.message, !r.success); loadList(); }); }); });
         row.appendChild(t); row.appendChild(x); box.appendChild(row);
       });
     });

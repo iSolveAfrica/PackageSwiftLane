@@ -99,7 +99,7 @@
   aq.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();location.href=root.dataset.self+'&add=1&q='+encodeURIComponent(aq.value)+'#packages';}});
  }
  form.addEventListener('sl:done',e=>{if(!e.detail||!e.detail.success)return;
-  setTimeout(()=>{if(/[?&]add=1/.test(location.search))location.href=root.dataset.self+'#packages';else location.reload();},300);});
+  e.detail.redirect=/[?&]add=1/.test(location.search)?root.dataset.self+'#packages':location.href;});
  sync();
  if(!form.hidden&&location.hash!=='#packages')root.querySelector('#packages').scrollIntoView();
 })();
@@ -127,7 +127,7 @@
  document.addEventListener('click',e=>{const x=e.target.closest('[data-cpk-out]');if(x)open(picks.filter(b=>b.value===x.dataset.cpkOut));});
  dlg.querySelector('[data-cpk-outx]').addEventListener('click',()=>dlg.close());
  dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});
- dlg.addEventListener('sl:done',e=>{if(!e.detail||!e.detail.success)return;dlg.close();setTimeout(()=>{location.href=root.dataset.self+(/[?&]add=1/.test(location.search)?'&add=1':'')+'#packages';if(!/[?&]out=/.test(location.search))location.reload();},400);});
+ dlg.addEventListener('sl:done',e=>{if(!e.detail||!e.detail.success)return;dlg.close();e.detail.redirect=root.dataset.self+(/[?&]add=1/.test(location.search)?'&add=1':'')+'#packages';});
  sync();
  const want=new URLSearchParams(location.search).get('out');if(want)open(picks.filter(b=>b.value===want));
 })();

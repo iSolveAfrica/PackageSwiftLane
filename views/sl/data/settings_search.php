@@ -24,7 +24,7 @@ function sl_settingsSearchData($user): array
         foreach ($f['fields'] as $name => $x) $add((string) $x[0], $f['title'], 'settings_form.php?f=' . $key, 'sliders', str_replace('_', ' ', $name) . ' ' . ($x[2] ?? ''));
     }
     require_once CDP_ROOT . '/helpers/ai_assistant.php';
-    if (cdp_aiCanManage($user) || cdp_aiCanSeeInsights($user)) $add('AI models', 'Which model does what, voice and tone', 'ai_models.php', 'cpu', 'artificial intelligence mr gee assistant voice speech listening provider claude openai elevenlabs');
+    if (cdp_aiCanManage($user) || cdp_aiCanSeeInsights($user)) $add('Mr. GEE models', 'Which model does what, voice and tone', 'ai_models.php', 'cpu', 'artificial intelligence mr gee assistant voice speech listening provider claude openai elevenlabs');
     if ($user->cdp_hasPermission('view_tools')) $add('Login pictures', 'One page at a time', 'login_settings.php?pics=1', 'image', 'sign in register code forgot background photo');
     @include_once CDP_ROOT . '/helpers/devops.php';
     @include_once CDP_ROOT . '/helpers/dev_access.php';

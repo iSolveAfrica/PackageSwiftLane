@@ -9,19 +9,23 @@ require_login();
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') sl_json(['success' => false, 'message' => 'POST required'], 405);
 if (CDP_APP_MODE_DEMO === true) sl_json(['success' => false, 'message' => 'Demo mode: changes are disabled'], 403);
 cdp_financeGuardAjax();
+require_staff_or_agency();
 require_permission('view_receivable_accounts');
+require_protected('finance');
 require_once __DIR__ . '/../../helpers/push_notify.php';
+require_once __DIR__ . '/../../helpers/sl_nav.php';
+$branch = sl_navAgencyWhere('x'); // branch staff and agencies remind only their own customers
 $op = (string) ($_POST['op'] ?? '');
 $byUser = [];
 if ($op === 'one') {
     $kinds = ['shipment' => ['cdb_add_order', 'order_id', 'order_prefix', 'order_no'], 'package' => ['cdb_customers_packages', 'order_id', 'order_prefix', 'order_no'], 'consolidation' => ['cdb_consolidate', 'consolidate_id', 'c_prefix', 'c_no']];
     $k = $kinds[(string) ($_POST['kind'] ?? '')] ?? null;
     if (!$k) sl_json(['success' => false, 'message' => 'Unknown invoice type'], 422);
-    $r = sl_row("SELECT sender_id, CONCAT({$k[2]}, {$k[3]}) AS inv, total_order FROM {$k[0]} WHERE {$k[1]} = :id AND status_invoice = 23", [':id' => (int) ($_POST['id'] ?? 0)]);
+    $r = sl_row("SELECT sender_id, CONCAT({$k[2]}, {$k[3]}) AS inv, total_order FROM {$k[0]} x WHERE {$k[1]} = :id AND status_invoice = 23 $branch", [':id' => (int) ($_POST['id'] ?? 0)]);
     if (!$r) sl_json(['success' => false, 'message' => 'Invoice not found or already paid'], 404);
     $byUser[(int) $r->sender_id][] = $r;
 } elseif ($op === 'overdue') {
-    foreach (sl_rows("SELECT sender_id, CONCAT(order_prefix, order_no) AS inv, total_order FROM cdb_add_order WHERE is_deleted = 0 AND status_invoice = 23 AND due_date < CURDATE() LIMIT 500") as $r) $byUser[(int) $r->sender_id][] = $r;
+    foreach (sl_rows("SELECT sender_id, CONCAT(order_prefix, order_no) AS inv, total_order FROM cdb_add_order x WHERE is_deleted = 0 AND status_invoice = 23 AND due_date < CURDATE() $branch LIMIT 500") as $r) $byUser[(int) $r->sender_id][] = $r;
 } else {
     sl_json(['success' => false, 'message' => 'Unknown operation'], 422);
 }

@@ -27,6 +27,7 @@ require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_login();
 // Deleting is destructive: require a delete permission (staff only), not the list permission,
 // which customers also hold. This endpoint serves both pickups and courier shipments (cdb_add_order).
+require_staff();
 require_permission(['delete_pickup', 'delete_shipment']);
 $db = new Conexion;
 $user = new User;

@@ -102,20 +102,18 @@ function cdb_m_format($amount)
   }
   $currency_decimal_digits = $data_currency->for_decimal ?? 'true';
   $currency_symbol_position = $data_currency->for_currency ?? 's';
-  $curr_point = $data_currency->dec_point ?? '.';
-  $curr_sep = $data_currency->thousands_sep ?? ',';
   $currency_code = !empty($data_currency->for_symbol) ? $data_currency->for_symbol : ($data_currency->currency ?? 'USD');
 
   $dec_digit = ($currency_decimal_digits === 'true' || $currency_decimal_digits === true) ? 2 : 0;
 
   if ($currency_symbol_position === 's') {
     $retval =
-      number_format($amount, $dec_digit, $curr_point, $curr_sep) . ' ' . $currency_code;
+      number_format($amount, $dec_digit, '.', ',') . ' ' . $currency_code;
   } else {
     $retval =
       $currency_code .
       ' ' .
-      number_format($amount, $dec_digit, $curr_point, $curr_sep);
+      number_format($amount, $dec_digit, '.', ',');
   }
 
   return $retval;
@@ -134,13 +132,11 @@ function cdb__forma($amount)
   $curr_symbol = $data_currency->for_symbol ?? '';
   $curr_money = $data_currency->currency ?? 'USD';
   $curr_decimal = $data_currency->for_decimal ?? 'true';
-  $curr_point = $data_currency->dec_point ?? '.';
-  $curr_sep = $data_currency->thousands_sep ?? ',';
 
   $currency_code = ($curr_symbol !== '') ? $curr_symbol : $curr_money;
   $dec_digit = ($curr_decimal === 'true' || $curr_decimal === true) ? 2 : 0;
 
-  return number_format($amount, $dec_digit, $curr_point, $curr_sep);
+  return number_format($amount, $dec_digit, '.', ',');
 }
 
 

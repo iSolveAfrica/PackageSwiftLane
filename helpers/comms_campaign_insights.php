@@ -250,7 +250,7 @@ if (!function_exists('cdp_cmpiEnsure')) {
         return [
             'whatsapp' => ['label' => 'WhatsApp', 'delivered' => 'Delivered', 'seen' => 'Read', 'note' => 'Delivered and read come from WhatsApp\'s own ticks.'],
             'sms' => ['label' => 'SMS', 'delivered' => 'Delivered', 'seen' => '', 'note' => 'Phones send no read receipt for SMS: sent means the network accepted it.'],
-            'email' => ['label' => 'E-mail', 'delivered' => 'Accepted', 'seen' => 'Opened', 'note' => 'Opened is counted when the e-mail\'s images load; clicks are exact.'],
+            'email' => ['label' => 'Email', 'delivered' => 'Accepted', 'seen' => 'Opened', 'note' => 'Opened is counted when the email\'s images load; clicks are exact.'],
             'inapp' => ['label' => 'In-app', 'delivered' => 'Posted', 'seen' => 'Seen', 'note' => 'Seen when the customer opens the notification in the app.'],
         ];
     }

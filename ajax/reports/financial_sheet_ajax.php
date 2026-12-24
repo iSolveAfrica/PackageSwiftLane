@@ -23,6 +23,7 @@ require_once(__DIR__ . '/../../helpers/autoload_lang.php');
 require_once(__DIR__ . '/../../helpers/pickup_aging.php');
 require_once(__DIR__ . '/../../helpers/fs_gateways.php');
 require_once(__DIR__ . '/../../helpers/fs_payments.php');
+require_once(__DIR__ . '/../../helpers/money_guard.php');
 require_once(__DIR__ . '/../notify_whatsapp/api_whatsapp_service_v2.php');
 require_login();
 require_once(__DIR__ . '/../../helpers/pickup_code.php');
@@ -352,6 +353,14 @@ function fs_is_duplicate_reference_error(Throwable $e)
         return true;
     }
     return stripos($e->getMessage(), 'Duplicate entry') !== false;
+}
+
+/** The same payment form was sent again: show the first result, book nothing. Ends the request. */
+function fs_answer_repeat(array $first, int $cid): void
+{
+    echo json_encode($first + ['ok' => true, 'repeat' => true, 'consol' => fs_consol_summary($cid), 'sent_whatsapp' => false, 'sent_email' => false,
+        'warnings' => ['This payment was already saved the first time. Nothing was added twice, and no second receipt was sent.']]);
+    exit;
 }
 
 /** Why an online (non-cash) gateway reference cannot be booked again, or ''.
@@ -1682,22 +1691,6 @@ if ($action === 'record_payment') {
         $ghsByOid[(int) $p->oid] = round(cdp_usdToGhs((float) $p->total_order, $rate), 2);
     }
 
-    // Current clearance state — never re-charge an already-cleared package.
-    $clearedNow = [];
-    if ($custOids) {
-        $in = implode(',', $custOids);
-        $db->cdp_query("SELECT order_id, fs_cleared_for_delivery FROM cdb_add_order WHERE order_id IN ($in)");
-        $db->cdp_execute();
-        foreach ((array) $db->cdp_registros() as $r) {
-            $clearedNow[(int) $r->order_id] = (int) $r->fs_cleared_for_delivery;
-        }
-    }
-    $toClear = [];
-    foreach ($checkedOids as $o) {
-        if (in_array($o, $custOids, true) && empty($clearedNow[$o])) {
-            $toClear[] = $o;
-        }
-    }
     // ---- Verify first (cash is a manual in-person receipt; online modes are
     // confirmed against the gateway). --------------------------------------------
     $refTaken = fs_reference_taken($mode, $reference);
@@ -1730,9 +1723,40 @@ if ($action === 'record_payment') {
         }
     }
 
+    // One payment at a time for this customer's bill, then the form's one-time value:
+    // a second send (slow network, two tabs) gets the first answer, not a second row.
+    if (!cdp_lockTake("bill:$cid:$sid")) {
+        echo json_encode(['ok' => false, 'error' => 'busy', 'message' => 'Another payment for this customer is being saved. Wait a moment, reload the page, then try again.']);
+        exit;
+    }
+    // Current clearance state — never re-charge an already-cleared package.
+    $clearedNow = [];
+    if ($custOids) {
+        $in = implode(',', $custOids);
+        $db->cdp_query("SELECT order_id, fs_cleared_for_delivery FROM cdb_add_order WHERE order_id IN ($in)");
+        $db->cdp_execute();
+        foreach ((array) $db->cdp_registros() as $r) {
+            $clearedNow[(int) $r->order_id] = (int) $r->fs_cleared_for_delivery;
+        }
+    }
+    $toClear = [];
+    foreach ($checkedOids as $o) {
+        if (in_array($o, $custOids, true) && empty($clearedNow[$o])) {
+            $toClear[] = $o;
+        }
+    }
     // ---- Insert the payment row (records which packages it cleared). ----------
     $note = trim((string) ($_REQUEST['note'] ?? ''));
+    $once = (string) ($_REQUEST['once'] ?? '');
+    $pdo = $db->dbh;
     try {
+        // Ledger row, clearance and bill totals together, or none of them.
+        $pdo->beginTransaction();
+        $before = cdp_onceClaim($db, 'fs_record_payment', (int) $uid, $once, [$cid, $sid, $mode, $reference, $paid, $checkedOids]);
+        if ($before !== null) {
+            $pdo->rollBack();
+            fs_answer_repeat($before, $cid);
+        }
         // Keep everything the gateway told us, so this payment can be audited
         // from the billing log without opening the Paystack dashboard.
         $gd = $verify['detail'] ?? [];
@@ -1788,51 +1812,60 @@ if ($action === 'record_payment') {
             'payload'    => $verify['payload'] ?? null,
             'actor_id'   => $uid,
         ]);
+
+        // ---- Mark each paid package cleared for delivery + Paid (status_invoice=1)
+        // so the existing invoice / package-list labels reflect it immediately. ------
+        foreach ($toClear as $o) {
+            $db->cdp_query("UPDATE cdb_add_order
+                            SET fs_cleared_for_delivery = 1, fs_cleared_at = NOW(), fs_cleared_by = :by,
+                                status_invoice = 1
+                            WHERE order_id = :oid");
+            $db->bind(':by', $uid);
+            $db->bind(':oid', $o);
+            cdp_mustExecute($db);
+            fs_log_history($uid, $o, 'marked paid & cleared for delivery via ' . $modeLbl . ' payment'
+                . ($reference !== '' ? ' (ref ' . $reference . ')' : ''));
+        }
+
+        // Internal-only note (never sent to the customer).
+        if ($note !== '') {
+            try {
+                $db->cdp_query("INSERT INTO cdb_consolidate_billing_notes
+                                    (consolidate_id, sender_id, note, created_by, created_at)
+                                VALUES (:cid, :sid, :note, :by, NOW())");
+                $db->bind(':cid', $cid);
+                $db->bind(':sid', $sid);
+                $db->bind(':note', $note);
+                $db->bind(':by', $uid);
+                $db->cdp_execute();
+            } catch (Throwable $e) {
+                // Notes table missing — payment still records.
+            }
+        }
+
+        // Recompute the billing-row caches (paid_ghs / discount_ghs) from ledgers.
+        $agg     = fs_sync_billing_cache($cid, $sid, $uid);
+        $paidTot = $agg['paid'];
+        $discTot = $agg['discount'];
+        cdp_onceKeep($db, 'fs_record_payment', (int) $uid, $once, ['this_payment' => $paid, 'mode' => $mode, 'paid_ghs' => $paidTot, 'discount_ghs' => $discTot,
+            'bill_ghs' => round($billGhs, 2), 'net_ghs' => round(max(0, $billGhs - $discTot), 2), 'balance_ghs' => round(max(0, $billGhs - $discTot - $paidTot), 2), 'cleared_orders' => $toClear]);
+        if (!$pdo->commit()) {
+            throw new RuntimeException('commit refused');
+        }
     } catch (Throwable $e) {
-        if (fs_is_duplicate_reference_error($e)) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        if (!($e instanceof CdpRefused) && fs_is_duplicate_reference_error($e)) {
             echo json_encode(['ok' => false, 'error' => 'duplicate_reference',
                               'message' => 'This payment reference has already been recorded. Each gateway payment can be booked only once.']);
             exit;
         }
-        echo json_encode(['ok' => false, 'error' => 'ledger_missing',
-                          'message' => 'Payment ledger not found — run sql/fs_transactions.sql, then try again.']);
+        echo json_encode(['ok' => false, 'error' => 'not_saved', 'message' => cdp_failText($e, 'financial sheet payment')]);
         exit;
     }
+    cdp_lockDrop("bill:$cid:$sid"); // booked: the messages below need no lock
 
-    // ---- Mark each paid package cleared for delivery + Paid (status_invoice=1)
-    // so the existing invoice / package-list labels reflect it immediately. ------
-    foreach ($toClear as $o) {
-        $db->cdp_query("UPDATE cdb_add_order
-                        SET fs_cleared_for_delivery = 1, fs_cleared_at = NOW(), fs_cleared_by = :by,
-                            status_invoice = 1
-                        WHERE order_id = :oid");
-        $db->bind(':by', $uid);
-        $db->bind(':oid', $o);
-        $db->cdp_execute();
-        fs_log_history($uid, $o, 'marked paid & cleared for delivery via ' . $modeLbl . ' payment'
-            . ($reference !== '' ? ' (ref ' . $reference . ')' : ''));
-    }
-
-    // Internal-only note (never sent to the customer).
-    if ($note !== '') {
-        try {
-            $db->cdp_query("INSERT INTO cdb_consolidate_billing_notes
-                                (consolidate_id, sender_id, note, created_by, created_at)
-                            VALUES (:cid, :sid, :note, :by, NOW())");
-            $db->bind(':cid', $cid);
-            $db->bind(':sid', $sid);
-            $db->bind(':note', $note);
-            $db->bind(':by', $uid);
-            $db->cdp_execute();
-        } catch (Throwable $e) {
-            // Notes table missing — payment still records.
-        }
-    }
-
-    // Recompute the billing-row caches (paid_ghs / discount_ghs) from ledgers.
-    $agg     = fs_sync_billing_cache($cid, $sid, $uid);
-    $paidTot = $agg['paid'];
-    $discTot = $agg['discount'];
     $netGhs  = round(max(0, $billGhs - $discTot), 2);
     $balance = round(max(0, $netGhs - $paidTot), 2);
 
@@ -1983,7 +2016,12 @@ if ($action === 'clear_debt') {
     $discGhs = (float) $billedRow->discount_ghs;
     $paidGhs = ($billedRow->paid_ghs !== null) ? (float) $billedRow->paid_ghs : 0.0;
     $balance = round(max(0, ($billGhs - $discGhs) - $paidGhs), 2);
+    $once = (string) ($_REQUEST['once'] ?? '');
     if ($balance <= 0) {
+        // The first send of this same form may be what settled the debt.
+        if ($before = cdp_onceSeen($db, 'fs_clear_debt', (int) $uid, $once)) {
+            fs_answer_repeat($before, $cid);
+        }
         echo json_encode(['ok' => false, 'error' => 'no_debt', 'message' => 'There is no outstanding balance to clear.']);
         exit;
     }
@@ -2021,6 +2059,21 @@ if ($action === 'clear_debt') {
             exit;
         }
     }
+    // One payment at a time for this customer's bill, then the form's one-time value:
+    // a second send (slow network, two tabs) gets the first answer, not a second row.
+    if (!cdp_lockTake("bill:$cid:$sid")) {
+        echo json_encode(['ok' => false, 'error' => 'busy', 'message' => 'Another payment for this customer is being saved. Wait a moment, reload the page, then try again.']);
+        exit;
+    }
+    $fields = [$cid, $sid, $mode, $reference, $paid, $_REQUEST['orders'] ?? ''];
+    // The balance above was read before the wait: read it again now that nobody else can pay.
+    $db->cdp_query("SELECT paid_ghs, discount_ghs FROM cdb_consolidate_customer_billing WHERE consolidate_id = :cid AND sender_id = :sid LIMIT 1");
+    $db->bind(':cid', $cid);
+    $db->bind(':sid', $sid);
+    if ($nowRow = $db->cdp_registro()) {
+        $discGhs = (float) $nowRow->discount_ghs;
+        $balance = round(max(0, ($billGhs - $discGhs) - (float) $nowRow->paid_ghs), 2);
+    }
     if ($paid > $balance) { $paid = $balance; } // never over-clear the debt
 
     // Packages to release with this debt payment. A package can be withheld
@@ -2050,7 +2103,18 @@ if ($action === 'clear_debt') {
     }
 
     $note = trim((string) ($_REQUEST['note'] ?? ''));
+    $pdo = $db->dbh;
     try {
+        // Ledger row, clearance and bill totals together, or none of them.
+        $pdo->beginTransaction();
+        $before = cdp_onceClaim($db, 'fs_clear_debt', (int) $uid, $once, $fields);
+        if ($before !== null) {
+            $pdo->rollBack();
+            fs_answer_repeat($before, $cid);
+        }
+        if ($balance <= 0) {
+            throw new CdpRefused('There is no outstanding balance to clear. Reload the page to see the latest payments.');
+        }
         // Clearing a debt is a payment like any other: it must carry the SAME
         // gateway record and audit trail as Record Payment, or a debt settled
         // by Paystack would show a status badge with no channel/response/fees
@@ -2109,33 +2173,41 @@ if ($action === 'clear_debt') {
             'payload'    => $verify['payload'] ?? null,
             'actor_id'   => $uid,
         ]);
+
+        // Release the packages the operator ticked (same rule as record_payment:
+        // cleared for delivery + marked Paid so the invoice/package labels agree).
+        foreach ($toClear as $o) {
+            $db->cdp_query("UPDATE cdb_add_order
+                            SET fs_cleared_for_delivery = 1, fs_cleared_at = NOW(), fs_cleared_by = :by,
+                                status_invoice = 1
+                            WHERE order_id = :oid");
+            $db->bind(':by', $uid);
+            $db->bind(':oid', $o);
+            cdp_mustExecute($db);
+            fs_log_history($uid, $o, 'cleared for delivery via ' . ucfirst($mode) . ' debt payment'
+                . ($reference !== '' ? ' (ref ' . $reference . ')' : ''));
+        }
+
+        $agg = fs_sync_billing_cache($cid, $sid, $uid);
+        $newBalance = round(max(0, ($billGhs - $discGhs) - (float) $agg['paid']), 2);
+        cdp_onceKeep($db, 'fs_clear_debt', (int) $uid, $once, ['this_payment' => $paid, 'mode' => $mode, 'paid_ghs' => $agg['paid'], 'balance_ghs' => $newBalance,
+            'net_ghs' => round(max(0, $billGhs - $discGhs), 2), 'cleared_orders' => $toClear]);
+        if (!$pdo->commit()) {
+            throw new RuntimeException('commit refused');
+        }
     } catch (Throwable $e) {
-        if (fs_is_duplicate_reference_error($e)) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        if (!($e instanceof CdpRefused) && fs_is_duplicate_reference_error($e)) {
             echo json_encode(['ok' => false, 'error' => 'duplicate_reference',
                               'message' => 'This payment reference has already been recorded. Each gateway payment can be booked only once.']);
             exit;
         }
-        echo json_encode(['ok' => false, 'error' => 'ledger_missing',
-                          'message' => 'Payment ledger not found — run sql/fs_transactions.sql, then try again.']);
+        echo json_encode(['ok' => false, 'error' => 'not_saved', 'message' => cdp_failText($e, 'financial sheet payment')]);
         exit;
     }
-
-    // Release the packages the operator ticked (same rule as record_payment:
-    // cleared for delivery + marked Paid so the invoice/package labels agree).
-    foreach ($toClear as $o) {
-        $db->cdp_query("UPDATE cdb_add_order
-                        SET fs_cleared_for_delivery = 1, fs_cleared_at = NOW(), fs_cleared_by = :by,
-                            status_invoice = 1
-                        WHERE order_id = :oid");
-        $db->bind(':by', $uid);
-        $db->bind(':oid', $o);
-        $db->cdp_execute();
-        fs_log_history($uid, $o, 'cleared for delivery via ' . ucfirst($mode) . ' debt payment'
-            . ($reference !== '' ? ' (ref ' . $reference . ')' : ''));
-    }
-
-    $agg = fs_sync_billing_cache($cid, $sid, $uid);
-    $newBalance = round(max(0, ($billGhs - $discGhs) - (float) $agg['paid']), 2);
+    cdp_lockDrop("bill:$cid:$sid"); // booked: the messages below need no lock
 
     // Log the debt payment against each of the customer's packages.
     $__grp = fs_customer_groups($cid);
@@ -2953,11 +3025,15 @@ if ($action === 'packages') {
                         . ' <a href="javascript:void(0)" class="fs-check-intent" data-ref="'
                         . htmlspecialchars((string) $t->reference, ENT_QUOTES) . '" title="Ask the gateway whether this attempt actually went through">'
                         . '<i class="mdi mdi-refresh"></i> Check</a>'
-                        // ALWAYS say that no money moved, reason or not. Staff
+                        // ALWAYS say whether money moved, reason or not. Staff
                         // cannot look this up in Paystack, and "Abandoned" on
                         // its own does not tell them whether the customer was
                         // charged — which is the first thing they are asked.
-                        . '<br><span class="text-muted" style="font-size:.8rem">No money was taken for this attempt.'
+                        // Only a failed attempt is certain; the others may still have been paid.
+                        . '<br><span class="text-muted" style="font-size:.8rem">'
+                        . ((string) $t->status === 'failed'
+                            ? 'No money was taken for this attempt.'
+                            : 'Not confirmed yet: the customer may have paid. Press Check to ask the payment company.')
                         . ((string) $t->fail_reason !== ''
                             ? ' ' . htmlspecialchars((string) $t->fail_reason) : '')
                         . '</span>',

@@ -35,8 +35,17 @@ if (!$loggedIn && empty($_SESSION['forgot_reset_token'])) {
     header('Location: forgot-password.php');
     exit;
 }
-$row = $loggedIn ? sl_row('SELECT id, username, fname, lname, created' . (sl_columnExists('cdb_users', 'password_changed_at') ? ', password_changed_at' : '') . ' FROM cdb_users WHERE id = :id', [':id' => (int) $_SESSION['userid']]) : null;
+if ($loggedIn && us_viewingAs()) {
+    $_SESSION['sl_flash'] = ['type' => 'bad', 'text' => us_viewingMessage()];
+    header('Location: index.php');
+    exit;
+}
+$row = $loggedIn ? sl_row('SELECT id, username, fname, lname, created' . (sl_columnExists('cdb_users', 'force_password_reset') ? ', force_password_reset' : '') . (sl_columnExists('cdb_users', 'password_changed_at') ? ', password_changed_at' : '') . ' FROM cdb_users WHERE id = :id', [':id' => (int) $_SESSION['userid']]) : null;
 $age = $loggedIn ? sl_passwordAge($row) : null;
+// Changing it from an open session needs the current password, so an unattended computer is not enough. Not asked
+// again when the change was forced straight after signing in.
+$forced = $loggedIn && (($age && $age['expired']) || (int) ($row->force_password_reset ?? 0) === 1) && sc_recentlyConfirmed();
+$askCurrent = $loggedIn && !$forced;
 $error = '';
 $done = false;
 
@@ -54,6 +63,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Passwords do not match.';
     } elseif (CDP_APP_MODE_DEMO === true) {
         $error = 'This is a demo version, this action is not allowed.';
+    } elseif ($askCurrent && ($why = sc_checkOwnPassword($_POST['current_password'] ?? '')) !== '') {
+        $error = $why;
     } else {
         $userId = 0;
         if ($mode === 'forgot') {
@@ -70,15 +81,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $db->bind(':password', password_hash($pass, PASSWORD_DEFAULT));
             $db->bind(':id', $userId);
             $db->cdp_execute();
-            if ($mode === 'forgot' || $signOut) {
-                $otp->revokeAllTrustedDevices($userId);
-                // Security: API bearer tokens (valid up to 30 days) must die with
-                // the old password too, or an attacker's token survives the reset.
-                if (!class_exists('ApiAuth')) {
-                    require_once __DIR__ . '/api/v1/ApiAuth.php';
-                }
-                (new ApiAuth())->revokeAllForUser($userId);
-            }
+            // Security: remembered devices end with the old password; after a reset by e-mail or with "Sign out other
+            // devices" also API keys and fingerprint sign-in, or an attacker's own key would survive.
+            $otp->revokeAllTrustedDevices($userId);
+            sc_credentialsChanged($userId, $mode === 'forgot' || $signOut);
             unset($_SESSION['forgot_reset_token']);
             cdp_activityLog(['module' => 'auth', 'action' => 'password.change', 'action_label' => 'Password changed', 'verb' => 'update', 'outcome' => 'ok',
                 'summary' => $mode === 'forgot' ? 'Password reset with a one-time code' : 'Password changed' . ($age && $age['expired'] ? ' (rotation)' : ''),
@@ -98,6 +104,7 @@ $period = sl_passwordRotationDays();
 $pics = sl_loginPicturesHtml('forgot', 'fs');
 sl_render('PasswordReset', ['title' => $done ? 'Password updated' : 'Choose a new password', 'board' => 'PasswordReset', 'plain' => true, 'scripts' => ['dataJs/sl/auth.js']], [
     'mode' => $mode,
+    'askCurrent' => $askCurrent,
     'done' => $done,
     'error' => $error,
     'expired' => $age ? $age['expired'] : (!empty($_GET['expired'])),

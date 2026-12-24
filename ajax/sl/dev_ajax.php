@@ -19,6 +19,7 @@ if (CDP_APP_MODE_DEMO === true) {
     sl_json(['success' => false, 'message' => 'Demo mode: changes are disabled'], 403);
 }
 require_permission('view_developer');
+require_protected('developer');
 // The developer console is super-admin-only (cdb_dev_access), can be locked, and is split into
 // sections: view_developer alone is not enough (staff can hold it).
 if (!cdp_devCanUse($user) || (function_exists('cdp_devLocked') && cdp_devLocked())) {

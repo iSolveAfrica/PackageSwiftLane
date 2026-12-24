@@ -60,7 +60,7 @@ function cdp_activityModules()
         'customers'      => 'Customers',
         'recipients'     => 'Recipients',
         'users'          => 'Users',
-        'drivers'        => 'Drivers',
+        'drivers'        => 'Riders',
         'access'         => 'Access Control',
         'finance'        => 'Finance',
         'billing'        => 'Billing',

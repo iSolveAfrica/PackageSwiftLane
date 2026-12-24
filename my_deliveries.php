@@ -8,7 +8,7 @@ require_once 'loader.php';
 $user = new User(); $core = new Core();
 require_once 'helpers/sl_view.php';
 sl_gate();
-if (!sl_userIs('client')) { header('Location: error403.php'); exit; }
+if (!sl_userIs('client')) { header('Location: error403.php?from=my_deliveries'); exit; }
 header('Cache-Control: private, no-store');
 require_once 'helpers/sl_mx.php';
 require_once 'views/sl/data/my_deliveries.php';

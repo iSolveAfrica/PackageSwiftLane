@@ -62,6 +62,9 @@ if (cdp_roleRankById((int) $__u->userlevel) < 1) {
             exit;
         }
         $agencyWhere = !empty($ctx['is_restricted']) ? " AND u.agency_id = " . (int) $ctx['agency_id'] : '';
+        if (cdp_roleIsRider((int) $__u->userlevel)) {
+            $agencyWhere .= ' AND ' . cdp_riderKnownSql($__u->uid, 'u.id');
+        }
         if ($type === "user") {
             $db->cdp_query("SELECT u.id FROM cdb_users u WHERE u.id = :id AND u.userlevel = 1" . $agencyWhere . " LIMIT 1");
         } else {

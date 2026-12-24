@@ -16,16 +16,8 @@ require_once 'helpers/sl_nav.php';
 require_once 'helpers/finance_switch.php';
 
 $mods = sl_modules();
-// Is the central guard wired (loader.php calls sl_moduleGuardRequest('any'))? Without it only pages that
-// call sl_gate() are refused; AJAX, public pages, cron jobs and the API keep answering. Say so, exactly.
+// Is the central guard wired (loader.php calls sl_moduleGuardRequest('any'))? Without it only pages that call sl_gate() are refused.
 $central = sl_moduleCentralGuard();
-$gated = function (string $rel) use ($central): bool {
-    if ($central) {
-        return true;
-    }
-    $src = @file_get_contents(CDP_ROOT . '/' . $rel, false, null, 0, 6000);
-    return is_string($src) && strpos($src, 'sl_gate(') !== false;
-};
 $states = sl_moduleStates(true);
 $changed = sl_moduleChanged();
 $q = trim((string) ($_GET['q'] ?? ''));
@@ -56,32 +48,16 @@ foreach ($mods as $id => $m) {
     if ($m['customer']) $tags[] = 'Customer portal';
     if ($m['api']) $tags[] = 'API';
     $pinned = $id === 'finance' && cdp_financePinnedByConfig();
-    $what = $notYet = [];
-    if ($imp['nav']) $what[] = count($imp['nav']) . ' menu item' . (count($imp['nav']) === 1 ? '' : 's') . ' (' . implode(', ', array_slice($imp['nav'], 0, 6)) . (count($imp['nav']) > 6 ? ', ...' : '') . ') disappear';
-    if ($imp['pages']) {
-        $g = count(array_filter($imp['pages'], $gated));
-        if ($g) $what[] = ($g === count($imp['pages']) ? $g : $g . ' of ' . count($imp['pages'])) . ' pages answer "This module is switched off"';
-        if ($g < count($imp['pages'])) $notYet[] = (count($imp['pages']) - $g) . ' pages (public or legacy ones that do not call sl_gate) still open';
-    }
-    if ($imp['ajax']) {
-        if ($central) $what[] = count($imp['ajax']) . ' AJAX endpoints refuse with module_disabled';
-        else $notYet[] = count($imp['ajax']) . ' AJAX endpoints still answer';
-    }
-    if ($imp['jobs']) {
-        $jn = implode(', ', array_map(fn($j) => basename($j, '.php'), $imp['jobs']));
-        if ($central) $what[] = 'scheduled jobs skip: ' . $jn;
-        else $notYet[] = 'scheduled jobs still run: ' . $jn;
-    }
-    if ($m['api']) {
-        if ($central) $what[] = 'its API resources answer module_disabled';
-        else $notYet[] = 'its API resources still answer';
-    }
-    $notYet[] = 'dashboards still show its panels where they have any';
+    $many = fn(array $l, string $one, string $more) => count($l) . ' ' . (count($l) === 1 ? $one : $more);
+    $close = array_filter([$imp['nav'] ? $many($imp['nav'], 'menu item', 'menu items') : '', $imp['pages'] ? $many($imp['pages'], 'page', 'pages') : '']);
+    // Without the central guard only pages that ask it are refused, so do not promise more than that.
     $confirm = $enabled
-        ? 'Switch off ' . $m['label'] . " for everyone?\n\n- " . ($what ? implode("\n- ", $what) : 'its menu items disappear')
-            . "\n\nNot covered" . ($central ? '' : ' until loader.php runs the central module guard') . ":\n- " . implode("\n- ", $notYet)
-            . "\n\nNothing is deleted. You can switch it back on here at any time."
-        : 'Switch ' . $m['label'] . ' back on? Its menus, pages, endpoints and jobs return for everyone with permission.';
+        ? 'Switch off ' . $m['label'] . '?'
+            . ($close && $central ? ' ' . implode(' and ', $close) . (count($imp['nav']) + count($imp['pages']) === 1 ? ' closes' : ' close') . ' for everyone.' : ' It leaves the menu for everyone.' . ($central ? '' : ' Some of its pages stay open.'))
+            . ($m['customer'] ? ' Customers also stop seeing it.' : '')
+            . ($imp['jobs'] && $central ? ' ' . $many($imp['jobs'], 'automatic job stops.', 'automatic jobs stop.') : '')
+            . ' Nothing is deleted. You can switch it on again at any time.'
+        : 'Switch ' . $m['label'] . ' on again? Everyone who had it gets it back.';
     $ch = $changed[$id] ?? null;
     $groups[$m['group']]['items'][] = [
         'id' => $id, 'name' => $m['label'], 'desc' => $m['desc'], 'tags' => $tags, 'on' => $enabled, 'core' => $core_, 'pinned' => $pinned,

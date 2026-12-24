@@ -23,7 +23,7 @@ if (!function_exists('cdp_markOverdueInvoices')) {
         }
         // Stamp BEFORE running so concurrent requests don't pile up on the UPDATE.
         @file_put_contents($marker, (string) $now, LOCK_EX);
-        $db->cdp_query("UPDATE cdb_add_order SET status_invoice = 3 WHERE due_date < now() AND status_invoice != 1 AND order_payment_method > 1");
+        $db->cdp_query("UPDATE cdb_add_order SET status_invoice = 3 WHERE due_date < now() AND status_invoice NOT IN (1, 19) AND order_payment_method > 1");
         $db->cdp_execute();
     }
 }

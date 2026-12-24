@@ -14,7 +14,7 @@ $f = $d['f'];
 $chIcon = ['whatsapp' => 'i-wa', 'sms' => 'i-sms', 'email' => 'i-mail', '' => 'i-send'];
 $st = $d['stats'];
 $tiles = [
-    ['k' => '', 'label' => 'Everything', 'n' => $st['total'], 'cls' => ''],
+    ['k' => '', 'label' => 'All', 'n' => $st['total'], 'cls' => ''],
     ['k' => 'sent', 'label' => 'Sent', 'n' => $st['sent'], 'cls' => 'ok'],
     ['k' => 'failed', 'label' => 'Failed', 'n' => $st['failed'], 'cls' => 'bad'],
     ['k' => 'skipped', 'label' => 'Not sent', 'n' => $st['skipped'], 'cls' => 'warn'],
@@ -37,6 +37,9 @@ $boot = ['ajax' => $d['ajax'], 'open' => $d['open'], 'ai' => ['ok' => !empty($d[
 <?php else: ?>
 <?php if (!empty($d['error'])): ?><div class="sl-banner bad"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><?= h($d['error']) ?></span></div><?php endif; ?>
 
+<?php // messages that should have gone out by now (same count as the phone page)
+$lateN = (int) $st['waiting'] ? count(array_filter(cdp_commOutboxFeed(cdp_commOutboxFilters(['status' => 'waiting']), 1, 200)['rows'], fn($r) => !empty($r['overdue']))) : 0; ?>
+<?php if ($lateN): require_once CDP_ROOT . '/helpers/sl_phone_tools.php'; $fix = (sl_userIs('admin') || sl_userIs('superadmin')) && sl_phoneMayOpen(sl_route('DevInfrastructure')); ?><div class="sl-banner bad" role="alert"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span><b><?= $lateN >= 200 ? 'Over 200' : sl_num($lateN) ?> message<?= $lateN === 1 ? ' is' : 's are' ?> stuck</b></span><a class="sl-btn ghost sm" style="margin-left:auto" href="<?= h($fix ? sl_route('DevInfrastructure') : sl_route('InternalChat')) ?>"><?= $fix ? 'Check sending' : 'Tell an administrator' ?></a></div><?php endif; ?>
 <nav class="ob-tiles" aria-label="Filter by outcome">
 <?php foreach ($tiles as $t): $on = $f['status'] === $t['k']; ?>
 <a class="sl-card ob-tile <?= h($t['cls']) ?><?= $on ? ' on' : '' ?>" href="<?= h(sl_url(['status' => $t['k'], 'page' => null, 'open' => null])) ?>"<?= $on ? ' aria-current="true"' : '' ?>><span class="ob-tl"><?= h($t['label']) ?></span><b class="ob-tn"><?= sl_num($t['n']) ?></b></a>
@@ -52,7 +55,7 @@ $boot = ['ajax' => $d['ajax'], 'open' => $d['open'], 'ai' => ['ok' => !empty($d[
 <?php if ($f['sent_by'] > 0): ?><input type="hidden" name="sent_by" value="<?= (int) $f['sent_by'] ?>"><?php endif; ?>
 <?php if ($f['template'] > 0): ?><input type="hidden" name="template_id" value="<?= (int) $f['template'] ?>"><?php endif; ?>
 <input type="hidden" name="range" value="<?= $d['anyRange'] ? 'any' : '' ?>" data-ob-rangeval>
-<div class="sl-search ob-q"><i class="ic ic-sm i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($f['q']) ?>" aria-label="Search messages" placeholder="Name, number, e-mail, tracking, text or error" enterkeyhint="search"><button class="ob-go" type="submit" aria-label="Search"><i class="ic ic-sm i-right" aria-hidden="true"></i><span class="ob-go-l">Search</span></button></div>
+<div class="sl-search ob-q"><i class="ic ic-sm i-search" aria-hidden="true"></i><input type="search" name="q" value="<?= h($f['q']) ?>" aria-label="Search messages" placeholder="Name, number, email, tracking, text or error" enterkeyhint="search"><button class="ob-go" type="submit" aria-label="Search"><i class="ic ic-sm i-right" aria-hidden="true"></i><span class="ob-go-l">Search</span></button></div>
 <label class="ob-f"><span class="sr-only">Channel</span><span class="sl-sel native"><select name="channel" data-ob-auto aria-label="Channel"><option value="">All channels</option><?php foreach ($d['channels'] as $k => $l): ?><option value="<?= h($k) ?>"<?= $f['channel'] === $k ? ' selected' : '' ?>><?= h($l) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
 <label class="ob-f"><span class="sr-only">Origin</span><span class="sl-sel native"><select name="origin" data-ob-auto aria-label="Origin"><option value="">Every origin</option><?php foreach ($d['origins'] as $k => $l): ?><option value="<?= h($k) ?>"<?= $f['origin'] === $k ? ' selected' : '' ?>><?= h($l) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
 <label class="ob-f"><span class="sr-only">Trigger or source</span><span class="sl-sel native"><select name="source" data-ob-auto aria-label="Trigger or source"><option value="">Every trigger</option><?php foreach ($d['sources'] as $k => $l): ?><option value="<?= h($k) ?>"<?= $f['source'] === (string) $k ? ' selected' : '' ?>><?= h($l) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
