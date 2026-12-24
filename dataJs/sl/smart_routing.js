@@ -15,6 +15,8 @@
   function root() { return $('[data-sr-root]'); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function setBusy(v) { busy = v; if (v) document.documentElement.setAttribute('data-sr-busy', ''); else document.documentElement.removeAttribute('data-sr-busy'); }
+  /* loads are kept in kg, shown in the unit of the settings */
+  function wt(kg) { var u = cfg.unit || ['kg', 1]; return Math.round((+kg || 0) * u[1] * 10) / 10 + ' ' + u[0]; }
   function readCfg() {
     var el = document.getElementById('sr-data');
     try { cfg = el ? JSON.parse(el.textContent || '{}') : {}; } catch (e) { cfg = {}; }
@@ -217,7 +219,7 @@
       if (on && scroll) li.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
     var r = rider(selRider), note = $('[data-sr-foot-note]'), open = $('[data-sr-open-route]'), label = $('[data-sr-create-label]');
-    if (note) note.textContent = r ? r.name + ' · ' + r.vehicle + ' · ' + r.stLabel + (r.routeId ? ' · has a route' : '') : 'Pick a rider, or let Smart Routing share the work.';
+    if (note) note.textContent = r ? r.name + ' · ' + r.vehicle + ' · ' + r.stLabel + (r.routeId ? ' · has a route' : '') : '';
     if (open) { open.hidden = !(r && r.routeId); if (r && r.routeUrl) open.href = r.routeUrl; }
     if (label) label.textContent = r && r.routeId ? 'Add to rider route' : 'Create rider route';
     try { var u = new URL(location.href); if (selRider) u.searchParams.set('rider', selRider); else u.searchParams.delete('rider'); history.replaceState(null, '', u.pathname.split('/').pop() + u.search); } catch (e) { /* ignore */ }
@@ -283,7 +285,7 @@
     $$('input[name="request_ids[]"]:checked', f).forEach(function (c) { n++; pcs += +c.getAttribute('data-n'); kg += +c.getAttribute('data-kg'); l += +c.getAttribute('data-l'); cents += +c.getAttribute('data-cents'); });
     var r = rider(+($('[data-sr-f-rider]', f) || {}).value || 0);
     var maxStops = +(f.elements.max_stops || {}).value || 0, maxPcs = +(f.elements.max_pieces || {}).value || 0, maxAmt = f.elements.max_amount ? +f.elements.max_amount.value || 0 : 0;
-    var parts = [n + ' stop' + (n === 1 ? '' : 's'), pcs + ' piece' + (pcs === 1 ? '' : 's'), (Math.round(kg * 10) / 10) + ' kg'];
+    var parts = [n + ' stop' + (n === 1 ? '' : 's'), pcs + ' piece' + (pcs === 1 ? '' : 's'), wt(kg)];
     if (cfg.finance && cents) parts.push(cfg.currency + ' ' + (cents / 100).toFixed(2) + ' to collect');
     var problems = [];
     if (maxStops && n > maxStops) problems.push('over the ' + maxStops + ' stop limit');
@@ -442,10 +444,10 @@
     h += '<details class="sr-acc"><summary>Recipient information<span class="sr-round"><i class="ic ic-sm i-down" aria-hidden="true"></i></span></summary><dl>' +
       dlRow('Deliver to', esc(rec.name)) + dlRow('Phone', rec.phone ? '<a href="tel:' + esc(rec.phone.replace(/[^\d+]/g, '')) + '">' + esc(rec.phone) + '</a>' : '') + dlRow('Received by', esc(rec.received_by)) +
       dlRow('Customer account', esc(rec.customer)) + dlRow('E-mail', esc(rec.email)) + dlRow('Address', esc(s.address)) + dlRow('Instructions', esc(s.instructions)) + '</dl></details>';
-    var parcels = (o.parcels || []).map(function (p) { return '<li>' + esc(p.tracking || 'Parcel') + (p.contents ? ' · ' + esc(p.contents) : '') + ' · ' + esc(p.kg) + ' kg' + (p.handling.length ? ' · ' + esc(p.handling.join(', ').replace(/_/g, ' ')) : '') + '</li>'; }).join('');
+    var parcels = (o.parcels || []).map(function (p) { return '<li>' + esc(p.tracking || 'Parcel') + (p.contents ? ' · ' + esc(p.contents) : '') + ' · ' + esc(wt(p.kg)) + (p.handling.length ? ' · ' + esc(p.handling.join(', ').replace(/_/g, ' ')) : '') + '</li>'; }).join('');
     var events = (o.events || []).map(function (ev) { return '<li>' + esc(ev.at) + ' · ' + esc(ev.state) + (ev.note ? ': ' + esc(ev.note) : '') + (ev.by ? ' (' + esc(ev.by) + ')' : '') + '</li>'; }).join('');
     h += '<details class="sr-acc"><summary>Order information<span class="sr-round"><i class="ic ic-sm i-down" aria-hidden="true"></i></span></summary><dl>' +
-      dlRow('Delivery request', '#' + esc(o.request_id) + ' · ' + esc(o.state)) + dlRow('Service', esc(o.module === 'sea' ? 'Sea freight' : 'Air freight')) + dlRow('Pieces', esc(o.pieces) + ' · ' + esc(o.kg) + ' kg') +
+      dlRow('Delivery request', '#' + esc(o.request_id) + ' · ' + esc(o.state)) + dlRow('Service', esc(o.module === 'sea' ? 'Sea freight' : 'Air freight')) + dlRow('Pieces', esc(o.pieces) + ' · ' + esc(wt(o.kg))) +
       dlRow('Delivery fee', o.fee ? esc(o.fee) + (o.fee_collected ? ' · collected by the rider' : '') : '') + '</dl>' + (parcels ? '<ul aria-label="Parcels">' + parcels + '</ul>' : '') + (events ? '<ul aria-label="History">' + events + '</ul>' : '') + '</details>';
     body.innerHTML = h;
   }
@@ -474,7 +476,7 @@
       if (!t.closest || !t.closest('[data-sr-root]')) return;
       if (t.closest('#sr-create [data-sl-close]') || t.id === 'sr-create') discardPlan();
       if ((el = t.closest('[data-sr-pick]'))) { pick(el.getAttribute('data-sr-pick')); return; }
-      if ((el = t.closest('[data-sr-create]'))) { if (!el.disabled) openCreate(); return; }
+      if ((el = t.closest('[data-sr-create]'))) { if (!el.disabled) { if (el.hasAttribute('data-sr-share')) selRider = 0; openCreate(); } return; }
       if ((el = t.closest('[data-sr-filter-toggle]'))) { var box = document.getElementById('sr-filters'); box.hidden = !box.hidden; el.setAttribute('aria-expanded', box.hidden ? 'false' : 'true'); return; }
       if ((el = t.closest('[data-sr-filter]'))) { $$('[data-sr-filter]').forEach(function (c) { c.classList.toggle('on', c === el); c.setAttribute('aria-pressed', c === el ? 'true' : 'false'); }); filterRiders(); return; }
       if ((el = t.closest('[data-sr-edit]'))) { setEdit(!isEdit()); return; }

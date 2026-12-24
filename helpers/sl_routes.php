@@ -128,6 +128,7 @@ function sl_routes(): array
         'RiderChat'        => 'rider_chat.php',
         'RiderSafety'      => 'rider_safety.php',
         'RiderAccount'     => 'rider_account.php',
+        'RiderVehicle'     => 'rider_vehicle.php',
         'RiderRatings'     => 'rider_ratings.php',
         'RiderDispatch'    => 'rider_dispatch.php',
         'RiderTracking'    => 'rider_tracking.php',

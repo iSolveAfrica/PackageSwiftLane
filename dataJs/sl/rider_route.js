@@ -298,7 +298,7 @@
     if (!tracking() || watchId !== null || document.visibilityState === 'hidden') return;
     try {
       watchId = navigator.geolocation.watchPosition(onPos, function (err) {
-        if (err && err.code === 1) { stopWatch(); var n = $('.rr-est'); if (n && !n.dataset.geo) { n.dataset.geo = '1'; n.textContent += ' Location is off: dispatch cannot see where you are.'; } }
+        if (err && err.code === 1) { stopWatch(); var n = $('.rr-est'); if (n && !n.dataset.geo) { n.dataset.geo = '1'; n.textContent += ', location is off'; } }
       }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
     } catch (e) { watchId = null; }
     clearInterval(beatTimer);

@@ -59,7 +59,7 @@ if (!function_exists('sl_phoneChartDeck')) {
     }
 
     /**
-     * A hundred squares split by share, each part with its own row: $c['rows'] = [[label, colour 0-5, number, address or '']], $c['total'], $c['unit'].
+     * A hundred squares split by share, each part with its own row: $c['rows'] = [[label, colour 0-5, number, address or '', words instead of the number]], $c['total'] (or $c['say'], words), $c['unit'].
      */
     function sl_phoneSquares(array $c): string
     {
@@ -76,10 +76,10 @@ if (!function_exists('sl_phoneChartDeck')) {
         $sq = $rows = '';
         foreach ($c['rows'] as $i => [$l, $k, $v, $u]) {
             $sq .= str_repeat('<i class="c' . (int) $k . '" data-q="' . $i . '"></i>', $n[$i]);
-            $in = '<i class="c' . (int) $k . '"></i><span>' . h($l) . '</span><b>' . h(($c['pre'] ?? '') . sl_num($v)) . '</b><small>' . ($sum > 0 ? round($v / $sum * 100) : 0) . '%</small>';
+            $in = '<i class="c' . (int) $k . '"></i><span>' . h($l) . '</span><b>' . h($c['rows'][$i][4] ?? (($c['pre'] ?? '') . sl_num($v))) . '</b><small>' . ($sum > 0 ? round($v / $sum * 100) : 0) . '%</small>';
             $rows .= $u !== '' ? '<a data-qr="' . $i . '" href="' . h($u) . '">' . $in . '</a>' : '<div data-qr="' . $i . '">' . $in . '</div>';
         }
-        return '<div class="sqs" data-sq><div class="agn" aria-live="polite"><b data-sq-n>' . h(($c['pre'] ?? '') . sl_num($c['total'])) . '</b><span><strong data-sq-t>' . h($c['unit'] ?? 'open shipments') . '</strong></span></div>' . ($sq !== '' ? '<div class="sq" aria-hidden="true">' . $sq . '</div>' : '') . '<div class="pc-rows">' . $rows . '</div></div>';
+        return '<div class="sqs" data-sq><div class="agn" aria-live="polite"><b data-sq-n>' . h($c['say'] ?? (($c['pre'] ?? '') . sl_num($c['total']))) . '</b><span><strong data-sq-t>' . h($c['unit'] ?? 'open shipments') . '</strong></span></div>' . ($sq !== '' ? '<div class="sq" aria-hidden="true">' . $sq . '</div>' : '') . '<div class="pc-rows">' . $rows . '</div></div>';
     }
 
     /** Things compared as rows of squares: [[label, number, address or '', colour 1-5, text instead of the number]]. The longest has twenty squares. */

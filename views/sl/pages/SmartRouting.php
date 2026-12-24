@@ -21,7 +21,6 @@ $srAv = fn(array $r, string $cls = '') => '<span class="sr-av' . ($cls ? ' ' . $
 <div class="sl-head sr-head">
   <div class="sr-head-t">
     <h1 class="sr-title">Smart Routing, <span><?= h($srSub) ?></span></h1>
-    <p class="sl-lede">Give each rider the shortest order of stops for the day, follow every route on the map and keep proof of each delivery.</p>
   </div>
   <div class="sr-head-act">
     <?php if ($srView !== 'riders'): ?>
@@ -57,6 +56,11 @@ $srAv = fn(array $r, string $cls = '') => '<span class="sr-av' . ($cls ? ' ' . $
 
 <?php foreach ((array) ($d['notes'] ?? []) as $n): ?><div class="sl-banner info sr-note" role="status"><i class="ic ic-sm i-info" aria-hidden="true"></i><span><?= h($n) ?></span></div><?php endforeach; ?>
 
+<?php if ($srView === 'overview' && !empty($d['todo'])): ?>
+<div class="sr-todo" role="group" aria-label="Needs you"><?php foreach (array_slice($d['todo'], 0, 6) as $t): $in = '<i class="ic ic-sm i-' . h($t['icon']) . '" aria-hidden="true"></i><span><b>' . h($t['title']) . '</b>' . ($t['sub'] !== '' ? '<small>' . h($t['sub']) . '</small>' : '') . '</span>'; ?>
+  <?php if ($t['act'] === 'share'): ?><button type="button" class="<?= h($t['tone']) ?>" data-sr-create data-sr-share><?= $in ?><em>Share out</em></button><?php elseif ($t['act'] === 'send'): ?><button type="button" class="<?= h($t['tone']) ?>" data-sl-action="<?= h($d['ajax']) ?>" data-p-op="send_route" data-p-route_id="<?= (int) $t['route'] ?>" data-sl-reload><?= $in ?><em>Send</em></button><?php else: ?><a class="<?= h($t['tone']) ?>" href="<?= h($t['url']) ?>"><?= $in ?><em>Open</em></a><?php endif; ?>
+<?php endforeach; ?></div>
+<?php endif; ?>
 <?php if ($srView === 'riders'): include __DIR__ . '/partials/sr_riders.php'; else: ?>
 <div class="sr-body<?= $srDet ? ' is-detail' : '' ?>">
   <?php if ($srDet): include __DIR__ . '/partials/sr_route.php'; else: ?>
@@ -92,7 +96,7 @@ $srAv = fn(array $r, string $cls = '') => '<span class="sr-av' . ($cls ? ' ' . $
       <?php if (empty($d['riders'])): ?><li class="sr-none">No active riders yet. Riders are staff with the rider role; add one under Riders.</li><?php endif; ?>
     </ul>
     <div class="sr-panel-foot">
-      <span class="mut sm" data-sr-foot-note>Pick a rider, or let Smart Routing share the work.</span>
+      <span class="mut sm" data-sr-foot-note></span>
       <span class="row g8">
         <a class="sl-btn ghost sr-pillbtn" data-sr-open-route hidden href="#">Open route</a>
         <button type="button" class="sl-btn sr-pillbtn sr-primary" data-sr-create<?= $srPast ? ' disabled' : '' ?>><span data-sr-create-label>Create rider route</span><i class="ic ic-sm i-arrow" aria-hidden="true"></i></button>
@@ -148,7 +152,7 @@ $srAv = fn(array $r, string $cls = '') => '<span class="sr-av' . ($cls ? ' ' . $
         <?php foreach (array_merge($srHold, $srWith) as $u): ?>
         <label class="sr-del<?= $u['with'] ? ' is-with' : '' ?>" data-search="<?= h(mb_strtolower($u['name'] . ' ' . $u['area'] . ' ' . $u['address'] . ' #' . $u['id'])) ?>"<?= $u['with'] ? ' hidden data-with="' . (int) $u['withId'] . '"' : '' ?>>
           <input type="checkbox" name="request_ids[]" value="<?= (int) $u['id'] ?>" data-n="<?= (int) $u['n'] ?>" data-kg="<?= h($u['kg']) ?>" data-l="<?= h($u['l']) ?>" data-cents="<?= (int) $u['cents'] ?>">
-          <span class="sr-del-t"><b><?= h($u['name'] ?: 'Delivery #' . $u['id']) ?></b><span class="mut"><?= h($u['area'] ?: $u['address']) ?> · <?= (int) $u['n'] ?> pc<?= $u['n'] === 1 ? '' : 's' ?> · <?= h($u['kg']) ?> kg<?= $u['money'] ? ' · ' . h($u['money']) : '' ?><?= $u['window'] ? ' · ' . h($u['window']) : '' ?><?= $u['handling'] ? ' · ' . h(str_replace('_', ' ', implode(', ', $u['handling']))) : '' ?></span><?php if ($u['with']): ?><span class="sr-del-with">On <?= h($u['with']) ?>'s route: ticking moves it</span><?php endif; ?></span>
+          <span class="sr-del-t"><b><?= h($u['name'] ?: 'Delivery #' . $u['id']) ?></b><span class="mut"><?= h($u['area'] ?: $u['address']) ?> · <?= (int) $u['n'] ?> pc<?= $u['n'] === 1 ? '' : 's' ?> · <?= h($u['weight']) ?><?= $u['money'] ? ' · ' . h($u['money']) : '' ?><?= $u['window'] ? ' · ' . h($u['window']) : '' ?><?= $u['handling'] ? ' · ' . h(str_replace('_', ' ', implode(', ', $u['handling']))) : '' ?></span><?php if ($u['with']): ?><span class="sr-del-with">On <?= h($u['with']) ?>'s route: ticking moves it</span><?php endif; ?></span>
           <span class="sr-del-id mut">#<?= (int) $u['id'] ?></span>
         </label>
         <?php endforeach; ?>
@@ -177,14 +181,14 @@ $srAv = fn(array $r, string $cls = '') => '<span class="sr-av' . ($cls ? ' ' . $
 <?php /* ---------------------------------------------------------------- add a stop */ ?>
 <?php if ($srDet && $srDet['editable']): ?>
 <div class="sl-dialog" id="sr-add" hidden><div class="sl-modal sr-modal" aria-labelledby="sr-add-h">
-  <div class="sr-modal-h"><div><h2 class="sr-h2" id="sr-add-h">Add a stop</h2><span class="mut">Deliveries waiting for a rider. The order of stops is worked out again after adding.</span></div><button class="sr-round" type="button" data-sl-close aria-label="Close"><i class="ic ic-sm i-x" aria-hidden="true"></i></button></div>
+  <div class="sr-modal-h"><div><h2 class="sr-h2" id="sr-add-h">Add a stop</h2></div><button class="sr-round" type="button" data-sl-close aria-label="Close"><i class="ic ic-sm i-x" aria-hidden="true"></i></button></div>
   <div class="sr-modal-b">
     <?php if (!empty($d['hold'])): ?>
     <label class="sl-search sr-search"><i class="ic ic-sm i-search" aria-hidden="true"></i><input type="search" data-sr-add-search placeholder="Search name, area or number" aria-label="Search waiting deliveries" autocomplete="off"></label>
     <div class="sr-addlist" data-sr-addlist>
       <?php foreach ((array) $d['hold'] as $u): ?>
       <button type="button" class="sr-addrow" data-sr-add="<?= (int) $u['id'] ?>" data-search="<?= h(mb_strtolower($u['name'] . ' ' . $u['area'] . ' ' . $u['address'] . ' #' . $u['id'])) ?>">
-        <span class="sr-del-t"><b><?= h($u['name'] ?: 'Delivery #' . $u['id']) ?></b><span class="mut"><?= h($u['address']) ?></span><span class="mut"><?= (int) $u['n'] ?> pc<?= $u['n'] === 1 ? '' : 's' ?> · <?= h($u['kg']) ?> kg<?= $u['money'] ? ' · ' . h($u['money']) : '' ?></span></span>
+        <span class="sr-del-t"><b><?= h($u['name'] ?: 'Delivery #' . $u['id']) ?></b><span class="mut"><?= h($u['address']) ?></span><span class="mut"><?= (int) $u['n'] ?> pc<?= $u['n'] === 1 ? '' : 's' ?> · <?= h($u['weight']) ?><?= $u['money'] ? ' · ' . h($u['money']) : '' ?></span></span>
         <span class="sr-addrow-go"><i class="ic ic-sm i-plus" aria-hidden="true"></i>Add</span>
       </button>
       <?php endforeach; ?>
@@ -203,14 +207,15 @@ $srAv = fn(array $r, string $cls = '') => '<span class="sr-av' . ($cls ? ' ' . $
 <?php /* ---------------------------------------------------------------- vehicle (riders view) */ ?>
 <?php if ($srView === 'riders'): $srSel = $d['rv']['sel'] ?? null; $srV = $srSel['vehicle'] ?? null; ?>
 <div class="sl-dialog" id="sr-vehicle" hidden><form class="sl-modal sr-modal" data-sr-vehicle-form aria-labelledby="sr-veh-h">
-  <div class="sr-modal-h"><div><h2 class="sr-h2" id="sr-veh-h">Vehicle</h2><span class="mut">Capacity decides how much Smart Routing gives a rider.</span></div><button class="sr-round" type="button" data-sl-close aria-label="Close"><i class="ic ic-sm i-x" aria-hidden="true"></i></button></div>
+  <?php if (srv_unit()[0] === 'lbs'): ?><input type="hidden" name="weight_unit" value="lb"><?php endif; ?>
+  <div class="sr-modal-h"><div><h2 class="sr-h2" id="sr-veh-h">Vehicle</h2></div><button class="sr-round" type="button" data-sl-close aria-label="Close"><i class="ic ic-sm i-x" aria-hidden="true"></i></button></div>
   <div class="sr-modal-b">
     <div class="sr-form2">
-      <label class="sl-field sr-span2"><span class="sl-lab">Rider</span><select class="sl-in sr-in" name="driver_id" data-sr-veh-rider required><?php foreach ((array) ($d['riders'] ?? []) as $r): ?><option value="<?= (int) $r['id'] ?>"<?= $srSel && (int) $srSel['id'] === (int) $r['id'] ? ' selected' : '' ?> data-v="<?= h(json_encode(['vehicle_type' => $r['vehicle']['type'], 'plate' => $r['vehicle']['plate'], 'make_model' => $r['vehicle']['make'], 'max_kg' => $r['vehicle']['max_kg'], 'max_l' => $r['vehicle']['max_l'], 'max_parcels' => $r['vehicle']['max_n'], 'cargo_l_cm' => $r['vehicle']['l'], 'cargo_w_cm' => $r['vehicle']['w'], 'cargo_h_cm' => $r['vehicle']['h'], 'can_fragile' => $r['vehicle']['fragile'], 'can_cold' => $r['vehicle']['cold'], 'can_high_value' => $r['vehicle']['hv'], 'active' => $r['vehicle']['active']])) ?>"><?= h($r['name']) ?><?= $r['vehicle']['saved'] ? '' : ' (no vehicle saved yet)' ?></option><?php endforeach; ?></select></label>
+      <label class="sl-field sr-span2"><span class="sl-lab">Rider</span><select class="sl-in sr-in" name="driver_id" data-sr-veh-rider required><?php foreach ((array) ($d['riders'] ?? []) as $r): ?><option value="<?= (int) $r['id'] ?>"<?= $srSel && (int) $srSel['id'] === (int) $r['id'] ? ' selected' : '' ?> data-v="<?= h(json_encode(['vehicle_type' => $r['vehicle']['type'], 'plate' => $r['vehicle']['plate'], 'make_model' => $r['vehicle']['make'], 'max_kg' => round($r['vehicle']['max_kg'] * srv_unit()[1], 1), 'max_l' => $r['vehicle']['max_l'], 'max_parcels' => $r['vehicle']['max_n'], 'cargo_l_cm' => $r['vehicle']['l'], 'cargo_w_cm' => $r['vehicle']['w'], 'cargo_h_cm' => $r['vehicle']['h'], 'can_fragile' => $r['vehicle']['fragile'], 'can_cold' => $r['vehicle']['cold'], 'can_high_value' => $r['vehicle']['hv'], 'active' => $r['vehicle']['active']])) ?>"><?= h($r['name']) ?><?= $r['vehicle']['saved'] ? '' : ' (no vehicle saved yet)' ?></option><?php endforeach; ?></select></label>
       <label class="sl-field"><span class="sl-lab">Type</span><select class="sl-in sr-in" name="vehicle_type"><?php foreach (['bicycle', 'motorbike', 'car', 'van', 'truck'] as $vt): ?><option value="<?= $vt ?>"><?= ucfirst($vt) ?></option><?php endforeach; ?></select></label>
       <label class="sl-field"><span class="sl-lab">Number plate</span><input class="sl-in sr-in" name="plate" maxlength="20" placeholder="GR 1234-24"></label>
       <label class="sl-field sr-span2"><span class="sl-lab">Make and model</span><input class="sl-in sr-in" name="make_model" maxlength="80" placeholder="Honda Ace 125"></label>
-      <label class="sl-field"><span class="sl-lab">Payload (kg)</span><input class="sl-in sr-in" name="max_kg" type="number" min="1" step="0.5"></label>
+      <label class="sl-field"><span class="sl-lab">Payload (<?= srv_unit()[0] ?>)</span><input class="sl-in sr-in" name="max_kg" type="number" min="1" step="any"></label>
       <label class="sl-field"><span class="sl-lab">Load volume (litres)</span><input class="sl-in sr-in" name="max_l" type="number" min="1" step="1"></label>
       <label class="sl-field"><span class="sl-lab">Most pieces</span><input class="sl-in sr-in" name="max_parcels" type="number" min="1" step="1"></label>
       <label class="sl-field"><span class="sl-lab">Load length (cm)</span><input class="sl-in sr-in" name="cargo_l_cm" type="number" min="0"></label>

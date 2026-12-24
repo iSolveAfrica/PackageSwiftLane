@@ -748,6 +748,8 @@ function rp__overCapacity(array $load, array $unit, array $v): array
 
 function rp__overText(array $over): string
 {
+    $lb = stripos((string) ($GLOBALS['core']->weight_p ?? ''), 'lb') === 0; // the reader's unit; the sums stay in kg
+    if ($lb && isset($over['weight'])) $over['weight'] = ['new' => round($over['weight']['new'] * 2.20462262, 1), 'max' => round($over['weight']['max'] * 2.20462262, 1), 'unit' => ' lbs'] + $over['weight'];
     return implode(', ', array_map(fn($k, $o) => $k . ' ' . rtrim(rtrim(number_format($o['new'], 1, '.', ''), '0'), '.') . '/' . rtrim(rtrim(number_format($o['max'], 1, '.', ''), '0'), '.') . $o['unit'], array_keys($over), $over));
 }
 

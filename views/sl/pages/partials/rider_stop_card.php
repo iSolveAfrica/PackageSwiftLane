@@ -20,7 +20,7 @@ $rrHL = ['fragile' => 'Fragile', 'cold' => 'Keep cold', 'high_value' => 'High va
   </div>
   <div class="rr-chips">
     <span><i class="ic ic-sm i-box" aria-hidden="true"></i><?= (int) $s['n'] ?> parcel<?= $s['n'] === 1 ? '' : 's' ?></span>
-    <span><?= h(rtrim(rtrim(number_format($s['kg'], 1), '0'), '.')) ?> kg · <?= h(rtrim(rtrim(number_format($s['l'], 1), '0'), '.')) ?> L</span>
+    <span><?= h(rtrim(rtrim(number_format((float) $s['kg'] * (stripos((string) ($GLOBALS['core']->weight_p ?? ''), 'lb') === 0 ? 2.20462262 : 1), 1), '0'), '.') . (stripos((string) ($GLOBALS['core']->weight_p ?? ''), 'lb') === 0 ? ' lbs' : ' kg')) ?> · <?= h(rtrim(rtrim(number_format($s['l'], 1), '0'), '.')) ?> L</span>
     <?php if ($s['open']): ?><span data-rr-dist="<?= (int) $s['id'] ?>"><?= h($s['leg']) ?> leg</span><?php endif; ?>
     <?php if ($s['window']): ?><span class="<?= $s['late'] ? 'is-late' : '' ?>"><i class="ic ic-sm i-clock" aria-hidden="true"></i><?= h($s['window']) ?><?= $s['late'] && $s['open'] ? ' · may be late' : '' ?></span><?php endif; ?>
     <?php if ($s['priority'] >= 2): ?><span class="is-urgent">Urgent</span><?php elseif ($s['priority'] === 1): ?><span class="is-high">High priority</span><?php endif; ?>

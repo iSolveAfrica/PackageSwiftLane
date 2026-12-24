@@ -61,7 +61,7 @@ function sl_mobileTabFamily(): array
         'Jobs' => ['rider_jobs.php', 'rider_tasks.php', 'rider_offer.php', 'rider_route.php', 'rider_nav.php', 'rider_done.php', 'delivery_job.php'],
         'Scan' => ['rider_scan.php'],
         'Earnings' => ['rider_earnings.php', 'rider_wallet.php', 'rider_quests.php', 'rider_shifts.php'],
-        'Account' => ['rider_account.php', 'rider_ratings.php', 'rider_safety.php', 'rider_chat.php', 'account_security.php', 'notifications_list.php'],
+        'Account' => ['rider_account.php', 'rider_vehicle.php', 'rider_ratings.php', 'rider_safety.php', 'rider_chat.php', 'account_security.php', 'notifications_list.php'],
     ];
     if ($role === 'customer') return [
         'Parcels' => ['delivery_request.php', 'delivery_done.php', 'delivery_pricing.php', 'my_parcels.php', 'my_print.php', 'courier_view.php', 'customer_packages_view.php', 'courier_shipment_tracking.php', 'customer_package_tracking.php'],

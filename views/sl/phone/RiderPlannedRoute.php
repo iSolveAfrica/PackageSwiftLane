@@ -27,8 +27,7 @@ $rrIc = fn(string $i, string $c = '') => '<i class="ic ' . $c . ' i-' . $i . '" 
 $rrLoadBars = function () use ($rv, $rrLb, $rrUnit) {
     $out = '';
     foreach ($rv['load'] as $b) {
-        $val = $b['k'] === 'kg' && $rrLb ? preg_replace_callback('/[\d,]+(?:\.\d+)?/', fn($m) => rtrim(rtrim(number_format((float) str_replace(',', '', $m[0]) * 2.20462262, 1), '0'), '.'), str_replace(' kg', '', $b['val'])) . ' ' . $rrUnit : $b['val'];
-        $out .= '<div class="mx-mt"><div><span>' . h($b['label']) . '</span><b>' . h($val) . '</b></div><span class="mx-trk" role="meter" aria-label="' . h($b['label'] . ' used') . '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' . (int) $b['pct'] . '"><i class="' . ((int) $b['pct'] >= 100 ? 'bad' : 'or') . '" style="width:' . (int) $b['pct'] . '%"></i></span></div>';
+        $out .= '<div class="mx-mt"><div><span>' . h($b['label']) . '</span><b>' . h($b['val']) . '</b></div><span class="mx-trk" role="meter" aria-label="' . h($b['label'] . ' used') . '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' . (int) $b['pct'] . '"><i class="' . ((int) $b['pct'] >= 100 ? 'bad' : 'or') . '" style="width:' . (int) $b['pct'] . '%"></i></span></div>';
     }
     return $out;
 };

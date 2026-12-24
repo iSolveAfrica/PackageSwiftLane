@@ -19,7 +19,7 @@ $stats = $d['rpStats'] ?? null;
       <span><b><?= (int) $rv['open'] ?></b><small>stops left</small></span>
       <span><b><?= h($rv['finish_eta'] ?: '—') ?></b><small>finish</small></span>
     </div>
-    <?php if ($rv['estimate']): ?><p class="rr-est mut sm">Distances and times are estimates (straight line × road factor at city speed). Use Navigate for live directions.</p><?php endif; ?>
+    <?php if ($rv['estimate']): ?><p class="rr-est mut sm">Estimated times</p><?php endif; ?>
   </section>
 
   <section class="rr-stops da-sheet" aria-label="Stops in order">

@@ -81,7 +81,7 @@ try {
             sl_json(['success' => true, 'message' => 'Order saved and arrival times updated']);
         case 'reoptimise':
             $res = rp_reoptimise($int('route_id'), $actor, 'manager');
-            sl_json(['success' => true, 'message' => !empty($res['improved_pct']) ? 'Order optimised: ' . round((float) $res['improved_pct']) . '% shorter' : 'Order optimised']);
+            sl_json(['success' => true, 'message' => !empty($res['improved_pct']) ? 'Shortest order set: ' . round((float) $res['improved_pct']) . '% shorter' : 'Already the shortest order']);
         case 'change_rider':
             $res = sr_changeRider($int('route_id'), $int('rider_id'), $actor, $agency, $yes('force'));
             $blocked($res);
@@ -103,6 +103,7 @@ try {
         case 'vehicle_save':
             $driver = $int('driver_id');
             if (!isset(rp__riders($agency)[$driver])) throw new DomainException('Choose a rider');
+            if (($in['weight_unit'] ?? '') === 'lb' && is_numeric($in['max_kg'] ?? null)) $in['max_kg'] = round((float) $in['max_kg'] / 2.20462262, 2);
             rp_saveVehicle($driver, $in, $actor);
             $log('vehicle_save', 'Vehicle of rider #' . $driver . ' updated', $driver);
             sl_json(['success' => true, 'message' => 'Vehicle saved']);

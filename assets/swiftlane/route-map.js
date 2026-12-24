@@ -5,7 +5,9 @@
  *     stops: [{id, seq, lat, lng, label, status, eta, color}],
  *     routes: [{color, name, stops: [...], path: [[lat,lng]]}],   // several riders (plan view)
  *     riders: [{id, name, lat, lng, color, status}],
+ *     pins: [{id, lat, lng, label}],                             // places of their own: never joined by a line
  *     path: [[lat, lng]] | null, provider: 'auto' | 'leaflet' | 'schematic',
+ *     right: 60,                                                  // room kept free for buttons over the map
  *     interactive: true, onStopClick: function (id) {}
  *   });
  *   map.update(data); map.focus(stopId); map.destroy();
@@ -79,6 +81,8 @@
       });
     }
     if (o.stops && o.stops.length) routes.push({ color: o.color || null, name: '', stops: o.stops.filter(hasPos), path: o.path || null });
+    if (o.pins && o.pins.length) routes.push({ color: o.pinColor || '#94a3b8', name: '', stops: o.pins.filter(hasPos), path: null, loose: true });
+    routes.sort(function (a, b) { return (b.loose ? 1 : 0) - (a.loose ? 1 : 0); }); // under the routes
     return {
       depot: hasPos(o.depot) ? o.depot : null,
       routes: routes,
@@ -93,6 +97,7 @@
     return pts;
   }
   function linePoints(n, r) {
+    if (r.loose) return [];
     if (r.path && r.path.length > 1) return r.path.map(function (p) { return { lat: +p[0], lng: +p[1] }; });
     var pts = [];
     if (n.depot) pts.push(n.depot);
@@ -136,8 +141,8 @@
     var xs = pts.map(function (p) { return p.lng * kx; }), ys = pts.map(function (p) { return p.lat; });
     var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs), minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
     var spanX = Math.max(maxX - minX, 0.004), spanY = Math.max(maxY - minY, 0.004);
-    var scale = Math.min((W - 2 * pad) / spanX, (H - pad - padB) / spanY);
-    var ox = (W - spanX * scale) / 2, oy = padB + (H - pad - padB - spanY * scale) / 2;
+    var right = +opts.right || 0, scale = Math.min((W - right - 2 * pad) / spanX, (H - pad - padB) / spanY);
+    var ox = (W - right - spanX * scale) / 2, oy = padB + (H - pad - padB - spanY * scale) / 2;
     function P(p) { return [ox + (p.lng * kx - minX) * scale, H - (oy + (p.lat - minY) * scale)]; }
     var svg = ['<svg class="slrm-svg" viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="100%" role="img" aria-label="Schematic route map with ' + pts.length + ' points">'];
     svg.push('<defs><pattern id="slrm-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" class="slrm-gridline"/></pattern></defs>');
@@ -225,7 +230,7 @@
       bounds.push([r.lat, r.lng]);
     });
     if (bounds.length === 1) state.map.setView(bounds[0], 14);
-    else if (bounds.length) state.map.fitBounds(bounds, { padding: [28, 28], maxZoom: 15 });
+    else if (bounds.length) state.map.fitBounds(bounds, { paddingTopLeft: [28, 28], paddingBottomRight: [28 + (+opts.right || 0), 28], maxZoom: 15 });
     else state.map.setView([5.6037, -0.187], 12);
     setTimeout(function () { if (state.map) state.map.invalidateSize(); }, 50);
   }

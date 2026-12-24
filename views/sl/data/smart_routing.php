@@ -35,6 +35,20 @@ function srv_dur(int $s): string
     return $h ? $h . ' h' . ($m ? ' ' . $m . ' min' : '') : max(1, $m) . ' min';
 }
 
+/** Loads are kept in kg and shown in the unit of the settings: ['lbs', 2.20462] or ['kg', 1]. */
+function srv_unit(): array
+{
+    global $core;
+    static $u = null;
+    return $u ??= stripos((string) ($core->weight_p ?? ''), 'lb') === 0 ? ['lbs', 2.20462262] : ['kg', 1.0];
+}
+
+function srv_wt(float $kg, bool $unit = true): string
+{
+    [$l, $f] = srv_unit();
+    return srv_num($kg * $f) . ($unit ? ' ' . $l : '');
+}
+
 function srv_hm($v): string
 {
     $t = $v ? strtotime((string) $v) : 0;
@@ -50,14 +64,15 @@ function srv_vehicle(array $v): array
         'plate' => (string) ($v['plate'] ?? ''), 'max_kg' => (float) ($v['max_kg'] ?? 0), 'max_l' => (float) ($v['max_l'] ?? 0), 'max_n' => (int) ($v['max_parcels'] ?? 0),
         'l' => $l, 'w' => $w, 'h' => $h, 'active' => !empty($v['active']), 'saved' => ($v['source'] ?? '') === 'saved',
         'fragile' => !empty($v['can_fragile']), 'cold' => !empty($v['can_cold']), 'hv' => !empty($v['can_high_value']),
-        'docs' => array_values(array_merge((array) ($v['docs'] ?? []), array_map(fn($f) => ['name' => (string) ($f['name'] ?: $f['file_type'] ?: 'Document'), 'expires' => null], (array) ($v['files'] ?? []))))];
+        'docs' => array_values(array_merge((array) ($v['docs'] ?? []), array_map(fn($f) => ['name' => (string) ($f['name'] ?: $f['file_type'] ?: 'Document'), 'expires' => null, 'upload' => true], array_filter((array) ($v['files'] ?? []), fn($f) => !in_array((int) $f['id'], array_map(fn($x) => (int) ($x['file_id'] ?? 0), (array) ($v['docs'] ?? [])), true)))))];
 }
 
 /** The fullest of weight / volume / pieces decides the load bar. */
 function srv_load(array $used, array $veh): array
 {
-    $dims = [['Weight', (float) ($used['kg'] ?? 0), $veh['max_kg'], ' kg'], ['Volume', (float) ($used['l'] ?? 0), $veh['max_l'], ' L'], ['Pieces', (float) ($used['n'] ?? 0), (float) $veh['max_n'], '']];
-    $top = ['label' => 'Weight', 'pct' => 0, 'text' => '0 kg'];
+    [$wl, $wf] = srv_unit();
+    $dims = [['Weight', (float) ($used['kg'] ?? 0) * $wf, $veh['max_kg'] * $wf, ' ' . $wl], ['Volume', (float) ($used['l'] ?? 0), $veh['max_l'], ' L'], ['Pieces', (float) ($used['n'] ?? 0), (float) $veh['max_n'], '']];
+    $top = ['label' => 'Weight', 'pct' => 0, 'text' => '0 ' . $wl];
     $all = [];
     foreach ($dims as [$label, $u, $max, $unit]) {
         $pct = $max > 0 ? (int) round($u * 100 / $max) : 0;
@@ -147,8 +162,8 @@ function sl_smartRoutingData($user, $core): array
     $holdRows = []; $mapUn = [];
     foreach ($hold['units'] as $u) {
         $currency = $currency ?: (string) $u['currency'];
-        $holdRows[] = ['id' => (int) $u['id'], 'name' => (string) $u['contact_name'], 'area' => (string) $u['area'], 'address' => (string) $u['address'], 'n' => (int) $u['n'], 'kg' => round((float) $u['kg'], 1), 'l' => round((float) $u['l'], 1),
-            'cents' => (int) $u['amount_cents'], 'money' => $finance ? srv_money((int) $u['amount_cents'], (string) $u['currency']) : '', 'handling' => (array) $u['handling'], 'with' => '', 'withId' => 0,
+        $holdRows[] = ['id' => (int) $u['id'], 'name' => (string) $u['contact_name'], 'area' => (string) $u['area'], 'address' => (string) $u['address'], 'n' => (int) $u['n'], 'kg' => round((float) $u['kg'], 1), 'l' => round((float) $u['l'], 1), 'weight' => srv_wt((float) $u['kg']),
+            'cents' => $finance ? (int) $u['amount_cents'] : 0, 'money' => $finance ? srv_money((int) $u['amount_cents'], (string) $u['currency']) : '', 'handling' => (array) $u['handling'], 'with' => '', 'withId' => 0,
             'window' => $u['window_start'] || $u['window_end'] ? trim(($u['window_start'] ?: '') . '-' . ($u['window_end'] ?: ''), '-') : '', 'priority' => (int) $u['priority']];
         $mapUn[] = ['id' => 'u' . (int) $u['id'], 'request_id' => (int) $u['id'], 'lat' => (float) $u['lat'], 'lng' => (float) $u['lng'], 'label' => (string) $u['contact_name'] . ' · ' . (string) $u['area'], 'status' => 'planned'];
     }
@@ -162,7 +177,7 @@ function sl_smartRoutingData($user, $core): array
         foreach ($rv['live_stops'] as $s) {
             $stops[] = ['id' => (int) $s['id'], 'seq' => (int) $s['seq'], 'lat' => (float) $s['lat'], 'lng' => (float) $s['lng'], 'label' => (string) $s['label'], 'status' => (string) $s['status'], 'eta' => $s['eta'], 'late' => !empty($s['late'])];
             if ($s['status'] === 'pending' && ($s['request_state'] ?? '') === 'assigned' && $rv['route']['status'] === 'planned') {
-                $withRows[] = ['id' => (int) $s['request_id'], 'name' => (string) $s['contact_name'], 'area' => (string) $s['area'], 'address' => (string) $s['address'], 'n' => (int) $s['n'], 'kg' => round((float) $s['kg'], 1), 'l' => round((float) $s['l'], 1),
+                $withRows[] = ['id' => (int) $s['request_id'], 'name' => (string) $s['contact_name'], 'area' => (string) $s['area'], 'address' => (string) $s['address'], 'n' => (int) $s['n'], 'kg' => round((float) $s['kg'], 1), 'l' => round((float) $s['l'], 1), 'weight' => srv_wt((float) $s['kg']),
                     'cents' => 0, 'money' => '', 'handling' => (array) $s['handling'], 'with' => (string) $rv['rider']['name'], 'withId' => $driver, 'window' => '', 'priority' => (int) $s['priority']];
             }
         }
@@ -174,7 +189,7 @@ function sl_smartRoutingData($user, $core): array
         $ids = array_column($withRows, 'id');
         $amt = [];
         foreach (rp_all('SELECT id, amount_cents, currency FROM cdb_delivery_requests WHERE id IN (' . rp_in($ids) . ')', $ids) as $a) $amt[(int) $a['id']] = $a;
-        foreach ($withRows as &$w) { $w['cents'] = (int) ($amt[$w['id']]['amount_cents'] ?? 0); $w['money'] = $finance ? srv_money($w['cents'], (string) ($amt[$w['id']]['currency'] ?? $currency)) : ''; }
+        foreach ($withRows as &$w) { $w['cents'] = $finance ? (int) ($amt[$w['id']]['amount_cents'] ?? 0) : 0; $w['money'] = $finance ? srv_money($w['cents'], (string) ($amt[$w['id']]['currency'] ?? $currency)) : ''; }
         unset($w);
     }
     $d['hold'] = $holdRows;
@@ -183,8 +198,8 @@ function sl_smartRoutingData($user, $core): array
     $d['currency'] = $currency ?: 'GHS';
     $d['kpis'] = ['waiting' => count($holdRows), 'routes' => count($mapRoutes), 'stops' => array_sum(array_map(fn($r) => count($r['stops']), $mapRoutes)),
         'done' => array_sum(array_map(fn($r) => count(array_filter($r['stops'], fn($s) => in_array($s['status'], RP_DONE_STOP, true))), $mapRoutes))];
-    if (!$d['isToday'] && !$d['isPast']) $notes[] = 'Planning ahead for ' . $d['dateLong'] . '. Two things to know: the deliveries listed are the ones waiting right now (the same list feeds today and later days, and the first route to take one keeps it), and rider status is today\'s status because there is no shift calendar yet. Arrival times assume a ' . $d['departTime'] . ' start.';
-    if ($d['isPast']) $notes[] = 'This day is over. You can look at its routes and proof of delivery, but not create or change routes.';
+    if ($d['isPast']) $notes[] = 'This day is over, so its routes cannot be changed.';
+    $d['todo'] = $d['isPast'] ? [] : srv_todo($rows, $riders, $routes, count($holdRows), $actor);
 
     /* ---------- one rider's route ---------- */
     if ($view === 'overview' && $routeId) {
@@ -208,10 +223,70 @@ function sl_smartRoutingData($user, $core): array
 
     $d['selRider'] = $selRider;
     $d['json'] = ['ajax' => $d['ajax'], 'view' => $d['view'], 'date' => $date, 'isPast' => $d['isPast'], 'finance' => $finance, 'currency' => $d['currency'], 'selRider' => $selRider,
-        'routeId' => $d['detail']['id'] ?? 0, 'tz' => (int) round((new DateTime('now'))->getOffset() / 60), 'riders' => $jsRiders, 'self' => sl_route('SmartRouting'),
+        'unit' => srv_unit(), 'routeId' => $d['detail']['id'] ?? 0, 'tz' => (int) round((new DateTime('now'))->getOffset() / 60), 'riders' => $jsRiders, 'self' => sl_route('SmartRouting'),
         'map' => ['depot' => ['lat' => (float) $start['lat'], 'lng' => (float) $start['lng'], 'label' => (string) $start['label']], 'starts' => $d['starts'], 'unassigned' => $mapUn, 'routes' => $mapRoutes],
         'mini' => $d['rv']['sel']['now']['map'] ?? null];
     return $d;
+}
+
+/**
+ * What needs the office today, most urgent first: ['icon','tone' red|gold|blue,'title','sub','act' share|send|open,'route','url'].
+ */
+function srv_todo(array $rows, array $riders, array $routes, int $waiting, int $actor): array
+{
+    $out = [];
+    $first = fn(string $n) => explode(' ', trim($n))[0];
+    foreach ($routes as $rid => $rv) {
+        $name = (string) $rv['rider']['name'];
+        $url = srv_url(['date' => $rv['route']['route_date'] === date('Y-m-d') ? null : $rv['route']['route_date'], 'route' => $rid]);
+        $late = array_values(array_filter($rv['live_stops'], fn($s) => !empty($s['late']) && in_array($s['status'], ['pending', 'arrived'], true)));
+        if ($late) {
+            $n = count($late); $who = (string) ($late[0]['contact_name'] ?: $late[0]['label']);
+            $out[] = ['icon' => 'clock', 'tone' => 'red', 'title' => $n === 1 ? $who . ' will be late' : $n . ' stops will be late', 'sub' => $name . "\u{2019}s route", 'act' => 'open', 'route' => (int) $rid, 'url' => $url];
+        }
+        foreach ((array) $rv['alerts'] as $a) if (in_array($a['type'] ?? '', ['offline', 'stuck'], true)) $out[] = ['icon' => 'pin', 'tone' => 'gold', 'title' => (string) ($a['msg'] ?? $a['message'] ?? ''), 'sub' => '', 'act' => 'open', 'route' => (int) $rid, 'url' => $url];
+        if ($rv['route']['status'] !== 'planned') continue;
+        $sent = sr_routeMarks((int) $rid)['sent'];
+        if (!$sent) $out[] = ['icon' => 'send', 'tone' => 'gold', 'title' => $first($name) . ' has not been sent the route', 'sub' => count($rv['live_stops']) . (count($rv['live_stops']) === 1 ? ' stop' : ' stops'), 'act' => 'send', 'route' => (int) $rid, 'url' => $url];
+        elseif ((int) $sent['route_version'] !== (int) $rv['route']['version']) $out[] = ['icon' => 'send', 'tone' => 'gold', 'title' => $first($name) . "\u{2019}s route changed after sending", 'sub' => 'Sent ' . date('H:i', strtotime((string) $sent['created_at'])), 'act' => 'send', 'route' => (int) $rid, 'url' => $url];
+    }
+    if ($waiting) {
+        $free = count(array_filter($rows, fn($r) => !$r['routeId'] && $r['status'] === 'available'));
+        array_unshift($out, ['icon' => 'box', 'tone' => 'red', 'title' => $waiting . ($waiting === 1 ? ' delivery waiting' : ' deliveries waiting'), 'sub' => $free ? $free . ($free === 1 ? ' rider free' : ' riders free') : 'No rider is free', 'act' => 'share', 'route' => 0, 'url' => '']);
+    }
+    foreach ($rows as $r) foreach ($r['vehicle']['docs'] as $doc) {
+        $x = srv_expiry($doc['expires'] ?? null);
+        if ($x && $x['cls'] !== 'delivered') $out[] = ['icon' => 'file', 'tone' => $x['cls'] === 'overdue' ? 'red' : 'gold', 'title' => $first($r['name']) . ': ' . $doc['name'], 'sub' => $x['text'], 'act' => 'open', 'route' => 0, 'url' => $r['viewUrl']];
+    }
+    return $out;
+}
+
+/** How a document stands: ['text','cls'] or null without a date. */
+function srv_expiry(?string $date): ?array
+{
+    $t = $date ? strtotime($date) : 0;
+    if (!$t) return null;
+    $days = (int) round(($t - strtotime('today')) / 86400);
+    if ($days < 0) return ['text' => 'Expired ' . date('j M Y', $t), 'cls' => 'overdue'];
+    return ['text' => ($days <= 30 ? 'Expires ' : 'Valid to ') . date('j M Y', $t), 'cls' => $days <= 30 ? 'pending' : 'delivered'];
+}
+
+/** The last routes of a rider, without $not. */
+function srv_earlier(int $driver, int $not = 0, int $limit = 5): array
+{
+    $out = [];
+    foreach (rp_all("SELECT r.id, r.route_date, r.status, r.total_m, r.total_s, r.start_json,
+            (SELECT COUNT(*) FROM cdb_rp_load l WHERE l.route_id = r.id) AS packages,
+            (SELECT COUNT(*) FROM cdb_rp_stops s WHERE s.route_id = r.id AND s.status <> 'removed') AS stops,
+            (SELECT COUNT(*) FROM cdb_rp_stops s WHERE s.route_id = r.id AND s.status = 'delivered') AS delivered,
+            (SELECT s2.address FROM cdb_rp_stops s2 WHERE s2.route_id = r.id AND s2.status <> 'removed' ORDER BY s2.seq DESC LIMIT 1) AS last_address
+        FROM cdb_rp_routes r WHERE r.driver_id = ? AND r.id <> ? AND r.route_date <= ? ORDER BY r.route_date DESC, r.id DESC LIMIT " . max(1, $limit), [$driver, $not, date('Y-m-d')]) as $e) {
+        if (!(int) $e['stops']) continue;
+        $st = json_decode((string) $e['start_json'], true) ?: [];
+        $out[] = ['id' => (int) $e['id'], 'date' => date('D j M Y', strtotime((string) $e['route_date'])), 'packages' => (int) $e['packages'], 'stops' => (int) $e['stops'], 'delivered' => (int) $e['delivered'], 'from' => (string) ($st['label'] ?? 'Start'),
+            'to' => rp__area((string) $e['last_address']) ?: mb_strimwidth((string) $e['last_address'], 0, 40, '...'), 'distance' => srv_km((float) $e['total_m']), 'url' => srv_url(['date' => (string) $e['route_date'], 'route' => (int) $e['id']])];
+    }
+    return $out;
 }
 
 /** Timeline view model of one route. */
@@ -239,7 +314,7 @@ function srv_detail(array $rv, array $rows, array $riders, bool $finance, array 
         if ($late) $lateN++;
         $stops[] = ['id' => (int) $s['id'], 'request_id' => (int) $s['request_id'], 'seq' => $n, 'num' => str_pad((string) $n, 2, '0', STR_PAD_LEFT), 'name' => (string) ($s['contact_name'] ?: $s['label']), 'address' => (string) $s['address'], 'area' => (string) $s['area'],
             'time' => $done ? srv_hm($s['done_at']) : srv_hm($s['eta']), 'status' => (string) $s['status'], 'done' => $done, 'open' => $open, 'late' => $late,
-            'window' => $s['window_end'] ? 'by ' . $s['window_end'] : '', 'n' => (int) $s['n'], 'kg' => round((float) $s['kg'], 1), 'fail' => (string) ($s['fail_reason'] ?? ''),
+            'window' => $s['window_end'] ? 'by ' . $s['window_end'] : '', 'n' => (int) $s['n'], 'kg' => round((float) $s['kg'], 1), 'weight' => srv_wt((float) $s['kg']), 'fail' => (string) ($s['fail_reason'] ?? ''),
             'movable' => $s['status'] === 'pending', 'removable' => $s['status'] === 'pending' && ($s['request_state'] ?? '') !== 'onroute', 'hasNote' => isset($notes[(int) $s['id']]),
             'search' => mb_strtolower($s['contact_name'] . ' ' . $s['address'] . ' #' . $s['request_id'])];
     }
@@ -252,8 +327,8 @@ function srv_detail(array $rv, array $rows, array $riders, bool $finance, array 
     $sent = $marks['sent'];
     $changedSinceSend = $sent && $route['status'] === 'planned' && (int) $sent['route_version'] !== (int) $route['version'];
     return ['id' => (int) $route['id'], 'status' => (string) $route['status'], 'stLabel' => $statusLabels[$route['status']][0] ?? ucfirst((string) $route['status']), 'stCls' => $statusLabels[$route['status']][1] ?? 'plain',
-        'rider' => $row + ['id' => $driver], 'start' => ['label' => (string) ($rv['start']['label'] ?? 'Start'), 'time' => $route['started_at'] ? srv_hm($route['started_at']) : $d['departTime'], 'left' => $route['status'] === 'onroute' || $route['status'] === 'done' || $doneN > 0],
-        'stops' => $stops, 'doneN' => $doneN, 'total' => $n, 'lateN' => $lateN, 'editable' => $editable, 'canChangeRider' => $editable && $route['status'] === 'planned',
+        'rider' => $row + ['id' => $driver], 'start' => ['label' => (string) ($rv['start']['label'] ?? 'Start'), 'time' => $route['started_at'] ? srv_hm($route['started_at']) : ($d['isToday'] ? max($d['departTime'], date('H:i')) : $d['departTime']), 'left' => $route['status'] === 'onroute' || $route['status'] === 'done' || $doneN > 0],
+        'stops' => $stops, 'doneN' => $doneN, 'total' => $n, 'lateN' => $lateN, 'editable' => $editable, 'canChangeRider' => $editable && $route['status'] === 'planned', 'pieces' => array_sum(array_column($stops, 'n')), 'weight' => srv_wt((float) array_sum(array_column($stops, 'kg'))),
         'summary' => ['distance' => srv_km((float) $route['total_m']), 'drive' => srv_dur((int) $route['total_s']), 'finish' => $lastEta ? srv_hm($lastEta) : '', 'cash' => $finance && $cents ? srv_money($cents, $cur) : '', 'load' => $load,
             'estimated' => ($rv['provider'] ?? 'estimate') !== 'google'],
         'alerts' => array_values(array_map(fn($a) => (string) ($a['msg'] ?? $a['message'] ?? ''), (array) $rv['alerts'])),
@@ -303,21 +378,11 @@ function srv_ridersView(array $rows, array $riders, array $routes, array $routeO
             $inv = $rv['inventory'];
             $now = ['id' => (int) $rv['route']['id'], 'status' => (string) $rv['route']['status'], 'heading' => ['onroute' => 'Now on the way', 'loading' => 'Loading now', 'planned' => 'Planned for today', 'done' => 'Finished today'][$rv['route']['status']] ?? 'Today',
                 'packages' => (int) $inv['total'], 'stops' => count($rv['live_stops']), 'done' => (int) $rv['progress']['done'], 'from' => (string) ($rv['start']['label'] ?? 'Start'), 'to' => $last ? ((string) ($last['area'] ?: $last['label'])) : '',
-                'distance' => srv_km((float) $rv['route']['total_m']), 'timeLeft' => $rv['route']['status'] === 'done' ? 'Done' : srv_dur($leftS), 'weight' => srv_num((float) $inv['kg']) . ' kg', 'volume' => srv_num((float) $inv['l']) . ' L',
+                'distance' => srv_km((float) $rv['route']['total_m']), 'timeLeft' => $rv['route']['status'] === 'done' ? 'Done' : srv_dur($leftS), 'weight' => srv_wt((float) $inv['kg']), 'volume' => srv_num((float) $inv['l']) . ' L',
                 'url' => srv_url(['route' => (int) $rv['route']['id']]),
                 'map' => ['depot' => $rv['map']['depot'], 'stops' => array_map(fn($s) => ['id' => (int) $s['id'], 'seq' => (int) $s['seq'], 'lat' => (float) $s['lat'], 'lng' => (float) $s['lng'], 'label' => (string) $s['label'], 'status' => (string) $s['status']], $rv['live_stops']), 'path' => $rv['map']['path'] ?? null, 'pos' => $rv['map']['rider_pos'] ?? null, 'color' => $r['color'], 'name' => $r['name']]];
         }
-        $earlier = [];
-        foreach (rp_all("SELECT r.id, r.route_date, r.status, r.total_m, r.total_s, r.start_json,
-                (SELECT COUNT(*) FROM cdb_rp_load l WHERE l.route_id = r.id) AS packages,
-                (SELECT COUNT(*) FROM cdb_rp_stops s WHERE s.route_id = r.id AND s.status <> 'removed') AS stops,
-                (SELECT s2.address FROM cdb_rp_stops s2 WHERE s2.route_id = r.id AND s2.status <> 'removed' ORDER BY s2.seq DESC LIMIT 1) AS last_address
-            FROM cdb_rp_routes r WHERE r.driver_id = ? AND r.id <> ? AND r.route_date <= ? ORDER BY r.route_date DESC, r.id DESC LIMIT 5", [$selRider, $now['id'] ?? 0, date('Y-m-d')]) as $e) {
-            if (!(int) $e['stops']) continue;
-            $st = json_decode((string) $e['start_json'], true) ?: [];
-            $earlier[] = ['id' => (int) $e['id'], 'date' => date('D j M Y', strtotime((string) $e['route_date'])), 'packages' => (int) $e['packages'], 'stops' => (int) $e['stops'], 'from' => (string) ($st['label'] ?? 'Start'), 'to' => rp__area((string) $e['last_address']) ?: mb_strimwidth((string) $e['last_address'], 0, 40, '...'),
-                'distance' => srv_km((float) $e['total_m']), 'url' => srv_url(['date' => (string) $e['route_date'], 'route' => (int) $e['id']])];
-        }
+        $earlier = srv_earlier($selRider, (int) ($now['id'] ?? 0));
         $phoneDigits = preg_replace('/\D+/', '', (string) $r['phone']);
         $sel = $r + ['now' => $now, 'earlier' => $earlier, 'stats' => srv_stats($selRider, $range), 'range' => $range,
             'ranges' => array_map(fn($k) => ['k' => $k, 'label' => strtoupper($k), 'title' => ['w' => 'Last 7 days', 'm' => 'Last 30 days', '6m' => 'Last 6 months', 'y' => 'Last 12 months'][$k], 'on' => $k === $range, 'href' => srv_url(['view' => 'riders', 'rider' => $selRider, 'range' => $k === 'w' ? null : $k]) . '#sr-stats'], ['w', 'm', '6m', 'y']),
@@ -349,7 +414,7 @@ function srv_stats(int $driver, string $range): array
     $cats = [];
     foreach ($defs as $k => [$label, $color]) {
         if ($tot[$k] <= 0) continue;
-        $cats[] = ['label' => $label, 'color' => $color, 'avg' => srv_dur((int) round($tot[$k] / $nWorked)), 'pct' => round($tot[$k] * 100 / max(1, $sum), 1), 'w' => max(6, round($tot[$k] * 100 / max(1, $sum), 1))];
+        $cats[] = ['label' => $label, 'color' => $color, 'k' => $k, 's' => $tot[$k] / $nWorked, 'avg' => srv_dur((int) round($tot[$k] / $nWorked)), 'pct' => round($tot[$k] * 100 / max(1, $sum), 1), 'w' => max(6, round($tot[$k] * 100 / max(1, $sum), 1))];
     }
     // Bars: days for a week or month, weeks for six months, months for a year (average per worked day).
     $buckets = [];

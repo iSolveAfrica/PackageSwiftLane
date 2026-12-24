@@ -21,7 +21,7 @@ $vehLine = trim(($d['veh'] !== '' ? $d['veh'] : '') . ($d['plate'] !== '' ? ' ·
     sl_deskAppearance();
     // every screen a rider can open: [id, icon, title, sub, href, other words people type]
     $all = [['jobs', 'box', 'Jobs', 'Today’s stops in order', sl_route('RiderQueue'), 'queue deliveries pickups'], ['tasks', 'inbox', 'Task list', 'New jobs from dispatch', sl_route('RiderTasks'), 'offers assigned new'], ['route', 'route', 'Route', 'Map of today’s stops', sl_route('RiderMap'), 'map planned order directions'], ['scan', 'scan', 'Pickup scan', 'Check parcels before you leave', sl_route('RiderScan'), 'barcode hub collect load'],
-        ['earn', 'dollar', 'Earnings', 'Your share by day and week', sl_route('RiderEarnings'), 'pay money income'], ['wallet', 'card', 'Wallet', $d['owed'] . ' owed to you', sl_route('RiderWallet'), 'payout cash money balance'], ['quests', 'rocket', 'Quests', 'Extra pay for a trip target', sl_route('RiderQuests'), 'bonus boost reward'], ['blocks', 'calendar', 'Delivery blocks', 'Hours you plan to ride', sl_route('RiderShifts'), 'shifts schedule hours'],
+        ['vehicle', 'scooter', 'My vehicle', 'Vehicle, documents and routes', sl_route('RiderVehicle'), 'motorbike car plate insurance licence papers hours'], ['earn', 'dollar', 'Earnings', 'Your share by day and week', sl_route('RiderEarnings'), 'pay money income'], ['wallet', 'card', 'Wallet', $d['owed'] . ' owed to you', sl_route('RiderWallet'), 'payout cash money balance'], ['quests', 'rocket', 'Quests', 'Extra pay for a trip target', sl_route('RiderQuests'), 'bonus boost reward'], ['blocks', 'calendar', 'Delivery blocks', 'Hours you plan to ride', sl_route('RiderShifts'), 'shifts schedule hours'],
         ['ratings', 'star', 'Ratings', 'Finished and failed trips', sl_route('RiderRatings'), 'performance completion'], ['msg', 'message', 'Messages', 'Customers and dispatch', sl_route('RiderChat'), 'help contact chat call office'], ['safety', 'shield', 'Safety', 'Emergency numbers and checklist', sl_route('RiderSafety'), 'sos accident emergency'], ['collect', 'download', 'Collect at hub', 'Tick your parcels and take them', 'rider_collect.php', 'custody load pick up'], ['issue', 'flag', 'Report a stop problem', 'Refused, damaged, nobody home', 'rider_issue.php', 'failed customer address'], ['return', 'reply', 'Return to hub', 'Parcels you could not deliver', 'rider_return.php', 'failed back'], ['sync', 'upload', 'Waiting to send', 'What the server has confirmed', 'rider_sync.php', 'offline upload queue'], ['privacy', 'pin', 'Location sharing', 'When it is on and who sees it', 'rider_privacy.php', 'gps privacy position'], ['notif', 'bell', 'Notifications', 'Messages from the office', sl_route('Notifications'), 'alerts'], ['security', 'lock', 'Account security', 'Password and devices', sl_route('AccountSecurity'), 'password sign in']];
     require_once CDP_ROOT . '/helpers/sl_phone_tools.php';
     $all[] = ['photo', 'image', 'Photo and name', 'How your name shows in the app', 'my_photo.php', 'avatar picture'];
@@ -72,7 +72,7 @@ $vehLine = trim(($d['veh'] !== '' ? $d['veh'] : '') . ($d['plate'] !== '' ? ' ·
   <?php if ($d['email'] !== ''): ?><?= sl_mxRow('mail', $d['email'], 'Email on your record') ?><?php endif; ?>
   <?php foreach ($d['docs'] as $x): ?><?= sl_mxRow($x['icon'], $x['title'], $x['sub'], $x['pill'] !== '' ? '<span class="sl-pill ' . h($x['cls']) . '">' . h($x['pill']) . '</span>' : '') ?><?php endforeach; ?>
 </section>
-<p class="mx-note">The office keeps these details. To change your phone, vehicle or documents, <?php if ($ph): ?>contact the office.<?php else: ?><a class="mx-lnk rm-inl" href="<?= h(sl_route('RiderChat')) ?>">contact the office</a>. Licence, insurance and roadworthy documents are not stored here yet.<?php endif; ?></p>
+<p class="mx-note">The office keeps these details. To change your phone, vehicle or documents, <?php if ($ph): ?>contact the office.<?php else: ?><a class="mx-lnk rm-inl" href="<?= h(sl_route('RiderChat')) ?>">contact the office</a>.<?php endif; ?></p>
 <div id="payout"></div>
 <?= sl_mxSec('Payout') ?>
 <section class="mx-card mx-list">
@@ -114,6 +114,7 @@ document.addEventListener('click', function (e) {
 <?php else: ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Preferences are not set up on this system yet.</span></div><?php endif; ?>
 <?= sl_mxSec('More') ?>
 <section class="mx-card mx-list">
+  <?= sl_mxRow('scooter', 'My vehicle', $vehLine !== '' ? $vehLine : 'Vehicle, documents and routes', $ch, sl_route('RiderVehicle')) ?>
   <?= sl_mxRow('calendar', $ph ? 'Delivery blocks' : 'Shifts', $d['nextShift'] !== '' ? 'Next block ' . $d['nextShift'] : 'No blocks booked', $ch, sl_route('RiderShifts')) ?>
   <?= sl_mxRow('rocket', 'Quests', $d['liveQuests'] ? $d['liveQuests'] . ($d['liveQuests'] === 1 ? ' quest' : ' quests') . ' running' : 'No quests are running', $ch, sl_route('RiderQuests')) ?>
   <?= sl_mxRow('star', $ph ? 'Ratings' : 'Performance', $p['finish'] !== null ? $p['finish'] . '% completion · ' . $p['done'] . ' trips' : 'Finished and failed trips', $ch, sl_route('RiderRatings')) ?>

@@ -88,8 +88,12 @@ function sl_riderRouteView(array $route): array
     $maxKg = (float) ($v['max_kg'] ?? 0); $maxL = (float) ($v['max_l'] ?? 0); $maxN = (int) ($v['max_parcels'] ?? 0);
     $onKg = (float) ($inv['onboard_kg'] ?? $r['load_kg'] ?? 0); $onL = (float) ($inv['onboard_l'] ?? $r['load_l'] ?? 0); $onN = (int) ($inv['onboard'] ?? $r['load_n'] ?? 0);
     if ($status === 'planned' || $status === 'loading') { $onKg = (float) ($inv['kg'] ?? 0); $onL = (float) ($inv['l'] ?? 0); $onN = (int) ($inv['total'] ?? 0); }
+    global $core;
+    $lb = stripos((string) ($core->weight_p ?? ''), 'lb') === 0;
+    $unit = $lb ? 'lbs' : 'kg';
+    $wt = fn($kg) => rtrim(rtrim(number_format((float) $kg * ($lb ? 2.20462262 : 1), 1), '0'), '.'); // loads are kept in kg
     $load = [
-        ['k' => 'kg', 'label' => 'Weight', 'val' => rtrim(rtrim(number_format($onKg, 1), '0'), '.') . ' / ' . rtrim(rtrim(number_format($maxKg, 1), '0'), '.') . ' kg', 'pct' => $pct($onKg, $maxKg)],
+        ['k' => 'kg', 'label' => 'Weight', 'val' => $wt($onKg) . ' / ' . $wt($maxKg) . ' ' . $unit, 'pct' => $pct($onKg, $maxKg)],
         ['k' => 'l', 'label' => 'Volume', 'val' => rtrim(rtrim(number_format($onL, 1), '0'), '.') . ' / ' . rtrim(rtrim(number_format($maxL, 1), '0'), '.') . ' L', 'pct' => $pct($onL, $maxL)],
         ['k' => 'n', 'label' => 'Parcels', 'val' => $onN . ' / ' . $maxN, 'pct' => $pct($onN, $maxN)],
     ];

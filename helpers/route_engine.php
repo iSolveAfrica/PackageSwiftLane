@@ -666,7 +666,7 @@ function rp_detectAlerts(array $route, array $stops, ?array $lastPing, array $re
         $last = $lastPing ? $ts($lastPing['recorded_at']) : null;
         $offMin = (int) ($settings['offline_min'] ?? 10);
         if ($last === null || $now - $last > $offMin * 60) {
-            $out[] = ['type' => 'offline', 'severity' => 'warn', 'message' => $who . ($last ? ' has not sent a position for ' . (int) floor(($now - $last) / 60) . ' min' : ' has not shared a position yet')];
+            $out[] = ['type' => 'offline', 'severity' => 'warn', 'message' => $who . ($last ? ' has not sent a position for ' . (($now - $last) >= 172800 ? (int) floor(($now - $last) / 86400) . ' days' : (($now - $last) >= 7200 ? (int) floor(($now - $last) / 3600) . ' hours' : (int) floor(($now - $last) / 60) . ' min')) : ' has not shared a position yet')];
         } else {
             $win = (int) ($settings['stuck_min'] ?? 12) * 60;
             $pts = array_values(array_filter($recentPings, fn($p) => $ts($p['recorded_at']) !== null && $ts($p['recorded_at']) >= $now - $win - 60));

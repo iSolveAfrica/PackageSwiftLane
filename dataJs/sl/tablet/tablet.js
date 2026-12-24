@@ -25,6 +25,7 @@
 
   /* ---- small tablets show the list or the detail, not both ---- */
   function drill(on) { app.classList.toggle('drill', on); }
+  if (/[?&]rider=\d/.test(location.search) && document.querySelector('[data-tb-drill]')) drill(true); // opened for one rider
   document.addEventListener('click', function (e) { if (e.target.closest('[data-tb-list]')) { e.preventDefault(); drill(false); } });
 
   /* ---- swap the parts of the page that changed: [data-tb-swap] links and search forms ---- */
@@ -80,7 +81,7 @@
     var a = e.target.closest('a[data-tb-swap]'); if (!a || !plain(e)) return;
     e.preventDefault();
     if (a.classList.contains('lr')) { var box = a.closest('[data-tb-part],.rows') || a.parentNode; box.querySelectorAll('.lr.on').forEach(function (x) { x.classList.remove('on'); x.removeAttribute('aria-current'); }); a.classList.add('on'); a.setAttribute('aria-current', 'true'); }
-    swap(a.href, { drill: a.classList.contains('lr'), top: !a.classList.contains('lr') });
+    swap(a.href, { drill: a.matches('.lr,[data-tb-drill]'), top: !a.matches('.lr,[data-tb-drill]') });
   });
   function formUrl(f) { var u = new URL(f.action, location.href), q = new URLSearchParams(); new FormData(f).forEach(function (v, k) { if (v !== '') q.append(k, v); }); u.search = q.toString(); return u.href; }
   document.addEventListener('change', function (e) { if (e.target.matches('select[data-tb-goto]')) swap(new URL(e.target.value, location.href).href, { top: true }); }); // the choice in a filter tile (sl_tabletFilters)

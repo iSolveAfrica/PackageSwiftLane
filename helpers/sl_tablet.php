@@ -112,7 +112,7 @@ function sl_tabletSectionLooks(): array
 function sl_tabletPlaces(string $sec): array
 {
     $out = [];
-    $more = ['shipments' => [['Papers', 'file', 'documents.php', null]], 'manage' => [['Rewards', 'star', 'loyalty_rewards.php', null]], 'delivery' => [['Routes', 'map', 'route_planner.php', null]]][$sec] ?? [];
+    $more = ['shipments' => [['Papers', 'file', 'documents.php', null]], 'manage' => [['Rewards', 'star', 'loyalty_rewards.php', null]], 'delivery' => [['Planner', 'map', 'route_planner.php', null]]][$sec] ?? [];
     $own = $sec === 'people' ? ['Staff' => 'users_list.php', 'Roles' => 'manage_permissions.php'] : []; // on a tablet Staff is the list of accounts
     foreach (array_merge(sl_phoneSections()[$sec]['tabs'] ?? [], $more) as $i => $t) {
         $t[2] = $own[$t[0]] ?? $t[2];
@@ -187,7 +187,7 @@ function sl_tabletMenu(string $set, string $sec): string
         $all = $set === 'customer'
             ? [['Home', 'home', sl_route('Main')], ['Parcels', 'box', sl_route('MyParcels')], ['Track', 'route', sl_route('LiveTracking')], ['Ship a parcel', 'plane', 'courier_add_client.php'], ['Bills', 'receipt', sl_route('MyBills')], ['Pre-alerts', 'inbox', sl_route('PreAlerts')],
                 ['Pickup codes', 'key', sl_route('PickupCodes')], ['Door delivery', 'truck', sl_route('MyDeliveries')], ['Get a quote', 'dollar', sl_route('QuoteCalculator')], ['Recipients', 'pin', sl_route('RecipientsMine')], ['Rewards', 'star', sl_route('MyRewards')], ['Alerts', 'bell', sl_route('MyNotifications')], ['Help', 'help', 'support.php'], ['My account', 'user', sl_route('MyAccount')]]
-            : [['Today', 'home', sl_route('RiderHome')], ['Jobs', 'box', sl_route('RiderQueue')], ['Route', 'route', sl_route('RiderMap')], ['Proof', 'image', 'rider_proof.php'], ['Scan', 'scan', sl_route('RiderScan')], ['Wallet', 'dollar', sl_route('RiderWallet')], ['Earnings', 'chart', sl_route('RiderEarnings')], ['Shifts', 'calendar', sl_route('RiderShifts')], ['Chat', 'message', sl_route('RiderChat')],
+            : [['Today', 'home', sl_route('RiderHome')], ['Jobs', 'box', sl_route('RiderQueue')], ['Route', 'route', sl_route('RiderMap')], ['Proof', 'image', 'rider_proof.php'], ['Scan', 'scan', sl_route('RiderScan')], ['Wallet', 'dollar', sl_route('RiderWallet')], ['Earnings', 'chart', sl_route('RiderEarnings')], ['My vehicle', 'scooter', sl_route('RiderVehicle')], ['Shifts', 'calendar', sl_route('RiderShifts')], ['Chat', 'message', sl_route('RiderChat')],
                 ['Safety', 'shield', sl_route('RiderSafety')], ['Ratings', 'star', sl_route('RiderRatings')], ['Account', 'user', sl_route('RiderAccount')]];
         foreach ($all as [$l, $i, $u]) if ($u !== '#' && sl_phoneMayOpen($u)) $out .= $tile($i, $l, '', $u);
         if ($set === 'customer') $out .= $tile('menu', 'All pages', '', 'customer_menu.php');

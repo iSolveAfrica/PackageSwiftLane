@@ -125,7 +125,7 @@ function sl_moduleRouteMap(): array
         ['~^(last_mile|delivery_(dispatch|request|job|proof|schedule|settings|tracking|pricing|done|offer)|rider_(dispatch|detail|settings|sla)|dispatch_queues|delivery_(offers|prices|zones))\.php~', ['delivery']],
         ['~^ajax/sl/delivery_offer_ajax~', ['delivery']],
         ['~^ajax/sl/(rider_position|dispatch_ai|delivery_ajax|delivery_settings_ajax|delivery_zone_ajax|rider_ajax|rider_fees_ajax)~', ['delivery']],
-        ['~^(smart_routing|route_planner|rider_tracking|rider_route)\.php~', ['delivery']],
+        ['~^(smart_routing|route_planner|rider_tracking|rider_route|rider_vehicle)\.php~', ['delivery']],
         ['~^ajax/sl/(smart_routing_ajax|route_planner_ajax)~', ['delivery']],
         // Freight and insurance
         ['~^(freight_|waybills|waybill_print|cargo_exceptions|exception\.php)~', ['freight']],

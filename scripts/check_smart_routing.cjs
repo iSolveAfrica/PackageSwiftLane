@@ -226,13 +226,12 @@ const stops = p => p.$$eval('[data-sr-stop]', els => els.map(e => e.getAttribute
     // riders and vehicles
     await open(p, '?view=riders&rider=' + riderId);
     assert(await p.locator('.sr-rvg').count() >= 2, 'riders are grouped (favourites + vehicle types)');
-    assert(await p.locator('[data-sr-vcard] .sr-vsvg').count(), 'vehicle card with a drawing');
+    assert(await p.locator('[data-sr-vcard] .rt-veh').count(), 'vehicle card with a drawing');
     assert(await p.locator('[data-sr-vcard] dl div').count() >= 2, 'vehicle figures');
     assert(await p.locator('#sr-stats').count(), 'statistics block');
-    assert((await p.locator('.sr-stack span').count()) > 0 || (await p.locator('#sr-stats .sr-emptybox').count()) > 0, 'time by category or an honest empty state');
-    if (await p.locator('.sr-bars').count()) assert(await p.locator('.sr-bars[data-sl-chart]').count(), 'working-time chart uses the shared chart tooltip');
-    await p.click('.sr-range a >> nth=1');
-    await p.waitForSelector('.sr-range a.on >> text=M');
+    assert((await p.locator('#sr-stats .rt-kv').count()) > 0 || (await p.locator('#sr-stats .rt-none').count()) > 0, 'time by category or an honest empty state');
+    await p.click('#sr-stats .rt-seg a >> nth=1');
+    await p.waitForSelector('#sr-stats .rt-seg a.on >> text=M');
     await shot(p, 'riders-1440');
     const star = p.locator(`[data-sr-fav="${riderId}"]`).first();
     await Promise.all([p.waitForNavigation({ waitUntil: 'domcontentloaded' }), star.click()]);
@@ -267,8 +266,8 @@ const stops = p => p.$$eval('[data-sr-stop]', els => els.map(e => e.getAttribute
       await shot(mp, name + '-390');
     }
     await open(mp, '?route=' + routeId);
-    const order = await mp.evaluate(() => { const a = document.querySelector('.sr-mapwrap').getBoundingClientRect(), b2 = document.querySelector('.sr-detail').getBoundingClientRect(); return [a.top < b2.top, getComputedStyle(document.querySelector('.sr-head-t')).display]; });
-    assert.deepEqual(order, [true, 'none'], 'phone route details: map strip on top, title block hidden');
+    const order = await mp.evaluate(() => { const top = q => { const e = document.querySelector(q); return e ? e.getBoundingClientRect().top : null; }; return [top('.sr-mapwrap, .nb-map'), top('.sr-detail, .rt-tl')]; });
+    assert(order[0] !== null && order[1] !== null && order[0] < order[1], 'phone route details: map above the stops');
 
     assert.deepEqual(errors, [], 'browser errors:\n' + errors.join('\n'));
     console.log('Smart Routing passed: overview, create route, auto-allocate preview, add / move / optimise / remove, save, send' + (noDeliver ? '' : ', proof of delivery, note, failed stop') + ', riders and vehicles, dark, 390 px.');

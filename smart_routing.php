@@ -20,5 +20,5 @@ sl_render('SmartRouting', [
     'navCollapsed' => true,
     'wide' => true,
     'styles' => ['assets/swiftlane/route-map.css'],
-    'scripts' => ['assets/swiftlane/route-map.js', 'dataJs/sl/smart_routing.js'],
+    'scripts' => ['assets/swiftlane/route-map.js', 'dataJs/sl/smart_routing.js', 'dataJs/sl/phone/charts.js'],
 ], sl_smartRoutingData($user, $core));
