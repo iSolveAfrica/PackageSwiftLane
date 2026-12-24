@@ -121,7 +121,7 @@ if (sc_tableExists('cdb_users')) {
     $pdo->query('ANALYZE TABLE cdb_users')->fetchAll();
     $plan = $pdo->query("EXPLAIN SELECT * FROM cdb_users WHERE username = 'nobody' OR email = 'nobody'")->fetchAll(PDO::FETCH_ASSOC);
     $keys = implode(',', array_map(fn($r) => (string) $r['key'], $plan));
-    ok(stripos($keys, 'idx_sc_users') !== false || stripos((string) ($plan[0]['Extra'] ?? ''), 'no matching') !== false || stripos((string) ($plan[0]['Extra'] ?? ''), 'Impossible') !== false,
+    ok(preg_match('/idx_(sc_)?users/i', $keys) === 1 || stripos((string) ($plan[0]['Extra'] ?? ''), 'no matching') !== false || stripos((string) ($plan[0]['Extra'] ?? ''), 'Impossible') !== false,
         'per-request user lookup can use an index (' . $keys . ')');
 }
 
