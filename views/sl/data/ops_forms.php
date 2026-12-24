@@ -258,7 +258,7 @@ function sl_shipFormData($user, $core, string $mode, int $id = 0): array
         } else {
             $tr = cdp_getPackageTrackingLegacyAware($id);
             $v['estimated_eta'] = (string) ($tr->estimated_eta ?? ($o->estimated_eta ?? ''));
-            $v['tracking_number'] = (string) ($tr->tracking_number ?? '');
+            $v['tracking_number'] = (string) ($tr->tracking_number ?? '') ?: sl_shipmentCarrierNo($id, $v['tracking_purchase']);
         }
         $itemTable = $r['K']['items'];
         $d['items'] = array_map(fn($i) => ['qty' => (float) $i->order_item_quantity, 'description' => (string) $i->order_item_description, 'weight' => (float) $i->order_item_weight, 'length' => (float) $i->order_item_length, 'width' => (float) $i->order_item_width, 'height' => (float) $i->order_item_height, 'declared_value' => (float) $i->order_item_declared_value, 'fixed_value' => (float) $i->order_item_fixed_value, 'custom_price' => isset($i->custom_price) && $i->custom_price !== null ? (float) $i->custom_price : '', 'weight_group' => (string) ($i->order_item_weight_group ?? ''), 'priced_at' => $i->priced_at ?? null], sl_rows("SELECT * FROM $itemTable WHERE order_id = :id", [':id' => $id]));
@@ -309,7 +309,7 @@ function sl_wdPkgState(object $p): string
 function sl_wdPackages(int $cid): array
 {
     $own = sl_userIs('client') ? ' AND a.sender_id = ' . (int) $_SESSION['userid'] : '';
-    return sl_rows("SELECT a.order_id, a.order_prefix, a.order_no, a.sender_id, a.status_courier, a.fs_cleared_for_delivery, a.total_weight, a.tracking_purchase,
+    return sl_rows("SELECT a.order_id, a.order_prefix, a.order_no, a.sender_id, a.status_courier, a.fs_cleared_for_delivery, a.total_weight, " . sl_postalSql('a') . " AS tracking_purchase,
             s.mod_style AS status_name, COALESCE(NULLIF(TRIM(CONCAT(COALESCE(u.fname,''),' ',COALESCE(u.lname,''))),''), CONCAT('User ', a.sender_id)) AS customer, u.locker
         FROM cdb_consolidate_detail d INNER JOIN cdb_add_order a ON a.order_id = CAST(d.order_id AS UNSIGNED)
         LEFT JOIN cdb_styles s ON s.id = a.status_courier LEFT JOIN cdb_users u ON u.id = a.sender_id

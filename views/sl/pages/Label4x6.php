@@ -60,7 +60,7 @@ $pp = $p; $ppTeam = $user->cdp_hasPermission('view_tools'); $ppScope = 'me';
   </div>
   <?php break; case 'bc': ?>
   <div class="l-low">
-    <div class="l-bc"><?php if ($l['bc'] !== ''): ?><span class="l-car"><?= h($l['carrier'] !== '' ? $l['carrier'] : 'Courier') ?> · original tracking number</span><?= $l['bc'] ?><?php else: ?><span class="l-nocar">Courier tracking number not added yet</span><?php endif; ?></div>
+    <div class="l-bc"><?php if ($l['bc'] !== ''): ?><span class="l-car"><?= h($l['carrier'] !== '' ? $l['carrier'] : 'Courier') ?> · postal tracking number</span><?= $l['bc'] ?><?php else: ?><span class="l-nocar">Courier tracking number not added yet</span><?php endif; ?></div>
     <?php if (!empty($o['qr'])): ?><div class="l-qr"><?= $l['qr'] ?><span><?= ($o['qrData'] ?? 'details') === 'details' ? 'Scan: package details' : 'Scan to track' ?></span></div><?php endif; ?>
   </div>
   <?php break; case 'foot': ?>

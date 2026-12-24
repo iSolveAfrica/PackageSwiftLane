@@ -44,7 +44,7 @@ $pickable = $canPick && array_filter($d['rows'], fn($r) => $r['selectable']);
     $st = (int) $r['stId'];
     echo sl_eCard(['href' => sl_route('ShipmentDetail', ['id' => $r['id']]), 'icon' => 'plane', 'trk' => $r['track'], 'name' => $r['name'], 'st' => sl_eSt($r['st']), 'cls' => $r['stCls'],
         'pct' => in_array($st, [12, 21], true) ? null : (int) round(sl_tcProgress($st, $r['day'], null) * 100), 'lane' => $lane,
-        'meta' => [$r['dg'] ? ['alert', 'Dangerous goods'] : ['', ''], ['box', $r['kg']], ['pin', $r['dest']], $r['orig'] !== '' ? ['file', explode(', ', $r['orig'])[0], 1] : ['key', $r['from'] !== '' ? 'Locker ' . $r['from'] : '', 1], cdp_financeEnabled() && in_array($r['payCls'], ['pending', 'overdue'], true) ? ['receipt', $r['pay'] . ($money ? ' · ' . $r['total'] : '')] : ['', '']],
+        'meta' => [$r['dg'] ? ['alert', 'Dangerous goods'] : ['', ''], ['box', $r['kg']], ['pin', $r['dest']], $r['orig'] !== '' ? ['track', 'Postal ' . $r['orig'], 1] : ['key', $r['from'] !== '' ? 'Locker ' . $r['from'] : '', 1], cdp_financeEnabled() && in_array($r['payCls'], ['pending', 'overdue'], true) ? ['receipt', $r['pay'] . ($money ? ' · ' . $r['total'] : '')] : ['', '']],
         'attrs' => trim(($r['selectable'] ? 'data-pick="' . $r['id'] . '"' : '') . ($r['dg'] ? ' data-isdg' : '')) ?: null]);
 endforeach; ?>
 </section>

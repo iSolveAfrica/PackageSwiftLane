@@ -307,13 +307,14 @@ function sl_trackConsoleData($user, $core, string $source = 'shipments', int $li
             $qW = " AND (CONCAT(a.$px, a.$nx) LIKE :q1 OR a.sender_id IN (SELECT u.id FROM cdb_users u WHERE CONCAT_WS(' ', u.fname, u.lname, u.email, u.phone, u.locker) LIKE :q2)";
             if ($detail) { $qW .= " OR a.consolidate_id IN (SELECT d.consolidate_id FROM $detail d WHERE CONCAT(d.order_prefix, d.order_no) LIKE :q3)"; $b[':q3'] = "%$q%"; }
             elseif ($tbl === 'cdb_customers_packages') { $qW .= ' OR a.tracking_purchase LIKE :q3'; $b[':q3'] = "%$q%"; }
+            elseif ($tbl === 'cdb_add_order') { $qW .= ' OR a.tracking_purchase LIKE :q3 OR ' . sl_shipmentCarrierLikeSql('a', 'q3'); $b[':q3'] = "%$q%"; }
             $qW .= ')';
         }
         $where = "$statusW$ridW$del$scope$modeW$qW";
         $out['total'] += (int) sl_scalar("SELECT COUNT(*) FROM $tbl a WHERE $where", $b);
         $cnt = $detail ? "(SELECT COUNT(*) FROM $detail d WHERE d.consolidate_id = a.consolidate_id)" : '0';
         $vol = $detail ? "(SELECT COALESCE(SUM(d.length * d.width * d.height), 0) FROM $detail d WHERE d.consolidate_id = a.consolidate_id)" : '0';
-        $extra = $tbl === 'cdb_customers_packages' ? 'a.tracking_purchase AS store_trk, a.provider_purchase AS store, a.total_declared_value AS declared, a.is_consolidate AS in_con' : "'' AS store_trk, '' AS store, 0 AS declared, 0 AS in_con";
+        $extra = $tbl === 'cdb_customers_packages' ? 'a.tracking_purchase AS store_trk, a.provider_purchase AS store, a.total_declared_value AS declared, a.is_consolidate AS in_con' : ($tbl === 'cdb_add_order' ? sl_postalSql('a') : "''") . " AS store_trk, '' AS store, 0 AS declared, 0 AS in_con";
         $extra .= $detail ? ', a.receiver_id, a.seals_package AS seals' : ', 0 AS receiver_id, \'\' AS seals';
         $extra .= $mixed ? ', a.order_item_category AS cat' : ', 0 AS cat';
         foreach (sl_rows("SELECT a.$idc AS id, a.$nx AS no, CONCAT(a.$px, a.$nx) AS code, a.$dcol AS dt, a.status_courier AS st, a.total_weight AS w, a.total_order AS amt,
@@ -485,7 +486,7 @@ function sl_trackConsoleData($user, $core, string $source = 'shipments', int $li
         if (!empty($fr['arrives'])) $det[] = [$vm === 'sea' ? 'Port arrival' : 'Lands', $fr['arrives']];
         if ($r->kind === 'package') {
             if (trim((string) $r->store) !== '') $det[] = ['Store', (string) $r->store];
-            if (trim((string) $r->store_trk) !== '') $det[] = ['Store tracking', (string) $r->store_trk];
+            if (trim((string) $r->store_trk) !== '') $det[] = ['Postal tracking', (string) $r->store_trk];
             if ($money && (float) $r->declared > 0) $det[] = ['Declared value', sl_money($r->declared)];
         }
         if ($con) $det[] = ['In consolidation', $con['code'] . ' · ' . sl_statusLabel($con['status'])];

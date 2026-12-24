@@ -157,7 +157,7 @@
     out.innerHTML = '<p class="mx-note" role="status">Loading…</p>'; SL.sheet('parcel', b);
     SL.get(API, { op: 'package', module: id[0], id: id[1] }).then(function (j) {
       if (!j.success) { out.innerHTML = '<p class="mx-note">' + esc(j.message || 'Not found') + '</p>'; return; }
-      var p = j.package, kv = [['Bay', p.bay], ['Weight', p.w], ['Pieces', p.pieces || '—'], ['Bill', p.total + (p.paidAmt ? ' · paid ' + p.paidAmt : '')], ['Payment', p.payL], ['Status', p.st], ['Carrier tracking', p.post || '—'], ['Shop', p.shop || '—']];
+      var p = j.package, kv = [['Bay', p.bay], ['Weight', p.w], ['Pieces', p.pieces || '—'], ['Postal tracking', p.post || '—'], ['Bill', p.total + (p.paidAmt ? ' · paid ' + p.paidAmt : '')], ['Payment', p.payL], ['Status', p.st], ['Carrier tracking', p.post || '—'], ['Shop', p.shop || '—']];
       var h = '<section class="mx-card mx-kv">' + kv.filter(function (x) { return x[1] !== '—' && x[1] !== ''; }).map(function (x) { return '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</section>';
       if (!p.cleared) h += '<div class="mx-ban bad"><i class="ic ic-sm i-lock" aria-hidden="true"></i><span>Not cleared by Accounts. It cannot be handed over yet.</span></div>';
       h += '<div class="mx-sec"><h2>Inside</h2></div>' + ((p.items || []).length ? '<section class="mx-card mx-kv">' + p.items.map(function (i) { return '<div><span>' + (+i.q) + ' × ' + esc(i.d) + '</span><b>' + esc([i.w, i.v].filter(Boolean).join(' · ')) + '</b></div>'; }).join('') + '</section>' : '<p class="mx-note">No items recorded.</p>');

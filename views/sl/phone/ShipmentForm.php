@@ -89,9 +89,9 @@ if ($d['hasRecipient'] && in_array($mode, ['edit', 'pickup'], true)) $sms[] = r2
 <section class="mx-card mx-form">
 <?php if ($mode !== 'prealert'): ?><?= r2_sel('Status', 'status_courier', r2_opts($d['statuses'], 'mod_style', $v['status_courier'])) ?><?php endif; ?>
 <div class="mx-f sl-field"><small>Carrier</small><?= cdp_carrierPicker('order_courier', $d['couriers'], $v['order_courier'], ['size' => 'sm', 'label' => 'Carrier']) ?></div>
-<?php if ($trkSaved): ?><?= r2_in('Carrier tracking number', 'tracking_number', (string) $v['tracking_number'], 'autocomplete="off" autocapitalize="characters" spellcheck="false"', '', 'mono') ?><?php endif; ?>
+<?php if ($trkSaved): ?><?= r2_in('Postal tracking number', 'tracking_number', (string) $v['tracking_number'], 'autocomplete="off" autocapitalize="characters" spellcheck="false"', '', 'mono') ?><?php endif; ?>
 <?php if ($pkg): ?>
-<?= r2_in('Store tracking number', 'tracking_purchase', (string) $v['tracking_purchase'], 'autocomplete="off" autocapitalize="characters" spellcheck="false"', '', 'mono') ?>
+<?= r2_in('Postal tracking number', 'tracking_purchase', (string) $v['tracking_purchase'], 'autocomplete="off" autocapitalize="characters" spellcheck="false"', '', 'mono') ?>
 <div class="mx-two"><?= r2_in('Store', 'provider_purchase', (string) $v['provider_purchase'], 'autocomplete="off"') ?><?= r2_in('Purchase price', 'price_purchase', (string) $v['price_purchase'], $dec, '', 'mono') ?></div>
 <?php endif; ?>
 <?= r2_sel('Rider', 'driver_id', '<option value="0">Not assigned</option>' . r2_opts($d['drivers'], 'label', $v['driver_id'])) ?>

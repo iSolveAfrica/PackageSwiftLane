@@ -30,10 +30,11 @@ function sl_whReady(string $where = '', array $binds = [], int $limit = 200, int
     $scope = sl_opsScope('a');
     $bayA = sl_columnExists('cdb_add_order', 'warehouse_bay') ? 'a.warehouse_bay' : 'NULL';
     $bayS = sl_columnExists('cdb_customers_packages', 'warehouse_bay') ? 'a.warehouse_bay' : 'NULL';
-    $air = "SELECT 'air' AS module, a.order_id, CONCAT(a.order_prefix, a.order_no) AS trk, a.sender_id, a.status_courier, a.total_weight, a.status_invoice, a.total_order, a.tracking_purchase AS post, $bayA AS bay, a.fs_cleared_for_delivery AS cleared,
+    $air = "SELECT 'air' AS module, a.order_id, CONCAT(a.order_prefix, a.order_no) AS trk, a.sender_id, a.status_courier, a.total_weight, a.status_invoice, a.total_order, " . sl_postalSql('a') . " AS post, $bayA AS bay, a.fs_cleared_for_delivery AS cleared,
               (SELECT MAX(t.t_date) FROM cdb_courier_track t WHERE t.order_track = CONCAT(a.order_prefix, a.order_no) AND t.status_courier IN (4,6,32)) AS ready_at, a.order_date,
               (SELECT GROUP_CONCAT(i.order_item_description SEPARATOR ', ') FROM cdb_add_order_item i WHERE i.order_id = a.order_id) AS what
             FROM cdb_add_order a WHERE " . sl_whReadyAirSql() . " $scope $where";
+    $air = str_replace('a.tracking_purchase LIKE :q', 'a.tracking_purchase LIKE :q OR ' . sl_shipmentCarrierLikeSql('a', 'q'), $air); // sl_whSearchSql(): any postal number
     $sea = "SELECT 'sea' AS module, a.order_id, CONCAT(a.order_prefix, a.order_no) AS trk, a.sender_id, a.status_courier, a.total_weight, a.status_invoice, a.total_order, a.tracking_purchase AS post, $bayS AS bay, 1 AS cleared,
               (SELECT MAX(t.t_date) FROM cdb_courier_track t WHERE t.order_track = CONCAT(a.order_prefix, a.order_no) AND t.status_courier IN (4,6,32)) AS ready_at, a.order_date,
               (SELECT GROUP_CONCAT(i.order_item_description SEPARATOR ', ') FROM cdb_customers_packages_detail i WHERE i.order_id = a.order_id) AS what
@@ -380,7 +381,7 @@ function sl_lockerSearchData($user, $core): array
     $d['u'] = ['id' => (int) $u->id, 'name' => sl_userName($u), 'ini' => sl_initials(sl_userName($u)), 'lock' => $u->locker ?: '—', 'email' => $u->email, 'phone' => $u->phone, 'ok' => (int) $u->active === 1 && (int) ($u->approve ?? 1) === 1];
     $bayA = sl_columnExists('cdb_add_order', 'warehouse_bay') ? 'a.warehouse_bay' : 'NULL';
     $bayS = sl_columnExists('cdb_customers_packages', 'warehouse_bay') ? 'a.warehouse_bay' : 'NULL';
-    $rows = sl_rows("(SELECT 'air' AS module, a.order_id, CONCAT(a.order_prefix,a.order_no) AS trk, (SELECT t.tracking_number FROM cdb_package_tracking_number t WHERE t.order_id = a.order_id ORDER BY t.id DESC LIMIT 1) AS postal, $bayA AS bay, a.total_weight, a.status_courier, a.order_date FROM cdb_add_order a WHERE a.sender_id = :u AND a.is_deleted = 0 AND a.status_courier NOT IN (8,15,21))
+    $rows = sl_rows("(SELECT 'air' AS module, a.order_id, CONCAT(a.order_prefix,a.order_no) AS trk, " . sl_postalSql('a') . " AS postal, $bayA AS bay, a.total_weight, a.status_courier, a.order_date FROM cdb_add_order a WHERE a.sender_id = :u AND a.is_deleted = 0 AND a.status_courier NOT IN (8,15,21))
         UNION ALL (SELECT 'sea', a.order_id, CONCAT(a.order_prefix,a.order_no), a.tracking_purchase, $bayS, a.total_weight, a.status_courier, a.order_date FROM cdb_customers_packages a WHERE a.sender_id = :u2 AND a.status_courier NOT IN (8,15,21)) ORDER BY order_date DESC LIMIT 40", [':u' => (int) $u->id, ':u2' => (int) $u->id]);
     $inWh = 0; $way = 0; $bays = [];
     foreach ($rows as $r) {
@@ -488,7 +489,7 @@ function sl_hoPackage(string $module, int $id): ?array
     $bay = sl_columnExists($t, 'warehouse_bay') ? (string) ($r->warehouse_bay ?? '') : '';
     return [
         'module' => $sea ? 'sea' : 'air', 'oid' => $id, 'id' => $trk, 'modeL' => $sea ? 'Sea package' : 'Air shipment',
-        'cust' => sl_userName($u), 'lock' => $u->locker ?? '', 'post' => (string) ($r->tracking_purchase ?? ''), 'shop' => (string) ($r->provider_purchase ?? ''),
+        'cust' => sl_userName($u), 'lock' => $u->locker ?? '', 'post' => $sea ? (string) ($r->tracking_purchase ?? '') : sl_shipmentCarrierNo($id, (string) ($r->tracking_purchase ?? '')), 'shop' => (string) ($r->provider_purchase ?? ''),
         'st' => sl_statusLabel($r->status_courier), 'stc' => sl_statusClass($r->status_courier), 'bay' => $bay ?: '—',
         'w' => sl_weight($r->total_weight), 'items' => $items, 'pieces' => array_sum(array_map(fn($i) => $i['q'], $items)),
         'payL' => $payL, 'payC' => $payC, 'paid' => in_array((int) $r->status_invoice, [1, 19], true), 'total' => sl_money($r->total_order), 'paidAmt' => $paidAmt > 0 ? sl_money($paidAmt) : '',

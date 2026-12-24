@@ -16,6 +16,7 @@ include __DIR__ . '/_ship_detail.php';
 <main class="mx-body">
 <section class="mx-hero <?= sl_eHero($d['stCls']) ?>"><div class="mx-hk"><?= h($d['mode'] . ' · ' . explode(',', $d['from'])[0] . ' → ' . explode(',', $d['to'])[0]) ?><?php if (cdp_financeEnabled()): ?><span class="mx-tag<?= $d['payCls'] === 'paid' ? ' ok' : '' ?>"><?= h($d['pay']) ?></span><?php endif; ?></div><b class="mx-hv"><?= h(sl_eSt($d['status'])) ?></b><small><?= h(implode(' · ', $meta)) ?></small><div class="mx-prog" role="img" aria-label="Step <?= (int) $d['step'] ?> of <?= $steps ?>: <?= h($d['steps'][$d['step'] - 1] ?? '') ?>"><i style="width:<?= max(4, $pct) ?>%"></i></div></section>
 <?php if ($d['dangerous']): ?><div class="mx-ban warn"><i class="ic ic-sm i-alert" aria-hidden="true"></i><span>Dangerous goods: handle and declare accordingly.</span></div><?php if (($d['dgTags'] ?? '') !== ''): ?><div class="sl-dgbs"><?= cdp_dgBadges($d['dgTags']) ?></div><?php endif; ?><?php endif; ?>
+<?= sl_postalRow($d['postal'], $d['canEdit'] ? 'courier_edit.php?id=' . $d['id'] : '') ?>
 <section class="mx-act c4">
 <?php if ($canCode): ?><button type="button" data-sheet="code" aria-haspopup="dialog"><span><i class="ic i-key" aria-hidden="true"></i></span><small>Pickup code</small></button><?php endif; ?>
 <?php if ($d['canLabel']): ?><a href="<?= h(sl_route('Label4x6', ['id' => $id])) ?>" target="_blank" rel="noopener"><span><i class="ic i-print" aria-hidden="true"></i></span><small>Label</small></a><?php endif; ?>

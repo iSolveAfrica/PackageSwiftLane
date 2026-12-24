@@ -276,7 +276,7 @@ function sl_wpLoad(string $mod, int $id): ?array
     if (!$c || !sl_opsInScope($c)) return null;
     $code = $c->c_prefix . $c->c_no;
     $dgCol = $mod === 'air' && sl_columnExists('cdb_add_order', 'is_dangerous_good') ? 'a.is_dangerous_good' : '0';
-    $rows = sl_rows("SELECT d.order_id, d.order_prefix, d.order_no, d.weight, a.sender_id, a.status_courier, a.warehouse_bay AS bay, a.tracking_purchase AS post, $dgCol AS dg,
+    $rows = sl_rows("SELECT d.order_id, d.order_prefix, d.order_no, d.weight, a.sender_id, a.status_courier, a.warehouse_bay AS bay, " . ($mod === 'air' ? sl_postalSql('a') : 'a.tracking_purchase') . " AS post, $dgCol AS dg,
             (SELECT COALESCE(SUM(i.order_item_quantity),0) FROM {$M['items']} i WHERE i.order_id = d.order_id) AS pcs
         FROM {$M['detail']} d LEFT JOIN {$M['orders']} a ON a.order_id = d.order_id WHERE d.consolidate_id = :id ORDER BY d.detail_id", [':id' => $id]);
     $users = sl_usersById(array_map(fn($r) => (int) $r->sender_id, $rows));
@@ -693,7 +693,7 @@ function sl_wpPrintPick(array $in, int $max = 100): array
     if ($q !== '') { $w .= " AND (CONCAT(a.order_prefix, a.order_no) LIKE :a OR a.tracking_purchase LIKE :b OR a.sender_id IN (SELECT id FROM cdb_users WHERE CONCAT(fname,' ',lname) LIKE :c OR locker LIKE :d))"; $b = [':a' => "%$q%", ':b' => "%$q%", ':c' => "%$q%", ':d' => "%$q%"]; }
     foreach (['air' => 'shipment', 'sea' => 'package'] as $m => $et) {
         if (!sl_wpSee($m)) continue;
-        $from = ' FROM ' . sl_wpTable($m) . ' a WHERE ' . ($m === 'air' ? 'a.is_deleted = 0' : '1') . sl_opsScope('a') . $w;
+        $from = ' FROM ' . sl_wpTable($m) . ' a WHERE ' . ($m === 'air' ? 'a.is_deleted = 0' : '1') . sl_opsScope('a') . ($m === 'air' ? str_replace('a.tracking_purchase LIKE :b', '(a.tracking_purchase LIKE :b OR ' . sl_shipmentCarrierLikeSql('a', 'b') . ')', $w) : $w);
         $total += (int) sl_scalar('SELECT COUNT(*)' . $from, $b);
         foreach (sl_rows("SELECT a.order_id, a.order_prefix, a.order_no, a.sender_id, a.total_weight, a.order_date, a.status_courier, (SELECT COALESCE(SUM(i.order_item_quantity),0) FROM " . ($m === 'sea' ? 'cdb_customers_packages_detail' : 'cdb_add_order_item') . " i WHERE i.order_id = a.order_id) AS pcs, (SELECT MAX(l.created_at) FROM cdb_activity_log l WHERE l.entity_type = '$et' AND l.entity_id = CAST(a.order_id AS CHAR) AND l.action = 'label.print') AS printed" . $from . ' ORDER BY a.order_date DESC, a.order_id DESC LIMIT ' . $max, $b) as $r) $out[] = $r;
         foreach ($out as $r) $r->m = $r->m ?? $m;

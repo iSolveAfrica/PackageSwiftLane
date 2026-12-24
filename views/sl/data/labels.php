@@ -489,7 +489,7 @@ function sl_labelBlocks(): array
         'from'  => ['Sender', 'Who sent it'],
         'cont'  => ['Contents', 'Items and declared value'],
         'flags' => ['Handling flags', 'Fragile, dangerous goods, this side up'],
-        'bc'    => ['Courier barcode', 'Original tracking number from the courier (FedEx, UPS...)'],
+        'bc'    => ['Courier barcode', 'Postal tracking number from the courier (FedEx, UPS...)'],
         'foot'  => ['Footer', 'Hub and tracking link'],
     ];
 }

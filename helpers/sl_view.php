@@ -354,6 +354,44 @@ function sl_shipmentCarrierNo(int $orderId, string $fallback = ''): string
     return $f === '0' ? '' : $f;
 }
 
+/**
+ * Every postal (original) tracking number of courier shipments (cdb_add_order), from all the places it is kept:
+ * cdb_package_tracking_number, the legacy tracking_num and tracking_purchase. [order id => [numbers, newest first]], no repeats.
+ */
+function sl_postalNos(array $orderIds): array
+{
+    $in = implode(',', array_values(array_unique(array_filter(array_map('intval', $orderIds)))));
+    if ($in === '') return [];
+    $out = [];
+    $add = function ($rows) use (&$out) {
+        foreach ($rows as $r) { $n = trim((string) $r->n); if ($n !== '' && $n !== '0') $out[(int) $r->order_id][strtoupper($n)] = $n; }
+    };
+    if (sl_tableExists('cdb_package_tracking_number')) $add(sl_rows("SELECT order_id, tracking_number AS n FROM cdb_package_tracking_number WHERE order_id IN ($in) ORDER BY id DESC"));
+    foreach (['tracking_num', 'tracking_purchase'] as $c) if (sl_columnExists('cdb_add_order', $c)) $add(sl_rows("SELECT order_id, $c AS n FROM cdb_add_order WHERE order_id IN ($in)"));
+    return array_map('array_values', $out);
+}
+
+/** The postal tracking number of a parcel as a clear box near the top of its page. $addHref: where staff add it when it is missing. */
+function sl_postalRow(string $nos, string $addHref = ''): string
+{
+    $none = in_array(trim($nos), ['', '—', '0'], true);
+    if ($none && $addHref === '') return '';
+    return '<div class="sl-postal" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);min-width:0">'
+        . '<i class="ic i-track" style="flex:none" aria-hidden="true"></i><span style="flex:1;min-width:0;display:block"><small style="display:block;color:var(--muted);font-size:13.5px">Postal tracking</small>'
+        . '<b class="' . ($none ? '' : 'mono') . '" style="display:block;font-size:16.5px;font-weight:600;overflow-wrap:anywhere;user-select:all">' . h($none ? 'Not added yet' : $nos) . '</b></span>'
+        . ($none ? '<a href="' . h($addHref) . '" style="display:inline-flex;align-items:center;min-height:44px;padding:0 6px;color:inherit;font-weight:600;text-decoration:underline">Add</a>' : '') . '</div>';
+}
+
+/** SQL (for alias $a of cdb_add_order): the shipment's postal tracking number, NULL when none. Same order as sl_postalNos(). */
+function sl_postalSql(string $a): string
+{
+    $u = fn(string $c) => "NULLIF(NULLIF(TRIM(CONVERT($c USING utf8mb4) COLLATE utf8mb4_general_ci), ''), '0')";
+    $x = [];
+    if (sl_tableExists('cdb_package_tracking_number')) $x[] = '(SELECT ' . $u('ptn.tracking_number') . " FROM cdb_package_tracking_number ptn WHERE ptn.order_id = $a.order_id AND TRIM(ptn.tracking_number) NOT IN ('', '0') ORDER BY ptn.id DESC LIMIT 1)";
+    foreach (['tracking_num', 'tracking_purchase'] as $c) if (sl_columnExists('cdb_add_order', $c)) $x[] = $u("$a.$c");
+    return $x ? 'COALESCE(' . implode(', ', $x) . ', NULL)' : 'NULL';
+}
+
 /** SQL (for alias $a of cdb_add_order) true when the shipment has a postal tracking number LIKE the bound :$ph. */
 function sl_shipmentCarrierLikeSql(string $a, string $ph): string
 {

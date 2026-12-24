@@ -42,7 +42,7 @@ $client = !empty($d['client']);
           <?php endif; ?>
           <div class="sl-tw as-table-wrap">
             <table class="sl-table">
-              <thead><tr><?php if ($d['canSelect']): ?><th style="width: 40px"><label class="sl-chk" aria-label="Select all"><input type="checkbox" data-as-all style="position:absolute;opacity:0;width:0;height:0"></label></th><?php endif; ?><th>Tracking</th><th>Original tracking</th><th>Date &amp; time</th><?php if (!$client): ?><th>Sender</th><?php endif; ?><th class="num">Weight</th><th>Payment</th><th>Status</th><th></th></tr></thead>
+              <thead><tr><?php if ($d['canSelect']): ?><th style="width: 40px"><label class="sl-chk" aria-label="Select all"><input type="checkbox" data-as-all style="position:absolute;opacity:0;width:0;height:0"></label></th><?php endif; ?><th>Tracking</th><th>Postal tracking</th><th>Date &amp; time</th><?php if (!$client): ?><th>Sender</th><?php endif; ?><th class="num">Weight</th><th>Payment</th><th>Status</th><th></th></tr></thead>
               <tbody>
                 <?php foreach ($d['rows'] as $r): $cols = 9 - ($client ? 1 : 0) - ($d['canSelect'] ? 0 : 1); ?>
                   <tr data-as-row<?= $r['dg'] ? ' class="is-dg"' : '' ?>>

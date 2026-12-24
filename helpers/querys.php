@@ -8809,7 +8809,7 @@ function cdp_insertPackageTracking($order_id, $user_id, $tracking_number, $estim
 function cdp_getPackageTracking($order_id) {
     $db = new Conexion;
 
-    $db->cdp_query('SELECT * FROM cdb_package_tracking_number WHERE order_id = :order_id');
+    $db->cdp_query("SELECT * FROM cdb_package_tracking_number WHERE order_id = :order_id ORDER BY (COALESCE(TRIM(tracking_number), '') = ''), id DESC LIMIT 1");
     $db->bind(':order_id', $order_id);
 
     return $db->cdp_registro();
@@ -8849,6 +8849,15 @@ function cdp_getPackageTrackingLegacyAware($order_id) {
         if ($legacy && !empty($legacy->tracking_num)) {
             $row->tracking_number = $legacy->tracking_num;
         }
+    }
+    // Shipments made from a pre-alert keep the shop's number on the order itself.
+    if (in_array(trim((string) $row->tracking_number), ['', '0'], true)) {
+        $db = new Conexion;
+        $db->cdp_query('SELECT tracking_purchase FROM cdb_add_order WHERE order_id = :order_id LIMIT 1');
+        $db->bind(':order_id', (int) $order_id);
+        $o = $db->cdp_registro();
+        $n = $o ? trim((string) $o->tracking_purchase) : '';
+        if ($n !== '' && $n !== '0') $row->tracking_number = $n;
     }
     return $row;
 }
@@ -8923,7 +8932,9 @@ function cdp_updatePackageTracking($order_id, $user_id, $tracking_number = null,
         return true;
     }
 
-    $sql = 'UPDATE cdb_package_tracking_number SET ' . implode(', ', $fields) . ' WHERE order_id = :order_id';
+    // A shipment can have several numbers (one row each): only the row that was shown is changed.
+    $sql = 'UPDATE cdb_package_tracking_number SET ' . implode(', ', $fields) . ' WHERE order_id = :order_id AND tracking_number <=> :old_number';
+    $params[':old_number'] = $tracking->tracking_number;
     $db->cdp_query($sql);
 
     foreach ($params as $key => $value) {

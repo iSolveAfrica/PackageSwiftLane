@@ -308,9 +308,9 @@ function sl_portalShipments(int $uid, int $limit = 6, int $offset = 0, string $q
     }
     $w1 .= sl_portalFilterSql($filter, 'a.'); $w2 .= sl_portalFilterSql($filter, 'p.');
     $sql = "SELECT * FROM (
-        SELECT 'air' AS src, a.order_id AS id, CONCAT(a.order_prefix,a.order_no) AS trk, a.order_no, a.order_date, a.total_weight, a.total_order, a.status_courier, a.provider_purchase, a.order_item_category, a.status_invoice FROM cdb_add_order a WHERE a.sender_id = :u AND a.is_deleted = 0 $w1
+        SELECT 'air' AS src, a.order_id AS id, CONCAT(a.order_prefix,a.order_no) AS trk, a.order_no, a.order_date, a.total_weight, a.total_order, a.status_courier, a.provider_purchase, a.order_item_category, a.status_invoice, " . sl_postalSql('a') . " AS postal FROM cdb_add_order a WHERE a.sender_id = :u AND a.is_deleted = 0 $w1
         UNION ALL
-        SELECT 'pkg', p.order_id, CONCAT(p.order_prefix,p.order_no), p.order_no, p.order_date, p.total_weight, p.total_order, p.status_courier, p.provider_purchase, p.order_item_category, p.status_invoice FROM cdb_customers_packages p WHERE p.sender_id = :u2 $w2
+        SELECT 'pkg', p.order_id, CONCAT(p.order_prefix,p.order_no), p.order_no, p.order_date, p.total_weight, p.total_order, p.status_courier, p.provider_purchase, p.order_item_category, p.status_invoice, p.tracking_purchase FROM cdb_customers_packages p WHERE p.sender_id = :u2 $w2
     ) x ORDER BY order_date DESC, id DESC LIMIT " . (int) $offset . ', ' . (int) $limit;
     $air = cdp_shipCategoryIds('air');
     $out = [];
@@ -323,6 +323,7 @@ function sl_portalShipments(int $uid, int $limit = 6, int $offset = 0, string $q
             'id' => $r->trk, 'oid' => (int) $r->id, 'src' => $r->src,
             'href' => $r->src === 'air' ? sl_route('ShipmentDetail', ['id' => (int) $r->id]) : sl_route('PackageDetail', ['id' => (int) $r->id]),
             'from' => (string) $r->provider_purchase ?: '—',
+            'postal' => trim((string) $r->postal),
             'mode' => $isAir ? 'Air' : 'Sea',
             'w' => (float) $r->total_weight > 0 ? number_format((float) $r->total_weight, 1) . ' ' . ($GLOBALS['core']->weight_p ?? 'kg') : '—',
             'c' => (float) $r->total_order > 0 ? sl_money($r->total_order) : '—',

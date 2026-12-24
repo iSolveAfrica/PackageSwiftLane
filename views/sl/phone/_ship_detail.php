@@ -37,4 +37,4 @@ $rows[] = ['icon' => 'eye', 'label' => 'Public tracking page', 'href' => $d['pub
 if ($canHand) $rows[] = ['icon' => 'check', 'label' => 'Deliver package', 'href' => $hand];
 if (isset($acts['cancel'])) $rows[] = ['icon' => 'x', 'label' => 'Cancel shipment', 'attrs' => 'data-sheet="cancel"', 'bad' => true];
 if (isset($acts['delete'])) $rows[] = ['icon' => 'trash', 'label' => 'Remove shipment', 'attrs' => 'data-sheet="delete"', 'bad' => true];
-$meta = array_filter([trim($d['carrier'] . ' ' . $d['carrierNo']), $done || $d['eta'] === 'Not set' ? '' : 'due ' . $d['eta'], $d['consol'] ? 'in ' . $d['consol']['code'] : '', 'step ' . $d['step'] . ' of ' . $steps]);
+$meta = array_filter([$d['carrier'], $done || $d['eta'] === 'Not set' ? '' : 'due ' . $d['eta'], $d['consol'] ? 'in ' . $d['consol']['code'] : '', 'step ' . $d['step'] . ' of ' . $steps]);

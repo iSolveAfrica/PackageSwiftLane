@@ -31,7 +31,7 @@ if ($user->cdp_hasPermission('view_package_list')) $rows[] = ['icon' => 'activit
 <?php if ($d['rows']): ?>
 <section class="sh-list" id="e-cards"<?= $pickable ? ' data-pick-cards' : '' ?>>
 <?php foreach ($d['rows'] as $r) echo sl_eCard(['href' => sl_route('PackageDetail', ['id' => $r['id']]), 'icon' => 'ship', 'trk' => $r['trk'], 'name' => $r['name'], 'st' => sl_eSt($r['st']), 'cls' => $r['stCls'],
-    'meta' => [['tag', $r['box'] !== '—' ? 'Container ' . $r['box'] : $r['supplier']], ['box', $r['items'] . ' item' . ($r['items'] === 1 ? '' : 's') . ($r['w'] !== '—' ? ' · ' . $r['w'] : '')], ['key', $r['locker'] !== '' ? 'Locker ' . $r['locker'] : '', 1], $r['unpaid'] && cdp_financeEnabled() ? ['receipt', $r['pay']] : ['', '']],
+    'meta' => [['track', $r['postal'] !== '' ? 'Postal ' . $r['postal'] : '', 1], ['tag', $r['box'] !== '—' ? 'Container ' . $r['box'] : $r['supplier']], ['box', $r['items'] . ' item' . ($r['items'] === 1 ? '' : 's') . ($r['w'] !== '—' ? ' · ' . $r['w'] : '')], ['key', $r['locker'] !== '' ? 'Locker ' . $r['locker'] : '', 1], $r['unpaid'] && cdp_financeEnabled() ? ['receipt', $r['pay']] : ['', '']],
     'attrs' => !$r['done'] && !$r['cancelled'] ? 'data-pick="' . $r['id'] . '"' : null]); ?>
 </section>
 <?= sl_ePager((int) $d['count'], (int) $d['per'], (int) $d['page']) ?>

@@ -59,7 +59,7 @@ $found = (bool) sl_get($d, 'found');
           <div class="pt-grid grow">
             <div><small>Contents</small><span class="fw5"><?= sl_v($d, 'contents') ?></span></div>
             <div><small>Store</small><span class="fw5"><?= sl_v($d, 'store') ?></span></div>
-            <div><small>Carrier tracking</small><span class="fw5 mono sm"><?= sl_get($d, 'carrierNo') ? sl_v($d, 'carrierNo') : '—' ?></span></div>
+            <div><small>Postal tracking</small><span class="fw5 mono sm"><?= sl_get($d, 'carrierNo') ? sl_v($d, 'carrierNo') : '—' ?></span></div>
             <div><small>Weight</small><span class="fw5"><?= sl_v($d, 'weight') ?></span></div>
             <div><small>Dimensions</small><span class="fw5"><?= sl_v($d, 'dims') ?></span></div>
             <div><small>Pieces</small><span class="fw5"><?= sl_v($d, 'pieces') ?></span></div>

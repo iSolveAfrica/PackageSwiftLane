@@ -72,7 +72,7 @@ function sl_smartSearchData($user, $core): array
     }
     // air shipments and pickups
     if ($can(['view_shipment_list', 'view_general_shipments'])) {
-        $w = "a.is_deleted = 0$scope AND (CONCAT(a.order_prefix, a.order_no) LIKE :a OR a.order_id IN (SELECT t.order_id FROM cdb_package_tracking_number t WHERE t.tracking_number LIKE :b)
+        $w = "a.is_deleted = 0$scope AND (CONCAT(a.order_prefix, a.order_no) LIKE :a OR a.order_id IN (SELECT t.order_id FROM cdb_package_tracking_number t WHERE t.tracking_number LIKE :b) OR a.tracking_purchase LIKE :b
             OR a.order_id IN (SELECT s.order_id FROM cdb_address_shipments s WHERE s.recipient_address LIKE :c))";
         $b = [':a' => $like, ':b' => $like, ':c' => $like];
         foreach ([0 => ['shipments', 'Air shipments', 'i-plane'], 1 => ['pickups', 'Pickups', 'i-truck']] as $pk => [$key, $label, $icon]) {
@@ -81,10 +81,11 @@ function sl_smartSearchData($user, $core): array
             $n = (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE $ww", $b);
             $items = [];
             foreach (sl_rows("SELECT a.order_id, a.order_no, CONCAT(a.order_prefix, a.order_no) AS code, a.status_courier, a.order_date, a.total_weight, a.sender_id FROM cdb_add_order a WHERE $ww ORDER BY (CONCAT(a.order_prefix, a.order_no) = :x) DESC, a.order_id DESC LIMIT $lim", $b + [':x' => $q]) as $r) $items[] = $r;
+            $nos = sl_postalNos(array_map(fn($r) => $r->order_id, $items));
             $us = sl_usersById(array_map(fn($r) => $r->sender_id, $items));
             cdp_prefetchConsolidations(array_map(fn($r) => $r->order_no, $items));
-            $items = array_map(fn($r) => ['t' => $r->code, 's' => sl_userName($us[(int) $r->sender_id] ?? null) . ' · ' . sl_weight($r->total_weight) . ' · ' . sl_date($r->order_date, 'M j'), 'st' => sl_statusLabel(sl_shownStatus($r->order_no, $r->status_courier)), 'cls' => sl_statusClass(sl_shownStatus($r->order_no, $r->status_courier)),
-                'href' => sl_route('ShipmentDetail', ['id' => (int) $r->order_id]), 'track' => sl_route('LiveTracking', ['q' => $r->code]), 'exact' => strcasecmp($r->code, $q) === 0, 'mono' => true], $items);
+            $items = array_map(fn($r) => ['t' => $r->code, 's' => sl_userName($us[(int) $r->sender_id] ?? null) . ' · ' . sl_weight($r->total_weight) . ' · ' . sl_date($r->order_date, 'M j') . (isset($nos[(int) $r->order_id]) ? ' · Postal ' . implode(', ', $nos[(int) $r->order_id]) : ''), 'st' => sl_statusLabel(sl_shownStatus($r->order_no, $r->status_courier)), 'cls' => sl_statusClass(sl_shownStatus($r->order_no, $r->status_courier)),
+                'href' => sl_route('ShipmentDetail', ['id' => (int) $r->order_id]), 'track' => sl_route('LiveTracking', ['q' => $r->code]), 'exact' => strcasecmp($r->code, $q) === 0 || in_array(strtoupper($q), array_map('strtoupper', $nos[(int) $r->order_id] ?? []), true), 'mono' => true], $items);
             $add($key, $label, $icon, $items, $n);
         }
     }
@@ -197,7 +198,7 @@ function sl_ssCustomer($user, $core, int $id): ?array
     $name = sl_userName($u);
     $bayA = sl_columnExists('cdb_add_order', 'warehouse_bay') ? 'a.warehouse_bay' : 'NULL';
     $bayS = sl_columnExists('cdb_customers_packages', 'warehouse_bay') ? 'a.warehouse_bay' : 'NULL';
-    $rows = sl_rows("(SELECT 'air' AS module, a.order_id, a.order_no, CONCAT(a.order_prefix,a.order_no) AS trk, (SELECT t.tracking_number FROM cdb_package_tracking_number t WHERE t.order_id = a.order_id ORDER BY t.id DESC LIMIT 1) AS postal, $bayA AS bay, a.total_weight, a.status_courier, a.status_invoice, a.order_date FROM cdb_add_order a WHERE a.sender_id = :u AND a.is_deleted = 0 AND a.status_courier NOT IN (8,15,21))
+    $rows = sl_rows("(SELECT 'air' AS module, a.order_id, a.order_no, CONCAT(a.order_prefix,a.order_no) AS trk, " . sl_postalSql('a') . " AS postal, $bayA AS bay, a.total_weight, a.status_courier, a.status_invoice, a.order_date FROM cdb_add_order a WHERE a.sender_id = :u AND a.is_deleted = 0 AND a.status_courier NOT IN (8,15,21))
         UNION ALL (SELECT 'sea', a.order_id, a.order_no, CONCAT(a.order_prefix,a.order_no), a.tracking_purchase, $bayS, a.total_weight, a.status_courier, a.status_invoice, a.order_date FROM cdb_customers_packages a WHERE a.sender_id = :u2 AND a.status_courier NOT IN (8,15,21)) ORDER BY order_date DESC LIMIT 40", [':u' => $id, ':u2' => $id]);
     $parcels = []; $inWh = 0; $way = 0; $unpaid = 0; $weight = 0.0;
     foreach (['air', 'sea'] as $m) cdp_prefetchConsolidations(array_map(fn($r) => $r->order_no, array_filter($rows, fn($r) => $r->module === $m)), $m === 'sea');

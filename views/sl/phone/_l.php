@@ -130,7 +130,7 @@ if (!function_exists('sl_lTop')) {
         $kv = sl_gKv('box', 'Type', h($r['type'])) . sl_gKv('flag', 'Status', h($r['status'] ?: 'None')) . sl_gKv('user', 'Customer', h($r['customer'] ?: 'None')) . sl_gKv('edit', 'Entered by', h(sl_lText($r['createdBy'] ?: 'Not recorded')))
             . (($r['agency'] ?? '') !== '' ? sl_gKv('warehouse', 'Branch', h($r['agency'])) : '') . (!empty($r['weight']) ? sl_gKv('box', 'Weight', h(rtrim(rtrim(sl_num($r['weight'], 2), '0'), '.') . ' ' . ($GLOBALS['core']->weight_p ?? 'lb'))) : '')
             . (($r['cons']['trk'] ?? '') !== '' ? sl_gKv('layers', 'In load', h($r['cons']['trk'])) : '') . (($r['driver'] ?? '') !== '' ? sl_gKv('truck', 'Rider', h($r['driver'])) : '');
-        foreach (array_slice((array) $r['carrier'], 0, 3) as $c) if (is_scalar($c) && $c !== '') $kv .= sl_gKv('track', 'Store tracking', h($c));
+        foreach (array_slice((array) $r['carrier'], 0, 3) as $c) if (is_scalar($c) && $c !== '') $kv .= sl_gKv('track', 'Postal tracking', h($c));
         $kv .= sl_gKv('message', 'Messages sent', $msg ? h(sl_num(count($msg)) . ($msgBad ? ', ' . $msgBad . ' failed' : ', none failed')) : 'None');
         if (($d['clock']['handed'] ?? '') !== '') $kv .= sl_gKv('key', 'Handed out', h(sl_date($d['clock']['handed'], 'j M H:i')));
         foreach (array_slice($d['aliases'] ?? [], 0, 3) as $a) $kv .= sl_gKv('hash', 'Lost number', h($a['number']));

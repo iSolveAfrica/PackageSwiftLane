@@ -46,7 +46,7 @@ $dec = 'type="number" min="0" step="any" inputmode="decimal"';
 
 <?= sl_mxSec('What arrived') ?>
 <section class="mx-card mx-form">
-<?= r2_in('Supplier tracking number', 'tracking_purchase', (string) ($pa['tracking'] ?? ''), 'required autocomplete="off" autocapitalize="characters" spellcheck="false"', '', 'mono') ?>
+<?= r2_in('Postal tracking number', 'tracking_purchase', (string) ($pa['tracking'] ?? ''), 'required autocomplete="off" autocapitalize="characters" spellcheck="false"', '', 'mono') ?>
 <?php if (!$pa): ?><div data-np-hint aria-live="polite"></div><?php endif; ?>
 <div class="mx-two"><?= r2_in('Supplier', 'provider_purchase', (string) ($pa['shop'] ?? ''), 'required autocomplete="off"') ?><?= r2_in('Purchase price', 'price_purchase', $pa ? number_format($pa['price'], 2, '.', '') : '', $dec . ' required', '', 'mono') ?></div>
 <div class="mx-f sl-field"><small>Carrier that brought it</small><?= cdp_carrierPicker('order_courier', $d['couriers'], $pa['courier'] ?? $def['courier'], ['size' => 'sm', 'label' => 'Carrier that brought it', 'required' => true]) ?></div>

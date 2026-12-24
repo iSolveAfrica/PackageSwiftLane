@@ -49,7 +49,7 @@ $sub = implode(' · ', array_filter([
 <div class="mx-sec"><h2>Package details</h2></div>
 <section class="mx-card mx-kv">
 <?php foreach ([
-    ['info', 'Registered', $d['registered'] ?? '', 0], ['box', 'Contents', $d['contents'] ?? '', 0], ['info', 'Store', $d['store'] ?? '', 0], ['track', 'Carrier tracking', $d['carrierNo'] ?? '', 1],
+    ['info', 'Registered', $d['registered'] ?? '', 0], ['box', 'Contents', $d['contents'] ?? '', 0], ['info', 'Store', $d['store'] ?? '', 0], ['track', 'Postal tracking', $d['carrierNo'] ?? '', 1],
     ['box', 'Weight', $d['weight'] ?? '', 0], ['info', 'Dimensions', $d['dims'] ?? '', 0], ['box', 'Pieces', $d['pieces'] ?? '', 0], [!empty($d['air']) ? 'plane' : 'ship', 'Service', $d['mode'] ?? '', 0],
     ['info', 'Consolidation', $d['consolidation'] ?? '', 1], ['user', 'Recipient', $d['recipient'] ?? '', 0],
 ] as [$ic, $label, $val, $mono]): if (!$known($val)) continue; ?><div><span><i class="ic ic-sm i-<?= h($ic) ?>" aria-hidden="true"></i><?= h($label) ?></span><b<?= $mono ? ' class="mono"' : '' ?>><?= h($val) ?></b></div>

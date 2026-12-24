@@ -87,13 +87,13 @@ $pre = $d['pre'];
           <label class="sl-field"><span class="sl-lab">Order date</span><input class="sl-in" type="date" name="order_date" value="<?= h($v['order_date']) ?>"></label>
           <?php if ($d['mode'] !== 'package_multiple'): ?><label class="sl-field"><span class="sl-lab">Estimated arrival</span><input class="sl-in" type="date" name="estimated_eta" value="<?= h(substr((string) $v['estimated_eta'], 0, 10)) ?>"></label><?php endif; ?>
           <label class="sl-field"><span class="sl-lab">Assign rider</span><span class="sl-sel native"><select name="driver_id" aria-label="Rider"><option value="0">Unassigned</option><?php foreach ($d['drivers'] as $dr): ?><option value="<?= (int) $dr['id'] ?>" <?= (int) $dr['id'] === (int) $v['driver_id'] ? 'selected' : '' ?>><?= h($dr['label']) ?></option><?php endforeach; ?></select><i class="ic ic-sm i-down" aria-hidden="true"></i></span></label>
-          <?php if (!$pkg): ?><label class="sl-field"><span class="sl-lab">Carrier tracking number</span><input class="sl-in mono" name="tracking_number" value="<?= h($v['tracking_number']) ?>" placeholder="1Z999AA10123456784"></label>
+          <?php if (!$pkg): ?><label class="sl-field"><span class="sl-lab">Postal tracking number</span><input class="sl-in mono" name="tracking_number" value="<?= h($v['tracking_number']) ?>" placeholder="1Z999AA10123456784"></label>
           <input type="hidden" name="tariff_mode" value="1"><?php endif; ?>
           <label class="sl-field"><span class="sl-lab">Price per <?= h($d['rates']['weight']) ?></span><input class="sl-in mono" name="price_lb" value="<?= h(number_format((float) $v['price_lb'], 2, '.', '')) ?>" inputmode="decimal" data-sf-calc></label>
         </div>
 <?php if ($pkg): ?>
         <div class="grid cols3">
-          <label class="sl-field"><span class="sl-lab">Store tracking number</span><input class="sl-in mono" name="tracking_purchase" value="<?= h($v['tracking_purchase']) ?>"></label>
+          <label class="sl-field"><span class="sl-lab">Postal tracking number</span><input class="sl-in mono" name="tracking_purchase" value="<?= h($v['tracking_purchase']) ?>"></label>
           <label class="sl-field"><span class="sl-lab">Store / provider</span><input class="sl-in" name="provider_purchase" value="<?= h($v['provider_purchase']) ?>"></label>
           <label class="sl-field"><span class="sl-lab">Purchase price</span><input class="sl-in mono" name="price_purchase" value="<?= h($v['price_purchase']) ?>" inputmode="decimal"></label>
         </div>

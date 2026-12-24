@@ -161,7 +161,7 @@
       var p = j.package;
       P('sub').textContent = p.modeL + ' · ' + p.cust + (p.lock ? ' (' + p.lock + ')' : '');
       P('pills').innerHTML = '<span class="sl-pill ' + esc(p.payC) + '">' + esc(p.payL) + '</span><span class="sl-pill ' + esc(p.stc) + '">' + esc(p.st) + '</span>' + (p.cleared ? '' : '<span class="sl-pill overdue">Not cleared by Accounts</span>');
-      var kv = [['Bay', p.bay], ['Weight', p.w], ['Pieces', p.pieces || '—'], ['Bill', p.total + (p.paidAmt ? ' · paid ' + p.paidAmt : '')], ['Carrier tracking', p.post || '—'], ['Shop', p.shop || '—']];
+      var kv = [['Bay', p.bay], ['Weight', p.w], ['Pieces', p.pieces || '—'], ['Bill', p.total + (p.paidAmt ? ' · paid ' + p.paidAmt : '')], ['Postal tracking', p.post || '—'], ['Shop', p.shop || '—']];
       P('kv').innerHTML = kv.map(function (x) { return '<div><span>' + esc(x[0]) + '</span><span class="mono">' + esc(x[1]) + '</span></div>'; }).join('');
       P('items').innerHTML = (p.items || []).map(function (i) { return '<div class="ho-item"><b class="fw5">' + i.q + ' × ' + esc(i.d) + '</b><span class="mut sm mono">' + esc([i.w, i.dims, i.v].filter(Boolean).join(' · ')) + '</span></div>'; }).join('') || '<span class="mut sm">No items recorded.</span>';
       P('hist').innerHTML = (p.hist || []).map(function (h) { return '<div class="row between g8"><span>' + esc(h.t) + '</span><span class="mut mono">' + esc(h.d) + '</span></div>'; }).join('') || '<span class="mut">No tracking yet.</span>';

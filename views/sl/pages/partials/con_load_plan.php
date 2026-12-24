@@ -86,7 +86,7 @@ $addOpen = !empty($d['adding']);
       <?php foreach ($g['rows'] as $r): $p = $positionMap[(int) $r['oid']] ?? null; $last = $r['hist'][0] ?? null; ?>
       <div class="cpk-row <?= h($r['cls'] ?? '') ?>" data-text="<?= h(strtolower(($r['name'] ?? '') . ' ' . ($r['lock'] ?? '') . ' ' . $r['id'] . ' ' . ($r['post'] ?? '') . ' ' . ($r['what'] ?? ''))) ?>">
         <?php if ($canOut): ?><span class="cpk-ck"><?php if (!empty($r['canDel'])): ?><input type="checkbox" value="<?= (int) $r['oid'] ?>" data-cpk-pick data-name="<?= h($r['id']) ?>" aria-label="Select <?= h($r['id']) ?>"><?php endif; ?></span><?php endif; ?>
-        <span class="cpk-id"><a class="mono" href="<?= h($r['href']) ?>"><?= h($r['id']) ?></a><?php if (($r['post'] ?? '—') !== '—'): ?><small class="mono" title="Carrier tracking"><?= h($r['post']) ?></small><?php endif; ?></span>
+        <span class="cpk-id"><a class="mono" href="<?= h($r['href']) ?>"><?= h($r['id']) ?></a><?php if (($r['post'] ?? '—') !== '—'): ?><small class="mono" title="Postal tracking"><?= h($r['post']) ?></small><?php endif; ?></span>
         <span class="cpk-what"><?= h($r['what'] ?? '—') ?></span>
         <span class="r mono"><?= (int) ($r['pcs'] ?? 0) ?: '—' ?></span>
         <span class="r cpk-w"><b class="mono"><?= h($r['w']) ?></b><?php if ((float) ($r['vn'] ?? 0) > 0): ?><small class="mono"><?= h($r['v']) ?> vol</small><?php endif; ?></span>

@@ -38,7 +38,7 @@ if (!function_exists('mg_trace')) {
         $h = count($lanes) * 44;
         $msg = array_filter($ev, fn($e) => $e['src'] === 'message'); $mb = count(array_filter($msg, fn($e) => ($e['tone'] ?? '') === 'bad'));
         $facts = [['Type', $r['type']], ['Status', $r['status'] ?: 'None'], ['Customer', $r['customer'] ?: 'None'], ['Entered by', sl_lText($r['createdBy'] ?: 'Not recorded')], ['Branch', $r['agency'] ?? ''], ['Weight', !empty($r['weight']) ? rtrim(rtrim(sl_num($r['weight'], 2), '0'), '.') . ' ' . ($GLOBALS['core']->weight_p ?? 'lb') : ''], ['In load', $r['cons']['trk'] ?? ''], ['Rider', $r['driver'] ?? '']];
-        foreach (array_slice((array) $r['carrier'], 0, 3) as $c) if (is_scalar($c) && $c !== '') $facts[] = ['Store tracking', (string) $c];
+        foreach (array_slice((array) $r['carrier'], 0, 3) as $c) if (is_scalar($c) && $c !== '') $facts[] = ['Postal tracking', (string) $c];
         $facts[] = ['Messages', $msg ? sl_num(count($msg)) . ($mb ? ', ' . $mb . ' failed' : ', none failed') : 'None'];
         if (($d['clock']['handed'] ?? '') !== '') $facts[] = ['Handed out', sl_date($d['clock']['handed'], 'j M H:i')];
         foreach (array_slice($d['aliases'] ?? [], 0, 3) as $a) $facts[] = ['Lost number', $a['number']];

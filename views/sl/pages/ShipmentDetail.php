@@ -43,13 +43,14 @@ $mPeak = max(1, max($ch['months']));
             $rt = $d['route'] ?? ['from' => null, 'to' => null, 'toAssumed' => false];
             ?>
             <div class="sdx-route"><div><small>From</small><?= $sdxPlace((string) $d['from'], $rt['from']) ?></div><span class="sdx-arrow" aria-hidden="true"><i class="ic <?= $d['mode'] === 'Air' ? 'i-plane' : 'i-ship' ?>"></i></span><div class="tr"><small>To</small><?= $sdxPlace((string) $d['to'], $rt['to'], (bool) $rt['toAssumed']) ?></div></div>
+            <div style="margin:14px 0"><?= sl_postalRow($d['postal'], !empty($d['canEdit']) ? 'courier_edit.php?id=' . $d['id'] : '') ?></div>
             <?php $sc = $d['scene'] ?? null; $scDone = $ch['done'] ?? false; include __DIR__ . '/partials/parcel_scene.php'; ?>
             <ol class="sdx-steps" aria-label="Step <?= (int) $d['step'] ?> of <?= $stageLast ?>: <?= h($stageNames[$d['step'] - 1] ?? '') ?>" style="--n:<?= $stageLast ?>;--p:<?= round(($d['step'] - 1) / max(1, $stageLast - 1), 3) ?>">
               <?php foreach ($stageNames as $i => $sn): $n = $i + 1; $cls = $n < $d['step'] || ($n === $d['step'] && $ch['done']) ? 'done' : ($n === $d['step'] ? 'now' : ''); ?>
               <li class="<?= $cls ?>"><span class="sdx-dot"><?php if ($cls === 'done'): ?><i class="ic ic-sm i-check" aria-hidden="true"></i><?php else: ?><?= $n ?><?php endif; ?></span><b><?= h($sn) ?></b><small><?= h($n <= $d['step'] && isset($ch['reached'][$n]) ? $ch['reached'][$n] : ($cls === 'now' ? 'now' : '—')) ?></small></li>
               <?php endforeach; ?>
             </ol>
-            <div class="sdx-meta"><span><i class="ic ic-sm i-clock" aria-hidden="true"></i><?= $ch['done'] ? 'Delivered in <b>' . h($ch['days']) . ' days</b>' : '<b>' . h($ch['days']) . ' days</b> on the way' ?></span><span><i class="ic ic-sm i-calendar" aria-hidden="true"></i>Estimated delivery <b><?= h($d['eta']) ?></b></span><span><?php if ($d['carrier'] !== ''): ?><?= cdp_carrierMark((int) ($d['carrierId'] ?? 0), $d['carrier'], 'sm', true) ?><?php else: ?><i class="ic ic-sm i-truck" aria-hidden="true"></i>No carrier<?php endif; ?> <b class="mono"><?= h($d['carrierNo'] ?: '—') ?></b></span></div>
+            <div class="sdx-meta"><span><i class="ic ic-sm i-clock" aria-hidden="true"></i><?= $ch['done'] ? 'Delivered in <b>' . h($ch['days']) . ' days</b>' : '<b>' . h($ch['days']) . ' days</b> on the way' ?></span><span><i class="ic ic-sm i-calendar" aria-hidden="true"></i>Estimated delivery <b><?= h($d['eta']) ?></b></span><span><?php if ($d['carrier'] !== ''): ?><?= cdp_carrierMark((int) ($d['carrierId'] ?? 0), $d['carrier'], 'sm', true) ?><?php else: ?><i class="ic ic-sm i-truck" aria-hidden="true"></i>No carrier<?php endif; ?></span></div>
           </div>
           <div class="sdx-scan">
             <div class="sdx-bc"><?= $ch['bc'] ?><span class="mono"><?= h($d['track']) ?></span></div>

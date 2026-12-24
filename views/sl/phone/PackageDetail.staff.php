@@ -15,7 +15,8 @@ include __DIR__ . '/_pkg_detail.php';
 <?= sl_eKv('box', 'Boxes', h(($d['boxN'] ? $d['boxN'] . ' · ' : '') . $d['weight'])) ?>
 <?php foreach (array_slice($d['boxes'], 0, 8) as $b): ?><?= sl_eKv('tag', $b['what'] ?: 'Box ' . $b['n'], h(($b['qty'] > 1 ? $b['qty'] . '× · ' : '') . $b['dims'] . ' · ' . $b['w'])) ?><?php endforeach; ?>
 <?= sl_eKv('ship', 'Container', $d['con'] ? '<a href="' . h(sl_route('ConsolidationDetail', ['id' => $d['con']['id'], 'type' => 'sea'])) . '">' . h($d['con']['code'] . ' · ' . sl_eSt($d['con']['st'])) . '</a>' : 'Not in a container yet') ?>
-<?php if ($d['supplier'] !== '—'): ?><?= sl_eKv('tag', 'Store', h($d['supplier'] . ($d['postal'] !== '—' ? ' · ' . $d['postal'] : ''))) ?><?php endif; ?>
+<?php if ($d['supplier'] !== '—'): ?><?= sl_eKv('tag', 'Store', h($d['supplier'])) ?><?php endif; ?>
+<?php if ($d['postal'] !== '—'): ?><?= sl_eKv('track', 'Postal tracking', '<span class="mono">' . h($d['postal']) . '</span>') ?><?php endif; ?>
 <?php if ($d['courier'] !== '—'): ?><?= sl_eKv('truck', 'Courier', h($d['courier'])) ?><?php endif; ?>
 <?= sl_eKv('clock', 'Registered', h($d['registered'])) ?>
 <?php if (cdp_financeEnabled()): ?><?= sl_eKv('dollar', 'Charges', h($d['total'] . ' · ' . strtolower($d['pay']))) ?>

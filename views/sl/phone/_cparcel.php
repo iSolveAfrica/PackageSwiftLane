@@ -42,7 +42,7 @@ $sum = ['qty' => 0];
 <?php foreach ((array) $p['items'] as $it): ?><div class="b1-tr" style="grid-template-columns:34px 1fr 62px 76px"><span><?= h((string) $it['qty']) ?></span><span><?= h($it['desc']) ?></span><span class="r"><?= h($it['w']) ?></span><span class="r"><?= h($it['val']) ?></span></div><?php endforeach; ?>
 <div class="b1-tr tot" style="grid-template-columns:34px 1fr 62px 76px"><span><?= h((string) array_sum(array_map(fn($x) => (float) $x['qty'], (array) $p['items']))) ?></span><span>Total</span><span class="r"><?= h($p['weight']) ?></span><span class="r"></span></div></section>
 <?php endif; ?>
-<?php $kvIc = ['Sender' => 'user', 'From' => 'warehouse', 'Recipient' => 'user', 'Deliver to' => 'pin', 'Carrier' => 'plane', 'Estimated arrival' => 'calendar', 'Total' => 'dollar', 'Method' => 'card', 'Terms' => 'file', 'Reference' => 'tag', 'Paid on' => 'calendar', 'Due' => 'clock']; ?>
+<?php $kvIc = ['Postal tracking' => 'track', 'Sender' => 'user', 'From' => 'warehouse', 'Recipient' => 'user', 'Deliver to' => 'pin', 'Carrier' => 'plane', 'Estimated arrival' => 'calendar', 'Total' => 'dollar', 'Method' => 'card', 'Terms' => 'file', 'Reference' => 'tag', 'Paid on' => 'calendar', 'Due' => 'clock']; ?>
 <?= sl_mxSec('Sender and recipient') ?>
 <section class="mx-card mx-kv"><?php foreach ((array) $p['kv'] as $kv): if ((string) $kv[1] === '') continue; ?><div><span><i class="ic ic-sm i-<?= $kvIc[$kv[0]] ?? 'info' ?>" aria-hidden="true"></i><?= h($kv[0]) ?></span><?php if (!empty($kv[2])): ?><b class="sl-carmark"><?= $kv[2] . h($kv[1]) ?></b><?php else: ?><b><?= h($kv[1]) ?></b><?php endif; ?></div><?php endforeach; ?></section>
 <?php if (!empty($p['deliverHref'])): ?>

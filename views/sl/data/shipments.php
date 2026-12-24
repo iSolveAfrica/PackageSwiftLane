@@ -88,6 +88,10 @@ function sl_carrierTrackingFor(array $orderIds): array
             }
         }
     }
+    foreach (sl_postalNos($ids) as $id => $nos) {
+        if (!isset($out[$id])) $out[$id] = (object) ['order_id' => $id, 'tracking_number' => $nos[0], 'estimated_eta' => null];
+        elseif (in_array(trim((string) $out[$id]->tracking_number), ['', '0'], true)) $out[$id]->tracking_number = $nos[0];
+    }
     return $out;
 }
 
@@ -251,16 +255,7 @@ function sl_airShipmentsData($user, $core): array
     $senders = sl_usersById(array_map(fn($r) => $r->sender_id, $rows));
     $recips = sl_recipientsFor($rows);
     $carriers = sl_carrierTrackingFor(array_map(fn($r) => $r->order_id, $rows));
-    // Original tracking = the shop/courier numbers the package came in with (FedEx, UPS, Amazon ...): the pre-alert
-    // number (tracking_purchase) plus every number typed on the shipment form (cdb_package_tracking_number), no repeats
-    $origNos = [];
-    foreach ($rows as $r) { $t = trim((string) ($r->tracking_purchase ?? '')); if ($t !== '' && $t !== '0') $origNos[(int) $r->order_id][strtoupper($t)] = $t; }
-    if ($rows && sl_tableExists('cdb_package_tracking_number')) {
-        foreach (sl_rows('SELECT order_id, tracking_number FROM cdb_package_tracking_number WHERE order_id IN (' . implode(',', array_map(fn($r) => (int) $r->order_id, $rows)) . ') AND tracking_number IS NOT NULL ORDER BY id') as $t) {
-            $n = trim((string) $t->tracking_number); if ($n !== '' && $n !== '0') $origNos[(int) $t->order_id][strtoupper($n)] = $n;
-        }
-    }
-    foreach ($carriers as $oid => $c) { $n = trim((string) ($c->tracking_number ?? '')); if ($n !== '' && $n !== '0') $origNos[(int) $oid][strtoupper($n)] = $n; }
+    $origNos = sl_postalNos(array_map(fn($r) => $r->order_id, $rows)); // the shop/courier numbers the package came in with (FedEx, UPS, Amazon ...)
     $tracks = [];
     foreach ($rows as $r) $tracks[] = $r->order_prefix . $r->order_no;
     $addr = [];
@@ -499,7 +494,7 @@ function sl_shipmentDetailData($user, $core, int $id): array
     [$payLabel, $payCls] = sl_shipPayPill($o->status_invoice);
     $d = [
         'id' => $id, 'track' => $s['track'], 'status' => $statusName, 'statusId' => (int) $s['eff']->status_id, 'stCls' => sl_statusClass($s['eff']->status_id), 'stColor' => $s['eff']->color,
-        'mode' => cdp_isSeaCategory($o->order_item_category) ? 'Sea' : 'Air', 'carrier' => $s['courier']->name_com ?? '', 'carrierId' => $s['courier'] ? (int) $o->order_courier : 0, 'carrierNo' => $s['carrier']->tracking_number ?? '',
+        'mode' => cdp_isSeaCategory($o->order_item_category) ? 'Sea' : 'Air', 'carrier' => $s['courier']->name_com ?? '', 'carrierId' => $s['courier'] ? (int) $o->order_courier : 0, 'carrierNo' => $s['carrier']->tracking_number ?? '', 'postal' => implode(', ', sl_postalNos([$id])[$id] ?? []),
         'recipient' => $s['recip'] ? trim($s['recip']->fname . ' ' . $s['recip']->lname) : '—', 'from' => $from ?: '—', 'to' => $to ?: '—', 'route' => $route,
         'eta' => $s['eta'] !== 'N/A' && $s['eta'] !== '' ? (strtotime($s['eta']) ? sl_date($s['eta']) : $s['eta']) : 'Not set',
         'step' => $step, 'steps' => array_column(cdp_summarySteps(cdp_isSeaCategory($o->order_item_category) ? 'sea' : 'air'), 0),
@@ -739,7 +734,7 @@ function sl_shipmentTrackingData($user, $core, int $id, string $q = ''): array
     }
     $d['vIcon'] = $isSea ? 'i-ship' : ($idx >= 8 || $delivered ? 'i-truck' : ($idx >= 5 ? 'i-plane' : 'i-warehouse'));
     $d['vName'] = $journey['flights'] ? 'Flight ' . implode(' / ', array_slice(array_unique(array_filter($journey['flights'])), 0, 2)) : ($journey['awb'] ? 'AWB ' . $journey['awb'] : ($s['courier']->name_com ?? 'Carrier'));
-    $d['vSub'] = $s['carrier']->tracking_number ?? 'No carrier number yet';
+    $d['vSub'] = $s['carrier']->tracking_number ?? 'No postal number yet';
     $d['vNow'] = $d['sumLabel'];
     // Milestones
     $ms = [];
@@ -788,7 +783,7 @@ function sl_shipmentTrackingData($user, $core, int $id, string $q = ''): array
     $alerts = [];
     if ($d['risk'] === 'High') $alerts[] = ['lvl' => 'bad', 'icon' => 'i-alert', 't' => 'Past the estimated arrival', 'd' => $d['riskWhy']];
     if (in_array((int) $o->status_invoice, [2, 23], true) && !$delivered) $alerts[] = ['lvl' => 'warn', 'icon' => 'i-dollar', 't' => 'Payment outstanding', 'd' => sl_money($o->total_order) . ' due' . ($o->due_date ? ' by ' . sl_date($o->due_date) : '')];
-    if (empty($s['carrier']->tracking_number)) $alerts[] = ['lvl' => 'warn', 'icon' => 'i-tag', 't' => 'No carrier tracking number', 'd' => 'Add it from the detail page so carrier scans can be matched'];
+    if (empty($s['carrier']->tracking_number)) $alerts[] = ['lvl' => 'warn', 'icon' => 'i-tag', 't' => 'No postal tracking number', 'd' => 'Add it from the detail page so carrier scans can be matched'];
     if (in_array((int) $o->status_courier, [28, 29], true)) $alerts[] = ['lvl' => 'bad', 'icon' => 'i-ban', 't' => 'On hold', 'd' => (int) $o->status_courier === 29 ? 'Customer account on hold' : 'Held at the warehouse'];
     if ((int) ($o->is_dangerous_good ?? 0) === 1) $alerts[] = ['lvl' => 'warn', 'icon' => 'i-alert', 't' => 'Dangerous goods' . (($o->dg_tags ?? '') !== '' ? ': ' . $o->dg_tags : ''), 'd' => 'Needs an approved declaration before the flight'];
     $disputes = sl_tableExists('cdb_tracking_disputes') ? sl_rows('SELECT reason, raised_at FROM cdb_tracking_disputes WHERE order_id = :id AND resolved_at IS NULL ORDER BY id DESC', [':id' => $id]) : [];
