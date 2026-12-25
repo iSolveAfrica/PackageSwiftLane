@@ -50,6 +50,20 @@ Links: "Customer Service" in the staff sidebar, "Help & Support" in the customer
 - **Automation.** A rule is a trigger, ALL or ANY conditions, then actions. Rules have versions, a dry-run tester against a real ticket and a run log. Each rule has a per-ticket cap, events are deduplicated, and rules that trigger rules stop at 3 levels.
 - **Ratings** are scheduled after resolving and skipped if the ticket reopens first.
 
+## Live Watch (`support_watch.php`, `helpers/cs_watch.php`)
+
+Every customer conversation (web chat, tickets, WhatsApp through UltraMsg) has a ticket and is watched. When the customer waits:
+
+1. after 10 minutes the owner is reminded; without an owner, the free person with the least work gets it;
+2. after 20 minutes Mr. GEE answers if it is sure. If not, it tells the customer a colleague will reply and leaves its suggestion on the ticket;
+3. after 45 minutes the ticket goes to another colleague and the team leads are told.
+
+An upset customer halves these times. The times and the three switches (watch, tickets for every web chat, step in) are under Settings on the page. All are on by default. Step 2 needs a configured AI provider; reading mood and topic also needs Mr. GEE on for support. Conversations older than the first use are shown but never acted on.
+
+The watch runs from `cron/support_worker.php` and from any open staff page, so without the cron nothing happens while nobody has a page open.
+
+Check: `SL_TEST_DB=1 php tests/support/desk_watch_test.php` (a scratch database only).
+
 ## Tests
 
 ```

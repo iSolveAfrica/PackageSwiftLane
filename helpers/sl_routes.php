@@ -189,6 +189,7 @@ function sl_routes(): array
 
         // Customer service
         'CsInbox'    => 'support_inbox.php',
+        'CsWatch'    => 'support_watch.php',
         'CsTicket'   => 'support_ticket.php',
         'CsCustomer' => 'support_customer.php',
         'CsRules'    => 'support_rules.php',

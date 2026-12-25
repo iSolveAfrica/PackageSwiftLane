@@ -364,7 +364,7 @@ function sl_render(string $view, array $page, array $d = []): void
 /** Boards whose customer service menu lives in the main sidebar. */
 function sl_csSideBoards(): array
 {
-    return ['CsInbox', 'CsTicket', 'CsRules', 'CsPlaybook', 'CsReports', 'CsAI', 'CsChannels', 'CsCustomer'];
+    return ['CsInbox', 'CsWatch', 'CsTicket', 'CsRules', 'CsPlaybook', 'CsReports', 'CsAI', 'CsChannels', 'CsCustomer'];
 }
 
 /** One row from a query helper; returns [] on failure. */

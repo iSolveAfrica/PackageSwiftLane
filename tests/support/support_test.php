@@ -36,6 +36,7 @@ class User
     public function cdp_getUserPermissions() { return []; }
 }
 $core = (object) ['site_name' => 'Swift Lane Test'];
+function cdp_kingName() { return 'Mr. GEE'; } // helpers/functions.php needs the whole app
 
 require_once $root . '/helpers/support.php';
 require_once $root . '/helpers/support_king.php';

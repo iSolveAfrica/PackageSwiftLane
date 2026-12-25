@@ -139,6 +139,7 @@ function sl_navStaff(): array
         ['label' => 'Support', 'items' => [
             ['id' => 'tickets', 'label' => 'Support Desk', 'icon' => 'ticket', 'board' => 'CsInbox', 'perm' => 'cs:agent',
                 'count' => fn() => sl_tableExists('cdb_cs_tickets') ? sl_num(sl_navCount("SELECT COUNT(*) FROM cdb_cs_tickets WHERE status NOT IN ('closed','resolved')")) : 0],
+            ['id' => 'cswatch', 'label' => 'Live Watch', 'icon' => 'eye', 'board' => 'CsWatch', 'perm' => 'cs:agent'],
             ['id' => 'servicepanel', 'label' => 'Service Panel', 'icon' => 'grid', 'board' => 'SupportHub', 'perm' => 'cs:agent'],
             ['id' => 'csrep', 'label' => 'Service Reports', 'icon' => 'chart', 'board' => 'CsReports', 'perm' => 'cs:manage'],
             ['id' => 'playbook', 'label' => 'Playbooks', 'icon' => 'book', 'board' => 'CsPlaybook', 'perm' => 'cs:agent'],

@@ -282,6 +282,8 @@ switch ($action) {
             // A person who replied takes the thread: Mr. GEE stops answering it.
             cdp_opsX("UPDATE cdb_comm_threads SET status = 'open', bot_active = 0, handoff_reason = NULL, assignee_id = COALESCE(assignee_id, :u) WHERE id = :id",
                 [':u' => cdp_opsUid(), ':id' => (int) $t->id]);
+            require_once __DIR__ . '/../../helpers/wa_desk.php';
+            cdp_wdThreadChanged((string) $t->phone, 'reply');
         } else {
             // Not sent: the thread stays as it was (Mr. GEE keeps it, the list preview
             // stays the last real message). The attempt shows as "Not delivered".
@@ -305,7 +307,7 @@ switch ($action) {
         if (!isset($sql[$op])) {
             cdp_opsOut(['ok' => false, 'error' => 'Unknown change.']);
         }
-        $cur = cdp_opsOne("SELECT id, status FROM cdb_comm_threads WHERE id = :id", [':id' => $id]);
+        $cur = cdp_opsOne("SELECT id, status, phone FROM cdb_comm_threads WHERE id = :id", [':id' => $id]);
         if (!$cur) {
             cdp_opsOut(['ok' => false, 'error' => 'Conversation not found.'], 404);
         }
@@ -317,6 +319,10 @@ switch ($action) {
             $bind[':me'] = cdp_opsUid();
         }
         $r = cdp_opsX("UPDATE cdb_comm_threads SET " . $sql[$op] . ", updated_at = :n WHERE id = :id", $bind);
+        if ($r['ok']) {
+            require_once __DIR__ . '/../../helpers/wa_desk.php'; // the WhatsApp screen shows the same owner
+            cdp_wdThreadChanged((string) $cur->phone, $op);
+        }
         cdp_opsOut(['ok' => $r['ok'], 'error' => $r['ok'] ? '' : 'Not saved.']);
 
     case 'surveys':

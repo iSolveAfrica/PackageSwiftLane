@@ -8,7 +8,7 @@ $slPhone['tab'] = 'Menu';
 if (!function_exists('cs_more')) {
     function cs_more(string $skip, array $first = []): string
     {
-        foreach ([['CsReports', 'chart', 'Service reports'], ['CsPlaybook', 'book', 'Playbooks and knowledge'], ['CsRules', 'filter', 'Ticket rules'], ['CsAI', 'ai', 'Mr. GEE for customers'], ['CsChannels', 'cog', 'Support settings']] as [$b, $ic, $l])
+        foreach ([['CsWatch', 'eye', 'Live watch'], ['CsReports', 'chart', 'Service reports'], ['CsPlaybook', 'book', 'Playbooks and knowledge'], ['CsRules', 'filter', 'Ticket rules'], ['CsAI', 'ai', 'Mr. GEE for customers'], ['CsChannels', 'cog', 'Support settings']] as [$b, $ic, $l])
             if ($b !== $skip) $first[] = ['icon' => $ic, 'label' => $l, 'href' => sl_route($b)];
         foreach ([['SupRecords', 'folder', 'Support records', 'support_records.php'], ['SupAuto', 'bolt', 'Support automations', 'support_automations.php']] as [$b, $ic, $l, $u])
             if ($b !== $skip) $first[] = ['icon' => $ic, 'label' => $l, 'href' => $u];

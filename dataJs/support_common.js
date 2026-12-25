@@ -142,6 +142,9 @@
         if (!list || !list.length) { return ''; }
         return '<div class="swl-cs-att">' + list.map(function (a) {
             var url = 'ajax/support/file.php?t=' + encodeURIComponent(a.token);
+            if (a.url && /^https?:\/\//i.test(a.url)) { // a picture or file on WhatsApp
+                return '<a href="' + CS.esc(a.url) + '" target="_blank" rel="noopener noreferrer"><iconify-icon icon="solar:paperclip-linear"></iconify-icon> ' + CS.esc(a.name) + '</a>';
+            }
             if (/^image\//.test(a.mime)) {
                 return '<a href="' + url + '" target="_blank" rel="noopener"><img src="' + url + '" alt="' + CS.esc(a.name) + '"></a>';
             }

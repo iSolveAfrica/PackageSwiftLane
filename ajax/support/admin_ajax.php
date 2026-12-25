@@ -62,7 +62,10 @@ $load = function () use ($uid, $isAdmin) {
     $channels[] = ['key' => 'email', 'label' => 'Email (outgoing updates)', 'state' => $emailOk ? 'live' : 'setup', 'detail' => $emailOk ? 'Uses the app\'s mail settings (Tools > Email).' : 'Set up the mail server on Tools > Email.'];
     $channels[] = ['key' => 'whatsapp', 'label' => 'WhatsApp (outgoing updates)', 'state' => 'configured_elsewhere', 'detail' => 'Uses the WhatsApp provider from Tools > WhatsApp; template 12 carries the message.'];
     $channels[] = ['key' => 'sms', 'label' => 'SMS (outgoing updates)', 'state' => 'configured_elsewhere', 'detail' => 'Uses the SMS provider from Tools > SMS.'];
-    $channels[] = ['key' => 'inbound', 'label' => 'Incoming email / WhatsApp / SMS into tickets', 'state' => 'not_connected', 'detail' => 'Not connected. Needs a provider webhook with a signing secret; customers reach support through the web chat and request form meanwhile.'];
+    require_once __DIR__ . '/../../helpers/wa_desk.php';
+    $waIn = cdp_wdTicketsOn();
+    $channels[] = ['key' => 'whatsapp_in', 'label' => 'WhatsApp messages into tickets', 'state' => $waIn ? 'live' : 'setup', 'detail' => $waIn ? 'Every chat with the company number is a ticket; replies go out on WhatsApp.' : 'Link the company number on Communications > WhatsApp screen.'];
+    $channels[] = ['key' => 'inbound', 'label' => 'Incoming email / SMS into tickets', 'state' => 'not_connected', 'detail' => 'Not connected. Needs a provider webhook with a signing secret; customers reach support through the web chat and request form meanwhile.'];
     $outbox = cdp_csQ("SELECT status, COUNT(*) AS n FROM cdb_cs_outbox WHERE created_at >= NOW() - INTERVAL 7 DAY GROUP BY status");
     $dead = cdp_csQ("SELECT id, ticket_id, channel, kind, last_error, attempts, created_at FROM cdb_cs_outbox WHERE status IN ('dead','retry') ORDER BY id DESC LIMIT 20");
     $lastWorker = cdp_csSetting('worker_last_run', '');
@@ -140,6 +143,16 @@ switch ($action) {
             cdp_csEvent('settings.changed', null, null, 'staff', $uid, $changed);
         }
         $reply($load());
+
+    case 'watch_save': // Live Watch settings (helpers/cs_watch.php)
+        $adminOnly();
+        require_once __DIR__ . '/../../helpers/cs_watch.php';
+        cdp_cwTables();
+        $r = cdp_cwSave($_POST, $uid);
+        if ($r['ok']) {
+            cdp_csEvent('settings.changed', null, null, 'staff', $uid, array_intersect_key(cdp_csSettings(true), array_flip(['watch_on', 'watch_step', 'watch_tickets', 'watch_remind_min', 'watch_step_min', 'watch_move_min'])));
+        }
+        $reply($r + ($r['ok'] ? ['message' => 'Saved'] : []));
 
     case 'team_save':
         $adminOnly();

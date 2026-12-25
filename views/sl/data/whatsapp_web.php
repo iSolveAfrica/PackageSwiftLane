@@ -8,6 +8,7 @@
 require_once CDP_ROOT . '/helpers/sl_view.php';
 require_once CDP_ROOT . '/helpers/sl_routes.php';
 require_once CDP_ROOT . '/helpers/ultramsg.php';
+require_once CDP_ROOT . '/helpers/wa_desk.php';
 
 /** Staff (rank 2+) open the screen; administrators (rank 3+) link the phone and export. */
 function sl_waWebAllowed(): bool
@@ -46,6 +47,7 @@ function sl_waWebData($user): array
         'king' => function_exists('cdp_kingName') ? cdp_kingName() : 'Mr. GEE',
         'ai' => sl_waWebAi($user),
         'botEnabled' => cdp_commSetting('bot_enabled') === '1',
+        'desk' => $ready && cdp_wdOn() ? ['on' => true, 'mode' => cdp_wdDefaultMode(), 'autoOk' => cdp_wdAutoAllowed(), 'tickets' => cdp_wdTicketsOn()] : ['on' => false],
         'me' => cdp_opsUid(),
         'urls' => [
             'ajax' => 'ajax/comms/wa_web_ajax.php',

@@ -14,7 +14,7 @@ function sl_csBase($user, string $tab): array
 {
     $ready = cdp_csEnsureTables();
     $tabs = [
-        ['Capture', 'CsInbox', 'inbox'], ['Solve', 'CsTicket', 'ticket'], ['Route', 'CsRules', 'rules'], ['Automate', 'CsPlaybook', 'playbook'],
+        ['Capture', 'CsInbox', 'inbox'], ['Watch', 'CsWatch', 'watch'], ['Solve', 'CsTicket', 'ticket'], ['Route', 'CsRules', 'rules'], ['Automate', 'CsPlaybook', 'playbook'],
         ['Measure', 'CsReports', 'reports'], [cdp_kingName(), 'CsAI', 'ai'], ['Channels', 'CsChannels', 'channels'],
     ];
     $isAdmin = cdp_csIsAdmin($user);
@@ -41,7 +41,7 @@ function sl_csPrioCls(string $p): string
 
 function sl_csChan(string $c): array
 {
-    $m = ['web' => ['g', 'message'], 'portal' => ['y', 'globe'], 'staff' => ['n', 'user'], 'email' => ['v', 'at'], 'whatsapp' => ['g', 'message'], 'sms' => ['b', 'sms'], 'phone' => ['b', 'phone']];
+    $m = ['web' => ['g', 'message'], 'portal' => ['y', 'globe'], 'staff' => ['n', 'user'], 'email' => ['v', 'at'], 'whatsapp' => ['g', 'whatsapp'], 'sms' => ['b', 'sms'], 'phone' => ['b', 'phone']];
     return $m[$c] ?? ['n', 'message'];
 }
 
@@ -189,6 +189,24 @@ function sl_csInboxData($user, $core): array
 // ---------------------------------------------------------------------------
 // Ticket
 // ---------------------------------------------------------------------------
+/** Live Watch: who waits for an answer, and what Mr. GEE does about it (helpers/cs_watch.php). */
+function sl_csWatchData($user): array
+{
+    require_once CDP_ROOT . '/helpers/cs_watch.php';
+    $d = sl_csBase($user, 'watch');
+    $d['w'] = $d['ready'] ? cdp_cwBoard() : null;
+    return $d;
+}
+
+/** WhatsApp chats as tickets (helpers/wa_desk.php), for the channels page. */
+function sl_csWaChannel(): array
+{
+    require_once CDP_ROOT . '/helpers/wa_desk.php';
+    $on = cdp_wdTicketsOn();
+    return ['label' => 'WhatsApp chats into tickets', 'icon' => 'whatsapp', 'cls' => $on ? 'g' : 'n', 'state' => $on ? 'LIVE' : 'SET UP', 'pill' => $on ? 'delivered' : 'pending',
+        'detail' => $on ? 'Every chat is a ticket; replies go out on WhatsApp' : 'Link the company number on the WhatsApp screen'];
+}
+
 function sl_csTicketData($user, $core, int $id): array
 {
     $d = sl_csBase($user, 'ticket');
@@ -198,6 +216,15 @@ function sl_csTicketData($user, $core, int $id): array
     $t = cdp_csTicket($id);
     if (!$t) return $d;
     cdp_csPresencePing($id, $d['uid']);
+    // A WhatsApp chat (helpers/wa_desk.php): replies go out there; Mr. GEE's waiting draft is offered here too.
+    $d['wa'] = null;
+    if ($t->channel === 'whatsapp') {
+        require_once CDP_ROOT . '/helpers/wa_desk.php';
+        if ($waChat = cdp_wdChatOfTicket($id)) {
+            $waInfo = cdp_wdInfo($waChat);
+            $d['wa'] = ['href' => 'whatsapp_web.php?chat=' . rawurlencode((string) $waChat->chat_id), 'draft' => ($waInfo['draft']['state'] ?? '') === 'pending' ? (string) $waInfo['draft']['text'] : ''];
+        }
+    }
     $conv = $t->conversation_id ? cdp_csConv($t->conversation_id) : null;
     $teams = [];
     foreach ($d['teams'] as $tm) $teams[$tm['id']] = $tm['name'];
@@ -236,7 +263,7 @@ function sl_csTicketData($user, $core, int $id): array
         }
         $thread[] = ['kind' => 'msg', 'cls' => $cls, 'note' => $isNote, 'who' => $who, 'when' => $when, 'body' => $m['body'], 'id' => $m['id'],
             'author_type' => (string) $m['author_type'], 'initials' => $ini, 'time' => sl_date($m['created_at'], 'H:i'), 'day' => sl_date($m['created_at'], 'D j M Y'),
-            'files' => array_map(fn($a) => ['name' => $a['name'] ?? 'file', 'href' => 'ajax/support/file.php?t=' . urlencode($a['token'] ?? '')], (array) $m['attachments'])];
+            'files' => array_map(fn($a) => ['name' => $a['name'] ?? 'file', 'href' => !empty($a['url']) && preg_match('#^https?://#i', (string) $a['url']) ? (string) $a['url'] : 'ajax/support/file.php?t=' . urlencode($a['token'] ?? '')], (array) $m['attachments'])];
     }
     $lastId = $msgs ? (int) end($msgs)['id'] : 0;
     $customer = $t->customer_id ? cdp_csCustomer360($t->customer_id, $user, $t->id) : null;
@@ -425,7 +452,8 @@ function sl_csChannelHealth(): array
         ['label' => 'Email · outgoing updates', 'icon' => 'at', 'cls' => 'v', 'state' => $emailOk ? 'ON' : 'SETUP', 'pill' => $emailOk ? 'delivered' : 'pending', 'detail' => $emailOk ? 'Uses Settings › Email' : 'Set up the mail server first'],
         ['label' => 'WhatsApp · outgoing updates', 'icon' => 'message', 'cls' => 'g', 'state' => in_array('whatsapp', explode(',', cdp_csSetting('notify_channels', 'email')), true) ? 'ON' : 'OFF', 'pill' => in_array('whatsapp', explode(',', cdp_csSetting('notify_channels', 'email')), true) ? 'delivered' : 'pending', 'detail' => 'Settings › WhatsApp provider'],
         ['label' => 'SMS · outgoing updates', 'icon' => 'sms', 'cls' => 'b', 'state' => in_array('sms', explode(',', cdp_csSetting('notify_channels', 'email')), true) ? 'ON' : 'OFF', 'pill' => in_array('sms', explode(',', cdp_csSetting('notify_channels', 'email')), true) ? 'delivered' : 'pending', 'detail' => 'Settings › SMS provider'],
-        ['label' => 'Incoming email / WhatsApp into tickets', 'icon' => 'link', 'cls' => 'n', 'state' => 'SOON', 'pill' => 'onway', 'detail' => 'Needs a provider webhook'],
+        sl_csWaChannel(),
+        ['label' => 'Incoming email into tickets', 'icon' => 'link', 'cls' => 'n', 'state' => 'SOON', 'pill' => 'onway', 'detail' => 'Needs a provider webhook'],
     ];
 }
 

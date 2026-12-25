@@ -7,6 +7,8 @@
 // *  - runs "no customer reply" rules on tickets waiting on the customer  *
 // *  - delivers the notification outbox (e-mail / WhatsApp / SMS) with    *
 // *    retries; a row that fails 5 times is marked dead (Settings shows it)*
+// *  - copies WhatsApp chats into tickets and lets Mr. GEE write replies  *
+// *  - Mr. GEE's watch: nobody waits without an answer (cs_watch.php)     *
 // *  - closes resolved tickets after N days only when an administrator    *
 // *    has set auto_close_days (0 = never)                                *
 // * A lock file stops two runs overlapping.                               *
@@ -54,6 +56,29 @@ if ($days > 0) {
     }
 }
 
+// WhatsApp chats into tickets, and Mr. GEE's replies, also while nobody has the WhatsApp screen open (helpers/wa_desk.php).
+$wa = ['copied' => 0, 'written' => 0];
+try {
+    require_once 'helpers/wa_desk.php';
+    if (cdp_wdOn()) {
+        if (cdp_umStatus()['state'] === 'connected') {
+            cdp_umSyncChats(false, 45);
+        }
+        $wa = cdp_wdSweep(5);
+    }
+} catch (Throwable $e) {
+    error_log('[support worker] whatsapp: ' . $e->getMessage());
+}
+
+// Mr. GEE's watch: reminders, answers when nobody answers, handing on (helpers/cs_watch.php).
+$cw = ['tickets' => 0, 'read' => 0, 'reminded' => 0, 'answered' => 0, 'moved' => 0];
+try {
+    require_once 'helpers/cs_watch.php';
+    $cw = cdp_cwSweep(6);
+} catch (Throwable $e) {
+    error_log('[support worker] watch: ' . $e->getMessage());
+}
+
 $out = cdp_csOutboxRun(100);
 cdp_csSettingSet('worker_last_run', cdp_csNow());
-echo date('c') . " sla=$sla no_reply=$noReply closed=$closed sent={$out['sent']} failed={$out['failed']} suppressed={$out['suppressed']}\n";
+echo date('c') . " sla=$sla no_reply=$noReply closed=$closed whatsapp={$wa['copied']}/{$wa['written']} watch={$cw['reminded']}/{$cw['answered']}/{$cw['moved']} sent={$out['sent']} failed={$out['failed']} suppressed={$out['suppressed']}\n";

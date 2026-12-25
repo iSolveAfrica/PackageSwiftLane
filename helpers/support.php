@@ -402,6 +402,13 @@ if (!function_exists('cdp_csSettings')) {
             'sla_first_low'     => '480', 'sla_resolve_low'    => '72',
             'sla_approved'      => '0',          // targets are provisional until an administrator approves them
             'sla_warn_pct'      => '80',
+            // Mr. GEE's watch over every conversation (helpers/cs_watch.php): minutes a customer has waited.
+            'watch_on'          => '1',
+            'watch_tickets'     => '1',          // every chat gets a ticket, also the ones Mr. GEE answers alone
+            'watch_step'        => '1',          // Mr. GEE answers when nobody does
+            'watch_remind_min'  => '10',         // remind the owner (or find one)
+            'watch_step_min'    => '20',         // Mr. GEE steps in
+            'watch_move_min'    => '45',         // still no answer: another colleague gets it, leads are told
             'auto_close_days'   => '0',          // close resolved tickets after N days; 0 = never (needs an approved policy)
             'ref_prefix'        => 'CS',
         ];
@@ -715,7 +722,7 @@ if (!function_exists('cdp_csConvCreate')) {
             ':v' => $visibility === 'internal' ? 'internal' : 'public', ':ch' => (string) ($opt['channel'] ?? 'web'),
             ':b' => (string) $body, ':att' => !empty($opt['attachments']) ? cdp_csJson($opt['attachments']) : null,
             ':m' => !empty($opt['meta']) ? cdp_csJson($opt['meta']) : null, ':cid' => $clientId,
-            ':ds' => (string) ($opt['delivery_state'] ?? 'sent'), ':n' => $now,
+            ':ds' => (string) ($opt['delivery_state'] ?? 'sent'), ':n' => !empty($opt['created_at']) ? (string) $opt['created_at'] : $now,
         ]);
         if (!$r['ok']) {
             // A concurrent retry with the same client id lost the unique-key race: return the winner.
@@ -800,13 +807,17 @@ if (!function_exists('cdp_csConvCreate')) {
                 if ($m->author_type === 'king' && !empty($meta['ai_run'])) {
                     $meta['votable'] = true;
                 }
-                unset($meta['sources'], $meta['tools'], $meta['ai_run'], $meta['learned']);
+                unset($meta['sources'], $meta['tools'], $meta['ai_run'], $meta['learned'], $meta['wa_media'], $meta['wa_name']);
+            }
+            $files = cdp_csDecode($m->attachments);
+            if (!empty($meta['wa_media'])) {
+                $files[] = ['token' => '', 'name' => (string) ($meta['wa_name'] ?? 'File'), 'url' => (string) $meta['wa_media']]; // the picture or file on WhatsApp
             }
             return [
                 'id' => (int) $m->id, 'conversation_id' => (int) $m->conversation_id, 'ticket_id' => (int) $m->ticket_id,
                 'author_type' => (string) $m->author_type, 'author_id' => (int) $m->author_id, 'author' => $name,
                 'visibility' => (string) $m->visibility, 'channel' => (string) $m->channel, 'body' => (string) $m->body,
-                'attachments' => cdp_csDecode($m->attachments), 'meta' => $meta,
+                'attachments' => $files, 'meta' => $meta,
                 'delivery_state' => (string) $m->delivery_state, 'created_at' => (string) $m->created_at,
             ];
         }, $rows);
@@ -913,6 +924,9 @@ if (!function_exists('cdp_csOwnerTransitions')) {
 
         $ticketId = (int) $conv->ticket_id;
         $newTicket = !$ticketId;
+        if ($ticketId && $moved) {
+            cdp_csQuietRoute($ticketId, $packet); // until now only a record of Mr. GEE's chat
+        }
         if (!$ticketId) {
             $first = cdp_csOne("SELECT body FROM cdb_cs_messages WHERE conversation_id = :c AND author_type = 'customer' ORDER BY id ASC LIMIT 1", [':c' => (int) $convId]);
             $subject = trim((string) ($packet['subject'] ?? '')) ?: cdp_csClip($first ? $first->body : ($conv->subject ?: 'Chat with support'), 120);
@@ -971,16 +985,39 @@ if (!function_exists('cdp_csOwnerTransitions')) {
         return $ticketId;
     }
 
+    /** The quiet ticket of a chat Mr. GEE answered (helpers/cs_watch.php) becomes a normal one, once: details, deadlines, rules, owner. */
+    function cdp_csQuietRoute($ticketId, array $packet = [])
+    {
+        $tk = cdp_csTicket($ticketId);
+        if (!$tk || $tk->assignee_id || $tk->human_first_response_at
+            || !cdp_csOne("SELECT id FROM cdb_cs_events WHERE ticket_id = :t AND event_type = 'ticket.created' AND data LIKE '%\"quiet\":%' LIMIT 1", [':t' => (int) $ticketId])
+            || cdp_csOne("SELECT id FROM cdb_cs_events WHERE ticket_id = :t AND event_type = 'ticket.routed' LIMIT 1", [':t' => (int) $ticketId])) {
+            return false;
+        }
+        cdp_csEvent('ticket.routed', $ticketId, $tk->conversation_id, 'system', null, []);
+        $ch = array_filter(['subject' => trim((string) ($packet['subject'] ?? '')), 'description' => (string) $tk->description === '' ? (string) ($packet['summary'] ?? '') : '',
+            'category' => isset(cdp_csCategories()[$packet['category'] ?? '']) ? $packet['category'] : '', 'priority' => isset(cdp_csPriorities()[$packet['priority'] ?? '']) ? $packet['priority'] : ''], 'strlen');
+        if ($ch) {
+            cdp_csTicketUpdate($ticketId, $ch, 'king', null, null, ['no_rules' => true]);
+        }
+        // The team's time starts now, not with the customer's first word to Mr. GEE.
+        list($first, $resolve) = cdp_csSlaTargets($ch['priority'] ?? $tk->priority);
+        cdp_csX("UPDATE cdb_cs_tickets SET sla_first_due = :f, sla_resolve_due = :r WHERE id = :i", [':f' => cdp_csNow($first * 60), ':r' => cdp_csNow($resolve * 3600), ':i' => (int) $ticketId]);
+        cdp_csRulesRun('ticket.created', $ticketId, []);
+        cdp_csAutoAssign($ticketId);
+        return true;
+    }
+
     /**
      * Fully automated support: a chat waiting for a person (queued, or taken but silent) goes back to Mr. GEE
      * after king_reclaim_min minutes without a staff reply, so the customer is never left hanging. Only when
      * the customer is actually waiting (the last public message is not the team's); the ticket stays open for
      * the team, and Mr. GEE says honestly why it is stepping back in. Returns the conversation as it is now.
      */
-    function cdp_csAutoReclaim($conv)
+    function cdp_csAutoReclaim($conv, $after = null)
     {
-        $min = (int) cdp_csSetting('king_reclaim_min', '60');
-        if (!$conv || $min <= 0 || !cdp_csAiFirst() || !in_array($conv->owner_state, ['handoff_queued', 'human_active'], true)) {
+        $min = $after !== null ? (int) $after : (int) cdp_csSetting('king_reclaim_min', '60');
+        if (!$conv || $min <= 0 || ($after === null && !cdp_csAiFirst()) || !in_array($conv->owner_state, ['handoff_queued', 'human_active'], true)) {
             return $conv;
         }
         $staff = cdp_csOne("SELECT MAX(created_at) AS t FROM cdb_cs_messages WHERE conversation_id = :c AND visibility = 'public' AND author_type = 'staff'", [':c' => (int) $conv->id]);
@@ -1229,16 +1266,21 @@ if (!function_exists('cdp_csTicketCreate')) {
                 cdp_csLinkAdd($id, $l[0], (int) $l[1], $l[2] ?? '', $actorId);
             }
         }
-        cdp_csEvent('ticket.created', $id, $d['conversation_id'] ?? null, $actorType, $actorId, ['channel' => $d['channel'] ?? '', 'category' => $d['category'] ?? 'general', 'priority' => $pri]);
+        cdp_csEvent('ticket.created', $id, $d['conversation_id'] ?? null, $actorType, $actorId, ['channel' => $d['channel'] ?? '', 'category' => $d['category'] ?? 'general', 'priority' => $pri] + (empty($opt['quiet']) ? [] : ['quiet' => 1]));
 
         // Default team when nothing routed it, then the routing / automation rules.
-        cdp_csRulesRun('ticket.created', $id, []);
+        // 'quiet': a record of a chat Mr. GEE is answering; it is routed when a person is needed.
+        if (empty($opt['quiet'])) {
+            cdp_csRulesRun('ticket.created', $id, []);
+        }
         $tk = cdp_csTicket($id);
         if ($tk && !$tk->team_id) {
             $def = cdp_csOne("SELECT id FROM cdb_cs_teams WHERE is_default = 1 AND active = 1 ORDER BY id LIMIT 1");
             if ($def) {
                 cdp_csTicketUpdate($id, ['team_id' => (int) $def->id], 'system', null);
-                cdp_csAutoAssign($id);
+                if (empty($opt['quiet'])) {
+                    cdp_csAutoAssign($id);
+                }
             }
         }
         // One acknowledgement, with the real reference.
@@ -1392,13 +1434,15 @@ if (!function_exists('cdp_csTicketCreate')) {
             }
             if ($to === 'resolved' && !in_array($from, ['resolved', 'closed'], true)) {
                 cdp_csEvent('ticket.resolved', $id, $tk->conversation_id, $actorType, $actorId, []);
-                if ($tk->conversation_id) {
+                if ($tk->conversation_id && empty($opt['quiet'])) {
                     $conv = cdp_csConv($tk->conversation_id);
                     if ($conv && $conv->owner_state !== 'resolved') {
                         cdp_csOwnerMove($tk->conversation_id, 'resolved', $actorType, $actorId, 'Ticket resolved');
                     }
                 }
-                cdp_csScheduleCsat($id);
+                if (empty($opt['quiet'])) {
+                    cdp_csScheduleCsat($id);
+                }
                 if (empty($opt['no_rules'])) {
                     cdp_csRulesRun('ticket.resolved', $id, []);
                 }
@@ -2348,7 +2392,8 @@ if (!function_exists('cdp_csSlaSweep')) {
         $n = 0;
         // First response missed.
         foreach (cdp_csQ("SELECT id FROM cdb_cs_tickets WHERE disposition = 'none' AND is_internal = 0 AND human_first_response_at IS NULL
-                AND first_breached_at IS NULL AND sla_first_due < :n AND status NOT IN ('resolved','closed') LIMIT " . (int) $limit, [':n' => $now]) as $r) {
+                AND first_breached_at IS NULL AND sla_first_due < :n AND status NOT IN ('resolved','closed')
+                AND NOT (first_response_at IS NOT NULL AND (channel = 'whatsapp' OR EXISTS (SELECT 1 FROM cdb_cs_conversations v WHERE v.id = cdb_cs_tickets.conversation_id AND v.owner_state = 'ai_active'))) LIMIT " . (int) $limit, [':n' => $now]) as $r) {
             if (cdp_csX("UPDATE cdb_cs_tickets SET first_breached_at = :n WHERE id = :i AND first_breached_at IS NULL", [':n' => $now, ':i' => (int) $r->id])['rows'] === 1) {
                 cdp_csEvent('sla.breached', $r->id, null, 'system', null, ['target' => 'first_response']);
                 cdp_csRulesRun('sla.breached', $r->id, ['dedupe' => 'first']);
@@ -2382,7 +2427,7 @@ if (!function_exists('cdp_csSlaSweep')) {
     function cdp_csSlaClock($tk)
     {
         $out = [];
-        $firstMet = $tk->human_first_response_at ?: null;
+        $firstMet = $tk->human_first_response_at ?: ($tk->channel === 'whatsapp' || ($tk->owner_state ?? '') === 'ai_active' ? $tk->first_response_at : null); // Mr. GEE's answer counts while it has the chat
         $out['first'] = [
             'label' => 'First response', 'due' => (string) $tk->sla_first_due,
             'state' => $tk->first_breached_at ? 'breached' : ($firstMet ? 'met' : (strtotime((string) $tk->sla_first_due) < time() ? 'breached' : 'ok')),
@@ -2572,7 +2617,7 @@ if (!function_exists('cdp_csInboxViews')) {
         return [
             'all'         => ['All open', "$live AND $openish"],
             'mine'        => ['Mine', "$live AND $openish AND t.assignee_id = $u"],
-            'unassigned'  => ['Unassigned', "$live AND $openish AND t.assignee_id IS NULL"],
+            'unassigned'  => ['Unassigned', "$live AND $openish AND t.assignee_id IS NULL AND COALESCE(c.owner_state, '') <> 'ai_active'"],
             'queued'      => ['Waiting for a person', "$live AND c.owner_state = 'handoff_queued'"],
             'ai'          => ['Mr. GEE is answering', "$live AND c.owner_state = 'ai_active' AND $openish"],
             'new'         => ['New', "$live AND t.status = 'new'"],
@@ -2769,7 +2814,13 @@ if (!function_exists('cdp_csStaffSend')) {
             return ['ok' => false, 'error' => 'Write something first.'];
         }
         $isNote = $mode === 'note';
-        if (!$isNote && ($tk->is_internal || !$tk->customer_id)) {
+        // A ticket from a WhatsApp chat: the reply goes out on WhatsApp, also to a number without a customer account.
+        $waChat = null;
+        if (!$isNote && !$tk->is_internal && $tk->channel === 'whatsapp') {
+            require_once __DIR__ . '/wa_desk.php';
+            $waChat = cdp_wdChatOfTicket((int) $ticketId);
+        }
+        if (!$isNote && ($tk->is_internal || (!$tk->customer_id && !$waChat))) {
             return ['ok' => false, 'error' => 'This ticket has no customer to reply to. Use an internal note.'];
         }
         if (!$isNote) {
@@ -2785,6 +2836,15 @@ if (!function_exists('cdp_csStaffSend')) {
                 return ['ok' => false, 'conflict' => true, 'error' => $who . ' replied to the customer after you opened this. Read their reply, then send again (or send anyway).'];
             }
         }
+        if ($waChat) {
+            $wa = cdp_wdDeskSend($waChat, $agentId, $body, $atts, (string) ($opt['client_msg_id'] ?? ''));
+            if (empty($wa['ok'])) {
+                return $wa; // nothing is recorded as sent
+            }
+            if (isset($wa['sent'])) {
+                $atts = array_slice($atts, 0, (int) $wa['sent']); // some files did not go out: the ticket shows the ones that did
+            }
+        }
         if (!$isNote && $tk->conversation_id) {
             $conv = cdp_csConv($tk->conversation_id);
             if ($conv && $conv->owner_state !== 'human_active' && cdp_csOwnerMove($conv->id, 'human_active', 'staff', $agentId, 'Staff replied', null, $agentId)
@@ -2794,7 +2854,7 @@ if (!function_exists('cdp_csStaffSend')) {
             }
         }
         $m = cdp_csMessageAdd($tk->conversation_id, $ticketId, 'staff', $agentId, $body, $isNote ? 'internal' : 'public', [
-            'client_msg_id' => $opt['client_msg_id'] ?? null, 'attachments' => $atts, 'channel' => 'web',
+            'client_msg_id' => $opt['client_msg_id'] ?? null, 'attachments' => $atts, 'channel' => $waChat ? 'whatsapp' : 'web',
             'meta' => !empty($opt['ai_assisted']) ? ['ai_assisted' => true] : [],
         ]);
         if (!$m['id']) {
@@ -2814,7 +2874,7 @@ if (!function_exists('cdp_csStaffSend')) {
             if ($tk->status === 'new') {
                 $changes['status'] = 'open';
             }
-            cdp_csNotifyCustomer($ticketId, 'reply', 'New reply on ' . $tk->public_ref . ': ' . $tk->subject,
+            if (!$waChat) cdp_csNotifyCustomer($ticketId, 'reply', 'New reply on ' . $tk->public_ref . ': ' . $tk->subject,
                 explode(' ', cdp_csUserName($agentId))[0] . " from support replied:\n\n" . cdp_csClip($body, 1500) . "\n\nReply in Help & Support.", 'msg' . $m['id']);
         } else {
             // @mentions in a note notify those people (never the customer).
@@ -2838,7 +2898,7 @@ if (!function_exists('cdp_csStaffSend')) {
             cdp_csX("UPDATE cdb_cs_tickets SET last_activity_at = :n, version = version + 1 WHERE id = :i", [':n' => cdp_csNow(), ':i' => (int) $ticketId]);
         }
         cdp_csEvent($isNote ? 'note.added' : 'reply.sent', $ticketId, $tk->conversation_id, 'staff', $agentId, ['message_id' => $m['id']]);
-        return ['ok' => true, 'message_id' => $m['id']];
+        return ['ok' => true, 'message_id' => $m['id']] + (!empty($wa['warning']) ? ['warning' => $wa['warning']] : []);
     }
 
     function cdp_csProposalKinds()
