@@ -22,7 +22,8 @@ const rows = [
   { id: '233541234567@c.us', group: 0, name: 'Esi Asante', phone: '233541234567', customer: 'Esi Asante', user_id: 9, locker: 'SWL2001', unread: 2, ts: now - 60, preview: 'Hi, is my parcel ready?', from_me: 0, ack: '', pinned: 0, muted: 0, tags: [], status: 'open', assignee: 0, bot: 0, participants: 0 },
   { id: '120363025555555555@g.us', group: 1, name: 'Swift Lane Customers Accra', phone: '', customer: '', user_id: 0, locker: '', unread: 0, ts: now - 600, preview: 'Yaw: Thanks', from_me: 0, ack: '', pinned: 0, muted: 0, tags: [], status: 'open', assignee: 0, bot: 0, participants: 6 },
 ];
-const counts = { all: 2, unread: 1, groups: 1, customers: 1, mine: 0 };
+const counts = { all: 2, unread: 1, groups: 1, customers: 1, mine: 0, review: 1 };
+const desk = { mode: 'review', own: false, ticket: { id: 7, ref: 'SW-7', status: 'resolved', label: 'Solved', priority: 'normal', url: 'support_ticket.php?id=7' }, draft: { id: 5, state: 'pending', text: 'Yes Esi, it is ready.', why: '' } };
 const msgs = id => id.endsWith('@g.us')
   ? [{ id: 11, mid: 'a', me: 0, author: '233246139269', author_name: 'Ama', type: 'text', body: 'Good morning <b>all</b>', media: '', thumb: '', filename: '', ack: '', ts: now - 700, by: '' }]
   : [{ id: 1, mid: 'b', me: 0, author: '', author_name: '', type: 'text', body: 'Hi, is my parcel ready?', media: '', thumb: '', filename: '', ack: '', ts: now - 60, by: '' },
@@ -30,7 +31,7 @@ const msgs = id => id.endsWith('@g.us')
 const chat = id => ({ ok: true, sync: { ok: true, code: '', error: '' }, connected: true,
   chat: { id, group: id.endsWith('@g.us') ? 1 : 0, name: id.endsWith('@g.us') ? 'Swift Lane Customers Accra' : 'Esi Asante', phone: id.endsWith('@g.us') ? '' : '233541234567', tags: [], status: 'open', assignee: 0, assignee_name: '', bot: 0, thread_id: id.endsWith('@g.us') ? 0 : 4, participants: 6, participants_source: 'api' },
   customer: id.endsWith('@g.us') ? null : { id: 9, name: 'Esi Asante', first_name: 'Esi', locker: 'SWL2001', email: 'esi@example.test', phone: '', balance: 12.5, shipments: [], url: '', history_url: 'comms_customers.php?user=9' },
-  bot_enabled: false, inbox_url: id.endsWith('@g.us') ? 'comms_inbox.php' : 'comms_inbox.php#c=4', me: 1, messages: msgs(id), sig: 's-' + id });
+  person: null, desk: id.endsWith('@g.us') ? null : desk, bot_enabled: false, inbox_url: id.endsWith('@g.us') ? 'comms_inbox.php' : 'comms_inbox.php#c=4', me: 1, messages: msgs(id), sig: 's-' + id });
 
 (async () => {
   const server = http.createServer((req, res) => {
@@ -47,6 +48,7 @@ const chat = id => ({ ok: true, sync: { ok: true, code: '', error: '' }, connect
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ww-check-'));
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    page.setDefaultTimeout(6000);
     const errors = [], calls = [];
     page.on('pageerror', e => errors.push(e.message));
     let sendDelay = 0, state = 'connected';
@@ -68,6 +70,8 @@ const chat = id => ({ ok: true, sync: { ok: true, code: '', error: '' }, connect
         case 'send':
           if (sendDelay) await new Promise(r => setTimeout(r, sendDelay));
           return json(state === 'connected' ? { ok: true, msig: 'm2', messages: msgs('233541234567@c.us') } : { ok: false, code: 'not_connected', error: 'Not sent: WhatsApp is not connected', msig: 'm3', messages: msgs('233541234567@c.us') });
+        case 'draft': return json({ ok: true, desk: Object.assign({}, desk, { draft: null }), msig: 'm4', messages: msgs('233541234567@c.us') });
+        case 'chat_update': return json({ ok: true, desk: Object.assign({}, desk, { mode: (body.match(/mode_(\w+)/) || [])[1], draft: null }) });
         case 'export': return route.fulfill({ status: 200, headers: { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="whatsapp-group-test.csv"' }, body: 'Name,Phone\nAma,+233246139269\n' });
         default: return json({ ok: false, error: 'unexpected ' + action });
       }
@@ -90,6 +94,21 @@ const chat = id => ({ ok: true, sync: { ok: true, code: '', error: '' }, connect
     await page.click('.ww-ct');
     assert.equal(await page.evaluate(() => document.getElementById('ww_panel').hidden), false, 'name never closes them');
     assert.equal(await page.getAttribute('.ww-panel a[href^="comms_inbox.php"]', 'href'), 'comms_inbox.php#c=4', 'Inbox link opens this conversation');
+    // The screen covers the whole window, and nothing under it can be reached.
+    assert.deepEqual(await page.evaluate(() => { const b = document.querySelector('.ww-app').getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }), [0, 0, 1440, 900], 'full window');
+    assert.equal(await page.locator('.ww-sh a[href]').count(), 1, 'a way back');
+    // Mr. GEE's draft: Edit puts it in the message box and it is sent as that draft; the chat's mode can be changed.
+    assert.match(await page.textContent('#ww_draft'), /it is ready/);
+    await page.click('[data-ww-draft="edit"]');
+    assert.equal(await page.inputValue('#ww_text'), 'Yes Esi, it is ready.');
+    assert.equal(await page.isVisible('#ww_draft'), false);
+    await page.fill('#ww_text', 'Yes Esi, come today.');
+    await page.press('#ww_text', 'Enter');
+    await page.waitForTimeout(200);
+    assert.match(calls.filter(c => c.action === 'send')[0].body, /name="draft_id"\r\n\r\n5/, 'the edited draft is sent as that draft');
+    await page.click('[data-ww-mode="manual"]');
+    await page.waitForSelector('[data-ww-mode="manual"][aria-pressed="true"]');
+    calls.splice(0, calls.length, ...calls.filter(c => c.action !== 'send'));
     // Enter pressed three times during a slow send posts once, with a nonce.
     sendDelay = 600;
     await page.fill('#ww_text', 'Double enter');
@@ -156,12 +175,12 @@ const chat = id => ({ ok: true, sync: { ok: true, code: '', error: '' }, connect
     assert.equal(narrow.pos, 'absolute'); assert.ok(narrow.main >= 480, 'conversation width at 920: ' + narrow.main);
     // Phones: one pane, the filters wrap, no sideways scroll.
     await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await page.evaluate(() => { const b = document.querySelector('.ww-comp').getBoundingClientRect(); return b.bottom <= innerHeight + 1; }), 'the message box is on the screen on a phone');
     await page.keyboard.press('Escape'); // the details float over the chat on a phone: Escape closes them
     assert.equal(await page.evaluate(() => document.getElementById('ww_panel').hidden), true, 'Escape closes the floating details');
     await page.click('[data-ww="back"]');
     await page.waitForTimeout(200);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390), 'no sideways scroll at 390');
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.ww-crumb-home')).display), 'none', 'short breadcrumb on phones');
     // Staff: no contacts or export tools.
     const staff = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await staff.goto(base + '/staff');

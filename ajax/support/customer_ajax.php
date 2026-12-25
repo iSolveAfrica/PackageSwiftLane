@@ -224,10 +224,11 @@ $customerWrote = function ($conv, $text, $messageId) use ($uid) {
     if ($conv->owner_state === 'resolved') {
         if ($conv->ticket_id) {
             $tk = cdp_csTicket($conv->ticket_id);
-            if ($tk && in_array($tk->status, ['resolved', 'closed'], true)) {
+            $king = $tk && !$tk->assignee_id && !$tk->human_first_response_at && cdp_csAiFirst(); // no person was ever in it: Mr. GEE goes on
+            if ($tk && !$king && in_array($tk->status, ['resolved', 'closed'], true)) {
                 cdp_csTicketUpdate($tk->id, ['status' => 'open'], 'customer', $uid, null, ['reason' => 'Customer wrote again']);
             }
-            cdp_csOwnerMove($conv->id, $tk && $tk->assignee_id ? 'human_active' : 'handoff_queued', 'customer', $uid, 'Customer wrote again', null, $tk ? $tk->assignee_id : null);
+            cdp_csOwnerMove($conv->id, $king ? 'ai_active' : ($tk && $tk->assignee_id ? 'human_active' : 'handoff_queued'), 'customer', $uid, 'Customer wrote again', null, $tk ? $tk->assignee_id : null);
         } else {
             cdp_csOwnerMove($conv->id, cdp_csAiFirst() ? 'ai_active' : 'handoff_queued', 'customer', $uid, 'Customer wrote again');
         }
@@ -237,6 +238,12 @@ $customerWrote = function ($conv, $text, $messageId) use ($uid) {
         $tk = cdp_csTicket($conv->ticket_id);
         if ($tk && $tk->status === 'pending_customer') {
             cdp_csTicketUpdate($tk->id, ['status' => 'open'], 'customer', $uid, null, ['reason' => 'Customer replied']);
+        }
+        if ($tk && $conv->owner_state === 'ai_active') { // Mr. GEE has the chat: its ticket is a record, nobody is called
+            if (in_array($tk->status, ['resolved', 'closed'], true)) {
+                cdp_csTicketUpdate($tk->id, ['status' => 'open'], 'customer', $uid, null, ['reason' => 'Customer wrote again', 'no_rules' => true]);
+            }
+            return $conv;
         }
         cdp_csRulesRun('message.customer', $conv->ticket_id, ['message' => $text, 'message_id' => $messageId]);
         $recent = cdp_csOne("SELECT id FROM cdb_cs_messages WHERE conversation_id = :c AND author_type = 'customer' AND id < :m AND created_at >= :s LIMIT 1",
@@ -481,6 +488,10 @@ switch ($action) {
             // The customer's own confirmation: the only thing that counts as a verified Mr. GEE resolution.
             cdp_csX("UPDATE cdb_cs_conversations SET ai_outcome = 'confirmed' WHERE id = :i", [':i' => (int) $conv->id]);
             cdp_csOwnerMove($conv->id, 'resolved', 'customer', $uid, 'Customer confirmed Mr. GEE solved it');
+            $tk = $conv->ticket_id ? cdp_csTicket($conv->ticket_id) : null;
+            if ($tk && !$tk->assignee_id && !$tk->human_first_response_at && !in_array($tk->status, ['resolved', 'closed'], true)) {
+                cdp_csTicketUpdate($tk->id, ['status' => 'resolved', 'resolution_summary' => 'Answered by ' . cdp_kingName()], 'customer', $uid, null, ['quiet' => 1, 'no_rules' => 1, 'reason' => 'The customer said it is solved']);
+            }
             cdp_csMessageAdd($conv->id, null, 'system', null, 'Glad that helped. You can write here again any time.', 'public', ['meta' => ['kind' => 'closed']]);
         }
         $conv = cdp_csConv($conv->id);

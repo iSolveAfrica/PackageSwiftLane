@@ -85,6 +85,18 @@ The old SMTP form (`settings_form.php?f=smtp`) redirects here. The Overview (`co
 - **Consent:** transactional messages go unless the customer switched that channel off; campaigns reach only people who said yes to offers on that channel (contacts saved from WhatsApp groups included, and their STOP is honoured the same way); e-mails carry an unsubscribe link.
 - **Removed:** Segments (campaign audiences are built on the Send page), customer delivery bookings (`delivery_schedule.php` is a stub; the `cdb_comm_delivery_slots` table stays), `dataJs/comms.js`.
 
+## WhatsApp screen and support (`whatsapp_web.php`, `helpers/wa_desk.php`)
+
+The screen fills the window; the arrow at the top left goes back to the app.
+
+- **Autopilot**: Mr. GEE answers by itself. Refunds, complaints and unsure answers wait for a person.
+- **Review first** (default): Mr. GEE writes the reply; staff send, edit or drop it.
+- **Take over**: staff answer, Mr. GEE stays out. Answering by hand from the phone or the screen also stops a waiting draft.
+
+An administrator sets the mode for all chats and whether staff may choose autopilot; each chat can differ. Every one-to-one chat is also a support ticket: messages are copied both ways, and a reply on the ticket goes out on WhatsApp. A chat silent for more than 3 days after its ticket was solved gets a new ticket. Groups get no ticket.
+
+Tables: `migrations/2026_12_25_wa_support.sql` (applied on first use too). It needs the UltraMsg webhook, or the support cron, to work while nobody has the screen open. Chats from the Meta Cloud API stay in the WhatsApp Inbox and get no tickets.
+
 ## Tests
 
 ```

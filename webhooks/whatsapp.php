@@ -109,7 +109,17 @@ if (is_array($j) && isset($j['event_type'], $j['data']) && is_file(dirname(__DIR
     cdp_afterResponse(function () use ($j) {
         try {
             require_once dirname(__DIR__) . '/helpers/ultramsg.php';
-            cdp_umWebhookIngest($j);
+            $GLOBALS['cdp_um_last_chat'] = '';
+            $got = cdp_umWebhookIngest($j);
+            // A customer's message: onto its support ticket, and Mr. GEE looks at it (helpers/wa_desk.php).
+            // A short wait first, so several messages in a row get one answer. What we sent is copied by the next pass.
+            $chat = (string) $GLOBALS['cdp_um_last_chat'];
+            if ($got === 'new' && substr($chat, -5) === '@c.us' && empty($j['data']['fromMe'])) {
+                require_once dirname(__DIR__) . '/helpers/wa_desk.php';
+                cdp_wdMirror($chat);
+                sleep(5);
+                cdp_wdWork($chat);
+            }
         } catch (Throwable $e) {
             error_log('[whatsapp screen webhook] ' . $e->getMessage());
         }

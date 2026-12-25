@@ -11,10 +11,12 @@
   try { CFG = JSON.parse(root.getAttribute('data-cfg') || '{}'); } catch (e) { CFG = {}; }
   var AJAX = CFG.ajax || 'ajax/comms/wa_web_ajax.php';
   var KING = CFG.king || 'Mr. GEE';
+  var DESK = CFG.desk || { on: false };
+  var MODES = { auto: ['ai', 'Autopilot', KING + ' answers this chat by itself'], review: ['eye', 'Review first', KING + ' writes, you send'], manual: ['user', 'Take over', 'You answer, ' + KING + ' stays out'] };
   var $ = function (id) { return document.getElementById(id); };
   var conn = $('ww_conn'), app = $('ww_app'), list = $('ww_list'), main = $('ww_main'), panel = $('ww_panel'), note = $('ww_note');
   var S = { state: '', filter: 'all', q: '', chat: null, chatId: '', lsig: '', msig: '', rows: [], counts: {}, messages: [], customer: null,
-    file: null, timer: null, qrTimer: null, qrLeft: 0, busy: false, sending: false, nonce: '', ticketFor: '', inboxUrl: '', reading: '', panelOpen: true, quick: null, me: null, caps: {} };
+    file: null, timer: null, qrTimer: null, qrLeft: 0, busy: false, sending: false, nonce: '', ticketFor: '', inboxUrl: '', reading: '', panelOpen: true, quick: null, me: null, caps: {}, asking: {}, filled: '' };
 
   /* ---------- helpers ---------- */
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -95,30 +97,12 @@
   var FILE_HELP = 'Pictures: JPG, PNG, WEBP, GIF. Documents: PDF, Word, Excel, PowerPoint, CSV, TXT.';
 
   /* ---------- connection screen ---------- */
+  /* The screen covers the window: what is under it (top bar, menus) cannot be reached with Tab or a screen reader. */
+  if (document.querySelector('.sl-back-app')) root.querySelectorAll('.ww-exit,.ww-sh>a.ww-ib').forEach(function (a) { a.href = 'whatsapp_web.php?view=app'; }); // from the phone app: back to its own WhatsApp screen
+  document.querySelectorAll('.sl-mobile-nav,.sl-back-app,.sl-top,.sl-rail,.sl-side,.sl-skip,.nav-bd').forEach(function (e) { e.inert = true; });
   function showApp(on) {
     app.hidden = !on; conn.hidden = on;
-    if (on) sizeApp();
   }
-  function sizeApp() {
-    if (app.hidden) return;
-    var top = app.getBoundingClientRect().top + window.scrollY;
-    if (isNarrow() && app.classList.contains('is-chat')) {
-      // Phones: an open chat takes the whole screen under the sticky top bar.
-      var bar = document.querySelector('.sl-top'), barH = bar && /sticky|fixed/.test(getComputedStyle(bar).position) ? bar.getBoundingClientRect().height : 0;
-      window.scrollTo(0, Math.max(0, top - barH - 6));
-      top = barH + 6;
-    }
-    app.style.setProperty('--ww-top', Math.max(0, Math.round(top)) + 'px');
-    // A bar fixed to the bottom of the screen (the phone app's tab bar) must not cover the composer.
-    var bottom = 0, el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight - 3);
-    for (var n = el; n && n !== document.body; n = n.parentElement) {
-      if (root.contains(n)) break;
-      if (getComputedStyle(n).position === 'fixed') { bottom = Math.max(0, window.innerHeight - n.getBoundingClientRect().top); break; }
-    }
-    app.style.setProperty('--ww-bottom', Math.round(bottom) + 'px');
-  }
-  window.addEventListener('resize', sizeApp);
-
   function connScreen(st) {
     clearTimeout(S.qrTimer);
     var admin = !!CFG.admin, h = '';
@@ -211,7 +195,7 @@
       showNote(CFG.active ? '' : 'WhatsApp sending is switched off in Settings › General › Messaging: you can read chats, but replies are not sent.');
     }
   }
-  function showNote(html) { note.innerHTML = html; note.hidden = !html; sizeApp(); }
+  function showNote(html) { note.innerHTML = html; note.hidden = !html; }
 
   function schedule() {
     clearTimeout(S.timer);
@@ -241,6 +225,7 @@
         if (j.state === 'connected' && was !== 'connected' && app.hidden) { boot(true); return; }
       }
       if (j.rows) { S.lsig = j.sig; S.rows = j.rows; S.counts = j.counts; drawList(); }
+      if (S.chatId && p.chat === S.chatId && 'desk' in j) setDesk(j.desk);
       if (j.messages && S.chatId && p.chat === S.chatId) { S.msig = j.msig; drawMessages(j.messages, false); if (j.unread > 0 && !document.hidden) markRead(S.chatId); }
       schedule();
     });
@@ -280,8 +265,10 @@
     S.rows.forEach(function (r) {
       var on = r.id === S.chatId, sub = r.preview || (r.group ? 'Group' : '');
       var meta = [];
+      if (r.draft === 'thinking') meta.push('<span class="ww-tag bot">' + esc(KING) + ' is writing…</span>');
+      else if (r.draft) meta.push('<span class="ww-tag amber">To review</span>');
       if (r.locker) meta.push('<span class="ww-lk">' + esc(r.locker) + '</span>');
-      if (r.bot) meta.push('<span class="ww-tag bot">' + esc(KING) + '</span>');
+      if (r.bot && !r.draft) meta.push('<span class="ww-tag bot">' + (DESK.on ? 'Autopilot' : esc(KING)) + '</span>');
       if (r.status === 'closed') meta.push('<span class="ww-tag">Closed</span>');
       else if (r.assignee && r.assignee === CFG.me) meta.push('<span class="ww-tag me">Mine</span>');
       (r.tags || []).slice(0, 2).forEach(function (t) { meta.push('<span class="ww-tag">' + esc(t) + '</span>'); });
@@ -318,24 +305,26 @@
     var changed = id !== S.chatId;
     S.chatId = id; S.msig = '';
     if (changed) {
-      S.file = null; S.chat = null; S.customer = null; S.messages = []; S.nonce = '';
+      S.file = null; S.chat = null; S.customer = null; S.person = null; S.desk = null; S.draftId = 0; S.ask = null; S.messages = []; S.nonce = '';
       var row = S.rows.find(function (x) { return x.id === id; }) || { id: id, name: '', group: /@g\.us$/.test(id) ? 1 : 0, phone: id.replace(/@.*/, '') };
       drawHeader(row);
       $('ww_msgs').innerHTML = '<div class="ww-load"><span class="ww-spin" aria-hidden="true"></span><span>Loading messages…</span></div>';
       app.classList.add('is-chat');
-      sizeApp();
       drawList();
       try { history.replaceState(null, '', location.pathname + '?chat=' + encodeURIComponent(id)); } catch (er) {}
     }
     get('chat', { id: id, force: force ? '1' : '0' }).then(function (j) {
       if (S.chatId !== id) return;
       if (!j.ok) { $('ww_msgs').innerHTML = '<p class="ww-none">' + esc(j.error || 'This chat could not be opened.') + '</p>'; return; }
-      S.chat = j.chat; S.customer = j.customer; S.botEnabled = j.bot_enabled; S.inboxUrl = j.inbox_url || CFG.urls.inbox;
+      S.chat = j.chat; S.customer = j.customer; S.person = j.person || null; S.desk = j.desk || null; S.botEnabled = j.bot_enabled; S.inboxUrl = j.inbox_url || CFG.urls.inbox;
       var r = S.rows.find(function (x) { return x.id === id; });
       if ((r && r.unread) || j.chat.unread) { if (r) { r.unread = 0; drawList(); } markRead(id); }
+      var keep = !changed && $('ww_text') ? $('ww_text').value : '';
       drawHeader(Object.assign({}, j.chat, { customer: j.customer ? j.customer.name : '', locker: j.customer ? j.customer.locker : '' }));
+      if (keep) { $('ww_text').value = keep; grow(); }
       S.msig = j.sig;
       drawMessages(j.messages, true);
+      drawDesk();
       if (j.sync && !j.sync.ok && j.sync.error && j.sync.code !== 'offline') {
         $('ww_sync').innerHTML = esc(j.sync.code === 'unsupported' ? 'The provider does not return the history of this chat; messages from now on are kept here.' : 'Could not refresh from WhatsApp: ' + j.sync.error);
         $('ww_sync').hidden = false;
@@ -349,6 +338,7 @@
       [plus(row.phone), row.locker ? 'Locker ' + row.locker : ''].filter(Boolean).join(' · ');
     main.innerHTML = '<header class="ww-ch"><button type="button" class="ww-ib ww-back" data-ww="back" aria-label="Back to chats">' + ic('left') + '</button>' +
       avatar(row) + '<button type="button" class="ww-ct" data-ww="panel-open" aria-label="Show details of ' + esc(title(row)) + '"><b>' + esc(title(row)) + '</b><span class="mut sm">' + esc(sub) + '</span></button>' +
+      '<div class="ww-modes" id="ww_modes" role="group" aria-label="Who answers this chat"></div>' +
       '<div class="ww-sa"><button type="button" class="ww-ib" data-ww="reload" aria-label="Refresh messages" title="Refresh messages">' + ic('refresh') + '</button>' +
       '<button type="button" class="ww-ib" data-ww="panel" aria-label="Details" title="Details" aria-expanded="' + (!panel.hidden) + '">' + ic('sidebar') + '</button></div></header>' +
       '<p class="ww-sync" id="ww_sync" hidden></p>' +
@@ -360,12 +350,13 @@
   function composer() {
     var ai = CFG.ai && CFG.ai.ok;
     return '<div class="ww-king" id="ww_king" hidden></div><div class="ww-quick" id="ww_quick" hidden></div>' +
+      '<div class="ww-draft" id="ww_draft" aria-live="polite" hidden></div>' +
       '<div class="ww-att" id="ww_att" hidden></div>' +
       '<form class="ww-comp" id="ww_comp" autocomplete="off">' +
       '<input type="file" id="ww_file" hidden accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt">' +
       '<button type="button" class="ww-ib" data-ww="attach" aria-label="Attach a picture or document" title="Attach a picture or document">' + ic('paperclip') + '</button>' +
       '<button type="button" class="ww-ib" data-ww="quick" aria-label="Quick replies" title="Quick replies" aria-expanded="false" aria-controls="ww_quick">' + ic('bolt') + '</button>' +
-      '<button type="button" class="ww-ib ww-kb" data-ww="king" aria-label="' + esc(KING) + ': suggest a reply" title="' + esc(ai ? KING + ': suggest a reply' : (CFG.ai.message || KING + ' is not set up')) + '" aria-expanded="false" aria-controls="ww_king">' + ic('spark') + '</button>' +
+      '<button type="button" class="ww-ib ww-kb" data-ww="king" aria-label="Ask ' + esc(KING) + '" title="' + esc(ai ? 'Ask ' + KING : (CFG.ai.message || KING + ' is not set up')) + '" aria-expanded="false" aria-controls="ww_king">' + ic('ai') + '</button>' +
       '<label class="ww-tw"><span class="ww-sr">Message</span><textarea id="ww_text" rows="1" maxlength="4000" placeholder="Message"></textarea></label>' +
       '<button type="submit" class="ww-send" aria-label="Send" title="Send (Enter)">' + ic('send') + '</button></form>';
   }
@@ -408,6 +399,7 @@
     if (!S.nonce) S.nonce = newNonce();
     var fd = new FormData();
     fd.append('chat_id', S.chatId); fd.append('body', text); fd.append('nonce', S.nonce);
+    if (S.draftId) fd.append('draft_id', S.draftId);
     if (S.file) fd.append('file', S.file, S.file.name);
     btn.disabled = true; btn.classList.add('loading');
     var id = S.chatId;
@@ -415,7 +407,10 @@
     post('send', fd).then(function (j) {
       S.sending = false;
       btn.disabled = false; btn.classList.remove('loading');
-      if (j.messages && S.chatId === id) { S.msig = j.msig; drawMessages(j.messages, true); }
+      if (S.chatId !== id) { S.nonce = ''; if (!j.ok) fail(j, 'Not sent.'); return; } // another chat is open now
+      if (j.messages) { S.msig = j.msig; drawMessages(j.messages, true); }
+      if (j.ok || j.gone) S.draftId = 0; // gone: a colleague used the draft; the text stays, a second Send is this person's own message
+      if (j.desk) setDesk(j.desk);
       S.nonce = '';
       if (!j.ok) {
         if (j.code === 'not_connected') SL.toast('WhatsApp is not connected, so nothing was sent. The attempt is in the Outbox.', true);
@@ -516,11 +511,12 @@
     });
   }
   function closeQuick() { var q = $('ww_quick'), b = root.querySelector('[data-ww="quick"]'); if (q) q.hidden = true; if (b) b.setAttribute('aria-expanded', 'false'); }
-  function insertText(text, replace) {
+  function insertText(text, replace, idea) { // idea: from Mr. GEE; it takes the place of an earlier one nobody changed
     var t = $('ww_text');
     if (!t) return;
-    if (replace || !t.value.trim()) t.value = text;
+    if (replace || !t.value.trim() || (idea && t.value === S.filled)) t.value = text;
     else { var s = t.selectionStart || t.value.length; t.value = t.value.slice(0, s) + (s && !/\s$/.test(t.value.slice(0, s)) ? ' ' : '') + text + t.value.slice(t.selectionEnd || s); }
+    S.filled = idea && t.value === text ? text : '';
     grow(); t.focus();
     if (/\{\w+\}/.test(t.value)) SL.toast('Fill in the parts still in braces before sending.', true);
   }
@@ -541,36 +537,167 @@
     $('ww_qr_rows').appendChild(div);
   }
 
-  /* ---------- Mr. GEE ---------- */
-  function openKing(tone) {
-    var k = $('ww_king'), b = root.querySelector('[data-ww="king"]');
-    closeQuick();
-    if (!CFG.ai || !CFG.ai.ok) {
-      k.innerHTML = '<div class="ww-pop-h"><b>' + esc(KING) + '</b><button type="button" class="ww-ib" data-ww="king-close" aria-label="Close">' + ic('x') + '</button></div><p class="mut sm">' +
-        esc(CFG.ai && CFG.ai.message ? CFG.ai.message : KING + ' is not set up yet.') + '</p>' + (CFG.ai && CFG.ai.setup ? '<a class="sl-btn ghost sm" href="' + esc(CFG.ai.setup) + '">Open the Mr. GEE centre</a>' : '');
-      k.hidden = false; b.setAttribute('aria-expanded', 'true');
-      return;
+  /* ---------- who answers: autopilot, review, a person ---------- */
+  function setDesk(d) {
+    var key = function (x) { return JSON.stringify([x && x.mode, x && x.ticket]); }, was = JSON.stringify(S.desk), wasKey = key(S.desk);
+    S.desk = d;
+    if (JSON.stringify(d) === was) return;
+    drawDesk();
+    if (key(d) !== wasKey && !panel.hidden && !panel.contains(document.activeElement)) drawPanel(); // a draft changes nothing there
+  }
+  function drawDesk() {
+    var m = $('ww_modes'), box = $('ww_draft'), d = S.desk;
+    if (!m || !box) return;
+    m.hidden = !d;
+    if (!d) { box.hidden = true; return; }
+    m.innerHTML = Object.keys(MODES).map(function (k) {
+      return '<button type="button" data-ww-mode="' + k + '" aria-pressed="' + (d.mode === k) + '" title="' + esc(MODES[k][2]) + '">' + ic(MODES[k][0]) + '<span>' + MODES[k][1] + '</span></button>'; }).join('');
+    var sub = root.querySelector('.ww-ct .ww-tk-ref');
+    if (sub) sub.remove();
+    if (d.ticket) root.querySelector('.ww-ct>span').insertAdjacentHTML('beforeend', '<span class="ww-tk-ref"> · Ticket ' + esc(d.ticket.ref) + '</span>');
+    var w = d.draft;
+    if (!w || S.draftId === w.id) { box.hidden = true; box.innerHTML = ''; return; }
+    var head = '<div class="ww-dh">' + ic('ai') + '<span>' + esc(KING) + '</span>';
+    if (w.state === 'thinking' || w.state === 'sending') {
+      box.innerHTML = head + '<span class="mut">' + (w.state === 'sending' ? 'is sending…' : 'is writing a reply…') + '</span><span class="ww-spin" aria-hidden="true"></span></div>';
+    } else if (w.state === 'failed') {
+      box.innerHTML = head + '<span class="mut">' + esc(w.why || 'could not write a reply.') + '</span><button type="button" class="ww-ib" data-ww-draft="discard" aria-label="Close" title="Close">' + ic('x') + '</button></div>' +
+        '<div class="row g8"><button type="button" class="sl-btn ghost sm" data-ww-draft="again">' + ic('refresh') + 'Write a reply</button></div>';
+    } else {
+      box.innerHTML = head + '<span class="mut">' + (w.why ? 'needs you: ' + esc(w.why) : 'wrote this reply') + '</span></div><div class="ww-sug">' + fmt(w.text) + '</div>' +
+        '<div class="row g8 wrap"><button type="button" class="sl-btn sm" data-ww-draft="send">' + ic('send') + 'Send</button><button type="button" class="sl-btn ghost sm" data-ww-draft="edit">' + ic('edit') + 'Edit</button>' +
+        '<button type="button" class="sl-btn ghost sm" data-ww-draft="again">' + ic('refresh') + 'Another</button><button type="button" class="sl-btn ghost sm" data-ww-draft="discard">' + ic('trash') + 'Drop</button></div>';
     }
-    k.hidden = false; b.setAttribute('aria-expanded', 'true');
-    k.innerHTML = '<div class="ww-pop-h"><b>' + ic('spark') + ' ' + esc(KING) + ' suggests</b><button type="button" class="ww-ib" data-ww="king-close" aria-label="Close">' + ic('x') + '</button></div>' +
-      '<div class="ww-load"><span class="ww-spin" aria-hidden="true"></span><span>' + esc(KING) + ' is reading the chat…</span></div>';
-    post('suggest', { chat_id: S.chatId, tone: tone || '', instruction: (S.kingInstr || '') }).then(function (j) {
-      if (k.hidden) return;
-      var tones = '<div class="ww-tones" role="group" aria-label="Tone">' + [['friendly', 'Friendlier'], ['short', 'Shorter'], ['formal', 'More formal']].map(function (t) {
-        return '<button type="button" class="ww-chip" data-ww-tone="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
-      if (!j.ok) {
-        k.innerHTML = '<div class="ww-pop-h"><b>' + esc(KING) + '</b><button type="button" class="ww-ib" data-ww="king-close" aria-label="Close">' + ic('x') + '</button></div><p class="ww-err sm">' + esc(j.error || 'No suggestion.') + '</p>' +
-          (j.setup_url && (j.code === 'not_configured' || j.code === 'not_allowed') ? '<a class="sl-btn ghost sm" href="' + esc(j.setup_url) + '">Open the Mr. GEE centre</a>' : '<button type="button" class="sl-btn ghost sm" data-ww="king-again">Try again</button>');
-        return;
-      }
-      k.innerHTML = '<div class="ww-pop-h"><b>' + ic('spark') + ' ' + esc(j.assistant || KING) + ' suggests</b><button type="button" class="ww-ib" data-ww="king-close" aria-label="Close">' + ic('x') + '</button></div>' +
-        '<div class="ww-sug" id="ww_sug">' + fmt(j.text) + '</div>' + (j.warnings && j.warnings.length ? '<p class="mut sm">' + esc(j.warnings.join(' ')) + '</p>' : '') +
-        '<div class="row g8 wrap"><button type="button" class="sl-btn sm" data-ww="king-use">Use this reply</button><button type="button" class="sl-btn ghost sm" data-ww="king-again">' + ic('refresh') + 'Another</button>' + tones + '</div>' +
-        '<p class="mut xs">Check it before sending: ' + esc(KING) + ' only knows what is in this chat and the customer\'s account.</p>';
-      k.setAttribute('data-text', j.text);
+    box.hidden = false;
+    var ms = $('ww_msgs'); if (ms && ms.scrollHeight - ms.scrollTop - ms.clientHeight < 320) ms.scrollTop = ms.scrollHeight;
+  }
+  function decide(btn, op) {
+    var w = S.desk && S.desk.draft, id = S.chatId;
+    if (!w) return;
+    if (op === 'edit') { S.draftId = w.id; insertText(w.text, false, true); drawDesk(); return; }
+    btn.disabled = true; btn.classList.add('loading');
+    if (op === 'again') { var sg = $('ww_draft'); sg.classList.add('busy'); }
+    post('draft', { chat_id: id, id: w.id, op: op }).then(function (j) {
+      btn.disabled = false; btn.classList.remove('loading');
+      var bx = $('ww_draft'); if (bx) bx.classList.remove('busy');
+      if (S.chatId === id && j.messages) { S.msig = j.msig; drawMessages(j.messages, op === 'send'); }
+      if (S.chatId === id && 'desk' in j) setDesk(j.desk);
+      if (!j.ok) fail(j); else if (op === 'send') SL.toast('Sent.');
+      S.lsig = '';
     });
   }
+  function setMode(btn) {
+    var k = btn.getAttribute('data-ww-mode'), id = S.chatId;
+    if (S.desk && S.desk.mode === k) return;
+    btn.classList.add('loading');
+    post('chat_update', { chat_id: id, op: 'mode_' + k }).then(function (j) {
+      btn.classList.remove('loading');
+      if (!j.ok) { fail(j); return; }
+      if (S.chatId === id) { if (k === 'manual') S.draftId = 0; setDesk(j.desk); }
+      SL.toast(MODES[k][2] + '.');
+      S.lsig = '';
+    });
+  }
+  function drawModeAll() { var e = $('ww_mode_all'); if (e) e.textContent = MODES[DESK.mode || 'review'][1]; }
+
+  /* ---------- ask Mr. GEE ----------
+   * A question about this customer or chat (the staff assistant, ajax/ai_assistant/chat_ajax.php, scope
+   * whatsapp): the answer is for staff; below it the same thing as a message, to send, edit or leave. */
+  var ASK = 'ajax/ai_assistant/chat_ajax.php', libs = null;
+  function loadLibs() {
+    if (libs) return libs;
+    var c = window.SL_AI || { libs: [] };
+    if (c.css && !document.querySelector('link[data-ai-css]')) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = c.css; l.setAttribute('data-ai-css', ''); document.head.appendChild(l); }
+    libs = (c.libs || []).reduce(function (p, src) {
+      return p.then(function () {
+        if (document.querySelector('script[src="' + src + '"]')) return null;
+        return new Promise(function (ok) { var x = document.createElement('script'); x.src = src; x.onload = ok; x.onerror = ok; document.head.appendChild(x); });
+      });
+    }, Promise.resolve());
+    return libs;
+  }
+  function kingHead() { return '<div class="ww-pop-h"><b>' + ic('ai') + ' Ask ' + esc(KING) + '</b><button type="button" class="ww-ib" data-ww="king-close" aria-label="Close">' + ic('x') + '</button></div>'; }
+  function openKing() {
+    var k = $('ww_king'), b = root.querySelector('[data-ww="king"]');
+    closeQuick();
+    k.hidden = false; b.setAttribute('aria-expanded', 'true');
+    if (!CFG.ai || !CFG.ai.ok) {
+      k.innerHTML = kingHead() + '<p class="mut sm">' + esc(CFG.ai && CFG.ai.message ? CFG.ai.message : KING + ' is not set up yet.') + '</p>' +
+        (CFG.ai && CFG.ai.setup ? '<a class="sl-btn ghost sm" href="' + esc(CFG.ai.setup) + '">Open the Mr. GEE centre</a>' : '');
+      return;
+    }
+    loadLibs();
+    var group = S.chat && S.chat.group;
+    k.innerHTML = kingHead() + '<div class="ww-asklog" id="ww_asklog" aria-live="polite"></div>' +
+      '<div class="ww-tones">' + [['', 'Write a reply']].concat(group ? [['Sum up this chat in three short points.', 'Sum up the chat']] : [
+        ['Where are their parcels now, and is anything late?', 'Their parcels'], ['What do they still have to pay, and for what?', 'What they owe'], ['Sum up this chat in three short points and say what they still need.', 'Sum up the chat']]).map(function (q) {
+        return '<button type="button" class="ww-chip" data-ww-ask="' + esc(q[0]) + '">' + (q[0] ? '' : ic('edit')) + esc(q[1]) + '</button>'; }).join('') + '</div>' +
+      '<form class="ww-askf" id="ww_askf"><input class="sl-in" maxlength="1000" aria-label="Your question" placeholder="Ask anything, only you see it" autocomplete="off"><button type="submit" class="ww-send" aria-label="Ask">' + ic('send') + '</button></form>';
+    (S.ask || []).forEach(drawAnswer);
+    if (S.asking[S.chatId]) drawAnswer({ q: S.asking[S.chatId] === true ? '' : S.asking[S.chatId], wait: true }, 0);
+    if (!isNarrow()) k.querySelector('input').focus();
+  }
   function closeKing() { var k = $('ww_king'), b = root.querySelector('[data-ww="king"]'); if (k) { k.hidden = true; k.innerHTML = ''; } if (b) b.setAttribute('aria-expanded', 'false'); }
+  function drawAnswer(a, n) {
+    var log = $('ww_asklog');
+    if (!log) return;
+    var div = document.createElement('div'); div.className = 'ww-qa' + (a.wait ? ' is-wait' : '');
+    if (a.q) { var q = document.createElement('p'); q.className = 'ww-qq'; q.textContent = a.q; div.appendChild(q); }
+    if (a.wait) div.insertAdjacentHTML('beforeend', '<div class="ww-dh mut"><span class="ww-spin" aria-hidden="true"></span>' + esc(KING) + ' is checking…</div>');
+    if (a.err) div.insertAdjacentHTML('beforeend', '<p class="ww-err sm">' + esc(a.err) + '</p>');
+    if (a.answer) {
+      var t = document.createElement('div'); t.className = 'ww-ans';
+      if (window.SL && SL.aiResponse) SL.aiResponse.render(t, a.answer); else t.innerHTML = fmt(a.answer);
+      div.appendChild(t);
+    }
+    if (a.message) {
+      div.insertAdjacentHTML('beforeend', '<span class="mut xs">Message for ' + esc((S.customer && S.customer.first_name) || 'the customer') + '</span><div class="ww-sug">' + fmt(a.message) + '</div><div class="row g8 wrap">' +
+        '<button type="button" class="sl-btn sm" data-ww-ans="send" data-n="' + n + '">' + ic('send') + 'Send</button><button type="button" class="sl-btn ghost sm" data-ww-ans="edit" data-n="' + n + '">' + ic('edit') + 'Edit</button>' +
+        (a.reply ? [['friendly', 'Friendlier'], ['short', 'Shorter'], ['formal', 'More formal']].map(function (x) { return '<button type="button" class="ww-chip" data-ww-tone="' + x[0] + '">' + x[1] + '</button>'; }).join('') : '') + '</div>');
+    }
+    log.appendChild(div); log.scrollTop = log.scrollHeight;
+    return div;
+  }
+  function askKing(q, tone) {
+    var id = S.chatId;
+    if (S.asking[id]) return;
+    S.asking[id] = q || true;
+    S.ask = S.ask || [];
+    var n = S.ask.length, wait = drawAnswer({ q: q, wait: true }, n);
+    var p = q ? SL.post(ASK, { action: 'send', scope: 'whatsapp', chat_id: id, message: q, conversation_id: S.askConv && S.askConv[id] || 0 })
+      : post('suggest', { chat_id: id, tone: tone || '' });
+    Promise.all([p, loadLibs()]).then(function (r) { return r[0] || {}; }, function (e) { return { ok: false, error: e && e.message }; }).then(function (j) {
+      delete S.asking[id];
+      if (wait) wait.remove();
+      if (S.chatId !== id) return; // another chat is open now: this answer is not about that person
+      if (j.conversation_id) { S.askConv = S.askConv || {}; S.askConv[id] = j.conversation_id; }
+      var w = j.whatsapp || {}, a = !j.ok ? { q: q, err: j.error || KING + ' could not answer. Try again.' }
+        : q ? { q: q, answer: w.answer || (w.message ? '' : j.answer), message: w.message || '' } : { message: j.text, reply: true };
+      var log = $('ww_asklog'), w8 = log && log.querySelector('.is-wait'); if (w8) w8.remove();
+      S.ask = S.ask || []; // the chat was left and opened again meanwhile
+      S.ask.push(a);
+      drawAnswer(a, S.ask.length - 1);
+    });
+  }
+  function useAnswer(btn) {
+    var a = S.ask && S.ask[+btn.getAttribute('data-n')], id = S.chatId;
+    if (!a) return;
+    if (btn.getAttribute('data-ww-ans') === 'edit') { insertText(a.message, false, true); closeKing(); return; }
+    if (S.sending) return;
+    S.sending = true;
+    btn.disabled = true; btn.classList.add('loading');
+    a.nonce = a.nonce || newNonce();
+    post('send', { chat_id: id, body: a.message, nonce: a.nonce }).then(function (j) {
+      S.sending = false;
+      btn.disabled = false; btn.classList.remove('loading');
+      if (!j.ok) a.nonce = ''; // a new try is a new message
+      if (S.chatId === id && j.messages) { S.msig = j.msig; drawMessages(j.messages, true); }
+      if (S.chatId === id && j.desk) setDesk(j.desk);
+      if (!j.ok) { fail(j, 'Not sent.'); return; }
+      SL.toast('Sent.'); S.lsig = '';
+      if (S.chatId === id) closeKing();
+    });
+  }
 
   /* ---------- details panel ---------- */
   function togglePanel(force) {
@@ -588,35 +715,24 @@
     h += '<section class="ww-pc ww-who">' + avatar({ id: c.id, name: c.name, customer: cu ? cu.name : '', group: c.group }, 'lg') +
       '<b>' + esc(cu ? cu.name : (c.name || plus(c.phone) || 'Group')) + '</b><span class="mut">' + esc(c.group ? (c.participants ? c.participants + ' members' : 'WhatsApp group') : plus(c.phone)) + '</span></section>';
     if (!c.group) {
-      if (cu) {
-        h += '<section class="ww-pc"><h3>Customer</h3><dl class="ww-dl"><dt>Locker</dt><dd><b class="mono">' + esc(cu.locker || '—') + '</b></dd>' +
-          (cu.email ? '<dt>Email</dt><dd>' + esc(cu.email) + '</dd>' : '') +
-          (cu.balance != null ? '<dt>Balance</dt><dd class="' + (cu.balance > 0 ? 'ww-owe' : '') + '">GHS ' + esc(Number(cu.balance).toFixed(2)) + '</dd>' : '') + '</dl>' +
-          '<div class="row g8 wrap">' + (cu.url ? '<a class="sl-btn ghost sm" href="' + esc(cu.url) + '">Profile</a>' : '') + '<a class="sl-btn ghost sm" href="' + esc(cu.history_url) + '">Message history</a></div></section>';
-        h += '<section class="ww-pc"><h3>Shipments</h3>';
-        if (!cu.shipments.length) h += '<p class="mut sm">No shipments yet.</p>';
-        cu.shipments.forEach(function (s) {
-          h += '<a class="ww-ship" href="' + esc(s.url) + '"><span><b class="mono">' + esc(s.tracking) + '</b><span class="mut xs">' + esc(s.kind === 'package' ? 'Package' : 'Shipment') + ' · ' + esc(s.date) + '</span></span>' +
-            '<span class="ww-st" style="' + (s.color ? '--c:' + esc(s.color) : '') + '">' + esc(s.status || '—') + '</span></a>';
-        });
-        h += '</section>';
-      } else {
-        h += '<section class="ww-pc"><h3>Customer</h3><p class="mut sm">This number is not linked to a customer account (no account has this phone number).</p></section>';
-      }
+      h += cu ? personHtml(cu, S.person || {}) : unknownHtml(S.person || {});
     }
-    // Conversation: status, owner, Mr. GEE
+    // Conversation: ticket, status, owner
+    var tk = S.desk && S.desk.ticket;
     var closed = c.status === 'closed';
-    h += '<section class="ww-pc"><h3>Conversation</h3><dl class="ww-dl"><dt>Status</dt><dd>' + (closed ? '<span class="sl-pill plain">Closed</span>' : c.bot ? '<span class="sl-pill onway">With ' + esc(KING) + '</span>' : '<span class="sl-pill delivered">Open</span>') + '</dd>' +
-      '<dt>Assigned</dt><dd>' + (c.assignee ? esc(c.assignee === CFG.me ? 'You' : c.assignee_name) : '<span class="mut">Nobody</span>') + '</dd></dl><div class="ww-acts">';
+    h += '<section class="ww-pc"><h3>Conversation</h3><dl class="ww-dl"><dt>Status</dt><dd>' + (closed ? '<span class="sl-pill plain">Closed</span>' : (S.desk ? S.desk.mode === 'auto' : c.bot) ? '<span class="sl-pill onway">With ' + esc(KING) + '</span>' : '<span class="sl-pill delivered">Open</span>') + '</dd>' +
+      '<dt>Assigned</dt><dd>' + (c.assignee ? esc(c.assignee === CFG.me ? 'You' : c.assignee_name) : tk && tk.owner ? esc(tk.owner) : '<span class="mut">Nobody</span>') + '</dd>' +
+      (tk ? '<dt>Ticket</dt><dd><a class="mono" href="' + esc(tk.url) + '">' + esc(tk.ref) + '</a> · ' + esc(tk.label) + '</dd>' : '') + '</dl><div class="ww-acts">';
     if (!closed) h += c.assignee === CFG.me ? act('unassign', 'user', 'Unassign me') : act('assign_me', 'user', 'Assign to me');
     h += closed ? act('reopen', 'reply', 'Reopen') : act('close', 'check', 'Close');
-    if (!c.group && !closed) {
+    if (!c.group && !closed && !S.desk) {
       if (c.bot) h += act('bot_off', 'user', 'Take back from ' + KING);
       else h += '<button type="button" class="sl-btn ghost sm" data-ww-op="bot_on"' + (S.botEnabled ? '' : ' disabled title="' + esc(KING) + ' does not answer WhatsApp yet: switch it on in Communications › Settings"') + '>' + ic('spark') + 'Hand to ' + esc(KING) + '</button>';
     }
-    h += '<button type="button" class="sl-btn ghost sm" data-ww="ticket">' + ic('ticket') + 'Open ticket</button>';
+    h += tk && tk.status !== 'resolved' && tk.status !== 'closed' ? '<a class="sl-btn ghost sm" href="' + esc(tk.url) + '">' + ic('ticket') + 'Go to the ticket</a>'
+      : '<button type="button" class="sl-btn ghost sm" data-ww="ticket">' + ic('ticket') + 'Open a ticket</button>';
     if (!c.group && c.thread_id) h += '<a class="sl-btn ghost sm" href="' + esc(S.inboxUrl || CFG.urls.inbox) + '">' + ic('inbox') + 'In the Inbox</a>';
-    h += '</div>' + (!c.group && !S.botEnabled ? '<p class="mut xs">' + esc(KING) + ' answers WhatsApp only when it is switched on in Communications › Settings.</p>' : '') + '</section>';
+    h += '</div>' + (!c.group && !S.desk && !S.botEnabled ? '<p class="mut xs">' + esc(KING) + ' answers WhatsApp only when it is switched on in Communications › Settings.</p>' : '') + '</section>';
     // Tags
     h += '<section class="ww-pc"><h3>Tags</h3><div class="ww-tags" id="ww_tags">' + (c.tags || []).map(function (t) {
       return '<span class="ww-chip on">' + esc(t) + '<button type="button" data-ww-untag="' + esc(t) + '" aria-label="Remove tag ' + esc(t) + '">' + ic('x') + '</button></span>'; }).join('') +
@@ -629,6 +745,60 @@
     h += '</div>';
     panel.innerHTML = h;
     if (c.group) loadMembers(false);
+  }
+  function row(k, v) { return v ? '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>' : ''; }
+  function day(s) { return String(s || '').slice(0, 10).replace(/^0000.*/, ''); }
+  /* Everything we hold on the customer of this chat. */
+  function personHtml(cu, p) {
+    var t = p.totals || {}, h = '<section class="ww-pc"><h3>Customer</h3><dl class="ww-dl"><dt>Locker</dt><dd><b class="mono">' + esc(cu.locker || '—') + '</b></dd>' +
+      row('Email', cu.email) + (p.phone && p.phone.replace(/\D/g, '').slice(-9) !== String(S.chat.phone).slice(-9) ? row('Phone', p.phone) : '') + row('Company', p.company) + row('Address', p.address) +
+      row('Since', day(p.since)) + row('Last login', day(p.last_login)) + (p.active === false ? '<dt>Account</dt><dd class="ww-owe">Switched off</dd>' : '') +
+      (cu.balance != null ? '<dt>Balance</dt><dd class="' + (cu.balance > 0 ? 'ww-owe' : '') + '">GHS ' + esc(Number(cu.balance).toFixed(2)) + '</dd>' : '') +
+      (p.unpaid_count ? '<dt>Unpaid</dt><dd>' + p.unpaid_count + ' item' + (p.unpaid_count === 1 ? '' : 's') + '</dd>' : '') + (p.csat_avg ? row('Rating', p.csat_avg + ' of 5') : '') + '</dl>' +
+      (p.notes ? '<p class="ww-warn sm">' + esc(p.notes) + '</p>' : '') +
+      (p.totals ? '<div class="ww-stats"><span><b>' + t.shipments + '</b><span class="mut xs">shipments</span></span><span><b>' + t.packages + '</b><span class="mut xs">packages</span></span><span><b>' + t.tickets + '</b><span class="mut xs">tickets</span></span></div>' : '') +
+      '<div class="row g8 wrap">' + (cu.url ? '<a class="sl-btn ghost sm" href="' + esc(cu.url) + '">Profile</a>' : '') + '<a class="sl-btn ghost sm" href="' + esc(cu.history_url) + '">Messages</a>' +
+      (p.known ? '<button type="button" class="sl-btn ghost sm" data-ww="history">' + ic('clock') + 'Full history</button>' : '') + '</div></section>';
+    h += '<section class="ww-pc" id="ww_hist"><h3>Shipments</h3>' + (cu.shipments.length ? '' : '<p class="mut sm">No shipments yet.</p>');
+    cu.shipments.forEach(function (s) { h += ship(s.url, s.tracking, (s.kind === 'package' ? 'Package' : 'Shipment') + ' · ' + s.date, s.status, s.color); });
+    h += '</section>';
+    if (p.tickets && p.tickets.length) {
+      h += '<section class="ww-pc"><h3>Earlier tickets</h3>' + p.tickets.map(function (x) { return ship('support_ticket.php?id=' + x.id, x.subject, x.ref + ' · ' + day(x.created_at), x.status.replace(/_/g, ' '), ''); }).join('') + '</section>';
+    }
+    return h;
+  }
+  function ship(url, ref, sub, status, color) {
+    return '<a class="ww-ship" href="' + esc(url) + '"><span><b>' + esc(ref) + '</b><span class="mut xs">' + esc(sub) + '</span></span><span class="ww-st" style="' + (color ? '--c:' + esc(color) : '') + '">' + esc(status || '—') + '</span></a>';
+  }
+  function unknownHtml(p) {
+    return '<section class="ww-pc"><h3>Customer</h3><p class="mut sm">No account has this phone number.</p>' + (p.guess || []).map(function (g) {
+      return '<div class="ww-guess"><span><b>' + esc(g.name) + '</b><span class="mut xs">' + esc((g.locker ? 'Locker ' + g.locker + ' · ' : '') + 'they ' + g.why) + '</span></span><button type="button" class="sl-btn ghost sm" data-ww-link="' + g.id + '" data-name="' + esc(g.name) + '">Link</button></div>'; }).join('') + '</section>';
+  }
+  function linkCustomer(btn) {
+    var id = S.chatId;
+    SL.ask('Is this really ' + btn.getAttribute('data-name') + '? Their parcels and balance are then used to answer this number.', 'Link').then(function (yes) {
+      if (!yes) return;
+      post('link_customer', { chat_id: id, user_id: btn.getAttribute('data-ww-link') }).then(function (j) { if (!j.ok) { fail(j); return; } SL.toast('Linked.'); S.lsig = ''; if (S.chatId === id) openChat(id); });
+    });
+  }
+  function loadHistory(btn) {
+    var id = S.chatId;
+    btn.classList.add('loading');
+    get('history', { chat_id: id }).then(function (j) {
+      btn.classList.remove('loading');
+      var box = $('ww_hist');
+      if (!box || S.chatId !== id) return;
+      if (!j.ok) { fail(j); return; }
+      btn.hidden = true;
+      var h = '';
+      [['shipment', 'Shipments'], ['package', 'Packages'], ['pickup', 'Pickups']].forEach(function (k) {
+        if (j[k[0]].length) h += '<h3>' + k[1] + ' (' + j[k[0]].length + ')</h3>' + j[k[0]].map(function (r) {
+          return ship(r.url, r.ref, [day(r.date), r.kg ? r.kg + ' kg' : '', r.paid, r.total != null ? 'USD ' + Number(r.total).toFixed(2) : ''].filter(Boolean).join(' · '), r.status, r.color); }).join('');
+      });
+      if (j.activity.length) h += '<h3>Activity</h3><ul class="ww-log">' + j.activity.map(function (a) { return '<li><span>' + esc(a.text) + '</span><span class="mut xs">' + esc(a.who + ' · ' + a.at.slice(0, 16)) + '</span></li>'; }).join('') + '</ul>';
+      box.innerHTML = h || '<p class="mut sm">Nothing yet.</p>';
+      box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
   }
   function act(op, icon, label) { return '<button type="button" class="sl-btn ghost sm" data-ww-op="' + op + '">' + ic(icon) + esc(label) + '</button>'; }
   function loadMembers(fresh) {
@@ -727,7 +897,7 @@
       switch (w) {
         case 'refresh': S.lsig = ''; a.classList.add('loading'); loadChats(true, true).then(function () { a.classList.remove('loading'); }); return;
         case 'reload': openChat(S.chatId, true); return;
-        case 'back': app.classList.remove('is-chat'); sizeApp(); S.chatId = ''; S.chat = null; drawList(); togglePanel(false); try { history.replaceState(null, '', location.pathname); } catch (er) {} return;
+        case 'back': app.classList.remove('is-chat'); S.chatId = ''; S.chat = null; drawList(); togglePanel(false); try { history.replaceState(null, '', location.pathname); } catch (er) {} return;
         case 'panel': togglePanel(); return;
         case 'panel-open': togglePanel(true); return;
         case 'qr-reset': resetQuick(a); return;
@@ -741,8 +911,8 @@
         case 'qr-save': saveQuick(a); return;
         case 'king': var k = $('ww_king'); if (k && !k.hidden) closeKing(); else openKing(''); return;
         case 'king-close': closeKing(); return;
-        case 'king-again': openKing(''); return;
-        case 'king-use': var kk = $('ww_king'); insertText(kk.getAttribute('data-text') || '', true); closeKing(); return;
+        case 'modes': $('ww_dlg_modes').hidden = false; return;
+        case 'history': loadHistory(a); return;
         case 'ticket': openTicket(); return;
         case 'connection': openConnection(); return;
         case 'contacts': openContacts(); return;
@@ -763,7 +933,16 @@
     var q = e.target.closest('[data-ww-quick]');
     if (q) { var r = S.quick.rows[+q.getAttribute('data-ww-quick')]; if (r) insertText(fill(r.body), false); closeQuick(); return; }
     var tn = e.target.closest('[data-ww-tone]');
-    if (tn) { openKing(tn.getAttribute('data-ww-tone')); return; }
+    if (tn) { askKing('', tn.getAttribute('data-ww-tone')); return; }
+    var x = e.target.closest('[data-ww-ask],[data-ww-ans],[data-ww-draft],[data-ww-mode],[data-ww-link]');
+    if (x) {
+      if (x.hasAttribute('data-ww-ask')) askKing(x.getAttribute('data-ww-ask'));
+      else if (x.hasAttribute('data-ww-ans')) useAnswer(x);
+      else if (x.hasAttribute('data-ww-draft')) decide(x, x.getAttribute('data-ww-draft'));
+      else if (x.hasAttribute('data-ww-mode')) setMode(x);
+      else linkCustomer(x);
+      return;
+    }
     var op = e.target.closest('[data-ww-op]');
     if (op && !op.disabled) {
       op.classList.add('loading'); op.disabled = true;
@@ -797,6 +976,23 @@
       if (!v) { inp.focus(); return; }
       saveTags((S.chat.tags || []).concat([v]));
     }
+    if (e.target.id === 'ww_askf') {
+      e.preventDefault();
+      var ai = e.target.querySelector('input'), aq = ai.value.trim();
+      if (aq && !S.asking[S.chatId]) { ai.value = ''; askKing(aq); }
+    }
+    if (e.target.id === 'ww_modes_form') {
+      e.preventDefault();
+      var mf = e.target, sb = mf.querySelector('[type="submit"]');
+      if (!sb) return;
+      sb.disabled = true;
+      post('desk_save', { mode: mf.mode.value, auto_ok: mf.auto_ok.checked ? '1' : '0', tickets: mf.tickets.checked ? '1' : '0' }).then(function (j) {
+        sb.disabled = false;
+        if (!j.ok) { fail(j); return; }
+        DESK.mode = j.mode; mf.auto_ok.checked = j.auto_ok; drawModeAll();
+        $('ww_dlg_modes').hidden = true; SL.toast(j.message); S.lsig = '';
+      });
+    }
     if (e.target.id === 'ww_ticket_form') {
       e.preventDefault();
       var f = e.target, btn = f.querySelector('[type="submit"]');
@@ -807,6 +1003,7 @@
         if (!j.ok) { fail(j, 'The ticket could not be opened.'); return; }
         $('ww_dlg_ticket').hidden = true; f.reset(); S.ticketFor = '';
         SL.toast(j.message || 'Ticket opened.');
+        if (S.chatId) openChat(S.chatId);
         showNote('Ticket <a href="' + esc(j.url) + '">' + esc(j.ref) + '</a> opened from this chat.');
       });
     }
@@ -908,6 +1105,7 @@
   }
 
   /* ---------- start ---------- */
+  drawModeAll();
   conn.hidden = false;
   boot(false);
 })();

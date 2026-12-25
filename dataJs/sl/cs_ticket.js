@@ -46,6 +46,7 @@
     files.forEach(function (t, i) { data['files[' + i + ']'] = t; });
     CS.post(CS.desk, 'send', data).then(function (j) {
       if (!j.success && j.collision) { SL.ask('Send anyway? ' + j.message, 'Send anyway', function () { send(mode, true); }, true); return; }
+      if (j.success && j.warning) { SL.toast(j.warning, true); body.value = ''; files.length = 0; document.getElementById('tk-pending').textContent = ''; return; } // some files did not go out: they can be added again
       SL.toast(j.success ? (mode === 'note' ? 'Note added' : 'Reply sent') : j.message, !j.success);
       if (j.success) reload();
     });
@@ -84,6 +85,7 @@
   /* AI: draft, refine, summary (previews only; the agent sends) */
   var prev = document.getElementById('tk-preview'), prevText = document.getElementById('tk-preview-text');
   function showPreview(text) { prevText.textContent = text; prev.style.display = 'flex'; }
+  if (prev.getAttribute('data-draft')) showPreview(prev.getAttribute('data-draft')); // WhatsApp: the reply Mr. GEE wrote for this chat
   document.getElementById('tk-preview-use').addEventListener('click', function () { body.value = prevText.textContent; body.setAttribute('data-ai', '1'); prev.style.display = 'none'; body.focus(); });
   document.getElementById('tk-preview-x').addEventListener('click', function () { prev.style.display = 'none'; });
   var draft = document.getElementById('tk-ai-draft');

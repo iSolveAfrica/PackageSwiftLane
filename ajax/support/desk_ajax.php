@@ -107,7 +107,17 @@ if ($method !== 'POST') {
                 'viewers' => cdp_csPresence($t->id, $uid), 'version' => (int) $t->version, 'status' => (string) $t->status,
                 'owner' => $conv ? (string) $conv->owner_state : '', 'owner_user' => $conv ? cdp_csUserName($conv->owner_user_id) : '']);
 
+        case 'watch': // Live Watch page: the board again (views/sl/inc/cs_watch_board.php)
+            require_once __DIR__ . '/../../helpers/cs_watch.php';
+            cdp_cwAfter();
+            $w = cdp_cwBoard();
+            ob_start();
+            include __DIR__ . '/../../views/sl/inc/cs_watch_board.php';
+            $reply(['ok' => true, 'html' => ob_get_clean()]);
+
         case 'alerts': // every staff page (dataJs/sl/cs_alerts.js): chats waiting for a person, new messages on my chats
+            require_once __DIR__ . '/../../helpers/cs_watch.php';
+            cdp_cwAfter(); // the watch over every conversation keeps running while any staff page is open
             $name = function ($r) {
                 $n = trim(($r->fname ?? '') . ' ' . ($r->lname ?? ''));
                 return $n !== '' ? mb_convert_case(mb_strtolower($n), MB_CASE_TITLE) : ((string) ($r->contact_name ?? '') ?: 'A customer');
@@ -260,7 +270,7 @@ switch ($action) {
         if (empty($r['ok'])) {
             $reply($r);
         }
-        $reply(['ok' => true, 'message_id' => $r['message_id']] + $ticketPayload(cdp_csTicket($id)));
+        $reply(['ok' => true, 'message_id' => $r['message_id'], 'warning' => (string) ($r['warning'] ?? '')] + $ticketPayload(cdp_csTicket($id)));
 
     case 'accept':
         $t = $needTicket($id);

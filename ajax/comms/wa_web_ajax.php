@@ -16,6 +16,8 @@ require_once(__DIR__ . '/../../helpers/ajax_guard.php');
 require_once(__DIR__ . '/../../helpers/querys.php');
 require_login();
 require_once(__DIR__ . '/../../helpers/ultramsg.php');
+require_once(__DIR__ . '/../../helpers/wa_desk.php'); // support tickets and Mr. GEE's replies
+require_once(__DIR__ . '/../../helpers/after_response.php');
 
 $action = (string) ($_REQUEST['action'] ?? '');
 $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
@@ -27,12 +29,12 @@ if ($rank < 2) {
     cdp_opsOut(['ok' => false, 'error' => 'Staff only.'], 403);
 }
 $isAdmin = $rank >= 3;
-$adminOnly = ['qr', 'instance', 'webhook_setup', 'export', 'save_contacts', 'quick_replies_save', 'quick_replies_reset', 'sync_contacts'];
+$adminOnly = ['qr', 'instance', 'webhook_setup', 'export', 'save_contacts', 'quick_replies_save', 'quick_replies_reset', 'sync_contacts', 'desk_save'];
 if (in_array($action, $adminOnly, true) && !$isAdmin) {
     cdp_opsOut(['ok' => false, 'error' => 'Administrators only.'], 403);
 }
 // Writes (and the export, which records who exported what) are POST with the CSRF token; reads never change anything.
-$writes = ['instance', 'webhook_setup', 'send', 'chat_update', 'tags', 'ticket', 'suggest', 'save_contacts', 'quick_replies_save', 'quick_replies_reset', 'sync_contacts', 'read', 'export'];
+$writes = ['instance', 'webhook_setup', 'send', 'chat_update', 'tags', 'ticket', 'suggest', 'save_contacts', 'quick_replies_save', 'quick_replies_reset', 'sync_contacts', 'read', 'export', 'draft', 'desk_save', 'link_customer'];
 if (in_array($action, $writes, true) && !$isPost) {
     cdp_opsOut(['ok' => false, 'error' => 'Use POST.'], 405);
 }
@@ -99,7 +101,8 @@ $listChats = function ($filter, $q) use ($me) {
         $w .= ')';
     }
     $from = "FROM cdb_wa_chats c $th LEFT JOIN cdb_users u ON u.id = c.user_id";
-    $cnt = cdp_opsOne("SELECT COUNT(*) a, SUM(c.unread > 0) un, SUM(c.is_group = 1) g, SUM(c.user_id IS NOT NULL) cu, SUM($assignee = :me AND $status <> 'closed') mi $from WHERE $w", $b + [':me' => $me]);
+    $cnt = cdp_opsOne("SELECT COUNT(*) a, SUM(c.unread > 0) un, SUM(c.is_group = 1) g, SUM(c.user_id IS NOT NULL) cu, SUM($assignee = :me AND $status <> 'closed') mi,
+                              SUM(EXISTS (SELECT 1 FROM cdb_wa_drafts d WHERE d.chat_id = c.chat_id AND d.status IN ('pending','failed'))) rv $from WHERE $w", $b + [':me' => $me]);
     $fw = '';
     if ($filter === 'unread') {
         $fw = ' AND c.unread > 0';
@@ -110,21 +113,30 @@ $listChats = function ($filter, $q) use ($me) {
     } elseif ($filter === 'mine') {
         $fw = " AND $assignee = :me2 AND $status <> 'closed'";
         $b[':me2'] = $me;
+    } elseif ($filter === 'review') {
+        $fw = " AND EXISTS (SELECT 1 FROM cdb_wa_drafts d WHERE d.chat_id = c.chat_id AND d.status IN ('pending','failed'))";
     }
     $rows = cdp_opsQ("SELECT c.id, c.chat_id, c.is_group, c.name, c.phone, c.user_id, c.unread, c.last_ts, c.last_preview, c.last_from_me, c.last_ack, c.pinned, c.muted,
-                             c.tags, c.participants, c.updated_at, $thc, $status eff_status, $assignee eff_assignee, u.locker,
+                             c.tags, c.participants, c.updated_at, c.reply_mode, c.cs_ticket_id,
+                             (SELECT d.status FROM cdb_wa_drafts d WHERE d.chat_id = c.chat_id AND d.status IN ('thinking','pending','failed') ORDER BY d.id DESC LIMIT 1) draft, $thc, $status eff_status, $assignee eff_assignee, u.locker,
                              TRIM(CONCAT(COALESCE(u.fname,''),' ',COALESCE(u.lname,''))) customer_name
                       $from WHERE $w$fw ORDER BY c.pinned DESC, c.last_ts DESC, c.id DESC LIMIT 400", $b);
     $out = [];
+    $deskOn = cdp_wdOn();
+    $def = cdp_wdDefaultMode();
+    $autoOk = cdp_wdAutoAllowed();
     foreach ($rows as $r) {
-        $out[] = ['id' => (string) $r->chat_id, 'group' => (int) $r->is_group, 'name' => (string) $r->name, 'phone' => (string) $r->phone,
+        $legacy = (int) $r->bot_active === 1 && $r->th_status === 'bot';
+        $mode = (int) $r->is_group === 1 || !$deskOn ? '' : ((string) $r->reply_mode ?: ($def ?: ($legacy ? 'auto' : 'review'))); // as cdp_wdMode()
+        $out[] = ['mode' => $mode === 'auto' && !$autoOk ? 'review' : $mode, 'draft' => $deskOn ? (string) $r->draft : '', 'id' => (string) $r->chat_id, 'group' => (int) $r->is_group, 'name' => (string) $r->name, 'phone' => (string) $r->phone,
             'customer' => (string) $r->customer_name, 'user_id' => (int) $r->user_id, 'locker' => (string) $r->locker, 'unread' => (int) $r->unread,
             'ts' => (int) $r->last_ts, 'preview' => (string) $r->last_preview, 'from_me' => (int) $r->last_from_me, 'ack' => (string) $r->last_ack,
             'pinned' => (int) $r->pinned, 'muted' => (int) $r->muted, 'tags' => array_values(array_filter(array_map('trim', explode(',', (string) $r->tags)))),
-            'status' => (string) $r->eff_status, 'assignee' => (int) $r->eff_assignee, 'bot' => (int) $r->bot_active === 1 && $r->th_status === 'bot' ? 1 : 0,
+            'status' => (string) $r->eff_status, 'assignee' => (int) $r->eff_assignee, 'bot' => $deskOn ? ($mode === 'auto' && $autoOk ? 1 : 0) : ($legacy ? 1 : 0),
             'participants' => (int) $r->participants];
     }
-    $counts = ['all' => (int) ($cnt->a ?? 0), 'unread' => (int) ($cnt->un ?? 0), 'groups' => (int) ($cnt->g ?? 0), 'customers' => (int) ($cnt->cu ?? 0), 'mine' => (int) ($cnt->mi ?? 0)];
+    $counts = ['all' => (int) ($cnt->a ?? 0), 'unread' => (int) ($cnt->un ?? 0), 'groups' => (int) ($cnt->g ?? 0), 'customers' => (int) ($cnt->cu ?? 0), 'mine' => (int) ($cnt->mi ?? 0),
+        'review' => (int) ($cnt->rv ?? 0)];
     return ['rows' => $out, 'counts' => $counts, 'sig' => md5(cdp_opsJson([$out, $counts]))];
 };
 
@@ -265,11 +277,17 @@ switch ($action) {
                 'assignee_name' => cdp_opsUserName((int) ((int) $c->is_group === 1 ? $c->assignee_id : ($t->assignee_id ?? 0))),
                 'bot' => $t && (int) $t->bot_active === 1 && $t->status === 'bot' ? 1 : 0, 'thread_id' => $t ? (int) $t->id : 0,
                 'participants' => $g ? (int) $g->participant_count : (int) $c->participants, 'participants_source' => $g ? (string) $g->source : ''],
-            'customer' => $customer, 'bot_enabled' => $bot, 'inbox_url' => sl_route('CommsInbox') . ($t ? '#c=' . (int) $t->id : ''),
+            'customer' => $customer, 'person' => cdp_wdPerson($c, $user), 'desk' => cdp_wdInfo($c), 'bot_enabled' => $bot, 'inbox_url' => sl_route('CommsInbox') . ($t ? '#c=' . (int) $t->id : ''),
             'me' => $me] + $m);
 
     case 'poll':
         // Live updates by polling: the list and the open chat, only when they changed.
+        // Tickets and Mr. GEE's replies are done after this answer has left (one viewer's poll does it for all).
+        if (cdp_wdOn() && cdp_umDue('desk', 5)) {
+            cdp_afterResponse(function () {
+                cdp_wdSweep(1);
+            });
+        }
         $st = cdp_umStatus();
         $out = ['ok' => true, 'state' => $st['state']];
         if ($st['state'] === 'connected') {
@@ -287,6 +305,8 @@ switch ($action) {
                 cdp_umSyncMessages($cid, 40, false, 4);
             }
             // The full rows are read only when the cheap signature changed.
+            $dc = cdp_wdChat($cid);
+            $out['desk'] = $dc ? cdp_wdInfo($dc) : null;
             $sig = $msgSig($cid);
             $out['msig'] = $sig;
             if ($sig !== $G('msig')) {
@@ -345,7 +365,22 @@ switch ($action) {
         if ((int) $c->is_group === 1 && $c->status === 'closed') {
             cdp_opsOut(['ok' => false, 'error' => 'This group chat is closed here. Reopen it to reply.', 'closed' => true]);
         }
+        // Mr. GEE's draft, edited by a person: the draft is closed with what was really sent.
+        if ((int) $P('draft_id') && !$media) {
+            $r = cdp_wdDraftDecide((int) $P('draft_id'), 'send', $me, $text);
+            if ($r['ok'] || empty($r['gone']) || !empty($r['answered'])) {
+                $m = $listMessages((string) $c->chat_id);
+                cdp_opsOut($r + ['msig' => $m['sig'], 'messages' => $m['messages'], 'desk' => cdp_wdInfo(cdp_wdChat($c->chat_id))]);
+            }
+            // The draft is no longer waiting and was not used: this person wrote and pressed Send, so it goes out as theirs.
+        }
         $r = cdp_umSend((string) $c->chat_id, $text, $media, $me, $P('nonce'));
+        if ($r['ok'] && (int) $c->is_group !== 1 && empty($r['duplicate']) && cdp_wdOn()) {
+            cdp_wdHumanReplied((string) $c->chat_id);
+            cdp_afterResponse(function () use ($c) {
+                cdp_wdMirror((string) $c->chat_id);
+            });
+        }
         if ($r['ok'] && $t && empty($r['duplicate'])) {
             // The inbox shows the same conversation: a person who replied takes it, Mr. GEE stops answering.
             require_once __DIR__ . '/../../helpers/comms.php';
@@ -355,11 +390,29 @@ switch ($action) {
         }
         $m = $listMessages((string) $c->chat_id);
         cdp_opsOut(['ok' => $r['ok'], 'error' => $r['ok'] ? '' : 'Not sent: ' . $r['error'], 'code' => $r['code'] ?? '', 'duplicate' => !empty($r['duplicate']),
-            'msig' => $m['sig'], 'messages' => $m['messages']]);
+            'desk' => cdp_wdInfo(cdp_wdChat($c->chat_id)), 'msig' => $m['sig'], 'messages' => $m['messages']]);
 
     case 'chat_update':
         $c = $chatOf($P('chat_id'));
         $op = $P('op');
+        if (preg_match('/^mode_(auto|review|manual)$/', $op, $mm)) {
+            if ((int) $c->is_group === 1) {
+                cdp_opsOut(['ok' => false, 'error' => cdp_kingName() . ' answers one-to-one chats only.']);
+            }
+            if (!cdp_wdOn()) {
+                cdp_opsOut(['ok' => false, 'error' => cdp_kingName() . ' works here with the linked WhatsApp number only.']);
+            }
+            if ($mm[1] === 'auto' && !cdp_wdAutoAllowed()) {
+                cdp_opsOut(['ok' => false, 'error' => 'Autopilot is switched off. ' . ($isAdmin ? 'Allow it under the ' . cdp_kingName() . ' button above the chats.' : 'An administrator can allow it.')]);
+            }
+            $ok = cdp_wdSetMode($c, $mm[1]);
+            if ($mm[1] !== 'manual') {
+                cdp_afterResponse(function () use ($c) {
+                    cdp_wdThink((string) $c->chat_id);
+                });
+            }
+            cdp_opsOut(['ok' => $ok, 'error' => $ok ? '' : 'Not saved.', 'desk' => cdp_wdInfo(cdp_wdChat($c->chat_id))]);
+        }
         if (!in_array($op, ['assign_me', 'unassign', 'close', 'reopen', 'bot_on', 'bot_off'], true)) {
             cdp_opsOut(['ok' => false, 'error' => 'Unknown change.']);
         }
@@ -404,6 +457,22 @@ switch ($action) {
         }
         $r = cdp_opsX("UPDATE cdb_comm_threads SET $sql, updated_at = :n WHERE id = :id", $b);
         cdp_opsX("UPDATE cdb_wa_chats SET updated_at = :n WHERE id = :id", [':n' => cdp_opsNow(), ':id' => (int) $c->id]);
+        cdp_wdThreadChanged((string) $c->phone, $op);
+        // The support ticket follows: same owner, solved when the chat is closed, open again with it.
+        $tk = $r['ok'] && in_array($op, ['assign_me', 'unassign', 'close', 'reopen'], true) ? cdp_wdTicket($c) : null;
+        if ($tk) {
+            $solved = in_array($tk->status, ['resolved', 'closed'], true);
+            if ($op === 'close' && !$solved) {
+                cdp_wdDropDrafts((string) $c->chat_id);
+                cdp_csTicketUpdate((int) $tk->id, ['status' => 'resolved'], 'staff', $me, null, ['reason' => 'WhatsApp chat closed']);
+            } elseif ($op === 'reopen' && $tk->status === 'resolved') {
+                cdp_csTicketUpdate((int) $tk->id, ['status' => 'open'], 'staff', $me, null, ['reason' => 'WhatsApp chat reopened']);
+            } elseif (!$solved && $op === 'assign_me') {
+                cdp_csTicketUpdate((int) $tk->id, ['assignee_id' => $me], 'staff', $me);
+            } elseif (!$solved && $op === 'unassign' && (int) $tk->assignee_id === $me) {
+                cdp_csTicketUpdate((int) $tk->id, ['assignee_id' => 0], 'staff', $me);
+            }
+        }
         cdp_opsOut(['ok' => $r['ok'], 'error' => $r['ok'] ? '' : 'Not saved.']);
 
     case 'tags':
@@ -425,6 +494,12 @@ switch ($action) {
         if (!function_exists('cdp_csTicketCreate') || !cdp_opsTableExists('cdb_cs_tickets')) {
             cdp_opsOut(['ok' => false, 'error' => 'The Support desk is not set up on this installation.']);
         }
+        // A chat has one open ticket at a time: the one it already has is opened instead of a second one.
+        $tk = (int) $c->is_group === 1 ? null : cdp_wdTicket($c);
+        if ($tk && !in_array($tk->status, ['resolved', 'closed'], true)) {
+            require_once __DIR__ . '/../../helpers/sl_routes.php';
+            cdp_opsOut(['ok' => true, 'id' => (int) $tk->id, 'ref' => (string) $tk->public_ref, 'url' => sl_route('CsTicket', ['id' => (int) $tk->id]), 'message' => 'This chat already has ticket ' . $tk->public_ref . '.']);
+        }
         $subject = mb_substr(trim($P('subject')), 0, 190);
         if ($subject === '') {
             cdp_opsOut(['ok' => false, 'error' => 'Give the ticket a subject.', 'errors' => ['subject' => 'Required']]);
@@ -441,6 +516,11 @@ switch ($action) {
             'tags' => ['whatsapp']], 'staff', $me);
         if (!$id) {
             cdp_opsOut(['ok' => false, 'error' => 'The ticket could not be created.']);
+        }
+        if ((int) $c->is_group !== 1 && cdp_wdTicketsOn()) {
+            // Its last messages are in the description; from here on they are added one by one.
+            cdp_opsX("UPDATE cdb_wa_messages SET cs_msg_id = 0 WHERE chat_id = :c AND cs_msg_id IS NULL", [':c' => (string) $c->chat_id]);
+            cdp_wdLink($c, (int) $id);
         }
         require_once __DIR__ . '/../../helpers/sl_routes.php';
         $ref = (string) cdp_opsVal("SELECT public_ref FROM cdb_cs_tickets WHERE id = :id", [':id' => (int) $id], '');
@@ -463,6 +543,56 @@ switch ($action) {
         $r = cdp_commAiDraft('whatsapp_reply', ['facts' => $facts, 'conversation' => $conv], 'whatsapp', $instruction);
         cdp_opsOut(['ok' => !empty($r['ok']), 'text' => (string) ($r['body'] ?? ''), 'warnings' => $r['warnings'] ?? [], 'error' => (string) ($r['error'] ?? ''),
             'code' => (string) ($r['code'] ?? ''), 'setup_url' => (string) ($r['setup_url'] ?? ''), 'assistant' => (string) ($r['assistant'] ?? cdp_kingName())]);
+
+    case 'draft':
+        // A person decides on Mr. GEE's draft: send it, drop it, or ask for another one.
+        $c = $chatOf($P('chat_id'));
+        $op = $P('op');
+        if (!in_array($op, ['send', 'discard', 'again'], true)) {
+            cdp_opsOut(['ok' => false, 'error' => 'Unknown change.']);
+        }
+        if ($op === 'again') {
+            $s = cdp_wdThink((string) $c->chat_id, true);
+            $r = $s === 'failed' ? ['ok' => true] : ['ok' => $s !== '', 'error' => $s !== '' ? '' : cdp_kingName() . ' has nothing to answer here now.'];
+        } else {
+            $r = cdp_wdDraftDecide((int) $P('id'), $op, $me);
+        }
+        $m = $listMessages((string) $c->chat_id);
+        cdp_opsOut($r + ['desk' => cdp_wdInfo(cdp_wdChat($c->chat_id)), 'msig' => $m['sig'], 'messages' => $m['messages']]);
+
+    case 'desk_save':
+        // For all chats: how Mr. GEE works, whether staff may use autopilot, and whether chats become tickets.
+        require_once __DIR__ . '/../../helpers/comms.php';
+        if (!isset(cdp_wdModes()[$P('mode')])) {
+            cdp_opsOut(['ok' => false, 'error' => 'Choose how ' . cdp_kingName() . ' works.']);
+        }
+        $auto = $P('mode') === 'auto' || $P('auto_ok') === '1';
+        cdp_umSettingSet('desk_mode', $P('mode'));
+        if ($P('tickets') === '1' && cdp_umSetting('desk_tickets', '1') !== '1') {
+            cdp_opsX("UPDATE cdb_wa_messages SET cs_msg_id = 0 WHERE cs_msg_id IS NULL"); // what came in while it was off stays out of the tickets
+        }
+        cdp_umSettingSet('desk_tickets', $P('tickets') === '1' ? '1' : '0');
+        cdp_commSaveSettings(['bot_enabled' => $auto ? '1' : '0']);
+        cdp_umAudit('replies', cdp_wdModes()[$P('mode')] . ($auto ? ', autopilot allowed' : ', autopilot off'), 'setting', 0);
+        cdp_opsOut(['ok' => true, 'mode' => $P('mode'), 'auto_ok' => $auto, 'tickets' => $P('tickets') === '1', 'message' => 'Saved.']);
+
+    case 'link_customer':
+        $c = $chatOf($P('chat_id'));
+        $uid = (int) $P('user_id');
+        // Only a person the chat itself points to can be linked from here.
+        if ((int) $c->is_group === 1 || (int) $c->user_id || !in_array($uid, array_column(cdp_wdGuess($c), 'id'), true)) {
+            cdp_opsOut(['ok' => false, 'error' => 'This customer cannot be linked to the chat. Refresh it and look again.']);
+        }
+        $ok = cdp_wdLinkCustomer($c, $uid, $me);
+        cdp_opsOut(['ok' => $ok, 'error' => $ok ? '' : 'Not saved.']);
+
+    case 'history':
+        $c = $chatOf($G('chat_id'));
+        require_once __DIR__ . '/../../helpers/support.php';
+        if (!(int) $c->user_id) {
+            cdp_opsOut(['ok' => false, 'error' => 'This number is not linked to a customer.']);
+        }
+        cdp_opsOut(['ok' => true] + cdp_csCustomerHistory((int) $c->user_id, $user, 100));
 
     case 'participants':
         $c = $chatOf($G('chat_id'));

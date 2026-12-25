@@ -9,18 +9,17 @@ function h($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
 $admin = ($argv[1] ?? 'admin') === 'admin';
 $d = ['ready' => true, 'isAdmin' => $admin, 'configured' => true, 'active' => true, 'instance' => 'instance1', 'king' => 'Mr. GEE',
     'ai' => ['ok' => false, 'code' => 'not_configured', 'message' => 'Mr. GEE is not set up yet.', 'setup_url' => ''], 'botEnabled' => false, 'me' => 1,
+    'desk' => ['on' => true, 'mode' => '', 'autoOk' => false, 'tickets' => true],
     'urls' => ['ajax' => 'ajax/comms/wa_web_ajax.php', 'inbox' => 'comms_inbox.php', 'send' => 'comms_send.php?mode=campaign', 'settings' => 'comms_settings.php',
         'messaging' => 'config_whatsapp.php', 'home' => 'comms_hub.php']];
 ?>
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WhatsApp screen fixture</title>
 <meta name="csrf-token" content="fixture-token"><meta name="csrf-param" content="csrf_token">
-<link rel="stylesheet" href="/assets/swiftlane/swiftlane.css"><link rel="stylesheet" href="/assets/swiftlane/pages/ops.css"><link rel="stylesheet" href="/assets/swiftlane/pages/WhatsAppWeb.css">
+<link rel="stylesheet" href="/assets/swiftlane/swiftlane.css"><link rel="stylesheet" href="/assets/swiftlane/app.css"><link rel="stylesheet" href="/assets/swiftlane/pages/ops.css"><link rel="stylesheet" href="/assets/swiftlane/pages/WhatsAppWeb.css">
 <div id="sl-app" class="sl-app"><main style="padding:24px">
 <?php
-// The real template; only the Communications tabs (they need the signed-in user's menu) are left out.
+// The real template.
 $src = (string) file_get_contents(CDP_ROOT . '/views/sl/pages/WhatsAppWeb.php');
-$src = preg_replace('#<\?php \$commsTab = [^?]*\?>#', '', $src, 1, $n);
-if ($n !== 1) { fwrite(STDERR, "comms tabs include not found\n"); exit(1); }
 eval('?>' . $src);
 ?>
 </main></div>

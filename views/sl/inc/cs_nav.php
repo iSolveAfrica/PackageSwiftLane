@@ -8,8 +8,8 @@
  * gets the full width. A page can add its own side panel through $csExtra
  * (the inbox's Views / Teams / Tags, the reports list). The page closes the frame with </div></div> at its end.
  */
-$csIcons = ['Capture' => 'inbox', 'Solve' => 'message', 'Route' => 'filter', 'Automate' => 'bolt', 'Measure' => 'chart', 'Channels' => 'layers'];
-$csHint = ['Capture' => 'Inbox and new tickets', 'Solve' => 'My tickets', 'Route' => 'Ticket rules', 'Automate' => 'Playbook and replies', 'Measure' => 'Reports', 'Channels' => 'Channels and teams'];
+$csIcons = ['Capture' => 'inbox', 'Watch' => 'eye', 'Solve' => 'message', 'Route' => 'filter', 'Automate' => 'bolt', 'Measure' => 'chart', 'Channels' => 'layers'];
+$csHint = ['Capture' => 'Inbox and new tickets', 'Watch' => 'Who waits for an answer', 'Solve' => 'My tickets', 'Route' => 'Ticket rules', 'Automate' => 'Playbook and replies', 'Measure' => 'Reports', 'Channels' => 'Channels and teams'];
 ?>
 <?php
 $csSecs = '';

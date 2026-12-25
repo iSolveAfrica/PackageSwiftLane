@@ -2020,7 +2020,7 @@ if (!function_exists('cdp_commSegmentFields')) {
 
 if (!function_exists('cdp_commFindUserByPhone')) {
 
-    /** A customer whose stored phone ends with the same 9 digits (only when unique). */
+    /** A customer whose stored phone is this number (cdp_umSamePhone; only when unique). */
     function cdp_commFindUserByPhone($phone)
     {
         $digits = preg_replace('/\D+/', '', (string) $phone);
@@ -2028,7 +2028,9 @@ if (!function_exists('cdp_commFindUserByPhone')) {
             return null;
         }
         $tail = substr($digits, -9);
-        $rows = cdp_opsQ("SELECT * FROM cdb_users WHERE REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone,'+',''),' ',''),'-',''),'(',''),')','') LIKE :t LIMIT 2", [':t' => '%' . $tail]);
+        $rows = cdp_opsQ("SELECT * FROM cdb_users WHERE REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone,'+',''),' ',''),'-',''),'(',''),')','') LIKE :t LIMIT 20", [':t' => '%' . $tail]);
+        require_once __DIR__ . '/ultramsg.php';
+        $rows = array_values(array_filter($rows, function ($u) use ($digits) { return cdp_umSamePhone($u->phone, $digits); }));
         return count($rows) === 1 ? $rows[0] : null;
     }
 
@@ -2191,10 +2193,14 @@ if (!function_exists('cdp_commFindUserByPhone')) {
         }
         if ($kw === 'agent') {
             cdp_commHandoff($t, 'Customer asked for a person');
+            require_once __DIR__ . '/wa_desk.php';
+            cdp_wdThreadChanged((string) $t->phone, 'reply'); // autopilot steps back to review
             cdp_commReply($t, 'Thanks - a member of our team will reply here shortly.', 'system');
             return;
         }
-        if ((int) $t->bot_active === 1 && $t->status === 'bot' && cdp_commSetting('bot_enabled') === '1') {
+        // With the linked WhatsApp number the WhatsApp screen decides (autopilot, review or a person: helpers/wa_desk.php).
+        require_once __DIR__ . '/wa_desk.php';
+        if (!cdp_wdOn() && (int) $t->bot_active === 1 && $t->status === 'bot' && cdp_commSetting('bot_enabled') === '1') {
             cdp_commBotAnswer($t, $m['body']);
         }
     }

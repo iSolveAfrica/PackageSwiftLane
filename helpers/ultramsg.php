@@ -35,7 +35,7 @@
 require_once __DIR__ . '/ops_db.php';
 
 if (!defined('CDP_UM_SCHEMA')) {
-    define('CDP_UM_SCHEMA', '2');
+    define('CDP_UM_SCHEMA', '3');
 }
 
 // ---------------------------------------------------------------------------
@@ -208,6 +208,18 @@ if (!function_exists('cdp_umEnsureTables')) {
             if ($ok && !cdp_opsColumnExists('cdb_wa_exports', 'opted_out_count')) {
                 $ok = cdp_opsDdl(["ALTER TABLE cdb_wa_exports ADD COLUMN opted_out_count INT NOT NULL DEFAULT 0 AFTER saved_count"]);
             }
+        }
+        if ($ok) {
+            // Schema 3: support tickets and Mr. GEE's drafts (migrations/2026_12_25_wa_support.sql, helpers/wa_desk.php).
+            foreach ([['cdb_wa_chats', 'cs_ticket_id', 'INT NULL'], ['cdb_wa_chats', 'reply_mode', 'VARCHAR(10) NULL'],
+                ['cdb_wa_messages', 'cs_msg_id', 'INT NULL, ADD KEY idx_cs (cs_msg_id, ts)'], ['cdb_wa_messages', 'origin', 'VARCHAR(10) NULL']] as $c) {
+                if ($ok && !cdp_opsColumnExists($c[0], $c[1])) {
+                    $ok = cdp_opsDdl(["ALTER TABLE {$c[0]} ADD COLUMN {$c[1]} {$c[2]}"]);
+                }
+            }
+            $sql = preg_replace('/--.*$/m', '', (string) @file_get_contents(dirname(__DIR__) . '/migrations/2026_12_25_wa_support.sql'));
+            $new = array_values(array_filter(array_map('trim', explode(';', $sql)), function ($s) { return stripos($s, 'CREATE TABLE') === 0; }));
+            $ok = $ok && count($new) === 2 && cdp_opsDdl($new);
         }
         if ($ok) {
             cdp_opsSettingSet('waweb', 'schema', CDP_UM_SCHEMA, 0);
@@ -726,12 +738,16 @@ if (!function_exists('cdp_umStoreChat')) {
     /** Link one-to-one chats to customer accounts (once per chat; phone match on the last 9 digits). */
     function cdp_umLinkUsers($limit = 60)
     {
+        if (cdp_umSetting('link_rule', '') !== '2') { // once: links made by the older, looser rule are looked at again (2 = a person confirmed it)
+            cdp_umSettingSet('link_rule', '2');
+            cdp_opsX("UPDATE cdb_wa_chats SET user_checked = 0 WHERE user_checked = 1 AND user_id IS NOT NULL");
+        }
         foreach (cdp_opsQ("SELECT id, phone FROM cdb_wa_chats WHERE user_checked = 0 AND is_group = 0 AND phone IS NOT NULL LIMIT " . (int) $limit) as $c) {
             $uid = null;
             $digits = preg_replace('/\D+/', '', (string) $c->phone);
             if (strlen($digits) >= 7) {
-                $rows = cdp_opsQ("SELECT id FROM cdb_users WHERE REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone,'+',''),' ',''),'-',''),'(',''),')','') LIKE :t LIMIT 2",
-                    [':t' => '%' . substr($digits, -9)]);
+                $rows = array_values(array_filter(cdp_opsQ("SELECT id, phone FROM cdb_users WHERE REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone,'+',''),' ',''),'-',''),'(',''),')','') LIKE :t LIMIT 20",
+                    [':t' => '%' . substr($digits, -9)]), function ($u) use ($digits) { return cdp_umSamePhone($u->phone, $digits); }));
                 $uid = count($rows) === 1 ? (int) $rows[0]->id : null;
             }
             cdp_opsX("UPDATE cdb_wa_chats SET user_id = :u, user_checked = 1 WHERE id = :id", [':u' => $uid, ':id' => (int) $c->id]);
@@ -739,10 +755,56 @@ if (!function_exists('cdp_umStoreChat')) {
     }
 
     /**
+     * Is a stored phone number the full number of this chat? 024 111 2233 and 233241112233 are the same;
+     * 614 555 1234 and 1 214 555 1234 only end alike. A nine-digit number needs a three-digit country in front.
+     */
+    function cdp_umSamePhone($stored, $chatDigits)
+    {
+        $s = ltrim(preg_replace('/\D+/', '', (string) $stored), '0');
+        $c = ltrim(preg_replace('/\D+/', '', (string) $chatDigits), '0');
+        if (strlen($s) > strlen($c)) {
+            list($s, $c) = [$c, $s]; // either one may lack the country
+        }
+        $more = strlen($c) - strlen($s);
+        return strlen($s) >= 7 && $more <= 3 && substr($c, -strlen($s)) === $s && (strlen($s) > 9 || $more === 0 || $more === 3);
+    }
+
+    /** One chat at a time (a named database lock). */
+    function cdp_umLock($chatId, $wait = 5)
+    {
+        static $guard = false;
+        if (!$guard) {
+            // Connections are kept between requests: a request that dies half-way must not leave its lock behind.
+            $guard = true;
+            register_shutdown_function(function () {
+                foreach (array_keys(array_filter($GLOBALS['cdp_um_locks'] ?? [])) as $c) {
+                    while (!empty($GLOBALS['cdp_um_locks'][$c])) {
+                        cdp_umUnlock($c);
+                    }
+                }
+            });
+        }
+        $ok = (int) cdp_opsVal("SELECT GET_LOCK(:k, " . (int) $wait . ")", [':k' => 'wa:' . md5((string) $chatId)], 0) === 1;
+        if ($ok) {
+            $GLOBALS['cdp_um_locks'][(string) $chatId] = ($GLOBALS['cdp_um_locks'][(string) $chatId] ?? 0) + 1;
+        }
+        return $ok;
+    }
+
+    function cdp_umUnlock($chatId)
+    {
+        if (empty($GLOBALS['cdp_um_locks'][(string) $chatId])) {
+            return;
+        }
+        $GLOBALS['cdp_um_locks'][(string) $chatId]--;
+        cdp_opsVal("SELECT RELEASE_LOCK(:k)", [':k' => 'wa:' . md5((string) $chatId)], 0);
+    }
+
+    /**
      * Store one normalised message. Returns 'new' | 'updated' | 'same' | 'error'.
      * New incoming messages apply STOP / START to saved contacts.
      */
-    function cdp_umStoreMessage(array $m, $sentBy = null)
+    function cdp_umStoreMessage(array $m, $sentBy = null, $origin = '')
     {
         $now = cdp_opsNow();
         $old = cdp_opsOne("SELECT id, ack, body, media_url FROM cdb_wa_messages WHERE msg_id = :m", [':m' => $m['msg_id']]);
@@ -767,12 +829,12 @@ if (!function_exists('cdp_umStoreChat')) {
             }
             return 'updated';
         }
-        $r = cdp_opsX("INSERT IGNORE INTO cdb_wa_messages (msg_id, chat_id, from_me, author, author_name, type, body, media_url, thumb, filename, ack, ts, sent_by, created_at, updated_at)
-                       VALUES (:m, :c, :f, :a, :an, :t, :b, :mu, :th, :fn, :ack, :ts, :sb, :now, :now)", [
+        $r = cdp_opsX("INSERT IGNORE INTO cdb_wa_messages (msg_id, chat_id, from_me, author, author_name, type, body, media_url, thumb, filename, ack, ts, sent_by, origin, created_at, updated_at)
+                       VALUES (:m, :c, :f, :a, :an, :t, :b, :mu, :th, :fn, :ack, :ts, :sb, :o, :now, :now)", [
             ':m' => $m['msg_id'], ':c' => $m['chat_id'], ':f' => (int) $m['from_me'], ':a' => $m['author'] !== '' ? $m['author'] : null,
             ':an' => $m['author_name'] !== '' ? $m['author_name'] : null, ':t' => $m['type'], ':b' => $m['body'], ':mu' => $m['media_url'] !== '' ? $m['media_url'] : null,
             ':th' => $m['thumb'] !== '' ? $m['thumb'] : null, ':fn' => $m['filename'] !== '' ? $m['filename'] : null, ':ack' => $m['ack'] !== '' ? $m['ack'] : null,
-            ':ts' => (int) $m['ts'], ':sb' => $sentBy ? (int) $sentBy : null, ':now' => $now]);
+            ':ts' => (int) $m['ts'], ':sb' => $sentBy ? (int) $sentBy : null, ':o' => $origin !== '' ? $origin : null, ':now' => $now]);
         if (!$r['ok']) {
             return 'error';
         }
@@ -794,15 +856,23 @@ if (!function_exists('cdp_umStoreChat')) {
             cdp_umKeyword(cdp_umPhoneOf($m['chat_id']), $m['body'], (int) $m['ts'], $m['chat_id']);
         }
         if ($m['from_me'] && strpos($m['msg_id'], 'local_') !== 0) {
-            // The provider's copy of a message this screen sent: it replaces the provisional bubble (keeping who sent it).
-            $tmp = cdp_opsOne("SELECT id, sent_by, media_url, filename FROM cdb_wa_messages WHERE chat_id = :c AND from_me = 1 AND msg_id LIKE 'local\\_%' AND ack <> 'failed'
-                               AND COALESCE(body, '') = :b AND ABS(ts - :ts) < 600 ORDER BY id LIMIT 1", [':c' => $m['chat_id'], ':b' => $m['body'], ':ts' => (int) $m['ts']]);
-            if ($tmp) {
-                cdp_opsX("DELETE FROM cdb_wa_messages WHERE id = :id", [':id' => (int) $tmp->id]);
-                // Keep who sent it and the copy of the file stored here (the provider may not return a link for a file sent as base64).
-                cdp_opsX("UPDATE cdb_wa_messages SET sent_by = COALESCE(sent_by, :s), media_url = COALESCE(media_url, :mu), filename = COALESCE(filename, :fn) WHERE msg_id = :m",
-                    [':s' => $tmp->sent_by ? (int) $tmp->sent_by : null, ':mu' => $tmp->media_url ?: null, ':fn' => $tmp->filename ?: null, ':m' => $m['msg_id']]);
+            cdp_umLock($m['chat_id']); // the ticket copy (helpers/wa_desk.php) waits until the two bubbles are one again
+            // The provider's copy of a message this screen sent (also one that seemed to fail after a lost connection): it replaces the provisional bubble (keeping who sent it).
+            $tmp = cdp_opsOne("SELECT id, sent_by, media_url, filename, cs_msg_id, origin, ack FROM cdb_wa_messages WHERE chat_id = :c AND from_me = 1 AND msg_id LIKE 'local\\_%'
+                               AND COALESCE(body, '') = :b AND ABS(ts - :ts) < 600 ORDER BY COALESCE(ack, '') = 'failed', id LIMIT 1", [':c' => $m['chat_id'], ':b' => $m['body'], ':ts' => (int) $m['ts']]);
+            if ($tmp && $tmp->ack === 'failed') { // it seemed lost, so the ticket has no copy of it yet: make one now
+                $tmp->cs_msg_id = null;
+                $tmp->origin = $tmp->origin === 'desk' ? null : $tmp->origin;
             }
+            if ($tmp) {
+                // Keep who sent it, its copy on the ticket and the copy of the file stored here (the provider may not return a link for a file sent as base64).
+                cdp_opsX("UPDATE cdb_wa_messages SET sent_by = COALESCE(sent_by, :s), media_url = COALESCE(media_url, :mu), filename = COALESCE(filename, :fn),
+                          cs_msg_id = COALESCE(cs_msg_id, :cs), origin = COALESCE(origin, :o) WHERE msg_id = :m",
+                    [':s' => $tmp->sent_by ? (int) $tmp->sent_by : null, ':mu' => $tmp->media_url ?: null, ':fn' => $tmp->filename ?: null,
+                        ':cs' => $tmp->cs_msg_id === null ? null : (int) $tmp->cs_msg_id, ':o' => $tmp->origin ?: null, ':m' => $m['msg_id']]);
+                cdp_opsX("DELETE FROM cdb_wa_messages WHERE id = :id", [':id' => (int) $tmp->id]);
+            }
+            cdp_umUnlock($m['chat_id']);
         }
         return 'new';
     }
@@ -1043,7 +1113,7 @@ if (!function_exists('cdp_umSend')) {
      *
      * @return array{ok:bool,error:string,code:string,msg_id:string}
      */
-    function cdp_umSend($chatId, $text, array $media = null, $sentBy = null, $nonce = '')
+    function cdp_umSend($chatId, $text, ?array $media = null, $sentBy = null, $nonce = '', $origin = '')
     {
         if (!cdp_umValidChatId($chatId)) {
             return ['ok' => false, 'error' => 'Unknown chat.', 'code' => 'invalid', 'msg_id' => ''];
@@ -1060,7 +1130,7 @@ if (!function_exists('cdp_umSend')) {
         $msgId = 'local_' . (preg_match('/^[A-Za-z0-9\-]{8,64}$/', (string) $nonce) ? substr(sha1('um-send|' . $chatId . '|' . $nonce), 0, 24) : bin2hex(random_bytes(12)));
         $stored = cdp_umStoreMessage(['msg_id' => $msgId, 'chat_id' => $chatId, 'from_me' => 1, 'author' => '', 'author_name' => '', 'type' => $media ? ($kind === 'image' ? 'image' : 'document') : 'text',
             'body' => $text, 'media_url' => $media && !empty($media['url']) ? (string) $media['url'] : '', 'thumb' => '', 'filename' => $media ? (string) ($media['filename'] ?? '') : '',
-            'ack' => 'pending', 'ts' => time()], $sentBy);
+            'ack' => 'pending', 'ts' => time()], $sentBy, $origin);
         if ($stored !== 'new') {
             $ack = (string) cdp_opsVal("SELECT ack FROM cdb_wa_messages WHERE msg_id = :m", [':m' => $msgId], '');
             return ['ok' => $ack !== 'failed', 'duplicate' => true, 'error' => $ack === 'failed' ? 'This message was already tried and not sent.' : '', 'code' => 'duplicate', 'msg_id' => $msgId, 'provider_id' => ''];
@@ -1198,6 +1268,7 @@ if (!function_exists('cdp_umWebhookIngest')) {
         $GLOBALS['cdp_um_in_webhook'] = true;
         $r = cdp_umStoreMessage($m);
         $GLOBALS['cdp_um_in_webhook'] = false;
+        $GLOBALS['cdp_um_last_chat'] = $m['chat_id'];
         if ($r === 'new' && !$m['from_me']) {
             cdp_opsX("UPDATE cdb_wa_chats SET unread = unread + 1, name = COALESCE(name, :n) WHERE chat_id = :c",
                 [':n' => substr($m['chat_id'], -5) === '@c.us' && $m['author_name'] !== '' ? $m['author_name'] : null, ':c' => $m['chat_id']]);
@@ -1275,7 +1346,7 @@ if (!function_exists('cdp_umWebhookIngest')) {
                 $out[cdp_umPhoneOf($r->chat_id)] = in_array($r->k, ['STOP', 'UNSUBSCRIBE', 'STOP ALL', 'OPT OUT', 'OPTOUT'], true);
             }
         }
-        return array_keys(array_filter($out));
+        return array_map('strval', array_keys(array_filter($out))); // PHP turns numeric keys into integers
     }
 
     /**
