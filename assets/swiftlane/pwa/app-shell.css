@@ -41,8 +41,12 @@ html.sl-dark .pwa-gate-st svg { color: var(--pwa-gold); }
 .pwa-gate-later { margin-top: 10px; min-height: 44px; border: 0; background: transparent; color: var(--muted); font: 500 14px var(--font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .pwa-gate-done { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .pwa-gate-tick { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: #23a26d; color: #fff; font-size: 36px; }
-.pwa-banner { position: fixed; z-index: 10040; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 8px); display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px;
-  border-radius: 18px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(20, 20, 30, .18); animation: pwa-drop .3s cubic-bezier(.2,.7,.2,1); }
+/* The banner is the first thing in the page and takes its own space, so it never covers the page's top buttons.
+   The phone app frame (.mx) is one screen high: it gives up the banner's height until the banner is gone. */
+body.mx-page:has(> .pwa-banner) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding-bottom: 0 !important; } /* no room kept for the older tab bar */
+body.mx-page:has(> .pwa-banner) > .mx { flex: 1 1 0; width: 100%; height: auto; min-height: 0; }
+.pwa-banner { position: relative; flex: none; margin: calc(env(safe-area-inset-top) + 8px) 10px 6px; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px;
+  border-radius: 18px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(20, 20, 30, .08); animation: pwa-drop .3s cubic-bezier(.2,.7,.2,1); }
 .pwa-banner img { border-radius: 10px; flex: none; }
 .pwa-banner .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .pwa-banner b { font-size: 14.5px; }

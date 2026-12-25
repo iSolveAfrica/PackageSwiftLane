@@ -125,12 +125,12 @@
   function bannerOpen(installed) {
     if (document.getElementById('pwa-banner')) return;
     const b = el('div', 'pwa-banner'); b.id = 'pwa-banner';
-    b.innerHTML = '<img alt="" width="36" height="36"><span class="grow"><b></b></span><button type="button" class="pwa-banner-go">Install</button><button type="button" class="pwa-banner-x" aria-label="Not now">×</button>';
+    b.innerHTML = '<img alt="" width="36" height="36"><span class="grow"><b></b><small hidden></small></span><button type="button" class="pwa-banner-go">Install</button><button type="button" class="pwa-banner-x" aria-label="Not now">×</button>';
     b.querySelector('img').src = meta.dataset.icon || ''; b.querySelector('b').textContent = name;
-    if (installed) { b.querySelector('small').textContent = 'Installed: open it from your home screen'; b.querySelector('.pwa-banner-go').remove(); }
-    b.querySelector('.pwa-banner-go').addEventListener('click', () => { b.remove(); openGate(); });
+    if (installed) { const note = b.querySelector('small'); note.textContent = 'Installed: open it from your home screen'; note.hidden = false; b.querySelector('.pwa-banner-go').remove(); }
+    else b.querySelector('.pwa-banner-go').addEventListener('click', () => { b.remove(); openGate(); });
     b.querySelector('.pwa-banner-x').addEventListener('click', () => { remember('snooze', String(Date.now() + 24 * 3600e3)); b.remove(); });
-    document.body.append(b);
+    document.body.prepend(b);
   }
   if (inside && phone && !standalone) {
     const snoozed = +(recall('snooze') || 0) > Date.now();
