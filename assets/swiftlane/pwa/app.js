@@ -44,7 +44,7 @@
    * A phone browser that is not running the installed app gets a full-screen "install the app" screen
    * (Settings > Modules > Install the phone app; off = a slim banner instead). Android / Chrome / Edge /
    * Samsung use the browser's own install prompt; iPhone shows the Share > Add to Home Screen steps.
-   * A browser cannot be forced to install, so "Continue in the browser" appears after a few seconds and
+   * A browser cannot be forced to install, so "Continue in the browser" is always available and
    * holds the screen back for 6 hours; the screen comes back until the app is installed. */
   function remember(k, v) { try { localStorage.setItem('slpwa.' + role + '.' + k, v); } catch (e) {} }
   function recall(k) { try { return localStorage.getItem('slpwa.' + role + '.' + k); } catch (e) { return null; } }
@@ -58,7 +58,28 @@
   const browserName = meta.dataset.browserName || '';
   const deviceName = isIOS ? (ipad ? 'iPad' : 'iPhone') : (meta.dataset.device || 'phone');
   function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
-  let gate = null;
+  let gate = null, previousFocus = null;
+  function dismissGate() {
+    remember('snooze', String(Date.now() + 6 * 3600e3));
+    closeGate();
+    const back = previousFocus?.isConnected && previousFocus !== document.body
+      ? previousFocus : document.querySelector('[data-pwa-install]:not([hidden]), main input:not([type="hidden"])');
+    back?.focus();
+    previousFocus = null;
+  }
+  function gateKeys(event) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      dismissGate();
+    } else if (event.key === 'Tab') {
+      const buttons = [...gate.querySelectorAll('button:enabled, a[href]')].filter(el => el.getClientRects().length);
+      const first = buttons[0], last = buttons[buttons.length - 1];
+      if (first && (!gate.contains(document.activeElement) || document.activeElement === (event.shiftKey ? first : last))) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+  }
   function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function shareIcon() { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>'; }
   function plusIcon() { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>'; }
@@ -78,9 +99,11 @@
     gate.querySelector('.pwa-gate-body').innerHTML = '<div class="pwa-gate-done"><span class="pwa-gate-tick" aria-hidden="true">✓</span><h2>Installed</h2><p>Open ' + name.replace(/</g, '&lt;') + ' from your home screen. You can close this browser tab.</p></div>';
     setTimeout(closeGate, 4000);
   }
-  function closeGate() { if (!gate) return; gate.remove(); gate = null; document.documentElement.classList.remove('pwa-gated'); }
+  function closeGate() { if (!gate) return; document.removeEventListener('keydown', gateKeys); gate.remove(); gate = null; document.documentElement.classList.remove('pwa-gated'); }
   function openGate() {
     if (gate || document.getElementById('pwa-gate')) return;
+    previousFocus = document.activeElement;
+    document.addEventListener('keydown', gateKeys);
     gate = el('div', 'pwa-gate'); gate.id = 'pwa-gate'; gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-modal', 'true'); gate.setAttribute('aria-labelledby', 'pwa-gate-title');
     const body = el('div', 'pwa-gate-body');
     const icon = el('img', 'pwa-gate-icon'); icon.src = meta.dataset.icon || ''; icon.alt = ''; icon.width = 88; icon.height = 88;
@@ -115,20 +138,19 @@
       // Browsers that never show their own install dialog go straight to the menu steps.
       if (plan.way !== 'prompt') { help.hidden = false; b.hidden = true; } else setTimeout(() => { if (!promptEvent && help) { help.hidden = false; b.hidden = true; } }, 2500);
     }
-    const later = el('button', 'pwa-gate-later', 'Continue in the browser for now'); later.type = 'button'; later.hidden = true;
-    later.addEventListener('click', () => { remember('snooze', String(Date.now() + 6 * 3600e3)); closeGate(); });
+    const later = el('button', 'pwa-gate-later', 'Continue in the browser for now'); later.type = 'button';
+    later.addEventListener('click', dismissGate);
     body.append(later);
     gate.append(body); document.body.append(gate); document.documentElement.classList.add('pwa-gated');
-    setTimeout(() => { if (later.isConnected) later.hidden = false; }, 6000);
-    const first = gate.querySelector('button:not([disabled])'); if (first) first.focus();
+    later.focus();
   }
   function bannerOpen(installed) {
     if (document.getElementById('pwa-banner')) return;
     const b = el('div', 'pwa-banner'); b.id = 'pwa-banner';
-    b.innerHTML = '<img alt="" width="36" height="36"><span class="grow"><b></b></span><button type="button" class="pwa-banner-go">Install</button><button type="button" class="pwa-banner-x" aria-label="Not now">×</button>';
+    b.innerHTML = '<img alt="" width="36" height="36"><span class="grow"><b></b><small></small></span><button type="button" class="pwa-banner-go">Install</button><button type="button" class="pwa-banner-x" aria-label="Not now">×</button>';
     b.querySelector('img').src = meta.dataset.icon || ''; b.querySelector('b').textContent = name;
     if (installed) { b.querySelector('small').textContent = 'Installed: open it from your home screen'; b.querySelector('.pwa-banner-go').remove(); }
-    b.querySelector('.pwa-banner-go').addEventListener('click', () => { b.remove(); openGate(); });
+    else b.querySelector('.pwa-banner-go').addEventListener('click', () => { b.remove(); openGate(); });
     b.querySelector('.pwa-banner-x').addEventListener('click', () => { remember('snooze', String(Date.now() + 24 * 3600e3)); b.remove(); });
     document.body.append(b);
   }

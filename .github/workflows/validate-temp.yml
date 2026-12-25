@@ -51,6 +51,10 @@ jobs:
         run: composer validate --no-check-publish
       - name: Run the API unit tests
         run: composer install --no-interaction --no-progress && php vendor/bin/phpunit
+      - name: Check authentication, public metadata, navigation and PDF rendering
+        run: |
+          php scripts/check_auth_forms.php
+          php scripts/check_public_pages.php
       - name: Install browser test dependency
         run: npm install --prefix /tmp/swiftlane-tests playwright
       - name: Install browser
@@ -137,3 +141,15 @@ jobs:
           SL_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=controls_test
           SL_TEST_DB_PASSWORD: ci-scratch-password
         run: php scripts/check_accounting_db.php
+      - name: Compare parcel filters and tracking visibility on synthetic data
+        env:
+          MYSQL_PWD: ci-scratch-password
+        run: |
+          mysql --host=127.0.0.1 --user=root -e 'CREATE DATABASE parcel_test'
+          mysql --host=127.0.0.1 --user=root parcel_test < database/fresh_install_schema.sql
+          sed -e "s/'CDP_DB_NAME', 'swiftlane'/'CDP_DB_NAME', 'parcel_test'/" \
+              -e "s/'CDP_DB_USER', 'swiftlane'/'CDP_DB_USER', 'root'/" \
+              -e "s/'CDP_DB_PASS', 'change-me'/'CDP_DB_PASS', 'ci-scratch-password'/" \
+              config/config.example.php > config/config.php
+          php scripts/dev_seed.php --i-know-this-is-a-dev-database
+          php scripts/check_customer_parcels.php

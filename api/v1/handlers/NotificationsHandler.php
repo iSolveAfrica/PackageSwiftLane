@@ -18,7 +18,7 @@ class NotificationsHandler
         $page    = max(1, (int)($_GET['page']     ?? 1));
         $perPage = min(100, max(1, (int)($_GET['per_page'] ?? 20)));
         $offset  = ($page - 1) * $perPage;
-        $unread  = isset($_GET['unread']) ? (bool)$_GET['unread'] : false;
+        $unread  = filter_var($_GET['unread'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
         $userId = (int)$authUser->id;
         $extra  = $unread ? " AND nu.notification_read = 0" : '';
@@ -58,10 +58,16 @@ class NotificationsHandler
             WHERE notification_id = :id AND user_id = :uid");
         $db->bind(':id',  $id);
         $db->bind(':uid', $userId);
-        $db->cdp_execute();
+        if (!$db->cdp_execute()) ApiResponse::serverError();
 
+        // MySQL reports zero changed rows for a successful retry.
         if ($db->cdp_rowCount() === 0) {
-            ApiResponse::notFound("Notification #{$id} not found.");
+            $db->cdp_query("SELECT 1 FROM cdb_notifications_users
+                WHERE notification_id = :id AND user_id = :uid AND notification_read = 1 LIMIT 1");
+            $db->bind(':id', $id);
+            $db->bind(':uid', $userId);
+            if (!$db->cdp_execute()) ApiResponse::serverError();
+            if (!$db->cdp_registro()) ApiResponse::notFound("Notification #{$id} not found.");
         }
 
         ApiResponse::success(['id' => $id, 'read' => true]);
@@ -75,9 +81,9 @@ class NotificationsHandler
         $userId   = (int)$authUser->id;
 
         $db = new Conexion();
-        $db->cdp_query("UPDATE cdb_notifications_users SET notification_read = 1 WHERE user_id = :uid");
+        $db->cdp_query("UPDATE cdb_notifications_users SET notification_read = 1 WHERE user_id = :uid AND notification_read = 0");
         $db->bind(':uid', $userId);
-        $db->cdp_execute();
+        if (!$db->cdp_execute()) ApiResponse::serverError();
 
         ApiResponse::success(['updated' => $db->cdp_rowCount()]);
     }

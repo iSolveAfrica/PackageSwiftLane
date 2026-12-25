@@ -40,19 +40,13 @@ if (!function_exists('sl_custParcel')) {
     /** Keys of the customer's parcels for one page of a list: ready first, then the ones to pay, then the rest, newest first. */
     function sl_custParcelKeys(int $uid, string $q, string $filter, int $offset, int $limit): array
     {
-        $bind = [':u' => $uid, ':u2' => $uid];
-        $w = ['a' => '', 'p' => ''];
-        if ($q !== '') {
-            $w['a'] = ' AND (CONCAT(a.order_prefix,a.order_no) LIKE :q OR a.provider_purchase LIKE :q OR a.tracking_purchase LIKE :q OR ' . sl_shipmentCarrierLikeSql('a', 'qc') . ')';
-            $w['p'] = ' AND (CONCAT(p.order_prefix,p.order_no) LIKE :q2 OR p.provider_purchase LIKE :q2 OR p.tracking_purchase LIKE :q2)';
-            $bind += [':q' => '%' . $q . '%', ':qc' => '%' . $q . '%', ':q2' => '%' . $q . '%'];
-        }
+        [$bind, $airSearch, $seaSearch] = sl_portalSearch($uid, $q);
         $rank = fn($a, $sea) => '(CASE WHEN ' . sl_shownStatusSql($a, $sea) . " IN (6,32) THEN 0 WHEN $a.status_invoice = 2 AND $a.status_courier NOT IN (8,12,15,21) THEN 1 ELSE 2 END)";
         $rows = sl_rows("SELECT k FROM (
-            SELECT CONCAT('a', a.order_id) AS k, a.order_id AS id, a.order_date AS dt, " . $rank('a', false) . " AS r FROM cdb_add_order a WHERE a.sender_id = :u AND a.is_deleted = 0 {$w['a']}" . sl_portalFilterSql($filter, 'a.') . "
+            SELECT CONCAT('a', a.order_id) AS k, a.order_id AS id, a.order_date AS dt, " . $rank('a', false) . " AS r FROM cdb_add_order a WHERE a.sender_id = :u AND a.is_deleted = 0 $airSearch" . sl_portalFilterSql($filter, 'a.') . "
             UNION ALL
-            SELECT CONCAT('p', p.order_id), p.order_id, p.order_date, " . $rank('p', true) . " FROM cdb_customers_packages p WHERE p.sender_id = :u2 {$w['p']}" . sl_portalFilterSql($filter, 'p.') . "
-        ) x ORDER BY r, dt DESC, id DESC LIMIT " . max(0, $offset) . ', ' . max(1, $limit), $bind);
+            SELECT CONCAT('p', p.order_id), p.order_id, p.order_date, " . $rank('p', true) . " FROM cdb_customers_packages p WHERE p.sender_id = :u2 $seaSearch" . sl_portalFilterSql($filter, 'p.') . "
+        ) x ORDER BY r, dt DESC, id DESC, k ASC LIMIT " . max(0, $offset) . ', ' . max(1, $limit), $bind);
         return array_map(fn($r) => $r->k, $rows);
     }
 

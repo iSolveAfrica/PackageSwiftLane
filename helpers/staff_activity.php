@@ -154,7 +154,7 @@ function cdp_spSetting($key)
  * @param array|null $current
  * @return array<string,mixed> only the keys that were present and valid
  */
-function cdp_spCleanSettings(array $in, array $current = null)
+function cdp_spCleanSettings(array $in, ?array $current = null)
 {
     $cur = $current ?: cdp_spSettingDefaults();
     $out = [];

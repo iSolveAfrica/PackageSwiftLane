@@ -107,7 +107,10 @@ paths:
     post:
       tags: [Auth]
       summary: Issue an API token
-      description: Validates credentials and returns a Bearer token plus the user profile.
+      description: |
+        Validates credentials and returns a Bearer token plus the user profile.
+        When the server replies with 401 and otp_required, repeat the request with
+        the same credentials, data.otp_challenge_id and the one-time code as otp_code.
       security: []
       requestBody:
         required: true
@@ -124,7 +127,21 @@ paths:
                 properties:
                   success: { type: boolean, example: true }
                   data:    { $ref: '#/components/schemas/LoginResult' }
-        "401": { $ref: '#/components/responses/InvalidCredentials' }
+        "401":
+          description: Invalid credentials, otp_invalid or otp_required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: false }
+                  error: { type: string, example: otp_required }
+                  message: { type: string }
+                  data:
+                    type: object
+                    properties:
+                      otp_challenge_id: { type: integer }
+        "429": { description: Too many login or OTP requests }
         "403": { description: Account inactive }
         "422": { $ref: '#/components/responses/ValidationError' }
 
@@ -530,7 +547,7 @@ paths:
         - name: order_no
           in: path
           required: true
-          schema: { type: string }
+          schema: { type: string, maxLength: 100 }
           example: "SHIP-00042"
       responses:
         "200":
@@ -542,6 +559,12 @@ paths:
                 properties:
                   success: { type: boolean }
                   data:    { $ref: '#/components/schemas/TrackingResult' }
+        "400": { description: Invalid tracking number }
+        "429":
+          description: Too many tracking lookups
+          headers:
+            Retry-After:
+              schema: { type: integer, example: 60 }
         "404": { $ref: '#/components/responses/NotFound' }
 
   # ── Pre-alerts ───────────────────────────────────────────────────────────────
@@ -721,6 +744,7 @@ paths:
     patch:
       tags: [Notifications]
       summary: Mark one notification as read
+      description: Repeating a successful request returns 200 for the same owner.
       responses:
         "200":
           description: Marked read
@@ -846,6 +870,8 @@ components:
       properties:
         username:    { type: string, example: johndoe }
         password:    { type: string, format: password }
+        otp_challenge_id: { type: integer, minimum: 1 }
+        otp_code: { type: string, description: "Preserve leading zeros" }
         remember_me: { type: boolean, default: false, description: "Extends token lifetime to 30 days" }
         name:        { type: string, description: "Optional label stored against the token (e.g. 'mobile-app')" }
 
@@ -1092,7 +1118,7 @@ components:
       type: object
       properties:
         t_date:       { type: string, format: date-time }
-        comments:     { type: string, nullable: true }
+        comments:     { type: string, nullable: true, description: "Always null on public tracking" }
         status_label: { type: string }
         status_color: { type: string }
 
@@ -1110,8 +1136,6 @@ components:
         awb:             { type: string, nullable: true, description: "Consolidations only: the consolidation's own air waybill number, null when none is on record" }
         eta:             { type: string, description: "Effective ETA, or 'N/A'" }
         order_date:      { type: string, format: date-time, nullable: true }
-        due_date:        { type: string, format: date-time, nullable: true, description: "Shipments only" }
-        total_order:     { type: number }
         is_pickup:       { type: boolean, description: "Shipments only" }
         events:
           type: array

@@ -79,10 +79,10 @@ deploy code, smoke test). The old page URLs keep working; retired pages redirect
 |---|---|
 | `CDP_DB_HOST`, `CDP_DB_NAME`, `CDP_DB_USER`, `CDP_DB_PASS` | Database connection (`host:port` is accepted, or set `CDP_DB_PORT`) |
 | `CDP_APP_MODE_DEMO` | `true` blocks every write (demo installations) |
-| `CDP_APP_URL` | Public URL used in e-mails and payment returns |
+| `CDP_APP_URL` | Public URL used in e-mails, payment returns, canonical links and the XML sitemap at /sitemap.php |
 | `CDP_RBAC_MODE` | `off`, `audit` or `enforce` for AJAX permission checks (use `enforce`) |
 | `CDP_FINANCE_ENABLED` | Finance module switch (can also be set from Settings) |
-| `CDP_API_ALLOWED_ORIGINS` | CORS origins for `/api/v1` |
+| `CDP_API_ALLOWED_ORIGINS` | Exact comma-separated browser origins for `/api/v1`. Leave empty for native and same-origin clients. Review older wildcard settings |
 | `CDP_DISPLAY_ERRORS`, `CDP_ERROR_LOG` | Development only / error log path |
 
 Everything else (company details, SMTP, SMS/WhatsApp providers, payment

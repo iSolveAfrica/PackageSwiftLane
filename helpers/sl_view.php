@@ -255,14 +255,14 @@ function sl_pager(int $page, int $perPage, int $total, string $noun = 'rows', st
     $pages = max(1, (int) ceil($total / max(1, $perPage)));
     $from = $total ? ($page - 1) * $perPage + 1 : 0;
     $to = min($total, $page * $perPage);
-    $out = '<div class="sl-pager"><span>Showing ' . $from . '–' . $to . ' of ' . sl_num($total) . ' ' . h($noun) . '</span><div class="sl-pg">';
-    $start = max(1, $page - 2);
+    $out = '<div class="sl-pager" role="navigation" aria-label="Pagination"><span>Showing ' . $from . '–' . $to . ' of ' . sl_num($total) . ' ' . h($noun) . '</span><div class="sl-pg">';
+    $start = max(1, min($page - 2, $pages - 4));
     $end = min($pages, $start + 4);
     if ($page > 1) {
         $out .= '<a href="' . h(sl_url([$param => $page - 1])) . '" aria-label="Previous page">‹</a>';
     }
     for ($i = $start; $i <= $end; $i++) {
-        $out .= '<a class="' . ($i === $page ? 'on' : '') . '" href="' . h(sl_url([$param => $i])) . '">' . $i . '</a>';
+        $out .= '<a class="' . ($i === $page ? 'on' : '') . '" aria-label="Page ' . $i . '"' . ($i === $page ? ' aria-current="page"' : '') . ' href="' . h(sl_url([$param => $i])) . '">' . $i . '</a>';
     }
     if ($page < $pages) {
         $out .= '<a href="' . h(sl_url([$param => $page + 1])) . '" aria-label="Next page">›</a>';

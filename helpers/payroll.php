@@ -679,7 +679,7 @@ if (!function_exists('hr_runs')) {
             return '';
         }
         try {
-            $pdf = new \Spipu\Html2Pdf\Html2Pdf('P', 'A4', 'en', true, 'UTF-8', [0, 0, 0, 0], false);
+            $pdf = swiftlane_pdf_engine('P', 'A4', 'en', true, 'UTF-8', [0, 0, 0, 0], false);
             $pw = hr_payslipPassword($s);
             if ($pw !== '') {
                 $pdf->pdf->SetProtection(['print', 'copy'], $pw, null, 0, null);

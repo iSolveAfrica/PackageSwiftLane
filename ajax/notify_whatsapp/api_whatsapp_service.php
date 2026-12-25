@@ -13,9 +13,7 @@ require_once(__DIR__ . "/../../helpers/whatsapp.php");
 // Symfony polyfills). Loading it cost 50-170 ms on every page that sends a
 // WhatsApp message, the login page included. The SMS services load it themselves.
 
-use Spipu\Html2Pdf\Html2Pdf;
 use Spipu\Html2Pdf\Exception\Html2PdfException;
-use Spipu\Html2Pdf\Exception\ExceptionFormatter;
 
 function sendNotificationWhatsApp($sender, $notification_template, $template_whatsapp_body, $tracking_number = null)
 {
@@ -249,7 +247,8 @@ function sendNotificationWhatsAppWithPDF($sender, $package_id, $notification_tem
                         include('../../pdf/documentos/html/shipment_print.php');
                         $content = ob_get_clean();
 
-                        $html2pdf = new Html2Pdf('P', 'A4', 'es', true, 'UTF-8', 0);
+                        require_once __DIR__ . '/../../helpers/pdf.php';
+                        $html2pdf = swiftlane_pdf_engine('P', 'A4', 'es', true, 'UTF-8', [0, 0, 0, 0]);
                         $html2pdf->pdf->SetDisplayMode('fullpage');
                         $html2pdf->writeHTML($content);
                         $contenidoPDF = $html2pdf->Output('', 'S');
@@ -292,9 +291,8 @@ function sendNotificationWhatsAppWithPDF($sender, $package_id, $notification_tem
                             $result['message'] = "Notificación enviada correctamente";
                         }
                     } catch (Html2PdfException $e) {
-                        $html2pdf->clean();
-                        $formatter = new ExceptionFormatter($e);
-                        echo $formatter->getHtmlMessage();
+                        $result['success'] = false;
+                        $result['message'] = 'PDF could not be generated.';
                     }
                 }
             }
@@ -440,7 +438,8 @@ function sendNotificationWhatsAppWithPDFPackages($sender, $package_id, $notifica
                         include('../../pdf/documentos/html/package_print.php');
                         $content = ob_get_clean();
 
-                        $html2pdf = new Html2Pdf('P', 'A4', 'es', true, 'UTF-8', 0);
+                        require_once __DIR__ . '/../../helpers/pdf.php';
+                        $html2pdf = swiftlane_pdf_engine('P', 'A4', 'es', true, 'UTF-8', [0, 0, 0, 0]);
                         $html2pdf->pdf->SetDisplayMode('fullpage');
                         $html2pdf->writeHTML($content);
                         $contenidoPDF = $html2pdf->Output('', 'S');
@@ -483,9 +482,8 @@ function sendNotificationWhatsAppWithPDFPackages($sender, $package_id, $notifica
                             $result['message'] = "Notificación enviada correctamente";
                         }
                     } catch (Html2PdfException $e) {
-                        $html2pdf->clean();
-                        $formatter = new ExceptionFormatter($e);
-                        echo $formatter->getHtmlMessage();
+                        $result['success'] = false;
+                        $result['message'] = 'PDF could not be generated.';
                     }
                 }
             }
@@ -636,7 +634,8 @@ function sendNotificationWhatsAppWithPDFPackagess($sender, $package_id, $notific
                         include('../../pdf/documentos/html/shipment_print.php');
                         $content = ob_get_clean();
 
-                        $html2pdf = new Html2Pdf('P', 'A4', 'es', true, 'UTF-8', 0);
+                        require_once __DIR__ . '/../../helpers/pdf.php';
+                        $html2pdf = swiftlane_pdf_engine('P', 'A4', 'es', true, 'UTF-8', [0, 0, 0, 0]);
                         $html2pdf->pdf->SetDisplayMode('fullpage');
                         $html2pdf->writeHTML($content);
                         $contenidoPDF = $html2pdf->Output('', 'S');
@@ -679,9 +678,8 @@ function sendNotificationWhatsAppWithPDFPackagess($sender, $package_id, $notific
                             $result['message'] = "Notificación enviada correctamente";
                         }
                     } catch (Html2PdfException $e) {
-                        $html2pdf->clean();
-                        $formatter = new ExceptionFormatter($e);
-                        echo $formatter->getHtmlMessage();
+                        $result['success'] = false;
+                        $result['message'] = 'PDF could not be generated.';
                     }
                 }
             }
@@ -793,7 +791,8 @@ function sendNotificationWhatsAppWithPDFConsolidate($sender, $consolidate_id, $n
                         include('../../pdf/documentos/html/shipment_export_pdf.php');
                         $content = ob_get_clean();
 
-                        $html2pdf = new Html2Pdf('P', 'A4', 'es', true, 'UTF-8', 0);
+                        require_once __DIR__ . '/../../helpers/pdf.php';
+                        $html2pdf = swiftlane_pdf_engine('P', 'A4', 'es', true, 'UTF-8', [0, 0, 0, 0]);
                         $html2pdf->pdf->SetDisplayMode('fullpage');
                         $html2pdf->writeHTML($content);
                         $contenidoPDF = $html2pdf->Output('', 'S');
@@ -836,9 +835,8 @@ function sendNotificationWhatsAppWithPDFConsolidate($sender, $consolidate_id, $n
                             $result['message'] = "Notificación enviada correctamente";
                         }
                     } catch (Html2PdfException $e) {
-                        $html2pdf->clean();
-                        $formatter = new ExceptionFormatter($e);
-                        echo $formatter->getHtmlMessage();
+                        $result['success'] = false;
+                        $result['message'] = 'PDF could not be generated.';
                     }
                 }
             }

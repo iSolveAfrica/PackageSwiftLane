@@ -155,17 +155,7 @@ class AuthHandler
     {
         $userRow = ApiAuth::requireAuth();
 
-        $db = new Conexion();
-        $db->cdp_query('SELECT * FROM cdb_users WHERE id = :id LIMIT 1');
-        $db->bind(':id', (int)$userRow->id);
-        $db->cdp_execute();
-        $full = $db->cdp_registro();
-
-        if (!$full) {
-            ApiResponse::notFound('User not found.');
-        }
-
-        ApiResponse::success(self::formatUser($full));
+        ApiResponse::success(self::formatUser($userRow));
     }
 
     // ── Formatter ─────────────────────────────────────────────────────────────

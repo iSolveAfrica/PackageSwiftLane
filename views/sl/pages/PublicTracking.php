@@ -1,7 +1,7 @@
 <?php
 /**
  * PublicTracking - from docs/handover/artifact-source/PublicTracking.dc.html (scripts/sl_convert.py), bound to track.php.
- * Shell page: no (plain page). Public: recipient names are masked, no addresses or phones are shown.
+ * Shell page: no (plain page). Only the signed-in sender sees package details.
  * Data contract ($d): code, searched, found, throttled, number, st, cls, air, mode, from, to, eta, steps[], pct, events[],
  *   registered, contents, store, carrierNo, weight, dims, pieces, consolidation, recipient, pay, payCls, items[], flight, loggedIn, site, rate
  */
@@ -24,7 +24,7 @@ $found = (bool) sl_get($d, 'found');
           <p class="mut" style="max-width: 480px">Enter your <?= sl_v($d, 'site') ?> tracking number. No account needed.</p>
         </div>
         <form class="row wrap g8" method="get" action="<?= sl_route('PublicTracking') ?>">
-          <div class="sl-search" style="max-width: none; height: 52px; flex: 1 1 320px"><i class="ic i-search" aria-hidden="true"></i><input name="order_track" aria-label="Tracking number" value="<?= sl_v($d, 'code') ?>" placeholder="e.g. SL-100482" class="mono" required pattern="[A-Za-z0-9-]+"></div>
+          <div class="sl-search" style="max-width: none; height: 52px; flex: 1 1 320px"><i class="ic i-search" aria-hidden="true"></i><input name="order_track" maxlength="100" aria-label="Tracking number" value="<?= sl_v($d, 'code') ?>" placeholder="e.g. SL-100482" class="mono" required pattern="[A-Za-z0-9-]+"></div>
           <button class="sl-btn" style="height: 52px; padding: 0 28px" type="submit">Track parcel</button>
         </form>
 
@@ -54,6 +54,7 @@ $found = (bool) sl_get($d, 'found');
           </div>
         </section>
 
+        <?php if (!empty($d['owner'])): ?>
         <section class="sl-card col g16" aria-label="Package details">
           <div class="row between wrap g8"><div><h2 class="sl-ct">Package details</h2><div class="mut sm">What was entered when your package was registered</div></div><span class="row g6 sm mut"><i class="ic ic-sm i-check" aria-hidden="true"></i>Registered <?= sl_v($d, 'registered') ?></span></div>
           <div class="pt-grid grow">
@@ -73,6 +74,9 @@ $found = (bool) sl_get($d, 'found');
             <?php foreach ((array) sl_get($d, 'items', []) as $i => $it): ?><div class="pt-item" style="animation-delay:<?= number_format(.2 + .15 * $i, 2) ?>s"><span class="pt-thumb"><i class="ic i-box" aria-hidden="true"></i></span><span class="col"><span class="fw5"><?= h($it['n']) ?></span><span class="mut sm"><?= h($it['w']) ?></span></span><span class="mono sm">× <?= (int) $it['q'] ?></span></div><?php endforeach; ?></div>
           <?php endif; ?>
         </section>
+        <?php elseif (empty($d['loggedIn'])): ?>
+        <p><a class="sl-btn" href="<?= h(sl_route('Login')) ?>">Sign in to see your parcel details</a></p>
+        <?php endif; ?>
         <div class="sl-banner ok" style="align-items:center"><span class="pt-ic" style="width:30px;height:30px;box-shadow:none"><i class="ic ic-sm i-whatsapp" aria-hidden="true"></i></span><span>Want updates on WhatsApp? <a class="fw5" href="<?= sl_route(sl_get($d, 'loggedIn') ? 'CustomerNotifications' : 'Login') ?>" style="text-decoration:underline"><?= sl_get($d, 'loggedIn') ? 'Choose your alerts' : 'Log in' ?></a> and turn on alerts for your parcels.</span></div>
         <?php endif; ?>
       </div>

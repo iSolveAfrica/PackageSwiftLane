@@ -2046,7 +2046,7 @@ if (!function_exists('cdp_csRuleTriggers')) {
      * Guards: depth 3 (a rule's action triggering rules), once per ticket per
      * event unless the rule allows more (max_per_ticket), dedupe key per event.
      */
-    function cdp_csRulesRun($event, $ticketId, array $payload = [], $dryRun = false, $onlyRuleId = null, array $draftRule = null)
+    function cdp_csRulesRun($event, $ticketId, array $payload = [], $dryRun = false, $onlyRuleId = null, ?array $draftRule = null)
     {
         static $depth = 0;
         if ($depth >= 3) {

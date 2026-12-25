@@ -80,19 +80,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $db->cdp_query('UPDATE cdb_users SET password = :password' . ($hasCol ? ', password_changed_at = NOW()' : '') . (sl_columnExists('cdb_users', 'force_password_reset') ? ', force_password_reset = 0' : '') . ' WHERE id = :id');
             $db->bind(':password', password_hash($pass, PASSWORD_DEFAULT));
             $db->bind(':id', $userId);
-            $db->cdp_execute();
-            // Security: remembered devices end with the old password; after a reset by e-mail or with "Sign out other
-            // devices" also API keys and fingerprint sign-in, or an attacker's own key would survive.
-            $otp->revokeAllTrustedDevices($userId);
-            sc_credentialsChanged($userId, $mode === 'forgot' || $signOut);
-            unset($_SESSION['forgot_reset_token']);
-            cdp_activityLog(['module' => 'auth', 'action' => 'password.change', 'action_label' => 'Password changed', 'verb' => 'update', 'outcome' => 'ok',
-                'summary' => $mode === 'forgot' ? 'Password reset with a one-time code' : 'Password changed' . ($age && $age['expired'] ? ' (rotation)' : ''),
-                'entity_type' => 'user', 'entity_id' => $userId, 'user_id' => $userId]);
-            $done = true;
-            if ($loggedIn) {
-                $row = sl_row('SELECT id, username, fname, lname, created, password_changed_at FROM cdb_users WHERE id = :id', [':id' => $userId]);
-                $age = sl_passwordAge($row);
+            if (!$db->cdp_execute() || $db->cdp_rowCount() !== 1) {
+                // The reset code has already been consumed.
+                unset($_SESSION['forgot_reset_token']);
+                $error = $mode === 'forgot'
+                    ? 'Could not save your password. Request a new reset code and try again.'
+                    : 'Could not save your password. Please try again.';
+            } else {
+                // Security: remembered devices end with the old password; after a reset by e-mail or with "Sign out other
+                // devices" also API keys and fingerprint sign-in, or an attacker's own key would survive.
+                $otp->revokeAllTrustedDevices($userId);
+                sc_credentialsChanged($userId, $mode === 'forgot' || $signOut);
+                unset($_SESSION['forgot_reset_token']);
+                cdp_activityLog(['module' => 'auth', 'action' => 'password.change', 'action_label' => 'Password changed', 'verb' => 'update', 'outcome' => 'ok',
+                    'summary' => $mode === 'forgot' ? 'Password reset with a one-time code' : 'Password changed' . ($age && $age['expired'] ? ' (rotation)' : ''),
+                    'entity_type' => 'user', 'entity_id' => $userId, 'user_id' => $userId]);
+                $done = true;
+                if ($loggedIn) {
+                    $row = sl_row('SELECT id, username, fname, lname, created, password_changed_at FROM cdb_users WHERE id = :id', [':id' => $userId]);
+                    $age = sl_passwordAge($row);
+                }
             }
         }
     }

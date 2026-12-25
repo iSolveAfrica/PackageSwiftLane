@@ -24,8 +24,9 @@ define('CDP_RBAC_MODE', 'enforce');
 // Billing & Finance (cdb_sl_settings.finance_enabled) decides.
 // define('CDP_FINANCE_ENABLED', true);
 
-// Comma separated list of origins allowed to call /api/v1 from a browser. '*' allows all.
-define('CDP_API_ALLOWED_ORIGINS', '*');
+// Exact browser origins, comma separated, e.g. https://portal.example.com.
+// Leave empty for same-origin browsers and native apps. '*' opts into all origins.
+define('CDP_API_ALLOWED_ORIGINS', '');
 
 // Development only. Never enable on a public server.
 define('CDP_DISPLAY_ERRORS', false);

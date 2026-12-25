@@ -55,21 +55,20 @@ header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 
-// ── CORS ──────────────────────────────────────────────────────────────────────
-$allowedOrigins = defined('CDP_API_ALLOWED_ORIGINS')
-    ? explode(',', CDP_API_ALLOWED_ORIGINS)
-    : ['*'];
+header('Cache-Control: private, no-store');
+header('Referrer-Policy: no-referrer');
+header('X-Robots-Tag: noindex, nofollow, nosnippet');
 
+// The API authenticates with bearer tokens. Browser cookies are never required.
+header('Vary: Origin', false);
+$origins = defined('CDP_API_ALLOWED_ORIGINS') ? trim(CDP_API_ALLOWED_ORIGINS) : '';
 $requestOrigin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if ($allowedOrigins === ['*'] || in_array($requestOrigin, $allowedOrigins, true)) {
-    $originHeader = ($allowedOrigins === ['*']) ? '*' : $requestOrigin;
-    header("Access-Control-Allow-Origin: {$originHeader}");
-    header('Access-Control-Allow-Credentials: true');
+if ($requestOrigin !== '' && ($origins === '*' || in_array($requestOrigin, array_map('trim', explode(',', $origins)), true))) {
+    header('Access-Control-Allow-Origin: ' . ($origins === '*' ? '*' : $requestOrigin));
+    header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Accept');
+    header('Access-Control-Max-Age: 600');
 }
-
-header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Accept');
-header('Access-Control-Max-Age: 86400');
 
 // Handle pre-flight
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {

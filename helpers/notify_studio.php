@@ -479,7 +479,7 @@ if (!function_exists('cdp_notifyChannels')) {
      * whose link is a placeholder) are marked so cdp_notifyRender() removes them
      * when their value is empty.
      */
-    function cdp_notifyCompileBlocks(array $blocks, array $vars = null)
+    function cdp_notifyCompileBlocks(array $blocks, ?array $vars = null)
     {
         $e = function ($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); };
         $para = function ($s) use ($e) { return nl2br($e($s), false); };

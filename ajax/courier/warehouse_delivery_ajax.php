@@ -193,7 +193,7 @@ function wd_consol_summary(Conexion $db, $cid, array $terminal, $ownOnly)
 /** Render the customer cards (level 2) for one consolidation. Shared by the
  *  `customers` action and the search shells. $sidFilter limits to specific
  *  customers (used by search); null = all customers in the consolidation. */
-function wd_render_customers($cid, array $pkgs, $canDeliverUser, array $terminal, array $sidFilter = null)
+function wd_render_customers($cid, array $pkgs, $canDeliverUser, array $terminal, ?array $sidFilter = null)
 {
     $groups = [];
     foreach ($pkgs as $p) {
