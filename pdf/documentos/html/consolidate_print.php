@@ -199,7 +199,12 @@
     <table style="width: 100%;">
         <tr>
             <td style="width: 20%">
-                <?php echo ($core->logo) ? '<img src="assets/' . $core->logo . '" alt="' . $core->site_name . '" width="' . $core->thumb_w . '" height="' . $core->thumb_h . '"/>' : $core->site_name; ?>
+                <?php $logo = dirname(__DIR__, 3) . '/assets/' . ($core->logo ?? ''); ?>
+                <?php if (!empty($core->logo) && is_file($logo)): ?>
+                <img src="<?= htmlspecialchars($logo, ENT_QUOTES, 'UTF-8') ?>" width="<?= (int) $core->thumb_w ?>" height="<?= (int) $core->thumb_h ?>" />
+                <?php else: ?>
+                <?= htmlspecialchars((string) $core->site_name, ENT_QUOTES, 'UTF-8') ?>
+                <?php endif; ?>
             </td>
             <td style="width: 40%; text-align: center">
                 <?php echo $lang['inv-shipping1'] ?>: <?php echo $core->c_nit; ?> <br>
@@ -208,7 +213,7 @@
                 <?php echo $lang['inv-shipping4'] ?>: <?php echo $core->c_address; ?> - <?php echo $core->c_country; ?>-<?php echo $core->c_city; ?>
             </td>
             <td style="width: 40%; text-align: center">
-                <br><img src='https://barcode.tec-it.com/barcode.ashx?data=<?php echo $row->c_prefix . $row->c_no; ?>&code=Code128&multiplebarcodes=false&translate-esc=false&unit=Fit&dpi=72&imagetype=Gif&rotation=0&color=%23000000&bgcolor=%23ffffff&qunit=Mm&quiet=0&modulewidth=50' alt='' />
+                <br><barcode type="C128" value="<?= htmlspecialchars((string) ($row->c_prefix . $row->c_no), ENT_QUOTES, 'UTF-8') ?>" style="width: 50mm; height: 12mm" />
             </td>
 
         </tr>

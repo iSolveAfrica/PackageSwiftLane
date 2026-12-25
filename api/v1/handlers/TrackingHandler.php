@@ -21,6 +21,9 @@ class TrackingHandler
             ApiResponse::error('too_many_requests', 'Too many tracking lookups. Please wait a minute and try again.', 429);
         }
 
+        if (strlen($orderNo) > 100) {
+            ApiResponse::badRequest('Tracking number is too long.');
+        }
         $orderNo = strtoupper(cdp_sanitize($orderNo));
 
         if (empty($orderNo)) {
@@ -83,11 +86,11 @@ class TrackingHandler
     {
         $db = new Conexion();
         $db->cdp_query("
-            SELECT a.*, s.mod_style AS status_label, s.color AS status_color
+            SELECT a.order_id, a.order_no, a.status_courier, a.is_consolidate, a.order_deli_time, a.order_date, a.is_pickup, s.mod_style AS status_label, s.color AS status_color
             FROM cdb_add_order a
             INNER JOIN cdb_styles s ON a.status_courier = s.id
             WHERE CONCAT(a.order_prefix, a.order_no) = :on
-              AND a.status_courier != 14
+              AND a.is_deleted = 0 AND a.status_courier != 14
             LIMIT 1
         ");
         $db->bind(':on', $orderNo);
@@ -98,7 +101,7 @@ class TrackingHandler
 
         // Tracking events
         $db->cdp_query("
-            SELECT ct.t_date, ct.comments, s.mod_style AS status_label, s.color AS status_color
+            SELECT ct.t_date, NULL AS comments, s.mod_style AS status_label, s.color AS status_color
             FROM cdb_courier_track ct
             INNER JOIN cdb_styles s ON ct.status_courier = s.id
             WHERE ct.order_track = :on
@@ -133,7 +136,7 @@ class TrackingHandler
     {
         $db = new Conexion();
         $db->cdp_query("
-            SELECT a.*, s.mod_style AS status_label, s.color AS status_color
+            SELECT a.order_id, a.order_no, a.status_courier, a.is_consolidate, a.order_deli_time, a.order_date, s.mod_style AS status_label, s.color AS status_color
             FROM cdb_customers_packages a
             INNER JOIN cdb_styles s ON a.status_courier = s.id
             WHERE CONCAT(a.order_prefix, a.order_no) = :on
@@ -146,7 +149,7 @@ class TrackingHandler
         if (!$row) return null;
 
         $db->cdp_query("
-            SELECT ct.t_date, ct.comments, s.mod_style AS status_label, s.color AS status_color
+            SELECT ct.t_date, NULL AS comments, s.mod_style AS status_label, s.color AS status_color
             FROM cdb_courier_track ct
             INNER JOIN cdb_styles s ON ct.status_courier = s.id
             WHERE ct.order_track = :on
@@ -192,7 +195,7 @@ class TrackingHandler
         if (!$row) return null;
 
         $db->cdp_query("
-            SELECT ct.t_date, ct.comments, s.mod_style AS status_label, s.color AS status_color
+            SELECT ct.t_date, NULL AS comments, s.mod_style AS status_label, s.color AS status_color
             FROM cdb_courier_track ct
             INNER JOIN cdb_styles s ON ct.status_courier = s.id
             WHERE ct.order_track = :on

@@ -203,7 +203,7 @@ function cdp_mcRates()
 }
 
 /** The rate of each channel in effect today (0 when none was entered). */
-function cdp_mcCurrentRates(array $rates = null)
+function cdp_mcCurrentRates(?array $rates = null)
 {
     $rates = $rates ?? cdp_mcRates();
     $today = substr(cdp_msgNow(), 0, 10);

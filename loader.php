@@ -82,6 +82,9 @@ if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     // lands on the login page. Default here: 8 hours of inactivity; override with
     // define('CDP_SESSION_LIFETIME', seconds) in config.
     $cdpLife = defined('CDP_SESSION_LIFETIME') ? max(1440, (int) CDP_SESSION_LIFETIME) : 28800;
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.use_trans_sid', '0');
     ini_set('session.gc_maxlifetime', (string) $cdpLife);
     // Use the host's session handler and save path. A process-local temp
     // directory can differ between the workers serving login and menu pages.
@@ -106,6 +109,9 @@ if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
 // Security headers for every web response (the API sets its own in api/v1/bootstrap.php).
 // The Security Centre (security_center.php, helpers/dev_console.php sl_devHeaders) reports on these.
 if (PHP_SAPI !== 'cli' && !headers_sent() && strpos($_SERVER['SCRIPT_NAME'] ?? '', '/api/') === false) {
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        header('Cache-Control: private, no-store');
+    }
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: strict-origin-when-cross-origin');

@@ -14,6 +14,14 @@ if(!['localhost','127.0.0.1','[::1]'].includes(new URL(base).hostname))throw Err
   await page.goto(scope+'app.php/login.php');await page.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));});
   assert.equal(await page.evaluate(()=>document.baseURI),scope+'app.php/');assert.equal(await page.locator('meta[name=swiftlane-pwa]').getAttribute('content'),role);
   const registrationScope=await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;return r.scope;});assert.equal(registrationScope,scope);
+  const gate=page.locator('#pwa-gate');
+  if (await gate.isVisible()) {
+   const later=gate.getByRole('button',{name:'Continue in the browser for now'});
+   assert(await later.isVisible(),'Users should be able to continue immediately');
+   if(role==='customer') await page.keyboard.press('Escape');
+   else await later.click();
+   assert.equal(await gate.count(),0);
+  }
   await page.locator('[data-pwa-install]').click();assert(await page.locator('#pwa-install-dialog').isVisible());await page.keyboard.press('Escape');await page.waitForFunction(()=>document.querySelector('#pwa-install-dialog').hidden);
   // No AJAX request or credential is cacheable, even though the worker controls the document.
   await page.evaluate(async()=>{await fetch('ajax/sl/delivery_ajax.php').catch(()=>{});await fetch('pickup_codes.php').catch(()=>{});});

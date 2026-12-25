@@ -65,7 +65,7 @@ if (!function_exists('cdp_mnotifyRequest')) {
      *
      * @return array{ok:bool,code:int,json:?array,raw:string,error:string}
      */
-    function cdp_mnotifyRequest($method, $path, array $body = null, $apiKey = null)
+    function cdp_mnotifyRequest($method, $path, ?array $body = null, $apiKey = null)
     {
         $apiKey = $apiKey !== null ? (string) $apiKey : cdp_mnotifySmsConfig()['api_key'];
         $url    = 'https://api.mnotify.com/api/' . ltrim($path, '/') . '?key=' . rawurlencode($apiKey);

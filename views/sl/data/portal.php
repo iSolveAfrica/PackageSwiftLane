@@ -36,33 +36,32 @@ function sl_trackSteps(int $statusId, bool $air): array
     return ['steps' => $steps, 'index' => $idx, 'pct' => (int) round($idx / 4 * 100)];
 }
 
-/** Public lookup of one tracking number (courier shipment first, then customer package). PII is masked. */
-function sl_trackData(string $code, $core): array
+/** Public lookup of one tracking number (courier shipment first, then customer package). Only a verified sender receives parcel details. */
+function sl_trackData(string $code, $core, int $viewer = 0): array
 {
     $code = preg_replace('/[^A-Za-z0-9-]/', '', $code);
     $d = ['code' => $code, 'found' => false, 'searched' => $code !== ''];
     if ($code === '') {
         return $d;
     }
-    $isPkg = false;
-    $res = cdp_getCourierTrack($code);
-    $t = $res['data'] ?? null;
-    if (!$t) {
-        $res = cdp_getCustomersPackagesTrack($code);
-        $t = $res['data'] ?? null;
-        $isPkg = (bool) $t;
+    $t = null;
+    foreach (['cdb_add_order', 'cdb_customers_packages'] as $table) {
+        $isPkg = $table === 'cdb_customers_packages';
+        $visible = $isPkg ? '' : ' AND a.is_deleted = 0 AND a.status_courier <> 14';
+        $t = sl_row("SELECT a.order_id, a.order_no, a.order_prefix, a.order_date, a.order_item_category,
+                    a.status_courier, a.order_deli_time, a.is_consolidate, a.sender_id, s.mod_style
+                FROM $table a INNER JOIN cdb_styles s ON s.id = a.status_courier
+                WHERE CONCAT(a.order_prefix,a.order_no) = :code $visible", [':code' => $code]);
+        if ($t) break;
     }
-    if (!$t) {
-        return $d;
-    }
-    $table = $isPkg ? 'cdb_customers_packages' : 'cdb_add_order';
-    $meta = sl_row("SELECT order_item_category, is_consolidate, order_date, total_weight, estimated_eta, tracking_purchase, provider_purchase, status_invoice, receiver_id, recipient_type, sender_id, order_deli_time FROM $table WHERE order_id = :id", [':id' => (int) $t->order_id]);
+    if (!$t) return $d;
+    $meta = $t;
     // Courier shipments: sea only when marked Ocean/Sea freight (same rule as the staff pages); customer packages keep their category rule.
     $air = $isPkg ? ($meta && in_array((int) $meta->order_item_category, cdp_shipCategoryIds('air'), true)) : !($meta && cdp_isSeaCategory($meta->order_item_category));
     $eff = cdp_getEffectiveTrackStatus($t->order_no, (int) $t->status_courier, (int) ($meta->is_consolidate ?? 0), $isPkg);
     $statusId = (int) ($eff->status_id ?: $t->status_courier);
     $st = sl_customerStatus($statusId, (string) ($eff->mod_style ?: $t->mod_style));
-    $addr = sl_row('SELECT * FROM cdb_address_shipments WHERE order_track = :t', [':t' => (string) $t->order_prefix . (string) $t->order_no]);
+    $addr = sl_row('SELECT sender_city, sender_country, recipient_city, recipient_country FROM cdb_address_shipments WHERE order_track = :t', [':t' => (string) $t->order_prefix . (string) $t->order_no]);
     $codes = [$code, (string) $t->order_prefix . (string) $t->order_no];
     if (!empty($eff->consolidate_code)) {
         $codes[] = (string) $eff->consolidate_code;
@@ -78,9 +77,48 @@ function sl_trackData(string $code, $core): array
             'w' => $i === 0 ? '' : 'w',
             'ic' => $i === 0 ? 'i-route' : 'i-check',
             't' => $s['label'],
-            's' => trim(sl_date($e->t_date, 'M j, Y · g:i A') . ($where !== '' ? ' · ' . $where : '') . (!empty($e->flight_no) ? ' · Flight ' . $e->flight_no : '') . (!empty($e->comments) ? ' · ' . $e->comments : '')),
+            's' => trim(sl_date($e->t_date, 'M j, Y · g:i A') . ($where !== '' ? ' · ' . $where : '') . (!empty($e->flight_no) ? ' · Flight ' . $e->flight_no : '')),
         ];
     }
+    $steps = sl_trackSteps($statusId, $air);
+    // Predicted delivery: the consolidation's ETA while the shipment is in one, its own otherwise.
+    $etaRaw = $meta ? (string) cdp_getEffectiveEta((int) $t->order_id, (string) $t->order_no, $meta->order_deli_time ?? null, $meta->is_consolidate ?? null, $isPkg) : '';
+    $etaTs = ($etaRaw !== '' && $etaRaw !== 'N/A') ? strtotime($etaRaw) : false;
+    $etaText = $etaTs ? date('M j, Y', $etaTs) : (($etaRaw !== '' && $etaRaw !== 'N/A') ? $etaRaw : 'Not set');
+    // Air map: the direct JFK -> Accra lane with the plane at its journey stage.
+    $map = null;
+    if ($air) {
+        $j = cdp_airJourney($statusId, (string) ($eff->mod_style ?: $t->mod_style), array_reverse($events), $core->site_name ?? '');
+        $route = $j['route'];
+        $span = max(1, (int) $j['count'] - 1);
+        $map = [
+            'from' => ['lat' => $route['origin']['lat'], 'lon' => $route['origin']['lon'], 'label' => $route['origin']['label']],
+            'to' => ['lat' => $route['destination']['lat'], 'lon' => $route['destination']['lon'], 'label' => $route['destination']['label']],
+            'frac' => round(cdp_isHandedOver($statusId) ? 1 : min(1, max(0, $j['index'] / $span)), 4),
+        ];
+    }
+    $from = $addr ? trim(implode(', ', array_filter([(string) $addr->sender_city, (string) $addr->sender_country]))) : '';
+    $to = $addr ? trim(implode(', ', array_filter([(string) $addr->recipient_city, (string) $addr->recipient_country]))) : '';
+    $d['found'] = true;
+    $d += [
+        'number' => (string) $t->order_prefix . (string) $t->order_no,
+        'st' => $st['label'], 'cls' => $st['cls'],
+        // status picture: air parcels show the air drawings, sea parcels the sea ones (helpers/parcel_scene.php)
+        'scene' => (function () use ($air, $statusId, $eff, $t) { require_once CDP_ROOT . '/helpers/parcel_scene.php'; return sl_parcelScene($air ? 'air' : 'sea', $statusId, (string) ($eff->mod_style ?: $t->mod_style)); })(),
+        'air' => $air, 'mode' => $air ? 'Air freight' : 'Sea freight',
+        'from' => $from ?: '—', 'to' => $to ?: '—',
+        'eta' => $etaText,
+        'map' => $map,
+        'steps' => $steps['steps'], 'pct' => $steps['pct'], 'stepIndex' => $steps['index'],
+        'events' => $ev,
+        'registered' => sl_date($t->order_date ?? ($meta->order_date ?? ''), 'M j, Y'),
+        'flight' => !empty($events[0]->flight_no) ? (string) $events[0]->flight_no : '',
+    ];
+    if ($viewer <= 0 || $viewer !== (int) $t->sender_id) return $d;
+    $meta = sl_row("SELECT total_weight, tracking_purchase, provider_purchase, status_invoice,
+            receiver_id, recipient_type FROM $table WHERE order_id = :id AND sender_id = :viewer",
+        [':id' => (int) $t->order_id, ':viewer' => $viewer]);
+    if (!$meta) return $d;
     $itemsTable = $isPkg ? 'cdb_customers_packages_detail' : 'cdb_add_order_item';
     $items = sl_tableExists($itemsTable) ? sl_rows("SELECT order_item_description AS n, order_item_quantity AS q, order_item_weight AS w, order_item_length AS l, order_item_width AS wd, order_item_height AS ht FROM $itemsTable WHERE order_id = :id", [':id' => (int) $t->order_id]) : [];
     $dims = '';
@@ -101,40 +139,9 @@ function sl_trackData(string $code, $core): array
             : sl_row('SELECT fname, lname FROM cdb_recipients WHERE id = :id', [':id' => (int) $meta->receiver_id]);
     }
     $mask = fn($s) => $s !== '' ? mb_substr($s, 0, 1) . '••••' : '';
-    $deli = $meta && $meta->order_deli_time ? sl_row('SELECT delitime FROM cdb_delivery_time WHERE id = :id', [':id' => (int) $meta->order_deli_time]) : null;
-    $steps = sl_trackSteps($statusId, $air);
-    // Predicted delivery: the consolidation's ETA while the shipment is in one, its own otherwise.
-    $etaRaw = $meta ? (string) cdp_getEffectiveEta((int) $t->order_id, (string) $t->order_no, $meta->order_deli_time ?? null, $meta->is_consolidate ?? null, $isPkg) : '';
-    $etaTs = ($etaRaw !== '' && $etaRaw !== 'N/A') ? strtotime($etaRaw) : false;
-    $etaText = $etaTs ? date('M j, Y', $etaTs) : (($etaRaw !== '' && $etaRaw !== 'N/A') ? $etaRaw : 'Not set');
-    // Air map: the direct JFK -> Accra lane with the plane at its journey stage.
-    $map = null;
-    if ($air) {
-        $j = cdp_airJourney($statusId, (string) ($eff->mod_style ?: $t->mod_style), array_reverse($events), $core->site_name ?? '');
-        $route = $j['route'];
-        $span = max(1, (int) $j['count'] - 1);
-        $map = [
-            'from' => ['lat' => $route['origin']['lat'], 'lon' => $route['origin']['lon'], 'label' => $route['origin']['label']],
-            'to' => ['lat' => $route['destination']['lat'], 'lon' => $route['destination']['lon'], 'label' => $route['destination']['label']],
-            'frac' => round(cdp_isHandedOver($statusId) ? 1 : min(1, max(0, $j['index'] / $span)), 4),
-        ];
-    }
     $pay = $meta ? (in_array((int) $meta->status_invoice, [1, 19], true) ? ['Paid', 'delivered'] : ((int) $meta->status_invoice === 23 || (int) $meta->status_invoice === 2 ? ['Payment due', 'pending'] : ['Not billed yet', 'plain'])) : ['—', 'plain'];
-    $from = $addr ? trim(implode(', ', array_filter([(string) $addr->sender_city, (string) $addr->sender_country]))) : '';
-    $to = $addr ? trim(implode(', ', array_filter([(string) $addr->recipient_city, (string) $addr->recipient_country]))) : '';
-    $d['found'] = true;
     $d += [
-        'number' => (string) $t->order_prefix . (string) $t->order_no,
-        'st' => $st['label'], 'cls' => $st['cls'],
-        // status picture: air parcels show the air drawings, sea parcels the sea ones (helpers/parcel_scene.php)
-        'scene' => (function () use ($air, $statusId, $eff, $t) { require_once CDP_ROOT . '/helpers/parcel_scene.php'; return sl_parcelScene($air ? 'air' : 'sea', $statusId, (string) ($eff->mod_style ?: $t->mod_style)); })(),
-        'air' => $air, 'mode' => $air ? 'Air freight' : 'Sea freight',
-        'from' => $from ?: '—', 'to' => $to ?: '—',
-        'eta' => $etaText,
-        'map' => $map,
-        'steps' => $steps['steps'], 'pct' => $steps['pct'], 'stepIndex' => $steps['index'],
-        'events' => $ev,
-        'registered' => sl_date($t->order_date ?? ($meta->order_date ?? ''), 'M j, Y'),
+        'owner' => true,
         'contents' => $items ? (string) $items[0]->n . (count($items) > 1 ? ' and ' . (count($items) - 1) . ' more' : '') : '—',
         'store' => (string) ($meta->provider_purchase ?? '') ?: '—',
         'carrierNo' => $isPkg ? trim((string) ($meta->tracking_purchase ?? '')) : sl_shipmentCarrierNo((int) $t->order_id, (string) ($meta->tracking_purchase ?? '')),
@@ -145,7 +152,6 @@ function sl_trackData(string $code, $core): array
         'recipient' => $recipient ? trim($mask((string) $recipient->fname) . ' ' . $mask((string) $recipient->lname)) : '—',
         'pay' => $pay[0], 'payCls' => $pay[1],
         'items' => array_map(fn($i) => ['n' => (string) $i->n, 'q' => max(1, (int) $i->q), 'w' => (float) $i->w > 0 ? number_format((float) $i->w, 1) . ' ' . ($core->weight_p ?? 'kg') : ''], array_slice($items, 0, 8)),
-        'flight' => !empty($events[0]->flight_no) ? (string) $events[0]->flight_no : '',
     ];
     return $d;
 }
@@ -295,24 +301,51 @@ function sl_portalBase($userData, $core): array
     ];
 }
 
-/** Recent shipments + packages of the customer (merged, newest first). */
-function sl_portalShipments(int $uid, int $limit = 6, int $offset = 0, string $q = '', string $filter = 'all'): array
+/** Shared search and owner bindings for lists, tab counts and phone card keys. */
+function sl_portalSearch(int $uid, string $q): array
 {
     $bind = [':u' => $uid, ':u2' => $uid];
     $w1 = $w2 = '';
     if ($q !== '') {
-        $w1 = " AND (CONCAT(a.order_prefix,a.order_no) LIKE :q OR a.provider_purchase LIKE :q OR a.tracking_purchase LIKE :q OR " . sl_shipmentCarrierLikeSql('a', 'qc') . ")";
-        $bind[':qc'] = '%' . $q . '%';
+        $carrier = sl_shipmentCarrierLikeSql('a', 'qc');
+        $w1 = " AND (CONCAT(a.order_prefix,a.order_no) LIKE :q OR a.provider_purchase LIKE :q OR a.tracking_purchase LIKE :q OR $carrier)";
+        if ($carrier !== '0') $bind[':qc'] = '%' . $q . '%';
         $w2 = " AND (CONCAT(p.order_prefix,p.order_no) LIKE :q2 OR p.provider_purchase LIKE :q2 OR p.tracking_purchase LIKE :q2)";
         $bind[':q'] = '%' . $q . '%';
         $bind[':q2'] = '%' . $q . '%';
     }
+    return [$bind, $w1, $w2];
+}
+
+/** One aggregate row per source, independent of the number of parcels. */
+function sl_portalCounts(int $uid, string $q = ''): array
+{
+    [$bind, $air, $sea] = sl_portalSearch($uid, $q);
+    $counts = ['all' => 0, 'active' => 0, 'ready' => 0, 'delivered' => 0];
+    $columns = 'COUNT(*) AS total';
+    foreach (['active', 'ready', 'delivered'] as $key) {
+        $where = sl_portalFilterSql($key);
+        $columns .= ", COUNT(CASE WHEN 1=1 $where THEN 1 END) AS $key";
+    }
+    $rows = sl_rows("SELECT $columns FROM cdb_add_order a WHERE a.sender_id = :u AND a.is_deleted = 0 $air
+        UNION ALL SELECT $columns FROM cdb_customers_packages p WHERE p.sender_id = :u2 $sea", $bind);
+    foreach ($rows as $row) {
+        $counts['all'] += (int) $row->total;
+        foreach (['active', 'ready', 'delivered'] as $key) $counts[$key] += (int) $row->$key;
+    }
+    return $counts;
+}
+
+/** Recent shipments and packages of the customer, newest first. */
+function sl_portalShipments(int $uid, int $limit = 6, int $offset = 0, string $q = '', string $filter = 'all'): array
+{
+    [$bind, $w1, $w2] = sl_portalSearch($uid, $q);
     $w1 .= sl_portalFilterSql($filter, 'a.'); $w2 .= sl_portalFilterSql($filter, 'p.');
     $sql = "SELECT * FROM (
         SELECT 'air' AS src, a.order_id AS id, CONCAT(a.order_prefix,a.order_no) AS trk, a.order_no, a.order_date, a.total_weight, a.total_order, a.status_courier, a.provider_purchase, a.order_item_category, a.status_invoice, " . sl_postalSql('a') . " AS postal FROM cdb_add_order a WHERE a.sender_id = :u AND a.is_deleted = 0 $w1
         UNION ALL
         SELECT 'pkg', p.order_id, CONCAT(p.order_prefix,p.order_no), p.order_no, p.order_date, p.total_weight, p.total_order, p.status_courier, p.provider_purchase, p.order_item_category, p.status_invoice, p.tracking_purchase FROM cdb_customers_packages p WHERE p.sender_id = :u2 $w2
-    ) x ORDER BY order_date DESC, id DESC LIMIT " . (int) $offset . ', ' . (int) $limit;
+    ) x ORDER BY order_date DESC, id DESC, src ASC LIMIT " . (int) $offset . ', ' . (int) $limit;
     $air = cdp_shipCategoryIds('air');
     $out = [];
     require_once __DIR__ . '/ops_common.php';
@@ -343,17 +376,12 @@ function sl_portalShipments(int $uid, int $limit = 6, int $offset = 0, string $q
 
 function sl_portalCount(int $uid, string $q = '', string $filter = 'all'): int
 {
-    $b = [':u' => $uid];
-    $w1 = $w2 = '';
-    if ($q !== '') {
-        $w2 = " AND (CONCAT(order_prefix,order_no) LIKE :q OR provider_purchase LIKE :q OR tracking_purchase LIKE :q)";
-        $w1 = " AND (CONCAT(a.order_prefix,a.order_no) LIKE :q OR a.provider_purchase LIKE :q OR a.tracking_purchase LIKE :q OR " . sl_shipmentCarrierLikeSql('a', 'qc') . ")";
-        $b[':q'] = '%' . $q . '%';
-        $bq = $b + [':qc' => '%' . $q . '%'];
-    }
-    $w1 .= sl_portalFilterSql($filter); $w2 .= sl_portalFilterSql($filter);
-    return (int) sl_scalar("SELECT COUNT(*) FROM cdb_add_order a WHERE a.sender_id = :u AND a.is_deleted = 0 $w1", $bq ?? $b)
-        + (int) sl_scalar("SELECT COUNT(*) FROM cdb_customers_packages WHERE sender_id = :u $w2", $b);
+    [$bind, $air, $sea] = sl_portalSearch($uid, $q);
+    $air .= sl_portalFilterSql($filter, 'a.');
+    $sea .= sl_portalFilterSql($filter, 'p.');
+    return (int) sl_scalar("SELECT
+        (SELECT COUNT(*) FROM cdb_add_order a WHERE a.sender_id = :u AND a.is_deleted = 0 $air)
+        + (SELECT COUNT(*) FROM cdb_customers_packages p WHERE p.sender_id = :u2 $sea)", $bind);
 }
 
 /** ClientDashboard board. */
@@ -791,9 +819,19 @@ function sl_portalFilterSql(string $filter,string $alias=''): string
     if($filter==='active')return " AND {$alias}status_courier NOT IN (8,15,21,12,16)";
     if($filter==='delivered')return " AND {$alias}status_courier IN (8,15)";
     if($filter==='ready'){
-        require_once CDP_ROOT.'/helpers/delivery_service.php';$config=dl_config();$ids=[];
-        foreach(sl_rows('SELECT id,mod_style FROM cdb_styles') as $status)if(dl_ready((object)['status_courier'=>$status->id,'status_name'=>$status->mod_style],$config))$ids[]=(int)$status->id;
-        return " AND {$alias}status_courier IN (".implode(',',$ids?:[6,32]).")";
+        static $ready = null;
+        if ($ready === null) {
+            require_once CDP_ROOT . '/helpers/delivery_service.php';
+            $config = dl_config();
+            $ids = [];
+            foreach (sl_rows('SELECT id, mod_style FROM cdb_styles') as $status) {
+                if (dl_ready((object) ['status_courier' => $status->id, 'status_name' => $status->mod_style], $config)) {
+                    $ids[] = (int) $status->id;
+                }
+            }
+            $ready = implode(',', $ids ?: [6, 32]);
+        }
+        return " AND {$alias}status_courier IN ($ready)";
     }
     return '';
 }

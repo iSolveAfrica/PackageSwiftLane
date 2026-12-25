@@ -82,7 +82,7 @@ class ApiAuth
     /**
      * Validate a raw token string.
      *
-     * On success, updates last_used_at and returns the user row from cdb_users.
+     * On success, periodically updates last_used_at and returns the user row from cdb_users.
      * Returns null on failure (not found / expired / revoked).
      *
      * @return object|null cdb_users row
@@ -97,9 +97,9 @@ class ApiAuth
         $now  = date('Y-m-d H:i:s');
 
         $this->db->cdp_query("
-            SELECT t.id AS token_id, t.user_id, t.expires_at, t.revoked_at,
+            SELECT t.id AS token_id, t.user_id, t.expires_at, t.revoked_at, t.last_used_at,
                    u.id, u.username, u.email, u.fname, u.lname,
-                   u.userlevel, u.active, u.name_off, u.agency_id
+                   u.userlevel, u.active, u.name_off, u.agency_id, u.phone, u.locker, u.created
             FROM cdb_api_tokens t
             INNER JOIN cdb_users u ON u.id = t.user_id
             WHERE t.token_hash = :hash
@@ -117,12 +117,17 @@ class ApiAuth
             return null;
         }
 
-        // Touch last_used_at
-        $this->db->cdp_query("UPDATE cdb_api_tokens SET last_used_at = :now WHERE id = :id");
-        $this->db->bind(':now', $now);
-        $this->db->bind(':id',  (int)$row->token_id);
-        $this->db->cdp_execute();
-
+        // Keep activity approximate. Expiry, account status and revocation are checked on every request.
+        $cutoff = date('Y-m-d H:i:s', time() - 300);
+        if (empty($row->last_used_at) || $row->last_used_at <= $cutoff) {
+            $this->db->cdp_query("UPDATE cdb_api_tokens SET last_used_at = :now
+                WHERE id = :id AND revoked_at IS NULL AND (last_used_at IS NULL OR last_used_at <= :cutoff)");
+            $this->db->bind(':now', $now);
+            $this->db->bind(':cutoff', $cutoff);
+            $this->db->bind(':id', (int) $row->token_id);
+            $this->db->cdp_execute();
+        }
+        unset($row->last_used_at);
         return $row;
     }
 

@@ -449,7 +449,7 @@ if (!function_exists('cdp_commSettings')) {
      *
      * @return string[]
      */
-    function cdp_commTriggerChannels($key, array $rules = null)
+    function cdp_commTriggerChannels($key, ?array $rules = null)
     {
         $rules = $rules ?? cdp_commRules();
         $on = array_keys(array_filter((array) ($rules[(string) $key] ?? [])));
@@ -482,7 +482,7 @@ if (!function_exists('cdp_commClassifyStatus')) {
      * called "No Picked up" a survey and "Not Shipped" a departure. Each status
      * is now its own trigger (helpers/comms_triggers.php).
      */
-    function cdp_commClassifyStatus($statusId, $name, array $map = null)
+    function cdp_commClassifyStatus($statusId, $name, ?array $map = null)
     {
         $statusId = (int) $statusId;
         $map = $map ?? cdp_opsDecode((string) cdp_opsSetting('comms', 'status_map', '{}'), []);
@@ -1084,7 +1084,7 @@ if (!function_exists('cdp_commSendNow')) {
     }
 
     /** WhatsApp Business Cloud API (Meta). Text, or an approved template when given. */
-    function cdp_commWaCloudSend($to, $text, array $template = null, array $s = null, $uid = 0)
+    function cdp_commWaCloudSend($to, $text, ?array $template = null, ?array $s = null, $uid = 0)
     {
         $s = $s ?? cdp_commSettings();
         $phoneId = trim((string) $s['wa_cloud_phone_id']);
@@ -1128,7 +1128,7 @@ if (!function_exists('cdp_commSendNow')) {
     }
 
     /** WhatsApp to a user row (or a bare phone in ->phone) through the chosen provider. */
-    function cdp_commSendWhatsApp($u, $text, array $template = null)
+    function cdp_commSendWhatsApp($u, $text, ?array $template = null)
     {
         cdp_commLoadSenders();
         if (cdp_commSetting('wa_provider') === 'cloud') {

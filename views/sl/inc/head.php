@@ -15,11 +15,24 @@ $slBoardCss = $slPage['board'] ? 'assets/swiftlane/pages/' . $slPage['board'] . 
 <script defer src="<?= h(cdp_asset('assets/swiftlane/slmaps.js')) ?>"></script>
 <link rel="stylesheet" href="<?= h(cdp_asset('assets/swiftlane/slmaps.css')) ?>">
 <title><?= h($slTitle) ?></title>
-<?php /* Search engines: kept out unless the page asks for it ($slPage robots, description, canonical). */ ?>
-<meta name="robots" content="<?= h($slPage['robots'] ?? 'noindex') ?>">
-<?php if (!empty($slPage['description'])): ?><meta name="description" content="<?= h($slPage['description']) ?>">
-<?php endif; if (!empty($slPage['canonical']) && defined('CDP_APP_URL') && CDP_APP_URL): ?><link rel="canonical" href="<?= h(rtrim(CDP_APP_URL, '/') . '/' . $slPage['canonical']) ?>">
-<?php endif; ?>
+<?php
+require_once CDP_ROOT . '/helpers/sl_seo.php';
+$slBase = sl_publicBase(defined('CDP_APP_URL') ? CDP_APP_URL : '');
+$slPublic = ($slPage['robots'] ?? '') === 'index, follow'
+    && in_array($slPage['canonical'] ?? '', sl_publicPages($core), true);
+?>
+<meta name="robots" content="<?= $slPublic ? 'index, follow' : 'noindex, nofollow' ?>">
+<?php if ($slPublic): ?>
+<meta name="description" content="<?= h($slPage['description'] ?? '') ?>">
+<?php if ($slBase !== ''): $slCanonical = $slBase . '/' . $slPage['canonical']; ?>
+<link rel="canonical" href="<?= h($slCanonical) ?>">
+<link rel="sitemap" type="application/xml" href="<?= h($slBase . '/sitemap.php') ?>">
+<meta property="og:type" content="website">
+<meta property="og:title" content="<?= h($slTitle) ?>">
+<meta property="og:description" content="<?= h($slPage['description'] ?? '') ?>">
+<meta property="og:url" content="<?= h($slCanonical) ?>">
+<meta property="og:image" content="<?= h($slBase . '/assets/swiftlane/brand/swift-mark.png') ?>">
+<?php endif; endif; ?>
 <link rel="icon" type="image/png" href="<?= h(cdp_asset('assets/swiftlane/brand/favicon-64.png')) ?>"><link rel="apple-touch-icon" href="<?= h(cdp_asset('assets/swiftlane/brand/swift-mark.png')) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

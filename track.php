@@ -26,18 +26,34 @@
     require_once 'views/sl/data/portal.php';
     $user = new User();
     $core = new Core();
-    // Public page (no login). Light per-session throttle against number guessing.
-    $code = (string) ($_GET['order_track'] ?? ($_GET['q'] ?? ''));
-    $now = time();
-    $_SESSION['sl_track_hits'] = array_values(array_filter((array) ($_SESSION['sl_track_hits'] ?? []), fn($t) => $t > $now - 60));
-    $throttled = false;
-    if ($code !== '') {
-        $_SESSION['sl_track_hits'][] = $now;
-        $throttled = count($_SESSION['sl_track_hits']) > 30;
+    $raw = $_GET['order_track'] ?? $_GET['q'] ?? '';
+    $invalid = !is_string($raw) || strlen($raw) > 100;
+    $code = $invalid ? '' : trim($raw);
+    $searched = $invalid || $code !== '';
+    $loggedIn = $user->cdp_loginCheck();
+    $viewer = $loggedIn && sl_userIs('client') ? (int) ($_SESSION['userid'] ?? 0) : 0;
+
+    if ($searched) {
+        header('Referrer-Policy: no-referrer');
+        header('X-Robots-Tag: noindex, nofollow, nosnippet');
+        header('Cache-Control: private, no-store');
     }
-    $d = $throttled ? ['code' => $code, 'found' => false, 'searched' => true, 'throttled' => true] : sl_trackData($code, $core);
-    $d['loggedIn'] = $user->cdp_loginCheck();
+    $now = time();
+    $hits = array_values(array_filter($_SESSION['sl_track_hits'] ?? [], fn($t) => $t > $now - 60));
+    $throttled = $searched && count($hits) >= 30;
+    if ($throttled) {
+        http_response_code(429);
+        header('Retry-After: ' . max(1, $hits[0] + 60 - $now));
+    } elseif ($searched) {
+        $hits[] = $now;
+        if ($invalid) http_response_code(400);
+    }
+    $_SESSION['sl_track_hits'] = $hits;
+    $d = ($throttled || $invalid)
+        ? ['code' => $code, 'found' => false, 'searched' => true, 'throttled' => $throttled]
+        : sl_trackData($code, $core, $viewer);
+    $d['loggedIn'] = $loggedIn;
     $d['site'] = $core->site_name ?? 'Swift Lane';
     $d['rate'] = (float) ($core->exchange_rate ?? 0);
-    sl_render('PublicTracking', ['title' => $code !== '' ? 'Tracking ' . $code : 'Track a parcel', 'board' => 'PublicTracking', 'plain' => true]
-        + ($code === '' ? ['robots' => 'index, follow', 'description' => 'Enter your tracking number to see where your Swift Lane parcel is and when it should arrive.', 'canonical' => 'track.php'] : []), $d);
+    sl_render('PublicTracking', ['title' => $searched ? 'Tracking result' : 'Track a parcel', 'board' => 'PublicTracking', 'plain' => true]
+        + (!$searched ? ['robots' => 'index, follow', 'description' => 'Enter your tracking number to see where your Swift Lane parcel is and when it should arrive.', 'canonical' => 'track.php'] : []), $d);

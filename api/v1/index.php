@@ -85,7 +85,8 @@ register_shutdown_function(function () {
         $db->cdp_query('INSERT INTO cdb_api_request_log (created_at, direction, method, path, status, duration_ms, user_id, ip, user_agent) VALUES (NOW(), :d, :m, :p, :s, :ms, :u, :ip, :ua)');
         $db->bind(':d', 'in');
         $db->bind(':m', substr((string) ($_SERVER['REQUEST_METHOD'] ?? ''), 0, 8));
-        // Path only: query strings can carry tokens or personal data.
+        // Omit query strings and tracking references from persistent telemetry.
+        $path = preg_replace('#(/api/v1/tracking/).*#i', '$1{order_no}', $path);
         $db->bind(':p', substr(preg_replace('#^.*?/api/v1#', '/api/v1', $path), 0, 190));
         $db->bind(':s', (int) http_response_code());
         $db->bind(':ms', (int) round((microtime(true) - $GLOBALS['cdp_api_t0']) * 1000));

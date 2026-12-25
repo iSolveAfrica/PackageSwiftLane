@@ -1,7 +1,7 @@
 <?php
 /**
  * M-CParcels (my_parcels.php, view MyParcels): the customer's parcels with search (q), status tabs (filter)
- * and pages (page), as the web page. Tab counts: sl_portalCount() for the signed-in customer.
+ * and pages (page), as the web page. Tab counts: sl_portalCounts() for the signed-in customer.
  */
 require_once CDP_ROOT . '/helpers/sl_mx.php';
 global $user;
@@ -14,11 +14,8 @@ $filter = (string) ($d['filter'] ?? 'active');
 $page = (int) ($d['page'] ?? 1);
 $per = max(1, (int) ($d['per'] ?? 12));
 $count = (int) ($d['count'] ?? 0);
-$tabs = ['ready' => 'Ready', 'active' => 'Open', 'delivered' => 'Delivered', 'all' => 'All'];
-$counts = [];
-foreach ($tabs as $k => $l) {
-    $counts[$k] = $k === $filter ? $count : sl_portalCount($uid, $q, $k);
-}
+$tabs = ['ready' => 'Ready', 'active' => 'Open', 'delivered' => 'Completed', 'all' => 'All'];
+$counts = $d['counts'];
 $unread = (int) sl_scalar('SELECT COUNT(*) FROM cdb_notifications_users JOIN cdb_notifications USING (notification_id) WHERE cdb_notifications_users.user_id = :u AND notification_read = 0', [':u' => $uid]);
 $me = sl_phoneMe();
 $canShip = $user->cdp_hasPermission('courier_add_client');
@@ -36,7 +33,7 @@ $parcels = $count > 0 ? sl_custParcels(sl_custParcelKeys($uid, $q, $filter, ($pa
 <nav class="mx-seg" aria-label="Parcel status"><?php foreach ($tabs as $k => $l): ?><a class="<?= $k === $filter ? 'on' : '' ?>" href="<?= h(sl_url(['filter' => $k, 'page' => null])) ?>"<?= $k === $filter ? ' aria-current="page"' : '' ?>><?= h($l) ?> <?= (int) $counts[$k] ?></a><?php endforeach; ?><a href="<?= h(sl_route('AirShipments')) ?>"><i class="ic ic-sm i-plane" aria-hidden="true"></i>Air</a><?php if (sl_moduleEnabled('sea')): ?><a href="<?= h(sl_route('SeaPackages')) ?>"><i class="ic ic-sm i-ship" aria-hidden="true"></i>Sea</a><?php endif; ?></nav>
 <?php foreach ($parcels as $r) echo sl_custParcel($r); ?>
 <?php if ($pages > 1): ?>
-<div class="b1-pg"><span>Showing <?= ($page - 1) * $per + 1 ?>–<?= min($count, $page * $per) ?> of <?= $count ?></span><div><?php for ($p = max(1, $page - 2); $p <= min($pages, $page + 2); $p++): ?><a class="<?= $p === $page ? 'on' : '' ?>" href="<?= h(sl_url(['page' => $p])) ?>" aria-label="Page <?= $p ?>"<?= $p === $page ? ' aria-current="page"' : '' ?>><?= $p ?></a><?php endfor; ?></div></div>
+<div class="b1-pg" role="navigation" aria-label="Parcel pages"><span>Showing <?= ($page - 1) * $per + 1 ?>–<?= min($count, $page * $per) ?> of <?= $count ?></span><div><?php for ($p = max(1, $page - 2); $p <= min($pages, $page + 2); $p++): ?><a class="<?= $p === $page ? 'on' : '' ?>" href="<?= h(sl_url(['page' => $p])) ?>" aria-label="Page <?= $p ?>"<?= $p === $page ? ' aria-current="page"' : '' ?>><?= $p ?></a><?php endfor; ?></div></div>
 <?php endif; ?>
 <?php if (!$parcels): ?>
 <section class="b1-empty"><span><i class="ic i-box" aria-hidden="true"></i></span><b><?= $q !== '' ? 'No matching parcels' : ($filter === 'all' ? 'No parcels yet' : 'Nothing here yet') ?></b><small><?= $q !== '' ? 'Try another tracking number or store name.' : 'Your parcels appear here as they move through our network. Got a tracking number from someone?' ?></small><div class="b1-btns"><a class="b1-lk" href="<?= h(sl_route('PublicTracking')) ?>">Track with a number</a><?php if ($canShip): ?><a class="b1-lk dk" href="courier_add_client.php">Ship a parcel</a><?php endif; ?></div></section>

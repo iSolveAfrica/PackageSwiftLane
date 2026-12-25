@@ -1043,7 +1043,7 @@ if (!function_exists('cdp_umSend')) {
      *
      * @return array{ok:bool,error:string,code:string,msg_id:string}
      */
-    function cdp_umSend($chatId, $text, array $media = null, $sentBy = null, $nonce = '')
+    function cdp_umSend($chatId, $text, ?array $media = null, $sentBy = null, $nonce = '')
     {
         if (!cdp_umValidChatId($chatId)) {
             return ['ok' => false, 'error' => 'Unknown chat.', 'code' => 'invalid', 'msg_id' => ''];

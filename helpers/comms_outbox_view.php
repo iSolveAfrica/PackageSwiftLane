@@ -76,7 +76,7 @@ if (!function_exists('cdp_commOutboxFeed')) {
      * Normalised filters from a request array. Also reads the old Message Logs
      * names (filter, search, recipient_id, batch_id) so old links keep working.
      */
-    function cdp_commOutboxFilters(array $in = null)
+    function cdp_commOutboxFilters(?array $in = null)
     {
         $in = $in ?? $_GET;
         $s = function ($k, $max = 120) use ($in) {
@@ -139,7 +139,7 @@ if (!function_exists('cdp_commOutboxFeed')) {
      * and grows forever). ?range=any, any date, a customer or a campaign
      * lifts it. Returns [filters, true when the default was applied].
      */
-    function cdp_commOutboxDefaultRange(array $f, array $in = null)
+    function cdp_commOutboxDefaultRange(array $f, ?array $in = null)
     {
         $in = $in ?? $_GET;
         $any = isset($in['range']) && $in['range'] === 'any';
